@@ -1,0 +1,31 @@
+<?php
+
+declare(strict_types = 1);
+
+use App\Http\Controllers\Settings\ProfileController;
+use App\Http\Controllers\Settings\SecurityController;
+use Illuminate\Auth\Middleware\RequirePassword;
+use Illuminate\Support\Facades\Route;
+
+$settingsProfilePath = 'settings/profile';
+
+Route::middleware(['auth'])->group(function () use ($settingsProfilePath) {
+    Route::redirect('settings', '/' . $settingsProfilePath);
+
+    Route::get($settingsProfilePath, [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::patch($settingsProfilePath, [ProfileController::class, 'update'])->name('profile.update');
+});
+
+Route::middleware(['auth', 'verified'])->group(function () use ($settingsProfilePath) {
+    Route::delete($settingsProfilePath, [ProfileController::class, 'destroy'])->name('profile.destroy');
+
+    Route::get('settings/security', [SecurityController::class, 'edit'])
+        ->middleware(RequirePassword::class)
+        ->name('security.edit');
+
+    Route::put('settings/password', [SecurityController::class, 'update'])
+        ->middleware('throttle:6,1')
+        ->name('user-password.update');
+
+    Route::inertia('settings/appearance', 'settings/appearance')->name('appearance.edit');
+});

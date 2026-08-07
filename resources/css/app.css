@@ -1,0 +1,56 @@
+@import 'tailwindcss';
+
+@import 'tw-animate-css';
+
+@plugin "daisyui" {
+    themes: light, dark;
+}
+
+@source '../views';
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+
+@theme {
+    --font-sans:
+        'Figtree', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji',
+        'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+}
+
+[data-sonner-toast][data-type='success'] {
+    background-color: var(--color-success) !important;
+    color: var(--color-white) !important;
+    border-color: color-mix(
+        in oklch,
+        var(--color-success) 60%,
+        transparent
+    ) !important;
+}
+
+[data-sonner-toast][data-type='error'] {
+    background-color: var(--color-error) !important;
+    color: var(--color-white) !important;
+    border-color: color-mix(
+        in oklch,
+        var(--color-error) 60%,
+        transparent
+    ) !important;
+}
+
+[data-sonner-toast][data-type='warning'] {
+    background-color: var(--color-warning) !important;
+    color: var(--color-white) !important;
+    border-color: color-mix(
+        in oklch,
+        var(--color-warning) 60%,
+        transparent
+    ) !important;
+}
+
+[data-sonner-toast][data-type='info'] {
+    background-color: var(--color-info) !important;
+    color: var(--color-white) !important;
+    border-color: color-mix(
+        in oklch,
+        var(--color-info) 60%,
+        transparent
+    ) !important;
+}

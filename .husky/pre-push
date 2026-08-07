@@ -1,0 +1,81 @@
+#!/bin/zsh
+
+NC='\033[0m'
+BBlue='\033[1;34m'
+BRed='\033[1;31m'
+
+sailEnabled=$(cat .env | grep SAIL_ENABLED | cut -d '=' -f2 | tr '[:upper:]' '[:lower:]')
+sailCommand=$([[ $sailEnabled = true ]] && echo "./vendor/bin/sail" || echo "")
+
+NAME=$(git branch | grep '*' | sed 's/* //')
+echo "Running pre-push hook on: ${BBlue}" $NAME "${NC}"
+
+# 1. Laravel Pint
+echo "${BBlue}1. Laravel Pint${NC}"
+$sailCommand php ./vendor/bin/pint --test
+
+STATUS_CODE=$?
+if [ $STATUS_CODE -ne 0 ]; then
+    echo "${BRed}1.... laravel pint${NC}"
+    exit 1
+fi
+
+# 2. Larastan
+echo "${BBlue}2. Larastan${NC}"
+$sailCommand php ./vendor/bin/phpstan analyse
+
+STATUS_CODE=$?
+if [ $STATUS_CODE -ne 0 ]; then
+    echo "${BRed}2.... larastan${NC}"
+    exit 1
+fi
+
+# 3. Rector
+echo "${BBlue}3. Rector${NC}"
+$sailCommand php ./vendor/bin/rector --dry-run
+
+STATUS_CODE=$?
+if [ $STATUS_CODE -ne 0 ]; then
+    echo "${BRed}3.... Rector${NC}"
+    exit 1
+fi
+
+# 4. ESLint
+echo "${BBlue}4. ESLint${NC}"
+pnpm lint:check
+
+STATUS_CODE=$?
+if [ $STATUS_CODE -ne 0 ]; then
+    echo "${BRed}4.... ESLint${NC}"
+    exit 1
+fi
+
+# 5. Prettier
+echo "${BBlue}5. Prettier${NC}"
+pnpm format:check
+
+STATUS_CODE=$?
+if [ $STATUS_CODE -ne 0 ]; then
+    echo "${BRed}5.... Prettier${NC}"
+    exit 1
+fi
+
+# 6. TypeScript
+echo "${BBlue}6. TypeScript${NC}"
+pnpm types:check
+
+STATUS_CODE=$?
+if [ $STATUS_CODE -ne 0 ]; then
+    echo "${BRed}6.... TypeScript${NC}"
+    exit 1
+fi
+
+# 7. Tests
+echo "${BBlue}7. Running Tests${NC}"
+$sailCommand php artisan test --parallel
+
+STATUS_CODE=$?
+if [ $STATUS_CODE -ne 0 ]; then
+    echo "${BRed}7.... tests${NC}"
+    exit 1
+fi

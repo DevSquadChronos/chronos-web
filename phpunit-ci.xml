@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
+         bootstrap="vendor/autoload.php"
+         colors="true"
+>
+    <testsuites>
+        <testsuite name="Feature">
+            <directory>tests/Feature</directory>
+        </testsuite>
+    </testsuites>
+    <source>
+        <include>
+            <directory>app</directory>
+        </include>
+    </source>
+    <php>
+        <server name="PHPUNIT_PRETTY_PRINT_PROGRESS" value="true" />
+        <server name="APP_ENV" value="testing"/>
+        <server name="APP_KEY" value="base64:wQFAmJrx3nLiCEc8Q6NKpfqhr3N7FFOZ9fqWa2Yvaj8="/>
+        <server name="BCRYPT_ROUNDS" value="12"/>
+        <server name="CACHE_STORE" value="array"/>
+        <server name="BROADCAST_CONNECTION" value="log"/>
+        <server name="DB_DATABASE" value="testing"/>
+        <server name="DB_USERNAME" value="root"/>
+        <server name="DB_PASSWORD" value="password"/>
+        <server name="MAIL_DRIVER" value="array"/>
+        <server name="MAIL_MAILER" value="array" />
+        <server name="QUEUE_CONNECTION" value="sync"/>
+        <server name="SESSION_DRIVER" value="array"/>
+        <server name="TELESCOPE_ENABLED" value="false"/>
+        <server name="SCOUT_DRIVER" value="null"/>
+        <server name="TESTS_SKIP_LONG" value="false"/>
+        <server name="SCOUT_PREFIX" value="ci_"/>
+        <server name="PENNANT_STORE" value="array"/>
+        <server name="PULSE_ENABLED" value="false"/>
+        <server name="TELESCOPE_ENABLED" value="false"/>
+    </php>
+</phpunit>

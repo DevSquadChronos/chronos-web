@@ -1,0 +1,112 @@
+<?php
+
+declare(strict_types = 1);
+
+namespace App\Providers;
+
+use App\Enums\Can;
+use App\Models\User;
+use Carbon\CarbonImmutable;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Request;
+use Illuminate\Queue\Events\Looping;
+use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\Rules\Password;
+
+class AppServiceProvider extends ServiceProvider
+{
+    /**
+     * Register any application services.
+     */
+    public function register(): void
+    {
+        $this->configureTelescope();
+        $this->configureLogViewer();
+    }
+
+    /**
+     * Bootstrap any application services.
+     */
+    public function boot(): void
+    {
+        Model::preventLazyLoading(!app()->isProduction());
+
+        $this->configureDefaults();
+        $this->registerGates();
+
+        $this->registerApiRateLimiter();
+        $this->resetDatabaseStickyConnection();
+    }
+
+    private function registerGates(): void
+    {
+        foreach (Can::cases() as $permission) {
+            Gate::define($permission->value, fn(User $user) => $user->hasPermissionTo($permission));
+        }
+    }
+
+    /**
+     * Configure default behaviors for production-ready applications.
+     */
+    protected function configureDefaults(): void
+    {
+        Date::use(CarbonImmutable::class);
+
+        DB::prohibitDestructiveCommands(
+            app()->isProduction(),
+        );
+
+        Password::defaults(
+            fn(): ?Password => app()->isProduction()
+            ? Password::min(12)
+                ->mixedCase()
+                ->letters()
+                ->numbers()
+                ->symbols()
+                ->uncompromised()
+            : null,
+        );
+    }
+
+    private function registerApiRateLimiter(): void
+    {
+        RateLimiter::for('api', function (Request $request) {
+            return Limit::perMinute(60)->by($request->user()?->id ?: $request->ip());
+        });
+    }
+
+    private function resetDatabaseStickyConnection(): void
+    {
+        // We should use this to reset the state of read/write connections when using sticky connections
+        Event::listen(Looping::class, fn() => DB::forgetRecordModificationState());
+    }
+
+    private function configureTelescope(): void
+    {
+        if ($this->app->environment('local', 'sandbox') && class_exists(\Laravel\Telescope\TelescopeServiceProvider::class)) {
+            $this->app->register(\Laravel\Telescope\TelescopeServiceProvider::class);
+            $this->app->register(TelescopeServiceProvider::class);
+        }
+    }
+
+    private function configureLogViewer(): void
+    {
+        if ($this->app->environment('local', 'sandbox') && class_exists(\Opcodes\LogViewer\LogViewerServiceProvider::class)) {
+            $this->app->register(\Opcodes\LogViewer\LogViewerServiceProvider::class);
+        }
+
+        if ($this->app->environment('sandbox')) {
+            \Opcodes\LogViewer\Facades\LogViewer::auth(function ($request) {
+                $user = $request->user();
+
+                return $user && str_contains($user->email, '@example.com');
+            });
+        }
+    }
+}

@@ -1,0 +1,24 @@
+#!/usr/bin/env zsh
+
+sailEnabled=$(cat .env | grep SAIL_ENABLED | cut -d '=' -f2 | tr '[:upper:]' '[:lower:]')
+sailCommand=$([[ $sailEnabled = true ]] && echo "./vendor/bin/sail" || echo "")
+
+# Format PHP files with Pint
+STAGED_PHP=$(git diff --cached --name-only --diff-filter=ACM | grep ".php\{0,1\}$") || true
+
+for FILE in $STAGED_PHP
+do
+    $sailCommand ./vendor/bin/pint "${FILE}" > /dev/null >&1;
+    git add "${FILE}";
+done;
+
+# Format JS/TS files with Prettier + ESLint
+STAGED_JS=$(git diff --cached --name-only --diff-filter=ACM | grep -E "\.(js|ts|jsx|tsx)$") || true
+
+if [ -n "$STAGED_JS" ]; then
+    echo "$STAGED_JS" | xargs pnpm exec prettier --write > /dev/null 2>&1;
+    echo "$STAGED_JS" | xargs pnpm exec eslint --fix > /dev/null 2>&1;
+    echo "$STAGED_JS" | xargs git add;
+fi
+
+exit 0;
