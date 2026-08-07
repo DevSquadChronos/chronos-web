@@ -1,0 +1,157 @@
+name: CI
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  verify:
+    name: Verify
+    runs-on: ubuntu-latest
+    container: elitedevsquad/pipelines:php85-node-24-lts-alpine
+
+    env:
+      DB_HOST: mysql
+      REDIS_HOST: redis
+
+    services:
+      mysql:
+        image: mysql:8.0.28
+        env:
+          MYSQL_DATABASE: testing
+          MYSQL_ROOT_PASSWORD: password
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+      redis:
+        image: redis
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Cache composer
+        uses: actions/cache@v4
+        with:
+          path: vendor
+          key: composer-${{ hashFiles('composer.lock') }}
+
+      - name: Cache node
+        uses: actions/cache@v4
+        with:
+          path: ~/.pnpm-store
+          key: pnpm-${{ hashFiles('pnpm-lock.yaml') }}
+
+      - name: Link env
+        run: ln -sf .env.ci .env
+
+      - name: Install composer deps
+        run: COMPOSER_ALLOW_SUPERUSER=1 composer --no-ansi --no-interaction --no-progress install
+
+      - name: Install node deps
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate wayfinder
+        run: php artisan wayfinder:generate --with-form --no-interaction
+
+      - name: PHPStan
+        run: vendor/bin/phpstan analyze --memory-limit=2G
+
+      - name: Pint
+        run: vendor/bin/pint --test
+
+      - name: Rector
+        run: vendor/bin/rector --dry-run
+
+      - name: Prettier
+        run: pnpm run format:check
+
+      - name: ESLint
+        run: pnpm run lint:check
+
+      - name: TypeScript
+        run: pnpm run types:check
+
+      - name: Route list
+        run: php artisan route:list
+
+      - name: Migrate
+        run: php artisan migrate
+
+      - name: Seed
+        run: php artisan db:seed
+
+      - name: Rollback
+        run: php artisan migrate:rollback
+
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    container: elitedevsquad/pipelines:php85-node-24-lts-alpine
+
+    env:
+      DB_HOST: mysql
+      REDIS_HOST: redis
+
+    services:
+      mysql:
+        image: mysql:8.0.28
+        env:
+          MYSQL_DATABASE: testing
+          MYSQL_ROOT_PASSWORD: password
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+      redis:
+        image: redis
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Cache composer
+        uses: actions/cache@v4
+        with:
+          path: vendor
+          key: composer-${{ hashFiles('composer.lock') }}
+
+      - name: Cache node
+        uses: actions/cache@v4
+        with:
+          path: ~/.pnpm-store
+          key: pnpm-${{ hashFiles('pnpm-lock.yaml') }}
+
+      - name: Link env
+        run: ln -sf .env.ci .env
+
+      - name: Install composer deps
+        run: COMPOSER_ALLOW_SUPERUSER=1 composer --no-ansi --no-interaction --no-progress install
+
+      - name: Install node deps
+        run: pnpm install --frozen-lockfile
+
+      - name: Build assets
+        run: pnpm run build
+
+      - name: Pest
+        run: ./vendor/bin/pest --parallel --bail --configuration phpunit-ci.xml
