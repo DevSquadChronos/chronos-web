@@ -44,7 +44,6 @@ export default function ForgotPassword({
 
                             <div className="my-6 flex items-center justify-start">
                                 <Button
-                                    primary
                                     className="w-full"
                                     disabled={processing}
                                     data-test="email-password-reset-link-button"
@@ -59,7 +58,7 @@ export default function ForgotPassword({
                     )}
                 </Form>
 
-                <div className="text-muted-foreground space-x-1 text-center text-sm">
+                <div className="space-x-1 text-center text-sm text-muted-foreground">
                     <span>Or, return to</span>
                     <TextLink href={login()}>log in</TextLink>
                 </div>

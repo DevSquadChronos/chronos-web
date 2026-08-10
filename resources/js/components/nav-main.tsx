@@ -1,38 +1,38 @@
 import { Link } from '@inertiajs/react';
-
+import { LayoutDashboardIcon } from 'lucide-react';
 import {
     SidebarGroup,
-    SidebarGroupLabel,
     SidebarMenu,
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { useCurrentUrl } from '@/hooks/use-current-url';
+import { dashboard } from '@/routes';
 import type { NavItem } from '@/types';
 
-export function NavMain({
-    items = [],
-    label,
-}: {
-    readonly items: NavItem[];
-    readonly label?: string;
-}) {
-    const { isCurrentUrl } = useCurrentUrl();
+const items: NavItem[] = [
+    {
+        title: 'Dashboard',
+        href: dashboard(),
+        icon: LayoutDashboardIcon,
+    },
+];
+
+export function NavMain() {
+    const { isCurrentOrParentUrl } = useCurrentUrl();
 
     return (
         <SidebarGroup>
-            {label && <SidebarGroupLabel>{label}</SidebarGroupLabel>}
             <SidebarMenu>
                 {items.map((item) => (
                     <SidebarMenuItem key={item.title}>
                         <SidebarMenuButton
                             asChild
-                            isActive={isCurrentUrl(item.href)}
+                            isActive={isCurrentOrParentUrl(item.href)}
+                            tooltip={item.title}
                         >
-                            <Link href={item.href} prefetch>
-                                {item.icon && (
-                                    <item.icon className="h-5 w-5 shrink-0" />
-                                )}
+                            <Link href={item.href}>
+                                {item.icon && <item.icon />}
                                 <span>{item.title}</span>
                             </Link>
                         </SidebarMenuButton>

@@ -4,7 +4,16 @@ import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileCo
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
-import { Dialog } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogClose,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogTitle,
+    DialogTrigger,
+} from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 
 export default function DeleteUser() {
@@ -26,20 +35,25 @@ export default function DeleteUser() {
                 </div>
 
                 <Dialog>
-                    <Dialog.Trigger error data-test="delete-user-button">
-                        Delete account
-                    </Dialog.Trigger>
+                    <DialogTrigger asChild>
+                        <Button
+                            variant="destructive"
+                            data-test="delete-user-button"
+                        >
+                            Delete account
+                        </Button>
+                    </DialogTrigger>
 
-                    <Dialog.Content>
-                        <Dialog.Title>
+                    <DialogContent>
+                        <DialogTitle>
                             Are you sure you want to delete your account?
-                        </Dialog.Title>
-                        <Dialog.Description>
+                        </DialogTitle>
+                        <DialogDescription>
                             Once your account is deleted, all of its resources
                             and data will also be permanently deleted. Please
                             enter your password to confirm you would like to
                             permanently delete your account.
-                        </Dialog.Description>
+                        </DialogDescription>
 
                         <Form
                             {...ProfileController.destroy.form()}
@@ -67,29 +81,31 @@ export default function DeleteUser() {
                                         <InputError message={errors.password} />
                                     </div>
 
-                                    <Dialog.Footer className="gap-2">
-                                        <Dialog.Close
-                                            ghost
-                                            onClick={() =>
-                                                resetAndClearErrors()
-                                            }
-                                        >
-                                            Cancel
-                                        </Dialog.Close>
+                                    <DialogFooter className="gap-2">
+                                        <DialogClose asChild>
+                                            <Button
+                                                variant="ghost"
+                                                onClick={() =>
+                                                    resetAndClearErrors()
+                                                }
+                                            >
+                                                Cancel
+                                            </Button>
+                                        </DialogClose>
 
-                                        <button
+                                        <Button
                                             type="submit"
-                                            className="btn text-white btn-error"
+                                            variant="destructive"
                                             disabled={processing}
                                             data-test="confirm-delete-user-button"
                                         >
                                             Delete account
-                                        </button>
-                                    </Dialog.Footer>
+                                        </Button>
+                                    </DialogFooter>
                                 </>
                             )}
                         </Form>
-                    </Dialog.Content>
+                    </DialogContent>
                 </Dialog>
             </div>
         </div>

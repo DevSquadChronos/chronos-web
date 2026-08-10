@@ -87,7 +87,7 @@ export default function Profile({
                             {mustVerifyEmail &&
                                 auth.user.email_verified_at === null && (
                                     <div>
-                                        <p className="text-muted-foreground -mt-4 text-sm">
+                                        <p className="-mt-4 text-sm text-muted-foreground">
                                             Your email address is unverified.{' '}
                                             <Link
                                                 href={send()}
@@ -111,7 +111,6 @@ export default function Profile({
 
                             <div className="flex items-center gap-4">
                                 <Button
-                                    primary
                                     disabled={processing}
                                     data-test="update-profile-button"
                                 >

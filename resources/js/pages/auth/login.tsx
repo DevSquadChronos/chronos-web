@@ -72,7 +72,6 @@ export default function Login({ status, canResetPassword }: Props) {
 
                             <Button
                                 type="submit"
-                                primary
                                 className="mt-4 w-full"
                                 disabled={processing}
                                 data-test="login-button"
@@ -82,7 +81,7 @@ export default function Login({ status, canResetPassword }: Props) {
                             </Button>
                         </div>
 
-                        <div className="text-muted-foreground text-center text-sm">
+                        <div className="text-center text-sm text-muted-foreground">
                             Don't have an account?{' '}
                             <TextLink href={register()}>Sign up</TextLink>
                         </div>

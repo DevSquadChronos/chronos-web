@@ -107,7 +107,6 @@ export default function Security(props: Props) {
 
                             <div className="flex items-center gap-4">
                                 <Button
-                                    primary
                                     disabled={processing}
                                     data-test="update-password-button"
                                 >

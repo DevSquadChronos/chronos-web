@@ -1,20 +1,5 @@
-import { Link, usePage } from '@inertiajs/react';
-import {
-    BarChart2,
-    Columns,
-    FileDown,
-    FileText,
-    // eslint-disable-next-line no-shadow-restricted-names
-    Infinity,
-    LayoutGrid,
-    ShieldCheck,
-    Table,
-    Users,
-    Zap,
-} from 'lucide-react';
-
-import { index as adminUsersIndex } from '@/actions/App/Http/Controllers/Admin/UsersController';
-import AppLogo from '@/components/app-logo';
+import { Link } from '@inertiajs/react';
+import AppLogoIcon from '@/components/app-logo-icon';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
 import {
@@ -26,71 +11,30 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
-import {
-    dashboard,
-    flash,
-    tabs,
-    chart,
-    board,
-    csv,
-    infiniteScroll,
-    pdf,
-} from '@/routes';
-import { dashboard as adminDashboard } from '@/routes/admin';
-import type { NavItem } from '@/types';
+import { dashboard } from '@/routes';
 
 export function AppSidebar() {
-    const { can } = usePage().props as unknown as {
-        can: { accessAdmin: boolean };
-    };
-
-    const mainNavItems: NavItem[] = [
-        { title: 'Dashboard', href: dashboard(), icon: LayoutGrid },
-    ];
-
-    const adminNavItems: NavItem[] = can.accessAdmin
-        ? [
-              {
-                  title: 'Admin Dashboard',
-                  href: adminDashboard(),
-                  icon: ShieldCheck,
-              },
-              { title: 'Users', href: adminUsersIndex().url, icon: Users },
-          ]
-        : [];
-
-    const featureNavItems: NavItem[] = [
-        { title: 'Flash', href: flash(), icon: Zap },
-        { title: 'Tabs', href: tabs(), icon: Table },
-        { title: 'Chart', href: chart(), icon: BarChart2 },
-        { title: 'Board', href: board(), icon: Columns },
-        { title: 'Infinite Scroll', href: infiniteScroll(), icon: Infinity },
-        { title: 'CSV', href: csv(), icon: FileText },
-        { title: 'PDF', href: pdf(), icon: FileDown },
-    ];
-
     return (
-        <Sidebar>
+        <Sidebar collapsible="icon" variant="inset">
             <SidebarHeader>
                 <SidebarMenu>
                     <SidebarMenuItem>
                         <SidebarMenuButton size="lg" asChild>
-                            <Link href={dashboard()} prefetch>
-                                <AppLogo />
+                            <Link href={dashboard()}>
+                                <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+                                    <AppLogoIcon className="size-5 fill-current" />
+                                </div>
+                                <span className="truncate font-medium">
+                                    DevSquad Time Tracker
+                                </span>
                             </Link>
                         </SidebarMenuButton>
                     </SidebarMenuItem>
                 </SidebarMenu>
             </SidebarHeader>
-
             <SidebarContent>
-                <NavMain items={mainNavItems} />
-                {can.accessAdmin && (
-                    <NavMain items={adminNavItems} label="ADMIN" />
-                )}
-                <NavMain items={featureNavItems} label="EXAMPLES" />
+                <NavMain />
             </SidebarContent>
-
             <SidebarFooter>
                 <NavUser />
             </SidebarFooter>

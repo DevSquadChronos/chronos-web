@@ -1,3 +1,4 @@
+import { Link } from '@inertiajs/react';
 import type { PropsWithChildren } from 'react';
 import Heading from '@/components/heading';
 import { Button } from '@/components/ui/button';
@@ -48,17 +49,21 @@ export default function SettingsLayout({
                         {sidebarNavItems.map((item, index) => (
                             <Button
                                 key={`${toUrl(item.href)}-${index}`}
-                                sm
-                                ghost
-                                href={item.href}
+                                variant="ghost"
+                                size="sm"
+                                asChild
                                 className={cn('w-full justify-start', {
-                                    'btn-active': isCurrentOrParentUrl(
+                                    'bg-accent': isCurrentOrParentUrl(
                                         item.href,
                                     ),
                                 })}
                             >
-                                {item.icon && <item.icon className="h-4 w-4" />}
-                                {item.title}
+                                <Link href={item.href}>
+                                    {item.icon && (
+                                        <item.icon className="h-4 w-4" />
+                                    )}
+                                    {item.title}
+                                </Link>
                             </Button>
                         ))}
                     </nav>
