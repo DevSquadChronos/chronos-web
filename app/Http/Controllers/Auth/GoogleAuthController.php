@@ -7,9 +7,11 @@ namespace App\Http\Controllers\Auth;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Laravel\Socialite\Contracts\User as SocialiteUser;
 use Laravel\Socialite\Facades\Socialite;
+use Laravel\Socialite\Two\AbstractProvider;
 use Throwable;
 
 class GoogleAuthController
@@ -20,9 +22,10 @@ class GoogleAuthController
 
         session(['google_auth_intent' => $intent]);
 
-        return Socialite::driver('google')
-            ->scopes(['openid', 'email', 'profile'])
-            ->redirect();
+        /** @var AbstractProvider $provider */
+        $provider = Socialite::driver('google');
+
+        return $provider->scopes(['openid', 'email', 'profile'])->redirect();
     }
 
     public function callback(Request $request): RedirectResponse
@@ -82,7 +85,7 @@ class GoogleAuthController
 
             $user->google_id = $googleUser->getId();
             $user->avatar    = $googleUser->getAvatar();
-            $user->email_verified_at ??= now();
+            $user->email_verified_at ??= Carbon::now();
             $user->save();
 
             return $user;
@@ -95,7 +98,7 @@ class GoogleAuthController
             'avatar'    => $googleUser->getAvatar(),
         ]);
 
-        $user->email_verified_at = now();
+        $user->email_verified_at = Carbon::now();
         $user->save();
 
         return $user;
