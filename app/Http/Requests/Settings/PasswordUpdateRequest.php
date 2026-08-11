@@ -15,13 +15,18 @@ class PasswordUpdateRequest extends FormRequest
     /**
      * Get the validation rules that apply to the request.
      *
-     * @return array<string, ValidationRule|array<mixed>|string>
+     * A Google-only account has no password to confirm, so it may set its
+     * first password without proving one it was never given.
+     *
+     * @return array<string, ValidationRule|array|string>
      */
     public function rules(): array
     {
-        return [
-            'current_password' => $this->currentPasswordRules(),
-            'password'         => $this->passwordRules(),
-        ];
+        return array_filter([
+            'current_password' => $this->user()?->password !== null
+                ? $this->currentPasswordRules()
+                : null,
+            'password' => $this->passwordRules(),
+        ]);
     }
 }
