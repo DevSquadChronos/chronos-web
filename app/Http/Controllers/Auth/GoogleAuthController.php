@@ -35,17 +35,35 @@ class GoogleAuthController
 
         try {
             $googleUser = Socialite::driver('google')->user();
-        } catch (Throwable) {
+        } catch (Throwable $e) {
+            report($e);
+
             return $this->failed($intent);
         }
 
-        Auth::login($this->findOrCreateUser($googleUser), remember: true);
+        try {
+            $user = $this->findOrCreateUser($googleUser);
+        } catch (Throwable $e) {
+            report($e);
+
+            return $this->failed($intent);
+        }
+
+        if (!$user instanceof User) {
+            return $this->failed($intent);
+        }
+
+        Auth::login($user, remember: true);
 
         return redirect()->intended(route('dashboard', absolute: false));
     }
 
-    private function findOrCreateUser(SocialiteUser $googleUser): User
+    private function findOrCreateUser(SocialiteUser $googleUser): ?User
     {
+        if (!$this->isEmailVerified($googleUser)) {
+            return null;
+        }
+
         $user = User::query()->where('google_id', $googleUser->getId())->first();
 
         if ($user instanceof User) {
@@ -55,6 +73,10 @@ class GoogleAuthController
         $user = User::query()->where('email', $googleUser->getEmail())->first();
 
         if ($user instanceof User) {
+            if ($user->google_id !== null && $user->google_id !== $googleUser->getId()) {
+                return null;
+            }
+
             $user->google_id = $googleUser->getId();
             $user->email_verified_at ??= now();
             $user->save();
@@ -72,6 +94,20 @@ class GoogleAuthController
         $user->save();
 
         return $user;
+    }
+
+    /**
+     * Determine whether Google reports the account's e-mail address as verified.
+     *
+     * Socialite's Google provider does not expose this as a first-class method;
+     * it is only available in the raw payload, and Google's API has used both
+     * `email_verified` and `verified_email` as the key name across versions.
+     */
+    private function isEmailVerified(SocialiteUser $googleUser): bool
+    {
+        $raw = property_exists($googleUser, 'user') ? (array) ($googleUser->user ?? []) : [];
+
+        return ($raw['email_verified'] ?? $raw['verified_email'] ?? false) === true;
     }
 
     private function failed(string $intent): RedirectResponse

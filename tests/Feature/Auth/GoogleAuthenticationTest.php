@@ -7,17 +7,21 @@ use Laravel\Socialite\Contracts\User as SocialiteUserContract;
 use Laravel\Socialite\Facades\Socialite;
 use Mockery\MockInterface;
 
-function mockGoogleUser(string $id, string $email, string $name): void
+function mockGoogleUser(string $id, string $email, string $name, ?bool $emailVerified = true): void
 {
     Socialite::shouldReceive('driver')
         ->with('google')
         ->andReturnSelf();
 
     Socialite::shouldReceive('user')->andReturn(
-        Mockery::mock(SocialiteUserContract::class, function (MockInterface $mock) use ($id, $email, $name) {
+        Mockery::mock(SocialiteUserContract::class, function (MockInterface $mock) use ($id, $email, $name, $emailVerified) {
             $mock->shouldReceive('getId')->andReturn($id);
             $mock->shouldReceive('getEmail')->andReturn($email);
             $mock->shouldReceive('getName')->andReturn($name);
+
+            if ($emailVerified !== null) {
+                $mock->user = ['email_verified' => $emailVerified];
+            }
         })
     );
 }
@@ -97,4 +101,66 @@ test('a failed Google sign-in started from the register page returns to register
 
     $response->assertRedirect(route('register'));
     $response->assertSessionHas('status');
+});
+
+test('Google sign-in is rejected when Google reports the e-mail as unverified', function () {
+    mockGoogleUser('google-999', 'unverified@example.com', 'Unverified Admin', emailVerified: false);
+
+    $response = $this->get(route('auth.google.callback'));
+
+    $this->assertGuest();
+    $response->assertRedirect(route('login'));
+    $response->assertSessionHas('status', "We couldn't complete Google sign-in. Please try again.");
+    expect(User::query()->count())->toBe(0);
+});
+
+test('Google sign-in is rejected when Google reports the e-mail as unverified via the verified_email key', function () {
+    Socialite::shouldReceive('driver')
+        ->with('google')
+        ->andReturnSelf();
+
+    Socialite::shouldReceive('user')->andReturn(
+        Mockery::mock(SocialiteUserContract::class, function (MockInterface $mock) {
+            $mock->shouldReceive('getId')->andReturn('google-999');
+            $mock->shouldReceive('getEmail')->andReturn('unverified@example.com');
+            $mock->shouldReceive('getName')->andReturn('Unverified Admin');
+            $mock->user = ['verified_email' => false];
+        })
+    );
+
+    $response = $this->get(route('auth.google.callback'));
+
+    $this->assertGuest();
+    $response->assertRedirect(route('login'));
+    $response->assertSessionHas('status', "We couldn't complete Google sign-in. Please try again.");
+    expect(User::query()->count())->toBe(0);
+});
+
+test('Google sign-in is rejected when the email matches a user already linked to a different google_id', function () {
+    $existing = User::factory()->create([
+        'email'     => 'existing@example.com',
+        'google_id' => 'existing-google-id',
+    ]);
+
+    mockGoogleUser('attacker-google-id', 'existing@example.com', 'Attacker Name');
+
+    $response = $this->get(route('auth.google.callback'));
+
+    $this->assertGuest();
+    $response->assertRedirect(route('login'));
+    $response->assertSessionHas('status', "We couldn't complete Google sign-in. Please try again.");
+    expect($existing->refresh()->google_id)->toBe('existing-google-id');
+});
+
+test('a soft-deleted account with a matching email results in a generic failure, not a raw exception', function () {
+    $user = User::factory()->create(['email' => 'deleted@example.com']);
+    $user->delete();
+
+    mockGoogleUser('google-321', 'deleted@example.com', 'Deleted Admin');
+
+    $response = $this->get(route('auth.google.callback'));
+
+    $this->assertGuest();
+    $response->assertRedirect(route('login'));
+    $response->assertSessionHas('status', "We couldn't complete Google sign-in. Please try again.");
 });
