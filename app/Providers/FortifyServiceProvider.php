@@ -70,9 +70,10 @@ class FortifyServiceProvider extends ServiceProvider
             'status' => $request->session()->get('status'),
         ]));
 
-        Fortify::registerView(fn() => Inertia::render('auth/register', [
+        Fortify::registerView(fn(Request $request) => Inertia::render('auth/register', [
             'passwordRules'  => Password::defaults()->toPasswordRulesString(),
             'passwordPolicy' => PasswordPolicy::describe(),
+            'status'         => $request->session()->get('status'),
         ]));
 
         Fortify::confirmPasswordView(fn() => Inertia::render('auth/confirm-password'));
