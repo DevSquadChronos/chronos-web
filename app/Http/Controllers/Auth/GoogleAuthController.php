@@ -67,6 +67,9 @@ class GoogleAuthController
         $user = User::query()->where('google_id', $googleUser->getId())->first();
 
         if ($user instanceof User) {
+            $user->avatar = $googleUser->getAvatar();
+            $user->save();
+
             return $user;
         }
 
@@ -78,6 +81,7 @@ class GoogleAuthController
             }
 
             $user->google_id = $googleUser->getId();
+            $user->avatar    = $googleUser->getAvatar();
             $user->email_verified_at ??= now();
             $user->save();
 
@@ -88,6 +92,7 @@ class GoogleAuthController
             'name'      => $googleUser->getName(),
             'email'     => $googleUser->getEmail(),
             'google_id' => $googleUser->getId(),
+            'avatar'    => $googleUser->getAvatar(),
         ]);
 
         $user->email_verified_at = now();
