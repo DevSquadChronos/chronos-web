@@ -36,7 +36,7 @@ export default function Register({
                 {...store.form()}
                 resetOnSuccess={['password', 'password_confirmation']}
                 disableWhileProcessing
-                className="flex flex-col gap-6"
+                className="flex flex-col gap-2"
             >
                 {({ processing, errors }) => (
                     <>
@@ -121,9 +121,11 @@ export default function Register({
 
                         <GoogleAuthButton intent="register" />
 
-                        <div className="text-center text-sm text-muted-foreground">
+                        <div className="mt-4 text-center text-sm text-muted-foreground">
                             Already have an account?{' '}
-                            <TextLink href={login()}>Log in</TextLink>
+                            <TextLink className="text-primary" href={login()}>
+                                Log in
+                            </TextLink>
                         </div>
                     </>
                 )}

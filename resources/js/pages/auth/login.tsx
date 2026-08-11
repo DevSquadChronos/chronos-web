@@ -25,7 +25,7 @@ export default function Login({ status, canResetPassword }: Props) {
             <Form
                 {...store.form()}
                 resetOnSuccess={['password']}
-                className="flex flex-col gap-6"
+                className="flex flex-col gap-2"
             >
                 {({ processing, errors }) => (
                     <>
@@ -84,9 +84,14 @@ export default function Login({ status, canResetPassword }: Props) {
 
                         <GoogleAuthButton intent="login" />
 
-                        <div className="text-center text-sm text-muted-foreground">
+                        <div className="mt-4 text-center text-sm text-muted-foreground">
                             Don't have an account?{' '}
-                            <TextLink href={register()}>Sign up</TextLink>
+                            <TextLink
+                                className="text-primary"
+                                href={register()}
+                            >
+                                Sign up
+                            </TextLink>
                         </div>
                     </>
                 )}
