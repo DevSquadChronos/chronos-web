@@ -1,6 +1,11 @@
 import { Form, Head } from '@inertiajs/react';
+import { useState } from 'react';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
+import PasswordRequirements, {
+    isPasswordPolicySatisfied,
+} from '@/components/password-requirements';
+import type { PasswordPolicy } from '@/components/password-requirements';
 import TextLink from '@/components/text-link';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -11,9 +16,13 @@ import { store } from '@/routes/register';
 
 type Props = {
     readonly passwordRules: string;
+    readonly passwordPolicy: PasswordPolicy;
 };
 
-export default function Register({ passwordRules }: Props) {
+export default function Register({ passwordRules, passwordPolicy }: Props) {
+    const [password, setPassword] = useState('');
+    const passwordValid = isPasswordPolicySatisfied(passwordPolicy, password);
+
     return (
         <>
             <Head title="Register" />
@@ -65,8 +74,15 @@ export default function Register({ passwordRules }: Props) {
                                     name="password"
                                     placeholder="Password"
                                     passwordrules={passwordRules}
+                                    onChange={(event) =>
+                                        setPassword(event.target.value)
+                                    }
                                 />
                                 <InputError message={errors.password} />
+                                <PasswordRequirements
+                                    policy={passwordPolicy}
+                                    password={password}
+                                />
                             </div>
 
                             <div className="grid gap-2">
@@ -90,6 +106,7 @@ export default function Register({ passwordRules }: Props) {
                                 type="submit"
                                 className="mt-2 w-full"
                                 data-test="register-user-button"
+                                disabled={!passwordValid}
                             >
                                 {processing && <Spinner />}
                                 Create account
