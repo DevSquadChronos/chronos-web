@@ -27,6 +27,26 @@ test('reset password link can be requested', function () {
     Notification::assertSentTo($user, ResetPassword::class);
 });
 
+test('requesting a reset link for an existing email shows the neutral status message', function () {
+    Notification::fake();
+
+    $user = User::factory()->create();
+
+    $response = $this->post(route('password.email'), ['email' => $user->email]);
+
+    $response
+        ->assertSessionHasNoErrors()
+        ->assertSessionHas('status', "If an account exists for that email address, we've sent a password reset link.");
+});
+
+test('requesting a reset link for an unknown email shows the exact same neutral status message, not an error', function () {
+    $response = $this->post(route('password.email'), ['email' => 'unknown@example.com']);
+
+    $response
+        ->assertSessionHasNoErrors()
+        ->assertSessionHas('status', "If an account exists for that email address, we've sent a password reset link.");
+});
+
 test('reset password screen can be rendered', function () {
     Notification::fake();
 
