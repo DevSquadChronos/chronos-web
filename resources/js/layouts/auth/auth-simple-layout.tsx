@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import AppLogoIcon from '@/components/app-logo-icon';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { home } from '@/routes';
 import type { AuthLayoutProps } from '@/types';
 
@@ -20,15 +21,17 @@ export default function AuthSimpleLayout({
                 <span className="sr-only">{title}</span>
             </Link>
 
-            <div className="mt-6 w-full overflow-hidden bg-background px-6 py-8 shadow-sm sm:max-w-md sm:rounded-lg">
-                <div className="mb-6 text-center">
-                    <h1 className="text-xl font-medium">{title}</h1>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                        {description}
-                    </p>
-                </div>
-                {children}
-            </div>
+            <Card className="mt-6 w-full overflow-hidden sm:max-w-md">
+                <CardHeader>
+                    <div className="text-center">
+                        <h1 className="text-xl font-medium">{title}</h1>
+                        <p className="mt-1 text-sm text-muted-foreground">
+                            {description}
+                        </p>
+                    </div>
+                </CardHeader>
+                <CardContent>{children}</CardContent>
+            </Card>
         </div>
     );
 }
