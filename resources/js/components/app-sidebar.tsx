@@ -1,11 +1,6 @@
 'use client';
 
-import {
-    AudioWaveform,
-    Command,
-    GalleryVerticalEnd,
-    LayoutGrid,
-} from 'lucide-react';
+import { LayoutGrid } from 'lucide-react';
 import * as React from 'react';
 
 import { NavMain } from '@/components/nav-main';
@@ -24,18 +19,12 @@ const data = {
     organizations: [
         {
             name: 'Acme Inc',
-            logo: GalleryVerticalEnd,
-            plan: 'Enterprise',
         },
         {
             name: 'Acme Corp.',
-            logo: AudioWaveform,
-            plan: 'Startup',
         },
         {
             name: 'Evil Corp.',
-            logo: Command,
-            plan: 'Free',
         },
     ],
     navMain: [

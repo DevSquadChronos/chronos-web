@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronsUpDown, Plus } from 'lucide-react';
+import { Building2, Check, ChevronsUpDown, Plus } from 'lucide-react';
 import * as React from 'react';
 
 import {
@@ -18,14 +18,13 @@ import {
     SidebarMenuItem,
     useSidebar,
 } from '@/components/ui/sidebar';
+import { cn } from '@/lib/utils';
 
 export function OrganizationSwitcher({
     organizations,
 }: {
     organizations: {
         name: string;
-        logo: React.ElementType;
-        plan: string;
     }[];
 }) {
     const { isMobile } = useSidebar();
@@ -47,14 +46,14 @@ export function OrganizationSwitcher({
                             className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
                         >
                             <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
-                                <activeOrganization.logo className="size-4" />
+                                <Building2 className="size-4" />
                             </div>
                             <div className="grid flex-1 text-left text-sm leading-tight">
                                 <span className="truncate font-medium">
                                     {activeOrganization.name}
                                 </span>
                                 <span className="truncate text-xs">
-                                    {activeOrganization.plan}
+                                    Organization
                                 </span>
                             </div>
                             <ChevronsUpDown className="ml-auto" />
@@ -69,23 +68,41 @@ export function OrganizationSwitcher({
                         <DropdownMenuLabel className="text-xs text-muted-foreground">
                             Organizations
                         </DropdownMenuLabel>
-                        {organizations.map((organization) => (
-                            <DropdownMenuItem
-                                key={organization.name}
-                                onClick={() =>
-                                    setActiveOrganization(organization)
-                                }
-                                className="gap-2 p-2"
-                            >
-                                <div className="flex size-6 items-center justify-center rounded-md border">
-                                    <organization.logo className="size-3.5 shrink-0" />
-                                </div>
-                                {organization.name}
-                                <DropdownMenuShortcut>
-                                    Owner
-                                </DropdownMenuShortcut>
-                            </DropdownMenuItem>
-                        ))}
+                        <div className="space-y-0.5">
+                            {organizations.map((organization) => {
+                                const isActive =
+                                    organization.name ===
+                                    activeOrganization.name;
+
+                                return (
+                                    <DropdownMenuItem
+                                        key={organization.name}
+                                        onClick={() =>
+                                            setActiveOrganization(organization)
+                                        }
+                                        className={cn(
+                                            'gap-2 p-2',
+                                            isActive &&
+                                                'bg-accent text-accent-foreground',
+                                        )}
+                                    >
+                                        <div className="flex size-6 items-center justify-center rounded-md border">
+                                            <Building2 className="size-3.5 shrink-0" />
+                                        </div>
+                                        <span className="flex-1 truncate">
+                                            {organization.name}
+                                        </span>
+
+                                        <DropdownMenuShortcut>
+                                            Owner
+                                        </DropdownMenuShortcut>
+                                        {isActive && (
+                                            <Check className="size-4" />
+                                        )}
+                                    </DropdownMenuItem>
+                                );
+                            })}
+                        </div>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem className="gap-2 p-2">
                             <div className="flex size-6 items-center justify-center rounded-md border bg-transparent">
