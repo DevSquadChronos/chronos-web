@@ -1,4 +1,5 @@
 import { Link } from '@inertiajs/react';
+import { Building2, Shield, SunMoon, User } from 'lucide-react';
 import type { PropsWithChildren } from 'react';
 import Heading from '@/components/heading';
 import { Button } from '@/components/ui/button';
@@ -15,22 +16,22 @@ const sidebarNavItems: NavItem[] = [
     {
         title: 'Profile',
         href: edit(),
-        icon: null,
+        icon: User,
     },
     {
         title: 'Organization',
         href: editOrganization(),
-        icon: null,
+        icon: Building2,
     },
     {
         title: 'Security',
         href: editSecurity(),
-        icon: null,
+        icon: Shield,
     },
     {
         title: 'Appearance',
         href: editAppearance(),
-        icon: null,
+        icon: SunMoon,
     },
 ];
 
