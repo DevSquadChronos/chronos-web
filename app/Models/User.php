@@ -35,6 +35,7 @@ use Illuminate\Support\Stringable;
  * @property string|null $remember_token
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
+ * @property-read OrganizationUser $pivot
  */
 #[Fillable(['name', 'email', 'password', 'google_id', 'avatar', 'current_organization_id'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
@@ -45,10 +46,11 @@ class User extends Authenticatable implements MustVerifyEmail
     use HasFactory;
     use Notifiable;
 
-    /** @return BelongsToMany<Organization, $this> */
+    /** @return BelongsToMany<Organization, $this, OrganizationUser, 'pivot'> */
     public function organizations(): BelongsToMany
     {
         return $this->belongsToMany(Organization::class)
+            ->using(OrganizationUser::class)
             ->withPivot('role')
             ->withTimestamps();
     }

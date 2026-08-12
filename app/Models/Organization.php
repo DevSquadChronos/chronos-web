@@ -17,6 +17,7 @@ use Illuminate\Support\Carbon;
  * @property string $name
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
+ * @property-read OrganizationUser $pivot
  */
 #[Fillable(['name'])]
 class Organization extends Model
@@ -24,10 +25,11 @@ class Organization extends Model
     /** @use HasFactory<OrganizationFactory> */
     use HasFactory;
 
-    /** @return BelongsToMany<User, $this> */
+    /** @return BelongsToMany<User, $this, OrganizationUser, 'pivot'> */
     public function users(): BelongsToMany
     {
         return $this->belongsToMany(User::class)
+            ->using(OrganizationUser::class)
             ->withPivot('role')
             ->withTimestamps();
     }
