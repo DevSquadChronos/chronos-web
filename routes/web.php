@@ -17,3 +17,5 @@ Route::middleware(['auth', 'verified'])->group(function () {
 Route::middleware(['auth'])->delete('impersonation', [ImpersonationController::class, 'destroy'])->name('impersonation.destroy');
 
 require __DIR__ . '/settings.php';
+
+require __DIR__ . '/socialite.php';

@@ -20,6 +20,7 @@ class SecurityController
     {
         $props = [
             'passwordRules' => Password::defaults()->toPasswordRulesString(),
+            'hasPassword'   => $request->user()?->password !== null,
         ];
 
         return Inertia::render('settings/security', $props);

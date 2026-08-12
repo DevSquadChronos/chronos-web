@@ -4,7 +4,7 @@ declare(strict_types = 1);
 
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\SecurityController;
-use Illuminate\Auth\Middleware\RequirePassword;
+use App\Http\Middleware\RequirePasswordIfSet;
 use Illuminate\Support\Facades\Route;
 
 $settingsProfilePath = 'settings/profile';
@@ -20,7 +20,7 @@ Route::middleware(['auth', 'verified'])->group(function () use ($settingsProfile
     Route::delete($settingsProfilePath, [ProfileController::class, 'destroy'])->name('profile.destroy');
 
     Route::get('settings/security', [SecurityController::class, 'edit'])
-        ->middleware(RequirePassword::class)
+        ->middleware(RequirePasswordIfSet::class)
         ->name('security.edit');
 
     Route::put('settings/password', [SecurityController::class, 'update'])

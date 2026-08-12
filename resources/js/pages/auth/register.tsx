@@ -1,5 +1,6 @@
 import { Form, Head } from '@inertiajs/react';
 import { useState } from 'react';
+import GoogleAuthButton from '@/components/google-auth-button';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import PasswordRequirements, {
@@ -17,9 +18,14 @@ import { store } from '@/routes/register';
 type Props = {
     readonly passwordRules: string;
     readonly passwordPolicy: PasswordPolicy;
+    readonly status?: string;
 };
 
-export default function Register({ passwordRules, passwordPolicy }: Props) {
+export default function Register({
+    passwordRules,
+    passwordPolicy,
+    status,
+}: Props) {
     const [password, setPassword] = useState('');
     const passwordValid = isPasswordPolicySatisfied(passwordPolicy, password);
 
@@ -30,7 +36,7 @@ export default function Register({ passwordRules, passwordPolicy }: Props) {
                 {...store.form()}
                 resetOnSuccess={['password', 'password_confirmation']}
                 disableWhileProcessing
-                className="flex flex-col gap-6"
+                className="flex flex-col gap-2"
             >
                 {({ processing, errors }) => (
                     <>
@@ -113,13 +119,23 @@ export default function Register({ passwordRules, passwordPolicy }: Props) {
                             </Button>
                         </div>
 
-                        <div className="text-center text-sm text-muted-foreground">
+                        <GoogleAuthButton intent="register" />
+
+                        <div className="mt-4 text-center text-sm text-muted-foreground">
                             Already have an account?{' '}
-                            <TextLink href={login()}>Log in</TextLink>
+                            <TextLink className="text-primary" href={login()}>
+                                Log in
+                            </TextLink>
                         </div>
                     </>
                 )}
             </Form>
+
+            {status && (
+                <div className="mb-4 text-center text-sm font-medium text-green-600">
+                    {status}
+                </div>
+            )}
         </>
     );
 }
