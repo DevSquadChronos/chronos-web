@@ -1,7 +1,9 @@
 'use client';
 
 import { Building2, Check, ChevronsUpDown, Plus } from 'lucide-react';
+import { useState } from 'react';
 
+import CreateOrganizationDialog from '@/components/create-organization-dialog';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -28,6 +30,7 @@ export function OrganizationSwitcher({
     currentOrganizationId: number | null;
 }) {
     const { isMobile } = useSidebar();
+    const [createOpen, setCreateOpen] = useState(false);
     const activeOrganization = organizations.find(
         (organization) => organization.id === currentOrganizationId,
     );
@@ -46,7 +49,7 @@ export function OrganizationSwitcher({
                             className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
                         >
                             <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
-                                <Building2 className="size-4" />
+                                <Building2 className="size-5" />
                             </div>
                             <div className="grid flex-1 text-left text-sm leading-tight">
                                 <span className="truncate font-medium">
@@ -82,9 +85,6 @@ export function OrganizationSwitcher({
                                                 'bg-accent text-accent-foreground',
                                         )}
                                     >
-                                        <div className="flex size-6 items-center justify-center rounded-md border">
-                                            <Building2 className="size-3.5 shrink-0" />
-                                        </div>
                                         <span className="flex-1 truncate">
                                             {organization.name}
                                         </span>
@@ -100,7 +100,11 @@ export function OrganizationSwitcher({
                             })}
                         </div>
                         <DropdownMenuSeparator />
-                        <DropdownMenuItem className="gap-2 p-2">
+                        <DropdownMenuItem
+                            className="gap-2 p-2"
+                            onSelect={(event) => event.preventDefault()}
+                            onClick={() => setCreateOpen(true)}
+                        >
                             <div className="flex size-6 items-center justify-center rounded-md border bg-transparent">
                                 <Plus className="size-4" />
                             </div>
@@ -111,6 +115,11 @@ export function OrganizationSwitcher({
                     </DropdownMenuContent>
                 </DropdownMenu>
             </SidebarMenuItem>
+
+            <CreateOrganizationDialog
+                open={createOpen}
+                onOpenChange={setCreateOpen}
+            />
         </SidebarMenu>
     );
 }
