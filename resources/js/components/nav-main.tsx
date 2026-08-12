@@ -19,6 +19,7 @@ import {
     SidebarMenuSubButton,
     SidebarMenuSubItem,
 } from '@/components/ui/sidebar';
+import { useCurrentUrl } from '@/hooks/use-current-url';
 
 export function NavMain({
     items,
@@ -27,23 +28,26 @@ export function NavMain({
         title: string;
         url: string;
         icon?: LucideIcon;
-        isActive?: boolean;
         items?: {
             title: string;
             url: string;
         }[];
     }[];
 }) {
+    const { isCurrentOrParentUrl } = useCurrentUrl();
+
     return (
         <SidebarGroup>
             <SidebarGroupLabel>Platform</SidebarGroupLabel>
             <SidebarMenu>
-                {items.map((item) =>
-                    item.items?.length ? (
+                {items.map((item) => {
+                    const isActive = isCurrentOrParentUrl(item.url);
+
+                    return item.items?.length ? (
                         <Collapsible
                             key={item.title}
                             asChild
-                            defaultOpen={item.isActive}
+                            defaultOpen={isActive}
                             className="group/collapsible"
                         >
                             <SidebarMenuItem>
@@ -60,7 +64,12 @@ export function NavMain({
                                             <SidebarMenuSubItem
                                                 key={subItem.title}
                                             >
-                                                <SidebarMenuSubButton asChild>
+                                                <SidebarMenuSubButton
+                                                    asChild
+                                                    isActive={isCurrentOrParentUrl(
+                                                        subItem.url,
+                                                    )}
+                                                >
                                                     <a href={subItem.url}>
                                                         <span>
                                                             {subItem.title}
@@ -78,7 +87,7 @@ export function NavMain({
                             <SidebarMenuButton
                                 asChild
                                 tooltip={item.title}
-                                isActive={item.isActive}
+                                isActive={isActive}
                             >
                                 <Link href={item.url}>
                                     {item.icon && <item.icon />}
@@ -86,8 +95,8 @@ export function NavMain({
                                 </Link>
                             </SidebarMenuButton>
                         </SidebarMenuItem>
-                    ),
-                )}
+                    );
+                })}
             </SidebarMenu>
         </SidebarGroup>
     );
