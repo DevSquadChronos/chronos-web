@@ -1,7 +1,9 @@
 'use client';
 
 import { Building2, Check, ChevronsUpDown, Plus } from 'lucide-react';
+import { useState } from 'react';
 
+import CreateOrganizationDialog from '@/components/create-organization-dialog';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -28,6 +30,7 @@ export function OrganizationSwitcher({
     currentOrganizationId: number | null;
 }) {
     const { isMobile } = useSidebar();
+    const [createOpen, setCreateOpen] = useState(false);
     const activeOrganization = organizations.find(
         (organization) => organization.id === currentOrganizationId,
     );
@@ -100,7 +103,11 @@ export function OrganizationSwitcher({
                             })}
                         </div>
                         <DropdownMenuSeparator />
-                        <DropdownMenuItem className="gap-2 p-2">
+                        <DropdownMenuItem
+                            className="gap-2 p-2"
+                            onSelect={(event) => event.preventDefault()}
+                            onClick={() => setCreateOpen(true)}
+                        >
                             <div className="flex size-6 items-center justify-center rounded-md border bg-transparent">
                                 <Plus className="size-4" />
                             </div>
@@ -111,6 +118,11 @@ export function OrganizationSwitcher({
                     </DropdownMenuContent>
                 </DropdownMenu>
             </SidebarMenuItem>
+
+            <CreateOrganizationDialog
+                open={createOpen}
+                onOpenChange={setCreateOpen}
+            />
         </SidebarMenu>
     );
 }
