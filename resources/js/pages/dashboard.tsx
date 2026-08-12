@@ -1,14 +1,59 @@
 import { Head } from '@inertiajs/react';
+import { Camera, Clock, TrendingUp, Users } from 'lucide-react';
+import DashboardStatCard from '@/components/dashboard-stat-card';
+import DashboardTrackerPanel from '@/components/dashboard-tracker-panel';
+import GetStartedCard from '@/components/get-started-card';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 export default function Dashboard() {
     return (
         <>
             <Head title="Dashboard" />
-            <div className="flex h-full flex-1 items-center justify-center p-4">
-                <p className="text-sm text-muted-foreground">
-                    Dashboard coming soon.
-                </p>
+
+            <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+                <div>
+                    <h1 className="text-2xl font-bold">Acme Inc</h1>
+                    <p className="mt-2 text-muted-foreground">
+                        Everyone's tracked time over the last 7 days.
+                    </p>
+                </div>
+
+                <Tabs defaultValue="7-days">
+                    <TabsList className="w-full lg:w-fit">
+                        <TabsTrigger value="7-days">7 days</TabsTrigger>
+                        <TabsTrigger value="30-days">14 days</TabsTrigger>
+                        <TabsTrigger value="90-days">30 days</TabsTrigger>
+                    </TabsList>
+                </Tabs>
             </div>
+
+            <GetStartedCard />
+
+            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+                <DashboardStatCard
+                    icon={Clock}
+                    label="Total tracked"
+                    value="0m"
+                />
+                <DashboardStatCard
+                    icon={TrendingUp}
+                    label="Daily average"
+                    value="0m"
+                />
+                <DashboardStatCard icon={Users} label="Members" value="1" />
+                <DashboardStatCard
+                    icon={Camera}
+                    label="Screenshots"
+                    value="0"
+                />
+            </div>
+
+            <div className="grid gap-4 lg:grid-cols-2">
+                <DashboardTrackerPanel title="Hours per day" />
+                <DashboardTrackerPanel title="By project" />
+            </div>
+
+            <DashboardTrackerPanel title="Time by person" />
         </>
     );
 }
