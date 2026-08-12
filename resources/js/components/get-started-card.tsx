@@ -17,7 +17,7 @@ type Step = {
 const steps: Step[] = [
     { label: 'Name your organization', done: true },
     {
-        label: 'Add your fisrt project',
+        label: 'Add your first project',
         done: false,
         action: 'Projects & tasks',
     },
