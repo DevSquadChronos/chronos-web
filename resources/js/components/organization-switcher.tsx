@@ -1,5 +1,6 @@
 'use client';
 
+import { router } from '@inertiajs/react';
 import { Building2, Check, ChevronsUpDown, Plus } from 'lucide-react';
 import { useState } from 'react';
 
@@ -20,6 +21,7 @@ import {
     useSidebar,
 } from '@/components/ui/sidebar';
 import { cn } from '@/lib/utils';
+import { switchMethod as switchOrganization } from '@/routes/organizations';
 import type { Organization } from '@/types';
 
 export function OrganizationSwitcher({
@@ -79,6 +81,14 @@ export function OrganizationSwitcher({
                                 return (
                                     <DropdownMenuItem
                                         key={organization.id}
+                                        onClick={() =>
+                                            !isActive &&
+                                            router.post(
+                                                switchOrganization(
+                                                    organization.id,
+                                                ).url,
+                                            )
+                                        }
                                         className={cn(
                                             'gap-2 p-2',
                                             isActive &&

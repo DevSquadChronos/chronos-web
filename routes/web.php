@@ -6,6 +6,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ImpersonationController;
 use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\OrganizationController;
+use App\Http\Controllers\SwitchOrganizationController;
 use App\Http\Middleware\EnsureOrganizationSelected;
 use Illuminate\Support\Facades\Route;
 
@@ -16,6 +17,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('onboarding/organization', [OnboardingController::class, 'store'])->name('onboarding.organization.store');
 
     Route::post('organizations', [OrganizationController::class, 'store'])->name('organizations.store');
+    Route::post('organizations/{organization}/switch', [SwitchOrganizationController::class, 'store'])->name('organizations.switch');
 });
 
 Route::middleware(['auth', 'verified', EnsureOrganizationSelected::class])->group(function () {
