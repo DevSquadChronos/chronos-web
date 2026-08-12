@@ -21,8 +21,16 @@ test('unverified users are redirected to verification notice', function () {
         ->assertRedirect(route('verification.notice'));
 });
 
-test('authenticated users can visit the dashboard', function () {
+test('users without an organization are redirected to onboarding', function () {
     $user = User::factory()->create();
+
+    actingAs($user)
+        ->get(route('dashboard'))
+        ->assertRedirect(route('onboarding.organization.create'));
+});
+
+test('authenticated users can visit the dashboard', function () {
+    $user = User::factory()->withOrganization()->create();
 
     actingAs($user)
         ->get(route('dashboard'))
