@@ -49,7 +49,7 @@ export function OrganizationSwitcher({
                             className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
                         >
                             <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
-                                <Building2 className="size-4" />
+                                <Building2 className="size-5" />
                             </div>
                             <div className="grid flex-1 text-left text-sm leading-tight">
                                 <span className="truncate font-medium">
@@ -85,9 +85,6 @@ export function OrganizationSwitcher({
                                                 'bg-accent text-accent-foreground',
                                         )}
                                     >
-                                        <div className="flex size-6 items-center justify-center rounded-md border">
-                                            <Building2 className="size-3.5 shrink-0" />
-                                        </div>
                                         <span className="flex-1 truncate">
                                             {organization.name}
                                         </span>
