@@ -174,15 +174,17 @@ test('Google sign-in is rejected when the email matches a user already linked to
     expect($existing->refresh()->google_id)->toBe('existing-google-id');
 });
 
-test('a soft-deleted account with a matching email results in a generic failure, not a raw exception', function () {
+test('deleting an account frees its email for a brand new Google sign-up', function () {
     $user = User::factory()->create(['email' => 'deleted@example.com']);
     $user->delete();
 
-    mockGoogleUser('google-321', 'deleted@example.com', 'Deleted Admin');
+    mockGoogleUser('google-321', 'deleted@example.com', 'New Owner');
 
     $response = $this->get(route('auth.google.callback'));
 
-    $this->assertGuest();
-    $response->assertRedirect(route('login'));
-    $response->assertSessionHas('status', "We couldn't complete Google sign-in. Please try again.");
+    $this->assertAuthenticated();
+    $response->assertRedirect(route('dashboard', absolute: false));
+
+    expect(User::query()->where('email', 'deleted@example.com')->count())->toBe(1);
+    expect(User::query()->where('email', 'deleted@example.com')->first()->google_id)->toBe('google-321');
 });
