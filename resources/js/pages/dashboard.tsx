@@ -1,18 +1,31 @@
-import { Head } from '@inertiajs/react';
+import { Head, usePage } from '@inertiajs/react';
 import { Camera, Clock, TrendingUp, Users } from 'lucide-react';
 import DashboardStatCard from '@/components/dashboard-stat-card';
 import DashboardTrackerPanel from '@/components/dashboard-tracker-panel';
 import GetStartedCard from '@/components/get-started-card';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import type { Organization } from '@/types';
+
+type PageProps = {
+    organizations: Organization[];
+    currentOrganizationId: number | null;
+};
 
 export default function Dashboard() {
+    const { organizations, currentOrganizationId } = usePage<PageProps>().props;
+    const currentOrganization = organizations.find(
+        (organization) => organization.id === currentOrganizationId,
+    );
+
     return (
         <>
             <Head title="Dashboard" />
 
             <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
                 <div>
-                    <h1 className="text-2xl font-bold">Acme Inc</h1>
+                    <h1 className="text-2xl font-bold">
+                        {currentOrganization?.name}
+                    </h1>
                     <p className="mt-2 text-muted-foreground">
                         Everyone's tracked time over the last 7 days.
                     </p>
