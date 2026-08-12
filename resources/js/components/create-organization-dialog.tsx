@@ -38,6 +38,7 @@ export default function CreateOrganizationDialog({
                     {...store.form()}
                     resetOnSuccess
                     disableWhileProcessing
+                    onSuccess={() => onOpenChange(false)}
                     className="grid gap-6"
                 >
                     {({ processing, errors }) => (
