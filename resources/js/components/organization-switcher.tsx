@@ -1,7 +1,6 @@
 'use client';
 
 import { Building2, Check, ChevronsUpDown, Plus } from 'lucide-react';
-import * as React from 'react';
 
 import {
     DropdownMenu,
@@ -19,17 +18,18 @@ import {
     useSidebar,
 } from '@/components/ui/sidebar';
 import { cn } from '@/lib/utils';
+import type { Organization } from '@/types';
 
 export function OrganizationSwitcher({
     organizations,
+    currentOrganizationId,
 }: {
-    organizations: {
-        name: string;
-    }[];
+    organizations: Organization[];
+    currentOrganizationId: number | null;
 }) {
     const { isMobile } = useSidebar();
-    const [activeOrganization, setActiveOrganization] = React.useState(
-        organizations[0],
+    const activeOrganization = organizations.find(
+        (organization) => organization.id === currentOrganizationId,
     );
 
     if (!activeOrganization) {
@@ -71,15 +71,11 @@ export function OrganizationSwitcher({
                         <div className="space-y-0.5">
                             {organizations.map((organization) => {
                                 const isActive =
-                                    organization.name ===
-                                    activeOrganization.name;
+                                    organization.id === currentOrganizationId;
 
                                 return (
                                     <DropdownMenuItem
-                                        key={organization.name}
-                                        onClick={() =>
-                                            setActiveOrganization(organization)
-                                        }
+                                        key={organization.id}
                                         className={cn(
                                             'gap-2 p-2',
                                             isActive &&
@@ -93,8 +89,8 @@ export function OrganizationSwitcher({
                                             {organization.name}
                                         </span>
 
-                                        <DropdownMenuShortcut>
-                                            Owner
+                                        <DropdownMenuShortcut className="capitalize">
+                                            {organization.role}
                                         </DropdownMenuShortcut>
                                         {isActive && (
                                             <Check className="size-4" />

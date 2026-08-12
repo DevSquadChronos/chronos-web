@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace Database\Factories;
 
 use App\Enums\Can;
+use App\Models\Organization;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
@@ -44,5 +45,16 @@ class UserFactory extends Factory
     public function asAdmin(): static
     {
         return $this->afterCreating(fn(User $user) => $user->givePermissionTo(Can::AccessAdmin));
+    }
+
+    public function withOrganization(): static
+    {
+        return $this->afterCreating(function (User $user) {
+            $organization = Organization::factory()->create();
+
+            $organization->addOwner($user);
+
+            $user->update(['current_organization_id' => $organization->id]);
+        });
     }
 }

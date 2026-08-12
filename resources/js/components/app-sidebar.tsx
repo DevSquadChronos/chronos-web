@@ -1,5 +1,6 @@
 'use client';
 
+import { usePage } from '@inertiajs/react';
 import { LayoutGrid } from 'lucide-react';
 import * as React from 'react';
 
@@ -14,36 +15,34 @@ import {
     SidebarRail,
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
+import type { Organization } from '@/types';
 
-const data = {
-    organizations: [
-        {
-            name: 'Acme Inc',
-        },
-        {
-            name: 'Acme Corp.',
-        },
-        {
-            name: 'Evil Corp.',
-        },
-    ],
-    navMain: [
-        {
-            title: 'Dashboard',
-            url: dashboard().url,
-            icon: LayoutGrid,
-        },
-    ],
+type PageProps = {
+    organizations: Organization[];
+    currentOrganizationId: number | null;
 };
 
+const navMain = [
+    {
+        title: 'Dashboard',
+        url: dashboard().url,
+        icon: LayoutGrid,
+    },
+];
+
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
+    const { organizations, currentOrganizationId } = usePage<PageProps>().props;
+
     return (
         <Sidebar collapsible="icon" {...props}>
             <SidebarHeader>
-                <OrganizationSwitcher organizations={data.organizations} />
+                <OrganizationSwitcher
+                    organizations={organizations}
+                    currentOrganizationId={currentOrganizationId}
+                />
             </SidebarHeader>
             <SidebarContent>
-                <NavMain items={data.navMain} />
+                <NavMain items={navMain} />
             </SidebarContent>
             <SidebarFooter>
                 <NavUser />

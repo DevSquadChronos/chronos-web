@@ -41,6 +41,15 @@ class HandleInertiaRequests extends Middleware
             'impersonating'      => $request->session()->has('impersonate'),
             'notificationsCount' => $request->user()?->unreadNotifications()->count() ?? 0,
             'sidebarOpen'        => !$request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
+            'organizations'      => $request->user()?->organizations()
+                ->orderBy('name')
+                ->get()
+                ->map(fn($organization) => [
+                    'id'   => $organization->id,
+                    'name' => $organization->name,
+                    'role' => $organization->pivot->role,
+                ]) ?? [],
+            'currentOrganizationId' => $request->user()?->current_organization_id,
         ];
     }
 }
