@@ -18,9 +18,11 @@ type PageProps = {
 export default function Profile({
     mustVerifyEmail,
     status,
+    hasPassword,
 }: {
     readonly mustVerifyEmail: boolean;
     readonly status?: string;
+    readonly hasPassword: boolean;
 }) {
     const { auth } = usePage<PageProps>().props;
 
@@ -31,7 +33,7 @@ export default function Profile({
 
                 <h1 className="sr-only">Profile settings</h1>
 
-                <div className="space-y-6">
+                <div className="mb-6 space-y-6">
                     <Heading
                         variant="small"
                         title="Profile"
@@ -126,7 +128,7 @@ export default function Profile({
                     </Form>
                 </div>
 
-                <DeleteUser />
+                <DeleteUser hasPassword={hasPassword} />
             </CardContent>
         </Card>
     );

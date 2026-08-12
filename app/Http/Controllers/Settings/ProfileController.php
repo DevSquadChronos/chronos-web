@@ -23,6 +23,7 @@ class ProfileController
         return Inertia::render('settings/profile', [
             'mustVerifyEmail' => $request->user() instanceof MustVerifyEmail,
             'status'          => $request->session()->get('status'),
+            'hasPassword'     => $request->user()?->password !== null,
         ]);
     }
 
