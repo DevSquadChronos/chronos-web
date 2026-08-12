@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace App\Http\Requests\Settings;
 
 use App\Models\Organization;
+use App\Rules\UniqueOrganizationNameForOwner;
 use Illuminate\Foundation\Http\FormRequest;
 
 class OrganizationUpdateRequest extends FormRequest
@@ -18,12 +19,17 @@ class OrganizationUpdateRequest extends FormRequest
     }
 
     /**
-     * @return array<string, array<int, string>>
+     * @return array<string, array<int, mixed>>
      */
     public function rules(): array
     {
         return [
-            'name' => ['required', 'string', 'max:255'],
+            'name' => [
+                'required',
+                'string',
+                'max:255',
+                new UniqueOrganizationNameForOwner($this->user(), $this->user()->currentOrganization),
+            ],
         ];
     }
 }
