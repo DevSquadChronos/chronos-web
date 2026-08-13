@@ -29,6 +29,7 @@
         <env name="DB_DATABASE" value="testing"/>
         <env name="DB_USERNAME" value="sail"/>
         <env name="DB_PASSWORD" value="password"/>
+        <env name="TENANT_DB_CONNECTION" value="sqlite"/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>

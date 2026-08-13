@@ -38,13 +38,17 @@ return [
      * Database tenancy config. Used by DatabaseTenancyBootstrapper.
      */
     'database' => [
-        'central_connection' => env('DB_CONNECTION', 'central'),
+        'central_connection' => env('DB_CONNECTION', 'mysql'),
 
         /**
          * Connection used as a "template" for the dynamically created tenant database connection.
          * Note: don't name your template connection tenant. That name is reserved by package.
+         *
+         * The 'tenant' connection defined in config/database.php is used as the template; the
+         * package hardcodes the resolved runtime connection name to the literal string 'tenant'
+         * (there is no 'tenant_connection' config key in this package version).
          */
-        'template_tenant_connection' => null,
+        'template_tenant_connection' => 'tenant',
 
         /**
          * Tenant database names are created like this:

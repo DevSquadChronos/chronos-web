@@ -22,3 +22,9 @@ test('the database name is based on the id, not the slug', function () {
 
     expect($organization->getDatabaseName())->toBe('tenant_' . $organization->id);
 });
+
+test('the tenant database name generator uses id, not slug', function () {
+    $organization = Organization::factory()->create(['name' => 'Acme Inc']);
+
+    expect($organization->database()->getName())->toBe('tenant_' . $organization->id);
+});
