@@ -1,99 +1,53 @@
-import { Link, usePage } from '@inertiajs/react';
-import {
-    BarChart2,
-    Columns,
-    FileDown,
-    FileText,
-    // eslint-disable-next-line no-shadow-restricted-names
-    Infinity,
-    LayoutGrid,
-    ShieldCheck,
-    Table,
-    Users,
-    Zap,
-} from 'lucide-react';
+'use client';
 
-import { index as adminUsersIndex } from '@/actions/App/Http/Controllers/Admin/UsersController';
-import AppLogo from '@/components/app-logo';
+import { usePage } from '@inertiajs/react';
+import { LayoutGrid } from 'lucide-react';
+import * as React from 'react';
+
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
+import { OrganizationSwitcher } from '@/components/organization-switcher';
 import {
     Sidebar,
     SidebarContent,
     SidebarFooter,
     SidebarHeader,
-    SidebarMenu,
-    SidebarMenuButton,
-    SidebarMenuItem,
+    SidebarRail,
 } from '@/components/ui/sidebar';
-import {
-    dashboard,
-    flash,
-    tabs,
-    chart,
-    board,
-    csv,
-    infiniteScroll,
-    pdf,
-} from '@/routes';
-import { dashboard as adminDashboard } from '@/routes/admin';
-import type { NavItem } from '@/types';
+import { dashboard } from '@/routes';
+import type { Organization } from '@/types';
 
-export function AppSidebar() {
-    const { can } = usePage().props as unknown as {
-        can: { accessAdmin: boolean };
-    };
+type PageProps = {
+    organizations: Organization[];
+    currentOrganizationId: number | null;
+};
 
-    const mainNavItems: NavItem[] = [
-        { title: 'Dashboard', href: dashboard(), icon: LayoutGrid },
-    ];
+const navMain = [
+    {
+        title: 'Dashboard',
+        url: dashboard().url,
+        icon: LayoutGrid,
+    },
+];
 
-    const adminNavItems: NavItem[] = can.accessAdmin
-        ? [
-              {
-                  title: 'Admin Dashboard',
-                  href: adminDashboard(),
-                  icon: ShieldCheck,
-              },
-              { title: 'Users', href: adminUsersIndex().url, icon: Users },
-          ]
-        : [];
-
-    const featureNavItems: NavItem[] = [
-        { title: 'Flash', href: flash(), icon: Zap },
-        { title: 'Tabs', href: tabs(), icon: Table },
-        { title: 'Chart', href: chart(), icon: BarChart2 },
-        { title: 'Board', href: board(), icon: Columns },
-        { title: 'Infinite Scroll', href: infiniteScroll(), icon: Infinity },
-        { title: 'CSV', href: csv(), icon: FileText },
-        { title: 'PDF', href: pdf(), icon: FileDown },
-    ];
+export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
+    const { organizations, currentOrganizationId } = usePage<PageProps>().props;
 
     return (
-        <Sidebar>
+        <Sidebar collapsible="icon" {...props}>
             <SidebarHeader>
-                <SidebarMenu>
-                    <SidebarMenuItem>
-                        <SidebarMenuButton size="lg" asChild>
-                            <Link href={dashboard()} prefetch>
-                                <AppLogo />
-                            </Link>
-                        </SidebarMenuButton>
-                    </SidebarMenuItem>
-                </SidebarMenu>
+                <OrganizationSwitcher
+                    organizations={organizations}
+                    currentOrganizationId={currentOrganizationId}
+                />
             </SidebarHeader>
-
             <SidebarContent>
-                <NavMain items={mainNavItems} />
-                {can.accessAdmin && (
-                    <NavMain items={adminNavItems} label="ADMIN" />
-                )}
-                <NavMain items={featureNavItems} label="EXAMPLES" />
+                <NavMain items={navMain} />
             </SidebarContent>
-
             <SidebarFooter>
                 <NavUser />
             </SidebarFooter>
+            <SidebarRail />
         </Sidebar>
     );
 }

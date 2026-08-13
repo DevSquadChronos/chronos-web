@@ -1,0 +1,31 @@
+import { Button } from '@/components/ui/button';
+import GoogleIcon from '@/icons/google';
+import { redirect } from '@/routes/auth/google';
+
+type Props = {
+    readonly intent: 'login' | 'register';
+};
+
+export default function GoogleAuthButton({ intent }: Props) {
+    return (
+        <div className="grid gap-2">
+            <div className="relative">
+                <div className="absolute inset-0 flex items-center">
+                    <span className="w-full border-t" />
+                </div>
+                <div className="relative flex justify-center text-xs uppercase">
+                    <span className="bg-card px-2 text-muted-foreground">
+                        or
+                    </span>
+                </div>
+            </div>
+
+            <Button variant="outline" className="w-full" asChild>
+                <a href={redirect.url({ query: { intent } })}>
+                    <GoogleIcon className="size-5" />
+                    Continue with Google
+                </a>
+            </Button>
+        </div>
+    );
+}

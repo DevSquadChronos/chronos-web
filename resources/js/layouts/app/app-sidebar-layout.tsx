@@ -1,56 +1,32 @@
-import { usePage } from '@inertiajs/react';
-import { useState } from 'react';
-
+import type { PropsWithChildren } from 'react';
 import { AppSidebar } from '@/components/app-sidebar';
-import { AppSidebarHeader } from '@/components/app-sidebar-header';
-import { StopImpersonation } from '@/components/stop-impersonation';
-import { SidebarProvider } from '@/components/ui/sidebar';
-import { cn } from '@/lib/utils';
-import type { AppLayoutProps } from '@/types';
+import { Separator } from '@/components/ui/separator';
+import {
+    SidebarInset,
+    SidebarProvider,
+    SidebarTrigger,
+} from '@/components/ui/sidebar';
 
 export default function AppSidebarLayout({
     children,
-    breadcrumbs = [],
-}: AppLayoutProps) {
-    const sidebarOpen = usePage().props.sidebarOpen ?? true;
-    const [open, setOpen] = useState(sidebarOpen);
-
+}: Readonly<PropsWithChildren>) {
     return (
-        <SidebarProvider defaultOpen={open}>
-            <div
-                className={cn(
-                    'drawer min-h-screen lg:drawer-open',
-                    open && 'drawer-open',
-                )}
-            >
-                <input
-                    id="sidebar-drawer"
-                    type="checkbox"
-                    className="drawer-toggle"
-                    checked={open}
-                    onChange={(e) => setOpen(e.target.checked)}
-                />
-
-                <div className="drawer-content flex min-h-screen flex-col bg-base-200">
-                    <StopImpersonation />
-                    <AppSidebarHeader
-                        breadcrumbs={breadcrumbs}
-                        onToggle={() => setOpen((p) => !p)}
-                    />
-                    <main className="flex-1 py-10">
-                        <div className="px-4 sm:px-6 lg:px-8">{children}</div>
-                    </main>
+        <SidebarProvider>
+            <AppSidebar />
+            <SidebarInset>
+                <header className="flex h-16 shrink-0 items-center gap-2 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
+                    <div className="flex items-center gap-2 px-4">
+                        <SidebarTrigger className="-ml-1" />
+                        <Separator
+                            orientation="vertical"
+                            className="mr-2 data-[orientation=vertical]:h-4"
+                        />
+                    </div>
+                </header>
+                <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-4 p-4 pt-0">
+                    {children}
                 </div>
-
-                <div className="drawer-side z-50">
-                    <label
-                        htmlFor="sidebar-drawer"
-                        aria-label="close sidebar"
-                        className="drawer-overlay"
-                    />
-                    <AppSidebar />
-                </div>
-            </div>
+            </SidebarInset>
         </SidebarProvider>
     );
 }

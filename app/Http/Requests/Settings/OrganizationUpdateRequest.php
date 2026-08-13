@@ -1,0 +1,35 @@
+<?php
+
+declare(strict_types = 1);
+
+namespace App\Http\Requests\Settings;
+
+use App\Models\Organization;
+use App\Rules\UniqueOrganizationNameForOwner;
+use Illuminate\Foundation\Http\FormRequest;
+
+class OrganizationUpdateRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        /** @var Organization $organization */
+        $organization = $this->user()->currentOrganization;
+
+        return $this->user()->can('update', $organization);
+    }
+
+    /**
+     * @return array<string, array<int, mixed>>
+     */
+    public function rules(): array
+    {
+        return [
+            'name' => [
+                'required',
+                'string',
+                'max:255',
+                new UniqueOrganizationNameForOwner($this->user(), $this->user()->currentOrganization),
+            ],
+        ];
+    }
+}

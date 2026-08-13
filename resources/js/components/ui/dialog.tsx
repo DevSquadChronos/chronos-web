@@ -1,203 +1,156 @@
-import { XIcon } from 'lucide-react';
-import * as React from 'react';
+import * as React from "react"
+import { XIcon } from "lucide-react"
+import { Dialog as DialogPrimitive } from "radix-ui"
 
-import { cn } from '@/lib/utils';
-import { Button, type ButtonBooleanProps } from '@/components/ui/button';
+import { cn } from "@/lib/utils"
+import { Button } from "@/components/ui/button"
 
-type DialogButtonProps = ButtonBooleanProps & React.ComponentProps<'button'>;
+function Dialog({
+  ...props
+}: React.ComponentProps<typeof DialogPrimitive.Root>) {
+  return <DialogPrimitive.Root data-slot="dialog" {...props} />
+}
 
-type DialogContextValue = {
-    open: boolean;
-    onOpenChange: (open: boolean) => void;
-};
-
-const DialogContext = React.createContext<DialogContextValue>({
-    open: false,
-    onOpenChange: () => {},
-});
-
-type DialogComponent = React.FC<{
-    children: React.ReactNode;
-    open?: boolean;
-    onOpenChange?: (open: boolean) => void;
-    defaultOpen?: boolean;
-}> & {
-    Trigger: typeof DialogTrigger;
-    Close: typeof DialogClose;
-    Portal: typeof DialogPortal;
-    Overlay: typeof DialogOverlay;
-    Content: typeof DialogContent;
-    Header: typeof DialogHeader;
-    Footer: typeof DialogFooter;
-    Title: typeof DialogTitle;
-    Description: typeof DialogDescription;
-};
-
-const Dialog = function Dialog({
-    children,
-    open: controlledOpen,
-    onOpenChange,
-    defaultOpen = false,
-}: {
-    readonly children: React.ReactNode;
-    readonly open?: boolean;
-    readonly onOpenChange?: (open: boolean) => void;
-    readonly defaultOpen?: boolean;
-}) {
-    const [internalOpen, setInternalOpen] = React.useState(defaultOpen);
-    const isOpen = controlledOpen ?? internalOpen;
-    const setOpen = (val: boolean) => {
-        setInternalOpen(val);
-        onOpenChange?.(val);
-    };
-
-    return (
-        <DialogContext.Provider value={{ open: isOpen, onOpenChange: setOpen }}>
-            {children}
-        </DialogContext.Provider>
-    );
-} as DialogComponent;
-
-function DialogTrigger({ onClick, ...props }: Readonly<DialogButtonProps>) {
-    const { onOpenChange } = React.useContext(DialogContext);
-    return (
-        <Button
-            type="button"
-            onClick={(e: React.MouseEvent<HTMLButtonElement, MouseEvent>) => { onOpenChange(true); onClick?.(e); }}
-            {...props}
-        />
-    );
+function DialogTrigger({
+  ...props
+}: React.ComponentProps<typeof DialogPrimitive.Trigger>) {
+  return <DialogPrimitive.Trigger data-slot="dialog-trigger" {...props} />
 }
 
 function DialogPortal({
-    children,
-}: {
-    readonly children: React.ReactNode;
-}) {
-    return <>{children}</>;
+  ...props
+}: React.ComponentProps<typeof DialogPrimitive.Portal>) {
+  return <DialogPrimitive.Portal data-slot="dialog-portal" {...props} />
 }
 
 function DialogClose({
-    onClick,
-    ghost = true,
-    ...props
-}: Readonly<DialogButtonProps>) {
-    const { onOpenChange } = React.useContext(DialogContext);
-    return (
-        <Button
-            type="button"
-            ghost={ghost}
-            onClick={(e: React.MouseEvent<HTMLButtonElement, MouseEvent>) => { onOpenChange(false); onClick?.(e); }}
-            {...props}
-        />
-    );
+  ...props
+}: React.ComponentProps<typeof DialogPrimitive.Close>) {
+  return <DialogPrimitive.Close data-slot="dialog-close" {...props} />
 }
 
 function DialogOverlay({
-    className,
-    ...props
-}: Readonly<React.ComponentProps<'button'>>) {
-    const { onOpenChange } = React.useContext(DialogContext);
-    return (
-        <button
-            type="button"
-            aria-label="Close"
-            className={cn(
-                'fixed inset-0 z-50 cursor-default border-0 bg-black/50 p-0',
-                className,
-            )}
-            onClick={() => onOpenChange(false)}
-            {...props}
-        />
-    );
+  className,
+  ...props
+}: React.ComponentProps<typeof DialogPrimitive.Overlay>) {
+  return (
+    <DialogPrimitive.Overlay
+      data-slot="dialog-overlay"
+      className={cn(
+        "fixed inset-0 z-50 bg-black/50 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0",
+        className
+      )}
+      {...props}
+    />
+  )
 }
 
 function DialogContent({
-    children,
-    className,
-    ...props
-}: Readonly<React.ComponentProps<'div'>>) {
-    const { open, onOpenChange } = React.useContext(DialogContext);
-
-    if (!open) return null;
-
-    return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center">
-            <button
-                type="button"
-                aria-label="Close"
-                className="absolute inset-0 cursor-default border-0 bg-black/50 p-0 transition-opacity duration-200 starting:opacity-0"
-                onClick={() => onOpenChange(false)}
-            />
-            <div
-                className={cn(
-                    'relative z-50 w-full max-w-lg rounded-xl bg-base-100 p-6 shadow-xl',
-                    'transition-all duration-200',
-                    'starting:opacity-0 starting:scale-95 starting:translate-y-2',
-                    className,
-                )}
-                {...props}
-            >
-                <button
-                    type="button"
-                    onClick={() => onOpenChange(false)}
-                    className="btn btn-ghost btn-sm btn-circle absolute top-3 right-3"
-                    aria-label="Close"
-                >
-                    <XIcon className="h-4 w-4" />
-                </button>
-                {children}
-            </div>
-        </div>
-    );
+  className,
+  children,
+  showCloseButton = true,
+  ...props
+}: React.ComponentProps<typeof DialogPrimitive.Content> & {
+  showCloseButton?: boolean
+}) {
+  return (
+    <DialogPortal data-slot="dialog-portal">
+      <DialogOverlay />
+      <DialogPrimitive.Content
+        data-slot="dialog-content"
+        className={cn(
+          "fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border bg-card p-6 shadow-lg duration-200 outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 sm:max-w-lg",
+          className
+        )}
+        {...props}
+      >
+        {children}
+        {showCloseButton && (
+          <DialogPrimitive.Close
+            data-slot="dialog-close"
+            className="absolute top-4 right-4 rounded-xs opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+          >
+            <XIcon />
+            <span className="sr-only">Close</span>
+          </DialogPrimitive.Close>
+        )}
+      </DialogPrimitive.Content>
+    </DialogPortal>
+  )
 }
 
-function DialogHeader({
-    className,
-    ...props
-}: Readonly<React.ComponentProps<'div'>>) {
-    return <div className={cn('mb-4 flex flex-col gap-1', className)} {...props} />;
+function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="dialog-header"
+      className={cn("flex flex-col gap-2 text-center sm:text-left", className)}
+      {...props}
+    />
+  )
 }
 
 function DialogFooter({
-    className,
-    ...props
-}: Readonly<React.ComponentProps<'div'>>) {
-    return (
-        <div
-            className={cn('mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end', className)}
-            {...props}
-        />
-    );
+  className,
+  showCloseButton = false,
+  children,
+  ...props
+}: React.ComponentProps<"div"> & {
+  showCloseButton?: boolean
+}) {
+  return (
+    <div
+      data-slot="dialog-footer"
+      className={cn(
+        "flex flex-col-reverse gap-2 sm:flex-row sm:justify-end",
+        className
+      )}
+      {...props}
+    >
+      {children}
+      {showCloseButton && (
+        <DialogPrimitive.Close asChild>
+          <Button variant="outline">Close</Button>
+        </DialogPrimitive.Close>
+      )}
+    </div>
+  )
 }
 
 function DialogTitle({
-    className,
-    children,
-    ...props
-}: Readonly<React.ComponentProps<'h2'>>) {
-    return (
-        <h2 className={cn('text-lg font-semibold', className)} {...props}>
-            {children}
-        </h2>
-    );
+  className,
+  ...props
+}: React.ComponentProps<typeof DialogPrimitive.Title>) {
+  return (
+    <DialogPrimitive.Title
+      data-slot="dialog-title"
+      className={cn("text-lg leading-none font-semibold", className)}
+      {...props}
+    />
+  )
 }
 
 function DialogDescription({
-    className,
-    ...props
-}: Readonly<React.ComponentProps<'p'>>) {
-    return <p className={cn('text-sm text-base-content/60', className)} {...props} />;
+  className,
+  ...props
+}: React.ComponentProps<typeof DialogPrimitive.Description>) {
+  return (
+    <DialogPrimitive.Description
+      data-slot="dialog-description"
+      className={cn("text-sm text-muted-foreground", className)}
+      {...props}
+    />
+  )
 }
 
-Dialog.Trigger = DialogTrigger;
-Dialog.Close = DialogClose;
-Dialog.Portal = DialogPortal;
-Dialog.Overlay = DialogOverlay;
-Dialog.Content = DialogContent;
-Dialog.Header = DialogHeader;
-Dialog.Footer = DialogFooter;
-Dialog.Title = DialogTitle;
-Dialog.Description = DialogDescription;
-
-export { Dialog };
+export {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogOverlay,
+  DialogPortal,
+  DialogTitle,
+  DialogTrigger,
+}

@@ -1,6 +1,12 @@
 import { Form, Head } from '@inertiajs/react';
+import { useState } from 'react';
+import GoogleAuthButton from '@/components/google-auth-button';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
+import PasswordRequirements, {
+    isPasswordPolicySatisfied,
+} from '@/components/password-requirements';
+import type { PasswordPolicy } from '@/components/password-requirements';
 import TextLink from '@/components/text-link';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -11,9 +17,18 @@ import { store } from '@/routes/register';
 
 type Props = {
     readonly passwordRules: string;
+    readonly passwordPolicy: PasswordPolicy;
+    readonly status?: string;
 };
 
-export default function Register({ passwordRules }: Props) {
+export default function Register({
+    passwordRules,
+    passwordPolicy,
+    status,
+}: Props) {
+    const [password, setPassword] = useState('');
+    const passwordValid = isPasswordPolicySatisfied(passwordPolicy, password);
+
     return (
         <>
             <Head title="Register" />
@@ -21,7 +36,7 @@ export default function Register({ passwordRules }: Props) {
                 {...store.form()}
                 resetOnSuccess={['password', 'password_confirmation']}
                 disableWhileProcessing
-                className="flex flex-col gap-6"
+                className="flex flex-col gap-2"
             >
                 {({ processing, errors }) => (
                     <>
@@ -65,8 +80,15 @@ export default function Register({ passwordRules }: Props) {
                                     name="password"
                                     placeholder="Password"
                                     passwordrules={passwordRules}
+                                    onChange={(event) =>
+                                        setPassword(event.target.value)
+                                    }
                                 />
                                 <InputError message={errors.password} />
+                                <PasswordRequirements
+                                    policy={passwordPolicy}
+                                    password={password}
+                                />
                             </div>
 
                             <div className="grid gap-2">
@@ -88,22 +110,32 @@ export default function Register({ passwordRules }: Props) {
 
                             <Button
                                 type="submit"
-                                primary
                                 className="mt-2 w-full"
                                 data-test="register-user-button"
+                                disabled={!passwordValid}
                             >
                                 {processing && <Spinner />}
                                 Create account
                             </Button>
                         </div>
 
-                        <div className="text-muted-foreground text-center text-sm">
+                        <GoogleAuthButton intent="register" />
+
+                        <div className="mt-4 text-center text-sm text-muted-foreground">
                             Already have an account?{' '}
-                            <TextLink href={login()}>Log in</TextLink>
+                            <TextLink className="text-primary" href={login()}>
+                                Log in
+                            </TextLink>
                         </div>
                     </>
                 )}
             </Form>
+
+            {status && (
+                <div className="mb-4 text-center text-sm font-medium text-green-600">
+                    {status}
+                </div>
+            )}
         </>
     );
 }
