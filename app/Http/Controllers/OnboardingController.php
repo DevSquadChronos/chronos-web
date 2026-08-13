@@ -19,7 +19,7 @@ class OnboardingController
         $organization = auth()->user()?->currentOrganization;
 
         if ($organization !== null) {
-            return to_route('dashboard', ['organization' => $organization->slug]);
+            return redirect($organization->dashboardUrl());
         }
 
         return Inertia::render('onboarding/organization');
@@ -42,6 +42,6 @@ class OnboardingController
             return back()->withErrors(['name' => 'We could not create your organization. Please try again.']);
         }
 
-        return to_route('dashboard', ['organization' => $organization->slug]);
+        return redirect($organization->dashboardUrl());
     }
 }

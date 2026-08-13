@@ -18,6 +18,6 @@ class HomeController
             return to_route('onboarding.organization.create');
         }
 
-        return to_route('dashboard', ['organization' => $organization->slug]);
+        return redirect($organization->dashboardUrl());
     }
 }

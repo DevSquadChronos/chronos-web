@@ -87,6 +87,11 @@ class Organization extends Tenant implements TenantWithDatabase
         return Str::limit($this->slug, 60, '');
     }
 
+    public function dashboardUrl(): string
+    {
+        return route('dashboard', ['organization' => $this->slug]);
+    }
+
     /** @return BelongsToMany<User, $this, OrganizationUser, 'pivot'> */
     public function users(): BelongsToMany
     {

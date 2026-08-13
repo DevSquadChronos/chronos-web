@@ -29,6 +29,6 @@ class OrganizationController
             return back()->withErrors(['name' => 'We could not create your organization. Please try again.']);
         }
 
-        return to_route('dashboard', ['organization' => $organization->slug]);
+        return redirect($organization->dashboardUrl());
     }
 }
