@@ -22,7 +22,7 @@ class OrganizationPolicy
      */
     public function view(User $user, Organization $organization): bool
     {
-        return $user->organizations()->where('organizations.id', $organization->id)->exists();
+        return $user->isMemberOf($organization);
     }
 
     /**

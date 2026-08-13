@@ -12,7 +12,7 @@ use Throwable;
 
 class OrganizationController
 {
-    public function store(OrganizationStoreRequest $request): RedirectResponse
+    public function __invoke(OrganizationStoreRequest $request): RedirectResponse
     {
         $user         = $request->user();
         $organization = null;

@@ -63,11 +63,16 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->belongsTo(Organization::class);
     }
 
+    public function isMemberOf(Organization $organization): bool
+    {
+        return $this->organizations()->whereKey($organization)->exists();
+    }
+
     public function isOwnerOf(Organization $organization): bool
     {
         return $this->organizations()
             ->wherePivot('role', OrganizationRole::Owner->value)
-            ->where('organizations.id', $organization->id)
+            ->whereKey($organization)
             ->exists();
     }
 

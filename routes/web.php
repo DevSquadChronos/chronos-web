@@ -11,8 +11,10 @@ use Illuminate\Support\Facades\Route;
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/', HomeController::class)->name('home');
 
-    Route::get('onboarding/organization', [OnboardingController::class, 'create'])->name('onboarding.organization.create');
-    Route::post('onboarding/organization', [OnboardingController::class, 'store'])->name('onboarding.organization.store');
+    Route::prefix('onboarding/organization')->as('onboarding.organization.')->group(function () {
+        Route::get('/', [OnboardingController::class, 'create'])->name('create');
+        Route::post('/', [OnboardingController::class, 'store'])->name('store');
+    });
 
     Route::post('organizations', [OrganizationController::class, 'store'])->name('organizations.store');
 
