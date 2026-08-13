@@ -29,13 +29,16 @@ pest()->extend(TestCase::class)
             tenancy()->end();
         }
 
-        // RefreshDatabase resets the central MySQL DB (and its autoincrement) between
-        // tests, but physical per-tenant SQLite databases created by the TenantCreated
-        // pipeline (database/tenant_<id>) are a real side effect on disk that it never
-        // touches. Without this, IDs get reused across test runs and collide with files
-        // left over from the previous run, throwing TenantDatabaseAlreadyExistsException.
-        foreach (glob(database_path('tenant_*')) as $tenantDatabaseFile) {
-            @unlink($tenantDatabaseFile);
+        // RefreshDatabase resets the central MySQL DB between tests, but physical
+        // per-tenant SQLite databases created by the TenantCreated pipeline are a
+        // real side effect on disk that it never touches. They're named after the
+        // organization's slug (see Organization::getDatabaseName()), so there's no
+        // fixed prefix to glob on - delete every plain file directly under
+        // database/ instead, leaving the tracked subdirectories alone.
+        foreach (glob(database_path('*')) as $path) {
+            if (!is_dir($path) && basename($path) !== '.gitignore') {
+                @unlink($path);
+            }
         }
     })
     ->in('Feature');

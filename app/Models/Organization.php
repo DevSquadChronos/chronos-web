@@ -79,7 +79,7 @@ class Organization extends Tenant implements TenantWithDatabase
 
     public function getDatabaseName(): string
     {
-        return 'tenant_' . $this->getKey();
+        return $this->slug;
     }
 
     /** @return BelongsToMany<User, $this, OrganizationUser, 'pivot'> */

@@ -5,7 +5,6 @@ declare(strict_types = 1);
 namespace App\Providers;
 
 use Illuminate\Support\Facades\Event;
-use Illuminate\Support\Facades\ParallelTesting;
 use Illuminate\Support\ServiceProvider;
 use Stancl\JobPipeline\JobPipeline;
 use Stancl\Tenancy\DatabaseConfig;
@@ -108,20 +107,7 @@ class TenancyServiceProvider extends ServiceProvider
         // name instead of the package default (`tenant`).
         PathTenantResolver::$tenantParameterName = 'organization';
 
-        DatabaseConfig::generateDatabaseNamesUsing(function ($tenant) {
-            $name = $tenant->getDatabaseName();
-
-            // Each `--parallel` test worker runs against its own central
-            // database, so organization auto-increment IDs restart at 1 per
-            // worker. Without a per-worker suffix here, two workers can both
-            // provision an organization with the same ID and collide on the
-            // same physical tenant database name.
-            if ($token = ParallelTesting::token()) {
-                $name .= "_{$token}";
-            }
-
-            return $name;
-        });
+        DatabaseConfig::generateDatabaseNamesUsing(fn($tenant) => $tenant->getDatabaseName());
     }
 
     protected function bootEvents(): void
