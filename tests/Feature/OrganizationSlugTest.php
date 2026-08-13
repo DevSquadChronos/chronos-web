@@ -4,17 +4,17 @@ declare(strict_types = 1);
 
 use App\Models\Organization;
 
-test('a slug is generated automatically from the name', function () {
+test('a slug is generated automatically from the name with a random suffix', function () {
     $organization = Organization::factory()->create(['name' => 'Acme Inc']);
 
-    expect($organization->slug)->toBe('acme-inc');
+    expect($organization->slug)->toMatch('/^acme-inc-[a-z0-9]{4}$/');
 });
 
-test('a colliding slug gets a numeric suffix', function () {
-    Organization::factory()->create(['name' => 'Acme Inc']);
+test('two organizations with the same name get different slugs', function () {
+    $first  = Organization::factory()->create(['name' => 'Acme Inc']);
     $second = Organization::factory()->create(['name' => 'Acme Inc']);
 
-    expect($second->slug)->toBe('acme-inc-2');
+    expect($first->slug)->not->toBe($second->slug);
 });
 
 test('the database name is based on the id, not the slug', function () {

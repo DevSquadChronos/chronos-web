@@ -49,8 +49,15 @@ class Organization extends Tenant implements TenantWithDatabase
     protected static function booted(): void
     {
         static::creating(function (Organization $organization) {
-            $organization->slug ??= Str::slug($organization->name);
+            $organization->slug ??= static::generateUniqueSlug($organization->name);
         });
+    }
+
+    public static function generateUniqueSlug(string $name): string
+    {
+        $base = Str::slug($name);
+
+        return $base . '-' . Str::lower(Str::random(4));
     }
 
     /** @return array<int, string> */
@@ -71,7 +78,7 @@ class Organization extends Tenant implements TenantWithDatabase
 
     public function getDatabaseName(): string
     {
-        return $this->slug;
+        return 'tenant_' . $this->getKey();
     }
 
     /** @return BelongsToMany<User, $this, OrganizationUser, 'pivot'> */
