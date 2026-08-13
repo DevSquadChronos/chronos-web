@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace App\Http\Middleware;
 
 use App\Enums\Can;
+use App\Models\Organization;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -29,6 +30,9 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
+        /** @var \Illuminate\Support\Collection<int, Organization>|null $organizations */
+        $organizations = $request->user()?->organizations()->orderBy('name')->get();
+
         return [
             ...parent::share($request),
             'name' => config('app.name'),
@@ -41,15 +45,12 @@ class HandleInertiaRequests extends Middleware
             'impersonating'      => $request->session()->has('impersonate'),
             'notificationsCount' => $request->user()?->unreadNotifications()->count() ?? 0,
             'sidebarOpen'        => !$request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
-            'organizations'      => $request->user()?->organizations()
-                ->orderBy('name')
-                ->get()
-                ->map(fn($organization) => [
-                    'id'   => $organization->id,
-                    'name' => $organization->name,
-                    'slug' => $organization->slug,
-                    'role' => $organization->pivot->role,
-                ]) ?? [],
+            'organizations'      => $organizations?->map(fn(Organization $organization) => [
+                'id'   => $organization->id,
+                'name' => $organization->name,
+                'slug' => $organization->slug,
+                'role' => $organization->pivot->role,
+            ]) ?? [],
             'currentOrganizationId' => $request->user()?->current_organization_id,
         ];
     }

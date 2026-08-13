@@ -16,7 +16,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/', [OnboardingController::class, 'store'])->name('store');
     });
 
-    Route::post('organizations', [OrganizationController::class, 'store'])->name('organizations.store');
+    Route::post('organizations', OrganizationController::class)->name('organizations.store');
 
     Route::post('impersonation/{user}', [ImpersonationController::class, 'store'])->name('impersonation.store');
 });
