@@ -19,7 +19,7 @@ class EnsureOrganizationMembership
         $user = $request->user();
 
         abort_unless(
-            $user->organizations()->where('organizations.id', $organization->id)->exists(),
+            $user->can('view', $organization),
             404
         );
 
