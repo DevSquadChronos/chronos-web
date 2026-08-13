@@ -10,6 +10,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
+use Throwable;
 
 class OnboardingController
 {
@@ -24,16 +25,21 @@ class OnboardingController
 
     public function store(OrganizationStoreRequest $request): RedirectResponse
     {
-        $user = $request->user();
+        $user         = $request->user();
+        $organization = null;
 
-        DB::transaction(function () use ($request, $user) {
-            $organization = Organization::create($request->validated());
+        try {
+            DB::transaction(function () use ($request, $user, &$organization) {
+                $organization = Organization::create($request->validated());
 
-            $organization->addOwner($user);
+                $organization->addOwner($user);
+            });
+        } catch (Throwable $exception) {
+            report($exception);
 
-            $user->update(['current_organization_id' => $organization->id]);
-        });
+            return back()->withErrors(['name' => 'We could not create your organization. Please try again.']);
+        }
 
-        return to_route('dashboard');
+        return to_route('dashboard', ['organization' => $organization->slug]);
     }
 }

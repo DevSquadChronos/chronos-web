@@ -17,6 +17,7 @@ use Stancl\Tenancy\Database\Concerns\HasDatabase;
 use Stancl\Tenancy\Database\Concerns\HasDataColumn;
 use Stancl\Tenancy\Database\Concerns\HasInternalKeys;
 use Stancl\Tenancy\Database\Concerns\TenantRun;
+use Stancl\Tenancy\Events;
 
 /**
  * @property int $id
@@ -36,6 +37,24 @@ class Organization extends Model implements TenantWithDatabase
     use TenantRun;
     /** @use HasFactory<OrganizationFactory> */
     use HasFactory;
+
+    /**
+     * Maps Eloquent's lifecycle events to stancl/tenancy's tenant events, so the
+     * `TenantCreated` event pipeline (database provisioning + migration) in
+     * TenancyServiceProvider actually fires. Mirrors Stancl\Tenancy\Database\Models\Tenant.
+     *
+     * @var array<string, class-string>
+     */
+    protected $dispatchesEvents = [
+        'saving'   => Events\SavingTenant::class,
+        'saved'    => Events\TenantSaved::class,
+        'creating' => Events\CreatingTenant::class,
+        'created'  => Events\TenantCreated::class,
+        'updating' => Events\UpdatingTenant::class,
+        'updated'  => Events\TenantUpdated::class,
+        'deleting' => Events\DeletingTenant::class,
+        'deleted'  => Events\TenantDeleted::class,
+    ];
 
     protected static function booted(): void
     {

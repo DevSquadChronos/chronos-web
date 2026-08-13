@@ -44,11 +44,11 @@ return [
          * Connection used as a "template" for the dynamically created tenant database connection.
          * Note: don't name your template connection tenant. That name is reserved by package.
          *
-         * The 'tenant' connection defined in config/database.php is used as the template; the
-         * package hardcodes the resolved runtime connection name to the literal string 'tenant'
+         * The 'tenant_template' connection defined in config/database.php is used as the template;
+         * the package hardcodes the resolved runtime connection name to the literal string 'tenant'
          * (there is no 'tenant_connection' config key in this package version).
          */
-        'template_tenant_connection' => 'tenant',
+        'template_tenant_connection' => 'tenant_template',
 
         /**
          * Tenant database names are created like this:

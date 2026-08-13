@@ -93,7 +93,14 @@ return [
             ]) : [],
         ],
 
-        'tenant' => [
+        // Template only — never resolved directly. stancl/tenancy hardcodes the literal
+        // connection name 'tenant' for the runtime, per-tenant connection it builds from this
+        // template (see config/tenancy.php's `template_tenant_connection`), so this config key
+        // must NOT be named 'tenant' itself: DatabaseManager::purgeTenantConnection() unsets
+        // `database.connections.tenant` before createTenantConnection() reads the template, so
+        // if the template and the runtime connection shared that name, the template would already
+        // be gone by the time it's read.
+        'tenant_template' => [
             'driver'         => env('TENANT_DB_CONNECTION', 'mysql'),
             'url'            => env('DB_URL'),
             'host'           => env('DB_HOST', '127.0.0.1'),

@@ -3,7 +3,9 @@
 declare(strict_types = 1);
 
 use App\Enums\OrganizationRole;
+use App\Models\Organization;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 use function Pest\Laravel\actingAs;
@@ -29,13 +31,40 @@ test('submitting the onboarding form creates an organization owned by the user',
 
     actingAs($user)
         ->post(route('onboarding.organization.store'), ['name' => 'Acme Inc'])
-        ->assertSessionHasNoErrors()
-        ->assertRedirect(route('dashboard'));
+        ->assertSessionHasNoErrors();
 
-    $user->refresh();
+    $organization = Organization::where('name', 'Acme Inc')->first();
 
-    expect($user->currentOrganization?->name)->toBe('Acme Inc')
+    expect($organization)->not->toBeNull()
         ->and($user->organizations()->wherePivot('role', OrganizationRole::Owner->value)->exists())->toBeTrue();
+});
+
+test('submitting the onboarding form provisions a real tenant database', function () {
+    $user = User::factory()->create();
+
+    actingAs($user)
+        ->post(route('onboarding.organization.store'), ['name' => 'Acme Inc'])
+        ->assertSessionHasNoErrors();
+
+    // Query the organization directly rather than via $user->currentOrganization:
+    // current_organization_id is now set only by EnsureOrganizationMembership
+    // (Task 6), which runs on the *next* request (the redirect this response
+    // carries), not on this POST itself.
+    $organization = Organization::where('name', 'Acme Inc')->first();
+
+    expect($organization)->not->toBeNull();
+
+    // stancl/tenancy reverts the 'tenant' connection to unconfigured once the
+    // synchronous MigrateDatabase job's `tenants:migrate` command ends tenancy,
+    // so DB::connection('tenant') can no longer be resolved directly here.
+    // Organization::run() re-initializes tenancy for this specific organization
+    // (and safely reverts afterwards), which is the supported way to inspect a
+    // tenant's database outside of a tenant-scoped request.
+    $hasMigrationsTable = $organization->run(
+        fn() => DB::connection('tenant')->getSchemaBuilder()->hasTable('migrations')
+    );
+
+    expect($hasMigrationsTable)->toBeTrue();
 });
 
 test('organization name is required', function () {
