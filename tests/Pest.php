@@ -19,22 +19,10 @@ use Tests\TestCase;
 pest()->extend(TestCase::class)
     ->use(RefreshDatabase::class)
     ->afterEach(function () {
-        // A request to a tenant route leaves tenancy initialized (the identification
-        // middleware never reverts it), so the *default* connection is still 'tenant'
-        // when the test ends. RefreshDatabase resolves the default connection to roll
-        // its transaction back, which would reconnect to a tenant SQLite file that the
-        // cleanup below is about to delete. Reverting to the central context first
-        // keeps teardown on the central connection.
         if (tenancy()->initialized) {
             tenancy()->end();
         }
 
-        // RefreshDatabase resets the central MySQL DB between tests, but physical
-        // per-tenant SQLite databases created by the TenantCreated pipeline are a
-        // real side effect on disk that it never touches. They're named after the
-        // organization's slug (see Organization::getDatabaseName()), so there's no
-        // fixed prefix to glob on - delete every plain file directly under
-        // database/ instead, leaving the tracked subdirectories alone.
         foreach (glob(database_path('*')) as $path) {
             if (!is_dir($path) && basename($path) !== '.gitignore') {
                 @unlink($path);
