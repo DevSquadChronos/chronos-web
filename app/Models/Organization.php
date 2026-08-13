@@ -90,7 +90,7 @@ class Organization extends Model implements TenantWithDatabase
         return 'slug';
     }
 
-    public function getTenantKey()
+    public function getTenantKey(): string
     {
         return $this->getAttribute($this->getTenantKeyName());
     }
