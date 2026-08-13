@@ -5,7 +5,6 @@ declare(strict_types = 1);
 namespace App\Providers;
 
 use Illuminate\Support\Facades\Event;
-use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Stancl\JobPipeline\JobPipeline;
 use Stancl\Tenancy\DatabaseConfig;
@@ -13,6 +12,7 @@ use Stancl\Tenancy\Events;
 use Stancl\Tenancy\Jobs;
 use Stancl\Tenancy\Listeners;
 use Stancl\Tenancy\Middleware;
+use Stancl\Tenancy\Resolvers\PathTenantResolver;
 
 class TenancyServiceProvider extends ServiceProvider
 {
@@ -101,9 +101,13 @@ class TenancyServiceProvider extends ServiceProvider
     public function boot()
     {
         $this->bootEvents();
-        $this->mapRoutes();
 
         $this->makeTenancyMiddlewareHighestPriority();
+
+        // Tenant routes live behind a `{organization}` path prefix registered in
+        // bootstrap/app.php, so the path resolver must look for that parameter
+        // name instead of the package default (`tenant`).
+        PathTenantResolver::$tenantParameterName = 'organization';
 
         DatabaseConfig::generateDatabaseNamesUsing(fn($tenant) => $tenant->getDatabaseName());
     }
@@ -119,16 +123,6 @@ class TenancyServiceProvider extends ServiceProvider
                 Event::listen($event, $listener);
             }
         }
-    }
-
-    protected function mapRoutes()
-    {
-        $this->app->booted(function () {
-            if (file_exists(base_path('routes/tenant.php'))) {
-                Route::namespace(static::$controllerNamespace)
-                    ->group(base_path('routes/tenant.php'));
-            }
-        });
     }
 
     protected function makeTenancyMiddlewareHighestPriority()

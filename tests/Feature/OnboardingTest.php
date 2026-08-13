@@ -23,7 +23,7 @@ test('users with an organization are redirected away from onboarding', function 
 
     actingAs($user)
         ->get(route('onboarding.organization.create'))
-        ->assertRedirect(route('dashboard'));
+        ->assertRedirect(route('dashboard', ['organization' => $user->currentOrganization->slug]));
 });
 
 test('submitting the onboarding form creates an organization owned by the user', function () {

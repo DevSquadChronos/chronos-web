@@ -53,7 +53,7 @@ test('a new admin is created and logged in on first Google sign-in', function ()
     $response = $this->get(route('auth.google.callback'));
 
     $this->assertAuthenticated();
-    $response->assertRedirect(route('dashboard', absolute: false));
+    $response->assertRedirect(route('home', absolute: false));
 
     $user = User::query()->where('email', 'new@example.com')->first();
     expect($user)->not->toBeNull();
@@ -74,7 +74,7 @@ test('an existing password account is linked, not duplicated, when the same emai
     $response = $this->get(route('auth.google.callback'));
 
     $this->assertAuthenticatedAs($existing->refresh());
-    $response->assertRedirect(route('dashboard', absolute: false));
+    $response->assertRedirect(route('home', absolute: false));
 
     expect(User::query()->where('email', 'existing@example.com')->count())->toBe(1);
     expect($existing->refresh()->google_id)->toBe('google-456');
@@ -183,7 +183,7 @@ test('deleting an account frees its email for a brand new Google sign-up', funct
     $response = $this->get(route('auth.google.callback'));
 
     $this->assertAuthenticated();
-    $response->assertRedirect(route('dashboard', absolute: false));
+    $response->assertRedirect(route('home', absolute: false));
 
     expect(User::query()->where('email', 'deleted@example.com')->count())->toBe(1);
     expect(User::query()->where('email', 'deleted@example.com')->first()->google_id)->toBe('google-321');

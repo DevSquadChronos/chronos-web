@@ -6,6 +6,7 @@ namespace App\Models;
 
 use App\Enums\OrganizationRole;
 use App\Models\Traits\HandlePermissions;
+use App\Models\Traits\UsesCentralConnection;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -45,6 +46,7 @@ class User extends Authenticatable implements MustVerifyEmail
     /** @use HasFactory<UserFactory> */
     use HasFactory;
     use Notifiable;
+    use UsesCentralConnection;
 
     /** @return BelongsToMany<Organization, $this, OrganizationUser, 'pivot'> */
     public function organizations(): BelongsToMany

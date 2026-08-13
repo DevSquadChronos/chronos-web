@@ -2,28 +2,23 @@
 
 declare(strict_types = 1);
 
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\Settings\OrganizationController;
 use Illuminate\Support\Facades\Route;
-use Stancl\Tenancy\Middleware\InitializeTenancyByDomain;
-use Stancl\Tenancy\Middleware\PreventAccessFromCentralDomains;
 
 /*
 |--------------------------------------------------------------------------
 | Tenant Routes
 |--------------------------------------------------------------------------
 |
-| Here you can register the tenant routes for your application.
-| These routes are loaded by the TenantRouteServiceProvider.
-|
-| Feel free to customize them however you want. Good luck!
+| These routes are registered in bootstrap/app.php inside a group that is
+| prefixed with `{organization}` and protected by InitializeTenancyByPath
+| plus EnsureOrganizationMembership, so `tenant()` always resolves to the
+| Organization identified by the URL's slug.
 |
 */
 
-Route::middleware([
-    'web',
-    InitializeTenancyByDomain::class,
-    PreventAccessFromCentralDomains::class,
-])->group(function () {
-    Route::get('/', function () {
-        return 'This is your multi-tenant application. The id of the current tenant is ' . tenant('id');
-    });
-});
+Route::get('dashboard', DashboardController::class)->name('dashboard');
+
+Route::get('settings/organization', [OrganizationController::class, 'edit'])->name('organization.edit');
+Route::put('settings/organization', [OrganizationController::class, 'update'])->name('organization.update');

@@ -16,8 +16,10 @@ class OnboardingController
 {
     public function create(): Response | RedirectResponse
     {
-        if (auth()->user()?->current_organization_id !== null) {
-            return to_route('dashboard');
+        $organization = auth()->user()?->currentOrganization;
+
+        if ($organization !== null) {
+            return to_route('dashboard', ['organization' => $organization->slug]);
         }
 
         return Inertia::render('onboarding/organization');

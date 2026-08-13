@@ -58,7 +58,7 @@ class GoogleAuthController
 
         Auth::login($user, remember: true);
 
-        return redirect()->intended(route('dashboard', absolute: false));
+        return redirect()->intended(route('home', absolute: false));
     }
 
     private function findOrCreateUser(SocialiteUser $googleUser): ?User

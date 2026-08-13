@@ -19,6 +19,16 @@ use Tests\TestCase;
 pest()->extend(TestCase::class)
     ->use(RefreshDatabase::class)
     ->afterEach(function () {
+        // A request to a tenant route leaves tenancy initialized (the identification
+        // middleware never reverts it), so the *default* connection is still 'tenant'
+        // when the test ends. RefreshDatabase resolves the default connection to roll
+        // its transaction back, which would reconnect to a tenant SQLite file that the
+        // cleanup below is about to delete. Reverting to the central context first
+        // keeps teardown on the central connection.
+        if (tenancy()->initialized) {
+            tenancy()->end();
+        }
+
         // RefreshDatabase resets the central MySQL DB (and its autoincrement) between
         // tests, but physical per-tenant SQLite databases created by the TenantCreated
         // pipeline (database/tenant_<id>) are a real side effect on disk that it never
