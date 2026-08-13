@@ -39,7 +39,6 @@ class Organization extends Tenant implements TenantWithDatabase
     /** @use HasFactory<OrganizationFactory> */
     use HasFactory;
 
-    #[\Override]
     protected $table = 'organizations';
 
     public function getIncrementing(): bool
@@ -71,11 +70,13 @@ class Organization extends Tenant implements TenantWithDatabase
         return ['id', 'name', 'slug', 'created_at', 'updated_at'];
     }
 
+    #[\Override]
     public function getTenantKeyName(): string
     {
         return 'slug';
     }
 
+    #[\Override]
     public function getTenantKey(): string
     {
         return $this->getAttribute($this->getTenantKeyName());
