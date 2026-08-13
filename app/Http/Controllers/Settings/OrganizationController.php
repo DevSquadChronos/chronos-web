@@ -12,9 +12,6 @@ use Inertia\Response;
 
 class OrganizationController
 {
-    /**
-     * Show the organization settings page.
-     */
     public function edit(Request $request): Response
     {
         return Inertia::render('settings/organization', [
@@ -22,9 +19,6 @@ class OrganizationController
         ]);
     }
 
-    /**
-     * Update the current organization's name.
-     */
     public function update(OrganizationUpdateRequest $request): RedirectResponse
     {
         $request->user()->currentOrganization->update($request->validated());
