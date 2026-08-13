@@ -47,6 +47,7 @@ class Organization extends Model implements TenantWithDatabase
      *
      * @var array<string, class-string>
      */
+    #[\Override]
     protected $dispatchesEvents = [
         'saving'   => Events\SavingTenant::class,
         'saved'    => Events\TenantSaved::class,
