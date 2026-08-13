@@ -12,7 +12,7 @@ class SwitchOrganizationController
 {
     use AuthorizesRequests;
 
-    public function store(Organization $organization): RedirectResponse
+    public function __invoke(Organization $organization): RedirectResponse
     {
         $this->authorize('view', $organization);
 

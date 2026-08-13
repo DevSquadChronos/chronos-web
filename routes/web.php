@@ -13,11 +13,15 @@ use Illuminate\Support\Facades\Route;
 Route::redirect('/', '/dashboard')->name('home');
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::get('onboarding/organization', [OnboardingController::class, 'create'])->name('onboarding.organization.create');
-    Route::post('onboarding/organization', [OnboardingController::class, 'store'])->name('onboarding.organization.store');
+    Route::prefix('onboarding/organization')->as('onboarding.organization.')->group(function () {
+        Route::get('/', [OnboardingController::class, 'create'])->name('create');
+        Route::post('/', [OnboardingController::class, 'store'])->name('store');
+    });
 
-    Route::post('organizations', [OrganizationController::class, 'store'])->name('organizations.store');
-    Route::post('organizations/{organization}/switch', [SwitchOrganizationController::class, 'store'])->name('organizations.switch');
+    Route::prefix('organizations')->as('organizations.')->group(function () {
+        Route::post('/', OrganizationController::class)->name('store');
+        Route::post('{organization}/switch', SwitchOrganizationController::class)->name('switch');
+    });
 });
 
 Route::middleware(['auth', 'verified', EnsureOrganizationSelected::class])->group(function () {
