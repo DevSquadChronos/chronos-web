@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 use App\Models\Organization;
 use App\Models\User;
+use Illuminate\Foundation\Vite;
 use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
@@ -46,4 +47,20 @@ test('authenticated users can visit their organization dashboard', function () {
         ->get(route('dashboard', ['organization' => $user->currentOrganization->slug]))
         ->assertOk()
         ->assertInertia(fn(Assert $page) => $page->component('dashboard'));
+});
+
+test('the dashboard does not rewrite asset urls to the tenant asset route', function () {
+    // Force built-asset mode: with the Vite dev server's `public/hot` file
+    // present (e.g. during local `pnpm dev`), asset() never resolves to a
+    // /build/ path either way, which would make this assertion pass for the
+    // wrong reason and let a regression back in unnoticed.
+    app(Vite::class)->useHotFile(storage_path('framework/testing/definitely-not-hot'));
+
+    $user = User::factory()->withOrganization()->create();
+
+    actingAs($user)
+        ->get(route('dashboard', ['organization' => $user->currentOrganization->slug]))
+        ->assertOk()
+        ->assertSee('/build/', false)
+        ->assertDontSee('/tenancy/assets/', false);
 });
