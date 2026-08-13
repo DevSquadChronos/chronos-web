@@ -40,6 +40,17 @@ test('users without an organization are redirected to onboarding', function () {
         ->assertRedirect(route('onboarding.organization.create'));
 });
 
+test('a user removed from their current organization is redirected to onboarding, not a 404', function () {
+    $user         = User::factory()->withOrganization()->create();
+    $organization = $user->currentOrganization;
+
+    $organization->users()->detach($user);
+
+    actingAs($user)
+        ->get(route('home'))
+        ->assertRedirect(route('onboarding.organization.create'));
+});
+
 test('authenticated users can visit their organization dashboard', function () {
     $user = User::factory()->withOrganization()->create();
 
