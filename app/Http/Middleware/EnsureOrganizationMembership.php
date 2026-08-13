@@ -20,7 +20,7 @@ class EnsureOrganizationMembership
 
         abort_unless(
             $user->organizations()->where('organizations.id', $organization->id)->exists(),
-            403
+            404
         );
 
         if ($user->current_organization_id !== $organization->id) {

@@ -16,13 +16,16 @@ test('a member can visit an organization they belong to', function () {
         ->assertOk();
 });
 
-test('a non-member is forbidden from visiting an organization', function () {
+test('a non-member gets a not found response, not a forbidden one', function () {
+    // 404 instead of 403 so a non-member can't distinguish "this organization
+    // doesn't exist" from "it exists but you don't have access" — the latter
+    // would leak the existence of the organization's slug.
     $user              = User::factory()->withOrganization()->create();
     $otherOrganization = Organization::factory()->create();
 
     actingAs($user)
         ->get(route('dashboard', ['organization' => $otherOrganization->slug]))
-        ->assertForbidden();
+        ->assertNotFound();
 });
 
 test('visiting a different organization updates current_organization_id', function () {
