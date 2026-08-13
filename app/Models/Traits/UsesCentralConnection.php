@@ -14,10 +14,13 @@ namespace App\Models\Traits;
  * the ones Laravel's session guard runs to retrieve the authenticated user — would
  * be sent to the tenant database, where those tables do not exist.
  *
- * This sets the `$connection` property rather than only overriding
- * `getConnectionName()` (as stancl's own `CentralConnection` trait does), so that
- * related models resolved through `newRelatedInstance()` — e.g. Laravel's
- * `DatabaseNotification` — inherit the central connection as well.
+ * This sets the `$connection` property (via Eloquent's `initializeTraits()` hook)
+ * rather than only overriding `getConnectionName()`, as stancl's own
+ * `CentralConnection` trait does. Both approaches make `getConnectionName()` report
+ * the central connection, so both satisfy `newRelatedInstance()`, which reads the
+ * accessor; setting the property is simply the more faithful state — the model
+ * behaves exactly like one that was hydrated from a central query, and anything
+ * reading `$connection` directly sees the right value too.
  */
 trait UsesCentralConnection
 {

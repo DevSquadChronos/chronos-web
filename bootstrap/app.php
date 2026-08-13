@@ -13,7 +13,9 @@ use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Sentry\Laravel\Integration;
+use Stancl\Tenancy\Contracts\TenantCouldNotBeIdentifiedException;
 use Stancl\Tenancy\Middleware\InitializeTenancyByPath;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -44,6 +46,18 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         Integration::handles($exceptions);
+
+        /*
+         * A `{organization}` path segment that matches no Organization is a bad URL,
+         * not a server fault. stancl's TenantCouldNotBeIdentifiedException is a plain
+         * Exception rather than an HttpException, so without this it would surface as
+         * a 500 and be reported to Sentry — and since `{organization}` is an
+         * unconstrained wildcard, every bot crawl and stale bookmark would trigger one.
+         */
+        $exceptions->map(fn(TenantCouldNotBeIdentifiedException $exception) => new NotFoundHttpException(
+            'Organization not found.',
+            $exception,
+        ));
 
         $exceptions->shouldRenderJsonWhen(
             fn(Request $request) => $request->is('api/*'),
