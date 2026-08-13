@@ -18,6 +18,16 @@ use Tests\TestCase;
 
 pest()->extend(TestCase::class)
     ->use(RefreshDatabase::class)
+    ->afterEach(function () {
+        // RefreshDatabase resets the central MySQL DB (and its autoincrement) between
+        // tests, but physical per-tenant SQLite databases created by the TenantCreated
+        // pipeline (database/tenant_<id>) are a real side effect on disk that it never
+        // touches. Without this, IDs get reused across test runs and collide with files
+        // left over from the previous run, throwing TenantDatabaseAlreadyExistsException.
+        foreach (glob(database_path('tenant_*')) as $tenantDatabaseFile) {
+            @unlink($tenantDatabaseFile);
+        }
+    })
     ->in('Feature');
 
 /*
