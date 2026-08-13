@@ -11,9 +11,6 @@ use Illuminate\Support\Facades\DB;
 
 class OrganizationController
 {
-    /**
-     * Create a new organization owned by the user, and make it their current one.
-     */
     public function store(OrganizationStoreRequest $request): RedirectResponse
     {
         $user = $request->user();

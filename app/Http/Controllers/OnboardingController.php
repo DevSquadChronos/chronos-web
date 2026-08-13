@@ -13,9 +13,6 @@ use Inertia\Response;
 
 class OnboardingController
 {
-    /**
-     * Show the form to name the user's first organization.
-     */
     public function create(): Response | RedirectResponse
     {
         if (auth()->user()?->current_organization_id !== null) {
@@ -25,9 +22,6 @@ class OnboardingController
         return Inertia::render('onboarding/organization');
     }
 
-    /**
-     * Create the user's first organization and make them its owner.
-     */
     public function store(OrganizationStoreRequest $request): RedirectResponse
     {
         $user = $request->user();
