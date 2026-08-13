@@ -1,6 +1,6 @@
 'use client';
 
-import { router } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
 import { Building2, Check, ChevronsUpDown, Plus } from 'lucide-react';
 import { useState } from 'react';
 
@@ -21,7 +21,7 @@ import {
     useSidebar,
 } from '@/components/ui/sidebar';
 import { cn } from '@/lib/utils';
-import { switchMethod as switchOrganization } from '@/routes/organizations';
+import { dashboard } from '@/routes';
 import type { Organization } from '@/types';
 
 export function OrganizationSwitcher({
@@ -81,30 +81,33 @@ export function OrganizationSwitcher({
                                 return (
                                     <DropdownMenuItem
                                         key={organization.id}
-                                        onClick={() =>
-                                            !isActive &&
-                                            router.post(
-                                                switchOrganization(
-                                                    organization.id,
-                                                ).url,
-                                            )
-                                        }
+                                        asChild
                                         className={cn(
                                             'gap-2 p-2',
                                             isActive &&
                                                 'bg-accent text-accent-foreground',
                                         )}
                                     >
-                                        <span className="flex-1 truncate">
-                                            {organization.name}
-                                        </span>
+                                        <Link
+                                            href={
+                                                dashboard({
+                                                    organization:
+                                                        organization.slug,
+                                                }).url
+                                            }
+                                            className="flex w-full items-center gap-2"
+                                        >
+                                            <span className="flex-1 truncate">
+                                                {organization.name}
+                                            </span>
 
-                                        <DropdownMenuShortcut className="capitalize">
-                                            {organization.role}
-                                        </DropdownMenuShortcut>
-                                        {isActive && (
-                                            <Check className="size-4" />
-                                        )}
+                                            <DropdownMenuShortcut className="capitalize">
+                                                {organization.role}
+                                            </DropdownMenuShortcut>
+                                            {isActive && (
+                                                <Check className="size-4" />
+                                            )}
+                                        </Link>
                                     </DropdownMenuItem>
                                 );
                             })}

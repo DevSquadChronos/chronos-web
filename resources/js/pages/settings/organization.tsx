@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 type Props = {
     readonly organization: {
         name: string;
+        slug: string;
     };
 };
 
@@ -29,7 +30,9 @@ export default function Organization({ organization }: Props) {
                     />
 
                     <Form
-                        {...OrganizationController.update.form()}
+                        {...OrganizationController.update.form({
+                            organization: organization.slug,
+                        })}
                         options={{ preserveScroll: true }}
                         className="space-y-6"
                     >

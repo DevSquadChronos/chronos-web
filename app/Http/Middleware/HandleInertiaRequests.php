@@ -47,6 +47,7 @@ class HandleInertiaRequests extends Middleware
                 ->map(fn($organization) => [
                     'id'   => $organization->id,
                     'name' => $organization->name,
+                    'slug' => $organization->slug,
                     'role' => $organization->pivot->role,
                 ]) ?? [],
             'currentOrganizationId' => $request->user()?->current_organization_id,
