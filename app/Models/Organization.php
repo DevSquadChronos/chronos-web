@@ -58,7 +58,11 @@ class Organization extends Tenant implements TenantWithDatabase
     {
         $base = Str::slug($name);
 
-        return $base . '-' . Str::lower(Str::random(4));
+        do {
+            $slug = $base . '-' . Str::lower(Str::random(4));
+        } while (static::query()->where('slug', $slug)->exists());
+
+        return $slug;
     }
 
     /** @return array<int, string> */
@@ -79,7 +83,7 @@ class Organization extends Tenant implements TenantWithDatabase
 
     public function getDatabaseName(): string
     {
-        return $this->slug;
+        return Str::limit($this->slug, 60, '');
     }
 
     /** @return BelongsToMany<User, $this, OrganizationUser, 'pivot'> */
