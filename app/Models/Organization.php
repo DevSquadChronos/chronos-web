@@ -39,6 +39,7 @@ class Organization extends Tenant implements TenantWithDatabase
     /** @use HasFactory<OrganizationFactory> */
     use HasFactory;
 
+    #[\Override]
     protected $table = 'organizations';
 
     public function getIncrementing(): bool
