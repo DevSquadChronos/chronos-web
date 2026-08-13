@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 use App\Enums\OrganizationRole;
 use App\Models\User;
+use Illuminate\Support\Facades\Schema;
 
 use function Pest\Laravel\actingAs;
 
@@ -45,4 +46,8 @@ test('organization name is required', function () {
         ->assertSessionHasErrors('name');
 
     expect($user->refresh()->current_organization_id)->toBeNull();
+});
+
+test('organizations table has slug and data columns', function () {
+    expect(Schema::hasColumns('organizations', ['slug', 'data']))->toBeTrue();
 });
