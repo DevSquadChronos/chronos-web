@@ -6,6 +6,7 @@ use App\Http\Middleware\EnsureOrganizationMembership;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\ImpersonateMiddleware;
+use Illuminate\Auth\Middleware\Authorize;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -43,6 +44,27 @@ return Application::configure(basePath: dirname(__DIR__))
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
         ]);
+
+        /*
+         * HandleInertiaRequests::share() reads the user's current_organization_id
+         * from the DB to compute the shared `currentOrganizationId` prop.
+         * EnsureOrganizationMembership updates that same column when the visited
+         * `{organization}` differs from it. Neither middleware is in Laravel's
+         * default priority list, so without this they'd run in registration
+         * order (HandleInertiaRequests first) — meaning the very first page
+         * rendered after switching organizations would still report the
+         * previous organization as current. Force EnsureOrganizationMembership
+         * to run first so the DB write lands before Inertia's props are shared.
+         */
+        $middleware->appendToPriorityList(
+            after: Authorize::class,
+            append: HandleInertiaRequests::class,
+        );
+
+        $middleware->prependToPriorityList(
+            before: HandleInertiaRequests::class,
+            prepend: EnsureOrganizationMembership::class,
+        );
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         Integration::handles($exceptions);

@@ -78,15 +78,43 @@ export function OrganizationSwitcher({
                                 const isActive =
                                     organization.id === currentOrganizationId;
 
+                                const itemContent = (
+                                    <>
+                                        <span className="flex-1 truncate">
+                                            {organization.name}
+                                        </span>
+
+                                        <DropdownMenuShortcut className="capitalize">
+                                            {organization.role}
+                                        </DropdownMenuShortcut>
+                                        {isActive && (
+                                            <Check className="size-4" />
+                                        )}
+                                    </>
+                                );
+
+                                if (isActive) {
+                                    return (
+                                        <DropdownMenuItem
+                                            key={organization.id}
+                                            onSelect={(event) =>
+                                                event.preventDefault()
+                                            }
+                                            className={cn(
+                                                'gap-2 p-2',
+                                                'bg-accent text-accent-foreground',
+                                            )}
+                                        >
+                                            {itemContent}
+                                        </DropdownMenuItem>
+                                    );
+                                }
+
                                 return (
                                     <DropdownMenuItem
                                         key={organization.id}
                                         asChild
-                                        className={cn(
-                                            'gap-2 p-2',
-                                            isActive &&
-                                                'bg-accent text-accent-foreground',
-                                        )}
+                                        className="gap-2 p-2"
                                     >
                                         <Link
                                             href={
@@ -97,16 +125,7 @@ export function OrganizationSwitcher({
                                             }
                                             className="flex w-full items-center gap-2"
                                         >
-                                            <span className="flex-1 truncate">
-                                                {organization.name}
-                                            </span>
-
-                                            <DropdownMenuShortcut className="capitalize">
-                                                {organization.role}
-                                            </DropdownMenuShortcut>
-                                            {isActive && (
-                                                <Check className="size-4" />
-                                            )}
+                                            {itemContent}
                                         </Link>
                                     </DropdownMenuItem>
                                 );
