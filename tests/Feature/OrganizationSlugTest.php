@@ -3,6 +3,7 @@
 declare(strict_types = 1);
 
 use App\Models\Organization;
+use Illuminate\Support\Facades\ParallelTesting;
 
 test('a slug is generated automatically from the name with a random suffix', function () {
     $organization = Organization::factory()->create(['name' => 'Acme Inc']);
@@ -26,5 +27,14 @@ test('the database name is based on the id, not the slug', function () {
 test('the tenant database name generator uses id, not slug', function () {
     $organization = Organization::factory()->create(['name' => 'Acme Inc']);
 
-    expect($organization->database()->getName())->toBe('tenant_' . $organization->id);
+    // Under `--parallel`, the generator suffixes the name with the worker's
+    // token so concurrent workers can't collide on the same physical
+    // database name for the same auto-increment id.
+    $expected = 'tenant_' . $organization->id;
+
+    if ($token = ParallelTesting::token()) {
+        $expected .= "_{$token}";
+    }
+
+    expect($organization->database()->getName())->toBe($expected);
 });
