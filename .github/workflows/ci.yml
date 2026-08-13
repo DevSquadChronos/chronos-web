@@ -154,4 +154,4 @@ jobs:
         run: pnpm run build
 
       - name: Pest
-        run: ./vendor/bin/pest --parallel --bail --configuration phpunit-ci.xml
+        run: ./vendor/bin/pest --bail --configuration phpunit-ci.xml
