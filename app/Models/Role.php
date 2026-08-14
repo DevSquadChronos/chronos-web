@@ -7,6 +7,8 @@ namespace App\Models;
 use App\Enums\OrganizationPermission;
 use Database\Factories\RoleFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -16,7 +18,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $name
  * @property string $slug
  */
-#[Fillable(['name', 'slug'])]
+#[Fillable(['name', 'slug', 'is_invite_only'])]
 class Role extends Model
 {
     /** @use HasFactory<RoleFactory> */
@@ -26,6 +28,13 @@ class Role extends Model
     public function rolePermissions(): HasMany
     {
         return $this->hasMany(RolePermission::class);
+    }
+
+    /** @param Builder<Role> $query */
+    #[Scope]
+    protected function reusable(Builder $query): void
+    {
+        $query->where('is_invite_only', false);
     }
 
     public function hasPermission(OrganizationPermission $permission): bool
