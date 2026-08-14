@@ -47,10 +47,12 @@ class UserFactory extends Factory
         return $this->afterCreating(fn(User $user) => $user->givePermissionTo(Can::AccessAdmin));
     }
 
-    public function withOrganization(): static
+    public function withOrganization(?string $name = null): static
     {
-        return $this->afterCreating(function (User $user) {
-            $organization = Organization::factory()->create();
+        return $this->afterCreating(function (User $user) use ($name) {
+            $organization = Organization::factory()->create(
+                $name === null ? [] : ['name' => $name]
+            );
 
             $organization->addOwner($user);
 
