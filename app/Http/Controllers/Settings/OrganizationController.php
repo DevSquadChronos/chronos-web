@@ -5,26 +5,37 @@ declare(strict_types = 1);
 namespace App\Http\Controllers\Settings;
 
 use App\Http\Requests\Settings\OrganizationUpdateRequest;
+use App\Models\Organization;
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class OrganizationController
 {
-    public function edit(Request $request): Response
+    use AuthorizesRequests;
+
+    public function edit(): Response
     {
+        /** @var Organization $organization */
+        $organization = tenant();
+
+        $this->authorize('update', $organization);
+
         return Inertia::render('settings/organization', [
-            'organization' => $request->user()->currentOrganization,
+            'organization' => $organization,
         ]);
     }
 
     public function update(OrganizationUpdateRequest $request): RedirectResponse
     {
-        $request->user()->currentOrganization->update($request->validated());
+        /** @var Organization $organization */
+        $organization = tenant();
+
+        $organization->update($request->validated());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Organization updated.')]);
 
-        return to_route('organization.edit', ['organization' => $request->user()->currentOrganization->slug]);
+        return to_route('organization.edit', ['organization' => $organization->slug]);
     }
 }

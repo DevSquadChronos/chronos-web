@@ -13,7 +13,7 @@ class OrganizationUpdateRequest extends FormRequest
     public function authorize(): bool
     {
         /** @var Organization $organization */
-        $organization = $this->user()->currentOrganization;
+        $organization = tenant();
 
         return $this->user()->can('update', $organization);
     }
