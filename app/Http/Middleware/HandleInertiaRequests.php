@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace App\Http\Middleware;
 
 use App\Enums\Can;
+use App\Enums\OrganizationPermission;
 use App\Models\Organization;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -33,6 +34,8 @@ class HandleInertiaRequests extends Middleware
         /** @var \Illuminate\Support\Collection<int, Organization>|null $organizations */
         $organizations = $request->user()?->organizations()->orderBy('name')->get();
 
+        $currentOrganization = $request->user()?->currentOrganization;
+
         return [
             ...parent::share($request),
             'name' => config('app.name'),
@@ -41,6 +44,8 @@ class HandleInertiaRequests extends Middleware
             ],
             'can' => [
                 'accessAdmin' => $request->user()?->can(Can::AccessAdmin->value) ?? false,
+                'manageRoles' => $currentOrganization !== null
+                    && $request->user()->hasOrganizationPermission($currentOrganization, OrganizationPermission::ManageRoles),
             ],
             'impersonating'      => $request->session()->has('impersonate'),
             'notificationsCount' => $request->user()?->unreadNotifications()->count() ?? 0,

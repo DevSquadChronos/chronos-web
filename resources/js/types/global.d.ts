@@ -14,6 +14,7 @@ declare module '@inertiajs/core' {
             auth: Auth;
             can: {
                 accessAdmin: boolean;
+                manageRoles: boolean;
             };
             impersonating: boolean;
             notificationsCount: number;
