@@ -11,8 +11,6 @@ use Illuminate\Support\Str;
 /** @extends Factory<Role> */
 class RoleFactory extends Factory
 {
-    protected $model = Role::class;
-
     public function definition(): array
     {
         $name = fake()->unique()->jobTitle();
