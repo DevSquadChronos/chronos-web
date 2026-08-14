@@ -22,16 +22,22 @@ type PageProps = {
     currentOrganizationId: number | null;
 };
 
-const navMain = [
-    {
-        title: 'Dashboard',
-        url: dashboard().url,
-        icon: LayoutGrid,
-    },
-];
-
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     const { organizations, currentOrganizationId } = usePage<PageProps>().props;
+    const currentOrganization = organizations.find(
+        (organization) => organization.id === currentOrganizationId,
+    );
+
+    const navMain = currentOrganization
+        ? [
+              {
+                  title: 'Dashboard',
+                  url: dashboard({ organization: currentOrganization.slug })
+                      .url,
+                  icon: LayoutGrid,
+              },
+          ]
+        : [];
 
     return (
         <Sidebar collapsible="icon" {...props}>

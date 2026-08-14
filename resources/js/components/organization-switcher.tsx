@@ -1,6 +1,6 @@
 'use client';
 
-import { router } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
 import { Building2, Check, ChevronsUpDown, Plus } from 'lucide-react';
 import { useState } from 'react';
 
@@ -21,7 +21,7 @@ import {
     useSidebar,
 } from '@/components/ui/sidebar';
 import { cn } from '@/lib/utils';
-import { switchMethod as switchOrganization } from '@/routes/organizations';
+import { dashboard } from '@/routes';
 import type { Organization } from '@/types';
 
 export function OrganizationSwitcher({
@@ -78,23 +78,8 @@ export function OrganizationSwitcher({
                                 const isActive =
                                     organization.id === currentOrganizationId;
 
-                                return (
-                                    <DropdownMenuItem
-                                        key={organization.id}
-                                        onClick={() =>
-                                            !isActive &&
-                                            router.post(
-                                                switchOrganization(
-                                                    organization.id,
-                                                ).url,
-                                            )
-                                        }
-                                        className={cn(
-                                            'gap-2 p-2',
-                                            isActive &&
-                                                'bg-accent text-accent-foreground',
-                                        )}
-                                    >
+                                const itemContent = (
+                                    <>
                                         <span className="flex-1 truncate">
                                             {organization.name}
                                         </span>
@@ -105,6 +90,43 @@ export function OrganizationSwitcher({
                                         {isActive && (
                                             <Check className="size-4" />
                                         )}
+                                    </>
+                                );
+
+                                if (isActive) {
+                                    return (
+                                        <DropdownMenuItem
+                                            key={organization.id}
+                                            onSelect={(event) =>
+                                                event.preventDefault()
+                                            }
+                                            className={cn(
+                                                'gap-2 p-2',
+                                                'bg-accent text-accent-foreground',
+                                            )}
+                                        >
+                                            {itemContent}
+                                        </DropdownMenuItem>
+                                    );
+                                }
+
+                                return (
+                                    <DropdownMenuItem
+                                        key={organization.id}
+                                        asChild
+                                        className="gap-2 p-2"
+                                    >
+                                        <Link
+                                            href={
+                                                dashboard({
+                                                    organization:
+                                                        organization.slug,
+                                                }).url
+                                            }
+                                            className="flex w-full items-center gap-2"
+                                        >
+                                            {itemContent}
+                                        </Link>
                                     </DropdownMenuItem>
                                 );
                             })}

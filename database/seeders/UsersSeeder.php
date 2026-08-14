@@ -12,7 +12,7 @@ class UsersSeeder extends Seeder
 {
     public function run(): void
     {
-        User::factory()->can([Can::AccessAdmin, Can::Impersonate])->create([
+        User::factory()->can([Can::AccessAdmin, Can::Impersonate])->withOrganization('DevSquad')->create([
             'name'  => 'DevSquad Devs',
             'email' => 'dev@devsquad.com',
         ]);

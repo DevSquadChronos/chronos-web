@@ -30,7 +30,7 @@ class ImpersonationController
             'message' => "Now impersonating {$user->name}.",
         ]);
 
-        return to_route('dashboard');
+        return to_route('home');
     }
 
     public function destroy(): RedirectResponse
@@ -43,6 +43,6 @@ class ImpersonationController
             auth()->loginUsingId($impersonatorId);
         }
 
-        return to_route('dashboard');
+        return to_route('home');
     }
 }

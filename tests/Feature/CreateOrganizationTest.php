@@ -14,14 +14,18 @@ test('a user can create an additional organization and it becomes their current 
 
     actingAs($user)
         ->post(route('organizations.store'), ['name' => 'Acme Inc'])
-        ->assertSessionHasNoErrors()
-        ->assertRedirect(route('dashboard'));
+        ->assertSessionHasNoErrors();
 
-    $user->refresh();
+    $organization = Organization::where('name', 'Acme Inc')->first();
 
-    expect($user->current_organization_id)->not->toBe($previousOrganizationId)
-        ->and($user->currentOrganization?->name)->toBe('Acme Inc')
+    expect($organization)->not->toBeNull()
         ->and($user->organizations()->wherePivot('role', OrganizationRole::Owner->value)->count())->toBe(2);
+
+    actingAs($user)->get(route('dashboard', ['organization' => $organization->slug]));
+
+    expect($user->refresh()->current_organization_id)
+        ->toBe($organization->id)
+        ->not->toBe($previousOrganizationId);
 });
 
 test('a user cannot own two organizations with the same name', function () {

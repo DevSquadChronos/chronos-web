@@ -37,6 +37,9 @@ pnpm install
 cp .env.example .env
 # Edit .env as needed
 ```
+
+> **Multitenancy note:** This application provisions a dedicated physical MySQL database for each organization at creation time (`tenant_{id}`). The MySQL user configured in `.env` (`DB_USERNAME`/`DB_PASSWORD`) **must have the `CREATE DATABASE` privilege** on the MySQL server, or organization creation will fail when it attempts to provision the tenant database.
+
 5. **Generate application key**
 ```sh
 php artisan key:generate

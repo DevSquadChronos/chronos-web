@@ -1,4 +1,4 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { Building2, Shield, SunMoon, User } from 'lucide-react';
 import type { PropsWithChildren } from 'react';
 import Heading from '@/components/heading';
@@ -10,35 +10,50 @@ import { edit as editAppearance } from '@/routes/appearance';
 import { edit as editOrganization } from '@/routes/organization';
 import { edit } from '@/routes/profile';
 import { edit as editSecurity } from '@/routes/security';
-import type { NavItem } from '@/types';
+import type { NavItem, Organization } from '@/types';
 
-const sidebarNavItems: NavItem[] = [
-    {
-        title: 'Profile',
-        href: edit(),
-        icon: User,
-    },
-    {
-        title: 'Organization',
-        href: editOrganization(),
-        icon: Building2,
-    },
-    {
-        title: 'Security',
-        href: editSecurity(),
-        icon: Shield,
-    },
-    {
-        title: 'Appearance',
-        href: editAppearance(),
-        icon: SunMoon,
-    },
-];
+type PageProps = {
+    organizations: Organization[];
+    currentOrganizationId: number | null;
+};
 
 export default function SettingsLayout({
     children,
 }: Readonly<PropsWithChildren>) {
     const { isCurrentOrParentUrl } = useCurrentUrl();
+    const { organizations, currentOrganizationId } = usePage<PageProps>().props;
+    const currentOrganization = organizations.find(
+        (organization) => organization.id === currentOrganizationId,
+    );
+
+    const sidebarNavItems: NavItem[] = [
+        {
+            title: 'Profile',
+            href: edit(),
+            icon: User,
+        },
+        ...(currentOrganization
+            ? [
+                  {
+                      title: 'Organization',
+                      href: editOrganization({
+                          organization: currentOrganization.slug,
+                      }),
+                      icon: Building2,
+                  },
+              ]
+            : []),
+        {
+            title: 'Security',
+            href: editSecurity(),
+            icon: Shield,
+        },
+        {
+            title: 'Appearance',
+            href: editAppearance(),
+            icon: SunMoon,
+        },
+    ];
 
     return (
         <div className="px-4 py-6">

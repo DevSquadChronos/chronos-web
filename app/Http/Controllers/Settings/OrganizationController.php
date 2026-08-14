@@ -25,6 +25,6 @@ class OrganizationController
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Organization updated.')]);
 
-        return to_route('organization.edit');
+        return to_route('organization.edit', ['organization' => $request->user()->currentOrganization->slug]);
     }
 }

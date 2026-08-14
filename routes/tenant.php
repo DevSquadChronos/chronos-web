@@ -1,0 +1,24 @@
+<?php
+
+declare(strict_types = 1);
+
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\Settings\OrganizationController;
+use Illuminate\Support\Facades\Route;
+
+/*
+|--------------------------------------------------------------------------
+| Tenant Routes
+|--------------------------------------------------------------------------
+|
+| These routes are registered in bootstrap/app.php inside a group that is
+| prefixed with `{organization}` and protected by InitializeTenancyByPath
+| plus EnsureOrganizationMembership, so `tenant()` always resolves to the
+| Organization identified by the URL's slug.
+|
+*/
+
+Route::get('dashboard', DashboardController::class)->name('dashboard');
+
+Route::get('settings/organization', [OrganizationController::class, 'edit'])->name('organization.edit');
+Route::put('settings/organization', [OrganizationController::class, 'update'])->name('organization.update');

@@ -18,6 +18,17 @@ use Tests\TestCase;
 
 pest()->extend(TestCase::class)
     ->use(RefreshDatabase::class)
+    ->afterEach(function () {
+        if (tenancy()->initialized) {
+            tenancy()->end();
+        }
+
+        foreach (glob(database_path('*')) as $path) {
+            if (!is_dir($path) && basename($path) !== '.gitignore') {
+                @unlink($path);
+            }
+        }
+    })
     ->in('Feature');
 
 /*
