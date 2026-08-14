@@ -14,6 +14,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
+use Inertia\Inertia;
 
 class InvitationController
 {
@@ -42,6 +43,12 @@ class InvitationController
                 ->notify(new OrganizationInvitationReceived($organization, $acceptUrl));
         }
 
+        $message = count($request->validated('emails')) > 1
+            ? __('Invitations sent.')
+            : __('Invitation sent.');
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => $message]);
+
         return back();
     }
 
@@ -50,6 +57,8 @@ class InvitationController
         $this->authorize('delete', $invitation);
 
         $invitation->delete();
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Invitation cancelled.')]);
 
         return back();
     }

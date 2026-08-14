@@ -166,8 +166,13 @@ export default function InviteMemberDialog({
                                     <select
                                         id="role"
                                         name="role"
+                                        required
+                                        defaultValue=""
                                         className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
                                     >
+                                        <option value="" disabled>
+                                            Select a role…
+                                        </option>
                                         {roles.map((role) => (
                                             <option
                                                 key={role.value}

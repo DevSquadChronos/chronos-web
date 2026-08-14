@@ -43,7 +43,7 @@ class MembersController
             ->whereNull('accepted_at')
             ->where('expires_at', '>', now())
             ->with('inviter')
-            ->latest()
+            ->latest('id')
             ->get()
             ->map(function (OrganizationInvitation $invitation) use ($roles) {
                 $role = $roles->get($invitation->role);
