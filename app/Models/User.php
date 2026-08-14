@@ -4,10 +4,10 @@ declare(strict_types = 1);
 
 namespace App\Models;
 
-use App\Enums\OrganizationRole;
 use App\Models\Traits\HandleOrganizationPermissions;
 use App\Models\Traits\HandlePermissions;
 use App\Models\Traits\UsesCentralConnection;
+use App\Support\DefaultOrganizationRoles;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -72,7 +72,7 @@ class User extends Authenticatable implements MustVerifyEmail
 
     public function isOwnerOf(Organization $organization): bool
     {
-        return $this->organizationRole($organization) === OrganizationRole::Owner;
+        return $this->organizationRole($organization)?->slug === DefaultOrganizationRoles::OWNER;
     }
 
     protected function casts(): array

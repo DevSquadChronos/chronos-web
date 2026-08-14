@@ -8,6 +8,8 @@ use App\Enums\OrganizationPermission;
 
 class DefaultOrganizationRoles
 {
+    public const string OWNER = 'owner';
+
     public const string ADMIN = 'admin';
 
     public const string MANAGER = 'manager';
@@ -20,6 +22,10 @@ class DefaultOrganizationRoles
     public static function definitions(): array
     {
         return [
+            self::OWNER => [
+                'name'        => 'Owner',
+                'permissions' => OrganizationPermission::cases(),
+            ],
             self::ADMIN => [
                 'name'        => 'Admin',
                 'permissions' => [

@@ -5,9 +5,9 @@ declare(strict_types = 1);
 namespace Database\Factories;
 
 use App\Enums\Can;
-use App\Enums\OrganizationRole;
 use App\Models\Organization;
 use App\Models\User;
+use App\Support\DefaultOrganizationRoles;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -55,7 +55,7 @@ class UserFactory extends Factory
                 $name === null ? [] : ['name' => $name]
             );
 
-            if ($role === null || $role === OrganizationRole::Owner->value) {
+            if ($role === null || $role === DefaultOrganizationRoles::OWNER) {
                 $organization->addOwner($user);
             } else {
                 $organization->users()->attach($user, ['role' => $role]);

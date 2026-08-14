@@ -42,9 +42,16 @@ test('the roles matrix reflects the real permission mapping', function () {
         ->assertInertia(
             fn(Assert $page) => $page
                 ->has('roles', 4)
-                ->where('roles.0.value', 'owner')
-                ->where('roles.0.label', 'Owner')
-                ->where('roles.0.permissions.delete organization', true)
+                ->where(
+                    'roles',
+                    fn($roles) => collect($roles)
+                        ->firstWhere('value', 'owner')['label'] === 'Owner'
+                )
+                ->where(
+                    'roles',
+                    fn($roles) => collect($roles)
+                        ->firstWhere('value', 'owner')['permissions']['delete organization'] === true
+                )
                 ->where(
                     'roles',
                     fn($roles) => collect($roles)

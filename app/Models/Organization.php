@@ -4,8 +4,8 @@ declare(strict_types = 1);
 
 namespace App\Models;
 
-use App\Enums\OrganizationRole;
 use App\Models\Traits\UsesCentralConnection;
+use App\Support\DefaultOrganizationRoles;
 use Database\Factories\OrganizationFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -104,6 +104,6 @@ class Organization extends Tenant implements TenantWithDatabase
 
     public function addOwner(User $user): void
     {
-        $this->users()->attach($user, ['role' => OrganizationRole::Owner->value]);
+        $this->users()->attach($user, ['role' => DefaultOrganizationRoles::OWNER]);
     }
 }

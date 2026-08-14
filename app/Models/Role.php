@@ -4,7 +4,6 @@ declare(strict_types = 1);
 
 namespace App\Models;
 
-use App\Contracts\HasOrganizationPermissions;
 use App\Enums\OrganizationPermission;
 use Database\Factories\RoleFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -18,7 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $slug
  */
 #[Fillable(['name', 'slug'])]
-class Role extends Model implements HasOrganizationPermissions
+class Role extends Model
 {
     /** @use HasFactory<RoleFactory> */
     use HasFactory;

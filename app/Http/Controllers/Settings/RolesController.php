@@ -4,9 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Http\Controllers\Settings;
 
-use App\Contracts\HasOrganizationPermissions;
 use App\Enums\OrganizationPermission;
-use App\Enums\OrganizationRole;
 use App\Models\Role;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\Request;
@@ -23,9 +21,7 @@ class RolesController
 
         $this->authorize('viewRoles', $organization);
 
-        $tenantRoles = $organization->run(fn() => Role::with('rolePermissions')->orderBy('slug')->get());
-
-        $roles = collect([OrganizationRole::Owner])->concat($tenantRoles);
+        $roles = $organization->run(fn() => Role::with('rolePermissions')->orderBy('slug')->get());
 
         return Inertia::render('roles', [
             'permissions' => collect(OrganizationPermission::cases())
@@ -36,8 +32,8 @@ class RolesController
                 ])
                 ->all(),
             'roles' => $roles
-                ->map(fn(HasOrganizationPermissions $role) => [
-                    'value'       => $role instanceof OrganizationRole ? $role->value : $role->slug,
+                ->map(fn(Role $role) => [
+                    'value'       => $role->slug,
                     'label'       => $role->label(),
                     'permissions' => collect(OrganizationPermission::cases())
                         ->mapWithKeys(fn(OrganizationPermission $permission) => [

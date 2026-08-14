@@ -4,9 +4,9 @@ declare(strict_types = 1);
 
 namespace App\Rules;
 
-use App\Enums\OrganizationRole;
 use App\Models\Organization;
 use App\Models\User;
+use App\Support\DefaultOrganizationRoles;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 
@@ -20,7 +20,7 @@ class UniqueOrganizationNameForOwner implements ValidationRule
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
         $query = $this->user->organizations()
-            ->wherePivot('role', OrganizationRole::Owner->value)
+            ->wherePivot('role', DefaultOrganizationRoles::OWNER)
             ->where('organizations.name', $value);
 
         if ($this->ignoring) {

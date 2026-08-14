@@ -3,17 +3,19 @@
 declare(strict_types = 1);
 
 use App\Enums\OrganizationPermission;
-use App\Enums\OrganizationRole;
 use App\Models\Organization;
 use App\Models\Role;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Illuminate\Support\Facades\DB;
 
-test('organizationRole returns the owner enum for an owner', function () {
+test('organizationRole returns the owner tenant role for an owner', function () {
     $owner = User::factory()->withOrganization()->create();
 
-    expect($owner->organizationRole($owner->currentOrganization))->toBe(OrganizationRole::Owner);
+    $role = $owner->organizationRole($owner->currentOrganization);
+
+    expect($role)->toBeInstanceOf(Role::class);
+    expect($role->slug)->toBe(DefaultOrganizationRoles::OWNER);
 });
 
 test('organizationRole returns the tenant role for a non-owner member', function () {

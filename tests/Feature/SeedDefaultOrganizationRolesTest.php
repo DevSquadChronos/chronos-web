@@ -7,17 +7,19 @@ use App\Models\Organization;
 use App\Models\Role;
 use App\Support\DefaultOrganizationRoles;
 
-test('a newly created organization has the three default roles seeded in its tenant database', function () {
+test('a newly created organization has the default roles seeded in its tenant database', function () {
     $organization = Organization::factory()->create();
 
     $roles = $organization->run(fn() => Role::with('rolePermissions')->get()->keyBy('slug'));
 
-    expect($roles)->toHaveCount(3)
+    expect($roles)->toHaveCount(4)
         ->and($roles->has([
+            DefaultOrganizationRoles::OWNER,
             DefaultOrganizationRoles::ADMIN,
             DefaultOrganizationRoles::MANAGER,
             DefaultOrganizationRoles::MEMBER,
         ]))->toBeTrue()
+        ->and($roles[DefaultOrganizationRoles::OWNER]->hasPermission(OrganizationPermission::DeleteOrganization))->toBeTrue()
         ->and($roles[DefaultOrganizationRoles::ADMIN]->hasPermission(OrganizationPermission::ManageOrganization))->toBeTrue()
         ->and($roles[DefaultOrganizationRoles::ADMIN]->hasPermission(OrganizationPermission::ManageMembers))->toBeTrue()
         ->and($roles[DefaultOrganizationRoles::ADMIN]->hasPermission(OrganizationPermission::ManageRoles))->toBeTrue()
