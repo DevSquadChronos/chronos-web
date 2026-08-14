@@ -32,4 +32,14 @@ enum OrganizationRole: string
     {
         return in_array($permission, $this->permissions(), true);
     }
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::Owner   => 'Owner',
+            self::Admin   => 'Admin',
+            self::Manager => 'Manager',
+            self::Member  => 'Member',
+        };
+    }
 }

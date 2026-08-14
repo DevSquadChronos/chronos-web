@@ -32,7 +32,7 @@ class RolesController
             'roles' => collect(OrganizationRole::cases())
                 ->map(fn(OrganizationRole $role) => [
                     'value'       => $role->value,
-                    'label'       => ucfirst($role->value),
+                    'label'       => $role->label(),
                     'permissions' => collect(OrganizationPermission::cases())
                         ->mapWithKeys(fn(OrganizationPermission $permission) => [
                             $permission->value => $role->hasPermission($permission),
