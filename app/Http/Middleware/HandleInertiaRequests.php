@@ -35,10 +35,11 @@ class HandleInertiaRequests extends Middleware
         /** @var \Illuminate\Support\Collection<int, Organization>|null $organizations */
         $organizations = $request->user()?->organizations()->orderBy('name')->get();
 
-        $currentRole = $organizations
-            ?->firstWhere('id', $request->user()->current_organization_id)
-            ?->pivot
-            ->role;
+        $currentOrganization = $organizations?->firstWhere('id', $request->user()->current_organization_id);
+
+        $currentRole = $currentOrganization === null
+            ? null
+            : $request->user()?->organizationRole($currentOrganization);
 
         return [
             ...parent::share($request),

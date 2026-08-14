@@ -2,7 +2,6 @@
 
 declare(strict_types = 1);
 
-use App\Enums\OrganizationRole;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -27,7 +26,7 @@ test('a user without ManageRoles cannot view the roles page', function () {
     $organization = $owner->currentOrganization;
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => OrganizationRole::Member->value]);
+    $organization->users()->attach($member, ['role' => 'member']);
 
     actingAs($member)
         ->get(route('roles.index', ['organization' => $organization->slug]))
@@ -41,6 +40,7 @@ test('the roles matrix reflects the real permission mapping', function () {
         ->get(route('roles.index', ['organization' => $owner->currentOrganization->slug]))
         ->assertInertia(
             fn(Assert $page) => $page
+                ->has('roles', 4)
                 ->where('roles.0.value', 'owner')
                 ->where('roles.0.permissions.delete organization', true)
                 ->where('roles.3.value', 'member')

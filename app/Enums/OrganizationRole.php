@@ -4,42 +4,19 @@ declare(strict_types = 1);
 
 namespace App\Enums;
 
-enum OrganizationRole: string
-{
-    case Owner   = 'owner';
-    case Admin   = 'admin';
-    case Manager = 'manager';
-    case Member  = 'member';
+use App\Contracts\HasOrganizationPermissions;
 
-    /** @return array<int, OrganizationPermission> */
-    public function permissions(): array
-    {
-        return match ($this) {
-            self::Owner => OrganizationPermission::cases(),
-            self::Admin => [
-                OrganizationPermission::ManageOrganization,
-                OrganizationPermission::ManageMembers,
-                OrganizationPermission::ManageRoles,
-            ],
-            self::Manager => [
-                OrganizationPermission::ManageMembers,
-            ],
-            self::Member => [],
-        };
-    }
+enum OrganizationRole: string implements HasOrganizationPermissions
+{
+    case Owner = 'owner';
 
     public function hasPermission(OrganizationPermission $permission): bool
     {
-        return in_array($permission, $this->permissions(), true);
+        return true;
     }
 
     public function label(): string
     {
-        return match ($this) {
-            self::Owner   => 'Owner',
-            self::Admin   => 'Admin',
-            self::Manager => 'Manager',
-            self::Member  => 'Member',
-        };
+        return 'Owner';
     }
 }

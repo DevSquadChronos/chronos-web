@@ -2,7 +2,7 @@
 
 declare(strict_types = 1);
 
-use App\Enums\OrganizationRole;
+use App\Models\Role;
 use App\Models\User;
 
 test('withOrganization defaults to owner', function () {
@@ -12,8 +12,11 @@ test('withOrganization defaults to owner', function () {
 });
 
 test('withOrganization can assign a non-owner role', function () {
-    $user = User::factory()->withOrganization(role: OrganizationRole::Manager)->create();
+    $user = User::factory()->withOrganization(role: 'manager')->create();
 
-    expect($user->organizationRole($user->currentOrganization))->toBe(OrganizationRole::Manager);
+    $role = $user->organizationRole($user->currentOrganization);
+
+    expect($role)->toBeInstanceOf(Role::class);
+    expect($role->label())->toBe('Manager');
     expect($user->isOwnerOf($user->currentOrganization))->toBeFalse();
 });

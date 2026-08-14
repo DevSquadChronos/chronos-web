@@ -2,7 +2,6 @@
 
 declare(strict_types = 1);
 
-use App\Enums\OrganizationRole;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -27,7 +26,7 @@ test('can.organization reflects only the permissions granted to a lesser role', 
     $organization = $owner->currentOrganization;
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => OrganizationRole::Member->value]);
+    $organization->users()->attach($member, ['role' => 'member']);
 
     actingAs($member)
         ->get(route('dashboard', ['organization' => $organization->slug]))

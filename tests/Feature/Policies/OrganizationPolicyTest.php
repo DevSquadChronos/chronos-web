@@ -2,7 +2,6 @@
 
 declare(strict_types = 1);
 
-use App\Enums\OrganizationRole;
 use App\Models\User;
 
 test('owner can update, delete, invite, change roles, and remove members', function () {
@@ -21,7 +20,7 @@ test('admin can update and manage members and roles but cannot delete the organi
     $organization = $owner->currentOrganization;
 
     $admin = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($admin, ['role' => OrganizationRole::Admin->value]);
+    $organization->users()->attach($admin, ['role' => 'admin']);
 
     expect($admin->can('update', $organization))->toBeTrue();
     expect($admin->can('delete', $organization))->toBeFalse();
@@ -35,7 +34,7 @@ test('manager can only manage members, not the organization or roles', function 
     $organization = $owner->currentOrganization;
 
     $manager = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($manager, ['role' => OrganizationRole::Manager->value]);
+    $organization->users()->attach($manager, ['role' => 'manager']);
 
     expect($manager->can('update', $organization))->toBeFalse();
     expect($manager->can('delete', $organization))->toBeFalse();
@@ -49,7 +48,7 @@ test('member has no management permissions', function () {
     $organization = $owner->currentOrganization;
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => OrganizationRole::Member->value]);
+    $organization->users()->attach($member, ['role' => 'member']);
 
     expect($member->can('update', $organization))->toBeFalse();
     expect($member->can('delete', $organization))->toBeFalse();
