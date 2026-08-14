@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { Building2, Lock, Shield, SunMoon, User } from 'lucide-react';
+import { Building2, Shield, SunMoon, User } from 'lucide-react';
 import type { PropsWithChildren } from 'react';
 import Heading from '@/components/heading';
 import { Button } from '@/components/ui/button';
@@ -9,22 +9,19 @@ import { cn, toUrl } from '@/lib/utils';
 import { edit as editAppearance } from '@/routes/appearance';
 import { edit as editOrganization } from '@/routes/organization';
 import { edit } from '@/routes/profile';
-import { index as rolesIndex } from '@/routes/roles';
 import { edit as editSecurity } from '@/routes/security';
 import type { NavItem, Organization } from '@/types';
 
 type PageProps = {
     organizations: Organization[];
     currentOrganizationId: number | null;
-    can: { manageRoles: boolean };
 };
 
 export default function SettingsLayout({
     children,
 }: Readonly<PropsWithChildren>) {
     const { isCurrentOrParentUrl } = useCurrentUrl();
-    const { organizations, currentOrganizationId, can } =
-        usePage<PageProps>().props;
+    const { organizations, currentOrganizationId } = usePage<PageProps>().props;
     const currentOrganization = organizations.find(
         (organization) => organization.id === currentOrganizationId,
     );
@@ -43,17 +40,6 @@ export default function SettingsLayout({
                           organization: currentOrganization.slug,
                       }),
                       icon: Building2,
-                  },
-              ]
-            : []),
-        ...(currentOrganization && can.manageRoles
-            ? [
-                  {
-                      title: 'Roles',
-                      href: rolesIndex({
-                          organization: currentOrganization.slug,
-                      }),
-                      icon: Lock,
                   },
               ]
             : []),

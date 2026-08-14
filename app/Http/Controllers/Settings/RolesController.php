@@ -21,7 +21,7 @@ class RolesController
 
         $this->authorize('viewRoles', $organization);
 
-        return Inertia::render('settings/roles', [
+        return Inertia::render('roles', [
             'permissions' => collect(OrganizationPermission::cases())
                 ->map(fn(OrganizationPermission $permission) => [
                     'key'         => $permission->value,

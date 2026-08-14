@@ -24,4 +24,4 @@ Route::get('dashboard', DashboardController::class)->name('dashboard');
 Route::get('settings/organization', [OrganizationController::class, 'edit'])->name('organization.edit');
 Route::put('settings/organization', [OrganizationController::class, 'update'])->name('organization.update');
 
-Route::get('settings/roles', [RolesController::class, 'index'])->name('roles.index');
+Route::get('roles', [RolesController::class, 'index'])->name('roles.index');

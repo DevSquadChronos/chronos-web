@@ -1,5 +1,4 @@
 import { Head } from '@inertiajs/react';
-import Heading from '@/components/heading';
 import { Card, CardContent } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 
@@ -22,19 +21,18 @@ type Props = {
 
 export default function Roles({ permissions, roles }: Props) {
     return (
-        <Card>
-            <CardContent>
-                <Head title="Role permissions" />
+        <>
+            <Head title="Role permissions" />
 
-                <h1 className="sr-only">Role permissions</h1>
+            <div>
+                <h1 className="text-2xl font-bold">Role permissions</h1>
+                <p className="mt-2 text-muted-foreground">
+                    See what each role can do in your organization
+                </p>
+            </div>
 
-                <div className="space-y-6">
-                    <Heading
-                        variant="small"
-                        title="Role permissions"
-                        description="See what each role can do in your organization"
-                    />
-
+            <Card>
+                <CardContent>
                     <div className="overflow-x-auto">
                         <table className="w-full text-sm">
                             <thead>
@@ -87,11 +85,11 @@ export default function Roles({ permissions, roles }: Props) {
                         </table>
                     </div>
 
-                    <p className="text-sm text-muted-foreground">
+                    <p className="mt-6 text-sm text-muted-foreground">
                         Owners always have every permission.
                     </p>
-                </div>
-            </CardContent>
-        </Card>
+                </CardContent>
+            </Card>
+        </>
     );
 }

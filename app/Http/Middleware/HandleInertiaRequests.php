@@ -34,7 +34,10 @@ class HandleInertiaRequests extends Middleware
         /** @var \Illuminate\Support\Collection<int, Organization>|null $organizations */
         $organizations = $request->user()?->organizations()->orderBy('name')->get();
 
-        $currentOrganization = $request->user()?->currentOrganization;
+        $currentRole = $organizations
+            ?->firstWhere('id', $request->user()->current_organization_id)
+            ?->pivot
+            ->role;
 
         return [
             ...parent::share($request),
@@ -44,8 +47,7 @@ class HandleInertiaRequests extends Middleware
             ],
             'can' => [
                 'accessAdmin' => $request->user()?->can(Can::AccessAdmin->value) ?? false,
-                'manageRoles' => $currentOrganization !== null
-                    && $request->user()->hasOrganizationPermission($currentOrganization, OrganizationPermission::ManageRoles),
+                'manageRoles' => $currentRole?->hasPermission(OrganizationPermission::ManageRoles) ?? false,
             ],
             'impersonating'      => $request->session()->has('impersonate'),
             'notificationsCount' => $request->user()?->unreadNotifications()->count() ?? 0,
