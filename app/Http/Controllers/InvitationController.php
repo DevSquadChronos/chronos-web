@@ -9,6 +9,7 @@ use App\Models\Organization;
 use App\Models\OrganizationInvitation;
 use App\Models\Role;
 use App\Notifications\OrganizationInvitationReceived;
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\URL;
@@ -16,6 +17,8 @@ use Illuminate\Support\Str;
 
 class InvitationController
 {
+    use AuthorizesRequests;
+
     public function store(StoreInvitationRequest $request): RedirectResponse
     {
         /** @var Organization $organization */
@@ -38,6 +41,15 @@ class InvitationController
             Notification::route('mail', $email)
                 ->notify(new OrganizationInvitationReceived($organization, $acceptUrl));
         }
+
+        return back();
+    }
+
+    public function destroy(OrganizationInvitation $invitation): RedirectResponse
+    {
+        $this->authorize('delete', $invitation);
+
+        $invitation->delete();
 
         return back();
     }

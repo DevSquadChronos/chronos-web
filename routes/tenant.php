@@ -28,3 +28,4 @@ Route::put('settings/organization', [OrganizationController::class, 'update'])->
 Route::get('roles', [RolesController::class, 'index'])->name('roles.index');
 
 Route::post('invitations', [InvitationController::class, 'store'])->name('invitations.store');
+Route::delete('invitations/{invitation}', [InvitationController::class, 'destroy'])->name('invitations.destroy');
