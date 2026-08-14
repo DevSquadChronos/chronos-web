@@ -32,31 +32,30 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
-        /** @var \Illuminate\Support\Collection<int, Organization>|null $organizations */
-        $organizations = $request->user()?->organizations()->orderBy('name')->get();
+        $user = $request->user();
 
-        $currentOrganization = $organizations?->firstWhere('id', $request->user()->current_organization_id);
+        $organizations = $user?->organizations()->orderBy('name')->get();
 
-        $currentRole = $currentOrganization === null
-            ? null
-            : $request->user()?->organizationRole($currentOrganization);
+        $currentOrganization = $organizations?->firstWhere('id', $user->current_organization_id);
 
         return [
             ...parent::share($request),
             'name' => config('app.name'),
             'auth' => [
-                'user' => $request->user(),
+                'user' => $user,
             ],
             'can' => [
-                'accessAdmin'  => $request->user()?->can(Can::AccessAdmin->value) ?? false,
+                'accessAdmin'  => $user?->can(Can::AccessAdmin->value) ?? false,
                 'organization' => collect(OrganizationPermission::cases())
                     ->mapWithKeys(fn(OrganizationPermission $permission) => [
-                        Str::camel($permission->name) => $currentRole?->hasPermission($permission) ?? false,
+                        Str::camel($permission->name) => $currentOrganization === null
+                            ? false
+                            : $user?->hasOrganizationPermission($currentOrganization, $permission) ?? false,
                     ])
                     ->all(),
             ],
             'impersonating'      => $request->session()->has('impersonate'),
-            'notificationsCount' => $request->user()?->unreadNotifications()->count() ?? 0,
+            'notificationsCount' => $user?->unreadNotifications()->count() ?? 0,
             'sidebarOpen'        => !$request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             'organizations'      => $organizations?->map(fn(Organization $organization) => [
                 'id'   => $organization->id,
@@ -64,7 +63,7 @@ class HandleInertiaRequests extends Middleware
                 'slug' => $organization->slug,
                 'role' => $organization->pivot->role,
             ]) ?? [],
-            'currentOrganizationId' => $request->user()?->current_organization_id,
+            'currentOrganizationId' => $user?->current_organization_id,
         ];
     }
 }
