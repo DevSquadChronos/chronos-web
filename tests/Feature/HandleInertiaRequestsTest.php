@@ -8,15 +8,21 @@ use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
 
-test('can.manageRoles is true for a user with the ManageRoles permission', function () {
+test('can.organization reflects every permission for a user with all of them', function () {
     $owner = User::factory()->withOrganization()->create();
 
     actingAs($owner)
         ->get(route('dashboard', ['organization' => $owner->currentOrganization->slug]))
-        ->assertInertia(fn(Assert $page) => $page->where('can.manageRoles', true));
+        ->assertInertia(
+            fn(Assert $page) => $page
+                ->where('can.organization.manageOrganization', true)
+                ->where('can.organization.manageMembers', true)
+                ->where('can.organization.manageRoles', true)
+                ->where('can.organization.deleteOrganization', true)
+        );
 });
 
-test('can.manageRoles is false for a user without the ManageRoles permission', function () {
+test('can.organization reflects only the permissions granted to a lesser role', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -25,13 +31,25 @@ test('can.manageRoles is false for a user without the ManageRoles permission', f
 
     actingAs($member)
         ->get(route('dashboard', ['organization' => $organization->slug]))
-        ->assertInertia(fn(Assert $page) => $page->where('can.manageRoles', false));
+        ->assertInertia(
+            fn(Assert $page) => $page
+                ->where('can.organization.manageOrganization', false)
+                ->where('can.organization.manageMembers', false)
+                ->where('can.organization.manageRoles', false)
+                ->where('can.organization.deleteOrganization', false)
+        );
 });
 
-test('can.manageRoles is false for a user with no current organization', function () {
+test('can.organization is all false for a user with no current organization', function () {
     $user = User::factory()->create();
 
     actingAs($user)
         ->get(route('onboarding.organization.create'))
-        ->assertInertia(fn(Assert $page) => $page->where('can.manageRoles', false));
+        ->assertInertia(
+            fn(Assert $page) => $page
+                ->where('can.organization.manageOrganization', false)
+                ->where('can.organization.manageMembers', false)
+                ->where('can.organization.manageRoles', false)
+                ->where('can.organization.deleteOrganization', false)
+        );
 });

@@ -21,7 +21,7 @@ import type { Organization } from '@/types';
 type PageProps = {
     organizations: Organization[];
     currentOrganizationId: number | null;
-    can: { manageRoles: boolean };
+    can: { organization: { manageRoles: boolean } };
 };
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
@@ -39,7 +39,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                       .url,
                   icon: LayoutGrid,
               },
-              ...(can.manageRoles
+              ...(can.organization.manageRoles
                   ? [
                         {
                             title: 'Roles',

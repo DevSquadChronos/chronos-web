@@ -8,6 +8,7 @@ use App\Enums\Can;
 use App\Enums\OrganizationPermission;
 use App\Models\Organization;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -46,8 +47,12 @@ class HandleInertiaRequests extends Middleware
                 'user' => $request->user(),
             ],
             'can' => [
-                'accessAdmin' => $request->user()?->can(Can::AccessAdmin->value) ?? false,
-                'manageRoles' => $currentRole?->hasPermission(OrganizationPermission::ManageRoles) ?? false,
+                'accessAdmin'  => $request->user()?->can(Can::AccessAdmin->value) ?? false,
+                'organization' => collect(OrganizationPermission::cases())
+                    ->mapWithKeys(fn(OrganizationPermission $permission) => [
+                        Str::camel($permission->name) => $currentRole?->hasPermission($permission) ?? false,
+                    ])
+                    ->all(),
             ],
             'impersonating'      => $request->session()->has('impersonate'),
             'notificationsCount' => $request->user()?->unreadNotifications()->count() ?? 0,
