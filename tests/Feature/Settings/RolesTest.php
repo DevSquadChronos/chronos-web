@@ -3,6 +3,7 @@
 declare(strict_types = 1);
 
 use App\Models\User;
+use App\Support\DefaultOrganizationRoles;
 use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
@@ -26,7 +27,7 @@ test('a user without ManageRoles cannot view the roles page', function () {
     $organization = $owner->currentOrganization;
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => 'member']);
+    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
 
     actingAs($member)
         ->get(route('roles.index', ['organization' => $organization->slug]))
@@ -42,8 +43,17 @@ test('the roles matrix reflects the real permission mapping', function () {
             fn(Assert $page) => $page
                 ->has('roles', 4)
                 ->where('roles.0.value', 'owner')
+                ->where('roles.0.label', 'Owner')
                 ->where('roles.0.permissions.delete organization', true)
-                ->where('roles.3.value', 'member')
-                ->where('roles.3.permissions.manage roles', false)
+                ->where(
+                    'roles',
+                    fn($roles) => collect($roles)
+                        ->firstWhere('value', 'member')['label'] === 'Member'
+                )
+                ->where(
+                    'roles',
+                    fn($roles) => collect($roles)
+                        ->firstWhere('value', 'member')['permissions']['manage roles'] === false
+                )
         );
 });

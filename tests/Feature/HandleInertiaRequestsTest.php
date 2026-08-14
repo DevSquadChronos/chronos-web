@@ -3,6 +3,7 @@
 declare(strict_types = 1);
 
 use App\Models\User;
+use App\Support\DefaultOrganizationRoles;
 use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
@@ -26,7 +27,7 @@ test('can.organization reflects only the permissions granted to a lesser role', 
     $organization = $owner->currentOrganization;
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => 'member']);
+    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
 
     actingAs($member)
         ->get(route('dashboard', ['organization' => $organization->slug]))

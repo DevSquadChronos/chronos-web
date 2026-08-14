@@ -6,17 +6,13 @@ namespace App\Models\Traits;
 
 use App\Enums\Can;
 use App\Models\Permission;
-use DateTimeInterface;
 use Illuminate\Contracts\Auth\Access\Gate;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Facades\Cache;
 
 trait HandlePermissions
 {
-    private function rememberUntil(): DateTimeInterface
-    {
-        return now()->addMinutes(5);
-    }
+    use CachesPermissions;
 
     /**
      * @param  array<string|Can>|string|Can  $abilities

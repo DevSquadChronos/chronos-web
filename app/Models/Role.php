@@ -31,10 +31,6 @@ class Role extends Model implements HasOrganizationPermissions
 
     public function hasPermission(OrganizationPermission $permission): bool
     {
-        if (!$this->relationLoaded('rolePermissions')) {
-            throw new \LogicException('Role::hasPermission() requires rolePermissions to be eager-loaded.');
-        }
-
         return $this->rolePermissions->contains(
             fn(RolePermission $rolePermission) => $rolePermission->permission === $permission
         );
