@@ -3,6 +3,7 @@
 declare(strict_types = 1);
 
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\Settings\OrganizationController;
 use App\Http\Controllers\Settings\RolesController;
 use Illuminate\Support\Facades\Route;
@@ -25,3 +26,5 @@ Route::get('settings/organization', [OrganizationController::class, 'edit'])->na
 Route::put('settings/organization', [OrganizationController::class, 'update'])->name('organization.update');
 
 Route::get('roles', [RolesController::class, 'index'])->name('roles.index');
+
+Route::post('invitations', [InvitationController::class, 'store'])->name('invitations.store');

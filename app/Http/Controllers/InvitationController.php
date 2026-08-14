@@ -1,0 +1,68 @@
+<?php
+
+declare(strict_types = 1);
+
+namespace App\Http\Controllers;
+
+use App\Http\Requests\StoreInvitationRequest;
+use App\Models\Organization;
+use App\Models\OrganizationInvitation;
+use App\Models\Role;
+use App\Notifications\OrganizationInvitationReceived;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Str;
+
+class InvitationController
+{
+    public function store(StoreInvitationRequest $request): RedirectResponse
+    {
+        /** @var Organization $organization */
+        $organization = tenant();
+
+        $role = $this->resolveRole($organization, $request->validated());
+
+        foreach ($request->validated('emails') as $email) {
+            $invitation = OrganizationInvitation::create([
+                'organization_id' => $organization->id,
+                'email'           => $email,
+                'role'            => $role,
+                'invited_by'      => $request->user()->id,
+                'token'           => OrganizationInvitation::generateToken(),
+                'expires_at'      => now()->addDays((int) config('invitations.expires_in_days')),
+            ]);
+
+            $acceptUrl = URL::signedRoute('invitations.accept', ['token' => $invitation->token]);
+
+            Notification::route('mail', $email)
+                ->notify(new OrganizationInvitationReceived($organization, $acceptUrl));
+        }
+
+        return back();
+    }
+
+    /**
+     * @param  array{role: string, permissions?: array<int, string>}  $data
+     */
+    private function resolveRole(Organization $organization, array $data): string
+    {
+        if ($data['role'] !== 'custom') {
+            return $data['role'];
+        }
+
+        return $organization->run(function () use ($data) {
+            $role = Role::create([
+                'name'           => 'Custom',
+                'slug'           => 'custom-invite-' . Str::uuid(),
+                'is_invite_only' => true,
+            ]);
+
+            foreach ($data['permissions'] as $permission) {
+                $role->rolePermissions()->create(['permission' => $permission]);
+            }
+
+            return $role->slug;
+        });
+    }
+}

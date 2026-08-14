@@ -17,12 +17,23 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int $id
  * @property string $name
  * @property string $slug
+ * @property bool $is_invite_only
  */
 #[Fillable(['name', 'slug', 'is_invite_only'])]
 class Role extends Model
 {
     /** @use HasFactory<RoleFactory> */
     use HasFactory;
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'is_invite_only' => 'boolean',
+        ];
+    }
 
     /** @return HasMany<RolePermission, $this> */
     public function rolePermissions(): HasMany
