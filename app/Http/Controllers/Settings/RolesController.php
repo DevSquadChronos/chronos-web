@@ -5,9 +5,9 @@ declare(strict_types = 1);
 namespace App\Http\Controllers\Settings;
 
 use App\Enums\OrganizationPermission;
+use App\Models\Organization;
 use App\Models\Role;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
-use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -15,9 +15,10 @@ class RolesController
 {
     use AuthorizesRequests;
 
-    public function index(Request $request): Response
+    public function index(): Response
     {
-        $organization = $request->user()->currentOrganization;
+        /** @var Organization $organization */
+        $organization = tenant();
 
         $this->authorize('viewRoles', $organization);
 
