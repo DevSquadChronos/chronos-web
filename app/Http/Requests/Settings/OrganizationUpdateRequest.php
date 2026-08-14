@@ -23,12 +23,15 @@ class OrganizationUpdateRequest extends FormRequest
      */
     public function rules(): array
     {
+        /** @var Organization $organization */
+        $organization = tenant();
+
         return [
             'name' => [
                 'required',
                 'string',
                 'max:255',
-                new UniqueOrganizationNameForOwner($this->user(), $this->user()->currentOrganization),
+                new UniqueOrganizationNameForOwner($this->user(), $organization),
             ],
         ];
     }
