@@ -23,7 +23,7 @@ use Illuminate\Support\Str;
  * @property Carbon $expires_at
  * @property Carbon|null $accepted_at
  */
-#[Fillable(['organization_id', 'email', 'role', 'invited_by', 'token', 'expires_at'])]
+#[Fillable(['organization_id', 'email', 'role', 'invited_by', 'token', 'expires_at', 'accepted_at'])]
 class OrganizationInvitation extends Model
 {
     use UsesCentralConnection;

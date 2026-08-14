@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ImpersonationController;
+use App\Http\Controllers\InvitationAcceptController;
 use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\OrganizationController;
 use Illuminate\Support\Facades\Route;
@@ -23,10 +24,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
 Route::middleware(['auth'])->delete('impersonation', [ImpersonationController::class, 'destroy'])->name('impersonation.destroy');
 
-// Stub: the invitation-acceptance flow is a separate, not-yet-implemented task.
-// This route only exists so InvitationController::store can generate a signed
-// URL for OrganizationInvitationReceived without a RouteNotFoundException.
-Route::middleware(['signed'])->get('invitations/{token}/accept', fn(string $token) => abort(501))->name('invitations.accept');
+Route::get('invitations/{token}/accept', InvitationAcceptController::class)
+    ->middleware('signed')
+    ->name('invitations.accept');
 
 require __DIR__ . '/settings.php';
 
