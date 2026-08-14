@@ -40,6 +40,21 @@ test('can.organization reflects only the permissions granted to a lesser role', 
         );
 });
 
+test('organizations prop exposes the role display name instead of the raw slug', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $member = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    actingAs($member)
+        ->get(route('dashboard', ['organization' => $organization->slug]))
+        ->assertInertia(
+            fn(Assert $page) => $page
+                ->where('organizations.0.role', DefaultOrganizationRoles::definitions()[DefaultOrganizationRoles::MEMBER]['name'])
+        );
+});
+
 test('can.organization is all false for a user with no current organization', function () {
     $user = User::factory()->create();
 
