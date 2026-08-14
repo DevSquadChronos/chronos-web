@@ -10,4 +10,24 @@ enum OrganizationPermission: string
     case ManageMembers      = 'manage members';
     case ManageRoles        = 'manage roles';
     case DeleteOrganization = 'delete organization';
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::ManageOrganization => 'Manage settings',
+            self::ManageMembers      => 'Manage members',
+            self::ManageRoles        => 'Manage roles',
+            self::DeleteOrganization => 'Delete organization',
+        };
+    }
+
+    public function description(): string
+    {
+        return match ($this) {
+            self::ManageOrganization => 'Change organization settings',
+            self::ManageMembers      => 'Invite and remove members',
+            self::ManageRoles        => "Change a member's role",
+            self::DeleteOrganization => 'Permanently delete the organization',
+        };
+    }
 }

@@ -89,4 +89,12 @@ class OrganizationPolicy
     {
         return $user->hasOrganizationPermission($organization, OrganizationPermission::ManageMembers);
     }
+
+    /**
+     * Determine whether the user can view the organization's role/permission matrix.
+     */
+    public function viewRoles(User $user, Organization $organization): bool
+    {
+        return $user->hasOrganizationPermission($organization, OrganizationPermission::ManageRoles);
+    }
 }

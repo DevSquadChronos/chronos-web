@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Settings\OrganizationController;
+use App\Http\Controllers\Settings\RolesController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -22,3 +23,5 @@ Route::get('dashboard', DashboardController::class)->name('dashboard');
 
 Route::get('settings/organization', [OrganizationController::class, 'edit'])->name('organization.edit');
 Route::put('settings/organization', [OrganizationController::class, 'update'])->name('organization.update');
+
+Route::get('settings/roles', [RolesController::class, 'index'])->name('roles.index');
