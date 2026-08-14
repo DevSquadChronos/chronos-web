@@ -23,7 +23,7 @@ class RolesController
 
         $this->authorize('viewRoles', $organization);
 
-        $tenantRoles = $organization->run(fn() => Role::with('rolePermissions')->get());
+        $tenantRoles = $organization->run(fn() => Role::with('rolePermissions')->orderBy('id')->get());
 
         $roles = collect([OrganizationRole::Owner])->concat($tenantRoles);
 

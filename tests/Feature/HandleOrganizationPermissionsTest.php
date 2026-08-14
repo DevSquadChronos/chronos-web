@@ -86,3 +86,34 @@ test('isOwnerOf still reflects the owner pivot role', function () {
     expect($owner->isOwnerOf($organization))->toBeTrue();
     expect($member->isOwnerOf($organization))->toBeFalse();
 });
+
+test('organizationRole resolves the correct role when a user belongs to two organizations', function () {
+    $ownerA        = User::factory()->withOrganization()->create();
+    $organizationA = $ownerA->currentOrganization;
+
+    $ownerB        = User::factory()->withOrganization()->create();
+    $organizationB = $ownerB->currentOrganization;
+
+    $user = User::factory()->create();
+    $organizationA->users()->attach($user, ['role' => 'manager']);
+    $organizationB->users()->attach($user, ['role' => 'admin']);
+
+    $roleInA = $user->organizationRole($organizationA);
+    $roleInB = $user->organizationRole($organizationB);
+
+    expect($roleInA->label())->toBe('Manager');
+    expect($roleInB->label())->toBe('Admin');
+    expect($roleInA->hasPermission(OrganizationPermission::ManageOrganization))->toBeFalse();
+    expect($roleInB->hasPermission(OrganizationPermission::ManageOrganization))->toBeTrue();
+});
+
+test('organizationRole returns null when the pivot role slug has no matching tenant row', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $member = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($member, ['role' => 'a-deleted-role-slug']);
+
+    expect($member->organizationRole($organization))->toBeNull();
+    expect($member->hasOrganizationPermission($organization, OrganizationPermission::ManageMembers))->toBeFalse();
+});

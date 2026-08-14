@@ -11,6 +11,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\DB;
 use Stancl\Tenancy\Contracts\TenantWithDatabase;
 
 class SeedDefaultOrganizationRoles implements ShouldQueue
@@ -47,13 +48,15 @@ class SeedDefaultOrganizationRoles implements ShouldQueue
     public function handle(): void
     {
         $this->tenant->run(function () {
-            foreach (self::DEFAULT_ROLES as $slug => $definition) {
-                $role = Role::create(['name' => $definition['name'], 'slug' => $slug]);
+            DB::transaction(function () {
+                foreach (self::DEFAULT_ROLES as $slug => $definition) {
+                    $role = Role::firstOrCreate(['slug' => $slug], ['name' => $definition['name']]);
 
-                foreach ($definition['permissions'] as $permission) {
-                    $role->rolePermissions()->create(['permission' => $permission->value]);
+                    foreach ($definition['permissions'] as $permission) {
+                        $role->rolePermissions()->firstOrCreate(['permission' => $permission->value]);
+                    }
                 }
-            }
+            });
         });
     }
 }
