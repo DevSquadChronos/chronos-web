@@ -7,6 +7,7 @@ namespace App\Http\Middleware;
 use App\Enums\Can;
 use App\Enums\OrganizationPermission;
 use App\Models\Organization;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Inertia\Middleware;
@@ -34,9 +35,11 @@ class HandleInertiaRequests extends Middleware
     {
         $user = $request->user();
 
+        /** @var Collection<int, Organization>|null $organizations */
         $organizations = $user?->organizations()->orderBy('name')->get();
 
-        $currentOrganization = $organizations?->firstWhere('id', $user->current_organization_id);
+        /** @var Organization|null $currentOrganization */
+        $currentOrganization = $organizations?->firstWhere('id', $user?->current_organization_id);
 
         return [
             ...parent::share($request),
@@ -48,9 +51,9 @@ class HandleInertiaRequests extends Middleware
                 'accessAdmin'  => $user?->can(Can::AccessAdmin->value) ?? false,
                 'organization' => collect(OrganizationPermission::cases())
                     ->mapWithKeys(fn(OrganizationPermission $permission) => [
-                        Str::camel($permission->name) => $currentOrganization === null
+                        Str::camel($permission->name) => $currentOrganization === null || $user === null
                             ? false
-                            : $user?->hasOrganizationPermission($currentOrganization, $permission) ?? false,
+                            : $user->hasOrganizationPermission($currentOrganization, $permission),
                     ])
                     ->all(),
             ],
