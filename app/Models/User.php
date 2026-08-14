@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace App\Models;
 
 use App\Enums\OrganizationRole;
+use App\Models\Traits\HandleOrganizationPermissions;
 use App\Models\Traits\HandlePermissions;
 use App\Models\Traits\UsesCentralConnection;
 use Database\Factories\UserFactory;
@@ -42,6 +43,7 @@ use Illuminate\Support\Stringable;
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 class User extends Authenticatable implements MustVerifyEmail
 {
+    use HandleOrganizationPermissions;
     use HandlePermissions;
     /** @use HasFactory<UserFactory> */
     use HasFactory;
@@ -70,10 +72,7 @@ class User extends Authenticatable implements MustVerifyEmail
 
     public function isOwnerOf(Organization $organization): bool
     {
-        return $this->organizations()
-            ->wherePivot('role', OrganizationRole::Owner->value)
-            ->whereKey($organization)
-            ->exists();
+        return $this->organizationRole($organization) === OrganizationRole::Owner;
     }
 
     protected function casts(): array
