@@ -14,8 +14,8 @@ test('organizationRole returns the owner tenant role for an owner', function () 
 
     $role = $owner->organizationRole($owner->currentOrganization);
 
-    expect($role)->toBeInstanceOf(Role::class);
-    expect($role->slug)->toBe(DefaultOrganizationRoles::OWNER);
+    expect($role)->toBeInstanceOf(Role::class)
+        ->and($role->slug)->toBe(DefaultOrganizationRoles::OWNER);
 });
 
 test('organizationRole returns the tenant role for a non-owner member', function () {
@@ -27,8 +27,8 @@ test('organizationRole returns the tenant role for a non-owner member', function
 
     $role = $member->organizationRole($organization);
 
-    expect($role)->toBeInstanceOf(Role::class);
-    expect($role->label())->toBe('Manager');
+    expect($role)->toBeInstanceOf(Role::class)
+        ->and($role->label())->toBe('Product Manager');
 });
 
 test('organizationRole returns null for a non-member', function () {
@@ -45,8 +45,8 @@ test('hasOrganizationPermission checks the mapped permissions for the member rol
     $manager = User::factory()->create(['current_organization_id' => $organization->id]);
     $organization->users()->attach($manager, ['role' => DefaultOrganizationRoles::MANAGER]);
 
-    expect($manager->hasOrganizationPermission($organization, OrganizationPermission::ManageMembers))->toBeTrue();
-    expect($manager->hasOrganizationPermission($organization, OrganizationPermission::DeleteOrganization))->toBeFalse();
+    expect($manager->hasOrganizationPermission($organization, OrganizationPermission::ManageMembers))->toBeTrue()
+        ->and($manager->hasOrganizationPermission($organization, OrganizationPermission::DeleteOrganization))->toBeFalse();
 });
 
 test('hasOrganizationPermission is false for a non-member', function () {
@@ -75,8 +75,8 @@ test('organizationRole memoizes the resolved role and issues no repeat queries',
     $queryCount = 0;
     $second     = $manager->organizationRole($organization);
 
-    expect($queryCount)->toBe(0);
-    expect($second)->toBe($first);
+    expect($queryCount)->toBe(0)
+        ->and($second)->toBe($first);
 });
 
 test('refreshOrganizationPermissions clears the memoized role', function () {
@@ -97,8 +97,8 @@ test('refreshOrganizationPermissions clears the memoized role', function () {
 
     $role = $manager->organizationRole($organization);
 
-    expect($queryCount)->toBeGreaterThan(0);
-    expect($role->label())->toBe('Manager');
+    expect($queryCount)->toBeGreaterThan(0)
+        ->and($role->label())->toBe('Product Manager');
 });
 
 test('isOwnerOf still reflects the owner pivot role', function () {
@@ -108,8 +108,8 @@ test('isOwnerOf still reflects the owner pivot role', function () {
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
     $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
 
-    expect($owner->isOwnerOf($organization))->toBeTrue();
-    expect($member->isOwnerOf($organization))->toBeFalse();
+    expect($owner->isOwnerOf($organization))->toBeTrue()
+        ->and($member->isOwnerOf($organization))->toBeFalse();
 });
 
 test('organizationRole resolves the correct role when a user belongs to two organizations', function () {
@@ -126,10 +126,10 @@ test('organizationRole resolves the correct role when a user belongs to two orga
     $roleInA = $user->organizationRole($organizationA);
     $roleInB = $user->organizationRole($organizationB);
 
-    expect($roleInA->label())->toBe('Manager');
-    expect($roleInB->label())->toBe('Admin');
-    expect($roleInA->hasPermission(OrganizationPermission::ManageOrganization))->toBeFalse();
-    expect($roleInB->hasPermission(OrganizationPermission::ManageOrganization))->toBeTrue();
+    expect($roleInA->label())->toBe('Product Manager')
+        ->and($roleInB->label())->toBe('Workspace Admin')
+        ->and($roleInA->hasPermission(OrganizationPermission::ManageOrganization))->toBeFalse()
+        ->and($roleInB->hasPermission(OrganizationPermission::ManageOrganization))->toBeTrue();
 });
 
 test('organizationRole returns null when the pivot role slug has no matching tenant row', function () {
@@ -139,6 +139,6 @@ test('organizationRole returns null when the pivot role slug has no matching ten
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
     $organization->users()->attach($member, ['role' => 'a-deleted-role-slug']);
 
-    expect($member->organizationRole($organization))->toBeNull();
-    expect($member->hasOrganizationPermission($organization, OrganizationPermission::ManageMembers))->toBeFalse();
+    expect($member->organizationRole($organization))->toBeNull()
+        ->and($member->hasOrganizationPermission($organization, OrganizationPermission::ManageMembers))->toBeFalse();
 });

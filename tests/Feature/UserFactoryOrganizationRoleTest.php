@@ -18,6 +18,6 @@ test('withOrganization can assign a non-owner role', function () {
     $role = $user->organizationRole($user->currentOrganization);
 
     expect($role)->toBeInstanceOf(Role::class)
-        ->and($role->label())->toBe('Manager')
+        ->and($role->label())->toBe('Product Manager')
         ->and($user->isOwnerOf($user->currentOrganization))->toBeFalse();
 });

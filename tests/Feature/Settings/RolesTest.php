@@ -55,7 +55,7 @@ test('the roles matrix reflects the real permission mapping', function () {
                 ->where(
                     'roles',
                     fn($roles) => collect($roles)
-                        ->firstWhere('value', 'member')['label'] === 'Member'
+                        ->firstWhere('value', 'member')['label'] === 'Developer'
                 )
                 ->where(
                     'roles',

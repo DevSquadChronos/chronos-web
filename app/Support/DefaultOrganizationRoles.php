@@ -27,7 +27,7 @@ class DefaultOrganizationRoles
                 'permissions' => OrganizationPermission::cases(),
             ],
             self::ADMIN => [
-                'name'        => 'Admin',
+                'name'        => 'Workspace Admin',
                 'permissions' => [
                     OrganizationPermission::ManageOrganization,
                     OrganizationPermission::ManageMembers,
@@ -35,13 +35,13 @@ class DefaultOrganizationRoles
                 ],
             ],
             self::MANAGER => [
-                'name'        => 'Manager',
+                'name'        => 'Product Manager',
                 'permissions' => [
                     OrganizationPermission::ManageMembers,
                 ],
             ],
             self::MEMBER => [
-                'name'        => 'Member',
+                'name'        => 'Developer',
                 'permissions' => [],
             ],
         ];
