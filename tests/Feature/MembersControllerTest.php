@@ -1,0 +1,78 @@
+<?php
+
+declare(strict_types = 1);
+
+use App\Models\OrganizationInvitation;
+use App\Models\Role;
+use App\Models\User;
+use App\Support\DefaultOrganizationRoles;
+
+use function Pest\Laravel\actingAs;
+
+test('a user with ManageMembers sees active members and pending invitations', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $manager = User::factory()->create(['current_organization_id' => $organization->id, 'name' => 'Manager Person']);
+    $organization->users()->attach($manager, ['role' => DefaultOrganizationRoles::MANAGER]);
+
+    $customRole = $organization->run(function () {
+        $role = Role::create(['name' => 'Custom', 'slug' => 'custom-invite-xyz', 'is_invite_only' => true]);
+
+        return $role;
+    });
+
+    OrganizationInvitation::factory()->create([
+        'organization_id' => $organization->id,
+        'email'           => 'pending@example.com',
+        'role'            => DefaultOrganizationRoles::ADMIN,
+        'invited_by'      => $owner->id,
+    ]);
+
+    OrganizationInvitation::factory()->create([
+        'organization_id' => $organization->id,
+        'email'           => 'custom-pending@example.com',
+        'role'            => $customRole->slug,
+        'invited_by'      => $owner->id,
+    ]);
+
+    actingAs($owner)
+        ->get(route('members.index', ['organization' => $organization->slug]))
+        ->assertOk()
+        ->assertInertia(
+            fn($page) => $page
+                ->component('members')
+                ->has('members', 2)
+                ->has('pendingInvitations', 2)
+                ->where('pendingInvitations.0.role', 'Custom')
+                ->where('pendingInvitations.1.role', 'Workspace Admin')
+                ->has('roles', 4)
+                ->has('permissions', 4)
+        );
+});
+
+test('the roles list excludes invite-only custom roles', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $organization->run(fn() => Role::create(['name' => 'Custom', 'slug' => 'hidden-role', 'is_invite_only' => true]));
+
+    actingAs($owner)
+        ->get(route('members.index', ['organization' => $organization->slug]))
+        ->assertInertia(
+            fn($page) => $page
+                ->where('roles', fn($roles) => collect($roles)->pluck('value')->doesntContain('hidden-role'))
+        );
+});
+
+test('a user without ManageMembers cannot view the members page', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $member = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    actingAs($member)
+        ->get(route('members.index', ['organization' => $organization->slug]))
+        ->assertForbidden();
+});
