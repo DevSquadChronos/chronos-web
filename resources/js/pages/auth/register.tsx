@@ -19,12 +19,14 @@ type Props = {
     readonly passwordRules: string;
     readonly passwordPolicy: PasswordPolicy;
     readonly status?: string;
+    readonly email?: string;
 };
 
 export default function Register({
     passwordRules,
     passwordPolicy,
     status,
+    email,
 }: Props) {
     const [password, setPassword] = useState('');
     const passwordValid = isPasswordPolicySatisfied(passwordPolicy, password);
@@ -67,6 +69,8 @@ export default function Register({
                                     autoComplete="email"
                                     name="email"
                                     placeholder="email@example.com"
+                                    defaultValue={email}
+                                    readOnly={!!email}
                                 />
                                 <InputError message={errors.email} />
                             </div>
