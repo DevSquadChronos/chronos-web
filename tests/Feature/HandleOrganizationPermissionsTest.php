@@ -7,6 +7,7 @@ use App\Enums\OrganizationRole;
 use App\Models\Organization;
 use App\Models\Role;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 
 test('organizationRole returns the owner enum for an owner', function () {
     $owner = User::factory()->withOrganization()->create();
@@ -50,6 +51,29 @@ test('hasOrganizationPermission is false for a non-member', function () {
     $stranger     = User::factory()->create();
 
     expect($stranger->hasOrganizationPermission($organization, OrganizationPermission::ManageMembers))->toBeFalse();
+});
+
+test('organizationRole memoizes the resolved role and issues no repeat queries', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $manager = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($manager, ['role' => 'manager']);
+
+    $queryCount = 0;
+    DB::listen(function () use (&$queryCount) {
+        $queryCount++;
+    });
+
+    $first = $manager->organizationRole($organization);
+
+    expect($queryCount)->toBeGreaterThan(0);
+
+    $queryCount = 0;
+    $second     = $manager->organizationRole($organization);
+
+    expect($queryCount)->toBe(0);
+    expect($second)->toBe($first);
 });
 
 test('isOwnerOf still reflects the owner pivot role', function () {

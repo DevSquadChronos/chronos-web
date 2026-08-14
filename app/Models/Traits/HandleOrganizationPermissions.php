@@ -12,22 +12,29 @@ use App\Models\Role;
 
 trait HandleOrganizationPermissions
 {
+    /** @var array<int, HasOrganizationPermissions|null> */
+    private array $organizationRoleCache = [];
+
     public function organizationRole(Organization $organization): ?HasOrganizationPermissions
     {
+        if (array_key_exists($organization->id, $this->organizationRoleCache)) {
+            return $this->organizationRoleCache[$organization->id];
+        }
+
         /** @var Organization|null $membership */
         $membership = $this->organizations()->whereKey($organization)->first();
 
         $roleKey = $membership?->pivot->role;
 
         if ($roleKey === null) {
-            return null;
+            return $this->organizationRoleCache[$organization->id] = null;
         }
 
         if ($roleKey === OrganizationRole::Owner->value) {
-            return OrganizationRole::Owner;
+            return $this->organizationRoleCache[$organization->id] = OrganizationRole::Owner;
         }
 
-        return $organization->run(
+        return $this->organizationRoleCache[$organization->id] = $organization->run(
             fn() => Role::with('rolePermissions')->where('slug', $roleKey)->first()
         );
     }
