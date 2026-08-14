@@ -8,7 +8,7 @@ use App\Enums\OrganizationRole;
 use App\Models\Traits\UsesCentralConnection;
 use Illuminate\Database\Eloquent\Relations\Pivot;
 
-/** @property string $role */
+/** @property OrganizationRole $role */
 class OrganizationUser extends Pivot
 {
     use UsesCentralConnection;

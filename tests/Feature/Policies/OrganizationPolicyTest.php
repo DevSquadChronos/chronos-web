@@ -57,3 +57,16 @@ test('member has no management permissions', function () {
     expect($member->can('updateMemberRole', $organization))->toBeFalse();
     expect($member->can('removeMember', $organization))->toBeFalse();
 });
+
+test('a non-member has no organization permissions', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $stranger = User::factory()->create();
+
+    expect($stranger->can('update', $organization))->toBeFalse();
+    expect($stranger->can('delete', $organization))->toBeFalse();
+    expect($stranger->can('inviteMember', $organization))->toBeFalse();
+    expect($stranger->can('updateMemberRole', $organization))->toBeFalse();
+    expect($stranger->can('removeMember', $organization))->toBeFalse();
+});
