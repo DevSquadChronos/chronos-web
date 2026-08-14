@@ -1,7 +1,7 @@
 'use client';
 
 import { usePage } from '@inertiajs/react';
-import { LayoutGrid, Lock } from 'lucide-react';
+import { LayoutGrid, Lock, Users } from 'lucide-react';
 import * as React from 'react';
 
 import { NavMain } from '@/components/nav-main';
@@ -15,13 +15,16 @@ import {
     SidebarRail,
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
+import { index as membersIndex } from '@/routes/members';
 import { index as rolesIndex } from '@/routes/roles';
 import type { Organization } from '@/types';
 
 type PageProps = {
     organizations: Organization[];
     currentOrganizationId: number | null;
-    can: { organization: { manageRoles: boolean } };
+    can: {
+        organization: { manageRoles: boolean; manageMembers: boolean };
+    };
 };
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
@@ -47,6 +50,17 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                                 organization: currentOrganization.slug,
                             }).url,
                             icon: Lock,
+                        },
+                    ]
+                  : []),
+              ...(can.organization.manageMembers
+                  ? [
+                        {
+                            title: 'Members',
+                            url: membersIndex({
+                                organization: currentOrganization.slug,
+                            }).url,
+                            icon: Users,
                         },
                     ]
                   : []),
