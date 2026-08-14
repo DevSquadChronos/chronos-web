@@ -1,6 +1,14 @@
 import { Head } from '@inertiajs/react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
 
 type Permission = {
     key: string;
@@ -33,57 +41,50 @@ export default function Roles({ permissions, roles }: Props) {
 
             <Card>
                 <CardContent>
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-sm">
-                            <thead>
-                                <tr className="border-b">
-                                    <th className="py-2 text-left font-medium text-muted-foreground">
-                                        Permission
-                                    </th>
-                                    {roles.map((role) => (
-                                        <th
-                                            key={role.value}
-                                            className="px-4 py-2 text-center font-medium text-muted-foreground"
-                                        >
-                                            {role.label}
-                                        </th>
-                                    ))}
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {permissions.map((permission) => (
-                                    <tr
-                                        key={permission.key}
-                                        className="border-b last:border-0"
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Permission</TableHead>
+                                {roles.map((role) => (
+                                    <TableHead
+                                        key={role.value}
+                                        className="text-center"
                                     >
-                                        <td className="py-3 pr-4">
-                                            <div className="font-medium">
-                                                {permission.label}
-                                            </div>
-                                            <div className="text-muted-foreground">
-                                                {permission.description}
-                                            </div>
-                                        </td>
-                                        {roles.map((role) => (
-                                            <td
-                                                key={role.value}
-                                                className="px-4 py-3 text-center"
-                                            >
-                                                <Switch
-                                                    checked={
-                                                        role.permissions[
-                                                            permission.key
-                                                        ]
-                                                    }
-                                                    disabled
-                                                />
-                                            </td>
-                                        ))}
-                                    </tr>
+                                        {role.label}
+                                    </TableHead>
                                 ))}
-                            </tbody>
-                        </table>
-                    </div>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {permissions.map((permission) => (
+                                <TableRow key={permission.key}>
+                                    <TableCell>
+                                        <div className="font-medium">
+                                            {permission.label}
+                                        </div>
+                                        <div className="text-muted-foreground">
+                                            {permission.description}
+                                        </div>
+                                    </TableCell>
+                                    {roles.map((role) => (
+                                        <TableCell
+                                            key={role.value}
+                                            className="text-center"
+                                        >
+                                            <Switch
+                                                checked={
+                                                    role.permissions[
+                                                        permission.key
+                                                    ]
+                                                }
+                                                disabled
+                                            />
+                                        </TableCell>
+                                    ))}
+                                </TableRow>
+                            ))}
+                        </TableBody>
+                    </Table>
 
                     <p className="mt-6 text-sm text-muted-foreground">
                         Owners always have every permission.
