@@ -55,11 +55,11 @@ class InvitationController
     }
 
     /**
-     * @param  array{role: string, permissions?: array<int, string>}  $data
+     * @param  array{access_type: string, role?: string, permissions?: array<int, string>}  $data
      */
     private function resolveRole(Organization $organization, array $data): string
     {
-        if ($data['role'] !== 'custom') {
+        if ($data['access_type'] !== 'custom') {
             return $data['role'];
         }
 

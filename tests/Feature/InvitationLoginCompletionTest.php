@@ -43,6 +43,31 @@ test('logging in with no pending invitation behaves normally', function () {
     $this->assertAuthenticatedAs($user);
 });
 
+test('logging in as a different user than the invitation does not attach them', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    User::factory()->create(['email' => 'invitee@example.com']);
+
+    $invitation = OrganizationInvitation::factory()->create([
+        'organization_id' => $organization->id,
+        'email'           => 'invitee@example.com',
+        'role'            => DefaultOrganizationRoles::MANAGER,
+        'invited_by'      => $owner->id,
+    ]);
+
+    $stranger = User::factory()->create(['password' => Hash::make('password')]);
+
+    $this->withSession(['pending_invitation_token' => $invitation->token])
+        ->post(route('login.store'), [
+            'email'    => $stranger->email,
+            'password' => 'password',
+        ]);
+
+    expect($organization->users()->where('users.id', $stranger->id)->exists())->toBeFalse();
+    expect($invitation->fresh()->isAccepted())->toBeFalse();
+});
+
 test('the login page pre-fills the invited email when a pending invitation is in the session', function () {
     $organization = Organization::factory()->create();
     $owner        = User::factory()->create();

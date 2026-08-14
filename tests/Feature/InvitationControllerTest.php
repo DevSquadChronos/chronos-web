@@ -20,8 +20,9 @@ test('a user with ManageMembers can invite one or more emails to an existing rol
 
     actingAs($owner)
         ->post(route('invitations.store', ['organization' => $organization->slug]), [
-            'emails' => ['a@example.com', 'b@example.com'],
-            'role'   => DefaultOrganizationRoles::MANAGER,
+            'emails'      => ['a@example.com', 'b@example.com'],
+            'access_type' => 'role',
+            'role'        => DefaultOrganizationRoles::MANAGER,
         ])
         ->assertSessionHasNoErrors()
         ->assertRedirect();
@@ -46,7 +47,7 @@ test('choosing custom access creates one shared invite-only role for the whole s
     actingAs($owner)
         ->post(route('invitations.store', ['organization' => $organization->slug]), [
             'emails'      => ['a@example.com', 'b@example.com'],
-            'role'        => 'custom',
+            'access_type' => 'custom',
             'permissions' => ['manage members'],
         ])
         ->assertSessionHasNoErrors();
@@ -74,8 +75,9 @@ test('inviting an email that is already a member is rejected', function () {
 
     actingAs($owner)
         ->post(route('invitations.store', ['organization' => $organization->slug]), [
-            'emails' => ['existing@example.com'],
-            'role'   => DefaultOrganizationRoles::MEMBER,
+            'emails'      => ['existing@example.com'],
+            'access_type' => 'role',
+            'role'        => DefaultOrganizationRoles::MEMBER,
         ])
         ->assertSessionHasErrors(['emails.0']);
 
@@ -94,8 +96,9 @@ test('inviting an email with an existing pending invitation is rejected', functi
 
     actingAs($owner)
         ->post(route('invitations.store', ['organization' => $organization->slug]), [
-            'emails' => ['pending@example.com'],
-            'role'   => DefaultOrganizationRoles::MEMBER,
+            'emails'      => ['pending@example.com'],
+            'access_type' => 'role',
+            'role'        => DefaultOrganizationRoles::MEMBER,
         ])
         ->assertSessionHasErrors(['emails.0']);
 
@@ -111,8 +114,9 @@ test('a user without ManageMembers cannot invite', function () {
 
     actingAs($member)
         ->post(route('invitations.store', ['organization' => $organization->slug]), [
-            'emails' => ['someone@example.com'],
-            'role'   => DefaultOrganizationRoles::MEMBER,
+            'emails'      => ['someone@example.com'],
+            'access_type' => 'role',
+            'role'        => DefaultOrganizationRoles::MEMBER,
         ])
         ->assertForbidden();
 });

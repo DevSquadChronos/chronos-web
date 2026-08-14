@@ -30,8 +30,9 @@ class StoreInvitationRequest extends FormRequest
         return [
             'emails'        => ['required', 'array', 'min:1'],
             'emails.*'      => ['required', 'email'],
-            'role'          => ['required', 'string'],
-            'permissions'   => ['required_if:role,custom', 'array'],
+            'access_type'   => ['required', Rule::in(['role', 'custom'])],
+            'role'          => ['required_if:access_type,role', 'string'],
+            'permissions'   => ['required_if:access_type,custom', 'array'],
             'permissions.*' => [Rule::enum(OrganizationPermission::class)],
         ];
     }
@@ -42,7 +43,7 @@ class StoreInvitationRequest extends FormRequest
             /** @var Organization $organization */
             $organization = tenant();
 
-            if ($this->input('role') !== 'custom') {
+            if ($this->input('access_type') === 'role') {
                 $roleExists = $organization->run(
                     fn() => Role::query()->reusable()->where('slug', $this->input('role'))->exists()
                 );
