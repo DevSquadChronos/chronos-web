@@ -1,4 +1,4 @@
-import { Head, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import CancelInvitationDialog from '@/components/cancel-invitation-dialog';
 import Heading from '@/components/heading';
@@ -15,6 +15,7 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import { destroy } from '@/routes/invitations';
+import { show } from '@/routes/members';
 import type { Organization } from '@/types';
 
 type Member = {
@@ -120,7 +121,22 @@ export default function Members({
                         <TableBody>
                             {members.map((member) => (
                                 <TableRow key={member.id}>
-                                    <TableCell>{member.name}</TableCell>
+                                    <TableCell>
+                                        {currentOrganization ? (
+                                            <Link
+                                                href={show.url({
+                                                    organization:
+                                                        currentOrganization.slug,
+                                                    user: member.id,
+                                                })}
+                                                className="font-medium underline-offset-4 hover:underline"
+                                            >
+                                                {member.name}
+                                            </Link>
+                                        ) : (
+                                            member.name
+                                        )}
+                                    </TableCell>
                                     <TableCell>{member.email}</TableCell>
                                     <TableCell>
                                         <RolePermissionsDialog
