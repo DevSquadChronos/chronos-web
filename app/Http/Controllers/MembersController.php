@@ -137,7 +137,7 @@ class MembersController
                         'key'         => $permission->value,
                         'label'       => $permission->label(),
                         'description' => $permission->description(),
-                        'granted'     => $override?->granted ?? $role?->hasPermission($permission) ?? false,
+                        'granted'     => $override !== null ? $override->granted : ($role?->hasPermission($permission) ?? false),
                         'overridden'  => $override !== null,
                     ];
                 })
