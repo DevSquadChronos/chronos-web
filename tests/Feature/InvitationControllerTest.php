@@ -66,6 +66,49 @@ test('choosing a custom role creates one shared reusable role for the whole subm
     expect($role->hasPermission(OrganizationPermission::DeleteOrganization))->toBeFalse();
 });
 
+test('a user with ManageMembers but without ManageRoles cannot create a custom role via invite', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $manager = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($manager, ['role' => DefaultOrganizationRoles::MANAGER]);
+
+    actingAs($manager)
+        ->post(route('invitations.store', ['organization' => $organization->slug]), [
+            'emails'           => ['accomplice@example.com'],
+            'role'             => 'custom',
+            'custom_role_name' => 'Self-Granted Super Role',
+            'permissions'      => ['delete organization'],
+        ])
+        ->assertForbidden();
+
+    expect(OrganizationInvitation::query()->count())->toBe(0);
+    $roleExists = $organization->run(fn() => Role::query()->where('name', 'Self-Granted Super Role')->exists());
+    expect($roleExists)->toBeFalse();
+});
+
+test('a custom role can be created with no permissions selected', function () {
+    Notification::fake();
+
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    actingAs($owner)
+        ->post(route('invitations.store', ['organization' => $organization->slug]), [
+            'emails'           => ['a@example.com'],
+            'role'             => 'custom',
+            'custom_role_name' => 'Just Watching',
+        ])
+        ->assertSessionHasNoErrors();
+
+    $roleSlug = OrganizationInvitation::query()->where('organization_id', $organization->id)->first()->role;
+
+    $role = $organization->run(fn() => Role::with('rolePermissions')->where('slug', $roleSlug)->first());
+
+    expect($role->name)->toBe('Just Watching');
+    expect($role->rolePermissions)->toHaveCount(0);
+});
+
 test('inviting an email that is already a member is rejected', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;

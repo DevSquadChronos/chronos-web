@@ -19,7 +19,15 @@ class StoreInvitationRequest extends FormRequest
         /** @var Organization $organization */
         $organization = tenant();
 
-        return $this->user()->can('inviteMember', $organization);
+        if (!$this->user()->can('inviteMember', $organization)) {
+            return false;
+        }
+
+        if ($this->input('role') === 'custom') {
+            return $this->user()->can('create', Role::class);
+        }
+
+        return true;
     }
 
     /**
@@ -32,7 +40,7 @@ class StoreInvitationRequest extends FormRequest
             'emails.*'         => ['required', 'email'],
             'role'             => ['required', 'string'],
             'custom_role_name' => ['required_if:role,custom', 'string', 'max:255'],
-            'permissions'      => ['required_if:role,custom', 'array'],
+            'permissions'      => ['array'],
             'permissions.*'    => [Rule::enum(OrganizationPermission::class)],
         ];
     }
