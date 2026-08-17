@@ -55,11 +55,24 @@ test('a user with ManageMembers sees active members and pending invitations', fu
                 )
                 ->has('roles', 5)
                 ->has('permissions', 4)
+                ->where('canCreateRole', true)
                 ->where(
                     'members',
                     fn($members) => collect($members)->firstWhere('role', 'Product Manager')['permissions'] === ['manage members']
                 )
         );
+});
+
+test('canCreateRole is false for a user with ManageMembers but without ManageRoles', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $manager = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($manager, ['role' => DefaultOrganizationRoles::MANAGER]);
+
+    actingAs($manager)
+        ->get(route('members.index', ['organization' => $organization->slug]))
+        ->assertInertia(fn($page) => $page->where('canCreateRole', false));
 });
 
 test('a user without ManageMembers cannot view the members page', function () {

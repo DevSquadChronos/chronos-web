@@ -43,6 +43,7 @@ type Props = {
     };
     roles: RoleOption[];
     permissions: Permission[];
+    canCreateRole: boolean;
 };
 
 export default function InviteMemberDialog({
@@ -51,6 +52,7 @@ export default function InviteMemberDialog({
     organization,
     roles,
     permissions,
+    canCreateRole,
 }: Props) {
     const [emailRows, setEmailRows] = useState<number[]>([0]);
     const [selectedRole, setSelectedRole] = useState<string>('');
@@ -216,9 +218,11 @@ export default function InviteMemberDialog({
                                                 {role.label}
                                             </SelectItem>
                                         ))}
-                                        <SelectItem value="custom">
-                                            Custom role…
-                                        </SelectItem>
+                                        {canCreateRole && (
+                                            <SelectItem value="custom">
+                                                Custom role…
+                                            </SelectItem>
+                                        )}
                                     </SelectContent>
                                 </Select>
                                 <InputError message={errors.role} />

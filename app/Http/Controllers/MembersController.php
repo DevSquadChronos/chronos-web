@@ -87,6 +87,7 @@ class MembersController
                     'label'       => $permission->label(),
                     'description' => $permission->description(),
                 ]),
+            'canCreateRole' => auth()->user()->can('create', Role::class),
         ]);
     }
 }

@@ -49,6 +49,7 @@ type Props = {
     readonly pendingInvitations: PendingInvitation[];
     readonly roles: RoleOption[];
     readonly permissions: Permission[];
+    readonly canCreateRole: boolean;
 };
 
 type PageProps = {
@@ -61,6 +62,7 @@ export default function Members({
     pendingInvitations,
     roles,
     permissions,
+    canCreateRole,
 }: Props) {
     const [inviteOpen, setInviteOpen] = useState(false);
     const { organizations, currentOrganizationId } = usePage<PageProps>().props;
@@ -202,6 +204,7 @@ export default function Members({
                     organization={{ slug: currentOrganization.slug }}
                     roles={roles}
                     permissions={permissions}
+                    canCreateRole={canCreateRole}
                 />
             )}
         </>
