@@ -9,26 +9,24 @@ use App\Http\Controllers\Settings\OrganizationController;
 use App\Http\Controllers\Settings\RolesController;
 use Illuminate\Support\Facades\Route;
 
-/*
-|--------------------------------------------------------------------------
-| Tenant Routes
-|--------------------------------------------------------------------------
-|
-| These routes are registered in bootstrap/app.php inside a group that is
-| prefixed with `{organization}` and protected by InitializeTenancyByPath
-| plus EnsureOrganizationMembership, so `tenant()` always resolves to the
-| Organization identified by the URL's slug.
-|
-*/
+Route::prefix('dashboard')->as('dashboard.')->group(function () {
+    Route::get('/', DashboardController::class)->name('index');
+});
 
-Route::get('dashboard', DashboardController::class)->name('dashboard');
+Route::prefix('settings/organization')->as('organization.')->group(function () {
+    Route::get('/', [OrganizationController::class, 'edit'])->name('edit');
+    Route::put('/', [OrganizationController::class, 'update'])->name('update');
+});
 
-Route::get('settings/organization', [OrganizationController::class, 'edit'])->name('organization.edit');
-Route::put('settings/organization', [OrganizationController::class, 'update'])->name('organization.update');
+Route::prefix('roles')->as('roles.')->group(function () {
+    Route::get('/', [RolesController::class, 'index'])->name('index');
+});
 
-Route::get('roles', [RolesController::class, 'index'])->name('roles.index');
+Route::prefix('members')->as('members.')->group(function () {
+    Route::get('/', [MembersController::class, 'index'])->name('index');
+});
 
-Route::get('members', [MembersController::class, 'index'])->name('members.index');
-
-Route::post('invitations', [InvitationController::class, 'store'])->name('invitations.store');
-Route::delete('invitations/{invitation}', [InvitationController::class, 'destroy'])->name('invitations.destroy');
+Route::prefix('invitations')->as('invitations.')->group(function () {
+    Route::post('/', [InvitationController::class, 'store'])->name('store');
+    Route::delete('/{invitation}', [InvitationController::class, 'destroy'])->name('destroy');
+});
