@@ -14,7 +14,7 @@ import {
     SidebarHeader,
     SidebarRail,
 } from '@/components/ui/sidebar';
-import { dashboard } from '@/routes';
+import dashboard from '@/routes/dashboard';
 import { index as membersIndex } from '@/routes/members';
 import { index as rolesIndex } from '@/routes/roles';
 import type { Organization } from '@/types';
@@ -38,8 +38,9 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         ? [
               {
                   title: 'Dashboard',
-                  url: dashboard({ organization: currentOrganization.slug })
-                      .url,
+                  url: dashboard.index({
+                      organization: currentOrganization.slug,
+                  }).url,
                   icon: LayoutGrid,
               },
               ...(can.organization.manageRoles
