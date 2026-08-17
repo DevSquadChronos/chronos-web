@@ -1,5 +1,6 @@
 import { Head, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
+import CancelInvitationDialog from '@/components/cancel-invitation-dialog';
 import Heading from '@/components/heading';
 import InviteMemberDialog from '@/components/invite-member-dialog';
 import RolePermissionsDialog from '@/components/role-permissions-dialog';
@@ -176,18 +177,14 @@ export default function Members({
                                             {invitation.createdAt}
                                         </TableCell>
                                         <TableCell className="text-right">
-                                            <Button
-                                                type="button"
-                                                variant="destructive-soft"
-                                                size="sm"
-                                                onClick={() =>
+                                            <CancelInvitationDialog
+                                                email={invitation.email}
+                                                onConfirm={() =>
                                                     cancelInvitation(
                                                         invitation.id,
                                                     )
                                                 }
-                                            >
-                                                Cancel
-                                            </Button>
+                                            />
                                         </TableCell>
                                     </TableRow>
                                 ))}
