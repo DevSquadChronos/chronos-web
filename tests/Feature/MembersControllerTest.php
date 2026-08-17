@@ -17,7 +17,9 @@ test('a user with ManageMembers sees active members and pending invitations', fu
     $organization->users()->attach($manager, ['role' => DefaultOrganizationRoles::MANAGER]);
 
     $customRole = $organization->run(function () {
-        $role = Role::create(['name' => 'Custom', 'slug' => 'custom-invite-xyz', 'is_invite_only' => true]);
+        $role = Role::create(['name' => 'Support Lead', 'slug' => 'support-lead-xyz']);
+
+        $role->rolePermissions()->create(['permission' => 'manage members']);
 
         return $role;
     });
@@ -44,33 +46,19 @@ test('a user with ManageMembers sees active members and pending invitations', fu
                 ->component('members')
                 ->has('members', 2)
                 ->has('pendingInvitations', 2)
-                ->where('pendingInvitations.0.role', 'Custom')
-                ->where('pendingInvitations.0.permissions', [])
+                ->where('pendingInvitations.0.role', 'Support Lead')
+                ->where('pendingInvitations.0.permissions', ['manage members'])
                 ->where('pendingInvitations.1.role', 'Workspace Admin')
                 ->where(
                     'pendingInvitations.1.permissions',
                     fn($permissions) => collect($permissions)->contains('manage members')
                 )
-                ->has('roles', 4)
+                ->has('roles', 5)
                 ->has('permissions', 4)
                 ->where(
                     'members',
                     fn($members) => collect($members)->firstWhere('role', 'Product Manager')['permissions'] === ['manage members']
                 )
-        );
-});
-
-test('the roles list excludes invite-only custom roles', function () {
-    $owner        = User::factory()->withOrganization()->create();
-    $organization = $owner->currentOrganization;
-
-    $organization->run(fn() => Role::create(['name' => 'Custom', 'slug' => 'hidden-role', 'is_invite_only' => true]));
-
-    actingAs($owner)
-        ->get(route('members.index', ['organization' => $organization->slug]))
-        ->assertInertia(
-            fn($page) => $page
-                ->where('roles', fn($roles) => collect($roles)->pluck('value')->doesntContain('hidden-role'))
         );
 });
 

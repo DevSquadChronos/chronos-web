@@ -45,7 +45,7 @@ class StoreInvitationRequest extends FormRequest
 
             if ($this->input('role') !== 'custom') {
                 $roleExists = $organization->run(
-                    fn() => Role::query()->reusable()->where('slug', $this->input('role'))->exists()
+                    fn() => Role::query()->where('slug', $this->input('role'))->exists()
                 );
 
                 if (!$roleExists) {

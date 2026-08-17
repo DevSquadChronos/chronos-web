@@ -2,7 +2,6 @@
 
 declare(strict_types = 1);
 
-use App\Models\Role;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -33,29 +32,6 @@ test('a user without ManageRoles cannot view the roles page', function () {
     actingAs($member)
         ->get(route('roles.index', ['organization' => $organization->slug]))
         ->assertForbidden();
-});
-
-test('invite-only custom roles do not appear in the roles matrix', function () {
-    $owner        = User::factory()->withOrganization()->create();
-    $organization = $owner->currentOrganization;
-
-    $organization->run(fn() => Role::create([
-        'name'           => 'Custom',
-        'slug'           => 'custom-invite-only',
-        'is_invite_only' => true,
-    ]));
-
-    actingAs($owner)
-        ->get(route('roles.index', ['organization' => $organization->slug]))
-        ->assertInertia(
-            fn(Assert $page) => $page
-                ->component('roles')
-                ->has('roles', 4)
-                ->where(
-                    'roles',
-                    fn($roles) => collect($roles)->firstWhere('value', 'custom-invite-only') === null
-                )
-        );
 });
 
 test('the roles matrix reflects the real permission mapping', function () {

@@ -75,9 +75,8 @@ class InvitationController
             $name = trim($data['custom_role_name']);
 
             $role = Role::create([
-                'name'           => $name,
-                'slug'           => Role::generateUniqueSlug($name),
-                'is_invite_only' => false,
+                'name' => $name,
+                'slug' => Role::generateUniqueSlug($name),
             ]);
 
             foreach ($data['permissions'] as $permission) {

@@ -63,7 +63,7 @@ class MembersController
                 return [
                     'id'          => $invitation->id,
                     'email'       => $invitation->email,
-                    'role'        => $role !== null && !$role->is_invite_only ? $role->label() : 'Custom',
+                    'role'        => $role?->label() ?? $invitation->role,
                     'permissions' => $rolePermissionKeys($role),
                     'invitedBy'   => $invitation->inviter->name,
                     'createdAt'   => $invitation->created_at->toFormattedDateString(),
@@ -75,7 +75,6 @@ class MembersController
             'members'            => $members,
             'pendingInvitations' => $pendingInvitations,
             'roles'              => $roles
-                ->reject(fn(Role $role) => $role->is_invite_only)
                 ->sortBy('slug')
                 ->values()
                 ->map(fn(Role $role) => [

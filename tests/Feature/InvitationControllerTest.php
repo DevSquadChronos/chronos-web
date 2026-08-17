@@ -62,7 +62,6 @@ test('choosing a custom role creates one shared reusable role for the whole subm
     $role = $organization->run(fn() => Role::with('rolePermissions')->where('slug', $roleSlug)->first());
 
     expect($role->name)->toBe('Support Lead');
-    expect($role->is_invite_only)->toBeFalse();
     expect($role->hasPermission(OrganizationPermission::ManageMembers))->toBeTrue();
     expect($role->hasPermission(OrganizationPermission::DeleteOrganization))->toBeFalse();
 });
