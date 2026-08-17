@@ -6,7 +6,9 @@ namespace App\Policies;
 
 use App\Enums\OrganizationPermission;
 use App\Models\Organization;
+use App\Models\OrganizationUser;
 use App\Models\User;
+use App\Support\DefaultOrganizationRoles;
 
 class OrganizationPolicy
 {
@@ -50,8 +52,20 @@ class OrganizationPolicy
         return $user->hasOrganizationPermission($organization, OrganizationPermission::ManageMembers);
     }
 
-    public function updateMemberRole(User $user, Organization $organization): bool
+    public function updateMemberRole(User $user, Organization $organization, OrganizationUser $membership): bool
     {
+        if ($membership->organization_id !== $organization->id) {
+            return false;
+        }
+
+        if ($membership->user_id === $user->id) {
+            return false;
+        }
+
+        if ($membership->role === DefaultOrganizationRoles::OWNER) {
+            return false;
+        }
+
         return $user->hasOrganizationPermission($organization, OrganizationPermission::ManageRoles);
     }
 
