@@ -1,5 +1,5 @@
 import { Form } from '@inertiajs/react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -13,6 +13,13 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
 import { store } from '@/routes/invitations';
 
@@ -45,12 +52,31 @@ export default function InviteMemberDialog({
     permissions,
 }: Props) {
     const [emailRows, setEmailRows] = useState<number[]>([0]);
-    const [accessType, setAccessType] = useState<'role' | 'custom'>('role');
+    const [selectedRole, setSelectedRole] = useState<string>('');
+    const [customRoleName, setCustomRoleName] = useState<string>('');
+    const emailListRef = useRef<HTMLDivElement>(null);
+    const shouldScrollToBottom = useRef(false);
 
     function reset() {
         setEmailRows([0]);
-        setAccessType('role');
+        setSelectedRole('');
+        setCustomRoleName('');
     }
+
+    function addEmailRow() {
+        shouldScrollToBottom.current = true;
+        setEmailRows((rows) => [
+            ...rows,
+            rows.length === 0 ? 0 : Math.max(...rows) + 1,
+        ]);
+    }
+
+    useEffect(() => {
+        if (shouldScrollToBottom.current && emailListRef.current) {
+            emailListRef.current.scrollTop = emailListRef.current.scrollHeight;
+            shouldScrollToBottom.current = false;
+        }
+    }, [emailRows]);
 
     return (
         <Dialog
@@ -86,52 +112,53 @@ export default function InviteMemberDialog({
                         <>
                             <div className="grid gap-2">
                                 <Label>Email addresses</Label>
-                                {emailRows.map((rowId, index) => (
-                                    <div key={rowId} className="grid gap-1">
-                                        <div className="flex gap-2">
-                                            <Input
-                                                type="email"
-                                                name="emails[]"
-                                                placeholder="email@example.com"
-                                                required
+                                <div
+                                    ref={emailListRef}
+                                    className="grid max-h-36 gap-2 overflow-y-scroll p-1"
+                                >
+                                    {emailRows.map((rowId, index) => (
+                                        <div key={rowId}>
+                                            <div className="flex gap-2">
+                                                <Input
+                                                    type="email"
+                                                    name="emails[]"
+                                                    placeholder="email@example.com"
+                                                    required
+                                                />
+                                                {emailRows.length > 1 && (
+                                                    <Button
+                                                        type="button"
+                                                        variant="destructive-soft"
+                                                        size="sm"
+                                                        onClick={() =>
+                                                            setEmailRows(
+                                                                (rows) =>
+                                                                    rows.filter(
+                                                                        (id) =>
+                                                                            id !==
+                                                                            rowId,
+                                                                    ),
+                                                            )
+                                                        }
+                                                    >
+                                                        Remove
+                                                    </Button>
+                                                )}
+                                            </div>
+                                            <InputError
+                                                message={
+                                                    errors[`emails.${index}`]
+                                                }
                                             />
-                                            {emailRows.length > 1 && (
-                                                <Button
-                                                    type="button"
-                                                    variant="ghost"
-                                                    size="sm"
-                                                    onClick={() =>
-                                                        setEmailRows((rows) =>
-                                                            rows.filter(
-                                                                (id) =>
-                                                                    id !==
-                                                                    rowId,
-                                                            ),
-                                                        )
-                                                    }
-                                                >
-                                                    Remove
-                                                </Button>
-                                            )}
                                         </div>
-                                        <InputError
-                                            message={errors[`emails.${index}`]}
-                                        />
-                                    </div>
-                                ))}
+                                    ))}
+                                </div>
                                 <Button
                                     type="button"
                                     variant="outline"
                                     size="sm"
                                     className="w-fit"
-                                    onClick={() =>
-                                        setEmailRows((rows) => [
-                                            ...rows,
-                                            rows.length === 0
-                                                ? 0
-                                                : Math.max(...rows) + 1,
-                                        ])
-                                    }
+                                    onClick={addEmailRow}
                                 >
                                     Add another email
                                 </Button>
@@ -139,82 +166,99 @@ export default function InviteMemberDialog({
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="access_type">Access</Label>
-                                <select
-                                    id="access_type"
-                                    name="access_type"
-                                    value={accessType}
-                                    onChange={(event) =>
-                                        setAccessType(
-                                            event.target.value as
-                                                | 'role'
-                                                | 'custom',
-                                        )
-                                    }
-                                    className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
-                                >
-                                    <option value="role">
-                                        Use an existing role
-                                    </option>
-                                    <option value="custom">Custom…</option>
-                                </select>
-                            </div>
+                                <Label htmlFor="role">Role</Label>
+                                <Select
+                                    name="role"
+                                    required
+                                    value={selectedRole}
+                                    onValueChange={(value) => {
+                                        setSelectedRole(value);
 
-                            {accessType === 'role' ? (
-                                <div className="grid gap-2">
-                                    <Label htmlFor="role">Role</Label>
-                                    <select
+                                        if (value !== 'custom') {
+                                            setCustomRoleName('');
+                                        }
+                                    }}
+                                >
+                                    <SelectTrigger
                                         id="role"
-                                        name="role"
-                                        required
-                                        defaultValue=""
-                                        className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
+                                        className="w-full"
+                                        aria-invalid={!!errors.role}
                                     >
-                                        <option value="" disabled>
-                                            Select a role…
-                                        </option>
+                                        <SelectValue placeholder="Select a role…" />
+                                    </SelectTrigger>
+                                    <SelectContent>
                                         {roles.map((role) => (
-                                            <option
+                                            <SelectItem
                                                 key={role.value}
                                                 value={role.value}
                                             >
                                                 {role.label}
-                                            </option>
+                                            </SelectItem>
                                         ))}
-                                    </select>
-                                    <InputError message={errors.role} />
-                                </div>
-                            ) : (
-                                <div className="grid gap-2">
-                                    <Label>Permissions</Label>
-                                    {permissions.map((permission) => (
-                                        <div
-                                            key={permission.key}
-                                            className="flex items-start gap-2"
-                                        >
-                                            <Checkbox
-                                                id={`permission-${permission.key}`}
-                                                name="permissions[]"
-                                                value={permission.key}
-                                            />
-                                            <Label
-                                                htmlFor={`permission-${permission.key}`}
-                                                className="font-normal"
+                                        <SelectItem value="custom">
+                                            Custom role…
+                                        </SelectItem>
+                                    </SelectContent>
+                                </Select>
+                                <InputError message={errors.role} />
+                            </div>
+
+                            {selectedRole === 'custom' && (
+                                <>
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="custom_role_name">
+                                            Custom role name
+                                        </Label>
+                                        <Input
+                                            id="custom_role_name"
+                                            name="custom_role_name"
+                                            placeholder="e.g., Manager, Team Lead"
+                                            value={customRoleName}
+                                            onChange={(event) =>
+                                                setCustomRoleName(
+                                                    event.target.value,
+                                                )
+                                            }
+                                            required
+                                        />
+                                        <InputError
+                                            message={errors.custom_role_name}
+                                        />
+                                    </div>
+
+                                    <div className="grid gap-2">
+                                        <Label>Permissions</Label>
+                                        {permissions.map((permission) => (
+                                            <div
+                                                key={permission.key}
+                                                className="flex items-start gap-2"
                                             >
-                                                {permission.label}
-                                                <span className="block text-muted-foreground">
-                                                    {permission.description}
-                                                </span>
-                                            </Label>
-                                        </div>
-                                    ))}
-                                    <p className="text-sm text-muted-foreground">
-                                        This custom set only applies to this
-                                        invitation — it won't be saved as a
-                                        reusable role.
-                                    </p>
-                                    <InputError message={errors.permissions} />
-                                </div>
+                                                <Checkbox
+                                                    id={`permission-${permission.key}`}
+                                                    name="permissions[]"
+                                                    value={permission.key}
+                                                />
+                                                <Label
+                                                    htmlFor={`permission-${permission.key}`}
+                                                    className="font-normal"
+                                                >
+                                                    {permission.label}
+                                                    <span className="block text-muted-foreground">
+                                                        {permission.description}
+                                                    </span>
+                                                </Label>
+                                            </div>
+                                        ))}
+                                        <p className="text-sm text-muted-foreground">
+                                            This creates a new role that will be
+                                            available to assign to other members
+                                            later.
+                                        </p>
+                                        <InputError
+                                            message={errors.permissions}
+                                        />
+                                    </div>
+                                </>
                             )}
 
                             <DialogFooter>

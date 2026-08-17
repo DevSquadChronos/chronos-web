@@ -13,7 +13,6 @@ use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\URL;
-use Illuminate\Support\Str;
 use Inertia\Inertia;
 
 class InvitationController
@@ -64,19 +63,21 @@ class InvitationController
     }
 
     /**
-     * @param  array{access_type: string, role?: string, permissions?: array<int, string>}  $data
+     * @param  array{role: string, custom_role_name?: string, permissions?: array<int, string>}  $data
      */
     private function resolveRole(Organization $organization, array $data): string
     {
-        if ($data['access_type'] !== 'custom') {
+        if ($data['role'] !== 'custom') {
             return $data['role'];
         }
 
         return $organization->run(function () use ($data) {
+            $name = trim($data['custom_role_name']);
+
             $role = Role::create([
-                'name'           => 'Custom',
-                'slug'           => 'custom-invite-' . Str::uuid(),
-                'is_invite_only' => true,
+                'name'           => $name,
+                'slug'           => Role::generateUniqueSlug($name),
+                'is_invite_only' => false,
             ]);
 
             foreach ($data['permissions'] as $permission) {

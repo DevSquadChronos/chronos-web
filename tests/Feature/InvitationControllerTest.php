@@ -20,9 +20,8 @@ test('a user with ManageMembers can invite one or more emails to an existing rol
 
     actingAs($owner)
         ->post(route('invitations.store', ['organization' => $organization->slug]), [
-            'emails'      => ['a@example.com', 'b@example.com'],
-            'access_type' => 'role',
-            'role'        => DefaultOrganizationRoles::MANAGER,
+            'emails' => ['a@example.com', 'b@example.com'],
+            'role'   => DefaultOrganizationRoles::MANAGER,
         ])
         ->assertSessionHasNoErrors()
         ->assertRedirect();
@@ -38,7 +37,7 @@ test('a user with ManageMembers can invite one or more emails to an existing rol
     );
 });
 
-test('choosing custom access creates one shared invite-only role for the whole submission', function () {
+test('choosing a custom role creates one shared reusable role for the whole submission', function () {
     Notification::fake();
 
     $owner        = User::factory()->withOrganization()->create();
@@ -46,9 +45,10 @@ test('choosing custom access creates one shared invite-only role for the whole s
 
     actingAs($owner)
         ->post(route('invitations.store', ['organization' => $organization->slug]), [
-            'emails'      => ['a@example.com', 'b@example.com'],
-            'access_type' => 'custom',
-            'permissions' => ['manage members'],
+            'emails'           => ['a@example.com', 'b@example.com'],
+            'role'             => 'custom',
+            'custom_role_name' => 'Support Lead',
+            'permissions'      => ['manage members'],
         ])
         ->assertSessionHasNoErrors();
 
@@ -61,7 +61,8 @@ test('choosing custom access creates one shared invite-only role for the whole s
 
     $role = $organization->run(fn() => Role::with('rolePermissions')->where('slug', $roleSlug)->first());
 
-    expect($role->is_invite_only)->toBeTrue();
+    expect($role->name)->toBe('Support Lead');
+    expect($role->is_invite_only)->toBeFalse();
     expect($role->hasPermission(OrganizationPermission::ManageMembers))->toBeTrue();
     expect($role->hasPermission(OrganizationPermission::DeleteOrganization))->toBeFalse();
 });
@@ -75,9 +76,8 @@ test('inviting an email that is already a member is rejected', function () {
 
     actingAs($owner)
         ->post(route('invitations.store', ['organization' => $organization->slug]), [
-            'emails'      => ['existing@example.com'],
-            'access_type' => 'role',
-            'role'        => DefaultOrganizationRoles::MEMBER,
+            'emails' => ['existing@example.com'],
+            'role'   => DefaultOrganizationRoles::MEMBER,
         ])
         ->assertSessionHasErrors(['emails.0']);
 
@@ -96,9 +96,8 @@ test('inviting an email with an existing pending invitation is rejected', functi
 
     actingAs($owner)
         ->post(route('invitations.store', ['organization' => $organization->slug]), [
-            'emails'      => ['pending@example.com'],
-            'access_type' => 'role',
-            'role'        => DefaultOrganizationRoles::MEMBER,
+            'emails' => ['pending@example.com'],
+            'role'   => DefaultOrganizationRoles::MEMBER,
         ])
         ->assertSessionHasErrors(['emails.0']);
 
@@ -114,9 +113,8 @@ test('a user without ManageMembers cannot invite', function () {
 
     actingAs($member)
         ->post(route('invitations.store', ['organization' => $organization->slug]), [
-            'emails'      => ['someone@example.com'],
-            'access_type' => 'role',
-            'role'        => DefaultOrganizationRoles::MEMBER,
+            'emails' => ['someone@example.com'],
+            'role'   => DefaultOrganizationRoles::MEMBER,
         ])
         ->assertForbidden();
 });

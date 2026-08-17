@@ -45,9 +45,18 @@ test('a user with ManageMembers sees active members and pending invitations', fu
                 ->has('members', 2)
                 ->has('pendingInvitations', 2)
                 ->where('pendingInvitations.0.role', 'Custom')
+                ->where('pendingInvitations.0.permissions', [])
                 ->where('pendingInvitations.1.role', 'Workspace Admin')
+                ->where(
+                    'pendingInvitations.1.permissions',
+                    fn($permissions) => collect($permissions)->contains('manage members')
+                )
                 ->has('roles', 4)
                 ->has('permissions', 4)
+                ->where(
+                    'members',
+                    fn($members) => collect($members)->firstWhere('role', 'Product Manager')['permissions'] === ['manage members']
+                )
         );
 });
 

@@ -5,6 +5,14 @@ import InviteMemberDialog from '@/components/invite-member-dialog';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogHeader,
+    DialogTitle,
+    DialogTrigger,
+} from '@/components/ui/dialog';
+import {
     Table,
     TableBody,
     TableCell,
@@ -20,12 +28,14 @@ type Member = {
     name: string;
     email: string;
     role: string;
+    permissions: string[];
 };
 
 type PendingInvitation = {
     id: number;
     email: string;
     role: string;
+    permissions: string[];
     invitedBy: string;
     createdAt: string;
 };
@@ -40,6 +50,54 @@ type Permission = {
     label: string;
     description: string;
 };
+
+function RolePermissionsCell({
+    role,
+    permissionKeys,
+    permissions,
+}: {
+    role: string;
+    permissionKeys: string[];
+    permissions: Permission[];
+}) {
+    const grantedPermissions = permissions.filter((permission) =>
+        permissionKeys.includes(permission.key),
+    );
+
+    return (
+        <Dialog>
+            <DialogTrigger className="cursor-pointer bg-transparent p-0 text-left font-normal underline-offset-4 hover:underline">
+                {role}
+            </DialogTrigger>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>{role}</DialogTitle>
+                    <DialogDescription>
+                        Permissions granted by this role.
+                    </DialogDescription>
+                </DialogHeader>
+                <ul className="grid gap-3">
+                    {grantedPermissions.length === 0 ? (
+                        <li className="text-sm text-muted-foreground">
+                            No permissions.
+                        </li>
+                    ) : (
+                        grantedPermissions.map((permission) => (
+                            <li key={permission.key} className="text-sm">
+                                <span className="font-medium">
+                                    {permission.label}
+                                </span>
+                                <span className="block text-muted-foreground">
+                                    {permission.description}
+                                </span>
+                            </li>
+                        ))
+                    )}
+                </ul>
+            </DialogContent>
+        </Dialog>
+    );
+}
 
 type Props = {
     readonly members: Member[];
@@ -116,7 +174,13 @@ export default function Members({
                                 <TableRow key={member.id}>
                                     <TableCell>{member.name}</TableCell>
                                     <TableCell>{member.email}</TableCell>
-                                    <TableCell>{member.role}</TableCell>
+                                    <TableCell>
+                                        <RolePermissionsCell
+                                            role={member.role}
+                                            permissionKeys={member.permissions}
+                                            permissions={permissions}
+                                        />
+                                    </TableCell>
                                 </TableRow>
                             ))}
                         </TableBody>
@@ -149,7 +213,15 @@ export default function Members({
                                         <TableCell>
                                             {invitation.email}
                                         </TableCell>
-                                        <TableCell>{invitation.role}</TableCell>
+                                        <TableCell>
+                                            <RolePermissionsCell
+                                                role={invitation.role}
+                                                permissionKeys={
+                                                    invitation.permissions
+                                                }
+                                                permissions={permissions}
+                                            />
+                                        </TableCell>
                                         <TableCell>
                                             {invitation.invitedBy}
                                         </TableCell>
@@ -159,7 +231,7 @@ export default function Members({
                                         <TableCell className="text-right">
                                             <Button
                                                 type="button"
-                                                variant="ghost"
+                                                variant="destructive-soft"
                                                 size="sm"
                                                 onClick={() =>
                                                     cancelInvitation(
