@@ -4,12 +4,19 @@ declare(strict_types = 1);
 
 namespace App\Notifications;
 
+use App\Enums\QueuePriority;
 use App\Models\Organization;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
+use Illuminate\Queue\Attributes\Queue;
 
-class OrganizationInvitationReceived extends Notification
+#[Queue(QueuePriority::GeneralNotification->value)]
+class OrganizationInvitationReceived extends Notification implements ShouldQueue
 {
+    use Queueable;
+
     public function __construct(
         private readonly Organization $organization,
         private readonly string $acceptUrl,
