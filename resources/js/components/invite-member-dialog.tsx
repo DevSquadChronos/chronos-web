@@ -1,8 +1,9 @@
 import { Form } from '@inertiajs/react';
+import { Pencil, Plus, ShieldCheck, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import CustomRoleDialog from '@/components/custom-role-dialog';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
 import {
     Dialog,
     DialogContent,
@@ -54,6 +55,11 @@ export default function InviteMemberDialog({
     const [emailRows, setEmailRows] = useState<number[]>([0]);
     const [selectedRole, setSelectedRole] = useState<string>('');
     const [customRoleName, setCustomRoleName] = useState<string>('');
+    const [customPermissionKeys, setCustomPermissionKeys] = useState<string[]>(
+        [],
+    );
+    const [customRoleDialogOpen, setCustomRoleDialogOpen] = useState(false);
+    const [customRoleDialogKey, setCustomRoleDialogKey] = useState(0);
     const emailListRef = useRef<HTMLDivElement>(null);
     const shouldScrollToBottom = useRef(false);
 
@@ -61,6 +67,13 @@ export default function InviteMemberDialog({
         setEmailRows([0]);
         setSelectedRole('');
         setCustomRoleName('');
+        setCustomPermissionKeys([]);
+        setCustomRoleDialogOpen(false);
+    }
+
+    function openCustomRoleDialog() {
+        setCustomRoleDialogOpen(true);
+        setCustomRoleDialogKey((key) => key + 1);
     }
 
     function addEmailRow() {
@@ -114,7 +127,7 @@ export default function InviteMemberDialog({
                                 <Label>Email addresses</Label>
                                 <div
                                     ref={emailListRef}
-                                    className="grid max-h-36 gap-2 overflow-y-scroll p-1"
+                                    className="grid max-h-36 gap-2 overflow-y-auto p-1 pr-2"
                                 >
                                     {emailRows.map((rowId, index) => (
                                         <div key={rowId}>
@@ -129,7 +142,8 @@ export default function InviteMemberDialog({
                                                     <Button
                                                         type="button"
                                                         variant="destructive-soft"
-                                                        size="sm"
+                                                        size="icon-sm"
+                                                        className="text-muted-foreground hover:text-destructive"
                                                         onClick={() =>
                                                             setEmailRows(
                                                                 (rows) =>
@@ -141,7 +155,10 @@ export default function InviteMemberDialog({
                                                             )
                                                         }
                                                     >
-                                                        Remove
+                                                        <X className="text-destructive" />
+                                                        <span className="sr-only">
+                                                            Remove email
+                                                        </span>
                                                     </Button>
                                                 )}
                                             </div>
@@ -160,6 +177,7 @@ export default function InviteMemberDialog({
                                     className="w-fit"
                                     onClick={addEmailRow}
                                 >
+                                    <Plus />
                                     Add another email
                                 </Button>
                                 <InputError message={errors.emails} />
@@ -174,8 +192,11 @@ export default function InviteMemberDialog({
                                     onValueChange={(value) => {
                                         setSelectedRole(value);
 
-                                        if (value !== 'custom') {
+                                        if (value === 'custom') {
+                                            openCustomRoleDialog();
+                                        } else {
                                             setCustomRoleName('');
+                                            setCustomPermissionKeys([]);
                                         }
                                     }}
                                 >
@@ -204,62 +225,89 @@ export default function InviteMemberDialog({
                             </div>
 
                             {selectedRole === 'custom' && (
-                                <>
-                                    <div className="grid gap-2">
-                                        <Label htmlFor="custom_role_name">
-                                            Custom role name
-                                        </Label>
-                                        <Input
-                                            id="custom_role_name"
-                                            name="custom_role_name"
-                                            placeholder="e.g., Manager, Team Lead"
-                                            value={customRoleName}
-                                            onChange={(event) =>
-                                                setCustomRoleName(
-                                                    event.target.value,
-                                                )
-                                            }
-                                            required
-                                        />
-                                        <InputError
-                                            message={errors.custom_role_name}
-                                        />
-                                    </div>
-
-                                    <div className="grid gap-2">
-                                        <Label>Permissions</Label>
-                                        {permissions.map((permission) => (
-                                            <div
-                                                key={permission.key}
-                                                className="flex items-start gap-2"
-                                            >
-                                                <Checkbox
-                                                    id={`permission-${permission.key}`}
-                                                    name="permissions[]"
-                                                    value={permission.key}
-                                                />
-                                                <Label
-                                                    htmlFor={`permission-${permission.key}`}
-                                                    className="font-normal"
-                                                >
-                                                    {permission.label}
-                                                    <span className="block text-muted-foreground">
-                                                        {permission.description}
-                                                    </span>
-                                                </Label>
+                                <div className="grid gap-2">
+                                    <div className="flex items-center justify-between gap-3 rounded-lg border bg-muted/30 p-3">
+                                        <div className="flex items-center gap-3">
+                                            <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                                                <ShieldCheck className="size-4" />
                                             </div>
-                                        ))}
-                                        <p className="text-sm text-muted-foreground">
-                                            This creates a new role that will be
-                                            available to assign to other members
-                                            later.
-                                        </p>
-                                        <InputError
-                                            message={errors.permissions}
-                                        />
+                                            <div>
+                                                {customRoleName ? (
+                                                    <>
+                                                        <p className="text-sm font-medium">
+                                                            {customRoleName}
+                                                        </p>
+                                                        <p className="text-sm text-muted-foreground">
+                                                            {
+                                                                customPermissionKeys.length
+                                                            }{' '}
+                                                            permission
+                                                            {customPermissionKeys.length ===
+                                                            1
+                                                                ? ''
+                                                                : 's'}{' '}
+                                                            selected
+                                                        </p>
+                                                    </>
+                                                ) : (
+                                                    <p className="text-sm text-muted-foreground">
+                                                        No custom role
+                                                        configured yet.
+                                                    </p>
+                                                )}
+                                            </div>
+                                        </div>
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            size="sm"
+                                            onClick={openCustomRoleDialog}
+                                        >
+                                            {customRoleName ? (
+                                                <>
+                                                    <Pencil />
+                                                    Edit
+                                                </>
+                                            ) : (
+                                                'Configure'
+                                            )}
+                                        </Button>
                                     </div>
-                                </>
+                                    <InputError
+                                        message={
+                                            errors.custom_role_name ??
+                                            errors.permissions
+                                        }
+                                    />
+
+                                    <input
+                                        type="hidden"
+                                        name="custom_role_name"
+                                        value={customRoleName}
+                                    />
+                                    {customPermissionKeys.map((key) => (
+                                        <input
+                                            key={key}
+                                            type="hidden"
+                                            name="permissions[]"
+                                            value={key}
+                                        />
+                                    ))}
+                                </div>
                             )}
+
+                            <CustomRoleDialog
+                                key={customRoleDialogKey}
+                                open={customRoleDialogOpen}
+                                onOpenChange={setCustomRoleDialogOpen}
+                                permissions={permissions}
+                                name={customRoleName}
+                                permissionKeys={customPermissionKeys}
+                                onSave={(name, permissionKeys) => {
+                                    setCustomRoleName(name);
+                                    setCustomPermissionKeys(permissionKeys);
+                                }}
+                            />
 
                             <DialogFooter>
                                 <Button type="submit">

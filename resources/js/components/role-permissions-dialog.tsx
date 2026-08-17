@@ -1,5 +1,3 @@
-import { Settings2, ShieldCheck, Trash2, Users } from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
 import {
     Dialog,
     DialogContent,
@@ -9,6 +7,7 @@ import {
     DialogTrigger,
 } from '@/components/ui/dialog';
 import { Separator } from '@/components/ui/separator';
+import { getPermissionIcon } from '@/lib/permission-icons';
 
 type Permission = {
     key: string;
@@ -20,13 +19,6 @@ type Props = {
     role: string;
     permissionKeys: string[];
     permissions: Permission[];
-};
-
-const PERMISSION_ICONS: Record<string, LucideIcon> = {
-    'manage organization': Settings2,
-    'manage members': Users,
-    'manage roles': ShieldCheck,
-    'delete organization': Trash2,
 };
 
 export default function RolePermissionsDialog({
@@ -60,8 +52,7 @@ export default function RolePermissionsDialog({
                 ) : (
                     <ul className="grid gap-4">
                         {grantedPermissions.map((permission) => {
-                            const Icon =
-                                PERMISSION_ICONS[permission.key] ?? ShieldCheck;
+                            const Icon = getPermissionIcon(permission.key);
 
                             return (
                                 <li
