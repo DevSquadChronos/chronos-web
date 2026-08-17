@@ -7,12 +7,6 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration {
-    /**
-     * Users are about to become hard-deletable (see the following
-     * migration). Without cascading here, deleting a user who has any
-     * permission would fail on the FK constraint instead of removing
-     * the account.
-     */
     public function up(): void
     {
         Schema::table('permission_user', function (Blueprint $table) {
