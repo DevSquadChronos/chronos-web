@@ -31,6 +31,7 @@ Route::put('settings/organization', [OrganizationController::class, 'update'])->
 Route::get('roles', [RolesController::class, 'index'])->name('roles.index');
 
 Route::get('members', [MembersController::class, 'index'])->name('members.index');
+Route::get('members/{user}', [MembersController::class, 'show'])->name('members.show');
 Route::patch('members/{user}/role', [MemberRoleController::class, 'update'])->name('members.role.update');
 Route::patch('members/{user}/permissions', [MemberPermissionController::class, 'update'])->name('members.permissions.update');
 

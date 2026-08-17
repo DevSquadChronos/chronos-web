@@ -7,8 +7,12 @@ namespace App\Http\Controllers;
 use App\Enums\OrganizationPermission;
 use App\Models\Organization;
 use App\Models\OrganizationInvitation;
+use App\Models\OrganizationUser;
+use App\Models\OrganizationUserPermissionOverride;
 use App\Models\Role;
 use App\Models\RolePermission;
+use App\Models\User;
+use App\Support\DefaultOrganizationRoles;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Collection;
 use Inertia\Inertia;
@@ -88,6 +92,56 @@ class MembersController
                     'description' => $permission->description(),
                 ]),
             'canCreateRole' => auth()->user()->can('create', Role::class),
+        ]);
+    }
+
+    public function show(User $user): Response
+    {
+        /** @var Organization $organization */
+        $organization = tenant();
+
+        $membership = OrganizationUser::query()
+            ->where('organization_id', $organization->id)
+            ->where('user_id', $user->id)
+            ->firstOrFail();
+
+        $this->authorize('updateMemberRole', [$organization, $membership]);
+
+        $role = $organization->run(fn() => Role::query()->with('rolePermissions')->where('slug', $membership->role)->first());
+
+        $assignableRoles = $organization->run(
+            fn() => Role::query()->where('slug', '!=', DefaultOrganizationRoles::OWNER)->orderBy('slug')->get()
+        );
+
+        $overrides = OrganizationUserPermissionOverride::query()
+            ->where('organization_id', $organization->id)
+            ->where('user_id', $user->id)
+            ->get()
+            ->keyBy(fn(OrganizationUserPermissionOverride $override) => $override->permission->value);
+
+        return Inertia::render('members/show', [
+            'member' => [
+                'id'    => $user->id,
+                'name'  => $user->name,
+                'email' => $user->email,
+                'role'  => $membership->role,
+            ],
+            'roles' => $assignableRoles
+                ->map(fn(Role $assignableRole) => ['value' => $assignableRole->slug, 'label' => $assignableRole->label()])
+                ->values(),
+            'permissions' => collect(OrganizationPermission::cases())
+                ->map(function (OrganizationPermission $permission) use ($role, $overrides) {
+                    $override = $overrides->get($permission->value);
+
+                    return [
+                        'key'         => $permission->value,
+                        'label'       => $permission->label(),
+                        'description' => $permission->description(),
+                        'granted'     => $override?->granted ?? $role?->hasPermission($permission) ?? false,
+                        'overridden'  => $override !== null,
+                    ];
+                })
+                ->values(),
         ]);
     }
 }
