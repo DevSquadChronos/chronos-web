@@ -185,7 +185,7 @@ return [
 
     'queue' => [
         'enable'     => true,
-        'connection' => 'redis',
+        'connection' => env('QUEUE_CONNECTION', 'redis'),
         'queue'      => QueuePriority::Audits->value,
         'delay'      => 0,
     ],
@@ -199,5 +199,5 @@ return [
     |
     */
 
-    'console' => false,
+    'console' => env('AUDIT_CONSOLE_ENABLED', false),
 ];
