@@ -24,7 +24,7 @@ class InvitationController
         /** @var Organization $organization */
         $organization = tenant();
 
-        $role = $this->resolveRole($organization, $request->validated());
+        $role = $this->resolveRole($organization, $request);
 
         foreach ($request->validated('emails') as $email) {
             $invitation = OrganizationInvitation::create([
@@ -62,28 +62,27 @@ class InvitationController
         return back();
     }
 
-    /**
-     * @param  array{role: string, custom_role_name?: string, permissions?: array<int, string>}  $data
-     */
-    private function resolveRole(Organization $organization, array $data): string
+    private function resolveRole(Organization $organization, StoreInvitationRequest $request): string
     {
-        if ($data['role'] !== 'custom') {
-            return $data['role'];
+        $role = $request->string('role')->value();
+
+        if ($role !== 'custom') {
+            return $role;
         }
 
-        return $organization->run(function () use ($data) {
-            $name = trim($data['custom_role_name']);
+        return $organization->run(function () use ($request) {
+            $name = trim($request->string('custom_role_name')->value());
 
-            $role = Role::create([
+            $customRole = Role::create([
                 'name' => $name,
                 'slug' => Role::generateUniqueSlug($name),
             ]);
 
-            foreach ($data['permissions'] as $permission) {
-                $role->rolePermissions()->create(['permission' => $permission]);
+            foreach ($request->array('permissions') as $permission) {
+                $customRole->rolePermissions()->create(['permission' => $permission]);
             }
 
-            return $role->slug;
+            return $customRole->slug;
         });
     }
 }
