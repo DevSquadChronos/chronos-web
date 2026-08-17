@@ -75,6 +75,46 @@ test('canCreateRole is false for a user with ManageMembers but without ManageRol
         ->assertInertia(fn($page) => $page->where('canCreateRole', false));
 });
 
+test('canManage reflects updateMemberRole authorization for each member row', function () {
+    $owner        = User::factory()->withOrganization()->create(['name' => 'Owner Person']);
+    $organization = $owner->currentOrganization;
+
+    $admin = User::factory()->create(['current_organization_id' => $organization->id, 'name' => 'Admin Person']);
+    $organization->users()->attach($admin, ['role' => DefaultOrganizationRoles::ADMIN]);
+
+    $member = User::factory()->create(['current_organization_id' => $organization->id, 'name' => 'Member Person']);
+    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    actingAs($admin)
+        ->get(route('members.index', ['organization' => $organization->slug]))
+        ->assertOk()
+        ->assertInertia(
+            fn($page) => $page
+                ->component('members')
+                ->where(
+                    'members',
+                    fn($members) => collect($members)->firstWhere('name', 'Owner Person')['canManage'] === false
+                        && collect($members)->firstWhere('name', 'Admin Person')['canManage'] === false
+                        && collect($members)->firstWhere('name', 'Member Person')['canManage'] === true
+                )
+        );
+
+    $manager = User::factory()->create(['current_organization_id' => $organization->id, 'name' => 'Manager Person']);
+    $organization->users()->attach($manager, ['role' => DefaultOrganizationRoles::MANAGER]);
+
+    actingAs($manager)
+        ->get(route('members.index', ['organization' => $organization->slug]))
+        ->assertOk()
+        ->assertInertia(
+            fn($page) => $page
+                ->component('members')
+                ->where(
+                    'members',
+                    fn($members) => collect($members)->every(fn($row) => $row['canManage'] === false)
+                )
+        );
+});
+
 test('a user without ManageMembers cannot view the members page', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;

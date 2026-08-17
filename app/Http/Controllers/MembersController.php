@@ -38,10 +38,12 @@ class MembersController
             ->values()
             ->all() ?? [];
 
+        $actor = auth()->user();
+
         $members = $organization->users()
             ->orderBy('name')
             ->get()
-            ->map(function ($user) use ($roles, $rolePermissionKeys) {
+            ->map(function ($user) use ($roles, $rolePermissionKeys, $actor, $organization) {
                 $role = $roles->get($user->pivot->role);
 
                 return [
@@ -50,6 +52,7 @@ class MembersController
                     'email'       => $user->email,
                     'role'        => $role?->label() ?? $user->pivot->role,
                     'permissions' => $rolePermissionKeys($role),
+                    'canManage'   => $actor->can('updateMemberRole', [$organization, $user->pivot]),
                 ];
             })
             ->values();
