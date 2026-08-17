@@ -2,16 +2,9 @@ import { Head, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import Heading from '@/components/heading';
 import InviteMemberDialog from '@/components/invite-member-dialog';
+import RolePermissionsDialog from '@/components/role-permissions-dialog';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogHeader,
-    DialogTitle,
-    DialogTrigger,
-} from '@/components/ui/dialog';
 import {
     Table,
     TableBody,
@@ -50,54 +43,6 @@ type Permission = {
     label: string;
     description: string;
 };
-
-function RolePermissionsCell({
-    role,
-    permissionKeys,
-    permissions,
-}: {
-    role: string;
-    permissionKeys: string[];
-    permissions: Permission[];
-}) {
-    const grantedPermissions = permissions.filter((permission) =>
-        permissionKeys.includes(permission.key),
-    );
-
-    return (
-        <Dialog>
-            <DialogTrigger className="cursor-pointer bg-transparent p-0 text-left font-normal underline-offset-4 hover:underline">
-                {role}
-            </DialogTrigger>
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle>{role}</DialogTitle>
-                    <DialogDescription>
-                        Permissions granted by this role.
-                    </DialogDescription>
-                </DialogHeader>
-                <ul className="grid gap-3">
-                    {grantedPermissions.length === 0 ? (
-                        <li className="text-sm text-muted-foreground">
-                            No permissions.
-                        </li>
-                    ) : (
-                        grantedPermissions.map((permission) => (
-                            <li key={permission.key} className="text-sm">
-                                <span className="font-medium">
-                                    {permission.label}
-                                </span>
-                                <span className="block text-muted-foreground">
-                                    {permission.description}
-                                </span>
-                            </li>
-                        ))
-                    )}
-                </ul>
-            </DialogContent>
-        </Dialog>
-    );
-}
 
 type Props = {
     readonly members: Member[];
@@ -175,7 +120,7 @@ export default function Members({
                                     <TableCell>{member.name}</TableCell>
                                     <TableCell>{member.email}</TableCell>
                                     <TableCell>
-                                        <RolePermissionsCell
+                                        <RolePermissionsDialog
                                             role={member.role}
                                             permissionKeys={member.permissions}
                                             permissions={permissions}
@@ -214,7 +159,7 @@ export default function Members({
                                             {invitation.email}
                                         </TableCell>
                                         <TableCell>
-                                            <RolePermissionsCell
+                                            <RolePermissionsDialog
                                                 role={invitation.role}
                                                 permissionKeys={
                                                     invitation.permissions
