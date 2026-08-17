@@ -13,7 +13,7 @@ use function Pest\Laravel\get;
 test('guests are redirected to the login page', function () {
     $organization = Organization::factory()->create();
 
-    get(route('dashboard', ['organization' => $organization->slug]))
+    get(route('dashboard.index', ['organization' => $organization->slug]))
         ->assertRedirect(route('login'));
 });
 
@@ -23,7 +23,7 @@ test('unverified users are redirected to verification notice', function () {
     $organization->addOwner($user);
 
     actingAs($user)
-        ->get(route('dashboard', ['organization' => $organization->slug]))
+        ->get(route('dashboard.index', ['organization' => $organization->slug]))
         ->assertRedirect(route('verification.notice'));
 });
 
@@ -55,7 +55,7 @@ test('authenticated users can visit their organization dashboard', function () {
     $user = User::factory()->withOrganization()->create();
 
     actingAs($user)
-        ->get(route('dashboard', ['organization' => $user->currentOrganization->slug]))
+        ->get(route('dashboard.index', ['organization' => $user->currentOrganization->slug]))
         ->assertOk()
         ->assertInertia(fn(Assert $page) => $page->component('dashboard'));
 });
@@ -70,7 +70,7 @@ test('the dashboard does not rewrite asset urls to the tenant asset route', func
     $user = User::factory()->withOrganization()->create();
 
     actingAs($user)
-        ->get(route('dashboard', ['organization' => $user->currentOrganization->slug]))
+        ->get(route('dashboard.index', ['organization' => $user->currentOrganization->slug]))
         ->assertOk()
         ->assertSee('/build/', false)
         ->assertDontSee('/tenancy/assets/', false);
