@@ -32,6 +32,7 @@ class DefaultOrganizationRoles
                     OrganizationPermission::ManageOrganization,
                     OrganizationPermission::ManageMembers,
                     OrganizationPermission::ManageRoles,
+                    OrganizationPermission::ManageProjects,
                 ],
             ],
             self::MANAGER => [
