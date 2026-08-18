@@ -1,3 +1,4 @@
+import { Info } from 'lucide-react';
 import {
     Dialog,
     DialogContent,
@@ -32,8 +33,9 @@ export default function RolePermissionsDialog({
 
     return (
         <Dialog>
-            <DialogTrigger className="cursor-pointer bg-transparent p-0 text-left font-normal underline-offset-4 hover:underline">
+            <DialogTrigger className="inline-flex cursor-pointer items-center gap-1 bg-transparent p-0 text-left font-normal text-foreground underline decoration-muted-foreground/50 decoration-dotted underline-offset-4 hover:text-primary hover:decoration-primary">
                 {role}
+                <Info className="size-3.5 text-muted-foreground" />
             </DialogTrigger>
             <DialogContent>
                 <DialogHeader>

@@ -44,20 +44,20 @@ test('a user with ManageMembers sees active members and pending invitations', fu
         ->assertInertia(
             fn($page) => $page
                 ->component('members')
-                ->has('members', 2)
-                ->has('pendingInvitations', 2)
-                ->where('pendingInvitations.0.role', 'Support Lead')
-                ->where('pendingInvitations.0.permissions', ['manage members'])
-                ->where('pendingInvitations.1.role', 'Workspace Admin')
+                ->has('members.data', 2)
+                ->has('pendingInvitations.data', 2)
+                ->where('pendingInvitations.data.0.role', 'Support Lead')
+                ->where('pendingInvitations.data.0.permissions', ['manage members'])
+                ->where('pendingInvitations.data.1.role', 'Workspace Admin')
                 ->where(
-                    'pendingInvitations.1.permissions',
+                    'pendingInvitations.data.1.permissions',
                     fn($permissions) => collect($permissions)->contains('manage members')
                 )
                 ->has('roles', 5)
                 ->has('permissions', 4)
                 ->where('canCreateRole', true)
                 ->where(
-                    'members',
+                    'members.data',
                     fn($members) => collect($members)->firstWhere('role', 'Product Manager')['permissions'] === ['manage members']
                 )
         );
@@ -92,7 +92,7 @@ test('canView reflects viewMemberDetail authorization for each member row', func
             fn($page) => $page
                 ->component('members')
                 ->where(
-                    'members',
+                    'members.data',
                     fn($members) => collect($members)->firstWhere('name', 'Owner Person')['canView'] === true
                         && collect($members)->firstWhere('name', 'Admin Person')['canView'] === true
                         && collect($members)->firstWhere('name', 'Member Person')['canView'] === true
@@ -109,7 +109,7 @@ test('canView reflects viewMemberDetail authorization for each member row', func
             fn($page) => $page
                 ->component('members')
                 ->where(
-                    'members',
+                    'members.data',
                     fn($members) => collect($members)->every(fn($row) => $row['canView'] === false)
                 )
         );

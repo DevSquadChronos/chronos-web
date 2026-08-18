@@ -42,8 +42,9 @@ class MembersController
 
         $members = $organization->users()
             ->orderBy('name')
-            ->get()
-            ->map(function ($user) use ($roles, $rolePermissionKeys, $actor, $organization) {
+            ->paginate(15, ['*'], 'membersPage')
+            ->onEachSide(1)
+            ->through(function ($user) use ($roles, $rolePermissionKeys, $actor, $organization) {
                 $role = $roles->get($user->pivot->role);
 
                 return [
@@ -55,7 +56,7 @@ class MembersController
                     'canView'     => $actor->can('viewMemberDetail', [$organization, $user->pivot]),
                 ];
             })
-            ->values();
+            ->withQueryString();
 
         $pendingInvitations = OrganizationInvitation::query()
             ->where('organization_id', $organization->id)
@@ -63,8 +64,9 @@ class MembersController
             ->where('expires_at', '>', now())
             ->with('inviter')
             ->latest('id')
-            ->get()
-            ->map(function (OrganizationInvitation $invitation) use ($roles, $rolePermissionKeys) {
+            ->paginate(15, ['*'], 'pendingPage')
+            ->onEachSide(1)
+            ->through(function (OrganizationInvitation $invitation) use ($roles, $rolePermissionKeys) {
                 $role = $roles->get($invitation->role);
 
                 return [
@@ -76,7 +78,7 @@ class MembersController
                     'createdAt'   => $invitation->created_at->toFormattedDateString(),
                 ];
             })
-            ->values();
+            ->withQueryString();
 
         return Inertia::render('members', [
             'members'            => $members,
