@@ -24,7 +24,7 @@ class OrganizationController
         $this->authorize('update', $organization);
 
         return Inertia::render('settings/organization', [
-            'organization' => new OrganizationResource($organization),
+            'organization' => new OrganizationResource($organization)->resolve(),
         ]);
     }
 

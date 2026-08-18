@@ -27,8 +27,8 @@ class RolesController
         $roles = $organization->run(fn() => Role::query()->with('rolePermissions')->orderBy('slug')->get());
 
         return Inertia::render('roles', [
-            'permissions' => OrganizationPermissionResource::collection(OrganizationPermission::cases()),
-            'roles'       => RoleResource::collection($roles),
+            'permissions' => OrganizationPermissionResource::collection(OrganizationPermission::cases())->resolve(),
+            'roles'       => RoleResource::collection($roles)->resolve(),
         ]);
     }
 }

@@ -4,15 +4,14 @@ declare(strict_types = 1);
 
 namespace App\Http\Controllers;
 
+use App\Actions\Members\ListActiveMembers;
+use App\Actions\Members\ListPendingInvitations;
 use App\Enums\OrganizationPermission;
 use App\Http\Resources\MemberDetailResource;
 use App\Http\Resources\MemberPermissionResource;
-use App\Http\Resources\MemberResource;
 use App\Http\Resources\OrganizationPermissionResource;
-use App\Http\Resources\PendingInvitationResource;
 use App\Http\Resources\RoleOptionResource;
 use App\Models\Organization;
-use App\Models\OrganizationInvitation;
 use App\Models\OrganizationUser;
 use App\Models\OrganizationUserPermissionOverride;
 use App\Models\Role;
@@ -27,7 +26,7 @@ class MembersController
 {
     use AuthorizesRequests;
 
-    public function index(): Response
+    public function index(ListActiveMembers $listActiveMembers, ListPendingInvitations $listPendingInvitations): Response
     {
         /** @var Organization $organization */
         $organization = tenant();
@@ -39,29 +38,11 @@ class MembersController
 
         $actor = auth()->user();
 
-        $members = $organization->users()
-            ->orderBy('name')
-            ->paginate(15, ['*'], 'membersPage')
-            ->onEachSide(1)
-            ->through(fn($user) => new MemberResource($user, $roles, $actor, $organization)->resolve())
-            ->withQueryString();
-
-        $pendingInvitations = OrganizationInvitation::query()
-            ->where('organization_id', $organization->id)
-            ->whereNull('accepted_at')
-            ->where('expires_at', '>', now())
-            ->with('inviter')
-            ->latest('id')
-            ->paginate(15, ['*'], 'pendingPage')
-            ->onEachSide(1)
-            ->through(fn(OrganizationInvitation $invitation) => new PendingInvitationResource($invitation, $roles)->resolve())
-            ->withQueryString();
-
         return Inertia::render('members', [
-            'members'            => $members,
-            'pendingInvitations' => $pendingInvitations,
-            'roles'              => RoleOptionResource::collection($roles->sortBy('slug')->values()),
-            'permissions'        => OrganizationPermissionResource::collection(OrganizationPermission::cases()),
+            'members'            => $listActiveMembers->handle($organization, $roles, $actor),
+            'pendingInvitations' => $listPendingInvitations->handle($organization, $roles),
+            'roles'              => RoleOptionResource::collection($roles->sortBy('slug')->values())->resolve(),
+            'permissions'        => OrganizationPermissionResource::collection(OrganizationPermission::cases())->resolve(),
             'canCreateRole'      => auth()->user()->can('create', Role::class),
         ]);
     }
@@ -101,12 +82,12 @@ class MembersController
             ->keyBy(fn(OrganizationUserPermissionOverride $override) => $override->permission->value);
 
         return Inertia::render('members/show', [
-            'member'       => new MemberDetailResource($user, $membership),
+            'member'       => new MemberDetailResource($user, $membership)->resolve(),
             'canEdit'      => $canEdit,
             'lockedReason' => $lockedReason,
-            'roles'        => RoleOptionResource::collection($assignableRoles),
+            'roles'        => RoleOptionResource::collection($assignableRoles)->resolve(),
             'permissions'  => collect(OrganizationPermission::cases())
-                ->map(fn(OrganizationPermission $permission) => (new MemberPermissionResource($permission, $role, $overrides))->resolve())
+                ->map(fn(OrganizationPermission $permission) => new MemberPermissionResource($permission, $role, $overrides)->resolve())
                 ->values(),
         ]);
     }
