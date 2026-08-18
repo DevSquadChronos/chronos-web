@@ -114,7 +114,6 @@ class MembersController
         $canEdit = $actor->can('updateMemberRole', [$organization, $membership]);
 
         $lockedReason = match (true) {
-            $canEdit                                              => null,
             $membership->role === DefaultOrganizationRoles::OWNER => 'owner',
             $membership->user_id === $actor->id                   => 'self',
             default                                               => null,
