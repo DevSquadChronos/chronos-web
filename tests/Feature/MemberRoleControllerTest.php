@@ -16,11 +16,12 @@ test('an owner can change a member role', function () {
     $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
 
     actingAs($owner)
+        ->from(route('members.show', ['organization' => $organization->slug, 'user' => $member->id]))
         ->patch(route('members.role.update', ['organization' => $organization->slug, 'user' => $member->id]), [
             'role' => DefaultOrganizationRoles::MANAGER,
         ])
         ->assertSessionHasNoErrors()
-        ->assertRedirect();
+        ->assertRedirect(route('members.show', ['organization' => $organization->slug, 'user' => $member->id]));
 
     $membership = OrganizationUser::query()
         ->where('organization_id', $organization->id)
@@ -38,11 +39,12 @@ test('an owner can promote a member to owner', function () {
     $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
 
     actingAs($owner)
+        ->from(route('members.show', ['organization' => $organization->slug, 'user' => $member->id]))
         ->patch(route('members.role.update', ['organization' => $organization->slug, 'user' => $member->id]), [
             'role' => DefaultOrganizationRoles::OWNER,
         ])
         ->assertSessionHasNoErrors()
-        ->assertRedirect();
+        ->assertRedirect(route('members.index', ['organization' => $organization->slug]));
 
     $membership = OrganizationUser::query()
         ->where('organization_id', $organization->id)

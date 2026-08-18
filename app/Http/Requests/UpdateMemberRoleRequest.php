@@ -42,10 +42,12 @@ class UpdateMemberRoleRequest extends FormRequest
         /** @var Organization $organization */
         $organization = tenant();
 
+        $userIsOwner = $this->user()->isOwnerOf($organization);
+
         $assignableRoleSlugs = $organization->run(
             fn() => Role::query()
                 ->when(
-                    !$this->user()->isOwnerOf($organization),
+                    !$userIsOwner,
                     fn($query) => $query->where('slug', '!=', DefaultOrganizationRoles::OWNER)
                 )
                 ->pluck('slug')
