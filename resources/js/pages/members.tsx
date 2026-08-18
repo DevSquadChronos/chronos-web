@@ -24,7 +24,7 @@ type Member = {
     email: string;
     role: string;
     permissions: string[];
-    canManage: boolean;
+    canView: boolean;
 };
 
 type PendingInvitation = {
@@ -124,7 +124,7 @@ export default function Members({
                                 <TableRow key={member.id}>
                                     <TableCell>
                                         {currentOrganization &&
-                                        member.canManage ? (
+                                        member.canView ? (
                                             <Link
                                                 href={show.url({
                                                     organization:

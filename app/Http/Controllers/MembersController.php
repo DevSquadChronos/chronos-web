@@ -12,6 +12,7 @@ use App\Models\OrganizationUserPermissionOverride;
 use App\Models\Role;
 use App\Models\RolePermission;
 use App\Models\User;
+use App\Support\DefaultOrganizationRoles;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Collection;
 use Inertia\Inertia;
@@ -51,7 +52,7 @@ class MembersController
                     'email'       => $user->email,
                     'role'        => $role?->label() ?? $user->pivot->role,
                     'permissions' => $rolePermissionKeys($role),
-                    'canManage'   => $actor->can('updateMemberRole', [$organization, $user->pivot]),
+                    'canView'     => $actor->can('viewMemberDetail', [$organization, $user->pivot]),
                 ];
             })
             ->values();
@@ -107,7 +108,17 @@ class MembersController
             ->where('user_id', $user->id)
             ->firstOrFail();
 
-        $this->authorize('updateMemberRole', [$organization, $membership]);
+        $this->authorize('viewMemberDetail', [$organization, $membership]);
+
+        $actor   = auth()->user();
+        $canEdit = $actor->can('updateMemberRole', [$organization, $membership]);
+
+        $lockedReason = match (true) {
+            $canEdit                                              => null,
+            $membership->role === DefaultOrganizationRoles::OWNER => 'owner',
+            $membership->user_id === $actor->id                   => 'self',
+            default                                               => null,
+        };
 
         $role = $organization->run(fn() => Role::query()->with('rolePermissions')->where('slug', $membership->role)->first());
 
@@ -128,7 +139,9 @@ class MembersController
                 'email' => $user->email,
                 'role'  => $membership->role,
             ],
-            'roles' => $assignableRoles
+            'canEdit'      => $canEdit,
+            'lockedReason' => $lockedReason,
+            'roles'        => $assignableRoles
                 ->map(fn(Role $assignableRole) => ['value' => $assignableRole->slug, 'label' => $assignableRole->label()])
                 ->values(),
             'permissions' => collect(OrganizationPermission::cases())

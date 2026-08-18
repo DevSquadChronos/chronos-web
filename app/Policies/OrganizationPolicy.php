@@ -52,6 +52,15 @@ class OrganizationPolicy
         return $user->hasOrganizationPermission($organization, OrganizationPermission::ManageMembers);
     }
 
+    public function viewMemberDetail(User $user, Organization $organization, OrganizationUser $membership): bool
+    {
+        if ($membership->organization_id !== $organization->id) {
+            return false;
+        }
+
+        return $user->hasOrganizationPermission($organization, OrganizationPermission::ManageRoles);
+    }
+
     public function updateMemberRole(User $user, Organization $organization, OrganizationUser $membership): bool
     {
         if ($membership->organization_id !== $organization->id) {

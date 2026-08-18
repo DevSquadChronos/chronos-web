@@ -75,7 +75,7 @@ test('canCreateRole is false for a user with ManageMembers but without ManageRol
         ->assertInertia(fn($page) => $page->where('canCreateRole', false));
 });
 
-test('canManage reflects updateMemberRole authorization for each member row', function () {
+test('canView reflects viewMemberDetail authorization for each member row', function () {
     $owner        = User::factory()->withOrganization()->create(['name' => 'Owner Person']);
     $organization = $owner->currentOrganization;
 
@@ -93,9 +93,9 @@ test('canManage reflects updateMemberRole authorization for each member row', fu
                 ->component('members')
                 ->where(
                     'members',
-                    fn($members) => collect($members)->firstWhere('name', 'Owner Person')['canManage'] === false
-                        && collect($members)->firstWhere('name', 'Admin Person')['canManage'] === false
-                        && collect($members)->firstWhere('name', 'Member Person')['canManage'] === true
+                    fn($members) => collect($members)->firstWhere('name', 'Owner Person')['canView'] === true
+                        && collect($members)->firstWhere('name', 'Admin Person')['canView'] === true
+                        && collect($members)->firstWhere('name', 'Member Person')['canView'] === true
                 )
         );
 
@@ -110,7 +110,7 @@ test('canManage reflects updateMemberRole authorization for each member row', fu
                 ->component('members')
                 ->where(
                     'members',
-                    fn($members) => collect($members)->every(fn($row) => $row['canManage'] === false)
+                    fn($members) => collect($members)->every(fn($row) => $row['canView'] === false)
                 )
         );
 });
@@ -176,6 +176,60 @@ test('a user without ManageRoles cannot view the member detail page', function (
     actingAs($manager)
         ->get(route('members.show', ['organization' => $organization->slug, 'user' => $member->id]))
         ->assertForbidden();
+});
+
+test('a user with ManageRoles can view but not edit an Owner\'s detail page', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $admin = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($admin, ['role' => DefaultOrganizationRoles::ADMIN]);
+
+    actingAs($admin)
+        ->get(route('members.show', ['organization' => $organization->slug, 'user' => $owner->id]))
+        ->assertOk()
+        ->assertInertia(
+            fn($page) => $page
+                ->component('members/show')
+                ->where('canEdit', false)
+                ->where('lockedReason', 'owner')
+        );
+});
+
+test('a user with ManageRoles can view but not edit their own detail page', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $admin = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($admin, ['role' => DefaultOrganizationRoles::ADMIN]);
+
+    actingAs($admin)
+        ->get(route('members.show', ['organization' => $organization->slug, 'user' => $admin->id]))
+        ->assertOk()
+        ->assertInertia(
+            fn($page) => $page
+                ->component('members/show')
+                ->where('canEdit', false)
+                ->where('lockedReason', 'self')
+        );
+});
+
+test('a user with ManageRoles can edit a regular member\'s detail page', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $member = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    actingAs($owner)
+        ->get(route('members.show', ['organization' => $organization->slug, 'user' => $member->id]))
+        ->assertOk()
+        ->assertInertia(
+            fn($page) => $page
+                ->component('members/show')
+                ->where('canEdit', true)
+                ->where('lockedReason', null)
+        );
 });
 
 test('the member detail page includes the Owner role option when the viewer is an Owner', function () {

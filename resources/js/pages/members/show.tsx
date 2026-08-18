@@ -35,8 +35,12 @@ type Permission = {
     overridden: boolean;
 };
 
+type LockedReason = 'owner' | 'self' | null;
+
 type Props = {
     readonly member: Member;
+    readonly canEdit: boolean;
+    readonly lockedReason: LockedReason;
     readonly roles: RoleOption[];
     readonly permissions: Permission[];
 };
@@ -46,7 +50,18 @@ type PageProps = {
     currentOrganizationId: number | null;
 };
 
-export default function MemberShow({ member, roles, permissions }: Props) {
+const LOCKED_REASON_MESSAGES: Record<Exclude<LockedReason, null>, string> = {
+    owner: "An Owner's role and permissions cannot be changed.",
+    self: 'You cannot change your own role or permissions.',
+};
+
+export default function MemberShow({
+    member,
+    canEdit,
+    lockedReason,
+    roles,
+    permissions,
+}: Props) {
     const { organizations, currentOrganizationId } = usePage<PageProps>().props;
     const currentOrganization = organizations.find(
         (organization) => organization.id === currentOrganizationId,
@@ -91,10 +106,20 @@ export default function MemberShow({ member, roles, permissions }: Props) {
                 <p className="mt-2 text-muted-foreground">{member.email}</p>
             </div>
 
+            {!canEdit && lockedReason && (
+                <p className="text-sm text-muted-foreground">
+                    {LOCKED_REASON_MESSAGES[lockedReason]}
+                </p>
+            )}
+
             <Card>
                 <CardContent className="grid gap-2">
                     <Label htmlFor="role">Role</Label>
-                    <Select value={member.role} onValueChange={changeRole}>
+                    <Select
+                        value={member.role}
+                        onValueChange={changeRole}
+                        disabled={!canEdit}
+                    >
                         <SelectTrigger id="role" className="w-full max-w-sm">
                             <SelectValue />
                         </SelectTrigger>
@@ -145,6 +170,7 @@ export default function MemberShow({ member, roles, permissions }: Props) {
                                     </div>
                                     <Switch
                                         checked={permission.granted}
+                                        disabled={!canEdit}
                                         onCheckedChange={(checked) =>
                                             togglePermission(
                                                 permission.key,
