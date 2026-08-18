@@ -30,6 +30,52 @@ test('an owner can change a member role', function () {
     expect($membership->role)->toBe(DefaultOrganizationRoles::MANAGER);
 });
 
+test('an owner can promote a member to owner', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $member = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    actingAs($owner)
+        ->patch(route('members.role.update', ['organization' => $organization->slug, 'user' => $member->id]), [
+            'role' => DefaultOrganizationRoles::OWNER,
+        ])
+        ->assertSessionHasNoErrors()
+        ->assertRedirect();
+
+    $membership = OrganizationUser::query()
+        ->where('organization_id', $organization->id)
+        ->where('user_id', $member->id)
+        ->first();
+
+    expect($membership->role)->toBe(DefaultOrganizationRoles::OWNER);
+});
+
+test('a non-owner cannot promote a member to owner', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $admin = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($admin, ['role' => DefaultOrganizationRoles::ADMIN]);
+
+    $member = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    actingAs($admin)
+        ->patch(route('members.role.update', ['organization' => $organization->slug, 'user' => $member->id]), [
+            'role' => DefaultOrganizationRoles::OWNER,
+        ])
+        ->assertSessionHasErrors(['role']);
+
+    $membership = OrganizationUser::query()
+        ->where('organization_id', $organization->id)
+        ->where('user_id', $member->id)
+        ->first();
+
+    expect($membership->role)->toBe(DefaultOrganizationRoles::MEMBER);
+});
+
 test('a role update is rejected for an unknown role slug', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
