@@ -90,7 +90,7 @@ class Organization extends Tenant implements TenantWithDatabase
 
     public function dashboardUrl(): string
     {
-        return route('dashboard', ['organization' => $this->slug]);
+        return route('dashboard.index', ['organization' => $this->slug]);
     }
 
     /** @return BelongsToMany<User, $this, OrganizationUser, 'pivot'> */

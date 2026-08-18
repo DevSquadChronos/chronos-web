@@ -12,7 +12,7 @@ test('can.organization reflects every permission for a user with all of them', f
     $owner = User::factory()->withOrganization()->create();
 
     actingAs($owner)
-        ->get(route('dashboard', ['organization' => $owner->currentOrganization->slug]))
+        ->get(route('dashboard.index', ['organization' => $owner->currentOrganization->slug]))
         ->assertInertia(
             fn(Assert $page) => $page
                 ->where('can.organization.manageOrganization', true)
@@ -30,7 +30,7 @@ test('can.organization reflects only the permissions granted to a lesser role', 
     $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
 
     actingAs($member)
-        ->get(route('dashboard', ['organization' => $organization->slug]))
+        ->get(route('dashboard.index', ['organization' => $organization->slug]))
         ->assertInertia(
             fn(Assert $page) => $page
                 ->where('can.organization.manageOrganization', false)
@@ -48,7 +48,7 @@ test('organizations prop exposes the role display name instead of the raw slug',
     $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
 
     actingAs($member)
-        ->get(route('dashboard', ['organization' => $organization->slug]))
+        ->get(route('dashboard.index', ['organization' => $organization->slug]))
         ->assertInertia(
             fn(Assert $page) => $page
                 ->where('organizations.0.role', DefaultOrganizationRoles::definitions()[DefaultOrganizationRoles::MEMBER]['name'])
