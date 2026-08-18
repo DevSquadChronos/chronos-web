@@ -15,13 +15,15 @@ import type { NavItem, Organization } from '@/types';
 type PageProps = {
     organizations: Organization[];
     currentOrganizationId: number | null;
+    can: { organization: { manageOrganization: boolean } };
 };
 
 export default function SettingsLayout({
     children,
 }: Readonly<PropsWithChildren>) {
     const { isCurrentOrParentUrl } = useCurrentUrl();
-    const { organizations, currentOrganizationId } = usePage<PageProps>().props;
+    const { organizations, currentOrganizationId, can } =
+        usePage<PageProps>().props;
     const currentOrganization = organizations.find(
         (organization) => organization.id === currentOrganizationId,
     );
@@ -32,7 +34,7 @@ export default function SettingsLayout({
             href: edit(),
             icon: User,
         },
-        ...(currentOrganization
+        ...(currentOrganization && can.organization.manageOrganization
             ? [
                   {
                       title: 'Organization',

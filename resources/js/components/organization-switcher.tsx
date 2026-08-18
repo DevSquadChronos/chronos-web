@@ -84,7 +84,7 @@ export function OrganizationSwitcher({
                                             {organization.name}
                                         </span>
 
-                                        <DropdownMenuShortcut className="capitalize">
+                                        <DropdownMenuShortcut className="max-w-32 truncate text-[11px] capitalize">
                                             {organization.role}
                                         </DropdownMenuShortcut>
                                         {isActive && (

@@ -13,7 +13,7 @@ class OrganizationUpdateRequest extends FormRequest
     public function authorize(): bool
     {
         /** @var Organization $organization */
-        $organization = $this->user()->currentOrganization;
+        $organization = tenant();
 
         return $this->user()->can('update', $organization);
     }
@@ -23,12 +23,15 @@ class OrganizationUpdateRequest extends FormRequest
      */
     public function rules(): array
     {
+        /** @var Organization $organization */
+        $organization = tenant();
+
         return [
             'name' => [
                 'required',
                 'string',
                 'max:255',
-                new UniqueOrganizationNameForOwner($this->user(), $this->user()->currentOrganization),
+                new UniqueOrganizationNameForOwner($this->user(), $organization),
             ],
         ];
     }

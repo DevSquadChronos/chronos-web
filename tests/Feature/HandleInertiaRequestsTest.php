@@ -1,0 +1,70 @@
+<?php
+
+declare(strict_types = 1);
+
+use App\Models\User;
+use App\Support\DefaultOrganizationRoles;
+use Inertia\Testing\AssertableInertia as Assert;
+
+use function Pest\Laravel\actingAs;
+
+test('can.organization reflects every permission for a user with all of them', function () {
+    $owner = User::factory()->withOrganization()->create();
+
+    actingAs($owner)
+        ->get(route('dashboard', ['organization' => $owner->currentOrganization->slug]))
+        ->assertInertia(
+            fn(Assert $page) => $page
+                ->where('can.organization.manageOrganization', true)
+                ->where('can.organization.manageMembers', true)
+                ->where('can.organization.manageRoles', true)
+                ->where('can.organization.deleteOrganization', true)
+        );
+});
+
+test('can.organization reflects only the permissions granted to a lesser role', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $member = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    actingAs($member)
+        ->get(route('dashboard', ['organization' => $organization->slug]))
+        ->assertInertia(
+            fn(Assert $page) => $page
+                ->where('can.organization.manageOrganization', false)
+                ->where('can.organization.manageMembers', false)
+                ->where('can.organization.manageRoles', false)
+                ->where('can.organization.deleteOrganization', false)
+        );
+});
+
+test('organizations prop exposes the role display name instead of the raw slug', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $member = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    actingAs($member)
+        ->get(route('dashboard', ['organization' => $organization->slug]))
+        ->assertInertia(
+            fn(Assert $page) => $page
+                ->where('organizations.0.role', DefaultOrganizationRoles::definitions()[DefaultOrganizationRoles::MEMBER]['name'])
+        );
+});
+
+test('can.organization is all false for a user with no current organization', function () {
+    $user = User::factory()->create();
+
+    actingAs($user)
+        ->get(route('onboarding.organization.create'))
+        ->assertInertia(
+            fn(Assert $page) => $page
+                ->where('can.organization.manageOrganization', false)
+                ->where('can.organization.manageMembers', false)
+                ->where('can.organization.manageRoles', false)
+                ->where('can.organization.deleteOrganization', false)
+        );
+});
