@@ -40,6 +40,7 @@ class MemberResource extends JsonResource
             'role'        => $role?->label() ?? $this->pivot->role,
             'permissions' => $role?->permissionKeys() ?? [],
             'canView'     => $this->actor->can('viewMemberDetail', [$this->organization, $this->pivot]),
+            'joinedAt'    => $this->pivot->created_at?->toFormattedDateString(),
         ];
     }
 }

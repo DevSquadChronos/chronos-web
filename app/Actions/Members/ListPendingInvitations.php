@@ -17,14 +17,32 @@ class ListPendingInvitations
      * @param  Collection<string, Role>  $roles
      * @return LengthAwarePaginator<int, mixed>
      */
-    public function handle(Organization $organization, Collection $roles): LengthAwarePaginator
-    {
+    public function handle(
+        Organization $organization,
+        Collection $roles,
+        ?string $search = null,
+        ?string $role = null,
+        ?string $invitedBy = null,
+        ?string $sortDirection = null,
+    ): LengthAwarePaginator {
+        $sortDirection = in_array($sortDirection, ['asc', 'desc'], true) ? $sortDirection : null;
+
         return OrganizationInvitation::query()
             ->where('organization_id', $organization->id)
             ->whereNull('accepted_at')
             ->where('expires_at', '>', now())
             ->with('inviter')
-            ->latest('id')
+            ->when($search, fn($query, $search) => $query->where('email', 'like', "%{$search}%"))
+            ->when($role, fn($query, $role) => $query->where('role', $role))
+            ->when($invitedBy, fn($query, $invitedBy) => $query->whereHas(
+                'inviter',
+                fn($inviterQuery) => $inviterQuery->where('name', 'like', "%{$invitedBy}%"),
+            ))
+            ->when(
+                $sortDirection,
+                fn($query, $sortDirection) => $query->orderBy('created_at', $sortDirection),
+                fn($query)                 => $query->latest('id')
+            )
             ->paginate(15, ['*'], 'pendingPage')
             ->onEachSide(1)
             ->through(fn(OrganizationInvitation $invitation) => new PendingInvitationResource($invitation, $roles)->resolve())

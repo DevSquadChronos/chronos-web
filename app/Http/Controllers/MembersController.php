@@ -8,6 +8,7 @@ use App\Actions\Members\GetMemberDetail;
 use App\Actions\Members\ListActiveMembers;
 use App\Actions\Members\ListPendingInvitations;
 use App\Enums\OrganizationPermission;
+use App\Http\Requests\Members\IndexRequest;
 use App\Http\Resources\OrganizationPermissionResource;
 use App\Http\Resources\RoleOptionResource;
 use App\Models\Organization;
@@ -23,7 +24,7 @@ class MembersController
 {
     use AuthorizesRequests;
 
-    public function index(ListActiveMembers $listActiveMembers, ListPendingInvitations $listPendingInvitations): Response
+    public function index(IndexRequest $request, ListActiveMembers $listActiveMembers, ListPendingInvitations $listPendingInvitations): Response
     {
         /** @var Organization $organization */
         $organization = tenant();
@@ -35,12 +36,31 @@ class MembersController
 
         $actor = auth()->user();
 
+        $membersFilters = $request->membersFilters();
+        $pendingFilters = $request->pendingFilters();
+
         return Inertia::render('members', [
-            'members'            => $listActiveMembers->handle($organization, $roles, $actor),
-            'pendingInvitations' => $listPendingInvitations->handle($organization, $roles),
-            'roles'              => RoleOptionResource::collection($roles->sortBy('slug')->values())->resolve(),
-            'permissions'        => OrganizationPermissionResource::collection(OrganizationPermission::cases())->resolve(),
-            'canCreateRole'      => auth()->user()->can('create', Role::class),
+            'members' => $listActiveMembers->handle(
+                $organization,
+                $roles,
+                $actor,
+                $membersFilters['search'],
+                $membersFilters['role'],
+                $membersFilters['sort'],
+            ),
+            'membersFilters'     => $membersFilters,
+            'pendingInvitations' => $listPendingInvitations->handle(
+                $organization,
+                $roles,
+                $pendingFilters['search'],
+                $pendingFilters['role'],
+                $pendingFilters['invitedBy'],
+                $pendingFilters['sort'],
+            ),
+            'pendingFilters' => $pendingFilters,
+            'roles'          => RoleOptionResource::collection($roles->sortBy('slug')->values())->resolve(),
+            'permissions'    => OrganizationPermissionResource::collection(OrganizationPermission::cases())->resolve(),
+            'canCreateRole'  => auth()->user()->can('create', Role::class),
         ]);
     }
 

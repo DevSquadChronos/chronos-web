@@ -1,6 +1,12 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import { MoreHorizontal, ShieldCheck } from 'lucide-react';
-import { useState } from 'react';
+import {
+    ArrowDown,
+    ArrowUp,
+    ArrowUpDown,
+    MoreHorizontal,
+    ShieldCheck,
+} from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import type { MouseEvent } from 'react';
 import CancelInvitationDialog from '@/components/cancel-invitation-dialog';
 import InviteMemberDialog from '@/components/invite-member-dialog';
@@ -14,6 +20,7 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { Input } from '@/components/ui/input';
 import {
     Pagination,
     PaginationContent,
@@ -23,6 +30,13 @@ import {
     PaginationNext,
     PaginationPrevious,
 } from '@/components/ui/pagination';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import {
     Table,
     TableBody,
@@ -38,6 +52,8 @@ import { show } from '@/routes/members';
 import type { Organization } from '@/types';
 import type { Paginator } from '@/types/pagination';
 
+type SortDirection = 'asc' | 'desc' | null;
+
 type Member = {
     id: number;
     name: string;
@@ -45,6 +61,7 @@ type Member = {
     role: string;
     permissions: string[];
     canView: boolean;
+    joinedAt: string;
 };
 
 type PendingInvitation = {
@@ -67,9 +84,24 @@ type Permission = {
     description: string;
 };
 
+type MembersFilters = {
+    search: string | null;
+    role: string | null;
+    sort: SortDirection;
+};
+
+type PendingFilters = {
+    search: string | null;
+    role: string | null;
+    invitedBy: string | null;
+    sort: SortDirection;
+};
+
 type Props = {
     readonly members: Paginator<Member>;
+    readonly membersFilters: MembersFilters;
     readonly pendingInvitations: Paginator<PendingInvitation>;
+    readonly pendingFilters: PendingFilters;
     readonly roles: RoleOption[];
     readonly permissions: Permission[];
     readonly canCreateRole: boolean;
@@ -80,9 +112,82 @@ type PageProps = {
     currentOrganizationId: number | null;
 };
 
+function updateQuery(
+    updates: Record<string, string | null>,
+    resetPageKey: string,
+    only: string[],
+) {
+    const params = new URLSearchParams(window.location.search);
+
+    Object.entries(updates).forEach(([key, value]) => {
+        if (value) {
+            params.set(key, value);
+        } else {
+            params.delete(key);
+        }
+    });
+
+    params.delete(resetPageKey);
+
+    router.get(window.location.pathname, Object.fromEntries(params), {
+        only,
+        preserveState: true,
+        preserveScroll: true,
+        replace: true,
+    });
+}
+
+function nextSortDirection(current: SortDirection): SortDirection {
+    if (current === null) {
+        return 'desc';
+    }
+
+    if (current === 'desc') {
+        return 'asc';
+    }
+
+    return null;
+}
+
+function SortableDateHeader({
+    direction,
+    onToggle,
+}: {
+    readonly direction: SortDirection;
+    readonly onToggle: () => void;
+}) {
+    const Icon =
+        direction === 'asc'
+            ? ArrowUp
+            : direction === 'desc'
+              ? ArrowDown
+              : ArrowUpDown;
+
+    return (
+        <TableHead>
+            <button
+                type="button"
+                onClick={onToggle}
+                className="inline-flex items-center gap-1.5 hover:text-foreground"
+            >
+                Date
+                <Icon
+                    className={
+                        direction
+                            ? 'size-3.5'
+                            : 'size-3.5 text-muted-foreground/50'
+                    }
+                />
+            </button>
+        </TableHead>
+    );
+}
+
 export default function Members({
     members,
+    membersFilters,
     pendingInvitations,
+    pendingFilters,
     roles,
     permissions,
     canCreateRole,
@@ -94,6 +199,105 @@ export default function Members({
     );
     const { submit: submitCancel } = useForm();
     const getInitials = useInitials();
+
+    const [membersSearch, setMembersSearch] = useState(
+        membersFilters.search ?? '',
+    );
+    const [pendingSearch, setPendingSearch] = useState(
+        pendingFilters.search ?? '',
+    );
+    const [pendingInvitedBy, setPendingInvitedBy] = useState(
+        pendingFilters.invitedBy ?? '',
+    );
+    const membersSearchMounted = useRef(false);
+    const pendingSearchMounted = useRef(false);
+    const pendingInvitedByMounted = useRef(false);
+
+    useEffect(() => {
+        if (!membersSearchMounted.current) {
+            membersSearchMounted.current = true;
+
+            return;
+        }
+
+        const timeout = setTimeout(() => {
+            updateQuery(
+                { membersSearch: membersSearch || null },
+                'membersPage',
+                ['members', 'membersFilters'],
+            );
+        }, 400);
+
+        return () => clearTimeout(timeout);
+    }, [membersSearch]);
+
+    useEffect(() => {
+        if (!pendingSearchMounted.current) {
+            pendingSearchMounted.current = true;
+
+            return;
+        }
+
+        const timeout = setTimeout(() => {
+            updateQuery(
+                { pendingSearch: pendingSearch || null },
+                'pendingPage',
+                ['pendingInvitations', 'pendingFilters'],
+            );
+        }, 400);
+
+        return () => clearTimeout(timeout);
+    }, [pendingSearch]);
+
+    useEffect(() => {
+        if (!pendingInvitedByMounted.current) {
+            pendingInvitedByMounted.current = true;
+
+            return;
+        }
+
+        const timeout = setTimeout(() => {
+            updateQuery(
+                { pendingInvitedBy: pendingInvitedBy || null },
+                'pendingPage',
+                ['pendingInvitations', 'pendingFilters'],
+            );
+        }, 400);
+
+        return () => clearTimeout(timeout);
+    }, [pendingInvitedBy]);
+
+    function setMembersRole(role: string) {
+        updateQuery(
+            { membersRole: role === 'all' ? null : role },
+            'membersPage',
+            ['members', 'membersFilters'],
+        );
+    }
+
+    function setPendingRole(role: string) {
+        updateQuery(
+            { pendingRole: role === 'all' ? null : role },
+            'pendingPage',
+            ['pendingInvitations', 'pendingFilters'],
+        );
+    }
+
+    function toggleMembersSort() {
+        updateQuery(
+            { membersSort: nextSortDirection(membersFilters.sort) },
+            'membersPage',
+            ['members', 'membersFilters'],
+        );
+    }
+
+    function togglePendingSort() {
+        updateQuery(
+            { pendingSort: nextSortDirection(pendingFilters.sort) },
+            'pendingPage',
+            ['pendingInvitations', 'pendingFilters'],
+        );
+    }
 
     function cancelInvitation(invitationId: number) {
         if (!currentOrganization) {
@@ -143,9 +347,41 @@ export default function Members({
                 <TabsContent value="active">
                     <Card>
                         <CardContent>
+                            <div className="mb-4 flex flex-wrap items-center gap-2">
+                                <Input
+                                    placeholder="Search by name or email"
+                                    value={membersSearch}
+                                    onChange={(event) =>
+                                        setMembersSearch(event.target.value)
+                                    }
+                                    className="max-w-xs"
+                                />
+                                <Select
+                                    value={membersFilters.role ?? 'all'}
+                                    onValueChange={setMembersRole}
+                                >
+                                    <SelectTrigger className="w-44">
+                                        <SelectValue placeholder="All roles" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="all">
+                                            All roles
+                                        </SelectItem>
+                                        {roles.map((role) => (
+                                            <SelectItem
+                                                key={role.value}
+                                                value={role.value}
+                                            >
+                                                {role.label}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+
                             {members.data.length === 0 ? (
                                 <p className="text-sm text-muted-foreground">
-                                    No active members yet.
+                                    No active members match these filters.
                                 </p>
                             ) : (
                                 <>
@@ -155,6 +391,12 @@ export default function Members({
                                                 <TableHead>Name</TableHead>
                                                 <TableHead>Email</TableHead>
                                                 <TableHead>Role</TableHead>
+                                                <SortableDateHeader
+                                                    direction={
+                                                        membersFilters.sort
+                                                    }
+                                                    onToggle={toggleMembersSort}
+                                                />
                                                 <TableHead className="w-9" />
                                             </TableRow>
                                         </TableHeader>
@@ -188,6 +430,9 @@ export default function Members({
                                                                 permissions
                                                             }
                                                         />
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        {member.joinedAt}
                                                     </TableCell>
                                                     <TableCell className="text-right">
                                                         <DropdownMenu>
@@ -252,9 +497,49 @@ export default function Members({
                 <TabsContent value="pending">
                     <Card>
                         <CardContent>
+                            <div className="mb-4 flex flex-wrap items-center gap-2">
+                                <Input
+                                    placeholder="Search by email"
+                                    value={pendingSearch}
+                                    onChange={(event) =>
+                                        setPendingSearch(event.target.value)
+                                    }
+                                    className="max-w-xs"
+                                />
+                                <Select
+                                    value={pendingFilters.role ?? 'all'}
+                                    onValueChange={setPendingRole}
+                                >
+                                    <SelectTrigger className="w-44">
+                                        <SelectValue placeholder="All roles" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="all">
+                                            All roles
+                                        </SelectItem>
+                                        {roles.map((role) => (
+                                            <SelectItem
+                                                key={role.value}
+                                                value={role.value}
+                                            >
+                                                {role.label}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                                <Input
+                                    placeholder="Invited by"
+                                    value={pendingInvitedBy}
+                                    onChange={(event) =>
+                                        setPendingInvitedBy(event.target.value)
+                                    }
+                                    className="max-w-xs"
+                                />
+                            </div>
+
                             {pendingInvitations.data.length === 0 ? (
                                 <p className="text-sm text-muted-foreground">
-                                    No pending invitations.
+                                    No pending invitations match these filters.
                                 </p>
                             ) : (
                                 <>
@@ -266,7 +551,12 @@ export default function Members({
                                                 <TableHead>
                                                     Invited by
                                                 </TableHead>
-                                                <TableHead>Date</TableHead>
+                                                <SortableDateHeader
+                                                    direction={
+                                                        pendingFilters.sort
+                                                    }
+                                                    onToggle={togglePendingSort}
+                                                />
                                                 <TableHead />
                                             </TableRow>
                                         </TableHeader>

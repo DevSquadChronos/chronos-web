@@ -17,10 +17,24 @@ class ListActiveMembers
      * @param  Collection<string, Role>  $roles
      * @return LengthAwarePaginator<int, mixed>
      */
-    public function handle(Organization $organization, Collection $roles, User $actor): LengthAwarePaginator
-    {
+    public function handle(
+        Organization $organization,
+        Collection $roles,
+        User $actor,
+        ?string $search = null,
+        ?string $role = null,
+        ?string $sortDirection = null,
+    ): LengthAwarePaginator {
+        $sortDirection = in_array($sortDirection, ['asc', 'desc'], true) ? $sortDirection : null;
+
         return $organization->users()
-            ->orderBy('name')
+            ->when($search, fn($query, $search) => $query->search($search))
+            ->when($role, fn($query, $role) => $query->where('organization_user.role', $role))
+            ->when(
+                $sortDirection,
+                fn($query, $sortDirection) => $query->orderBy('organization_user.created_at', $sortDirection)->orderBy('name'),
+                fn($query)                 => $query->orderBy('name')
+            )
             ->paginate(15, ['*'], 'membersPage')
             ->onEachSide(1)
             ->through(fn($user) => new MemberResource($user, $roles, $actor, $organization)->resolve())
