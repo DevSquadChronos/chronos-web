@@ -1,4 +1,5 @@
 import { Head, usePage } from '@inertiajs/react';
+import { UserRoundPlus } from 'lucide-react';
 import { useState } from 'react';
 import InviteMemberDialog from '@/components/invite-member-dialog';
 import ActiveMembersTable from '@/components/members/active-members-table';
@@ -61,6 +62,7 @@ export default function Members({
                 </div>
 
                 <Button onClick={() => setInviteOpen(true)}>
+                    <UserRoundPlus />
                     Invite member
                 </Button>
             </div>
