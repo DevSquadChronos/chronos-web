@@ -99,6 +99,54 @@ test('a user with ManageRoles can change the role of a current Owner', function 
     $admin = User::factory()->create(['current_organization_id' => $organization->id]);
     $organization->users()->attach($admin, ['role' => DefaultOrganizationRoles::ADMIN]);
 
+    $secondOwner = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($secondOwner, ['role' => DefaultOrganizationRoles::OWNER]);
+
+    actingAs($admin)
+        ->patch(route('members.role.update', ['organization' => $organization->slug, 'user' => $owner->id]), [
+            'role' => DefaultOrganizationRoles::MANAGER,
+        ])
+        ->assertSessionHasNoErrors();
+
+    $ownerMembership = OrganizationUser::query()
+        ->where('organization_id', $organization->id)
+        ->where('user_id', $owner->id)
+        ->first();
+
+    expect($ownerMembership->role)->toBe(DefaultOrganizationRoles::MANAGER);
+});
+
+test('demoting the organization\'s only Owner is rejected', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $admin = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($admin, ['role' => DefaultOrganizationRoles::ADMIN]);
+
+    actingAs($admin)
+        ->patch(route('members.role.update', ['organization' => $organization->slug, 'user' => $owner->id]), [
+            'role' => DefaultOrganizationRoles::MANAGER,
+        ])
+        ->assertSessionHasErrors(['role']);
+
+    $ownerMembership = OrganizationUser::query()
+        ->where('organization_id', $organization->id)
+        ->where('user_id', $owner->id)
+        ->first();
+
+    expect($ownerMembership->role)->toBe(DefaultOrganizationRoles::OWNER);
+});
+
+test('demoting one of two Owners succeeds', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $admin = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($admin, ['role' => DefaultOrganizationRoles::ADMIN]);
+
+    $secondOwner = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($secondOwner, ['role' => DefaultOrganizationRoles::OWNER]);
+
     actingAs($admin)
         ->patch(route('members.role.update', ['organization' => $organization->slug, 'user' => $owner->id]), [
             'role' => DefaultOrganizationRoles::MANAGER,
