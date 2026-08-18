@@ -15,5 +15,6 @@ class OrganizationUser extends Pivot implements AuditableContract
     use Auditable;
     use UsesCentralConnection;
 
+    #[\Override]
     public $incrementing = true;
 }
