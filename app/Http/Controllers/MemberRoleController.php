@@ -9,6 +9,7 @@ use App\Models\Organization;
 use App\Models\OrganizationUser;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
+use Inertia\Inertia;
 
 class MemberRoleController
 {
@@ -25,6 +26,8 @@ class MemberRoleController
         $membership->update(['role' => $request->validated('role')]);
 
         $user->refreshOrganizationPermissions($organization);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Role updated successfully.')]);
 
         return back();
     }

@@ -9,6 +9,7 @@ use App\Models\Organization;
 use App\Models\OrganizationUserPermissionOverride;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
+use Inertia\Inertia;
 
 class MemberPermissionController
 {
@@ -29,6 +30,8 @@ class MemberPermissionController
         );
 
         $user->refreshOrganizationPermissions($organization);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Permission updated successfully.')]);
 
         return back();
     }
