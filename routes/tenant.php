@@ -7,6 +7,7 @@ use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\MemberPermissionController;
 use App\Http\Controllers\MemberRoleController;
 use App\Http\Controllers\MembersController;
+use App\Http\Controllers\ProjectsController;
 use App\Http\Controllers\Settings\OrganizationController;
 use App\Http\Controllers\Settings\RolesController;
 use Illuminate\Support\Facades\Route;
@@ -24,8 +25,9 @@ Route::prefix('roles')->as('roles.')->group(function () {
     Route::get('/', [RolesController::class, 'index'])->name('index');
 });
 
-Route::prefix('members')->as('members.')->group(function () {
-    Route::get('/', [MembersController::class, 'index'])->name('index');
+Route::prefix('projects')->as('projects.')->group(function () {
+    Route::get('/', [ProjectsController::class, 'index'])->name('index');
+    Route::post('/', [ProjectsController::class, 'store'])->name('store');
 });
 
 Route::prefix('invitations')->as('invitations.')->group(function () {
