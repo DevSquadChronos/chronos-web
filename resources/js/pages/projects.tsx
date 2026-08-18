@@ -2,6 +2,7 @@ import { Head, usePage } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import CreateProjectDialog from '@/components/projects/create-project-dialog';
+import EditProjectDialog from '@/components/projects/edit-project-dialog';
 import ProjectsTable from '@/components/projects/projects-table';
 import { Button } from '@/components/ui/button';
 import type { Organization } from '@/types';
@@ -20,10 +21,17 @@ type PageProps = {
 
 export default function Projects({ projects, filters }: Props) {
     const [createOpen, setCreateOpen] = useState(false);
+    const [editOpen, setEditOpen] = useState(false);
+    const [editing, setEditing] = useState<Project | null>(null);
     const { organizations, currentOrganizationId } = usePage<PageProps>().props;
     const currentOrganization = organizations.find(
         (organization) => organization.id === currentOrganizationId,
     );
+
+    function editProject(project: Project) {
+        setEditing(project);
+        setEditOpen(true);
+    }
 
     return (
         <>
@@ -47,6 +55,7 @@ export default function Projects({ projects, filters }: Props) {
                 projects={projects}
                 filters={filters}
                 onCreate={() => setCreateOpen(true)}
+                onEdit={editProject}
             />
 
             {currentOrganization && (
@@ -54,6 +63,15 @@ export default function Projects({ projects, filters }: Props) {
                     open={createOpen}
                     onOpenChange={setCreateOpen}
                     organization={{ slug: currentOrganization.slug }}
+                />
+            )}
+
+            {currentOrganization && editing && (
+                <EditProjectDialog
+                    open={editOpen}
+                    onOpenChange={setEditOpen}
+                    organization={{ slug: currentOrganization.slug }}
+                    project={editing}
                 />
             )}
         </>

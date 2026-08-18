@@ -1,8 +1,14 @@
-import { FolderKanban } from 'lucide-react';
+import { FolderKanban, MoreHorizontal, Pencil } from 'lucide-react';
 import PaginationFooter from '@/components/pagination-footer';
 import SortableDateHeader from '@/components/sortable-date-header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import {
     Table,
@@ -21,11 +27,17 @@ type Props = {
     readonly projects: Paginator<Project>;
     readonly filters: ProjectsFilters;
     readonly onCreate: () => void;
+    readonly onEdit: (project: Project) => void;
 };
 
 const ONLY = ['projects', 'filters'];
 
-export default function ProjectsTable({ projects, filters, onCreate }: Props) {
+export default function ProjectsTable({
+    projects,
+    filters,
+    onCreate,
+    onEdit,
+}: Props) {
     const [search, setSearch] = useDebouncedValue(
         filters.search ?? '',
         (value) => updateQuery({ search: value || null }, 'page', ONLY),
@@ -94,6 +106,7 @@ export default function ProjectsTable({ projects, filters, onCreate }: Props) {
                                         direction={filters.sort}
                                         onToggle={toggleSort}
                                     />
+                                    <TableHead className="w-9" />
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -115,6 +128,32 @@ export default function ProjectsTable({ projects, filters, onCreate }: Props) {
                                         </TableCell>
                                         <TableCell className="text-muted-foreground">
                                             {project.createdAt}
+                                        </TableCell>
+                                        <TableCell className="text-right">
+                                            <DropdownMenu>
+                                                <DropdownMenuTrigger asChild>
+                                                    <Button
+                                                        type="button"
+                                                        variant="ghost"
+                                                        size="icon-sm"
+                                                    >
+                                                        <MoreHorizontal />
+                                                        <span className="sr-only">
+                                                            {`Open actions for ${project.name}`}
+                                                        </span>
+                                                    </Button>
+                                                </DropdownMenuTrigger>
+                                                <DropdownMenuContent align="end">
+                                                    <DropdownMenuItem
+                                                        onClick={() =>
+                                                            onEdit(project)
+                                                        }
+                                                    >
+                                                        <Pencil />
+                                                        Edit project
+                                                    </DropdownMenuItem>
+                                                </DropdownMenuContent>
+                                            </DropdownMenu>
                                         </TableCell>
                                     </TableRow>
                                 ))}
