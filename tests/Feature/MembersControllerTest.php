@@ -1,0 +1,88 @@
+<?php
+
+declare(strict_types = 1);
+
+use App\Models\OrganizationInvitation;
+use App\Models\Role;
+use App\Models\User;
+use App\Support\DefaultOrganizationRoles;
+
+use function Pest\Laravel\actingAs;
+
+test('a user with ManageMembers sees active members and pending invitations', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $manager = User::factory()->create(['current_organization_id' => $organization->id, 'name' => 'Manager Person']);
+    $organization->users()->attach($manager, ['role' => DefaultOrganizationRoles::MANAGER]);
+
+    $customRole = $organization->run(function () {
+        $role = Role::create(['name' => 'Support Lead', 'slug' => 'support-lead-xyz']);
+
+        $role->rolePermissions()->create(['permission' => 'manage members']);
+
+        return $role;
+    });
+
+    OrganizationInvitation::factory()->create([
+        'organization_id' => $organization->id,
+        'email'           => 'pending@example.com',
+        'role'            => DefaultOrganizationRoles::ADMIN,
+        'invited_by'      => $owner->id,
+    ]);
+
+    OrganizationInvitation::factory()->create([
+        'organization_id' => $organization->id,
+        'email'           => 'custom-pending@example.com',
+        'role'            => $customRole->slug,
+        'invited_by'      => $owner->id,
+    ]);
+
+    actingAs($owner)
+        ->get(route('members.index', ['organization' => $organization->slug]))
+        ->assertOk()
+        ->assertInertia(
+            fn($page) => $page
+                ->component('members')
+                ->has('members', 2)
+                ->has('pendingInvitations', 2)
+                ->where('pendingInvitations.0.role', 'Support Lead')
+                ->where('pendingInvitations.0.permissions', ['manage members'])
+                ->where('pendingInvitations.1.role', 'Workspace Admin')
+                ->where(
+                    'pendingInvitations.1.permissions',
+                    fn($permissions) => collect($permissions)->contains('manage members')
+                )
+                ->has('roles', 5)
+                ->has('permissions', 4)
+                ->where('canCreateRole', true)
+                ->where(
+                    'members',
+                    fn($members) => collect($members)->firstWhere('role', 'Product Manager')['permissions'] === ['manage members']
+                )
+        );
+});
+
+test('canCreateRole is false for a user with ManageMembers but without ManageRoles', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $manager = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($manager, ['role' => DefaultOrganizationRoles::MANAGER]);
+
+    actingAs($manager)
+        ->get(route('members.index', ['organization' => $organization->slug]))
+        ->assertInertia(fn($page) => $page->where('canCreateRole', false));
+});
+
+test('a user without ManageMembers cannot view the members page', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $member = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    actingAs($member)
+        ->get(route('members.index', ['organization' => $organization->slug]))
+        ->assertForbidden();
+});

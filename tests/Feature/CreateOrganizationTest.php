@@ -21,7 +21,7 @@ test('a user can create an additional organization and it becomes their current 
     expect($organization)->not->toBeNull()
         ->and($user->organizations()->wherePivot('role', DefaultOrganizationRoles::OWNER)->count())->toBe(2);
 
-    actingAs($user)->get(route('dashboard', ['organization' => $organization->slug]));
+    actingAs($user)->get(route('dashboard.index', ['organization' => $organization->slug]));
 
     expect($user->refresh()->current_organization_id)
         ->toBe($organization->id)

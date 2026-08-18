@@ -60,8 +60,8 @@ class OrganizationPolicy
         return $user->hasOrganizationPermission($organization, OrganizationPermission::ManageMembers);
     }
 
-    public function viewRoles(User $user, Organization $organization): bool
+    public function viewMembers(User $user, Organization $organization): bool
     {
-        return $user->hasOrganizationPermission($organization, OrganizationPermission::ManageRoles);
+        return $user->hasOrganizationPermission($organization, OrganizationPermission::ManageMembers);
     }
 }

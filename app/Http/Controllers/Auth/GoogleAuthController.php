@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Http\Controllers\Auth;
 
+use App\Actions\Invitations\CompletePendingInvitation;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -57,6 +58,8 @@ class GoogleAuthController
         }
 
         Auth::login($user, remember: true);
+
+        app(CompletePendingInvitation::class)->handle($request, $user);
 
         return redirect()->intended(route('home', absolute: false));
     }

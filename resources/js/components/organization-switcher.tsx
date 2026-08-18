@@ -21,7 +21,7 @@ import {
     useSidebar,
 } from '@/components/ui/sidebar';
 import { cn } from '@/lib/utils';
-import { dashboard } from '@/routes';
+import dashboard from '@/routes/dashboard';
 import type { Organization } from '@/types';
 
 export function OrganizationSwitcher({
@@ -118,7 +118,7 @@ export function OrganizationSwitcher({
                                     >
                                         <Link
                                             href={
-                                                dashboard({
+                                                dashboard.index({
                                                     organization:
                                                         organization.slug,
                                                 }).url

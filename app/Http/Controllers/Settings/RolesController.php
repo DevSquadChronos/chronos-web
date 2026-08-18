@@ -20,9 +20,9 @@ class RolesController
         /** @var Organization $organization */
         $organization = tenant();
 
-        $this->authorize('viewRoles', $organization);
+        $this->authorize('viewAny', Role::class);
 
-        $roles = $organization->run(fn() => Role::with('rolePermissions')->orderBy('slug')->get());
+        $roles = $organization->run(fn() => Role::query()->with('rolePermissions')->orderBy('slug')->get());
 
         return Inertia::render('roles', [
             'permissions' => collect(OrganizationPermission::cases())

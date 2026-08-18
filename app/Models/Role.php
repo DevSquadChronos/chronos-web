@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 
 /**
  * @property int $id
@@ -38,5 +39,16 @@ class Role extends Model
     public function label(): string
     {
         return $this->name;
+    }
+
+    public static function generateUniqueSlug(string $name): string
+    {
+        $base = Str::slug($name);
+
+        do {
+            $slug = $base . '-' . Str::lower(Str::random(4));
+        } while (static::query()->where('slug', $slug)->exists());
+
+        return $slug;
     }
 }

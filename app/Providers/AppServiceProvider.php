@@ -6,7 +6,9 @@ namespace App\Providers;
 
 use App\Concerns\PasswordPolicy;
 use App\Enums\Can;
+use App\Models\OrganizationInvitation;
 use App\Models\User;
+use App\Policies\InvitationPolicy;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
@@ -50,6 +52,8 @@ class AppServiceProvider extends ServiceProvider
         foreach (Can::cases() as $permission) {
             Gate::define($permission->value, fn(User $user) => $user->hasPermissionTo($permission));
         }
+
+        Gate::policy(OrganizationInvitation::class, InvitationPolicy::class);
     }
 
     /**

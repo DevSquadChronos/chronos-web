@@ -15,9 +15,10 @@ import { request } from '@/routes/password';
 type Props = {
     readonly status?: string;
     readonly canResetPassword: boolean;
+    readonly email?: string;
 };
 
-export default function Login({ status, canResetPassword }: Props) {
+export default function Login({ status, canResetPassword, email }: Props) {
     return (
         <>
             <Head title="Log in" />
@@ -40,6 +41,8 @@ export default function Login({ status, canResetPassword }: Props) {
                                     autoFocus
                                     autoComplete="email"
                                     placeholder="email@example.com"
+                                    defaultValue={email}
+                                    readOnly={!!email}
                                 />
                                 <InputError message={errors.email} />
                             </div>
