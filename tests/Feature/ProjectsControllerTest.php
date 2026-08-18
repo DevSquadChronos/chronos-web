@@ -171,6 +171,138 @@ test('the same project name can exist in a different organization', function () 
     expect($otherOrganization->run(fn() => Project::query()->where('name', 'Website Redesign')->exists()))->toBeTrue();
 });
 
+test('a project name and description can be updated', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $project = $organization->run(fn() => Project::factory()->create([
+        'name'        => 'Website Redesign',
+        'description' => 'Old description',
+    ]));
+
+    actingAs($owner)
+        ->put(route('projects.update', ['organization' => $organization->slug, 'project' => $project->id]), [
+            'name'        => 'Marketing Site Refresh',
+            'description' => 'Marketing site refresh ahead of the Q4 launch',
+        ])
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    $project = $organization->run(fn() => Project::query()->findOrFail($project->id));
+
+    expect($project->name)->toBe('Marketing Site Refresh')
+        ->and($project->description)->toBe('Marketing site refresh ahead of the Q4 launch');
+});
+
+test('a project description can be cleared', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $project = $organization->run(fn() => Project::factory()->create([
+        'name'        => 'Website Redesign',
+        'description' => 'Marketing site refresh ahead of the Q4 launch',
+    ]));
+
+    actingAs($owner)
+        ->put(route('projects.update', ['organization' => $organization->slug, 'project' => $project->id]), [
+            'name'        => 'Website Redesign',
+            'description' => '',
+        ])
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    expect($organization->run(fn() => Project::query()->findOrFail($project->id))->description)->toBeNull();
+});
+
+test('a project can be saved without changing its name', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $project = $organization->run(fn() => Project::factory()->create([
+        'name'        => 'Website Redesign',
+        'description' => 'Old description',
+    ]));
+
+    actingAs($owner)
+        ->put(route('projects.update', ['organization' => $organization->slug, 'project' => $project->id]), [
+            'name'        => 'Website Redesign',
+            'description' => 'A fresher description',
+        ])
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    expect($organization->run(fn() => Project::query()->findOrFail($project->id))->description)->toBe('A fresher description');
+});
+
+test('a user without ManageProjects cannot update a project', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $project = $organization->run(fn() => Project::factory()->create(['name' => 'Website Redesign']));
+
+    $manager = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($manager, ['role' => DefaultOrganizationRoles::MANAGER]);
+
+    actingAs($manager)
+        ->put(route('projects.update', ['organization' => $organization->slug, 'project' => $project->id]), [
+            'name' => 'Sneaky Rename',
+        ])
+        ->assertForbidden();
+
+    expect($organization->run(fn() => Project::query()->findOrFail($project->id))->name)->toBe('Website Redesign');
+});
+
+test('an updated project requires a name', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $project = $organization->run(fn() => Project::factory()->create(['name' => 'Website Redesign']));
+
+    actingAs($owner)
+        ->put(route('projects.update', ['organization' => $organization->slug, 'project' => $project->id]), ['name' => ''])
+        ->assertSessionHasErrors('name');
+
+    expect($organization->run(fn() => Project::query()->findOrFail($project->id))->name)->toBe('Website Redesign');
+});
+
+test('an updated project name must be unique within the organization', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $project = $organization->run(function () {
+        Project::factory()->create(['name' => 'Mobile App v2']);
+
+        return Project::factory()->create(['name' => 'Website Redesign']);
+    });
+
+    actingAs($owner)
+        ->put(route('projects.update', ['organization' => $organization->slug, 'project' => $project->id]), [
+            'name' => 'Mobile App v2',
+        ])
+        ->assertSessionHasErrors(['name' => 'A project named "Mobile App v2" already exists.']);
+
+    expect($organization->run(fn() => Project::query()->findOrFail($project->id))->name)->toBe('Website Redesign');
+});
+
+test('an updated project name uniqueness ignores casing', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $project = $organization->run(function () {
+        Project::factory()->create(['name' => 'Mobile App v2']);
+
+        return Project::factory()->create(['name' => 'Website Redesign']);
+    });
+
+    actingAs($owner)
+        ->put(route('projects.update', ['organization' => $organization->slug, 'project' => $project->id]), [
+            'name' => 'mobile app v2',
+        ])
+        ->assertSessionHasErrors(['name' => 'A project named "Mobile App v2" already exists.']);
+
+    expect($organization->run(fn() => Project::query()->findOrFail($project->id))->name)->toBe('Website Redesign');
+});
+
 test('the projects list can be searched', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
