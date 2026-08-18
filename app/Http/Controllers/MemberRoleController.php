@@ -29,10 +29,6 @@ class MemberRoleController
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Role updated.')]);
 
-        if ($request->user()->can('updateMemberRole', [$organization, $membership])) {
-            return back();
-        }
-
-        return to_route('members.index', ['organization' => $organization->slug]);
+        return back();
     }
 }
