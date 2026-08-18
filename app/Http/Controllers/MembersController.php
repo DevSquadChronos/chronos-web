@@ -112,8 +112,16 @@ class MembersController
 
         $role = $organization->run(fn() => Role::query()->with('rolePermissions')->where('slug', $membership->role)->first());
 
+        $viewerIsOwner = auth()->user()->isOwnerOf($organization);
+
         $assignableRoles = $organization->run(
-            fn() => Role::query()->where('slug', '!=', DefaultOrganizationRoles::OWNER)->orderBy('slug')->get()
+            fn() => Role::query()
+                ->when(
+                    !$viewerIsOwner,
+                    fn($query) => $query->where('slug', '!=', DefaultOrganizationRoles::OWNER)
+                )
+                ->orderBy('slug')
+                ->get()
         );
 
         $overrides = OrganizationUserPermissionOverride::query()

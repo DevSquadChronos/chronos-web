@@ -149,7 +149,7 @@ test('the member detail page shows role, assignable roles, and permission source
                 ->component('members/show')
                 ->where('member.name', 'Jamie Rivera')
                 ->where('member.role', DefaultOrganizationRoles::MEMBER)
-                ->where('roles', fn($roles) => collect($roles)->pluck('value')->doesntContain(DefaultOrganizationRoles::OWNER))
+                ->where('roles', fn($roles) => collect($roles)->pluck('value')->contains(DefaultOrganizationRoles::OWNER))
                 ->where(
                     'permissions',
                     fn($permissions) => collect($permissions)->firstWhere('key', 'manage members')['granted'] === true
@@ -176,4 +176,41 @@ test('a user without ManageRoles cannot view the member detail page', function (
     actingAs($manager)
         ->get(route('members.show', ['organization' => $organization->slug, 'user' => $member->id]))
         ->assertForbidden();
+});
+
+test('the member detail page includes the Owner role option when the viewer is an Owner', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $member = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    actingAs($owner)
+        ->get(route('members.show', ['organization' => $organization->slug, 'user' => $member->id]))
+        ->assertOk()
+        ->assertInertia(
+            fn($page) => $page
+                ->component('members/show')
+                ->where('roles', fn($roles) => collect($roles)->pluck('value')->contains(DefaultOrganizationRoles::OWNER))
+        );
+});
+
+test('the member detail page excludes the Owner role option when the viewer is not an Owner', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $admin = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($admin, ['role' => DefaultOrganizationRoles::ADMIN]);
+
+    $member = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    actingAs($admin)
+        ->get(route('members.show', ['organization' => $organization->slug, 'user' => $member->id]))
+        ->assertOk()
+        ->assertInertia(
+            fn($page) => $page
+                ->component('members/show')
+                ->where('roles', fn($roles) => collect($roles)->pluck('value')->doesntContain(DefaultOrganizationRoles::OWNER))
+        );
 });
