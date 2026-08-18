@@ -1,0 +1,44 @@
+<?php
+
+declare(strict_types = 1);
+
+use App\Models\Project;
+use App\Models\User;
+use App\Support\DefaultOrganizationRoles;
+
+test('a user with ManageProjects can view and create projects', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $admin = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($admin, ['role' => DefaultOrganizationRoles::ADMIN]);
+
+    tenancy()->initialize($organization);
+
+    expect($owner->can('viewAny', Project::class))->toBeTrue()
+        ->and($owner->can('create', Project::class))->toBeTrue()
+        ->and($admin->can('viewAny', Project::class))->toBeTrue()
+        ->and($admin->can('create', Project::class))->toBeTrue();
+
+    tenancy()->end();
+});
+
+test('a user without ManageProjects cannot view or create projects', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $manager = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($manager, ['role' => DefaultOrganizationRoles::MANAGER]);
+
+    $member = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    tenancy()->initialize($organization);
+
+    expect($manager->can('viewAny', Project::class))->toBeFalse()
+        ->and($manager->can('create', Project::class))->toBeFalse()
+        ->and($member->can('viewAny', Project::class))->toBeFalse()
+        ->and($member->can('create', Project::class))->toBeFalse();
+
+    tenancy()->end();
+});
