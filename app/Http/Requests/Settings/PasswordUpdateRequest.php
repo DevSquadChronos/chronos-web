@@ -13,11 +13,6 @@ class PasswordUpdateRequest extends FormRequest
     use PasswordValidationRules;
 
     /**
-     * Get the validation rules that apply to the request.
-     *
-     * A Google-only account has no password to confirm, so it may set its
-     * first password without proving one it was never given.
-     *
      * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array

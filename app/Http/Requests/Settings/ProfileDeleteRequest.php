@@ -13,11 +13,6 @@ class ProfileDeleteRequest extends FormRequest
     use PasswordValidationRules;
 
     /**
-     * Get the validation rules that apply to the request.
-     *
-     * A Google-only account has no password to confirm, so there's
-     * nothing to check — the account is deletable on confirmation alone.
-     *
      * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
