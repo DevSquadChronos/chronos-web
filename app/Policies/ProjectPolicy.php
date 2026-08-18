@@ -6,6 +6,7 @@ namespace App\Policies;
 
 use App\Enums\OrganizationPermission;
 use App\Models\Organization;
+use App\Models\Project;
 use App\Models\User;
 
 class ProjectPolicy
@@ -16,6 +17,11 @@ class ProjectPolicy
     }
 
     public function create(User $user): bool
+    {
+        return $user->hasOrganizationPermission($this->organization(), OrganizationPermission::ManageProjects);
+    }
+
+    public function update(User $user, Project $project): bool
     {
         return $user->hasOrganizationPermission($this->organization(), OrganizationPermission::ManageProjects);
     }
