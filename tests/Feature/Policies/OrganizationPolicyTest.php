@@ -99,7 +99,7 @@ test('a manager without ManageRoles cannot update another member role', function
     expect($manager->can('updateMemberRole', [$organization, $membership]))->toBeFalse();
 });
 
-test('nobody can update the role of an Owner membership', function () {
+test('a user with ManageRoles can update the role of an Owner membership', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -111,7 +111,7 @@ test('nobody can update the role of an Owner membership', function () {
         ->where('user_id', $owner->id)
         ->first();
 
-    expect($admin->can('updateMemberRole', [$organization, $ownerMembership]))->toBeFalse();
+    expect($admin->can('updateMemberRole', [$organization, $ownerMembership]))->toBeTrue();
 });
 
 test('an admin cannot update their own role', function () {

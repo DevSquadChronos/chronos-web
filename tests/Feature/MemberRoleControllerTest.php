@@ -44,7 +44,7 @@ test('an owner can promote a member to owner', function () {
             'role' => DefaultOrganizationRoles::OWNER,
         ])
         ->assertSessionHasNoErrors()
-        ->assertRedirect(route('members.index', ['organization' => $organization->slug]));
+        ->assertRedirect(route('members.show', ['organization' => $organization->slug, 'user' => $member->id]));
 
     $membership = OrganizationUser::query()
         ->where('organization_id', $organization->id)
@@ -54,7 +54,7 @@ test('an owner can promote a member to owner', function () {
     expect($membership->role)->toBe(DefaultOrganizationRoles::OWNER);
 });
 
-test('a non-owner cannot promote a member to owner', function () {
+test('a non-owner with ManageRoles can promote a member to owner', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -68,14 +68,14 @@ test('a non-owner cannot promote a member to owner', function () {
         ->patch(route('members.role.update', ['organization' => $organization->slug, 'user' => $member->id]), [
             'role' => DefaultOrganizationRoles::OWNER,
         ])
-        ->assertSessionHasErrors(['role']);
+        ->assertSessionHasNoErrors();
 
     $membership = OrganizationUser::query()
         ->where('organization_id', $organization->id)
         ->where('user_id', $member->id)
         ->first();
 
-    expect($membership->role)->toBe(DefaultOrganizationRoles::MEMBER);
+    expect($membership->role)->toBe(DefaultOrganizationRoles::OWNER);
 });
 
 test('a role update is rejected for an unknown role slug', function () {
@@ -92,7 +92,7 @@ test('a role update is rejected for an unknown role slug', function () {
         ->assertSessionHasErrors(['role']);
 });
 
-test('a role update cannot target the Owner', function () {
+test('a user with ManageRoles can change the role of a current Owner', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -103,14 +103,14 @@ test('a role update cannot target the Owner', function () {
         ->patch(route('members.role.update', ['organization' => $organization->slug, 'user' => $owner->id]), [
             'role' => DefaultOrganizationRoles::MANAGER,
         ])
-        ->assertForbidden();
+        ->assertSessionHasNoErrors();
 
     $ownerMembership = OrganizationUser::query()
         ->where('organization_id', $organization->id)
         ->where('user_id', $owner->id)
         ->first();
 
-    expect($ownerMembership->role)->toBe(DefaultOrganizationRoles::OWNER);
+    expect($ownerMembership->role)->toBe(DefaultOrganizationRoles::MANAGER);
 });
 
 test('a user without ManageRoles cannot change a member role', function () {

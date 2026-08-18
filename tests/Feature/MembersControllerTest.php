@@ -93,7 +93,7 @@ test('canManage reflects updateMemberRole authorization for each member row', fu
                 ->component('members')
                 ->where(
                     'members',
-                    fn($members) => collect($members)->firstWhere('name', 'Owner Person')['canManage'] === false
+                    fn($members) => collect($members)->firstWhere('name', 'Owner Person')['canManage'] === true
                         && collect($members)->firstWhere('name', 'Admin Person')['canManage'] === false
                         && collect($members)->firstWhere('name', 'Member Person')['canManage'] === true
                 )
@@ -195,7 +195,7 @@ test('the member detail page includes the Owner role option when the viewer is a
         );
 });
 
-test('the member detail page excludes the Owner role option when the viewer is not an Owner', function () {
+test('the member detail page includes the Owner role option for a non-Owner viewer with ManageRoles', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -211,6 +211,6 @@ test('the member detail page excludes the Owner role option when the viewer is n
         ->assertInertia(
             fn($page) => $page
                 ->component('members/show')
-                ->where('roles', fn($roles) => collect($roles)->pluck('value')->doesntContain(DefaultOrganizationRoles::OWNER))
+                ->where('roles', fn($roles) => collect($roles)->pluck('value')->contains(DefaultOrganizationRoles::OWNER))
         );
 });

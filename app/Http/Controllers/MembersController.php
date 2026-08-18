@@ -12,7 +12,6 @@ use App\Models\OrganizationUserPermissionOverride;
 use App\Models\Role;
 use App\Models\RolePermission;
 use App\Models\User;
-use App\Support\DefaultOrganizationRoles;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Collection;
 use Inertia\Inertia;
@@ -112,16 +111,8 @@ class MembersController
 
         $role = $organization->run(fn() => Role::query()->with('rolePermissions')->where('slug', $membership->role)->first());
 
-        $viewerIsOwner = auth()->user()->isOwnerOf($organization);
-
         $assignableRoles = $organization->run(
-            fn() => Role::query()
-                ->when(
-                    !$viewerIsOwner,
-                    fn($query) => $query->where('slug', '!=', DefaultOrganizationRoles::OWNER)
-                )
-                ->orderBy('slug')
-                ->get()
+            fn() => Role::query()->orderBy('slug')->get()
         );
 
         $overrides = OrganizationUserPermissionOverride::query()

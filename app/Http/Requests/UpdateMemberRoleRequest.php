@@ -8,7 +8,6 @@ use App\Models\Organization;
 use App\Models\OrganizationUser;
 use App\Models\Role;
 use App\Models\User;
-use App\Support\DefaultOrganizationRoles;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -42,16 +41,8 @@ class UpdateMemberRoleRequest extends FormRequest
         /** @var Organization $organization */
         $organization = tenant();
 
-        $userIsOwner = $this->user()->isOwnerOf($organization);
-
         $assignableRoleSlugs = $organization->run(
-            fn() => Role::query()
-                ->when(
-                    !$userIsOwner,
-                    fn($query) => $query->where('slug', '!=', DefaultOrganizationRoles::OWNER)
-                )
-                ->pluck('slug')
-                ->all()
+            fn() => Role::query()->pluck('slug')->all()
         );
 
         return [
