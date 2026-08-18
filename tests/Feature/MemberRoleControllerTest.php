@@ -92,31 +92,7 @@ test('a role update is rejected for an unknown role slug', function () {
         ->assertSessionHasErrors(['role']);
 });
 
-test('a user with ManageRoles can change the role of a current Owner', function () {
-    $owner        = User::factory()->withOrganization()->create();
-    $organization = $owner->currentOrganization;
-
-    $admin = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($admin, ['role' => DefaultOrganizationRoles::ADMIN]);
-
-    $secondOwner = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($secondOwner, ['role' => DefaultOrganizationRoles::OWNER]);
-
-    actingAs($admin)
-        ->patch(route('members.role.update', ['organization' => $organization->slug, 'user' => $owner->id]), [
-            'role' => DefaultOrganizationRoles::MANAGER,
-        ])
-        ->assertSessionHasNoErrors();
-
-    $ownerMembership = OrganizationUser::query()
-        ->where('organization_id', $organization->id)
-        ->where('user_id', $owner->id)
-        ->first();
-
-    expect($ownerMembership->role)->toBe(DefaultOrganizationRoles::MANAGER);
-});
-
-test('demoting the organization\'s only Owner is rejected', function () {
+test('a role update cannot target an Owner membership', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -127,7 +103,7 @@ test('demoting the organization\'s only Owner is rejected', function () {
         ->patch(route('members.role.update', ['organization' => $organization->slug, 'user' => $owner->id]), [
             'role' => DefaultOrganizationRoles::MANAGER,
         ])
-        ->assertSessionHasErrors(['role']);
+        ->assertForbidden();
 
     $ownerMembership = OrganizationUser::query()
         ->where('organization_id', $organization->id)
@@ -135,30 +111,6 @@ test('demoting the organization\'s only Owner is rejected', function () {
         ->first();
 
     expect($ownerMembership->role)->toBe(DefaultOrganizationRoles::OWNER);
-});
-
-test('demoting one of two Owners succeeds', function () {
-    $owner        = User::factory()->withOrganization()->create();
-    $organization = $owner->currentOrganization;
-
-    $admin = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($admin, ['role' => DefaultOrganizationRoles::ADMIN]);
-
-    $secondOwner = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($secondOwner, ['role' => DefaultOrganizationRoles::OWNER]);
-
-    actingAs($admin)
-        ->patch(route('members.role.update', ['organization' => $organization->slug, 'user' => $owner->id]), [
-            'role' => DefaultOrganizationRoles::MANAGER,
-        ])
-        ->assertSessionHasNoErrors();
-
-    $ownerMembership = OrganizationUser::query()
-        ->where('organization_id', $organization->id)
-        ->where('user_id', $owner->id)
-        ->first();
-
-    expect($ownerMembership->role)->toBe(DefaultOrganizationRoles::MANAGER);
 });
 
 test('a user without ManageRoles cannot change a member role', function () {

@@ -8,6 +8,7 @@ use App\Enums\OrganizationPermission;
 use App\Models\Organization;
 use App\Models\OrganizationUser;
 use App\Models\User;
+use App\Support\DefaultOrganizationRoles;
 
 class OrganizationPolicy
 {
@@ -58,6 +59,10 @@ class OrganizationPolicy
         }
 
         if ($membership->user_id === $user->id) {
+            return false;
+        }
+
+        if ($membership->role === DefaultOrganizationRoles::OWNER) {
             return false;
         }
 

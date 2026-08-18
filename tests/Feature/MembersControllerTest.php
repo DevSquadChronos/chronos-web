@@ -93,7 +93,7 @@ test('canManage reflects updateMemberRole authorization for each member row', fu
                 ->component('members')
                 ->where(
                     'members',
-                    fn($members) => collect($members)->firstWhere('name', 'Owner Person')['canManage'] === true
+                    fn($members) => collect($members)->firstWhere('name', 'Owner Person')['canManage'] === false
                         && collect($members)->firstWhere('name', 'Admin Person')['canManage'] === false
                         && collect($members)->firstWhere('name', 'Member Person')['canManage'] === true
                 )

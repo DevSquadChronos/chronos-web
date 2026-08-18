@@ -84,7 +84,7 @@ test('a permission override update is rejected without a valid permission value'
         ->assertSessionHasErrors(['permission']);
 });
 
-test('a user with ManageRoles can override a permission for an Owner membership', function () {
+test('a permission override cannot target the Owner', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -96,8 +96,7 @@ test('a user with ManageRoles can override a permission for an Owner membership'
             'permission' => OrganizationPermission::DeleteOrganization->value,
             'granted'    => false,
         ])
-        ->assertSessionHasNoErrors()
-        ->assertRedirect();
+        ->assertForbidden();
 
     $override = OrganizationUserPermissionOverride::query()
         ->where('organization_id', $organization->id)
@@ -105,8 +104,7 @@ test('a user with ManageRoles can override a permission for an Owner membership'
         ->where('permission', OrganizationPermission::DeleteOrganization)
         ->first();
 
-    expect($override)->not->toBeNull()
-        ->and($override->granted)->toBeFalse();
+    expect($override)->toBeNull();
 });
 
 test('a user without ManageRoles cannot toggle another member permission', function () {
