@@ -4,7 +4,6 @@ import MembersFilterBar from '@/components/members/members-filter-bar';
 import PaginationFooter from '@/components/pagination-footer';
 import RolePermissionsDialog from '@/components/role-permissions-dialog';
 import SortableDateHeader from '@/components/sortable-date-header';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import {
@@ -21,8 +20,8 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import UserAvatar from '@/components/user-avatar';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
-import { useInitials } from '@/hooks/use-initials';
 import { nextSortDirection, updateQuery } from '@/lib/query-string';
 import { show } from '@/routes/members';
 import type {
@@ -48,8 +47,6 @@ export default function ActiveMembersTable({
     permissions,
     currentOrganization,
 }: Props) {
-    const getInitials = useInitials();
-
     const [search, setSearch] = useDebouncedValue(
         membersFilters.search ?? '',
         (value) =>
@@ -111,13 +108,10 @@ export default function ActiveMembersTable({
                                     <TableRow key={member.id}>
                                         <TableCell>
                                             <div className="flex items-center gap-3">
-                                                <Avatar size="sm">
-                                                    <AvatarFallback>
-                                                        {getInitials(
-                                                            member.name,
-                                                        )}
-                                                    </AvatarFallback>
-                                                </Avatar>
+                                                <UserAvatar
+                                                    user={member}
+                                                    size="sm"
+                                                />
                                                 <span className="font-medium">
                                                     {member.name}
                                                 </span>

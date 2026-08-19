@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
+import UserAvatar from '@/components/user-avatar';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { show } from '@/routes/projects';
 import { store } from '@/routes/projects/members';
@@ -134,13 +135,16 @@ export default function AddProjectMembersDialog({
                                         toggle(member.id, checked === true)
                                     }
                                 />
-                                <div>
-                                    <p className="text-sm font-medium">
-                                        {member.name}
-                                    </p>
-                                    <p className="text-sm text-muted-foreground">
-                                        {member.email}
-                                    </p>
+                                <div className="flex items-center gap-3">
+                                    <UserAvatar user={member} />
+                                    <div>
+                                        <p className="text-sm font-medium">
+                                            {member.name}
+                                        </p>
+                                        <p className="text-sm text-muted-foreground">
+                                            {member.email}
+                                        </p>
+                                    </div>
                                 </div>
                             </label>
                         ))

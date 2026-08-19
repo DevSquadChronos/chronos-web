@@ -1,7 +1,6 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { ArrowLeft, Lock } from 'lucide-react';
 import Heading from '@/components/heading';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Card, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import {
@@ -13,7 +12,7 @@ import {
 } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
 import { Switch } from '@/components/ui/switch';
-import { useInitials } from '@/hooks/use-initials';
+import UserAvatar from '@/components/user-avatar';
 import { getPermissionIcon } from '@/lib/permission-icons';
 import { cn } from '@/lib/utils';
 import { index as membersIndex } from '@/routes/members';
@@ -72,7 +71,6 @@ export default function MemberShow({
     const currentOrganization = organizations.find(
         (organization) => organization.id === currentOrganizationId,
     );
-    const getInitials = useInitials();
     const roleLabel =
         roles.find((role) => role.value === member.role)?.label ?? member.role;
     const grantedCount = permissions.filter(
@@ -128,11 +126,11 @@ export default function MemberShow({
             <Card>
                 <CardContent className="grid gap-6">
                     <div className="flex items-center gap-4">
-                        <Avatar className="size-12">
-                            <AvatarFallback className="text-base">
-                                {getInitials(member.name)}
-                            </AvatarFallback>
-                        </Avatar>
+                        <UserAvatar
+                            user={member}
+                            className="size-12"
+                            fallbackClassName="text-base"
+                        />
                         <div>
                             <div className="flex items-center gap-2">
                                 <h1 className="text-2xl font-bold">
