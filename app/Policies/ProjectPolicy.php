@@ -26,6 +26,11 @@ class ProjectPolicy
         return $user->hasOrganizationPermission($this->organization(), OrganizationPermission::ManageProjects);
     }
 
+    public function archive(User $user, Project $project): bool
+    {
+        return $user->hasOrganizationPermission($this->organization(), OrganizationPermission::ManageProjects);
+    }
+
     private function organization(): Organization
     {
         /** @var Organization $organization */

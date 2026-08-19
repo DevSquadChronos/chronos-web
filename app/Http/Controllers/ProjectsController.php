@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Http\Controllers;
 
+use App\Actions\Projects\CountProjectsByStatus;
 use App\Actions\Projects\ListProjects;
 use App\Http\Requests\Projects\IndexRequest;
 use App\Http\Requests\StoreProjectRequest;
@@ -18,15 +19,19 @@ class ProjectsController
 {
     use AuthorizesRequests;
 
-    public function index(IndexRequest $request, ListProjects $listProjects): Response
-    {
+    public function index(
+        IndexRequest $request,
+        ListProjects $listProjects,
+        CountProjectsByStatus $countProjectsByStatus
+    ): Response {
         $this->authorize('viewAny', Project::class);
 
         $filters = $request->filters();
 
         return Inertia::render('projects', [
-            'projects' => $listProjects->handle($filters['search'], $filters['sort']),
+            'projects' => $listProjects->handle($filters['search'], $filters['sort'], $request->status()),
             'filters'  => $filters,
+            'counts'   => $countProjectsByStatus->handle(),
         ]);
     }
 

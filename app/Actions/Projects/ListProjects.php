@@ -4,18 +4,25 @@ declare(strict_types = 1);
 
 namespace App\Actions\Projects;
 
+use App\Enums\ProjectStatus;
 use App\Http\Resources\ProjectResource;
 use App\Models\Project;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 class ListProjects
 {
     /** @return LengthAwarePaginator<int, mixed> */
-    public function handle(?string $search = null, ?string $sortDirection = null): LengthAwarePaginator
-    {
+    public function handle(
+        ?string $search = null,
+        ?string $sortDirection = null,
+        ProjectStatus $status = ProjectStatus::Active
+    ): LengthAwarePaginator {
         $sortDirection = in_array($sortDirection, ['asc', 'desc'], true) ? $sortDirection : null;
 
         return Project::query()
+            ->when($status === ProjectStatus::Active, fn(Builder $query) => $query->active())
+            ->when($status === ProjectStatus::Archived, fn(Builder $query) => $query->archived())
             ->when($search, fn($query, $search) => $query->search($search))
             ->when(
                 $sortDirection,
