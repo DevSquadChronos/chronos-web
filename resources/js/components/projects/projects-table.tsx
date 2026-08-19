@@ -1,5 +1,11 @@
 import { Link } from '@inertiajs/react';
-import { Archive, FolderKanban, MoreHorizontal, Pencil } from 'lucide-react';
+import {
+    Archive,
+    Eye,
+    FolderKanban,
+    MoreHorizontal,
+    Pencil,
+} from 'lucide-react';
 import PaginationFooter from '@/components/pagination-footer';
 import SortableDateHeader from '@/components/sortable-date-header';
 import { Button } from '@/components/ui/button';
@@ -170,16 +176,7 @@ export default function ProjectsTable({
                                 {projects.data.map((project) => (
                                     <TableRow key={project.id}>
                                         <TableCell className="font-medium">
-                                            <Link
-                                                href={show.url({
-                                                    organization:
-                                                        organization.slug,
-                                                    project: project.id,
-                                                })}
-                                                className="hover:underline"
-                                            >
-                                                {project.name}
-                                            </Link>
+                                            {project.name}
                                         </TableCell>
                                         <TableCell className="text-muted-foreground">
                                             {project.description ?? '—'}
@@ -218,6 +215,18 @@ export default function ProjectsTable({
                                                     </Button>
                                                 </DropdownMenuTrigger>
                                                 <DropdownMenuContent align="end">
+                                                    <Link
+                                                        href={show.url({
+                                                            organization:
+                                                                organization.slug,
+                                                            project: project.id,
+                                                        })}
+                                                    >
+                                                        <DropdownMenuItem>
+                                                            <Eye />
+                                                            View project
+                                                        </DropdownMenuItem>
+                                                    </Link>
                                                     <DropdownMenuItem
                                                         onClick={() =>
                                                             onEdit(project)

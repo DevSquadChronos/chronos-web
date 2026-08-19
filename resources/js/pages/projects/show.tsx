@@ -1,9 +1,10 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import { ArrowLeft, Plus, Users } from 'lucide-react';
+import { ArrowLeft, Plus, SquareCheckBig, Users } from 'lucide-react';
 import { useState } from 'react';
 import AddProjectMembersDialog from '@/components/projects/add-project-members-dialog';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { index as projectsIndex } from '@/routes/projects';
 import type { Organization } from '@/types';
 import type { AvailableMember, Project, ProjectMember } from '@/types/projects';
@@ -52,49 +53,72 @@ export default function ProjectShow({
                 </Link>
             )}
 
-            <Card>
-                <CardContent className="grid gap-6">
-                    <div className="flex items-start justify-between gap-4">
-                        <div>
-                            <div className="flex items-center gap-2">
-                                <h1 className="text-2xl font-bold">
-                                    {project.name}
-                                </h1>
-                                {project.isArchived ? (
-                                    <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
-                                        Archived
-                                    </span>
-                                ) : (
-                                    <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
-                                        Active
-                                    </span>
-                                )}
-                            </div>
-                            <p className="mt-0.5 text-muted-foreground">
-                                {project.description ?? 'No description.'}
-                            </p>
-                        </div>
+            <div className="flex items-start justify-between gap-4">
+                <div>
+                    <div className="flex items-center gap-2">
+                        <h1 className="text-2xl font-bold">{project.name}</h1>
                     </div>
+                    <p className="mt-0.5 text-muted-foreground">
+                        {project.description ?? 'No description.'}
+                    </p>
 
-                    <div>
-                        <div className="mb-3 flex items-center justify-between">
-                            <h2 className="flex items-center gap-2 font-semibold">
-                                <Users className="size-4" />
-                                Members
-                            </h2>
-                            {canAddMembers && (
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={() => setAddMembersOpen(true)}
-                                >
-                                    <Plus />
-                                    Add members
-                                </Button>
-                            )}
-                        </div>
+                    <div className="mt-2">
+                        {project.isArchived ? (
+                            <Badge className="text-sm" variant="secondary">
+                                Archived
+                            </Badge>
+                        ) : (
+                            <Badge className="text-sm" variant="primary-soft">
+                                Active
+                            </Badge>
+                        )}
+                    </div>
+                </div>
+            </div>
 
+            <div className="grid grid-cols-8 gap-6">
+                <Card className="col-span-5">
+                    <CardHeader className="flex items-center justify-between gap-2">
+                        <CardTitle className="flex items-center gap-2">
+                            <SquareCheckBig className="size-4" />
+                            Tasks
+                        </CardTitle>
+
+                        {canAddMembers && (
+                            <Button type="button" variant="secondary" size="sm">
+                                <Plus />
+                                Add task
+                            </Button>
+                        )}
+                    </CardHeader>
+
+                    <CardContent>
+                        <p className="text-sm text-muted-foreground">
+                            No tasks yet.
+                        </p>
+                    </CardContent>
+                </Card>
+
+                <Card className="col-span-3">
+                    <CardHeader className="flex items-center justify-between gap-2">
+                        <CardTitle className="flex items-center gap-2">
+                            <Users className="size-4" />
+                            Members
+                        </CardTitle>
+
+                        {canAddMembers && (
+                            <Button
+                                type="button"
+                                variant="secondary"
+                                size="sm"
+                                onClick={() => setAddMembersOpen(true)}
+                            >
+                                <Plus />
+                                Add members
+                            </Button>
+                        )}
+                    </CardHeader>
+                    <CardContent className="grid gap-6">
                         {members.length === 0 ? (
                             <p className="text-sm text-muted-foreground">
                                 No members yet.
@@ -121,9 +145,9 @@ export default function ProjectShow({
                                 ))}
                             </ul>
                         )}
-                    </div>
-                </CardContent>
-            </Card>
+                    </CardContent>
+                </Card>
+            </div>
 
             {currentOrganization && (
                 <AddProjectMembersDialog
