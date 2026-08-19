@@ -12,6 +12,7 @@ use App\Http\Controllers\ProjectsController;
 use App\Http\Controllers\ProjectTasksController;
 use App\Http\Controllers\Settings\OrganizationController;
 use App\Http\Controllers\Settings\RolesController;
+use App\Http\Controllers\TaskTemplatesController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('dashboard')->as('dashboard.')->group(function () {
@@ -47,4 +48,8 @@ Route::prefix('members')->as('members.')->group(function () {
     Route::get('/{user}', [MembersController::class, 'show'])->name('show');
     Route::patch('/{user}/role', [MemberRoleController::class, 'update'])->name('role.update');
     Route::patch('/{user}/permissions', [MemberPermissionController::class, 'update'])->name('permissions.update');
+});
+
+Route::prefix('task-templates')->as('task-templates.')->group(function () {
+    Route::get('/', [TaskTemplatesController::class, 'index'])->name('index');
 });

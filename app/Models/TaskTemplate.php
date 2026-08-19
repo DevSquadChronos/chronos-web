@@ -1,0 +1,46 @@
+<?php
+
+declare(strict_types = 1);
+
+namespace App\Models;
+
+use Database\Factories\TaskTemplateFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Stringable;
+
+/**
+ * @property int $id
+ * @property string $name
+ * @property ?string $description
+ * @property ?Carbon $created_at
+ * @property-read int|null $taskCount
+ */
+#[Fillable(['name', 'description'])]
+class TaskTemplate extends Model
+{
+    /** @use HasFactory<TaskTemplateFactory> */
+    use HasFactory;
+
+    /** @return HasMany<TaskTemplateTask, $this> */
+    public function taskTemplateTasks(): HasMany
+    {
+        return $this->hasMany(TaskTemplateTask::class);
+    }
+
+    /** @param Builder<TaskTemplate> $query */
+    #[Scope]
+    protected function search(Builder $query, Stringable | string | null $search): void
+    {
+        $query->when(
+            $search,
+            fn(Builder $query, Stringable | string $search) => $query
+                ->whereAny(['name', 'description'], 'like', '%' . $search . '%')
+        );
+    }
+}
