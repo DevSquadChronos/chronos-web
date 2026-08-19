@@ -27,11 +27,11 @@ class ProjectTaskResource extends JsonResource
             'title'       => $this->title,
             'description' => $this->description,
             'createdAt'   => $this->created_at?->toFormattedDateString(),
-            'assignee'    => $this->assignee === null ? null : [
+            'assignee'    => $this->assignee instanceof User ? [
                 'id'     => $this->assignee->id,
                 'name'   => $this->assignee->name,
                 'avatar' => $this->assignee->avatar,
-            ],
+            ] : null,
         ];
     }
 
