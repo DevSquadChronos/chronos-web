@@ -58,12 +58,16 @@ class ProjectSeeder extends Seeder
     /** @param Collection<int, int> $memberIds */
     private function attachMembers(Project $project, Collection $memberIds): void
     {
-        $maxMembers = max(self::MIN_MEMBERS_PER_PROJECT, min(self::MAX_MEMBERS_PER_PROJECT, $memberIds->count()));
-        $now        = now();
+        $memberCount = $memberIds->count();
+        $now         = now();
+
+        $attachCount = $memberCount <= self::MIN_MEMBERS_PER_PROJECT
+            ? $memberCount
+            : random_int(self::MIN_MEMBERS_PER_PROJECT, min(self::MAX_MEMBERS_PER_PROJECT, $memberCount));
 
         DB::table('project_user')->insert(
             $memberIds
-                ->random(random_int(self::MIN_MEMBERS_PER_PROJECT, $maxMembers))
+                ->random($attachCount)
                 ->map(fn(int $userId) => [
                     'project_id' => $project->id,
                     'user_id'    => $userId,
