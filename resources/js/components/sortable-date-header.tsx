@@ -5,9 +5,11 @@ import type { SortDirection } from '@/lib/query-string';
 export default function SortableDateHeader({
     direction,
     onToggle,
+    label = 'Date',
 }: {
     readonly direction: SortDirection;
     readonly onToggle: () => void;
+    readonly label?: string;
 }) {
     const Icon =
         direction === 'asc'
@@ -23,7 +25,7 @@ export default function SortableDateHeader({
                 onClick={onToggle}
                 className="inline-flex items-center gap-1.5 hover:text-foreground"
             >
-                Date
+                {label}
                 <Icon
                     className={
                         direction

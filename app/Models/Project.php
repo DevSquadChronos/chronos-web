@@ -1,0 +1,49 @@
+<?php
+
+declare(strict_types = 1);
+
+namespace App\Models;
+
+use Database\Factories\ProjectFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Stringable;
+
+/**
+ * @property int $id
+ * @property string $name
+ * @property ?string $description
+ * @property ?Carbon $archived_at
+ * @property ?Carbon $created_at
+ */
+#[Fillable(['name', 'description'])]
+class Project extends Model
+{
+    /** @use HasFactory<ProjectFactory> */
+    use HasFactory;
+
+    public function isArchived(): bool
+    {
+        return $this->archived_at !== null;
+    }
+
+    protected function casts(): array
+    {
+        return ['archived_at' => 'datetime'];
+    }
+
+    /** @param Builder<Project> $query */
+    #[Scope]
+    protected function search(Builder $query, Stringable | string | null $search): void
+    {
+        $query->when(
+            $search,
+            fn(Builder $query, Stringable | string $search) => $query
+                ->whereAny(['name', 'description'], 'like', '%' . $search . '%')
+        );
+    }
+}
