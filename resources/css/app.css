@@ -191,12 +191,7 @@
     body {
         @apply bg-background text-foreground;
     }
-    /**
-     * Tailwind v4 dropped the preflight rule that gave buttons a pointer
-     * cursor, so restore it here instead of on every call site. Components
-     * that set their own cursor utility (menu items, the sidebar rail) still
-     * win, because utilities outrank the base layer.
-     */
+
     button:not(:disabled),
     [role='button']:not(:disabled) {
         @apply cursor-pointer;
