@@ -108,10 +108,7 @@ export default function ActiveMembersTable({
                                     <TableRow key={member.id}>
                                         <TableCell>
                                             <div className="flex items-center gap-3">
-                                                <UserAvatar
-                                                    user={member}
-                                                    size="sm"
-                                                />
+                                                <UserAvatar user={member} />
                                                 <span className="font-medium">
                                                     {member.name}
                                                 </span>
