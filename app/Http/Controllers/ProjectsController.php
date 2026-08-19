@@ -71,8 +71,8 @@ class ProjectsController
                 ->withQueryString()
                 ->through(fn(User $user) => AvailableMemberResource::forUser($user)),
             'availableSearch' => $request->availableSearch(),
-            'canAddMembers'   => $request->user()->can('update', $project),
-            'canManageTasks'  => $request->user()->can('update', $project) && !$project->isArchived(),
+            'canAddMembers'   => $request->user()->can('addMembers', $project),
+            'canManageTasks'  => $request->user()->can('manageTasks', $project) && !$project->isArchived(),
         ]);
     }
 
