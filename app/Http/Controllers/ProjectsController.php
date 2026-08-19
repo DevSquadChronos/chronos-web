@@ -41,7 +41,7 @@ class ProjectsController
 
     public function update(UpdateProjectRequest $request, Project $project): RedirectResponse
     {
-        $project->update($request->safe()->only(['name', 'description']));
+        $project->update($request->validated());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Project updated.')]);
 

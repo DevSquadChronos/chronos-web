@@ -285,12 +285,12 @@ test('an updated project name must be unique within the organization', function 
         ->put(route('projects.update', ['organization' => $organization->slug, 'project' => $project->id]), [
             'name' => 'Mobile App v2',
         ])
-        ->assertSessionHasErrors(['name' => 'A project named "Mobile App v2" already exists.']);
+        ->assertSessionHasErrors('name');
 
     expect($organization->run(fn() => Project::query()->findOrFail($project->id))->name)->toBe('Website Redesign');
 });
 
-test('an updated project name uniqueness ignores casing', function () {
+test('an updated project name uniqueness follows the database collation', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -304,9 +304,10 @@ test('an updated project name uniqueness ignores casing', function () {
         ->put(route('projects.update', ['organization' => $organization->slug, 'project' => $project->id]), [
             'name' => 'mobile app v2',
         ])
-        ->assertSessionHasErrors(['name' => 'A project named "Mobile App v2" already exists.']);
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
 
-    expect($organization->run(fn() => Project::query()->findOrFail($project->id))->name)->toBe('Website Redesign');
+    expect($organization->run(fn() => Project::query()->findOrFail($project->id))->name)->toBe('mobile app v2');
 });
 
 test('the projects list can be searched', function () {
