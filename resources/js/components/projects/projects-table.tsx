@@ -104,10 +104,23 @@ export default function ProjectsTable({
                                 {projects.data.map((project) => (
                                     <TableRow key={project.id}>
                                         <TableCell className="font-medium">
-                                            {project.name}
+                                            <span
+                                                className="block max-w-56 truncate"
+                                                title={project.name}
+                                            >
+                                                {project.name}
+                                            </span>
                                         </TableCell>
                                         <TableCell className="text-muted-foreground">
-                                            {project.description ?? '—'}
+                                            <span
+                                                className="block max-w-96 truncate"
+                                                title={
+                                                    project.description ??
+                                                    undefined
+                                                }
+                                            >
+                                                {project.description ?? '—'}
+                                            </span>
                                         </TableCell>
                                         <TableCell className="text-muted-foreground">
                                             No members yet
