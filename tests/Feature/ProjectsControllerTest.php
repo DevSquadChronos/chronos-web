@@ -258,6 +258,21 @@ test('a user without ManageProjects cannot update a project', function () {
     expect($organization->run(fn() => Project::query()->findOrFail($project->id))->name)->toBe('Website Redesign');
 });
 
+test('an archived project cannot be updated', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $project = $organization->run(fn() => Project::factory()->archived()->create(['name' => 'Website Redesign']));
+
+    actingAs($owner)
+        ->put(route('projects.update', ['organization' => $organization->slug, 'project' => $project->id]), [
+            'name' => 'Sneaky Rename',
+        ])
+        ->assertForbidden();
+
+    expect($organization->run(fn() => Project::query()->findOrFail($project->id))->name)->toBe('Website Redesign');
+});
+
 test('an updated project requires a name', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
@@ -434,6 +449,96 @@ test('a user without ManageProjects cannot archive a project', function () {
         ->assertForbidden();
 
     expect($organization->run(fn() => Project::query()->findOrFail($project->id))->archived_at)->toBeNull();
+});
+
+test('an archived project can be restored', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $project = $organization->run(fn() => Project::factory()->archived()->create(['name' => 'Website Redesign']));
+
+    actingAs($owner)
+        ->post(route('projects.restore', ['organization' => $organization->slug, 'project' => $project->id]))
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    $project = $organization->run(fn() => Project::query()->findOrFail($project->id));
+
+    expect($project->archived_at)->toBeNull()
+        ->and($project->isArchived())->toBeFalse();
+});
+
+test('restoring a project keeps its data', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $project = $organization->run(fn() => Project::factory()->archived()->create([
+        'name'        => 'Website Redesign',
+        'description' => 'Marketing site refresh ahead of the Q4 launch',
+    ]));
+
+    actingAs($owner)
+        ->post(route('projects.restore', ['organization' => $organization->slug, 'project' => $project->id]))
+        ->assertRedirect();
+
+    $project = $organization->run(fn() => Project::query()->findOrFail($project->id));
+
+    expect($project->name)->toBe('Website Redesign')
+        ->and($project->description)->toBe('Marketing site refresh ahead of the Q4 launch')
+        ->and($organization->run(fn() => Project::query()->count()))->toBe(1);
+});
+
+test('a restored project moves back to the active listing', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $project = $organization->run(fn() => Project::factory()->archived()->create(['name' => 'Legacy Portal']));
+
+    actingAs($owner)
+        ->post(route('projects.restore', ['organization' => $organization->slug, 'project' => $project->id]))
+        ->assertRedirect();
+
+    actingAs($owner)
+        ->get(route('projects.index', ['organization' => $organization->slug]))
+        ->assertInertia(
+            fn($page) => $page
+                ->has('activeProjects.data', 1)
+                ->where('activeProjects.data.0.name', 'Legacy Portal')
+                ->where('activeProjects.data.0.isArchived', false)
+                ->where('activeProjects.total', 1)
+                ->has('archivedProjects.data', 0)
+                ->where('archivedProjects.total', 0)
+        );
+});
+
+test('restoring an active project leaves it active', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $project = $organization->run(fn() => Project::factory()->create(['name' => 'Website Redesign']));
+
+    actingAs($owner)
+        ->post(route('projects.restore', ['organization' => $organization->slug, 'project' => $project->id]))
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    expect($organization->run(fn() => Project::query()->findOrFail($project->id))->archived_at)->toBeNull();
+});
+
+test('a user without ManageProjects cannot restore a project', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $project = $organization->run(fn() => Project::factory()->archived()->create(['name' => 'Website Redesign']));
+
+    $manager = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($manager, ['role' => DefaultOrganizationRoles::MANAGER]);
+
+    actingAs($manager)
+        ->post(route('projects.restore', ['organization' => $organization->slug, 'project' => $project->id]))
+        ->assertForbidden();
+
+    expect($organization->run(fn() => Project::query()->findOrFail($project->id))->archived_at)->not->toBeNull();
 });
 
 test('the active listing excludes archived projects', function () {

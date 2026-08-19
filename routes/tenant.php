@@ -34,6 +34,7 @@ Route::prefix('projects')->as('projects.')->group(function () {
     Route::post('/', [ProjectsController::class, 'store'])->name('store');
     Route::put('/{project}', [ProjectsController::class, 'update'])->name('update');
     Route::post('/{project}/archive', [ProjectsController::class, 'archive'])->name('archive');
+    Route::post('/{project}/restore', [ProjectsController::class, 'restore'])->name('restore');
     Route::post('/{project}/members', [ProjectMembersController::class, 'store'])->name('members.store');
     Route::post('/{project}/tasks', [ProjectTasksController::class, 'store'])->name('tasks.store');
 });

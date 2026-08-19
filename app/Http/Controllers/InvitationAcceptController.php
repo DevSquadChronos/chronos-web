@@ -25,7 +25,7 @@ class InvitationAcceptController
             return Inertia::render('invitations/invalid');
         }
 
-        $existingUser = User::query()->where('email', $invitation->email)->first();
+        $existingUser = User::firstWhere('email', $invitation->email);
         $authUser     = $request->user();
 
         if ($existingUser !== null) {

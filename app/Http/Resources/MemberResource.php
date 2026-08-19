@@ -37,6 +37,7 @@ class MemberResource extends JsonResource
             'id'          => $this->id,
             'name'        => $this->name,
             'email'       => $this->email,
+            'avatar'      => $this->avatar,
             'role'        => $role?->label() ?? $this->pivot->role,
             'permissions' => $role?->permissionKeys() ?? [],
             'canView'     => $this->actor->can('viewMemberDetail', [$this->organization, $this->pivot]),

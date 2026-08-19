@@ -30,10 +30,26 @@ class ProjectPolicy
 
     public function update(User $user, Project $project): bool
     {
+        return !$project->isArchived()
+            && $this->hasCurrentOrganizationPermission($user, OrganizationPermission::ManageProjects);
+    }
+
+    public function addMembers(User $user, Project $project): bool
+    {
+        return $this->hasCurrentOrganizationPermission($user, OrganizationPermission::ManageProjects);
+    }
+
+    public function manageTasks(User $user, Project $project): bool
+    {
         return $this->hasCurrentOrganizationPermission($user, OrganizationPermission::ManageProjects);
     }
 
     public function archive(User $user, Project $project): bool
+    {
+        return $this->hasCurrentOrganizationPermission($user, OrganizationPermission::ManageProjects);
+    }
+
+    public function restore(User $user, Project $project): bool
     {
         return $this->hasCurrentOrganizationPermission($user, OrganizationPermission::ManageProjects);
     }
