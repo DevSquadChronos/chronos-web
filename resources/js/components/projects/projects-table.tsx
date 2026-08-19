@@ -1,4 +1,4 @@
-import { FolderKanban, MoreHorizontal, Pencil } from 'lucide-react';
+import { Archive, FolderKanban, MoreHorizontal, Pencil } from 'lucide-react';
 import PaginationFooter from '@/components/pagination-footer';
 import SortableDateHeader from '@/components/sortable-date-header';
 import { Button } from '@/components/ui/button';
@@ -7,9 +7,17 @@ import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuItem,
+    DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import {
     Table,
     TableBody,
@@ -21,22 +29,26 @@ import {
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { nextSortDirection, updateQuery } from '@/lib/query-string';
 import type { Paginator } from '@/types/pagination';
-import type { Project, ProjectsFilters } from '@/types/projects';
+import type { Project, ProjectCounts, ProjectsFilters } from '@/types/projects';
 
 type Props = {
     readonly projects: Paginator<Project>;
     readonly filters: ProjectsFilters;
+    readonly counts: ProjectCounts;
     readonly onCreate: () => void;
     readonly onEdit: (project: Project) => void;
+    readonly onArchive: (project: Project) => void;
 };
 
-const ONLY = ['projects', 'filters'];
+const ONLY = ['projects', 'filters', 'counts'];
 
 export default function ProjectsTable({
     projects,
     filters,
+    counts,
     onCreate,
     onEdit,
+    onArchive,
 }: Props) {
     const [search, setSearch] = useDebouncedValue(
         filters.search ?? '',
@@ -47,9 +59,22 @@ export default function ProjectsTable({
         updateQuery({ sort: nextSortDirection(filters.sort) }, 'page', ONLY);
     }
 
+    function changeStatus(status: string) {
+        updateQuery(
+            { status: status === 'active' ? null : status },
+            'page',
+            ONLY,
+        );
+    }
+
     const hasSearch = Boolean(filters.search);
 
-    if (projects.data.length === 0 && !hasSearch) {
+    /**
+     * Only the truly empty organization gets the full-bleed empty state. Once
+     * a project exists the toolbar always renders, so a filter that matches
+     * nothing can still be changed back.
+     */
+    if (counts.active + counts.archived === 0 && !hasSearch) {
         return (
             <Card>
                 <CardContent>
@@ -76,6 +101,18 @@ export default function ProjectsTable({
         );
     }
 
+    function emptyMessage() {
+        if (hasSearch) {
+            return 'No projects match this search.';
+        }
+
+        if (filters.status === 'archived') {
+            return 'Nothing archived yet. Archived projects keep their tasks and time entries.';
+        }
+
+        return 'No active projects. Switch the filter to see the archived ones.';
+    }
+
     return (
         <Card>
             <CardContent>
@@ -86,11 +123,27 @@ export default function ProjectsTable({
                         onChange={(event) => setSearch(event.target.value)}
                         className="max-w-xs"
                     />
+                    <Select value={filters.status} onValueChange={changeStatus}>
+                        <SelectTrigger className="w-44">
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="active">
+                                Active ({counts.active})
+                            </SelectItem>
+                            <SelectItem value="archived">
+                                Archived ({counts.archived})
+                            </SelectItem>
+                            <SelectItem value="all">
+                                All ({counts.active + counts.archived})
+                            </SelectItem>
+                        </SelectContent>
+                    </Select>
                 </div>
 
                 {projects.data.length === 0 ? (
                     <p className="text-sm text-muted-foreground">
-                        No projects match this search.
+                        {emptyMessage()}
                     </p>
                 ) : (
                     <>
@@ -122,9 +175,15 @@ export default function ProjectsTable({
                                             No members yet
                                         </TableCell>
                                         <TableCell>
-                                            <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
-                                                Active
-                                            </span>
+                                            {project.isArchived ? (
+                                                <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
+                                                    Archived
+                                                </span>
+                                            ) : (
+                                                <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
+                                                    Active
+                                                </span>
+                                            )}
                                         </TableCell>
                                         <TableCell className="text-muted-foreground">
                                             {project.createdAt}
@@ -152,6 +211,21 @@ export default function ProjectsTable({
                                                         <Pencil />
                                                         Edit project
                                                     </DropdownMenuItem>
+                                                    {!project.isArchived && (
+                                                        <>
+                                                            <DropdownMenuSeparator />
+                                                            <DropdownMenuItem
+                                                                onClick={() =>
+                                                                    onArchive(
+                                                                        project,
+                                                                    )
+                                                                }
+                                                            >
+                                                                <Archive />
+                                                                Archive project
+                                                            </DropdownMenuItem>
+                                                        </>
+                                                    )}
                                                 </DropdownMenuContent>
                                             </DropdownMenu>
                                         </TableCell>
