@@ -77,7 +77,7 @@ export default function ProjectShow({
                 </div>
             </div>
 
-            <div className="grid grid-cols-8 gap-6">
+            <div className="grid grid-cols-8 items-start gap-6">
                 <Card className="col-span-5">
                     <CardHeader className="flex items-center justify-between gap-2">
                         <CardTitle className="flex items-center gap-2">
