@@ -77,38 +77,46 @@ export default function Projects({
             {isEmptyOrganization ? (
                 <ProjectsEmptyState onCreate={() => setCreateOpen(true)} />
             ) : (
-                <Tabs defaultValue="active">
-                    <TabsList>
-                        <TabsTrigger value="active">
-                            Active
-                            <TabCount count={activeProjects.total} />
-                        </TabsTrigger>
-                        <TabsTrigger value="archived">
-                            Archived
-                            <TabCount count={archivedProjects.total} />
-                        </TabsTrigger>
-                    </TabsList>
+                currentOrganization && (
+                    <Tabs defaultValue="active">
+                        <TabsList>
+                            <TabsTrigger value="active">
+                                Active
+                                <TabCount count={activeProjects.total} />
+                            </TabsTrigger>
+                            <TabsTrigger value="archived">
+                                Archived
+                                <TabCount count={archivedProjects.total} />
+                            </TabsTrigger>
+                        </TabsList>
 
-                    <TabsContent value="active">
-                        <ProjectsTable
-                            projects={activeProjects}
-                            filters={activeFilters}
-                            status="active"
-                            onEdit={editProject}
-                            onArchive={archiveProject}
-                        />
-                    </TabsContent>
+                        <TabsContent value="active">
+                            <ProjectsTable
+                                projects={activeProjects}
+                                filters={activeFilters}
+                                status="active"
+                                organization={{
+                                    slug: currentOrganization.slug,
+                                }}
+                                onEdit={editProject}
+                                onArchive={archiveProject}
+                            />
+                        </TabsContent>
 
-                    <TabsContent value="archived">
-                        <ProjectsTable
-                            projects={archivedProjects}
-                            filters={archivedFilters}
-                            status="archived"
-                            onEdit={editProject}
-                            onArchive={archiveProject}
-                        />
-                    </TabsContent>
-                </Tabs>
+                        <TabsContent value="archived">
+                            <ProjectsTable
+                                projects={archivedProjects}
+                                filters={archivedFilters}
+                                status="archived"
+                                organization={{
+                                    slug: currentOrganization.slug,
+                                }}
+                                onEdit={editProject}
+                                onArchive={archiveProject}
+                            />
+                        </TabsContent>
+                    </Tabs>
+                )
             )}
 
             {currentOrganization && (

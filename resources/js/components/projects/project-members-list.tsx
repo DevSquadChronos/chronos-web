@@ -15,18 +15,20 @@ export default function ProjectMembersList({ members }: Props) {
             {members.map((member) => (
                 <li
                     key={member.id}
-                    className="flex items-center justify-between px-2 py-2.5"
+                    className="flex items-center gap-2 px-2 py-2.5"
                 >
-                    <div className="flex items-center gap-3">
+                    <div className="flex min-w-0 flex-1 items-center gap-3">
                         <UserAvatar user={member} />
-                        <div>
-                            <p className="text-sm font-medium">{member.name}</p>
-                            <p className="text-sm text-muted-foreground">
+                        <div className="min-w-0">
+                            <p className="truncate text-sm font-medium">
+                                {member.name}
+                            </p>
+                            <p className="truncate text-sm text-muted-foreground">
                                 {member.email}
                             </p>
                         </div>
                     </div>
-                    <p className="text-sm text-muted-foreground">
+                    <p className="shrink-0 pl-2 text-sm whitespace-nowrap text-muted-foreground">
                         {member.joinedAt ?? '—'}
                     </p>
                 </li>

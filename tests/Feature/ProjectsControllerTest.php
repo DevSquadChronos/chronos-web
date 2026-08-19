@@ -336,10 +336,10 @@ test('the projects list shows how many members each project has', function () {
         ->assertOk()
         ->assertInertia(
             fn($page) => $page
-                ->where('projects.data.0.name', 'Mobile App v2')
-                ->where('projects.data.0.memberCount', 0)
-                ->where('projects.data.1.name', 'Website Redesign')
-                ->where('projects.data.1.memberCount', 2)
+                ->where('activeProjects.data.0.name', 'Mobile App v2')
+                ->where('activeProjects.data.0.memberCount', 0)
+                ->where('activeProjects.data.1.name', 'Website Redesign')
+                ->where('activeProjects.data.1.memberCount', 2)
         );
 });
 

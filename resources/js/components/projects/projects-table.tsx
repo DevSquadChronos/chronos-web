@@ -30,6 +30,7 @@ type Props = {
     readonly projects: Paginator<Project>;
     readonly filters: ProjectsFilters;
     readonly status: 'active' | 'archived';
+    readonly organization: { slug: string };
     readonly onEdit: (project: Project) => void;
     readonly onArchive: (project: Project) => void;
 };
@@ -38,6 +39,7 @@ export default function ProjectsTable({
     projects,
     filters,
     status,
+    organization,
     onEdit,
     onArchive,
 }: Props) {
