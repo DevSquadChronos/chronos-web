@@ -20,3 +20,16 @@ export type ProjectCounts = {
     active: number;
     archived: number;
 };
+
+export type ProjectMember = {
+    id: number;
+    name: string;
+    email: string;
+    joinedAt: string | null;
+};
+
+export type AvailableMember = {
+    id: number;
+    name: string;
+    email: string;
+};

@@ -60,14 +60,17 @@ export default function Projects({ projects, filters, counts }: Props) {
                 </Button>
             </div>
 
-            <ProjectsTable
-                projects={projects}
-                filters={filters}
-                counts={counts}
-                onCreate={() => setCreateOpen(true)}
-                onEdit={editProject}
-                onArchive={archiveProject}
-            />
+            {currentOrganization && (
+                <ProjectsTable
+                    projects={projects}
+                    filters={filters}
+                    counts={counts}
+                    organization={{ slug: currentOrganization.slug }}
+                    onCreate={() => setCreateOpen(true)}
+                    onEdit={editProject}
+                    onArchive={archiveProject}
+                />
+            )}
 
             {currentOrganization && (
                 <CreateProjectDialog

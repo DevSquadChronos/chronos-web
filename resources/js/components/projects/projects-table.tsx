@@ -1,3 +1,4 @@
+import { Link } from '@inertiajs/react';
 import { Archive, FolderKanban, MoreHorizontal, Pencil } from 'lucide-react';
 import PaginationFooter from '@/components/pagination-footer';
 import SortableDateHeader from '@/components/sortable-date-header';
@@ -28,6 +29,7 @@ import {
 } from '@/components/ui/table';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { nextSortDirection, updateQuery } from '@/lib/query-string';
+import { show } from '@/routes/projects';
 import type { Paginator } from '@/types/pagination';
 import type { Project, ProjectCounts, ProjectsFilters } from '@/types/projects';
 
@@ -35,6 +37,7 @@ type Props = {
     readonly projects: Paginator<Project>;
     readonly filters: ProjectsFilters;
     readonly counts: ProjectCounts;
+    readonly organization: { slug: string };
     readonly onCreate: () => void;
     readonly onEdit: (project: Project) => void;
     readonly onArchive: (project: Project) => void;
@@ -46,6 +49,7 @@ export default function ProjectsTable({
     projects,
     filters,
     counts,
+    organization,
     onCreate,
     onEdit,
     onArchive,
@@ -166,7 +170,16 @@ export default function ProjectsTable({
                                 {projects.data.map((project) => (
                                     <TableRow key={project.id}>
                                         <TableCell className="font-medium">
-                                            {project.name}
+                                            <Link
+                                                href={show.url({
+                                                    organization:
+                                                        organization.slug,
+                                                    project: project.id,
+                                                })}
+                                                className="hover:underline"
+                                            >
+                                                {project.name}
+                                            </Link>
                                         </TableCell>
                                         <TableCell className="text-muted-foreground">
                                             {project.description ?? '—'}
