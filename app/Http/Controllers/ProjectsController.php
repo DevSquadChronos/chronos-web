@@ -6,7 +6,6 @@ namespace App\Http\Controllers;
 
 use App\Actions\Projects\ListAvailableMembers;
 use App\Actions\Projects\ListProjectMembers;
-use App\Actions\Projects\ListProjects;
 use App\Enums\ProjectStatus;
 use App\Http\Requests\Projects\IndexRequest;
 use App\Http\Requests\Projects\ShowRequest;
@@ -24,7 +23,7 @@ class ProjectsController
 {
     use AuthorizesRequests;
 
-    public function index(IndexRequest $request, ListProjects $listProjects): Response
+    public function index(IndexRequest $request): Response
     {
         $this->authorize('viewAny', Project::class);
 
@@ -32,19 +31,19 @@ class ProjectsController
         $archivedFilters = $request->archivedFilters();
 
         return Inertia::render('projects', [
-            'activeProjects' => $listProjects->handle(
-                ProjectStatus::Active,
-                $activeFilters['search'],
-                $activeFilters['sort'],
-                'activePage'
-            ),
+            'activeProjects' => Project::query()
+                ->forProjectsListing(ProjectStatus::Active, $activeFilters['search'], $activeFilters['sort'])
+                ->paginate(15, ['*'], 'activePage')
+                ->onEachSide(1)
+                ->through(fn(Project $project) => new ProjectResource($project)->resolve())
+                ->withQueryString(),
             'activeFilters'    => $activeFilters,
-            'archivedProjects' => $listProjects->handle(
-                ProjectStatus::Archived,
-                $archivedFilters['search'],
-                $archivedFilters['sort'],
-                'archivedPage'
-            ),
+            'archivedProjects' => Project::query()
+                ->forProjectsListing(ProjectStatus::Archived, $archivedFilters['search'], $archivedFilters['sort'])
+                ->paginate(15, ['*'], 'archivedPage')
+                ->onEachSide(1)
+                ->through(fn(Project $project) => new ProjectResource($project)->resolve())
+                ->withQueryString(),
             'archivedFilters' => $archivedFilters,
         ]);
     }
@@ -95,6 +94,17 @@ class ProjectsController
         $project->archive();
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Project archived.')]);
+
+        return back();
+    }
+
+    public function restore(Project $project): RedirectResponse
+    {
+        $this->authorize('restore', $project);
+
+        $project->restore();
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Project restored.')]);
 
         return back();
     }
