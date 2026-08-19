@@ -22,6 +22,7 @@ class ProjectResource extends JsonResource
             'description' => $this->description,
             'isArchived'  => $this->isArchived(),
             'createdAt'   => $this->created_at?->toFormattedDateString(),
+            'memberCount' => (int) $this->memberCount,
         ];
     }
 }

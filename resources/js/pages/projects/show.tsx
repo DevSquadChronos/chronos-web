@@ -13,6 +13,7 @@ type Props = {
     readonly members: ProjectMember[];
     readonly availableMembers: AvailableMember[];
     readonly availableSearch: string | null;
+    readonly availableMembersTruncated: boolean;
     readonly canAddMembers: boolean;
 };
 
@@ -26,6 +27,7 @@ export default function ProjectShow({
     members,
     availableMembers,
     availableSearch,
+    availableMembersTruncated,
     canAddMembers,
 }: Props) {
     const { organizations, currentOrganizationId } = usePage<PageProps>().props;
@@ -131,6 +133,7 @@ export default function ProjectShow({
                     project={{ id: project.id }}
                     availableMembers={availableMembers}
                     availableSearch={availableSearch}
+                    availableMembersTruncated={availableMembersTruncated}
                 />
             )}
         </>

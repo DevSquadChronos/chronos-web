@@ -20,6 +20,7 @@ use Illuminate\Support\Stringable;
  * @property ?string $description
  * @property ?CarbonImmutable $archived_at
  * @property ?Carbon $created_at
+ * @property-read int|null $memberCount
  */
 #[Fillable(['name', 'description'])]
 class Project extends Model

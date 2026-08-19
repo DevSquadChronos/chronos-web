@@ -8,6 +8,7 @@ export type Project = {
     description: string | null;
     isArchived: boolean;
     createdAt: string | null;
+    memberCount: number;
 };
 
 export type ProjectsFilters = {

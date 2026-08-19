@@ -303,6 +303,39 @@ test('an updated project name uniqueness ignores casing', function () {
     expect($organization->run(fn() => Project::query()->findOrFail($project->id))->name)->toBe('Website Redesign');
 });
 
+test('the projects list shows how many members each project has', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $memberA = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($memberA, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    $memberB = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($memberB, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    $organization->run(function () use ($memberA, $memberB) {
+        $project = Project::factory()->create(['name' => 'Website Redesign']);
+
+        DB::table('project_user')->insert([
+            ['project_id' => $project->id, 'user_id' => $memberA->id, 'created_at' => now(), 'updated_at' => now()],
+            ['project_id' => $project->id, 'user_id' => $memberB->id, 'created_at' => now(), 'updated_at' => now()],
+        ]);
+
+        Project::factory()->create(['name' => 'Mobile App v2']);
+    });
+
+    actingAs($owner)
+        ->get(route('projects.index', ['organization' => $organization->slug]))
+        ->assertOk()
+        ->assertInertia(
+            fn($page) => $page
+                ->where('projects.data.0.name', 'Mobile App v2')
+                ->where('projects.data.0.memberCount', 0)
+                ->where('projects.data.1.name', 'Website Redesign')
+                ->where('projects.data.1.memberCount', 2)
+        );
+});
+
 test('the projects list can be searched', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;

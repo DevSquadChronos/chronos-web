@@ -185,7 +185,9 @@ export default function ProjectsTable({
                                             {project.description ?? '—'}
                                         </TableCell>
                                         <TableCell className="text-muted-foreground">
-                                            No members yet
+                                            {project.memberCount > 0
+                                                ? `${project.memberCount} member${project.memberCount === 1 ? '' : 's'}`
+                                                : 'No members yet'}
                                         </TableCell>
                                         <TableCell>
                                             {project.isArchived ? (

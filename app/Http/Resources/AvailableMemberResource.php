@@ -22,4 +22,10 @@ class AvailableMemberResource extends JsonResource
             'email' => $this->email,
         ];
     }
+
+    /** @return array<string, mixed> */
+    public static function forUser(User $user): array
+    {
+        return new self($user)->resolve();
+    }
 }

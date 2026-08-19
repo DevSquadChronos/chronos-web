@@ -1,5 +1,6 @@
-import { router } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
+import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
@@ -17,6 +18,10 @@ import { show } from '@/routes/projects';
 import { store } from '@/routes/projects/members';
 import type { AvailableMember } from '@/types/projects';
 
+type PageProps = {
+    errors: Record<string, string>;
+};
+
 type Props = {
     readonly open: boolean;
     readonly onOpenChange: (open: boolean) => void;
@@ -24,6 +29,7 @@ type Props = {
     readonly project: { id: number };
     readonly availableMembers: AvailableMember[];
     readonly availableSearch: string | null;
+    readonly availableMembersTruncated: boolean;
 };
 
 export default function AddProjectMembersDialog({
@@ -33,9 +39,12 @@ export default function AddProjectMembersDialog({
     project,
     availableMembers,
     availableSearch,
+    availableMembersTruncated,
 }: Props) {
+    const { errors } = usePage<PageProps>().props;
     const [selected, setSelected] = useState<number[]>([]);
     const [processing, setProcessing] = useState(false);
+    const [showError, setShowError] = useState(false);
     const [search, setSearch] = useDebouncedValue(
         availableSearch ?? '',
         (value) => {
@@ -46,7 +55,11 @@ export default function AddProjectMembersDialog({
                 }),
                 { availableSearch: value || null },
                 {
-                    only: ['availableMembers', 'availableSearch'],
+                    only: [
+                        'availableMembers',
+                        'availableSearch',
+                        'availableMembersTruncated',
+                    ],
                     preserveState: true,
                     preserveScroll: true,
                     replace: true,
@@ -59,6 +72,7 @@ export default function AddProjectMembersDialog({
         if (!nextOpen) {
             setSelected([]);
             setSearch('');
+            setShowError(false);
         }
 
         onOpenChange(nextOpen);
@@ -74,6 +88,7 @@ export default function AddProjectMembersDialog({
 
     function submit() {
         setProcessing(true);
+        setShowError(false);
 
         router.post(
             store.url({ organization: organization.slug, project: project.id }),
@@ -83,6 +98,7 @@ export default function AddProjectMembersDialog({
                 onSuccess: () => {
                     handleOpenChange(false);
                 },
+                onError: () => setShowError(true),
                 onFinish: () => setProcessing(false),
             },
         );
@@ -134,6 +150,15 @@ export default function AddProjectMembersDialog({
                         ))
                     )}
                 </div>
+
+                {availableMembersTruncated && (
+                    <p className="text-sm text-muted-foreground">
+                        Showing the first 50 results — refine your search to
+                        find more.
+                    </p>
+                )}
+
+                {showError && <InputError message={errors.user_ids} />}
 
                 <DialogFooter>
                     <Button

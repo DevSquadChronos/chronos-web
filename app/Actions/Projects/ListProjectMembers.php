@@ -29,7 +29,7 @@ class ListProjectMembers
             ->orderBy('name')
             ->get()
             ->map(
-                fn(User $user) => new ProjectMemberResource($user, $joinedAtByUserId->get($user->id))->resolve()
+                fn(User $user) => ProjectMemberResource::forUser($user, $joinedAtByUserId->get($user->id))
             );
     }
 }

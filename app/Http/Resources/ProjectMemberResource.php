@@ -29,4 +29,10 @@ class ProjectMemberResource extends JsonResource
             'joinedAt' => $this->joinedAt !== null ? Carbon::parse($this->joinedAt)->toFormattedDateString() : null,
         ];
     }
+
+    /** @return array<string, mixed> */
+    public static function forUser(User $user, ?string $joinedAt): array
+    {
+        return new self($user, $joinedAt)->resolve();
+    }
 }
