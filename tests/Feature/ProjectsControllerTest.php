@@ -23,9 +23,9 @@ test('a user with ManageProjects sees the projects page', function () {
         ->assertInertia(
             fn($page) => $page
                 ->component('projects')
-                ->has('projects.data', 2)
-                ->where('projects.data.0.name', 'Mobile App v2')
-                ->where('projects.data.0.isArchived', false)
+                ->has('activeProjects.data', 2)
+                ->where('activeProjects.data.0.name', 'Mobile App v2')
+                ->where('activeProjects.data.0.isArchived', false)
         );
 });
 
@@ -320,12 +320,206 @@ test('the projects list can be searched', function () {
     });
 
     actingAs($owner)
-        ->get(route('projects.index', ['organization' => $organization->slug, 'search' => 'Mobile']))
+        ->get(route('projects.index', ['organization' => $organization->slug, 'activeSearch' => 'Mobile']))
         ->assertOk()
         ->assertInertia(
             fn($page) => $page
-                ->has('projects.data', 1)
-                ->where('projects.data.0.name', 'Mobile App v2')
-                ->where('filters.search', 'Mobile')
+                ->has('activeProjects.data', 1)
+                ->where('activeProjects.data.0.name', 'Mobile App v2')
+                ->where('activeFilters.search', 'Mobile')
         );
+});
+
+test('a project can be archived', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $project = $organization->run(fn() => Project::factory()->create(['name' => 'Website Redesign']));
+
+    actingAs($owner)
+        ->post(route('projects.archive', ['organization' => $organization->slug, 'project' => $project->id]))
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    $project = $organization->run(fn() => Project::query()->findOrFail($project->id));
+
+    expect($project->archived_at)->not->toBeNull()
+        ->and($project->isArchived())->toBeTrue();
+});
+
+test('archiving a project keeps its data', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $project = $organization->run(fn() => Project::factory()->create([
+        'name'        => 'Website Redesign',
+        'description' => 'Marketing site refresh ahead of the Q4 launch',
+    ]));
+
+    actingAs($owner)
+        ->post(route('projects.archive', ['organization' => $organization->slug, 'project' => $project->id]))
+        ->assertRedirect();
+
+    $project = $organization->run(fn() => Project::query()->findOrFail($project->id));
+
+    expect($project->name)->toBe('Website Redesign')
+        ->and($project->description)->toBe('Marketing site refresh ahead of the Q4 launch')
+        ->and($organization->run(fn() => Project::query()->count()))->toBe(1);
+});
+
+test('archiving an already archived project keeps the original timestamp', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $archivedAt = now()->subWeek()->startOfSecond();
+
+    $project = $organization->run(fn() => Project::factory()->create([
+        'name'        => 'Website Redesign',
+        'archived_at' => $archivedAt,
+    ]));
+
+    actingAs($owner)
+        ->post(route('projects.archive', ['organization' => $organization->slug, 'project' => $project->id]))
+        ->assertRedirect();
+
+    $project = $organization->run(fn() => Project::query()->findOrFail($project->id));
+
+    expect($project->archived_at->equalTo($archivedAt))->toBeTrue();
+});
+
+test('a user without ManageProjects cannot archive a project', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $project = $organization->run(fn() => Project::factory()->create(['name' => 'Website Redesign']));
+
+    $manager = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($manager, ['role' => DefaultOrganizationRoles::MANAGER]);
+
+    actingAs($manager)
+        ->post(route('projects.archive', ['organization' => $organization->slug, 'project' => $project->id]))
+        ->assertForbidden();
+
+    expect($organization->run(fn() => Project::query()->findOrFail($project->id))->archived_at)->toBeNull();
+});
+
+test('the active listing excludes archived projects', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $organization->run(function () {
+        Project::factory()->create(['name' => 'Website Redesign']);
+        Project::factory()->archived()->create(['name' => 'Legacy Portal']);
+    });
+
+    actingAs($owner)
+        ->get(route('projects.index', ['organization' => $organization->slug]))
+        ->assertOk()
+        ->assertInertia(
+            fn($page) => $page
+                ->has('activeProjects.data', 1)
+                ->where('activeProjects.data.0.name', 'Website Redesign')
+                ->where('activeProjects.data.0.isArchived', false)
+        );
+});
+
+test('the archived listing only holds archived projects', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $organization->run(function () {
+        Project::factory()->create(['name' => 'Website Redesign']);
+        Project::factory()->archived()->create(['name' => 'Legacy Portal']);
+    });
+
+    actingAs($owner)
+        ->get(route('projects.index', ['organization' => $organization->slug]))
+        ->assertOk()
+        ->assertInertia(
+            fn($page) => $page
+                ->has('archivedProjects.data', 1)
+                ->where('archivedProjects.data.0.name', 'Legacy Portal')
+                ->where('archivedProjects.data.0.isArchived', true)
+        );
+});
+
+test('both listings are returned in a single response so the tabs need no request', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $organization->run(function () {
+        Project::factory()->create(['name' => 'Website Redesign']);
+        Project::factory()->archived()->create(['name' => 'Legacy Portal']);
+    });
+
+    actingAs($owner)
+        ->get(route('projects.index', ['organization' => $organization->slug]))
+        ->assertOk()
+        ->assertInertia(
+            fn($page) => $page
+                ->has('activeProjects.data', 1)
+                ->has('archivedProjects.data', 1)
+                ->has('activeFilters')
+                ->has('archivedFilters')
+        );
+});
+
+test('archived projects are excluded from the active listing total', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $organization->run(function () {
+        Project::factory()->create(['name' => 'Website Redesign']);
+        Project::factory()->create(['name' => 'Mobile App v2']);
+        Project::factory()->archived()->create(['name' => 'Legacy Portal']);
+    });
+
+    actingAs($owner)
+        ->get(route('projects.index', ['organization' => $organization->slug]))
+        ->assertOk()
+        ->assertInertia(
+            fn($page) => $page
+                ->where('activeProjects.total', 2)
+                ->where('archivedProjects.total', 1)
+        );
+});
+
+test('each listing keeps its own search', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $organization->run(function () {
+        Project::factory()->create(['name' => 'Website Redesign']);
+        Project::factory()->create(['name' => 'Mobile App v2']);
+        Project::factory()->archived()->create(['name' => 'Website Archive']);
+        Project::factory()->archived()->create(['name' => 'Legacy Portal']);
+    });
+
+    actingAs($owner)
+        ->get(route('projects.index', [
+            'organization'   => $organization->slug,
+            'activeSearch'   => 'Website',
+            'archivedSearch' => 'Legacy',
+        ]))
+        ->assertOk()
+        ->assertInertia(
+            fn($page) => $page
+                ->has('activeProjects.data', 1)
+                ->where('activeProjects.data.0.name', 'Website Redesign')
+                ->has('archivedProjects.data', 1)
+                ->where('archivedProjects.data.0.name', 'Legacy Portal')
+        );
+});
+
+test('the projects list rejects an unknown sort direction', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    actingAs($owner)
+        ->get(route('projects.index', ['organization' => $organization->slug, 'activeSort' => 'sideways']))
+        ->assertSessionHasErrors('activeSort');
+
+    actingAs($owner)
+        ->get(route('projects.index', ['organization' => $organization->slug, 'archivedSort' => 'sideways']))
+        ->assertSessionHasErrors('archivedSort');
 });
