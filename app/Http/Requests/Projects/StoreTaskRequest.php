@@ -47,17 +47,6 @@ class StoreTaskRequest extends FormRequest
         ];
     }
 
-    protected function prepareForValidation(): void
-    {
-        foreach (['description', 'assigned_user_id'] as $key) {
-            $value = $this->input($key);
-
-            if (is_string($value) && trim($value) === '') {
-                $this->merge([$key => null]);
-            }
-        }
-    }
-
     private function project(): Project
     {
         /** @var Project $project */
