@@ -1,40 +1,32 @@
 import { Head } from '@inertiajs/react';
+import TaskTemplatesTable from '@/components/task-templates/task-templates-table';
 import type { Paginator } from '@/types/pagination';
-
-type TaskTemplate = {
-    id: number;
-    name: string;
-    description: string | null;
-    taskCount: number;
-    createdAt: string | null;
-};
-
-type Filters = {
-    search: string | null;
-    sort: 'asc' | 'desc' | null;
-};
+import type {
+    TaskTemplate,
+    TaskTemplatesFilters,
+} from '@/types/task-templates';
 
 type Props = {
     readonly taskTemplates: Paginator<TaskTemplate>;
-    readonly filters: Filters;
+    readonly filters: TaskTemplatesFilters;
 };
 
-export default function TaskTemplates({ taskTemplates }: Props) {
+export default function TaskTemplates({ taskTemplates, filters }: Props) {
     return (
         <>
             <Head title="Task Templates" />
 
-            <div className="flex flex-col gap-6">
+            <div>
                 <h1 className="text-2xl font-bold">Task Templates</h1>
-
-                <ul className="flex flex-col gap-2">
-                    {taskTemplates.data.map((taskTemplate) => (
-                        <li key={taskTemplate.id}>
-                            {taskTemplate.name} ({taskTemplate.taskCount})
-                        </li>
-                    ))}
-                </ul>
+                <p className="mt-2 text-muted-foreground">
+                    Reusable sets of tasks you can apply to any project.
+                </p>
             </div>
+
+            <TaskTemplatesTable
+                taskTemplates={taskTemplates}
+                filters={filters}
+            />
         </>
     );
 }

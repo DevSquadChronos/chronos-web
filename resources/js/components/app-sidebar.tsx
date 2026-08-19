@@ -1,7 +1,13 @@
 'use client';
 
 import { usePage } from '@inertiajs/react';
-import { FolderKanban, LayoutGrid, Lock, Users } from 'lucide-react';
+import {
+    ClipboardList,
+    FolderKanban,
+    LayoutGrid,
+    Lock,
+    Users,
+} from 'lucide-react';
 import * as React from 'react';
 
 import { NavMain } from '@/components/nav-main';
@@ -18,6 +24,7 @@ import dashboard from '@/routes/dashboard';
 import { index as membersIndex } from '@/routes/members';
 import { index as projectsIndex } from '@/routes/projects';
 import { index as rolesIndex } from '@/routes/roles';
+import { index as taskTemplatesIndex } from '@/routes/task-templates';
 import type { Organization } from '@/types';
 
 type PageProps = {
@@ -78,6 +85,17 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                                 organization: currentOrganization.slug,
                             }).url,
                             icon: FolderKanban,
+                        },
+                    ]
+                  : []),
+              ...(can.organization.manageProjects
+                  ? [
+                        {
+                            title: 'Task Templates',
+                            url: taskTemplatesIndex({
+                                organization: currentOrganization.slug,
+                            }).url,
+                            icon: ClipboardList,
                         },
                     ]
                   : []),
