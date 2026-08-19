@@ -29,6 +29,7 @@ Route::prefix('projects')->as('projects.')->group(function () {
     Route::get('/', [ProjectsController::class, 'index'])->name('index');
     Route::post('/', [ProjectsController::class, 'store'])->name('store');
     Route::put('/{project}', [ProjectsController::class, 'update'])->name('update');
+    Route::post('/{project}/archive', [ProjectsController::class, 'archive'])->name('archive');
 });
 
 Route::prefix('invitations')->as('invitations.')->group(function () {

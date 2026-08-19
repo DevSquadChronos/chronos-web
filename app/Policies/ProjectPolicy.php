@@ -27,4 +27,9 @@ class ProjectPolicy
     {
         return $this->hasCurrentOrganizationPermission($user, OrganizationPermission::ManageProjects);
     }
+
+    public function archive(User $user, Project $project): bool
+    {
+        return $this->hasCurrentOrganizationPermission($user, OrganizationPermission::ManageProjects);
+    }
 }

@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace App\Http\Controllers;
 
 use App\Actions\Projects\ListProjects;
+use App\Enums\ProjectStatus;
 use App\Http\Requests\Projects\IndexRequest;
 use App\Http\Requests\StoreProjectRequest;
 use App\Http\Requests\UpdateProjectRequest;
@@ -22,11 +23,24 @@ class ProjectsController
     {
         $this->authorize('viewAny', Project::class);
 
-        $filters = $request->filters();
+        $activeFilters   = $request->activeFilters();
+        $archivedFilters = $request->archivedFilters();
 
         return Inertia::render('projects', [
-            'projects' => $listProjects->handle($filters['search'], $filters['sort']),
-            'filters'  => $filters,
+            'activeProjects' => $listProjects->handle(
+                ProjectStatus::Active,
+                $activeFilters['search'],
+                $activeFilters['sort'],
+                'activePage'
+            ),
+            'activeFilters'    => $activeFilters,
+            'archivedProjects' => $listProjects->handle(
+                ProjectStatus::Archived,
+                $archivedFilters['search'],
+                $archivedFilters['sort'],
+                'archivedPage'
+            ),
+            'archivedFilters' => $archivedFilters,
         ]);
     }
 
@@ -44,6 +58,17 @@ class ProjectsController
         $project->update($request->validated());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Project updated.')]);
+
+        return back();
+    }
+
+    public function archive(Project $project): RedirectResponse
+    {
+        $this->authorize('archive', $project);
+
+        $project->archive();
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Project archived.')]);
 
         return back();
     }

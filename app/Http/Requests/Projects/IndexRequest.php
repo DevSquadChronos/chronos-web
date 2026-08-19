@@ -14,17 +14,28 @@ class IndexRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'search' => ['nullable', 'string'],
-            'sort'   => ['nullable', Rule::enum(SortDirection::class)],
+            'activeSearch'   => ['nullable', 'string'],
+            'activeSort'     => ['nullable', Rule::enum(SortDirection::class)],
+            'archivedSearch' => ['nullable', 'string'],
+            'archivedSort'   => ['nullable', Rule::enum(SortDirection::class)],
         ];
     }
 
     /** @return array{search: ?string, sort: ?string} */
-    public function filters(): array
+    public function activeFilters(): array
     {
         return [
-            'search' => $this->validated('search'),
-            'sort'   => $this->validated('sort'),
+            'search' => $this->validated('activeSearch'),
+            'sort'   => $this->validated('activeSort'),
+        ];
+    }
+
+    /** @return array{search: ?string, sort: ?string} */
+    public function archivedFilters(): array
+    {
+        return [
+            'search' => $this->validated('archivedSearch'),
+            'sort'   => $this->validated('archivedSort'),
         ];
     }
 }
