@@ -18,10 +18,7 @@ class MemberRoleController
         /** @var Organization $organization */
         $organization = tenant();
 
-        $membership = OrganizationUser::query()
-            ->where('organization_id', $organization->id)
-            ->where('user_id', $user->id)
-            ->firstOrFail();
+        $membership = OrganizationUser::query()->forMember($organization, $user)->firstOrFail();
 
         $membership->update(['role' => $request->validated('role')]);
 

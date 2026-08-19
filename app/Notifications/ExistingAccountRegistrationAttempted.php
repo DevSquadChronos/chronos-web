@@ -7,11 +7,6 @@ namespace App\Notifications;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-/**
- * Sent synchronously, like Fortify's own VerifyEmail notification, so a
- * duplicate registration attempt takes about as long to respond as a
- * genuinely new one.
- */
 class ExistingAccountRegistrationAttempted extends Notification
 {
     /**

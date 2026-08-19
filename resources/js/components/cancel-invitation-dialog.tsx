@@ -1,3 +1,4 @@
+import { Trash } from 'lucide-react';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -21,7 +22,7 @@ export default function CancelInvitationDialog({ email, onConfirm }: Props) {
         <AlertDialog>
             <AlertDialogTrigger asChild>
                 <Button type="button" variant="destructive-soft" size="sm">
-                    Cancel
+                    <Trash />
                 </Button>
             </AlertDialogTrigger>
             <AlertDialogContent>

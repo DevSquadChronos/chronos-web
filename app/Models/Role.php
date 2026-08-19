@@ -36,6 +36,15 @@ class Role extends Model
         );
     }
 
+    /** @return array<int, string> */
+    public function permissionKeys(): array
+    {
+        return $this->rolePermissions
+            ->map(fn(RolePermission $rolePermission) => $rolePermission->permission->value)
+            ->values()
+            ->all();
+    }
+
     public function label(): string
     {
         return $this->name;

@@ -44,23 +44,118 @@ test('a user with ManageMembers sees active members and pending invitations', fu
         ->assertInertia(
             fn($page) => $page
                 ->component('members')
-                ->has('members', 2)
-                ->has('pendingInvitations', 2)
-                ->where('pendingInvitations.0.role', 'Support Lead')
-                ->where('pendingInvitations.0.permissions', ['manage members'])
-                ->where('pendingInvitations.1.role', 'Workspace Admin')
+                ->has('members.data', 2)
+                ->has('pendingInvitations.data', 2)
+                ->where('pendingInvitations.data.0.role', 'Support Lead')
+                ->where('pendingInvitations.data.0.permissions', ['manage members'])
+                ->where('pendingInvitations.data.1.role', 'Workspace Admin')
                 ->where(
-                    'pendingInvitations.1.permissions',
+                    'pendingInvitations.data.1.permissions',
                     fn($permissions) => collect($permissions)->contains('manage members')
                 )
                 ->has('roles', 5)
                 ->has('permissions', 4)
                 ->where('canCreateRole', true)
                 ->where(
-                    'members',
+                    'members.data',
                     fn($members) => collect($members)->firstWhere('role', 'Product Manager')['permissions'] === ['manage members']
                 )
         );
+});
+
+test('members can be filtered by search and role', function () {
+    $owner        = User::factory()->withOrganization()->create(['name' => 'Owner Person']);
+    $organization = $owner->currentOrganization;
+
+    $manager = User::factory()->create(['current_organization_id' => $organization->id, 'name' => 'Manager Person']);
+    $organization->users()->attach($manager, ['role' => DefaultOrganizationRoles::MANAGER]);
+
+    actingAs($owner)
+        ->get(route('members.index', ['organization' => $organization->slug, 'membersSearch' => 'Manager']))
+        ->assertInertia(
+            fn($page) => $page
+                ->has('members.data', 1)
+                ->where('members.data.0.name', 'Manager Person')
+        );
+
+    actingAs($owner)
+        ->get(route('members.index', ['organization' => $organization->slug, 'membersRole' => DefaultOrganizationRoles::MANAGER]))
+        ->assertInertia(
+            fn($page) => $page
+                ->has('members.data', 1)
+                ->where('members.data.0.name', 'Manager Person')
+        );
+});
+
+test('members can be sorted by joined date', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $organization->users()->updateExistingPivot($owner->id, ['created_at' => now()->subDays(10)]);
+
+    $older = User::factory()->create(['current_organization_id' => $organization->id, 'name' => 'Older Member']);
+    $organization->users()->attach($older, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->updateExistingPivot($older->id, ['created_at' => now()->subDays(5)]);
+
+    $newer = User::factory()->create(['current_organization_id' => $organization->id, 'name' => 'Newer Member']);
+    $organization->users()->attach($newer, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->updateExistingPivot($newer->id, ['created_at' => now()]);
+
+    actingAs($owner)
+        ->get(route('members.index', ['organization' => $organization->slug, 'membersSort' => 'asc']))
+        ->assertInertia(
+            fn($page) => $page
+                ->where(
+                    'members.data',
+                    fn($members) => collect($members)->pluck('name')->search('Older Member')
+                        < collect($members)->pluck('name')->search('Newer Member')
+                )
+        );
+
+    actingAs($owner)
+        ->get(route('members.index', ['organization' => $organization->slug, 'membersSort' => 'desc']))
+        ->assertInertia(
+            fn($page) => $page
+                ->where(
+                    'members.data',
+                    fn($members) => collect($members)->pluck('name')->search('Newer Member')
+                        < collect($members)->pluck('name')->search('Older Member')
+                )
+        );
+});
+
+test('pending invitations can be filtered by search, role, and invited by', function () {
+    $owner        = User::factory()->withOrganization()->create(['name' => 'Owner Person']);
+    $organization = $owner->currentOrganization;
+
+    $otherInviter = User::factory()->create(['current_organization_id' => $organization->id, 'name' => 'Other Inviter']);
+    $organization->users()->attach($otherInviter, ['role' => DefaultOrganizationRoles::ADMIN]);
+
+    OrganizationInvitation::factory()->create([
+        'organization_id' => $organization->id,
+        'email'           => 'admin-invite@example.com',
+        'role'            => DefaultOrganizationRoles::ADMIN,
+        'invited_by'      => $owner->id,
+    ]);
+
+    OrganizationInvitation::factory()->create([
+        'organization_id' => $organization->id,
+        'email'           => 'manager-invite@example.com',
+        'role'            => DefaultOrganizationRoles::MANAGER,
+        'invited_by'      => $otherInviter->id,
+    ]);
+
+    actingAs($owner)
+        ->get(route('members.index', ['organization' => $organization->slug, 'pendingSearch' => 'admin-invite']))
+        ->assertInertia(fn($page) => $page->has('pendingInvitations.data', 1)->where('pendingInvitations.data.0.email', 'admin-invite@example.com'));
+
+    actingAs($owner)
+        ->get(route('members.index', ['organization' => $organization->slug, 'pendingRole' => DefaultOrganizationRoles::MANAGER]))
+        ->assertInertia(fn($page) => $page->has('pendingInvitations.data', 1)->where('pendingInvitations.data.0.email', 'manager-invite@example.com'));
+
+    actingAs($owner)
+        ->get(route('members.index', ['organization' => $organization->slug, 'pendingInvitedBy' => 'Other Inviter']))
+        ->assertInertia(fn($page) => $page->has('pendingInvitations.data', 1)->where('pendingInvitations.data.0.email', 'manager-invite@example.com'));
 });
 
 test('canCreateRole is false for a user with ManageMembers but without ManageRoles', function () {
@@ -92,7 +187,7 @@ test('canView reflects viewMemberDetail authorization for each member row', func
             fn($page) => $page
                 ->component('members')
                 ->where(
-                    'members',
+                    'members.data',
                     fn($members) => collect($members)->firstWhere('name', 'Owner Person')['canView'] === true
                         && collect($members)->firstWhere('name', 'Admin Person')['canView'] === true
                         && collect($members)->firstWhere('name', 'Member Person')['canView'] === true
@@ -109,7 +204,7 @@ test('canView reflects viewMemberDetail authorization for each member row', func
             fn($page) => $page
                 ->component('members')
                 ->where(
-                    'members',
+                    'members.data',
                     fn($members) => collect($members)->every(fn($row) => $row['canView'] === false)
                 )
         );

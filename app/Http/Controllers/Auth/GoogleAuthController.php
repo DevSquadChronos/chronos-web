@@ -107,13 +107,6 @@ class GoogleAuthController
         return $user;
     }
 
-    /**
-     * Determine whether Google reports the account's e-mail address as verified.
-     *
-     * Socialite's Google provider does not expose this as a first-class method;
-     * it is only available in the raw payload, and Google's API has used both
-     * `email_verified` and `verified_email` as the key name across versions.
-     */
     private function isEmailVerified(SocialiteUser $googleUser): bool
     {
         $raw = property_exists($googleUser, 'user') ? (array) ($googleUser->user ?? []) : [];

@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace App\Http\Controllers\Settings;
 
 use App\Http\Requests\Settings\OrganizationUpdateRequest;
+use App\Http\Resources\OrganizationResource;
 use App\Models\Organization;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
@@ -23,7 +24,7 @@ class OrganizationController
         $this->authorize('update', $organization);
 
         return Inertia::render('settings/organization', [
-            'organization' => $organization,
+            'organization' => new OrganizationResource($organization)->resolve(),
         ]);
     }
 

@@ -1,0 +1,44 @@
+import type { SortDirection } from '@/lib/query-string';
+
+export type Member = {
+    id: number;
+    name: string;
+    email: string;
+    role: string;
+    permissions: string[];
+    canView: boolean;
+    joinedAt: string;
+};
+
+export type PendingInvitation = {
+    id: number;
+    email: string;
+    role: string;
+    permissions: string[];
+    invitedBy: string;
+    createdAt: string;
+};
+
+export type RoleOption = {
+    value: string;
+    label: string;
+};
+
+export type Permission = {
+    key: string;
+    label: string;
+    description: string;
+};
+
+export type MembersFilters = {
+    search: string | null;
+    role: string | null;
+    sort: SortDirection;
+};
+
+export type PendingFilters = {
+    search: string | null;
+    role: string | null;
+    invitedBy: string | null;
+    sort: SortDirection;
+};

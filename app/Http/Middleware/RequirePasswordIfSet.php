@@ -9,10 +9,6 @@ use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
-/**
- * A Google-only account has no password to confirm, so gating it behind
- * Fortify's password-confirmation screen would be an unreachable dead end.
- */
 class RequirePasswordIfSet
 {
     public function __construct(private RequirePassword $requirePassword) {}

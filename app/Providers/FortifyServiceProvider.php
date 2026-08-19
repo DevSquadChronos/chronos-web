@@ -26,17 +26,11 @@ use Laravel\Fortify\Fortify;
 
 class FortifyServiceProvider extends ServiceProvider
 {
-    /**
-     * Register any application services.
-     */
     public function register(): void
     {
         $this->configureResponses();
     }
 
-    /**
-     * Bootstrap any application services.
-     */
     public function boot(): void
     {
         $this->configureActions();
@@ -44,10 +38,6 @@ class FortifyServiceProvider extends ServiceProvider
         $this->configureRateLimiting();
     }
 
-    /**
-     * Bind response contracts that must not reveal whether an e-mail
-     * address has an account (see PasswordResetLinkFailedResponse).
-     */
     private function configureResponses(): void
     {
         $this->app->singleton(SuccessfulPasswordResetLinkRequestResponse::class, PasswordResetLinkSentResponse::class);
@@ -55,18 +45,12 @@ class FortifyServiceProvider extends ServiceProvider
         $this->app->singleton(LoginResponseContract::class, LoginResponse::class);
     }
 
-    /**
-     * Configure Fortify actions.
-     */
     private function configureActions(): void
     {
         Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
         Fortify::createUsersUsing(CreateNewUser::class);
     }
 
-    /**
-     * Configure Fortify views.
-     */
     private function configureViews(): void
     {
         Fortify::loginView(fn(Request $request) => Inertia::render('auth/login', [
@@ -110,9 +94,6 @@ class FortifyServiceProvider extends ServiceProvider
         return OrganizationInvitation::query()->where('token', $token)->value('email');
     }
 
-    /**
-     * Configure rate limiting.
-     */
     private function configureRateLimiting(): void
     {
 
