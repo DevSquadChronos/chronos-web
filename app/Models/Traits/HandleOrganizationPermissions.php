@@ -6,6 +6,7 @@ namespace App\Models\Traits;
 
 use App\Enums\OrganizationPermission;
 use App\Models\Organization;
+use App\Models\OrganizationUserPermissionOverride;
 use App\Models\Role;
 use Illuminate\Support\Facades\Cache;
 
@@ -55,10 +56,31 @@ trait HandleOrganizationPermissions
     /** @return array<int, string> */
     private function resolveOrganizationPermissions(Organization $organization): array
     {
-        return $this->organizationRole($organization)?->rolePermissions
+        $permissions = $this->organizationRole($organization)?->rolePermissions
             ->pluck('permission')
             ->map->value
             ->all() ?? [];
+
+        $overrides = OrganizationUserPermissionOverride::query()
+            ->where('organization_id', $organization->id)
+            ->where('user_id', $this->id)
+            ->get();
+
+        foreach ($overrides as $override) {
+            $value = $override->permission->value;
+
+            if ($override->granted) {
+                if (!in_array($value, $permissions, true)) {
+                    $permissions[] = $value;
+                }
+
+                continue;
+            }
+
+            $permissions = array_values(array_diff($permissions, [$value]));
+        }
+
+        return $permissions;
     }
 
     private function organizationPermissionsCacheKey(Organization $organization): string

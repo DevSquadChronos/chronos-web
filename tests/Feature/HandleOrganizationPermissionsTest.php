@@ -142,3 +142,63 @@ test('organizationRole returns null when the pivot role slug has no matching ten
     expect($member->organizationRole($organization))->toBeNull()
         ->and($member->hasOrganizationPermission($organization, OrganizationPermission::ManageMembers))->toBeFalse();
 });
+
+test('an individual override grants a permission the role does not have', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $member = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    expect($member->hasOrganizationPermission($organization, OrganizationPermission::ManageMembers))->toBeFalse();
+
+    App\Models\OrganizationUserPermissionOverride::create([
+        'organization_id' => $organization->id,
+        'user_id'         => $member->id,
+        'permission'      => OrganizationPermission::ManageMembers,
+        'granted'         => true,
+    ]);
+
+    expect($member->hasOrganizationPermission($organization, OrganizationPermission::ManageMembers))->toBeTrue();
+});
+
+test('an individual override revokes a permission the role grants', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $manager = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($manager, ['role' => DefaultOrganizationRoles::MANAGER]);
+
+    expect($manager->hasOrganizationPermission($organization, OrganizationPermission::ManageMembers))->toBeTrue();
+
+    App\Models\OrganizationUserPermissionOverride::create([
+        'organization_id' => $organization->id,
+        'user_id'         => $manager->id,
+        'permission'      => OrganizationPermission::ManageMembers,
+        'granted'         => false,
+    ]);
+
+    expect($manager->hasOrganizationPermission($organization, OrganizationPermission::ManageMembers))->toBeFalse();
+});
+
+test('overrides are scoped per organization', function () {
+    $ownerA        = User::factory()->withOrganization()->create();
+    $organizationA = $ownerA->currentOrganization;
+
+    $ownerB        = User::factory()->withOrganization()->create();
+    $organizationB = $ownerB->currentOrganization;
+
+    $user = User::factory()->create();
+    $organizationA->users()->attach($user, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organizationB->users()->attach($user, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    App\Models\OrganizationUserPermissionOverride::create([
+        'organization_id' => $organizationA->id,
+        'user_id'         => $user->id,
+        'permission'      => OrganizationPermission::ManageMembers,
+        'granted'         => true,
+    ]);
+
+    expect($user->hasOrganizationPermission($organizationA, OrganizationPermission::ManageMembers))->toBeTrue()
+        ->and($user->hasOrganizationPermission($organizationB, OrganizationPermission::ManageMembers))->toBeFalse();
+});

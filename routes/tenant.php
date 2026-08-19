@@ -4,6 +4,8 @@ declare(strict_types = 1);
 
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\InvitationController;
+use App\Http\Controllers\MemberPermissionController;
+use App\Http\Controllers\MemberRoleController;
 use App\Http\Controllers\MembersController;
 use App\Http\Controllers\Settings\OrganizationController;
 use App\Http\Controllers\Settings\RolesController;
@@ -22,11 +24,14 @@ Route::prefix('roles')->as('roles.')->group(function () {
     Route::get('/', [RolesController::class, 'index'])->name('index');
 });
 
-Route::prefix('members')->as('members.')->group(function () {
-    Route::get('/', [MembersController::class, 'index'])->name('index');
-});
-
 Route::prefix('invitations')->as('invitations.')->group(function () {
     Route::post('/', [InvitationController::class, 'store'])->name('store');
     Route::delete('/{invitation}', [InvitationController::class, 'destroy'])->name('destroy');
+});
+
+Route::prefix('members')->as('members.')->group(function () {
+    Route::get('/', [MembersController::class, 'index'])->name('index');
+    Route::get('/{user}', [MembersController::class, 'show'])->name('show');
+    Route::patch('/{user}/role', [MemberRoleController::class, 'update'])->name('role.update');
+    Route::patch('/{user}/permissions', [MemberPermissionController::class, 'update'])->name('permissions.update');
 });
