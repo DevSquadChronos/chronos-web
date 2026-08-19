@@ -4,10 +4,10 @@ declare(strict_types = 1);
 
 namespace App\Http\Controllers;
 
-use App\Actions\Projects\ListProjects;
 use App\Http\Requests\Projects\IndexRequest;
 use App\Http\Requests\StoreProjectRequest;
 use App\Http\Requests\UpdateProjectRequest;
+use App\Http\Resources\ProjectResource;
 use App\Models\Project;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
@@ -18,15 +18,20 @@ class ProjectsController
 {
     use AuthorizesRequests;
 
-    public function index(IndexRequest $request, ListProjects $listProjects): Response
+    public function index(IndexRequest $request): Response
     {
         $this->authorize('viewAny', Project::class);
 
         $filters = $request->filters();
 
         return Inertia::render('projects', [
-            'projects' => $listProjects->handle($filters['search'], $filters['sort']),
-            'filters'  => $filters,
+            'projects' => Project::query()
+                ->forProjectsListing($filters['search'], $filters['sort'])
+                ->paginate(15, ['*'], 'page')
+                ->onEachSide(1)
+                ->through(fn(Project $project) => new ProjectResource($project)->resolve())
+                ->withQueryString(),
+            'filters' => $filters,
         ]);
     }
 
