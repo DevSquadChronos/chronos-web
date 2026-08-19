@@ -55,6 +55,15 @@ export default function AddProjectMembersDialog({
         },
     );
 
+    function handleOpenChange(nextOpen: boolean) {
+        if (!nextOpen) {
+            setSelected([]);
+            setSearch('');
+        }
+
+        onOpenChange(nextOpen);
+    }
+
     function toggle(memberId: number, checked: boolean) {
         setSelected((current) =>
             checked
@@ -72,8 +81,7 @@ export default function AddProjectMembersDialog({
             {
                 preserveScroll: true,
                 onSuccess: () => {
-                    setSelected([]);
-                    onOpenChange(false);
+                    handleOpenChange(false);
                 },
                 onFinish: () => setProcessing(false),
             },
@@ -81,7 +89,7 @@ export default function AddProjectMembersDialog({
     }
 
     return (
-        <Dialog open={open} onOpenChange={onOpenChange}>
+        <Dialog open={open} onOpenChange={handleOpenChange}>
             <DialogContent>
                 <DialogHeader>
                     <DialogTitle>Add members</DialogTitle>
@@ -131,7 +139,7 @@ export default function AddProjectMembersDialog({
                     <Button
                         type="button"
                         variant="outline"
-                        onClick={() => onOpenChange(false)}
+                        onClick={() => handleOpenChange(false)}
                     >
                         Cancel
                     </Button>
