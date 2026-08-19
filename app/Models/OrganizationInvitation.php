@@ -4,12 +4,14 @@ declare(strict_types = 1);
 
 namespace App\Models;
 
+use App\Builders\OrganizationInvitationsBuilder;
 use App\Models\Traits\UsesCentralConnection;
 use Database\Factories\OrganizationInvitationFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
@@ -36,6 +38,12 @@ class OrganizationInvitation extends Model
             'expires_at'  => 'datetime',
             'accepted_at' => 'datetime',
         ];
+    }
+
+    /** @param QueryBuilder $query */
+    public function newEloquentBuilder($query): OrganizationInvitationsBuilder
+    {
+        return new OrganizationInvitationsBuilder($query);
     }
 
     public static function generateToken(): string
