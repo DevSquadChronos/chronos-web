@@ -4,27 +4,21 @@ declare(strict_types = 1);
 
 namespace App\Policies;
 
+use App\Concerns\ResolvesCurrentOrganization;
 use App\Enums\OrganizationPermission;
-use App\Models\Organization;
 use App\Models\User;
 
 class ProjectPolicy
 {
+    use ResolvesCurrentOrganization;
+
     public function viewAny(User $user): bool
     {
-        return $user->hasOrganizationPermission($this->organization(), OrganizationPermission::ManageProjects);
+        return $this->hasCurrentOrganizationPermission($user, OrganizationPermission::ManageProjects);
     }
 
     public function create(User $user): bool
     {
-        return $user->hasOrganizationPermission($this->organization(), OrganizationPermission::ManageProjects);
-    }
-
-    private function organization(): Organization
-    {
-        /** @var Organization $organization */
-        $organization = tenant();
-
-        return $organization;
+        return $this->hasCurrentOrganizationPermission($user, OrganizationPermission::ManageProjects);
     }
 }

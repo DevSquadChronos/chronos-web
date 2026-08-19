@@ -42,3 +42,11 @@ test('a user without ManageProjects cannot view or create projects', function ()
 
     tenancy()->end();
 });
+
+test('projects cannot be viewed or created outside a tenant context', function () {
+    $owner = User::factory()->withOrganization()->create();
+
+    expect(tenant())->toBeNull()
+        ->and($owner->can('viewAny', Project::class))->toBeFalse()
+        ->and($owner->can('create', Project::class))->toBeFalse();
+});
