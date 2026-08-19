@@ -119,8 +119,10 @@ export default function ProjectShow({
                             </Button>
                         )}
                     </CardHeader>
-                    <CardContent className="grid gap-6">
-                        <ProjectMembersList members={members} />
+                    <CardContent className="grid gap-6 px-2">
+                        <div className="max-h-64 overflow-y-auto px-2">
+                            <ProjectMembersList members={members} />
+                        </div>
                     </CardContent>
                 </Card>
             </div>

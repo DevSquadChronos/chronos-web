@@ -21,7 +21,7 @@ export default function ProjectMembersList({ members }: Props) {
                     className="flex items-center justify-between px-2 py-2.5"
                 >
                     <div className="flex items-center gap-3">
-                        <Avatar size="md">
+                        <Avatar>
                             <AvatarImage
                                 src={member.avatar ?? undefined}
                                 alt={member.name}
