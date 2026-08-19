@@ -13,7 +13,7 @@ class StoreMembersRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()->can('update', $this->project());
+        return $this->user()->can('addMembers', $this->project());
     }
 
     /** @return array<string, array<int, mixed>> */
