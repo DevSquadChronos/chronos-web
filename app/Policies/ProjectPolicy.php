@@ -21,6 +21,11 @@ class ProjectPolicy
         return $user->hasOrganizationPermission($this->organization(), OrganizationPermission::ManageProjects);
     }
 
+    public function view(User $user, Project $project): bool
+    {
+        return $user->hasOrganizationPermission($this->organization(), OrganizationPermission::ManageProjects);
+    }
+
     public function update(User $user, Project $project): bool
     {
         return $user->hasOrganizationPermission($this->organization(), OrganizationPermission::ManageProjects);

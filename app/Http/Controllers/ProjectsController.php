@@ -5,10 +5,15 @@ declare(strict_types = 1);
 namespace App\Http\Controllers;
 
 use App\Actions\Projects\CountProjectsByStatus;
+use App\Actions\Projects\ListAvailableMembers;
+use App\Actions\Projects\ListProjectMembers;
 use App\Actions\Projects\ListProjects;
 use App\Http\Requests\Projects\IndexRequest;
+use App\Http\Requests\Projects\ShowRequest;
 use App\Http\Requests\StoreProjectRequest;
 use App\Http\Requests\UpdateProjectRequest;
+use App\Http\Resources\ProjectResource;
+use App\Models\Organization;
 use App\Models\Project;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
@@ -32,6 +37,26 @@ class ProjectsController
             'projects' => $listProjects->handle($filters['search'], $filters['sort'], $request->status()),
             'filters'  => $filters,
             'counts'   => $countProjectsByStatus->handle(),
+        ]);
+    }
+
+    public function show(
+        ShowRequest $request,
+        Project $project,
+        ListProjectMembers $listProjectMembers,
+        ListAvailableMembers $listAvailableMembers
+    ): Response {
+        $this->authorize('view', $project);
+
+        /** @var Organization $organization */
+        $organization = tenant();
+
+        return Inertia::render('projects/show', [
+            'project'          => new ProjectResource($project)->resolve(),
+            'members'          => $listProjectMembers->handle($project),
+            'availableMembers' => $listAvailableMembers->handle($organization, $project, $request->availableSearch()),
+            'availableSearch'  => $request->availableSearch(),
+            'canAddMembers'    => $request->user()->can('update', $project),
         ]);
     }
 

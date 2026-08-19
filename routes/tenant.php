@@ -28,6 +28,7 @@ Route::prefix('roles')->as('roles.')->group(function () {
 
 Route::prefix('projects')->as('projects.')->group(function () {
     Route::get('/', [ProjectsController::class, 'index'])->name('index');
+    Route::get('/{project}', [ProjectsController::class, 'show'])->name('show');
     Route::post('/', [ProjectsController::class, 'store'])->name('store');
     Route::put('/{project}', [ProjectsController::class, 'update'])->name('update');
     Route::post('/{project}/archive', [ProjectArchiveController::class, 'store'])->name('archive.store');

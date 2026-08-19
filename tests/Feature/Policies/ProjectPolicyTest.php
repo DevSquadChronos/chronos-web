@@ -20,9 +20,11 @@ test('a user with ManageProjects can view and create projects', function () {
     expect($owner->can('viewAny', Project::class))->toBeTrue()
         ->and($owner->can('create', Project::class))->toBeTrue()
         ->and($owner->can('update', $project))->toBeTrue()
+        ->and($owner->can('view', $project))->toBeTrue()
         ->and($admin->can('viewAny', Project::class))->toBeTrue()
         ->and($admin->can('create', Project::class))->toBeTrue()
-        ->and($admin->can('update', $project))->toBeTrue();
+        ->and($admin->can('update', $project))->toBeTrue()
+        ->and($admin->can('view', $project))->toBeTrue();
 
     tenancy()->end();
 });
@@ -44,9 +46,11 @@ test('a user without ManageProjects cannot view or create projects', function ()
     expect($manager->can('viewAny', Project::class))->toBeFalse()
         ->and($manager->can('create', Project::class))->toBeFalse()
         ->and($manager->can('update', $project))->toBeFalse()
+        ->and($manager->can('view', $project))->toBeFalse()
         ->and($member->can('viewAny', Project::class))->toBeFalse()
         ->and($member->can('create', Project::class))->toBeFalse()
-        ->and($member->can('update', $project))->toBeFalse();
+        ->and($member->can('update', $project))->toBeFalse()
+        ->and($member->can('view', $project))->toBeFalse();
 
     tenancy()->end();
 });
