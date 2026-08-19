@@ -89,8 +89,8 @@ export default function ProjectShow({
             </div>
 
             <div className="grid items-start gap-6 lg:grid-cols-8">
-                <Card className="lg:col-span-5">
-                    <CardHeader className="flex items-center justify-between gap-2">
+                <Card className="max-h-[calc(100svh-15rem)] lg:col-span-5">
+                    <CardHeader className="flex shrink-0 items-center justify-between gap-2">
                         <CardTitle className="flex items-center gap-2">
                             <SquareCheckBig className="size-4" />
                             Tasks
@@ -109,10 +109,8 @@ export default function ProjectShow({
                         )}
                     </CardHeader>
 
-                    <CardContent className="grid gap-6 px-2">
-                        <div className="max-h-64 overflow-y-auto px-2">
-                            <ProjectTasksList tasks={tasks} />
-                        </div>
+                    <CardContent className="min-h-0 flex-1 overflow-y-auto px-4">
+                        <ProjectTasksList tasks={tasks} />
                     </CardContent>
                 </Card>
 
