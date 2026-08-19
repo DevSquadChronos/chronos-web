@@ -24,10 +24,6 @@ Route::prefix('roles')->as('roles.')->group(function () {
     Route::get('/', [RolesController::class, 'index'])->name('index');
 });
 
-Route::prefix('members')->as('members.')->group(function () {
-    Route::get('/', [MembersController::class, 'index'])->name('index');
-});
-
 Route::prefix('invitations')->as('invitations.')->group(function () {
     Route::post('/', [InvitationController::class, 'store'])->name('store');
     Route::delete('/{invitation}', [InvitationController::class, 'destroy'])->name('destroy');
