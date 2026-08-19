@@ -18,10 +18,7 @@ trait AuthorizesMemberRoleUpdate
         /** @var User $targetUser */
         $targetUser = $this->route('user');
 
-        $membership = OrganizationUser::query()
-            ->where('organization_id', $organization->id)
-            ->where('user_id', $targetUser->id)
-            ->first();
+        $membership = OrganizationUser::query()->forMember($organization, $targetUser)->first();
 
         if ($membership === null) {
             return false;
