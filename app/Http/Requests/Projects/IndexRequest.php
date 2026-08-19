@@ -4,7 +4,6 @@ declare(strict_types = 1);
 
 namespace App\Http\Requests\Projects;
 
-use App\Enums\ProjectStatus;
 use App\Enums\SortDirection;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -15,26 +14,28 @@ class IndexRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'search' => ['nullable', 'string'],
-            'sort'   => ['nullable', Rule::enum(SortDirection::class)],
-            'status' => ['nullable', Rule::enum(ProjectStatus::class)],
+            'activeSearch'   => ['nullable', 'string'],
+            'activeSort'     => ['nullable', Rule::enum(SortDirection::class)],
+            'archivedSearch' => ['nullable', 'string'],
+            'archivedSort'   => ['nullable', Rule::enum(SortDirection::class)],
         ];
     }
 
-    /** @return array{search: ?string, sort: ?string, status: string} */
-    public function filters(): array
+    /** @return array{search: ?string, sort: ?string} */
+    public function activeFilters(): array
     {
         return [
-            'search' => $this->validated('search'),
-            'sort'   => $this->validated('sort'),
-            'status' => $this->status()->value,
+            'search' => $this->validated('activeSearch'),
+            'sort'   => $this->validated('activeSort'),
         ];
     }
 
-    public function status(): ProjectStatus
+    /** @return array{search: ?string, sort: ?string} */
+    public function archivedFilters(): array
     {
-        $status = $this->validated('status');
-
-        return is_string($status) ? ProjectStatus::from($status) : ProjectStatus::Active;
+        return [
+            'search' => $this->validated('archivedSearch'),
+            'sort'   => $this->validated('archivedSort'),
+        ];
     }
 }

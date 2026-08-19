@@ -15,9 +15,10 @@ class ListProjects
 {
     /** @return LengthAwarePaginator<int, mixed> */
     public function handle(
+        ProjectStatus $status,
         ?string $search = null,
         ?string $sortDirection = null,
-        ProjectStatus $status = ProjectStatus::Active
+        string $pageName = 'page'
     ): LengthAwarePaginator {
         $sortDirection = in_array($sortDirection, ['asc', 'desc'], true) ? $sortDirection : null;
 
@@ -30,15 +31,18 @@ class ListProjects
                     ->whereColumn('project_user.project_id', 'projects.id'),
                 'memberCount'
             )
-            ->when($status === ProjectStatus::Active, fn(Builder $query) => $query->active())
-            ->when($status === ProjectStatus::Archived, fn(Builder $query) => $query->archived())
+            ->when(
+                $status === ProjectStatus::Archived,
+                fn(Builder $query) => $query->archived(),
+                fn(Builder $query) => $query->active()
+            )
             ->when($search, fn($query, $search) => $query->search($search))
             ->when(
                 $sortDirection,
                 fn($query, $sortDirection) => $query->orderBy('created_at', $sortDirection)->orderBy('name'),
                 fn($query)                 => $query->orderBy('name')
             )
-            ->paginate(15, ['*'], 'page')
+            ->paginate(15, ['*'], $pageName)
             ->onEachSide(1)
             ->through(fn($project) => new ProjectResource($project)->resolve())
             ->withQueryString();

@@ -1,14 +1,7 @@
 import { Link } from '@inertiajs/react';
-import {
-    Archive,
-    Eye,
-    FolderKanban,
-    MoreHorizontal,
-    Pencil,
-} from 'lucide-react';
+import { Archive, Eye, MoreHorizontal, Pencil } from 'lucide-react';
 import PaginationFooter from '@/components/pagination-footer';
 import SortableDateHeader from '@/components/sortable-date-header';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import {
@@ -19,13 +12,6 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
 import {
     Table,
     TableBody,
@@ -38,90 +24,50 @@ import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { nextSortDirection, updateQuery } from '@/lib/query-string';
 import { show } from '@/routes/projects';
 import type { Paginator } from '@/types/pagination';
-import type { Project, ProjectCounts, ProjectsFilters } from '@/types/projects';
+import type { Project, ProjectsFilters } from '@/types/projects';
 
 type Props = {
     readonly projects: Paginator<Project>;
     readonly filters: ProjectsFilters;
-    readonly counts: ProjectCounts;
-    readonly organization: { slug: string };
-    readonly onCreate: () => void;
+    readonly status: 'active' | 'archived';
     readonly onEdit: (project: Project) => void;
     readonly onArchive: (project: Project) => void;
 };
 
-const ONLY = ['projects', 'filters', 'counts'];
-
 export default function ProjectsTable({
     projects,
     filters,
-    counts,
-    organization,
-    onCreate,
+    status,
     onEdit,
     onArchive,
 }: Props) {
+    const pageKey = `${status}Page`;
+    const only = [`${status}Projects`, `${status}Filters`];
+
     const [search, setSearch] = useDebouncedValue(
         filters.search ?? '',
-        (value) => updateQuery({ search: value || null }, 'page', ONLY),
+        (value) =>
+            updateQuery({ [`${status}Search`]: value || null }, pageKey, only),
     );
 
     function toggleSort() {
-        updateQuery({ sort: nextSortDirection(filters.sort) }, 'page', ONLY);
-    }
-
-    function changeStatus(status: string) {
         updateQuery(
-            { status: status === 'active' ? null : status },
-            'page',
-            ONLY,
-        );
-    }
-
-    const hasSearch = Boolean(filters.search);
-
-    /**
-     * Only the truly empty organization gets the full-bleed empty state. Once
-     * a project exists the toolbar always renders, so a filter that matches
-     * nothing can still be changed back.
-     */
-    if (counts.active + counts.archived === 0 && !hasSearch) {
-        return (
-            <Card>
-                <CardContent>
-                    <div className="flex flex-col items-center gap-1 py-11 text-center">
-                        <div className="mb-1.5 flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
-                            <FolderKanban className="size-5" />
-                        </div>
-                        <p className="font-semibold">No projects yet</p>
-                        <p className="max-w-sm text-sm text-muted-foreground">
-                            Create your first project to give the team something
-                            to track time against.
-                        </p>
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            className="mt-3"
-                            onClick={onCreate}
-                        >
-                            New project
-                        </Button>
-                    </div>
-                </CardContent>
-            </Card>
+            { [`${status}Sort`]: nextSortDirection(filters.sort) },
+            pageKey,
+            only,
         );
     }
 
     function emptyMessage() {
-        if (hasSearch) {
+        if (filters.search) {
             return 'No projects match this search.';
         }
 
-        if (filters.status === 'archived') {
+        if (status === 'archived') {
             return 'Nothing archived yet. Archived projects keep their tasks and time entries.';
         }
 
-        return 'No active projects. Switch the filter to see the archived ones.';
+        return 'No active projects yet.';
     }
 
     return (
@@ -134,22 +80,6 @@ export default function ProjectsTable({
                         onChange={(event) => setSearch(event.target.value)}
                         className="max-w-xs"
                     />
-                    <Select value={filters.status} onValueChange={changeStatus}>
-                        <SelectTrigger className="w-44">
-                            <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="active">
-                                Active ({counts.active})
-                            </SelectItem>
-                            <SelectItem value="archived">
-                                Archived ({counts.archived})
-                            </SelectItem>
-                            <SelectItem value="all">
-                                All ({counts.active + counts.archived})
-                            </SelectItem>
-                        </SelectContent>
-                    </Select>
                 </div>
 
                 {projects.data.length === 0 ? (
@@ -164,7 +94,6 @@ export default function ProjectsTable({
                                     <TableHead>Name</TableHead>
                                     <TableHead>Description</TableHead>
                                     <TableHead>Members</TableHead>
-                                    <TableHead>Status</TableHead>
                                     <SortableDateHeader
                                         label="Created"
                                         direction={filters.sort}
@@ -177,26 +106,28 @@ export default function ProjectsTable({
                                 {projects.data.map((project) => (
                                     <TableRow key={project.id}>
                                         <TableCell className="font-medium">
-                                            {project.name}
+                                            <span
+                                                className="block max-w-56 truncate"
+                                                title={project.name}
+                                            >
+                                                {project.name}
+                                            </span>
                                         </TableCell>
                                         <TableCell className="text-muted-foreground">
-                                            {project.description ?? '—'}
+                                            <span
+                                                className="block max-w-96 truncate"
+                                                title={
+                                                    project.description ??
+                                                    undefined
+                                                }
+                                            >
+                                                {project.description ?? '—'}
+                                            </span>
                                         </TableCell>
                                         <TableCell className="text-muted-foreground">
                                             {project.memberCount > 0
                                                 ? `${project.memberCount} member${project.memberCount === 1 ? '' : 's'}`
                                                 : 'No members yet'}
-                                        </TableCell>
-                                        <TableCell>
-                                            {project.isArchived ? (
-                                                <Badge variant="secondary">
-                                                    Archived
-                                                </Badge>
-                                            ) : (
-                                                <Badge variant="primary-soft">
-                                                    Active
-                                                </Badge>
-                                            )}
                                         </TableCell>
                                         <TableCell className="text-muted-foreground">
                                             {project.createdAt}
@@ -258,10 +189,7 @@ export default function ProjectsTable({
                                 ))}
                             </TableBody>
                         </Table>
-                        <PaginationFooter
-                            paginator={projects}
-                            only={['projects']}
-                        />
+                        <PaginationFooter paginator={projects} only={only} />
                     </>
                 )}
             </CardContent>

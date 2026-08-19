@@ -4,31 +4,15 @@ declare(strict_types = 1);
 
 namespace App\Http\Requests;
 
+use App\Http\Requests\Concerns\AuthorizesMemberRoleUpdate;
 use App\Models\Organization;
-use App\Models\OrganizationUser;
 use App\Models\Role;
-use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class UpdateMemberRoleRequest extends FormRequest
 {
-    public function authorize(): bool
-    {
-        /** @var Organization $organization */
-        $organization = tenant();
-
-        /** @var User $targetUser */
-        $targetUser = $this->route('user');
-
-        $membership = OrganizationUser::query()->forMember($organization, $targetUser)->first();
-
-        if ($membership === null) {
-            return false;
-        }
-
-        return $this->user()->can('updateMemberRole', [$organization, $membership]);
-    }
+    use AuthorizesMemberRoleUpdate;
 
     /**
      * @return array<string, array<int, mixed>>

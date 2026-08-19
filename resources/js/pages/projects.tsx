@@ -4,16 +4,20 @@ import { useState } from 'react';
 import ArchiveProjectDialog from '@/components/projects/archive-project-dialog';
 import CreateProjectDialog from '@/components/projects/create-project-dialog';
 import EditProjectDialog from '@/components/projects/edit-project-dialog';
+import ProjectsEmptyState from '@/components/projects/projects-empty-state';
 import ProjectsTable from '@/components/projects/projects-table';
+import TabCount from '@/components/tab-count';
 import { Button } from '@/components/ui/button';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { Organization } from '@/types';
 import type { Paginator } from '@/types/pagination';
-import type { Project, ProjectCounts, ProjectsFilters } from '@/types/projects';
+import type { Project, ProjectsFilters } from '@/types/projects';
 
 type Props = {
-    readonly projects: Paginator<Project>;
-    readonly filters: ProjectsFilters;
-    readonly counts: ProjectCounts;
+    readonly activeProjects: Paginator<Project>;
+    readonly activeFilters: ProjectsFilters;
+    readonly archivedProjects: Paginator<Project>;
+    readonly archivedFilters: ProjectsFilters;
 };
 
 type PageProps = {
@@ -21,7 +25,12 @@ type PageProps = {
     currentOrganizationId: number | null;
 };
 
-export default function Projects({ projects, filters, counts }: Props) {
+export default function Projects({
+    activeProjects,
+    activeFilters,
+    archivedProjects,
+    archivedFilters,
+}: Props) {
     const [createOpen, setCreateOpen] = useState(false);
     const [editOpen, setEditOpen] = useState(false);
     const [editing, setEditing] = useState<Project | null>(null);
@@ -42,6 +51,11 @@ export default function Projects({ projects, filters, counts }: Props) {
         setArchiveOpen(true);
     }
 
+    const isEmptyOrganization =
+        activeProjects.total + archivedProjects.total === 0 &&
+        !activeFilters.search &&
+        !archivedFilters.search;
+
     return (
         <>
             <Head title="Projects" />
@@ -60,16 +74,41 @@ export default function Projects({ projects, filters, counts }: Props) {
                 </Button>
             </div>
 
-            {currentOrganization && (
-                <ProjectsTable
-                    projects={projects}
-                    filters={filters}
-                    counts={counts}
-                    organization={{ slug: currentOrganization.slug }}
-                    onCreate={() => setCreateOpen(true)}
-                    onEdit={editProject}
-                    onArchive={archiveProject}
-                />
+            {isEmptyOrganization ? (
+                <ProjectsEmptyState onCreate={() => setCreateOpen(true)} />
+            ) : (
+                <Tabs defaultValue="active">
+                    <TabsList>
+                        <TabsTrigger value="active">
+                            Active
+                            <TabCount count={activeProjects.total} />
+                        </TabsTrigger>
+                        <TabsTrigger value="archived">
+                            Archived
+                            <TabCount count={archivedProjects.total} />
+                        </TabsTrigger>
+                    </TabsList>
+
+                    <TabsContent value="active">
+                        <ProjectsTable
+                            projects={activeProjects}
+                            filters={activeFilters}
+                            status="active"
+                            onEdit={editProject}
+                            onArchive={archiveProject}
+                        />
+                    </TabsContent>
+
+                    <TabsContent value="archived">
+                        <ProjectsTable
+                            projects={archivedProjects}
+                            filters={archivedFilters}
+                            status="archived"
+                            onEdit={editProject}
+                            onArchive={archiveProject}
+                        />
+                    </TabsContent>
+                </Tabs>
             )}
 
             {currentOrganization && (

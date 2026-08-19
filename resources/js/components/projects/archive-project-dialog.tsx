@@ -10,7 +10,7 @@ import {
     AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Spinner } from '@/components/ui/spinner';
-import { store as archiveProject } from '@/routes/projects/archive';
+import { archive as archiveProject } from '@/routes/projects';
 import type { Project } from '@/types/projects';
 
 type Props = {
