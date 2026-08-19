@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Actions\Projects\ListProjects;
 use App\Http\Requests\Projects\IndexRequest;
 use App\Http\Requests\StoreProjectRequest;
+use App\Http\Requests\UpdateProjectRequest;
 use App\Models\Project;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
@@ -34,6 +35,15 @@ class ProjectsController
         Project::create($request->validated());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Project created.')]);
+
+        return back();
+    }
+
+    public function update(UpdateProjectRequest $request, Project $project): RedirectResponse
+    {
+        $project->update($request->validated());
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Project updated.')]);
 
         return back();
     }
