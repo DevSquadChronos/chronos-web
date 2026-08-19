@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import PaginationFooter from '@/components/pagination-footer';
 import SortableDateHeader from '@/components/sortable-date-header';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import {
@@ -188,13 +189,13 @@ export default function ProjectsTable({
                                         </TableCell>
                                         <TableCell>
                                             {project.isArchived ? (
-                                                <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
+                                                <Badge variant="secondary">
                                                     Archived
-                                                </span>
+                                                </Badge>
                                             ) : (
-                                                <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
+                                                <Badge variant="primary-soft">
                                                     Active
-                                                </span>
+                                                </Badge>
                                             )}
                                         </TableCell>
                                         <TableCell className="text-muted-foreground">

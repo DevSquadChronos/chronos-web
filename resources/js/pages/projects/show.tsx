@@ -73,12 +73,16 @@ export default function ProjectShow({
                                 Active
                             </Badge>
                         )}
+
+                        <span className="ml-2 text-sm text-muted-foreground">
+                            {project.createdAt}
+                        </span>
                     </div>
                 </div>
             </div>
 
-            <div className="grid grid-cols-8 items-start gap-6">
-                <Card className="col-span-5">
+            <div className="grid items-start gap-6 lg:grid-cols-8">
+                <Card className="lg:col-span-5">
                     <CardHeader className="flex items-center justify-between gap-2">
                         <CardTitle className="flex items-center gap-2">
                             <SquareCheckBig className="size-4" />
@@ -100,7 +104,7 @@ export default function ProjectShow({
                     </CardContent>
                 </Card>
 
-                <Card className="col-span-3">
+                <Card className="lg:col-span-3">
                     <CardHeader className="flex items-center justify-between gap-2">
                         <CardTitle className="flex items-center gap-2">
                             <Users className="size-4" />
