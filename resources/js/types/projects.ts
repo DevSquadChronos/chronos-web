@@ -26,6 +26,7 @@ export type ProjectMember = {
     id: number;
     name: string;
     email: string;
+    avatar: string | null;
     joinedAt: string | null;
 };
 

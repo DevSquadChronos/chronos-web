@@ -2,6 +2,7 @@ import { Head, Link, usePage } from '@inertiajs/react';
 import { ArrowLeft, Plus, SquareCheckBig, Users } from 'lucide-react';
 import { useState } from 'react';
 import AddProjectMembersDialog from '@/components/projects/add-project-members-dialog';
+import ProjectMembersList from '@/components/projects/project-members-list';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -119,32 +120,7 @@ export default function ProjectShow({
                         )}
                     </CardHeader>
                     <CardContent className="grid gap-6">
-                        {members.length === 0 ? (
-                            <p className="text-sm text-muted-foreground">
-                                No members yet.
-                            </p>
-                        ) : (
-                            <ul className="divide-y divide-border rounded-lg border">
-                                {members.map((member) => (
-                                    <li
-                                        key={member.id}
-                                        className="flex items-center justify-between px-4 py-2.5"
-                                    >
-                                        <div>
-                                            <p className="text-sm font-medium">
-                                                {member.name}
-                                            </p>
-                                            <p className="text-sm text-muted-foreground">
-                                                {member.email}
-                                            </p>
-                                        </div>
-                                        <p className="text-sm text-muted-foreground">
-                                            {member.joinedAt ?? '—'}
-                                        </p>
-                                    </li>
-                                ))}
-                            </ul>
-                        )}
+                        <ProjectMembersList members={members} />
                     </CardContent>
                 </Card>
             </div>

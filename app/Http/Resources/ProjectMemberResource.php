@@ -26,6 +26,7 @@ class ProjectMemberResource extends JsonResource
             'id'       => $this->id,
             'name'     => $this->name,
             'email'    => $this->email,
+            'avatar'   => $this->avatar,
             'joinedAt' => $this->joinedAt !== null ? Carbon::parse($this->joinedAt)->toFormattedDateString() : null,
         ];
     }
