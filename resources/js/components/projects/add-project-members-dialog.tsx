@@ -1,6 +1,7 @@
 import { router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import InputError from '@/components/input-error';
+import PaginationFooter from '@/components/pagination-footer';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
@@ -16,6 +17,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { show } from '@/routes/projects';
 import { store } from '@/routes/projects/members';
+import type { Paginator } from '@/types/pagination';
 import type { AvailableMember } from '@/types/projects';
 
 type PageProps = {
@@ -27,9 +29,8 @@ type Props = {
     readonly onOpenChange: (open: boolean) => void;
     readonly organization: { slug: string };
     readonly project: { id: number };
-    readonly availableMembers: AvailableMember[];
+    readonly availableMembers: Paginator<AvailableMember>;
     readonly availableSearch: string | null;
-    readonly availableMembersTruncated: boolean;
 };
 
 export default function AddProjectMembersDialog({
@@ -39,7 +40,6 @@ export default function AddProjectMembersDialog({
     project,
     availableMembers,
     availableSearch,
-    availableMembersTruncated,
 }: Props) {
     const { errors } = usePage<PageProps>().props;
     const [selected, setSelected] = useState<number[]>([]);
@@ -55,11 +55,7 @@ export default function AddProjectMembersDialog({
                 }),
                 { availableSearch: value || null },
                 {
-                    only: [
-                        'availableMembers',
-                        'availableSearch',
-                        'availableMembersTruncated',
-                    ],
+                    only: ['availableMembers', 'availableSearch'],
                     preserveState: true,
                     preserveScroll: true,
                     replace: true,
@@ -122,12 +118,12 @@ export default function AddProjectMembersDialog({
                 />
 
                 <div className="max-h-64 space-y-1 overflow-y-auto">
-                    {availableMembers.length === 0 ? (
+                    {availableMembers.data.length === 0 ? (
                         <p className="py-4 text-center text-sm text-muted-foreground">
                             No matching workspace members.
                         </p>
                     ) : (
-                        availableMembers.map((member) => (
+                        availableMembers.data.map((member) => (
                             <label
                                 key={member.id}
                                 className="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-2 hover:bg-muted/60"
@@ -151,12 +147,10 @@ export default function AddProjectMembersDialog({
                     )}
                 </div>
 
-                {availableMembersTruncated && (
-                    <p className="text-sm text-muted-foreground">
-                        Showing the first 50 results — refine your search to
-                        find more.
-                    </p>
-                )}
+                <PaginationFooter
+                    paginator={availableMembers}
+                    only={['availableMembers']}
+                />
 
                 {showError && <InputError message={errors.user_ids} />}
 

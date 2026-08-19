@@ -51,15 +51,12 @@ class ProjectsController
         /** @var Organization $organization */
         $organization = tenant();
 
-        $availableMembers = $listAvailableMembers->handle($organization, $project, $request->availableSearch());
-
         return Inertia::render('projects/show', [
-            'project'                   => new ProjectResource($project)->resolve(),
-            'members'                   => $listProjectMembers->handle($project),
-            'availableMembers'          => $availableMembers['members'],
-            'availableMembersTruncated' => $availableMembers['truncated'],
-            'availableSearch'           => $request->availableSearch(),
-            'canAddMembers'             => $request->user()->can('update', $project),
+            'project'          => new ProjectResource($project)->resolve(),
+            'members'          => $listProjectMembers->handle($project),
+            'availableMembers' => $listAvailableMembers->handle($organization, $project, $request->availableSearch()),
+            'availableSearch'  => $request->availableSearch(),
+            'canAddMembers'    => $request->user()->can('update', $project),
         ]);
     }
 

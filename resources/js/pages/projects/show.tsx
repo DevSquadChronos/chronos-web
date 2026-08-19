@@ -8,14 +8,14 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { index as projectsIndex } from '@/routes/projects';
 import type { Organization } from '@/types';
+import type { Paginator } from '@/types/pagination';
 import type { AvailableMember, Project, ProjectMember } from '@/types/projects';
 
 type Props = {
     readonly project: Project;
     readonly members: ProjectMember[];
-    readonly availableMembers: AvailableMember[];
+    readonly availableMembers: Paginator<AvailableMember>;
     readonly availableSearch: string | null;
-    readonly availableMembersTruncated: boolean;
     readonly canAddMembers: boolean;
 };
 
@@ -29,7 +29,6 @@ export default function ProjectShow({
     members,
     availableMembers,
     availableSearch,
-    availableMembersTruncated,
     canAddMembers,
 }: Props) {
     const { organizations, currentOrganizationId } = usePage<PageProps>().props;
@@ -139,7 +138,6 @@ export default function ProjectShow({
                     project={{ id: project.id }}
                     availableMembers={availableMembers}
                     availableSearch={availableSearch}
-                    availableMembersTruncated={availableMembersTruncated}
                 />
             )}
         </>

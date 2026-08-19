@@ -86,7 +86,26 @@ test('available members excludes members already on the project and supports sea
         ]))
         ->assertInertia(
             fn($page) => $page
-                ->has('availableMembers', 1)
-                ->where('availableMembers.0.email', $notOnProject->email)
+                ->has('availableMembers.data', 1)
+                ->where('availableMembers.data.0.email', $notOnProject->email)
+        );
+});
+
+test('available members are paginated', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    User::factory()->count(25)->create(['current_organization_id' => $organization->id])
+        ->each(fn(User $member) => $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]));
+
+    $project = $organization->run(fn() => Project::factory()->create());
+
+    actingAs($owner)
+        ->get(route('projects.show', ['organization' => $organization->slug, 'project' => $project->id]))
+        ->assertInertia(
+            fn($page) => $page
+                ->has('availableMembers.data', 20)
+                ->where('availableMembers.total', 26)
+                ->where('availableMembers.last_page', 2)
         );
 });
