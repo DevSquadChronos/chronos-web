@@ -42,6 +42,16 @@ class Project extends Model
         $this->save();
     }
 
+    public function restore(): void
+    {
+        if (!$this->isArchived()) {
+            return;
+        }
+
+        $this->archived_at = null;
+        $this->save();
+    }
+
     protected function casts(): array
     {
         return ['archived_at' => 'datetime'];

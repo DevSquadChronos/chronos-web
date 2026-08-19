@@ -1,4 +1,4 @@
-import { Archive, MoreHorizontal, Pencil } from 'lucide-react';
+import { Archive, ArchiveRestore, MoreHorizontal, Pencil } from 'lucide-react';
 import PaginationFooter from '@/components/pagination-footer';
 import SortableDateHeader from '@/components/sortable-date-header';
 import { Button } from '@/components/ui/button';
@@ -30,6 +30,7 @@ type Props = {
     readonly status: 'active' | 'archived';
     readonly onEdit: (project: Project) => void;
     readonly onArchive: (project: Project) => void;
+    readonly onRestore: (project: Project) => void;
 };
 
 export default function ProjectsTable({
@@ -38,6 +39,7 @@ export default function ProjectsTable({
     status,
     onEdit,
     onArchive,
+    onRestore,
 }: Props) {
     const pageKey = `${status}Page`;
     const only = [`${status}Projects`, `${status}Filters`];
@@ -151,20 +153,29 @@ export default function ProjectsTable({
                                                         <Pencil />
                                                         Edit project
                                                     </DropdownMenuItem>
-                                                    {!project.isArchived && (
-                                                        <>
-                                                            <DropdownMenuSeparator />
-                                                            <DropdownMenuItem
-                                                                onClick={() =>
-                                                                    onArchive(
-                                                                        project,
-                                                                    )
-                                                                }
-                                                            >
-                                                                <Archive />
-                                                                Archive project
-                                                            </DropdownMenuItem>
-                                                        </>
+                                                    <DropdownMenuSeparator />
+                                                    {project.isArchived ? (
+                                                        <DropdownMenuItem
+                                                            onClick={() =>
+                                                                onRestore(
+                                                                    project,
+                                                                )
+                                                            }
+                                                        >
+                                                            <ArchiveRestore />
+                                                            Restore project
+                                                        </DropdownMenuItem>
+                                                    ) : (
+                                                        <DropdownMenuItem
+                                                            onClick={() =>
+                                                                onArchive(
+                                                                    project,
+                                                                )
+                                                            }
+                                                        >
+                                                            <Archive />
+                                                            Archive project
+                                                        </DropdownMenuItem>
                                                     )}
                                                 </DropdownMenuContent>
                                             </DropdownMenu>
