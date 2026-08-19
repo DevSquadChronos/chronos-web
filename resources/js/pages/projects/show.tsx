@@ -4,6 +4,7 @@ import { useState } from 'react';
 import AddProjectMembersDialog from '@/components/projects/add-project-members-dialog';
 import CreateProjectTaskDialog from '@/components/projects/create-project-task-dialog';
 import ProjectMembersList from '@/components/projects/project-members-list';
+import ProjectTasksList from '@/components/projects/project-tasks-list';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -11,10 +12,12 @@ import { index as projectsIndex } from '@/routes/projects';
 import type { Organization } from '@/types';
 import type { Paginator } from '@/types/pagination';
 import type { AvailableMember, Project, ProjectMember } from '@/types/projects';
+import type { ProjectTask } from '@/types/tasks';
 
 type Props = {
     readonly project: Project;
     readonly members: ProjectMember[];
+    readonly tasks: ProjectTask[];
     readonly availableMembers: Paginator<AvailableMember>;
     readonly availableSearch: string | null;
     readonly canAddMembers: boolean;
@@ -29,6 +32,7 @@ type PageProps = {
 export default function ProjectShow({
     project,
     members,
+    tasks,
     availableMembers,
     availableSearch,
     canAddMembers,
@@ -105,10 +109,10 @@ export default function ProjectShow({
                         )}
                     </CardHeader>
 
-                    <CardContent>
-                        <p className="text-sm text-muted-foreground">
-                            No tasks yet.
-                        </p>
+                    <CardContent className="grid gap-6 px-2">
+                        <div className="max-h-64 overflow-y-auto px-2">
+                            <ProjectTasksList tasks={tasks} />
+                        </div>
                     </CardContent>
                 </Card>
 

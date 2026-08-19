@@ -3,6 +3,7 @@
 declare(strict_types = 1);
 
 use App\Models\Project;
+use App\Models\Task;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 
@@ -70,6 +71,89 @@ test('a user without ManageProjects cannot view a project', function () {
     actingAs($viewer)
         ->get(route('projects.show', ['organization' => $organization->slug, 'project' => $project->id]))
         ->assertForbidden();
+});
+
+test('project tasks are listed newest first with their assignee', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $member = User::factory()->create(['current_organization_id' => $organization->id, 'name' => 'Ada Lovelace']);
+    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    $project = $organization->run(function () use ($member) {
+        $project = Project::factory()->create();
+
+        Task::factory()->create([
+            'project_id' => $project->id,
+            'title'      => 'Older task',
+            'created_at' => now()->subDay(),
+        ]);
+
+        Task::factory()->assignedTo($member)->create([
+            'project_id'  => $project->id,
+            'title'       => 'Newer task',
+            'description' => 'Assigned to Ada.',
+            'created_at'  => now(),
+        ]);
+
+        return $project;
+    });
+
+    actingAs($owner)
+        ->get(route('projects.show', ['organization' => $organization->slug, 'project' => $project->id]))
+        ->assertOk()
+        ->assertInertia(
+            fn($page) => $page
+                ->has('tasks', 2)
+                ->where('tasks.0.title', 'Newer task')
+                ->where('tasks.0.description', 'Assigned to Ada.')
+                ->where('tasks.0.assignee.name', 'Ada Lovelace')
+                ->where('tasks.1.title', 'Older task')
+                ->where('tasks.1.assignee', null)
+        );
+});
+
+test('tasks of another project are not listed', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $project = $organization->run(function () {
+        $project      = Project::factory()->create();
+        $otherProject = Project::factory()->create();
+
+        Task::factory()->create(['project_id' => $otherProject->id]);
+
+        return $project;
+    });
+
+    actingAs($owner)
+        ->get(route('projects.show', ['organization' => $organization->slug, 'project' => $project->id]))
+        ->assertOk()
+        ->assertInertia(fn($page) => $page->has('tasks', 0));
+});
+
+test('a created task appears in the project task list immediately', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $project = $organization->run(fn() => Project::factory()->create());
+
+    $showUrl = route('projects.show', ['organization' => $organization->slug, 'project' => $project->id]);
+
+    actingAs($owner)
+        ->from($showUrl)
+        ->post(route('projects.tasks.store', ['organization' => $organization->slug, 'project' => $project->id]), [
+            'title' => 'Design the landing page',
+        ])
+        ->assertRedirect($showUrl);
+
+    actingAs($owner)
+        ->get($showUrl)
+        ->assertInertia(
+            fn($page) => $page
+                ->has('tasks', 1)
+                ->where('tasks.0.title', 'Design the landing page')
+        );
 });
 
 test('available members excludes members already on the project and supports search', function () {

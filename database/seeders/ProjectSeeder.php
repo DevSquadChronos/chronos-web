@@ -6,6 +6,7 @@ namespace Database\Seeders;
 
 use App\Models\Organization;
 use App\Models\Project;
+use App\Models\Task;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -19,6 +20,10 @@ class ProjectSeeder extends Seeder
     private const int MIN_MEMBERS_PER_PROJECT = 5;
 
     private const int MAX_MEMBERS_PER_PROJECT = 20;
+
+    private const int MIN_TASKS_PER_PROJECT = 3;
+
+    private const int MAX_TASKS_PER_PROJECT = 12;
 
     public function run(): void
     {
@@ -43,19 +48,23 @@ class ProjectSeeder extends Seeder
             $projects = Project::factory()->count(self::ACTIVE_PROJECT_COUNT)->create()
                 ->merge(Project::factory()->archived()->count(self::ARCHIVED_PROJECT_COUNT)->create());
 
-            $projects->each(fn(Project $project) => $this->attachMembers($project, $memberIds));
+            $projects->each(function (Project $project) use ($memberIds) {
+                $this->attachMembers($project, $memberIds);
+                $this->seedTasks($project);
+            });
         });
     }
 
     /** @param Collection<int, int> $memberIds */
     private function attachMembers(Project $project, Collection $memberIds): void
     {
-        $maxMembers = max(self::MIN_MEMBERS_PER_PROJECT, min(self::MAX_MEMBERS_PER_PROJECT, $memberIds->count()));
+        $maxMembers = min(self::MAX_MEMBERS_PER_PROJECT, $memberIds->count());
+        $minMembers = min(self::MIN_MEMBERS_PER_PROJECT, $maxMembers);
         $now        = now();
 
         DB::table('project_user')->insert(
             $memberIds
-                ->random(random_int(self::MIN_MEMBERS_PER_PROJECT, $maxMembers))
+                ->random(random_int($minMembers, $maxMembers))
                 ->map(fn(int $userId) => [
                     'project_id' => $project->id,
                     'user_id'    => $userId,
@@ -64,5 +73,25 @@ class ProjectSeeder extends Seeder
                 ])
                 ->all()
         );
+    }
+
+    private function seedTasks(Project $project): void
+    {
+        /** @var Collection<int, int> $projectMemberIds */
+        $projectMemberIds = DB::table('project_user')->where('project_id', $project->id)->pluck('user_id');
+
+        Task::factory()
+            ->count(random_int(self::MIN_TASKS_PER_PROJECT, self::MAX_TASKS_PER_PROJECT))
+            ->create([
+                'project_id' => $project->id,
+            ])
+            ->each(function (Task $task) use ($projectMemberIds) {
+                if ($projectMemberIds->isEmpty() || random_int(1, 3) === 1) {
+                    return;
+                }
+
+                $task->assigned_user_id = $projectMemberIds->random();
+                $task->save();
+            });
     }
 }
