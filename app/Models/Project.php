@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Models;
 
+use App\Builders\ProjectsBuilder;
 use Carbon\CarbonImmutable;
 use Database\Factories\ProjectFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -11,6 +12,7 @@ use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Stringable;
 
@@ -55,6 +57,12 @@ class Project extends Model
     protected function casts(): array
     {
         return ['archived_at' => 'datetime'];
+    }
+
+    /** @param QueryBuilder $query */
+    public function newEloquentBuilder($query): ProjectsBuilder
+    {
+        return new ProjectsBuilder($query);
     }
 
     /** @param Builder<Project> $query */
