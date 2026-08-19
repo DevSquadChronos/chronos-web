@@ -32,7 +32,7 @@ class ProjectsController
 
     public function store(StoreProjectRequest $request): RedirectResponse
     {
-        Project::create($request->safe()->only(['name', 'description']));
+        Project::create($request->validated());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Project created.')]);
 

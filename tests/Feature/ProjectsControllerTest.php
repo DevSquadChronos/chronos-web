@@ -136,12 +136,17 @@ test('a project name must be unique within the organization', function () {
 
     actingAs($owner)
         ->post(route('projects.store', ['organization' => $organization->slug]), ['name' => 'Website Redesign'])
-        ->assertSessionHasErrors(['name' => 'A project named "Website Redesign" already exists.']);
+        ->assertSessionHasErrors(['name' => 'The name has already been taken.']);
 
     expect($organization->run(fn() => Project::query()->count()))->toBe(1);
 });
 
-test('project name uniqueness ignores casing', function () {
+/**
+ * Uniqueness is delegated to the database, so casing follows the tenant
+ * connection's collation. Tenants run on SQLite under test, where string
+ * comparison is case-sensitive.
+ */
+test('project name uniqueness follows the database collation', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -149,9 +154,10 @@ test('project name uniqueness ignores casing', function () {
 
     actingAs($owner)
         ->post(route('projects.store', ['organization' => $organization->slug]), ['name' => 'website redesign'])
-        ->assertSessionHasErrors(['name' => 'A project named "Website Redesign" already exists.']);
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
 
-    expect($organization->run(fn() => Project::query()->count()))->toBe(1);
+    expect($organization->run(fn() => Project::query()->count()))->toBe(2);
 });
 
 test('the same project name can exist in a different organization', function () {

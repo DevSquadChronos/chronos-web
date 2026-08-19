@@ -32,3 +32,11 @@ test('a user without ManageRoles cannot view or create roles', function () {
 
     tenancy()->end();
 });
+
+test('roles cannot be viewed or created outside a tenant context', function () {
+    $owner = User::factory()->withOrganization()->create();
+
+    expect(tenant())->toBeNull()
+        ->and($owner->can('viewAny', Role::class))->toBeFalse()
+        ->and($owner->can('create', Role::class))->toBeFalse();
+});

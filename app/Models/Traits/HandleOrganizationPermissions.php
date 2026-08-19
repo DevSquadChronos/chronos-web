@@ -73,9 +73,11 @@ trait HandleOrganizationPermissions
                 if (!in_array($value, $permissions, true)) {
                     $permissions[] = $value;
                 }
-            } else {
-                $permissions = array_values(array_diff($permissions, [$value]));
+
+                continue;
             }
+
+            $permissions = array_values(array_diff($permissions, [$value]));
         }
 
         return $permissions;
