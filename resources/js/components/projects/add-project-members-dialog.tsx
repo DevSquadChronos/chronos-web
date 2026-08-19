@@ -1,7 +1,7 @@
 import { router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
+import type { MouseEvent } from 'react';
 import InputError from '@/components/input-error';
-import PaginationFooter from '@/components/pagination-footer';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
@@ -13,6 +13,13 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import {
+    Pagination,
+    PaginationContent,
+    PaginationItem,
+    PaginationNext,
+    PaginationPrevious,
+} from '@/components/ui/pagination';
 import { Spinner } from '@/components/ui/spinner';
 import UserAvatar from '@/components/user-avatar';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
@@ -75,6 +82,20 @@ export default function AddProjectMembersDialog({
         onOpenChange(nextOpen);
     }
 
+    function goToPage(event: MouseEvent, url: string | null) {
+        event.preventDefault();
+
+        if (!url) {
+            return;
+        }
+
+        router.visit(url, {
+            only: ['availableMembers'],
+            preserveScroll: true,
+            preserveState: true,
+        });
+    }
+
     function toggle(memberId: number, checked: boolean) {
         setSelected((current) =>
             checked
@@ -100,6 +121,13 @@ export default function AddProjectMembersDialog({
             },
         );
     }
+
+    const previousLink = availableMembers.links.find((link) =>
+        link.label.includes('Previous'),
+    );
+    const nextLink = availableMembers.links.find((link) =>
+        link.label.includes('Next'),
+    );
 
     return (
         <Dialog open={open} onOpenChange={handleOpenChange}>
@@ -151,10 +179,52 @@ export default function AddProjectMembersDialog({
                     )}
                 </div>
 
-                <PaginationFooter
-                    paginator={availableMembers}
-                    only={['availableMembers']}
-                />
+                {availableMembers.last_page > 1 && (
+                    <div className="flex items-center justify-between">
+                        <p className="text-sm text-muted-foreground">
+                            Page {availableMembers.current_page} of{' '}
+                            {availableMembers.last_page}
+                        </p>
+                        <Pagination className="mx-0 w-fit">
+                            <PaginationContent>
+                                <PaginationItem>
+                                    <PaginationPrevious
+                                        href={previousLink?.url ?? '#'}
+                                        aria-disabled={!previousLink?.url}
+                                        className={
+                                            previousLink?.url
+                                                ? undefined
+                                                : 'pointer-events-none opacity-50'
+                                        }
+                                        onClick={(event) =>
+                                            goToPage(
+                                                event,
+                                                previousLink?.url ?? null,
+                                            )
+                                        }
+                                    />
+                                </PaginationItem>
+                                <PaginationItem>
+                                    <PaginationNext
+                                        href={nextLink?.url ?? '#'}
+                                        aria-disabled={!nextLink?.url}
+                                        className={
+                                            nextLink?.url
+                                                ? undefined
+                                                : 'pointer-events-none opacity-50'
+                                        }
+                                        onClick={(event) =>
+                                            goToPage(
+                                                event,
+                                                nextLink?.url ?? null,
+                                            )
+                                        }
+                                    />
+                                </PaginationItem>
+                            </PaginationContent>
+                        </Pagination>
+                    </div>
+                )}
 
                 {showError && <InputError message={errors.user_ids} />}
 
