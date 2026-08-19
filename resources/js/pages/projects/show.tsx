@@ -1,5 +1,8 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import { ArrowLeft, Users } from 'lucide-react';
+import { ArrowLeft, Plus, Users } from 'lucide-react';
+import { useState } from 'react';
+import AddProjectMembersDialog from '@/components/projects/add-project-members-dialog';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { index as projectsIndex } from '@/routes/projects';
 import type { Organization } from '@/types';
@@ -18,11 +21,18 @@ type PageProps = {
     currentOrganizationId: number | null;
 };
 
-export default function ProjectShow({ project, members }: Props) {
+export default function ProjectShow({
+    project,
+    members,
+    availableMembers,
+    availableSearch,
+    canAddMembers,
+}: Props) {
     const { organizations, currentOrganizationId } = usePage<PageProps>().props;
     const currentOrganization = organizations.find(
         (organization) => organization.id === currentOrganizationId,
     );
+    const [addMembersOpen, setAddMembersOpen] = useState(false);
 
     return (
         <>
@@ -70,6 +80,17 @@ export default function ProjectShow({ project, members }: Props) {
                                 <Users className="size-4" />
                                 Members
                             </h2>
+                            {canAddMembers && (
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => setAddMembersOpen(true)}
+                                >
+                                    <Plus />
+                                    Add members
+                                </Button>
+                            )}
                         </div>
 
                         {members.length === 0 ? (
@@ -101,6 +122,17 @@ export default function ProjectShow({ project, members }: Props) {
                     </div>
                 </CardContent>
             </Card>
+
+            {currentOrganization && (
+                <AddProjectMembersDialog
+                    open={addMembersOpen}
+                    onOpenChange={setAddMembersOpen}
+                    organization={{ slug: currentOrganization.slug }}
+                    project={{ id: project.id }}
+                    availableMembers={availableMembers}
+                    availableSearch={availableSearch}
+                />
+            )}
         </>
     );
 }
