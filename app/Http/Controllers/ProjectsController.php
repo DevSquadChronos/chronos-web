@@ -72,4 +72,15 @@ class ProjectsController
 
         return back();
     }
+
+    public function restore(Project $project): RedirectResponse
+    {
+        $this->authorize('restore', $project);
+
+        $project->restore();
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Project restored.')]);
+
+        return back();
+    }
 }
