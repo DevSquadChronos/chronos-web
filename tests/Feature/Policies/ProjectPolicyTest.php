@@ -59,6 +59,20 @@ test('a user without ManageProjects cannot view or create projects', function ()
     tenancy()->end();
 });
 
+test('an archived project cannot be updated even with ManageProjects', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    tenancy()->initialize($organization);
+
+    $project = Project::factory()->archived()->create();
+
+    expect($owner->can('update', $project))->toBeFalse()
+        ->and($owner->can('restore', $project))->toBeTrue();
+
+    tenancy()->end();
+});
+
 test('projects cannot be viewed or created outside a tenant context', function () {
     $owner = User::factory()->withOrganization()->create();
 

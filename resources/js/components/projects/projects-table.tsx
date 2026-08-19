@@ -145,15 +145,6 @@ export default function ProjectsTable({
                                                     </Button>
                                                 </DropdownMenuTrigger>
                                                 <DropdownMenuContent align="end">
-                                                    <DropdownMenuItem
-                                                        onClick={() =>
-                                                            onEdit(project)
-                                                        }
-                                                    >
-                                                        <Pencil />
-                                                        Edit project
-                                                    </DropdownMenuItem>
-                                                    <DropdownMenuSeparator />
                                                     {project.isArchived ? (
                                                         <DropdownMenuItem
                                                             onClick={() =>
@@ -166,16 +157,29 @@ export default function ProjectsTable({
                                                             Restore project
                                                         </DropdownMenuItem>
                                                     ) : (
-                                                        <DropdownMenuItem
-                                                            onClick={() =>
-                                                                onArchive(
-                                                                    project,
-                                                                )
-                                                            }
-                                                        >
-                                                            <Archive />
-                                                            Archive project
-                                                        </DropdownMenuItem>
+                                                        <>
+                                                            <DropdownMenuItem
+                                                                onClick={() =>
+                                                                    onEdit(
+                                                                        project,
+                                                                    )
+                                                                }
+                                                            >
+                                                                <Pencil />
+                                                                Edit project
+                                                            </DropdownMenuItem>
+                                                            <DropdownMenuSeparator />
+                                                            <DropdownMenuItem
+                                                                onClick={() =>
+                                                                    onArchive(
+                                                                        project,
+                                                                    )
+                                                                }
+                                                            >
+                                                                <Archive />
+                                                                Archive project
+                                                            </DropdownMenuItem>
+                                                        </>
                                                     )}
                                                 </DropdownMenuContent>
                                             </DropdownMenu>

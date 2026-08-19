@@ -258,6 +258,21 @@ test('a user without ManageProjects cannot update a project', function () {
     expect($organization->run(fn() => Project::query()->findOrFail($project->id))->name)->toBe('Website Redesign');
 });
 
+test('an archived project cannot be updated', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $project = $organization->run(fn() => Project::factory()->archived()->create(['name' => 'Website Redesign']));
+
+    actingAs($owner)
+        ->put(route('projects.update', ['organization' => $organization->slug, 'project' => $project->id]), [
+            'name' => 'Sneaky Rename',
+        ])
+        ->assertForbidden();
+
+    expect($organization->run(fn() => Project::query()->findOrFail($project->id))->name)->toBe('Website Redesign');
+});
+
 test('an updated project requires a name', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
