@@ -232,3 +232,127 @@ test('a task template with no tasks shows an empty list', function () {
         ->assertOk()
         ->assertInertia(fn($page) => $page->has('tasks', 0));
 });
+
+test('a task template name, description and tasks can be updated', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $taskTemplate = $organization->run(function () {
+        $taskTemplate = TaskTemplate::factory()->create([
+            'name'        => 'Bug Triage',
+            'description' => 'Old description',
+        ]);
+
+        TaskTemplateTask::factory()->create([
+            'task_template_id' => $taskTemplate->id,
+            'title'            => 'Old task',
+        ]);
+
+        return $taskTemplate;
+    });
+
+    actingAs($owner)
+        ->put(route('task-templates.update', ['organization' => $organization->slug, 'taskTemplate' => $taskTemplate->id]), [
+            'name'        => 'Bug Triage v2',
+            'description' => 'New description',
+            'tasks'       => [
+                ['title' => 'Review new reports', 'description' => 'Check the backlog'],
+                ['title' => 'Prioritize'],
+            ],
+        ])
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    $organization->run(function () use ($taskTemplate) {
+        $taskTemplate = TaskTemplate::query()->findOrFail($taskTemplate->id);
+
+        $taskTemplateTasks = TaskTemplateTask::query()
+            ->where('task_template_id', $taskTemplate->id)
+            ->orderBy('id')
+            ->get();
+
+        expect($taskTemplate->name)->toBe('Bug Triage v2')
+            ->and($taskTemplate->description)->toBe('New description')
+            ->and($taskTemplateTasks)->toHaveCount(2)
+            ->and($taskTemplateTasks[0]->title)->toBe('Review new reports')
+            ->and($taskTemplateTasks[0]->description)->toBe('Check the backlog')
+            ->and($taskTemplateTasks[1]->title)->toBe('Prioritize')
+            ->and($taskTemplateTasks[1]->description)->toBeNull();
+    });
+});
+
+test('a user without ManageProjects cannot update a task template', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $taskTemplate = $organization->run(fn() => TaskTemplate::factory()->create(['name' => 'Bug Triage']));
+
+    $viewer = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($viewer, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    actingAs($viewer)
+        ->put(route('task-templates.update', ['organization' => $organization->slug, 'taskTemplate' => $taskTemplate->id]), [
+            'name'  => 'Sneaky Rename',
+            'tasks' => [['title' => 'Review new reports']],
+        ])
+        ->assertForbidden();
+
+    expect($organization->run(fn() => TaskTemplate::query()->findOrFail($taskTemplate->id))->name)->toBe('Bug Triage');
+});
+
+test('an updated task template requires at least one task', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $taskTemplate = $organization->run(fn() => TaskTemplate::factory()->create(['name' => 'Bug Triage']));
+
+    actingAs($owner)
+        ->put(route('task-templates.update', ['organization' => $organization->slug, 'taskTemplate' => $taskTemplate->id]), [
+            'name'  => 'Bug Triage',
+            'tasks' => [],
+        ])
+        ->assertSessionHasErrors('tasks');
+});
+
+test('an updated task template name must be unique, ignoring itself', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $taskTemplate = $organization->run(function () {
+        TaskTemplate::factory()->create(['name' => 'Onboarding Checklist']);
+
+        return TaskTemplate::factory()->create(['name' => 'Bug Triage']);
+    });
+
+    actingAs($owner)
+        ->put(route('task-templates.update', ['organization' => $organization->slug, 'taskTemplate' => $taskTemplate->id]), [
+            'name'  => 'Bug Triage',
+            'tasks' => [['title' => 'Review new reports']],
+        ])
+        ->assertSessionHasNoErrors();
+
+    actingAs($owner)
+        ->put(route('task-templates.update', ['organization' => $organization->slug, 'taskTemplate' => $taskTemplate->id]), [
+            'name'  => 'Onboarding Checklist',
+            'tasks' => [['title' => 'Review new reports']],
+        ])
+        ->assertSessionHasErrors('name');
+});
+
+test('updating a task template does not create or modify any real tasks', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $taskTemplate = $organization->run(fn() => TaskTemplate::factory()->create(['name' => 'Bug Triage']));
+
+    actingAs($owner)
+        ->put(route('task-templates.update', ['organization' => $organization->slug, 'taskTemplate' => $taskTemplate->id]), [
+            'name'  => 'Bug Triage',
+            'tasks' => [['title' => 'Review new reports']],
+        ])
+        ->assertSessionHasNoErrors();
+
+    $organization->run(function () {
+        expect(Task::query()->count())->toBe(0);
+    });
+});

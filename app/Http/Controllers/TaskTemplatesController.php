@@ -5,8 +5,10 @@ declare(strict_types = 1);
 namespace App\Http\Controllers;
 
 use App\Actions\TaskTemplates\CreateTaskTemplate;
+use App\Actions\TaskTemplates\UpdateTaskTemplate;
 use App\Http\Requests\TaskTemplates\IndexRequest;
 use App\Http\Requests\TaskTemplates\StoreRequest;
+use App\Http\Requests\TaskTemplates\UpdateRequest;
 use App\Http\Resources\TaskTemplateResource;
 use App\Http\Resources\TaskTemplateTaskResource;
 use App\Models\TaskTemplate;
@@ -55,6 +57,15 @@ class TaskTemplatesController
         $createTaskTemplate->handle($request->validated());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Task template created.')]);
+
+        return back();
+    }
+
+    public function update(UpdateRequest $request, TaskTemplate $taskTemplate, UpdateTaskTemplate $updateTaskTemplate): RedirectResponse
+    {
+        $updateTaskTemplate->handle($taskTemplate, $request->validated());
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Task template updated.')]);
 
         return back();
     }
