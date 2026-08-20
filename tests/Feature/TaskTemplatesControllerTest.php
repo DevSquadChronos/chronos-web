@@ -166,3 +166,69 @@ test('creating a task template does not create a real task', function () {
         expect(Task::query()->count())->toBe(0);
     });
 });
+
+test('a user with ManageProjects can view a task template and its tasks', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $taskTemplate = $organization->run(function () {
+        $taskTemplate = TaskTemplate::factory()->create([
+            'name'        => 'Bug Triage',
+            'description' => 'Weekly bug review',
+        ]);
+
+        TaskTemplateTask::factory()->create([
+            'task_template_id' => $taskTemplate->id,
+            'title'            => 'Review new reports',
+            'description'      => 'Check the backlog',
+        ]);
+        TaskTemplateTask::factory()->create([
+            'task_template_id' => $taskTemplate->id,
+            'title'            => 'Prioritize',
+            'description'      => null,
+        ]);
+
+        return $taskTemplate;
+    });
+
+    actingAs($owner)
+        ->get(route('task-templates.show', ['organization' => $organization->slug, 'taskTemplate' => $taskTemplate->id]))
+        ->assertOk()
+        ->assertInertia(
+            fn($page) => $page
+                ->component('task-templates/show')
+                ->where('taskTemplate.name', 'Bug Triage')
+                ->where('taskTemplate.description', 'Weekly bug review')
+                ->has('tasks', 2)
+                ->where('tasks.0.title', 'Review new reports')
+                ->where('tasks.0.description', 'Check the backlog')
+                ->where('tasks.1.title', 'Prioritize')
+                ->where('tasks.1.description', null)
+        );
+});
+
+test('a user without ManageProjects cannot view a task template', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $viewer = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($viewer, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    $taskTemplate = $organization->run(fn() => TaskTemplate::factory()->create());
+
+    actingAs($viewer)
+        ->get(route('task-templates.show', ['organization' => $organization->slug, 'taskTemplate' => $taskTemplate->id]))
+        ->assertForbidden();
+});
+
+test('a task template with no tasks shows an empty list', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $taskTemplate = $organization->run(fn() => TaskTemplate::factory()->create());
+
+    actingAs($owner)
+        ->get(route('task-templates.show', ['organization' => $organization->slug, 'taskTemplate' => $taskTemplate->id]))
+        ->assertOk()
+        ->assertInertia(fn($page) => $page->has('tasks', 0));
+});

@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace App\Http\Controllers;
 
 use App\Actions\TaskTemplates\CreateTaskTemplate;
+use App\Actions\TaskTemplates\ListTaskTemplateTasks;
 use App\Http\Requests\TaskTemplates\IndexRequest;
 use App\Http\Requests\TaskTemplates\StoreRequest;
 use App\Http\Resources\TaskTemplateResource;
@@ -32,6 +33,16 @@ class TaskTemplatesController
                 ->through(fn(TaskTemplate $taskTemplate) => new TaskTemplateResource($taskTemplate)->resolve())
                 ->withQueryString(),
             'filters' => $filters,
+        ]);
+    }
+
+    public function show(TaskTemplate $taskTemplate, ListTaskTemplateTasks $listTaskTemplateTasks): Response
+    {
+        $this->authorize('view', $taskTemplate);
+
+        return Inertia::render('task-templates/show', [
+            'taskTemplate' => new TaskTemplateResource($taskTemplate)->resolve(),
+            'tasks'        => $listTaskTemplateTasks->handle($taskTemplate),
         ]);
     }
 
