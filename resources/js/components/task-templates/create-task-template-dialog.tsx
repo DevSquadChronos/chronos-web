@@ -37,11 +37,6 @@ type SubmittedTask = {
     originalIndex: number;
 };
 
-/**
- * @param {Array<{ originalIndex: number }>} submittedTasks Maps each
- * position in the filtered payload sent to the backend back to the index
- * of the corresponding row as displayed in the form.
- */
 function remapTaskErrors(
     formErrors: Errors,
     submittedTasks: SubmittedTask[],
@@ -150,7 +145,7 @@ export default function CreateTaskTemplateDialog({
 
     return (
         <Dialog open={open} onOpenChange={handleOpenChange}>
-            <DialogContent className="max-h-[90vh] overflow-y-auto">
+            <DialogContent>
                 <DialogHeader>
                     <DialogTitle>Create task template</DialogTitle>
                     <DialogDescription>
@@ -196,9 +191,11 @@ export default function CreateTaskTemplateDialog({
                         <InputError message={errors.description} />
                     </div>
 
-                    <div className="grid gap-3">
+                    <div className="border-t pt-3">
                         <Label>Tasks</Label>
+                    </div>
 
+                    <div className="grid max-h-80 gap-3 overflow-y-auto">
                         {tasks.map((task, index) => (
                             <div
                                 key={index}
