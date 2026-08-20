@@ -32,7 +32,7 @@ export default function AddTaskDialog({
                 </DialogHeader>
 
                 <Tabs defaultValue="manual">
-                    <TabsList>
+                    <TabsList className="w-full">
                         <TabsTrigger value="manual">Manual</TabsTrigger>
                         <TabsTrigger value="template">
                             From template
