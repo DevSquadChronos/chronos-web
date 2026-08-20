@@ -1,4 +1,3 @@
-/* eslint-disable react-hooks/set-state-in-effect */
 import { router } from '@inertiajs/react';
 import { X } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -67,10 +66,12 @@ export default function ApplyTaskTemplateDialog({
             return;
         }
 
+        /* eslint-disable react-hooks/set-state-in-effect */
         setSelectedTemplateId('');
         setTaskRows([]);
         setErrors({});
         setLoadingTemplates(true);
+        /* eslint-enable react-hooks/set-state-in-effect */
 
         fetch(taskTemplateOptions.url({ organization: organization.slug }), {
             headers: { Accept: 'application/json' },
