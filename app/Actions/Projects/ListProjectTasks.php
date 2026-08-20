@@ -8,28 +8,30 @@ use App\Http\Resources\ProjectTaskResource;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 
 class ListProjectTasks
 {
-    /** @return Collection<int, array<string, mixed>> */
-    public function handle(Project $project): Collection
-    {
-        $tasks = Task::query()
-            ->forProjectTasksListing($project)
-            ->get();
+    private const int PER_PAGE = 15;
 
-        if ($tasks->isEmpty()) {
-            return collect();
-        }
+    /** @return LengthAwarePaginator<int, array<string, mixed>> */
+    public function handle(Project $project): LengthAwarePaginator
+    {
+        $tasks = Task::forProjectTasksListing($project)
+            ->paginate(self::PER_PAGE, ['*'], 'tasksPage')
+            ->onEachSide(1)
+            ->withQueryString();
+
+        /** @var Collection<int, int> $assigneeIds */
+        $assigneeIds = collect($tasks->items())->pluck('assigned_user_id')->filter()->unique();
 
         /** @var Collection<int, User> $assignees */
-        $assignees = User::query()
-            ->whereIn('id', $tasks->pluck('assigned_user_id')->filter()->unique())
-            ->get()
-            ->keyBy('id');
+        $assignees = $assigneeIds->isEmpty()
+            ? collect()
+            : User::whereIn('id', $assigneeIds)->get()->keyBy('id');
 
-        return $tasks->map(fn(Task $task) => ProjectTaskResource::forTask(
+        return $tasks->through(fn(Task $task) => ProjectTaskResource::forTask(
             $task,
             $task->assigned_user_id === null ? null : $assignees->get($task->assigned_user_id)
         ));

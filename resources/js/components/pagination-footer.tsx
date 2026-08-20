@@ -9,14 +9,17 @@ import {
     PaginationNext,
     PaginationPrevious,
 } from '@/components/ui/pagination';
+import { cn } from '@/lib/utils';
 import type { Paginator } from '@/types/pagination';
 
 export default function PaginationFooter({
     paginator,
     only,
+    className,
 }: {
     readonly paginator: Paginator<unknown>;
     readonly only: string[];
+    readonly className?: string;
 }) {
     if (paginator.last_page <= 1) {
         return null;
@@ -33,7 +36,9 @@ export default function PaginationFooter({
     }
 
     return (
-        <div className="mt-4 flex items-center justify-between">
+        <div
+            className={cn('mt-4 flex items-center justify-between', className)}
+        >
             <p className="text-sm text-muted-foreground">
                 Showing {paginator.from ?? 0}–{paginator.to ?? 0} of{' '}
                 {paginator.total}
