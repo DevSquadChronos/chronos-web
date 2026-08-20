@@ -1,6 +1,7 @@
 import { Head, Link, usePage } from '@inertiajs/react';
 import { ArrowLeft, Plus, SquareCheckBig, Users } from 'lucide-react';
 import { useState } from 'react';
+import PaginationFooter from '@/components/pagination-footer';
 import AddProjectMembersDialog from '@/components/projects/add-project-members-dialog';
 import CreateProjectTaskDialog from '@/components/projects/create-project-task-dialog';
 import ProjectMembersList from '@/components/projects/project-members-list';
@@ -18,7 +19,7 @@ import type { ProjectTask } from '@/types/tasks';
 type Props = {
     readonly project: Project;
     readonly members: ProjectMember[];
-    readonly tasks: ProjectTask[];
+    readonly tasks: Paginator<ProjectTask>;
     readonly availableMembers: Paginator<AvailableMember>;
     readonly availableSearch: string | null;
     readonly canAddMembers: boolean;
@@ -97,7 +98,7 @@ export default function ProjectShow({
             </div>
 
             <div className="grid items-start gap-6 lg:grid-cols-8">
-                <Card className="max-h-[calc(100svh-15rem)] lg:col-span-5">
+                <Card className="max-h-[32rem] lg:col-span-5">
                     <CardHeader className="flex shrink-0 items-center justify-between gap-2">
                         <CardTitle className="flex items-center gap-2">
                             <SquareCheckBig className="size-4" />
@@ -118,8 +119,14 @@ export default function ProjectShow({
                     </CardHeader>
 
                     <CardContent className="min-h-0 flex-1 overflow-y-auto px-4">
-                        <ProjectTasksList tasks={tasks} />
+                        <ProjectTasksList tasks={tasks.data} />
                     </CardContent>
+
+                    <PaginationFooter
+                        paginator={tasks}
+                        only={['tasks']}
+                        className="mt-0 shrink-0 px-4"
+                    />
                 </Card>
 
                 <Card className="lg:col-span-3">
