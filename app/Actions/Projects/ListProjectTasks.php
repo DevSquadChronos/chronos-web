@@ -16,9 +16,7 @@ class ListProjectTasks
     public function handle(Project $project): Collection
     {
         $tasks = Task::query()
-            ->forProject($project)
-            ->orderByDesc('created_at')
-            ->orderByDesc('id')
+            ->forProjectTasksListing($project)
             ->get();
 
         if ($tasks->isEmpty()) {

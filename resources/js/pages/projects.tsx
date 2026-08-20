@@ -6,6 +6,7 @@ import CreateProjectDialog from '@/components/projects/create-project-dialog';
 import EditProjectDialog from '@/components/projects/edit-project-dialog';
 import ProjectsEmptyState from '@/components/projects/projects-empty-state';
 import ProjectsTable from '@/components/projects/projects-table';
+import RestoreProjectDialog from '@/components/projects/restore-project-dialog';
 import TabCount from '@/components/tab-count';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -36,6 +37,8 @@ export default function Projects({
     const [editing, setEditing] = useState<Project | null>(null);
     const [archiveOpen, setArchiveOpen] = useState(false);
     const [archiving, setArchiving] = useState<Project | null>(null);
+    const [restoreOpen, setRestoreOpen] = useState(false);
+    const [restoring, setRestoring] = useState<Project | null>(null);
     const { organizations, currentOrganizationId } = usePage<PageProps>().props;
     const currentOrganization = organizations.find(
         (organization) => organization.id === currentOrganizationId,
@@ -49,6 +52,11 @@ export default function Projects({
     function archiveProject(project: Project) {
         setArchiving(project);
         setArchiveOpen(true);
+    }
+
+    function restoreProject(project: Project) {
+        setRestoring(project);
+        setRestoreOpen(true);
     }
 
     const isEmptyOrganization =
@@ -100,6 +108,7 @@ export default function Projects({
                                 }}
                                 onEdit={editProject}
                                 onArchive={archiveProject}
+                                onRestore={restoreProject}
                             />
                         </TabsContent>
 
@@ -113,6 +122,7 @@ export default function Projects({
                                 }}
                                 onEdit={editProject}
                                 onArchive={archiveProject}
+                                onRestore={restoreProject}
                             />
                         </TabsContent>
                     </Tabs>
@@ -142,6 +152,15 @@ export default function Projects({
                     onOpenChange={setArchiveOpen}
                     organization={{ slug: currentOrganization.slug }}
                     project={archiving}
+                />
+            )}
+
+            {currentOrganization && restoring && (
+                <RestoreProjectDialog
+                    open={restoreOpen}
+                    onOpenChange={setRestoreOpen}
+                    organization={{ slug: currentOrganization.slug }}
+                    project={restoring}
                 />
             )}
         </>

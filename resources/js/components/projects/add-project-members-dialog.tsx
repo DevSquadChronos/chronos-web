@@ -155,14 +155,8 @@ export default function AddProjectMembersDialog({
                         availableMembers.data.map((member) => (
                             <label
                                 key={member.id}
-                                className="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-2 hover:bg-muted/60"
+                                className="flex cursor-pointer items-center justify-between gap-3 rounded-lg px-2 py-2 hover:bg-muted/60"
                             >
-                                <Checkbox
-                                    checked={selected.includes(member.id)}
-                                    onCheckedChange={(checked) =>
-                                        toggle(member.id, checked === true)
-                                    }
-                                />
                                 <div className="flex items-center gap-3">
                                     <UserAvatar user={member} />
                                     <div>
@@ -174,6 +168,13 @@ export default function AddProjectMembersDialog({
                                         </p>
                                     </div>
                                 </div>
+
+                                <Checkbox
+                                    checked={selected.includes(member.id)}
+                                    onCheckedChange={(checked) =>
+                                        toggle(member.id, checked === true)
+                                    }
+                                />
                             </label>
                         ))
                     )}

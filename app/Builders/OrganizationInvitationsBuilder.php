@@ -1,0 +1,42 @@
+<?php
+
+declare(strict_types = 1);
+
+namespace App\Builders;
+
+use App\Models\Organization;
+use App\Models\OrganizationInvitation;
+use Illuminate\Database\Eloquent\Builder;
+
+/**
+ * @extends Builder<OrganizationInvitation>
+ */
+class OrganizationInvitationsBuilder extends Builder
+{
+    public function forPendingInvitationsListing(
+        Organization $organization,
+        ?string $search,
+        ?string $role,
+        ?string $invitedBy,
+        ?string $sortDirection,
+    ): self {
+        $sortDirection = in_array($sortDirection, ['asc', 'desc'], true) ? $sortDirection : null;
+
+        return $this
+            ->where('organization_id', $organization->id)
+            ->whereNull('accepted_at')
+            ->where('expires_at', '>', now())
+            ->with('inviter')
+            ->when($search, fn(self $query, string $search) => $query->where('email', 'like', "%{$search}%"))
+            ->when($role, fn(self $query, string $role) => $query->where('role', $role))
+            ->when($invitedBy, fn(self $query, string $invitedBy) => $query->whereHas(
+                'inviter',
+                fn(Builder $inviterQuery) => $inviterQuery->where('name', 'like', "%{$invitedBy}%"),
+            ))
+            ->when(
+                $sortDirection,
+                fn(self $query, string $sortDirection) => $query->orderBy('created_at', $sortDirection),
+                fn(self $query)                        => $query->latest('id')
+            );
+    }
+}

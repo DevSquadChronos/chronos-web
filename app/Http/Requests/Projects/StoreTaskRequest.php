@@ -13,7 +13,7 @@ class StoreTaskRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()->can('update', $this->project());
+        return $this->user()->can('manageTasks', $this->project());
     }
 
     /** @return array<string, array<int, mixed>> */

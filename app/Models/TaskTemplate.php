@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Models;
 
+use App\Builders\TaskTemplatesBuilder;
 use Database\Factories\TaskTemplateFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -11,6 +12,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Stringable;
 
@@ -31,6 +33,12 @@ class TaskTemplate extends Model
     public function taskTemplateTasks(): HasMany
     {
         return $this->hasMany(TaskTemplateTask::class);
+    }
+
+    /** @param QueryBuilder $query */
+    public function newEloquentBuilder($query): TaskTemplatesBuilder
+    {
+        return new TaskTemplatesBuilder($query);
     }
 
     /** @param Builder<TaskTemplate> $query */
