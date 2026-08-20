@@ -4,10 +4,13 @@ declare(strict_types = 1);
 
 namespace App\Http\Controllers;
 
+use App\Actions\TaskTemplates\CreateTaskTemplate;
 use App\Actions\TaskTemplates\ListTaskTemplates;
 use App\Http\Requests\TaskTemplates\IndexRequest;
+use App\Http\Requests\TaskTemplates\StoreRequest;
 use App\Models\TaskTemplate;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
+use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -25,5 +28,14 @@ class TaskTemplatesController
             'taskTemplates' => $listTaskTemplates->handle($filters['search'], $filters['sort']),
             'filters'       => $filters,
         ]);
+    }
+
+    public function store(StoreRequest $request, CreateTaskTemplate $createTaskTemplate): RedirectResponse
+    {
+        $createTaskTemplate->handle($request->validated());
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Task template created.')]);
+
+        return back();
     }
 }

@@ -2,6 +2,7 @@
 
 declare(strict_types = 1);
 
+use App\Models\Task;
 use App\Models\TaskTemplate;
 use App\Models\TaskTemplateTask;
 use App\Models\User;
@@ -62,4 +63,85 @@ test('task templates can be searched by name or description', function () {
                 ->has('taskTemplates.data', 1)
                 ->where('taskTemplates.data.0.name', 'Bug Triage')
         );
+});
+
+test('a user with ManageProjects can create a task template with tasks', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    actingAs($owner)
+        ->post(route('task-templates.store', ['organization' => $organization->slug]), [
+            'name'        => 'Bug Triage',
+            'description' => 'Weekly bug review',
+            'tasks'       => [
+                ['title' => 'Review new reports', 'description' => 'Check the backlog'],
+                ['title' => 'Prioritize'],
+            ],
+        ])
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    $organization->run(function () {
+        $taskTemplate = TaskTemplate::query()->where('name', 'Bug Triage')->firstOrFail();
+
+        expect($taskTemplate->description)->toBe('Weekly bug review')
+            ->and(TaskTemplateTask::query()->where('task_template_id', $taskTemplate->id)->count())->toBe(2);
+    });
+});
+
+test('a user without ManageProjects cannot create a task template', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $viewer = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($viewer, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    actingAs($viewer)
+        ->post(route('task-templates.store', ['organization' => $organization->slug]), [
+            'name'  => 'Bug Triage',
+            'tasks' => [['title' => 'Review new reports']],
+        ])
+        ->assertForbidden();
+});
+
+test('a duplicate task template name is rejected', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $organization->run(fn() => TaskTemplate::factory()->create(['name' => 'Bug Triage']));
+
+    actingAs($owner)
+        ->post(route('task-templates.store', ['organization' => $organization->slug]), [
+            'name'  => 'Bug Triage',
+            'tasks' => [['title' => 'Review new reports']],
+        ])
+        ->assertSessionHasErrors('name');
+});
+
+test('a task template requires at least one task', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    actingAs($owner)
+        ->post(route('task-templates.store', ['organization' => $organization->slug]), [
+            'name'  => 'Bug Triage',
+            'tasks' => [],
+        ])
+        ->assertSessionHasErrors('tasks');
+});
+
+test('creating a task template does not create a real task', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    actingAs($owner)
+        ->post(route('task-templates.store', ['organization' => $organization->slug]), [
+            'name'  => 'Bug Triage',
+            'tasks' => [['title' => 'Review new reports']],
+        ])
+        ->assertSessionHasNoErrors();
+
+    $organization->run(function () {
+        expect(Task::query()->count())->toBe(0);
+    });
 });
