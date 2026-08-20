@@ -1,10 +1,9 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import { ArrowLeft, Files, Plus, SquareCheckBig, Users } from 'lucide-react';
+import { ArrowLeft, Plus, SquareCheckBig, Users } from 'lucide-react';
 import { useState } from 'react';
 import PaginationFooter from '@/components/pagination-footer';
 import AddProjectMembersDialog from '@/components/projects/add-project-members-dialog';
-import ApplyTaskTemplateDialog from '@/components/projects/apply-task-template-dialog';
-import CreateProjectTaskDialog from '@/components/projects/create-project-task-dialog';
+import AddTaskDialog from '@/components/projects/add-task-dialog';
 import ProjectMembersList from '@/components/projects/project-members-list';
 import ProjectTasksList from '@/components/projects/project-tasks-list';
 import RemoveProjectMemberDialog from '@/components/projects/remove-project-member-dialog';
@@ -46,8 +45,7 @@ export default function ProjectShow({
         (organization) => organization.id === currentOrganizationId,
     );
     const [addMembersOpen, setAddMembersOpen] = useState(false);
-    const [createTaskOpen, setCreateTaskOpen] = useState(false);
-    const [applyTemplateOpen, setApplyTemplateOpen] = useState(false);
+    const [addTaskOpen, setAddTaskOpen] = useState(false);
     const [removeOpen, setRemoveOpen] = useState(false);
     const [removing, setRemoving] = useState<ProjectMember | null>(null);
 
@@ -108,26 +106,15 @@ export default function ProjectShow({
                         </CardTitle>
 
                         {canManageTasks && (
-                            <div className="flex items-center gap-2">
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={() => setApplyTemplateOpen(true)}
-                                >
-                                    <Files />
-                                    Use template
-                                </Button>
-                                <Button
-                                    type="button"
-                                    variant="secondary"
-                                    size="sm"
-                                    onClick={() => setCreateTaskOpen(true)}
-                                >
-                                    <Plus />
-                                    Add task
-                                </Button>
-                            </div>
+                            <Button
+                                type="button"
+                                variant="secondary"
+                                size="sm"
+                                onClick={() => setAddTaskOpen(true)}
+                            >
+                                <Plus />
+                                Add task
+                            </Button>
                         )}
                     </CardHeader>
 
@@ -184,19 +171,12 @@ export default function ProjectShow({
                         availableSearch={availableSearch}
                     />
 
-                    <CreateProjectTaskDialog
-                        open={createTaskOpen}
-                        onOpenChange={setCreateTaskOpen}
+                    <AddTaskDialog
+                        open={addTaskOpen}
+                        onOpenChange={setAddTaskOpen}
                         organization={{ slug: currentOrganization.slug }}
                         project={{ id: project.id }}
                         members={members}
-                    />
-
-                    <ApplyTaskTemplateDialog
-                        open={applyTemplateOpen}
-                        onOpenChange={setApplyTemplateOpen}
-                        organization={{ slug: currentOrganization.slug }}
-                        project={{ id: project.id }}
                     />
                 </>
             )}
