@@ -1,7 +1,9 @@
 import { Link } from '@inertiajs/react';
-import { Eye, MoreHorizontal } from 'lucide-react';
+import { Eye, MoreHorizontal, Pencil } from 'lucide-react';
+import { useState } from 'react';
 import PaginationFooter from '@/components/pagination-footer';
 import SortableDateHeader from '@/components/sortable-date-header';
+import EditTaskTemplateDialog from '@/components/task-templates/edit-task-template-dialog';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import {
@@ -11,6 +13,7 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
+import { Spinner } from '@/components/ui/spinner';
 import {
     Table,
     TableBody,
@@ -21,17 +24,23 @@ import {
 } from '@/components/ui/table';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { nextSortDirection, updateQuery } from '@/lib/query-string';
-import { show } from '@/routes/task-templates';
+import { edit, show } from '@/routes/task-templates';
 import type { Paginator } from '@/types/pagination';
 import type {
     TaskTemplate,
     TaskTemplatesFilters,
+    TaskTemplateTask,
 } from '@/types/task-templates';
 
 type Props = {
     readonly taskTemplates: Paginator<TaskTemplate>;
     readonly filters: TaskTemplatesFilters;
     readonly organization: { slug: string };
+};
+
+type EditingTaskTemplate = {
+    taskTemplate: TaskTemplate;
+    tasks: TaskTemplateTask[];
 };
 
 export default function TaskTemplatesTable({
@@ -47,6 +56,25 @@ export default function TaskTemplatesTable({
                 'filters',
             ]),
     );
+
+    const [editing, setEditing] = useState<EditingTaskTemplate | null>(null);
+    const [loadingEditId, setLoadingEditId] = useState<number | null>(null);
+
+    async function openEdit(taskTemplate: TaskTemplate) {
+        setLoadingEditId(taskTemplate.id);
+
+        const response = await fetch(
+            edit.url({
+                organization: organization.slug,
+                taskTemplate: taskTemplate.id,
+            }),
+            { headers: { Accept: 'application/json' } },
+        );
+        const data = (await response.json()) as EditingTaskTemplate;
+
+        setEditing(data);
+        setLoadingEditId(null);
+    }
 
     function toggleSort() {
         updateQuery({ sort: nextSortDirection(filters.sort) }, 'page', [
@@ -149,6 +177,26 @@ export default function TaskTemplatesTable({
                                                             View template
                                                         </DropdownMenuItem>
                                                     </Link>
+                                                    <DropdownMenuItem
+                                                        onSelect={(event) => {
+                                                            event.preventDefault();
+                                                            void openEdit(
+                                                                taskTemplate,
+                                                            );
+                                                        }}
+                                                        disabled={
+                                                            loadingEditId ===
+                                                            taskTemplate.id
+                                                        }
+                                                    >
+                                                        {loadingEditId ===
+                                                        taskTemplate.id ? (
+                                                            <Spinner />
+                                                        ) : (
+                                                            <Pencil />
+                                                        )}
+                                                        Edit template
+                                                    </DropdownMenuItem>
                                                 </DropdownMenuContent>
                                             </DropdownMenu>
                                         </TableCell>
@@ -161,6 +209,21 @@ export default function TaskTemplatesTable({
                             only={['taskTemplates']}
                         />
                     </>
+                )}
+
+                {editing && (
+                    <EditTaskTemplateDialog
+                        key={editing.taskTemplate.id}
+                        open={editing !== null}
+                        onOpenChange={(open) => {
+                            if (!open) {
+                                setEditing(null);
+                            }
+                        }}
+                        organization={organization}
+                        taskTemplate={editing.taskTemplate}
+                        tasks={editing.tasks}
+                    />
                 )}
             </CardContent>
         </Card>
