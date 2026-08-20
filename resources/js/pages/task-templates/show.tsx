@@ -53,7 +53,7 @@ export default function TaskTemplateShow({ taskTemplate, tasks }: Props) {
                     </p>
                 </div>
 
-                <Button variant="outline" onClick={() => setEditOpen(true)}>
+                <Button onClick={() => setEditOpen(true)}>
                     <Pencil />
                     Edit
                 </Button>

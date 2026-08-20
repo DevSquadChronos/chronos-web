@@ -192,12 +192,11 @@ export default function TaskTemplatesTable({
                                                         </DropdownMenuItem>
                                                     </Link>
                                                     <DropdownMenuItem
-                                                        onSelect={(event) => {
-                                                            event.preventDefault();
+                                                        onClick={() =>
                                                             void openEdit(
                                                                 taskTemplate,
-                                                            );
-                                                        }}
+                                                            )
+                                                        }
                                                         disabled={
                                                             loadingEditId ===
                                                             taskTemplate.id
