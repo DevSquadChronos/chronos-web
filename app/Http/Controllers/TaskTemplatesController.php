@@ -14,6 +14,7 @@ use App\Http\Resources\TaskTemplateTaskResource;
 use App\Models\TaskTemplate;
 use App\Models\TaskTemplateTask;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -44,6 +45,19 @@ class TaskTemplatesController
         $this->authorize('view', $taskTemplate);
 
         return Inertia::render('task-templates/show', [
+            'taskTemplate' => new TaskTemplateResource($taskTemplate)->resolve(),
+            'tasks'        => $taskTemplate->taskTemplateTasks()
+                ->orderBy('id')
+                ->get()
+                ->map(fn(TaskTemplateTask $task) => TaskTemplateTaskResource::forTask($task)),
+        ]);
+    }
+
+    public function edit(TaskTemplate $taskTemplate): JsonResponse
+    {
+        $this->authorize('update', $taskTemplate);
+
+        return response()->json([
             'taskTemplate' => new TaskTemplateResource($taskTemplate)->resolve(),
             'tasks'        => $taskTemplate->taskTemplateTasks()
                 ->orderBy('id')

@@ -356,3 +356,39 @@ test('updating a task template does not create or modify any real tasks', functi
         expect(Task::query()->count())->toBe(0);
     });
 });
+
+test('a user with ManageProjects can fetch edit data for a task template', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $taskTemplate = $organization->run(function () {
+        $taskTemplate = TaskTemplate::factory()->create(['name' => 'Bug Triage']);
+
+        TaskTemplateTask::factory()->create([
+            'task_template_id' => $taskTemplate->id,
+            'title'            => 'Review new reports',
+        ]);
+
+        return $taskTemplate;
+    });
+
+    actingAs($owner)
+        ->getJson(route('task-templates.edit', ['organization' => $organization->slug, 'taskTemplate' => $taskTemplate->id]))
+        ->assertOk()
+        ->assertJsonPath('taskTemplate.name', 'Bug Triage')
+        ->assertJsonPath('tasks.0.title', 'Review new reports');
+});
+
+test('a user without ManageProjects cannot fetch edit data for a task template', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $taskTemplate = $organization->run(fn() => TaskTemplate::factory()->create());
+
+    $viewer = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($viewer, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    actingAs($viewer)
+        ->getJson(route('task-templates.edit', ['organization' => $organization->slug, 'taskTemplate' => $taskTemplate->id]))
+        ->assertForbidden();
+});
