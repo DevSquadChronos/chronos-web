@@ -23,7 +23,6 @@ import {
 import type { TaskTemplate } from '@/types/task-templates';
 
 type Props = {
-    readonly open: boolean;
     readonly onOpenChange: (open: boolean) => void;
     readonly organization: { slug: string };
     readonly project: { id: number };
@@ -41,13 +40,12 @@ type TemplateDetail = {
 };
 
 export default function TemplateTaskTab({
-    open,
     onOpenChange,
     organization,
     project,
 }: Props) {
     const [templates, setTemplates] = useState<TaskTemplate[]>([]);
-    const [loadingTemplates, setLoadingTemplates] = useState(false);
+    const [loadingTemplates, setLoadingTemplates] = useState(true);
     const [selectedTemplateId, setSelectedTemplateId] = useState('');
     const [loadingTasks, setLoadingTasks] = useState(false);
     const [taskRows, setTaskRows] = useState<TaskRow[]>([]);
@@ -55,25 +53,7 @@ export default function TemplateTaskTab({
     const [errors, setErrors] = useState<Errors>({});
     const [loadError, setLoadError] = useState<string | null>(null);
 
-    const [prevOpen, setPrevOpen] = useState(open);
-
-    if (open !== prevOpen) {
-        setPrevOpen(open);
-
-        if (open) {
-            setSelectedTemplateId('');
-            setTaskRows([]);
-            setErrors({});
-            setLoadError(null);
-            setLoadingTemplates(true);
-        }
-    }
-
     useEffect(() => {
-        if (!open) {
-            return;
-        }
-
         fetch(taskTemplateOptions.url({ organization: organization.slug }), {
             headers: { Accept: 'application/json' },
         })
@@ -94,7 +74,7 @@ export default function TemplateTaskTab({
                 );
             })
             .finally(() => setLoadingTemplates(false));
-    }, [open, organization.slug]);
+    }, [organization.slug]);
 
     function selectTemplate(templateId: string) {
         setSelectedTemplateId(templateId);

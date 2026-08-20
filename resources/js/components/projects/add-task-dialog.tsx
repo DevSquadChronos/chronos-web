@@ -39,9 +39,12 @@ export default function AddTaskDialog({
                         </TabsTrigger>
                     </TabsList>
 
-                    <TabsContent value="manual" forceMount>
+                    <TabsContent
+                        value="manual"
+                        forceMount
+                        className="data-[state=inactive]:hidden"
+                    >
                         <ManualTaskTab
-                            open={open}
                             onOpenChange={onOpenChange}
                             organization={organization}
                             project={project}
@@ -49,9 +52,12 @@ export default function AddTaskDialog({
                         />
                     </TabsContent>
 
-                    <TabsContent value="template" forceMount>
+                    <TabsContent
+                        value="template"
+                        forceMount
+                        className="data-[state=inactive]:hidden"
+                    >
                         <TemplateTaskTab
-                            open={open}
                             onOpenChange={onOpenChange}
                             organization={organization}
                             project={project}

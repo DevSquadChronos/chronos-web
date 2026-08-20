@@ -17,7 +17,6 @@ const OPTION_CLASSES =
     'flex w-full items-center justify-between gap-3 rounded-lg px-2 py-2 text-left hover:bg-muted/60';
 
 type Props = {
-    readonly open: boolean;
     readonly onOpenChange: (open: boolean) => void;
     readonly organization: { slug: string };
     readonly project: { id: number };
@@ -25,7 +24,6 @@ type Props = {
 };
 
 export default function ManualTaskTab({
-    open,
     onOpenChange,
     organization,
     project,
@@ -33,17 +31,6 @@ export default function ManualTaskTab({
 }: Props) {
     const [assigneeId, setAssigneeId] = useState<number | null>(null);
     const [assigneeSearch, setAssigneeSearch] = useState('');
-
-    const [prevOpen, setPrevOpen] = useState(open);
-
-    if (open !== prevOpen) {
-        setPrevOpen(open);
-
-        if (!open) {
-            setAssigneeId(null);
-            setAssigneeSearch('');
-        }
-    }
 
     const query = assigneeSearch.trim().toLowerCase();
     const matchingMembers =
@@ -76,6 +63,11 @@ export default function ManualTaskTab({
         >
             {({ processing, errors }) => (
                 <>
+                    <p className="text-sm text-muted-foreground">
+                        Describe the work your team will track time against.
+                        Only project members can be assigned.
+                    </p>
+
                     <div className="grid gap-2">
                         <Label htmlFor="create-task-title">Title</Label>
                         <Input
