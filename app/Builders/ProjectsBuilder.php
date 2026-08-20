@@ -7,6 +7,7 @@ namespace App\Builders;
 use App\Enums\ProjectStatus;
 use App\Models\Project;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
  * @extends Builder<Project>
@@ -18,6 +19,14 @@ class ProjectsBuilder extends Builder
         $sortDirection = in_array($sortDirection, ['asc', 'desc'], true) ? $sortDirection : null;
 
         return $this
+            ->addSelect('projects.*')
+            ->selectSub(
+                fn(QueryBuilder $query) => $query
+                    ->from('project_user')
+                    ->selectRaw('count(*)')
+                    ->whereColumn('project_user.project_id', 'projects.id'),
+                'memberCount'
+            )
             ->when(
                 $status === ProjectStatus::Archived,
                 fn(self $query) => $query->archived(),

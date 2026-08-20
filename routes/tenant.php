@@ -7,6 +7,7 @@ use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\MemberPermissionController;
 use App\Http\Controllers\MemberRoleController;
 use App\Http\Controllers\MembersController;
+use App\Http\Controllers\ProjectMembersController;
 use App\Http\Controllers\ProjectsController;
 use App\Http\Controllers\Settings\OrganizationController;
 use App\Http\Controllers\Settings\RolesController;
@@ -27,10 +28,12 @@ Route::prefix('roles')->as('roles.')->group(function () {
 
 Route::prefix('projects')->as('projects.')->group(function () {
     Route::get('/', [ProjectsController::class, 'index'])->name('index');
+    Route::get('/{project}', [ProjectsController::class, 'show'])->name('show');
     Route::post('/', [ProjectsController::class, 'store'])->name('store');
     Route::put('/{project}', [ProjectsController::class, 'update'])->name('update');
     Route::post('/{project}/archive', [ProjectsController::class, 'archive'])->name('archive');
     Route::post('/{project}/restore', [ProjectsController::class, 'restore'])->name('restore');
+    Route::post('/{project}/members', [ProjectMembersController::class, 'store'])->name('members.store');
 });
 
 Route::prefix('invitations')->as('invitations.')->group(function () {

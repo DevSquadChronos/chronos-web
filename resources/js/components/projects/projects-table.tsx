@@ -1,4 +1,11 @@
-import { Archive, ArchiveRestore, MoreHorizontal, Pencil } from 'lucide-react';
+import { Link } from '@inertiajs/react';
+import {
+    Archive,
+    ArchiveRestore,
+    Eye,
+    MoreHorizontal,
+    Pencil,
+} from 'lucide-react';
 import PaginationFooter from '@/components/pagination-footer';
 import SortableDateHeader from '@/components/sortable-date-header';
 import { Button } from '@/components/ui/button';
@@ -21,6 +28,7 @@ import {
 } from '@/components/ui/table';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { nextSortDirection, updateQuery } from '@/lib/query-string';
+import { show } from '@/routes/projects';
 import type { Paginator } from '@/types/pagination';
 import type { Project, ProjectsFilters } from '@/types/projects';
 
@@ -28,6 +36,7 @@ type Props = {
     readonly projects: Paginator<Project>;
     readonly filters: ProjectsFilters;
     readonly status: 'active' | 'archived';
+    readonly organization: { slug: string };
     readonly onEdit: (project: Project) => void;
     readonly onArchive: (project: Project) => void;
     readonly onRestore: (project: Project) => void;
@@ -37,6 +46,7 @@ export default function ProjectsTable({
     projects,
     filters,
     status,
+    organization,
     onEdit,
     onArchive,
     onRestore,
@@ -125,7 +135,9 @@ export default function ProjectsTable({
                                             </span>
                                         </TableCell>
                                         <TableCell className="text-muted-foreground">
-                                            No members yet
+                                            {project.memberCount > 0
+                                                ? `${project.memberCount} member${project.memberCount === 1 ? '' : 's'}`
+                                                : 'No members yet'}
                                         </TableCell>
                                         <TableCell className="text-muted-foreground">
                                             {project.createdAt}
@@ -145,6 +157,18 @@ export default function ProjectsTable({
                                                     </Button>
                                                 </DropdownMenuTrigger>
                                                 <DropdownMenuContent align="end">
+                                                    <Link
+                                                        href={show.url({
+                                                            organization:
+                                                                organization.slug,
+                                                            project: project.id,
+                                                        })}
+                                                    >
+                                                        <DropdownMenuItem>
+                                                            <Eye />
+                                                            View project
+                                                        </DropdownMenuItem>
+                                                    </Link>
                                                     {project.isArchived ? (
                                                         <DropdownMenuItem
                                                             onClick={() =>

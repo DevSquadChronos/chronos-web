@@ -23,6 +23,11 @@ class ProjectPolicy
         return $this->hasCurrentOrganizationPermission($user, OrganizationPermission::ManageProjects);
     }
 
+    public function view(User $user, Project $project): bool
+    {
+        return $this->hasCurrentOrganizationPermission($user, OrganizationPermission::ManageProjects);
+    }
+
     public function update(User $user, Project $project): bool
     {
         return !$project->isArchived()
