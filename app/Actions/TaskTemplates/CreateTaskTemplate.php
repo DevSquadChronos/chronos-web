@@ -13,7 +13,7 @@ class CreateTaskTemplate
     public function handle(array $data): TaskTemplate
     {
         return DB::transaction(function () use ($data) {
-            $taskTemplate = TaskTemplate::create([
+            $taskTemplate = TaskTemplate::query()->create([
                 'name'        => $data['name'],
                 'description' => $data['description'] ?? null,
             ]);
