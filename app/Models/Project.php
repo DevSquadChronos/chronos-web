@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace App\Models;
 
 use App\Builders\ProjectsBuilder;
+use Carbon\CarbonImmutable;
 use Database\Factories\ProjectFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -19,7 +20,7 @@ use Illuminate\Support\Stringable;
  * @property int $id
  * @property string $name
  * @property ?string $description
- * @property ?Carbon $archived_at
+ * @property ?CarbonImmutable $archived_at
  * @property ?Carbon $created_at
  */
 #[Fillable(['name', 'description'])]
@@ -33,6 +34,26 @@ class Project extends Model
         return $this->archived_at !== null;
     }
 
+    public function archive(): void
+    {
+        if ($this->isArchived()) {
+            return;
+        }
+
+        $this->archived_at = now();
+        $this->save();
+    }
+
+    public function restore(): void
+    {
+        if (!$this->isArchived()) {
+            return;
+        }
+
+        $this->archived_at = null;
+        $this->save();
+    }
+
     protected function casts(): array
     {
         return ['archived_at' => 'datetime'];
@@ -42,6 +63,20 @@ class Project extends Model
     public function newEloquentBuilder($query): ProjectsBuilder
     {
         return new ProjectsBuilder($query);
+    }
+
+    /** @param Builder<Project> $query */
+    #[Scope]
+    protected function active(Builder $query): void
+    {
+        $query->whereNull('archived_at');
+    }
+
+    /** @param Builder<Project> $query */
+    #[Scope]
+    protected function archived(Builder $query): void
+    {
+        $query->whereNotNull('archived_at');
     }
 
     /** @param Builder<Project> $query */

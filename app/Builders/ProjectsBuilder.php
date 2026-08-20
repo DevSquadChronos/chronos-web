@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Builders;
 
+use App\Enums\ProjectStatus;
 use App\Models\Project;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -12,11 +13,16 @@ use Illuminate\Database\Eloquent\Builder;
  */
 class ProjectsBuilder extends Builder
 {
-    public function forProjectsListing(?string $search, ?string $sortDirection): self
+    public function forProjectsListing(ProjectStatus $status, ?string $search, ?string $sortDirection): self
     {
         $sortDirection = in_array($sortDirection, ['asc', 'desc'], true) ? $sortDirection : null;
 
         return $this
+            ->when(
+                $status === ProjectStatus::Archived,
+                fn(self $query) => $query->archived(),
+                fn(self $query) => $query->active()
+            )
             ->when($search, fn(self $query, string $search) => $query->search($search))
             ->when(
                 $sortDirection,

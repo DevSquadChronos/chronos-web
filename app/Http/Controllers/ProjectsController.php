@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Http\Controllers;
 
+use App\Enums\ProjectStatus;
 use App\Http\Requests\Projects\IndexRequest;
 use App\Http\Requests\StoreProjectRequest;
 use App\Http\Requests\UpdateProjectRequest;
@@ -22,16 +23,24 @@ class ProjectsController
     {
         $this->authorize('viewAny', Project::class);
 
-        $filters = $request->filters();
+        $activeFilters   = $request->activeFilters();
+        $archivedFilters = $request->archivedFilters();
 
         return Inertia::render('projects', [
-            'projects' => Project::query()
-                ->forProjectsListing($filters['search'], $filters['sort'])
-                ->paginate(15, ['*'], 'page')
+            'activeProjects' => Project::query()
+                ->forProjectsListing(ProjectStatus::Active, $activeFilters['search'], $activeFilters['sort'])
+                ->paginate(15, ['*'], 'activePage')
                 ->onEachSide(1)
                 ->through(fn(Project $project) => new ProjectResource($project)->resolve())
                 ->withQueryString(),
-            'filters' => $filters,
+            'activeFilters'    => $activeFilters,
+            'archivedProjects' => Project::query()
+                ->forProjectsListing(ProjectStatus::Archived, $archivedFilters['search'], $archivedFilters['sort'])
+                ->paginate(15, ['*'], 'archivedPage')
+                ->onEachSide(1)
+                ->through(fn(Project $project) => new ProjectResource($project)->resolve())
+                ->withQueryString(),
+            'archivedFilters' => $archivedFilters,
         ]);
     }
 
@@ -49,6 +58,28 @@ class ProjectsController
         $project->update($request->validated());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Project updated.')]);
+
+        return back();
+    }
+
+    public function archive(Project $project): RedirectResponse
+    {
+        $this->authorize('archive', $project);
+
+        $project->archive();
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Project archived.')]);
+
+        return back();
+    }
+
+    public function restore(Project $project): RedirectResponse
+    {
+        $this->authorize('restore', $project);
+
+        $project->restore();
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Project restored.')]);
 
         return back();
     }
