@@ -1,7 +1,15 @@
 import { Link } from '@inertiajs/react';
+import { Eye, MoreHorizontal } from 'lucide-react';
 import PaginationFooter from '@/components/pagination-footer';
 import SortableDateHeader from '@/components/sortable-date-header';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import {
     Table,
@@ -78,24 +86,19 @@ export default function TaskTemplatesTable({
                                         direction={filters.sort}
                                         onToggle={toggleSort}
                                     />
+                                    <TableHead className="w-9" />
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
                                 {taskTemplates.data.map((taskTemplate) => (
                                     <TableRow key={taskTemplate.id}>
                                         <TableCell className="font-medium">
-                                            <Link
-                                                href={show.url({
-                                                    organization:
-                                                        organization.slug,
-                                                    taskTemplate:
-                                                        taskTemplate.id,
-                                                })}
-                                                className="block max-w-56 truncate hover:underline"
+                                            <span
+                                                className="block max-w-56 truncate"
                                                 title={taskTemplate.name}
                                             >
                                                 {taskTemplate.name}
-                                            </Link>
+                                            </span>
                                         </TableCell>
                                         <TableCell className="text-muted-foreground">
                                             <span
@@ -117,6 +120,37 @@ export default function TaskTemplatesTable({
                                         </TableCell>
                                         <TableCell className="text-muted-foreground">
                                             {taskTemplate.createdAt}
+                                        </TableCell>
+                                        <TableCell className="text-right">
+                                            <DropdownMenu>
+                                                <DropdownMenuTrigger asChild>
+                                                    <Button
+                                                        type="button"
+                                                        variant="ghost"
+                                                        size="icon-sm"
+                                                    >
+                                                        <MoreHorizontal />
+                                                        <span className="sr-only">
+                                                            {`Open actions for ${taskTemplate.name}`}
+                                                        </span>
+                                                    </Button>
+                                                </DropdownMenuTrigger>
+                                                <DropdownMenuContent align="end">
+                                                    <Link
+                                                        href={show.url({
+                                                            organization:
+                                                                organization.slug,
+                                                            taskTemplate:
+                                                                taskTemplate.id,
+                                                        })}
+                                                    >
+                                                        <DropdownMenuItem>
+                                                            <Eye />
+                                                            View template
+                                                        </DropdownMenuItem>
+                                                    </Link>
+                                                </DropdownMenuContent>
+                                            </DropdownMenu>
                                         </TableCell>
                                     </TableRow>
                                 ))}
