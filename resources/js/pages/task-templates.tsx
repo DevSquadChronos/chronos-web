@@ -46,10 +46,13 @@ export default function TaskTemplates({ taskTemplates, filters }: Props) {
                 </Button>
             </div>
 
-            <TaskTemplatesTable
-                taskTemplates={taskTemplates}
-                filters={filters}
-            />
+            {currentOrganization && (
+                <TaskTemplatesTable
+                    taskTemplates={taskTemplates}
+                    filters={filters}
+                    organization={{ slug: currentOrganization.slug }}
+                />
+            )}
 
             {currentOrganization && (
                 <CreateTaskTemplateDialog

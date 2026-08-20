@@ -1,3 +1,4 @@
+import { Link } from '@inertiajs/react';
 import PaginationFooter from '@/components/pagination-footer';
 import SortableDateHeader from '@/components/sortable-date-header';
 import { Card, CardContent } from '@/components/ui/card';
@@ -12,6 +13,7 @@ import {
 } from '@/components/ui/table';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { nextSortDirection, updateQuery } from '@/lib/query-string';
+import { show } from '@/routes/task-templates';
 import type { Paginator } from '@/types/pagination';
 import type {
     TaskTemplate,
@@ -21,9 +23,14 @@ import type {
 type Props = {
     readonly taskTemplates: Paginator<TaskTemplate>;
     readonly filters: TaskTemplatesFilters;
+    readonly organization: { slug: string };
 };
 
-export default function TaskTemplatesTable({ taskTemplates, filters }: Props) {
+export default function TaskTemplatesTable({
+    taskTemplates,
+    filters,
+    organization,
+}: Props) {
     const [search, setSearch] = useDebouncedValue(
         filters.search ?? '',
         (value) =>
@@ -77,12 +84,18 @@ export default function TaskTemplatesTable({ taskTemplates, filters }: Props) {
                                 {taskTemplates.data.map((taskTemplate) => (
                                     <TableRow key={taskTemplate.id}>
                                         <TableCell className="font-medium">
-                                            <span
-                                                className="block max-w-56 truncate"
+                                            <Link
+                                                href={show.url({
+                                                    organization:
+                                                        organization.slug,
+                                                    taskTemplate:
+                                                        taskTemplate.id,
+                                                })}
+                                                className="block max-w-56 truncate hover:underline"
                                                 title={taskTemplate.name}
                                             >
                                                 {taskTemplate.name}
-                                            </span>
+                                            </Link>
                                         </TableCell>
                                         <TableCell className="text-muted-foreground">
                                             <span
