@@ -60,6 +60,7 @@ export default function ApplyTaskTemplateDialog({
     const [taskRows, setTaskRows] = useState<TaskRow[]>([]);
     const [processing, setProcessing] = useState(false);
     const [errors, setErrors] = useState<Errors>({});
+    const [loadError, setLoadError] = useState<string | null>(null);
 
     const [prevOpen, setPrevOpen] = useState(open);
 
@@ -70,6 +71,7 @@ export default function ApplyTaskTemplateDialog({
             setSelectedTemplateId('');
             setTaskRows([]);
             setErrors({});
+            setLoadError(null);
             setLoadingTemplates(true);
         }
     }
@@ -92,7 +94,12 @@ export default function ApplyTaskTemplateDialog({
                 return response.json() as Promise<TaskTemplate[]>;
             })
             .then(setTemplates)
-            .catch(() => setTemplates([]))
+            .catch(() => {
+                setTemplates([]);
+                setLoadError(
+                    'Could not load task templates. Please try again.',
+                );
+            })
             .finally(() => setLoadingTemplates(false));
     }, [open, organization.slug]);
 
@@ -108,6 +115,7 @@ export default function ApplyTaskTemplateDialog({
         setSelectedTemplateId(templateId);
         setTaskRows([]);
         setErrors({});
+        setLoadError(null);
         setLoadingTasks(true);
 
         fetch(
@@ -134,7 +142,12 @@ export default function ApplyTaskTemplateDialog({
                     })),
                 ),
             )
-            .catch(() => setTaskRows([]))
+            .catch(() => {
+                setTaskRows([]);
+                setLoadError(
+                    "Could not load this template's tasks. Please try again.",
+                );
+            })
             .finally(() => setLoadingTasks(false));
     }
 
@@ -229,11 +242,22 @@ export default function ApplyTaskTemplateDialog({
                         </Select>
                     </div>
 
+                    <InputError message={loadError ?? undefined} />
+
                     {loadingTasks && (
                         <div className="flex items-center justify-center py-6">
                             <Spinner />
                         </div>
                     )}
+
+                    {!loadingTasks &&
+                        !loadError &&
+                        selectedTemplateId &&
+                        taskRows.length === 0 && (
+                            <p className="text-sm text-muted-foreground">
+                                This template has no tasks.
+                            </p>
+                        )}
 
                     {!loadingTasks && taskRows.length > 0 && (
                         <div className="grid max-h-80 gap-3 overflow-y-auto">
@@ -283,6 +307,11 @@ export default function ApplyTaskTemplateDialog({
                                         }
                                         className="h-18 resize-none"
                                         placeholder="Task description (optional)"
+                                    />
+                                    <InputError
+                                        message={
+                                            errors[`tasks.${index}.description`]
+                                        }
                                     />
                                     <InputError
                                         message={errors[`tasks.${index}.title`]}
