@@ -73,6 +73,17 @@ class TaskTemplatesController
         return back();
     }
 
+    public function destroy(TaskTemplate $taskTemplate): RedirectResponse
+    {
+        $this->authorize('delete', $taskTemplate);
+
+        $taskTemplate->delete();
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Task template deleted.')]);
+
+        return back();
+    }
+
     /**
      * @return array{taskTemplate: array<string, mixed>, tasks: Collection<int, array<string, mixed>>}
      */

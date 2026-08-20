@@ -57,4 +57,5 @@ Route::prefix('task-templates')->as('task-templates.')->group(function () {
     Route::get('/{taskTemplate}/edit', [TaskTemplatesController::class, 'edit'])->name('edit');
     Route::post('/', [TaskTemplatesController::class, 'store'])->name('store');
     Route::put('/{taskTemplate}', [TaskTemplatesController::class, 'update'])->name('update');
+    Route::delete('/{taskTemplate}', [TaskTemplatesController::class, 'destroy'])->name('destroy');
 });
