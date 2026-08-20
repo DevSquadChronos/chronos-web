@@ -185,6 +185,7 @@ export default function CreateTaskTemplateDialog({
                             onChange={(event) =>
                                 setDescription(event.target.value)
                             }
+                            className="h-28 resize-none"
                             placeholder="What is this template for?"
                             aria-invalid={Boolean(errors.description)}
                         />
@@ -241,6 +242,7 @@ export default function CreateTaskTemplateDialog({
                                             event.target.value,
                                         )
                                     }
+                                    className="h-18 resize-none"
                                     placeholder="Task description (optional)"
                                 />
                                 <InputError
