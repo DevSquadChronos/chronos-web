@@ -16,6 +16,7 @@ use App\Models\TaskTemplateTask;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Collection;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -73,7 +74,7 @@ class TaskTemplatesController
     }
 
     /**
-     * @return array{taskTemplate: array<string, mixed>, tasks: \Illuminate\Support\Collection<int, array<string, mixed>>}
+     * @return array{taskTemplate: array<string, mixed>, tasks: Collection<int, array<string, mixed>>}
      */
     private function taskTemplatePayload(TaskTemplate $taskTemplate): array
     {
