@@ -53,6 +53,7 @@ Route::prefix('members')->as('members.')->group(function () {
 
 Route::prefix('task-templates')->as('task-templates.')->group(function () {
     Route::get('/', [TaskTemplatesController::class, 'index'])->name('index');
+    Route::get('/options', [TaskTemplatesController::class, 'options'])->name('options');
     Route::get('/{taskTemplate}', [TaskTemplatesController::class, 'show'])->name('show');
     Route::get('/{taskTemplate}/edit', [TaskTemplatesController::class, 'edit'])->name('edit');
     Route::post('/', [TaskTemplatesController::class, 'store'])->name('store');
