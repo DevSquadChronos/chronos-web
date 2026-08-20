@@ -194,3 +194,109 @@ test('creating a task requires ManageProjects', function () {
         ->assertRedirect()
         ->assertSessionHasNoErrors();
 });
+
+test('a user with ManageProjects can create multiple tasks from a template payload', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $project = $organization->run(fn() => Project::factory()->create());
+
+    actingAs($owner)
+        ->post(route('projects.tasks.storeFromTemplate', ['organization' => $organization->slug, 'project' => $project->id]), [
+            'tasks' => [
+                ['title' => 'Review new reports', 'description' => 'Check the backlog'],
+                ['title' => 'Prioritize'],
+            ],
+        ])
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    $tasks = $organization->run(fn() => Task::query()->where('project_id', $project->id)->orderBy('id')->get());
+
+    expect($tasks)->toHaveCount(2)
+        ->and($tasks[0]->title)->toBe('Review new reports')
+        ->and($tasks[0]->description)->toBe('Check the backlog')
+        ->and($tasks[0]->assigned_user_id)->toBeNull()
+        ->and($tasks[1]->title)->toBe('Prioritize')
+        ->and($tasks[1]->description)->toBeNull();
+});
+
+test('creating tasks from a template requires at least one task', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $project = $organization->run(fn() => Project::factory()->create());
+
+    actingAs($owner)
+        ->post(route('projects.tasks.storeFromTemplate', ['organization' => $organization->slug, 'project' => $project->id]), [
+            'tasks' => [],
+        ])
+        ->assertSessionHasErrors('tasks');
+
+    $taskCount = $organization->run(fn() => Task::query()->count());
+
+    expect($taskCount)->toBe(0);
+});
+
+test('a blank title in a template task payload is rejected', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $project = $organization->run(fn() => Project::factory()->create());
+
+    actingAs($owner)
+        ->post(route('projects.tasks.storeFromTemplate', ['organization' => $organization->slug, 'project' => $project->id]), [
+            'tasks' => [['title' => '']],
+        ])
+        ->assertSessionHasErrors('tasks.0.title');
+});
+
+test('tasks from a template cannot be added to an archived project', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $project = $organization->run(fn() => Project::factory()->archived()->create());
+
+    actingAs($owner)
+        ->post(route('projects.tasks.storeFromTemplate', ['organization' => $organization->slug, 'project' => $project->id]), [
+            'tasks' => [['title' => 'Ship the feature']],
+        ])
+        ->assertSessionHasErrors('tasks');
+
+    $taskCount = $organization->run(fn() => Task::query()->count());
+
+    expect($taskCount)->toBe(0);
+});
+
+test('creating tasks from a template requires ManageProjects', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $manager = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($manager, ['role' => DefaultOrganizationRoles::MANAGER]);
+
+    $project = $organization->run(fn() => Project::factory()->create());
+
+    actingAs($manager)
+        ->post(route('projects.tasks.storeFromTemplate', ['organization' => $organization->slug, 'project' => $project->id]), [
+            'tasks' => [['title' => 'Ship the feature']],
+        ])
+        ->assertForbidden();
+});
+
+test('tasks created from a template have no reference to the source template', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $project = $organization->run(fn() => Project::factory()->create());
+
+    actingAs($owner)
+        ->post(route('projects.tasks.storeFromTemplate', ['organization' => $organization->slug, 'project' => $project->id]), [
+            'tasks' => [['title' => 'Ship the feature']],
+        ])
+        ->assertSessionHasNoErrors();
+
+    $task = $organization->run(fn() => Task::query()->where('project_id', $project->id)->sole());
+
+    expect($task->getAttributes())->not->toHaveKeys(['task_template_id', 'task_template_task_id']);
+});

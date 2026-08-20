@@ -37,6 +37,7 @@ Route::prefix('projects')->as('projects.')->group(function () {
     Route::post('/{project}/restore', [ProjectsController::class, 'restore'])->name('restore');
     Route::post('/{project}/members', [ProjectMembersController::class, 'store'])->name('members.store');
     Route::post('/{project}/tasks', [ProjectTasksController::class, 'store'])->name('tasks.store');
+    Route::post('/{project}/tasks/from-template', [ProjectTasksController::class, 'storeFromTemplate'])->name('tasks.storeFromTemplate');
 });
 
 Route::prefix('invitations')->as('invitations.')->group(function () {
