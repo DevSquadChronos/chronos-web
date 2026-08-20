@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { Eye, MoreHorizontal, Pencil } from 'lucide-react';
 import { useState } from 'react';
+import { toast } from 'sonner';
 import PaginationFooter from '@/components/pagination-footer';
 import SortableDateHeader from '@/components/sortable-date-header';
 import EditTaskTemplateDialog from '@/components/task-templates/edit-task-template-dialog';
@@ -71,11 +72,19 @@ export default function TaskTemplatesTable({
                 }),
                 { headers: { Accept: 'application/json' } },
             );
+
+            if (!response.ok) {
+                throw new Error(
+                    `Failed to fetch task template for editing: ${response.status}`,
+                );
+            }
+
             const data = (await response.json()) as EditingTaskTemplate;
 
             setEditing(data);
         } catch (error) {
             console.error(error);
+            toast.error('Could not open the template for editing.');
         } finally {
             setLoadingEditId(null);
         }
@@ -219,7 +228,7 @@ export default function TaskTemplatesTable({
                 {editing && (
                     <EditTaskTemplateDialog
                         key={editing.taskTemplate.id}
-                        open={editing !== null}
+                        open
                         onOpenChange={(open) => {
                             if (!open) {
                                 setEditing(null);

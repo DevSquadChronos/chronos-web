@@ -84,9 +84,20 @@ export default function EditTaskTemplateDialog({
     const [processing, setProcessing] = useState(false);
     const [errors, setErrors] = useState<Errors>({});
 
+    function reset() {
+        setName(taskTemplate.name);
+        setDescription(taskTemplate.description ?? '');
+        setTaskRows(toTaskRows(tasks));
+        setErrors({});
+    }
+
     function handleOpenChange(nextOpen: boolean) {
-        if (!nextOpen && processing) {
-            return;
+        if (!nextOpen) {
+            if (processing) {
+                return;
+            }
+
+            reset();
         }
 
         onOpenChange(nextOpen);

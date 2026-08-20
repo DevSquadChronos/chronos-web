@@ -44,26 +44,14 @@ class TaskTemplatesController
     {
         $this->authorize('view', $taskTemplate);
 
-        return Inertia::render('task-templates/show', [
-            'taskTemplate' => new TaskTemplateResource($taskTemplate)->resolve(),
-            'tasks'        => $taskTemplate->taskTemplateTasks()
-                ->orderBy('id')
-                ->get()
-                ->map(fn(TaskTemplateTask $task) => TaskTemplateTaskResource::forTask($task)),
-        ]);
+        return Inertia::render('task-templates/show', $this->taskTemplatePayload($taskTemplate));
     }
 
     public function edit(TaskTemplate $taskTemplate): JsonResponse
     {
         $this->authorize('update', $taskTemplate);
 
-        return response()->json([
-            'taskTemplate' => new TaskTemplateResource($taskTemplate)->resolve(),
-            'tasks'        => $taskTemplate->taskTemplateTasks()
-                ->orderBy('id')
-                ->get()
-                ->map(fn(TaskTemplateTask $task) => TaskTemplateTaskResource::forTask($task)),
-        ]);
+        return response()->json($this->taskTemplatePayload($taskTemplate));
     }
 
     public function store(StoreRequest $request, CreateTaskTemplate $createTaskTemplate): RedirectResponse
@@ -82,5 +70,19 @@ class TaskTemplatesController
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Task template updated.')]);
 
         return back();
+    }
+
+    /**
+     * @return array{taskTemplate: array<string, mixed>, tasks: \Illuminate\Support\Collection<int, array<string, mixed>>}
+     */
+    private function taskTemplatePayload(TaskTemplate $taskTemplate): array
+    {
+        return [
+            'taskTemplate' => new TaskTemplateResource($taskTemplate)->resolve(),
+            'tasks'        => $taskTemplate->taskTemplateTasks()
+                ->orderBy('id')
+                ->get()
+                ->map(fn(TaskTemplateTask $task) => TaskTemplateTaskResource::forTask($task)),
+        ];
     }
 }

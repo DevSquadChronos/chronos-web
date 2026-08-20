@@ -392,3 +392,17 @@ test('a user without ManageProjects cannot fetch edit data for a task template',
         ->getJson(route('task-templates.edit', ['organization' => $organization->slug, 'taskTemplate' => $taskTemplate->id]))
         ->assertForbidden();
 });
+
+test('an updated task template with a blank title is rejected', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $taskTemplate = $organization->run(fn() => TaskTemplate::factory()->create(['name' => 'Bug Triage']));
+
+    actingAs($owner)
+        ->put(route('task-templates.update', ['organization' => $organization->slug, 'taskTemplate' => $taskTemplate->id]), [
+            'name'  => 'Bug Triage',
+            'tasks' => [['title' => '']],
+        ])
+        ->assertSessionHasErrors('tasks.0.title');
+});
