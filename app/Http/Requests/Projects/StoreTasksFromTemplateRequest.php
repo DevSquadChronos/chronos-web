@@ -19,7 +19,7 @@ class StoreTasksFromTemplateRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'tasks'               => ['required', 'array', 'min:1'],
+            'tasks'               => ['required', 'array', 'min:1', 'max:200'],
             'tasks.*.title'       => ['required', 'string', 'max:255'],
             'tasks.*.description' => ['nullable', 'string', 'max:1000'],
         ];

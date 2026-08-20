@@ -238,6 +238,25 @@ test('creating tasks from a template requires at least one task', function () {
     expect($taskCount)->toBe(0);
 });
 
+test('creating tasks from a template rejects more than 200 tasks', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $project = $organization->run(fn() => Project::factory()->create());
+
+    $tasks = array_map(fn(int $index) => ['title' => "Task {$index}"], range(1, 201));
+
+    actingAs($owner)
+        ->post(route('projects.tasks.storeFromTemplate', ['organization' => $organization->slug, 'project' => $project->id]), [
+            'tasks' => $tasks,
+        ])
+        ->assertSessionHasErrors('tasks');
+
+    $taskCount = $organization->run(fn() => Task::query()->count());
+
+    expect($taskCount)->toBe(0);
+});
+
 test('a blank title in a template task payload is rejected', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
