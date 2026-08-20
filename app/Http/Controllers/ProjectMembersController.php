@@ -28,7 +28,7 @@ class ProjectMembersController
 
     public function destroy(Project $project, User $user, RemoveProjectMember $removeProjectMember): RedirectResponse
     {
-        $this->authorize('update', $project);
+        $this->authorize('addMembers', $project);
 
         $removeProjectMember->handle($project, $user->id);
 

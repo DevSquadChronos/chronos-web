@@ -38,6 +38,23 @@ test('a user with ManageProjects can view a project and its members', function (
                 ->has('members', 1)
                 ->where('members.0.email', $member->email)
                 ->where('canAddMembers', true)
+                ->where('canManageTasks', true)
+        );
+});
+
+test('tasks cannot be managed on an archived project', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $project = $organization->run(fn() => Project::factory()->archived()->create());
+
+    actingAs($owner)
+        ->get(route('projects.show', ['organization' => $organization->slug, 'project' => $project->id]))
+        ->assertOk()
+        ->assertInertia(
+            fn($page) => $page
+                ->where('canAddMembers', true)
+                ->where('canManageTasks', false)
         );
 });
 

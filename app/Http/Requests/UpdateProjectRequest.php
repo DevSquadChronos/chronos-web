@@ -24,15 +24,6 @@ class UpdateProjectRequest extends FormRequest
         ];
     }
 
-    protected function prepareForValidation(): void
-    {
-        $description = $this->input('description');
-
-        if (is_string($description) && trim($description) === '') {
-            $this->merge(['description' => null]);
-        }
-    }
-
     private function project(): Project
     {
         /** @var Project $project */

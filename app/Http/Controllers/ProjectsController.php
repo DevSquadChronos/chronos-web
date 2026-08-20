@@ -64,7 +64,8 @@ class ProjectsController
             'members'          => $listProjectMembers->handle($project),
             'availableMembers' => $listAvailableMembers->handle($organization, $project, $request->availableSearch()),
             'availableSearch'  => $request->availableSearch(),
-            'canAddMembers'    => $request->user()->can('update', $project),
+            'canAddMembers'    => $request->user()->can('addMembers', $project),
+            'canManageTasks'   => $request->user()->can('manageTasks', $project) && !$project->isArchived(),
         ]);
     }
 

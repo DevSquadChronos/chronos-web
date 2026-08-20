@@ -9,6 +9,7 @@ use App\Http\Controllers\MemberRoleController;
 use App\Http\Controllers\MembersController;
 use App\Http\Controllers\ProjectMembersController;
 use App\Http\Controllers\ProjectsController;
+use App\Http\Controllers\ProjectTasksController;
 use App\Http\Controllers\Settings\OrganizationController;
 use App\Http\Controllers\Settings\RolesController;
 use Illuminate\Support\Facades\Route;
@@ -35,6 +36,7 @@ Route::prefix('projects')->as('projects.')->group(function () {
     Route::post('/{project}/restore', [ProjectsController::class, 'restore'])->name('restore');
     Route::post('/{project}/members', [ProjectMembersController::class, 'store'])->name('members.store');
     Route::delete('/{project}/members/{user}', [ProjectMembersController::class, 'destroy'])->name('members.destroy');
+    Route::post('/{project}/tasks', [ProjectTasksController::class, 'store'])->name('tasks.store');
 });
 
 Route::prefix('invitations')->as('invitations.')->group(function () {

@@ -2,6 +2,7 @@ import { Head, Link, usePage } from '@inertiajs/react';
 import { ArrowLeft, Plus, SquareCheckBig, Users } from 'lucide-react';
 import { useState } from 'react';
 import AddProjectMembersDialog from '@/components/projects/add-project-members-dialog';
+import CreateProjectTaskDialog from '@/components/projects/create-project-task-dialog';
 import ProjectMembersList from '@/components/projects/project-members-list';
 import RemoveProjectMemberDialog from '@/components/projects/remove-project-member-dialog';
 import { Badge } from '@/components/ui/badge';
@@ -18,6 +19,7 @@ type Props = {
     readonly availableMembers: Paginator<AvailableMember>;
     readonly availableSearch: string | null;
     readonly canAddMembers: boolean;
+    readonly canManageTasks: boolean;
 };
 
 type PageProps = {
@@ -31,12 +33,14 @@ export default function ProjectShow({
     availableMembers,
     availableSearch,
     canAddMembers,
+    canManageTasks,
 }: Props) {
     const { organizations, currentOrganizationId } = usePage<PageProps>().props;
     const currentOrganization = organizations.find(
         (organization) => organization.id === currentOrganizationId,
     );
     const [addMembersOpen, setAddMembersOpen] = useState(false);
+    const [createTaskOpen, setCreateTaskOpen] = useState(false);
     const [removeOpen, setRemoveOpen] = useState(false);
     const [removing, setRemoving] = useState<ProjectMember | null>(null);
 
@@ -96,8 +100,13 @@ export default function ProjectShow({
                             Tasks
                         </CardTitle>
 
-                        {canAddMembers && (
-                            <Button type="button" variant="secondary" size="sm">
+                        {canManageTasks && (
+                            <Button
+                                type="button"
+                                variant="secondary"
+                                size="sm"
+                                onClick={() => setCreateTaskOpen(true)}
+                            >
                                 <Plus />
                                 Add task
                             </Button>
@@ -143,14 +152,24 @@ export default function ProjectShow({
             </div>
 
             {currentOrganization && (
-                <AddProjectMembersDialog
-                    open={addMembersOpen}
-                    onOpenChange={setAddMembersOpen}
-                    organization={{ slug: currentOrganization.slug }}
-                    project={{ id: project.id }}
-                    availableMembers={availableMembers}
-                    availableSearch={availableSearch}
-                />
+                <>
+                    <AddProjectMembersDialog
+                        open={addMembersOpen}
+                        onOpenChange={setAddMembersOpen}
+                        organization={{ slug: currentOrganization.slug }}
+                        project={{ id: project.id }}
+                        availableMembers={availableMembers}
+                        availableSearch={availableSearch}
+                    />
+
+                    <CreateProjectTaskDialog
+                        open={createTaskOpen}
+                        onOpenChange={setCreateTaskOpen}
+                        organization={{ slug: currentOrganization.slug }}
+                        project={{ id: project.id }}
+                        members={members}
+                    />
+                </>
             )}
 
             {currentOrganization && removing && (
