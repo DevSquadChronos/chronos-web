@@ -94,6 +94,7 @@ export default function ManualTaskTab({
                             name="description"
                             rows={3}
                             placeholder="What needs to be done?"
+                            className="h-24 resize-none"
                             aria-invalid={Boolean(errors.description)}
                         />
                         <InputError message={errors.description} />
