@@ -5,11 +5,12 @@ declare(strict_types = 1);
 namespace App\Http\Controllers;
 
 use App\Actions\TaskTemplates\CreateTaskTemplate;
-use App\Actions\TaskTemplates\ListTaskTemplateTasks;
 use App\Http\Requests\TaskTemplates\IndexRequest;
 use App\Http\Requests\TaskTemplates\StoreRequest;
 use App\Http\Resources\TaskTemplateResource;
+use App\Http\Resources\TaskTemplateTaskResource;
 use App\Models\TaskTemplate;
+use App\Models\TaskTemplateTask;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
@@ -36,13 +37,16 @@ class TaskTemplatesController
         ]);
     }
 
-    public function show(TaskTemplate $taskTemplate, ListTaskTemplateTasks $listTaskTemplateTasks): Response
+    public function show(TaskTemplate $taskTemplate): Response
     {
         $this->authorize('view', $taskTemplate);
 
         return Inertia::render('task-templates/show', [
             'taskTemplate' => new TaskTemplateResource($taskTemplate)->resolve(),
-            'tasks'        => $listTaskTemplateTasks->handle($taskTemplate),
+            'tasks'        => $taskTemplate->taskTemplateTasks()
+                ->orderBy('id')
+                ->get()
+                ->map(fn(TaskTemplateTask $task) => TaskTemplateTaskResource::forTask($task)),
         ]);
     }
 
