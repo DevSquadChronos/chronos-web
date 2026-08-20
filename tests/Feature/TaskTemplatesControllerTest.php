@@ -84,9 +84,30 @@ test('a user with ManageProjects can create a task template with tasks', functio
     $organization->run(function () {
         $taskTemplate = TaskTemplate::query()->where('name', 'Bug Triage')->firstOrFail();
 
+        $taskTemplateTasks = TaskTemplateTask::query()
+            ->where('task_template_id', $taskTemplate->id)
+            ->orderBy('id')
+            ->get();
+
         expect($taskTemplate->description)->toBe('Weekly bug review')
-            ->and(TaskTemplateTask::query()->where('task_template_id', $taskTemplate->id)->count())->toBe(2);
+            ->and($taskTemplateTasks)->toHaveCount(2)
+            ->and($taskTemplateTasks[0]->title)->toBe('Review new reports')
+            ->and($taskTemplateTasks[0]->description)->toBe('Check the backlog')
+            ->and($taskTemplateTasks[1]->title)->toBe('Prioritize')
+            ->and($taskTemplateTasks[1]->description)->toBeNull();
     });
+});
+
+test('a task blueprint with a blank title is rejected', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    actingAs($owner)
+        ->post(route('task-templates.store', ['organization' => $organization->slug]), [
+            'name'  => 'Bug Triage',
+            'tasks' => [['title' => '']],
+        ])
+        ->assertSessionHasErrors('tasks.0.title');
 });
 
 test('a user without ManageProjects cannot create a task template', function () {

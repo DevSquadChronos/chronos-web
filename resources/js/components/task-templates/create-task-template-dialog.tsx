@@ -249,6 +249,11 @@ export default function CreateTaskTemplateDialog({
                                 <InputError
                                     message={errors[`tasks.${index}.title`]}
                                 />
+                                <InputError
+                                    message={
+                                        errors[`tasks.${index}.description`]
+                                    }
+                                />
                             </div>
                         ))}
 
