@@ -4,6 +4,7 @@ import { useState } from 'react';
 import AddProjectMembersDialog from '@/components/projects/add-project-members-dialog';
 import CreateProjectTaskDialog from '@/components/projects/create-project-task-dialog';
 import ProjectMembersList from '@/components/projects/project-members-list';
+import RemoveProjectMemberDialog from '@/components/projects/remove-project-member-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -40,6 +41,13 @@ export default function ProjectShow({
     );
     const [addMembersOpen, setAddMembersOpen] = useState(false);
     const [createTaskOpen, setCreateTaskOpen] = useState(false);
+    const [removeOpen, setRemoveOpen] = useState(false);
+    const [removing, setRemoving] = useState<ProjectMember | null>(null);
+
+    function removeMember(member: ProjectMember) {
+        setRemoving(member);
+        setRemoveOpen(true);
+    }
 
     return (
         <>
@@ -133,7 +141,11 @@ export default function ProjectShow({
                     </CardHeader>
                     <CardContent className="grid gap-6 px-2">
                         <div className="max-h-64 overflow-y-auto px-2">
-                            <ProjectMembersList members={members} />
+                            <ProjectMembersList
+                                members={members}
+                                canRemove={canAddMembers}
+                                onRemove={removeMember}
+                            />
                         </div>
                     </CardContent>
                 </Card>
@@ -158,6 +170,16 @@ export default function ProjectShow({
                         members={members}
                     />
                 </>
+            )}
+
+            {currentOrganization && removing && (
+                <RemoveProjectMemberDialog
+                    open={removeOpen}
+                    onOpenChange={setRemoveOpen}
+                    organization={{ slug: currentOrganization.slug }}
+                    project={{ id: project.id }}
+                    member={removing}
+                />
             )}
         </>
     );

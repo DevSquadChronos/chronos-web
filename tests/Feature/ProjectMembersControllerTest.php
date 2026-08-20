@@ -148,3 +148,129 @@ test('a member can belong to multiple projects simultaneously', function () {
 
     expect($projectCount)->toBe(2);
 });
+
+test('a user with ManageProjects can remove a member from a project', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $member = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    $project = $organization->run(function () use ($member) {
+        $project = Project::factory()->create();
+
+        DB::table('project_user')->insert([
+            'project_id' => $project->id,
+            'user_id'    => $member->id,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return $project;
+    });
+
+    actingAs($owner)
+        ->delete(route('projects.members.destroy', [
+            'organization' => $organization->slug,
+            'project'      => $project->id,
+            'user'         => $member->id,
+        ]))
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    $memberIds = $organization->run(
+        fn() => DB::table('project_user')->where('project_id', $project->id)->pluck('user_id')
+    );
+
+    expect($memberIds)->toBeEmpty();
+});
+
+test('removing a member does not require ManageMembers, only ManageProjects', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $manager = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($manager, ['role' => DefaultOrganizationRoles::MANAGER]); // has ManageMembers, not ManageProjects
+
+    $member = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    $project = $organization->run(function () use ($member) {
+        $project = Project::factory()->create();
+
+        DB::table('project_user')->insert([
+            'project_id' => $project->id,
+            'user_id'    => $member->id,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return $project;
+    });
+
+    actingAs($manager)
+        ->delete(route('projects.members.destroy', [
+            'organization' => $organization->slug,
+            'project'      => $project->id,
+            'user'         => $member->id,
+        ]))
+        ->assertForbidden();
+
+    $memberIds = $organization->run(
+        fn() => DB::table('project_user')->where('project_id', $project->id)->pluck('user_id')
+    );
+
+    expect($memberIds->all())->toBe([$member->id]);
+});
+
+test('removing a member from one project does not affect their membership on another', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $member = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    [$projectA, $projectB] = $organization->run(function () use ($member) {
+        $projectA = Project::factory()->create(['name' => 'Project A']);
+        $projectB = Project::factory()->create(['name' => 'Project B']);
+
+        DB::table('project_user')->insert([
+            ['project_id' => $projectA->id, 'user_id' => $member->id, 'created_at' => now(), 'updated_at' => now()],
+            ['project_id' => $projectB->id, 'user_id' => $member->id, 'created_at' => now(), 'updated_at' => now()],
+        ]);
+
+        return [$projectA, $projectB];
+    });
+
+    actingAs($owner)
+        ->delete(route('projects.members.destroy', [
+            'organization' => $organization->slug,
+            'project'      => $projectA->id,
+            'user'         => $member->id,
+        ]))
+        ->assertSessionHasNoErrors();
+
+    $organization->run(function () use ($projectA, $projectB, $member) {
+        expect(DB::table('project_user')->where('project_id', $projectA->id)->where('user_id', $member->id)->exists())->toBeFalse()
+            ->and(DB::table('project_user')->where('project_id', $projectB->id)->where('user_id', $member->id)->exists())->toBeTrue();
+    });
+});
+
+test('removing a member who is not on the project is a no-op', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $member = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    $project = $organization->run(fn() => Project::factory()->create());
+
+    actingAs($owner)
+        ->delete(route('projects.members.destroy', [
+            'organization' => $organization->slug,
+            'project'      => $project->id,
+            'user'         => $member->id,
+        ]))
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+});
