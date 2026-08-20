@@ -61,17 +61,23 @@ export default function ApplyTaskTemplateDialog({
     const [processing, setProcessing] = useState(false);
     const [errors, setErrors] = useState<Errors>({});
 
+    const [prevOpen, setPrevOpen] = useState(open);
+
+    if (open !== prevOpen) {
+        setPrevOpen(open);
+
+        if (open) {
+            setSelectedTemplateId('');
+            setTaskRows([]);
+            setErrors({});
+            setLoadingTemplates(true);
+        }
+    }
+
     useEffect(() => {
         if (!open) {
             return;
         }
-
-        /* eslint-disable react-hooks/set-state-in-effect */
-        setSelectedTemplateId('');
-        setTaskRows([]);
-        setErrors({});
-        setLoadingTemplates(true);
-        /* eslint-enable react-hooks/set-state-in-effect */
 
         fetch(taskTemplateOptions.url({ organization: organization.slug }), {
             headers: { Accept: 'application/json' },
