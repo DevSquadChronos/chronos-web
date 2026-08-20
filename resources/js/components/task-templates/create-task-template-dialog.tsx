@@ -32,6 +32,38 @@ const EMPTY_ROW: TaskRow = { title: '', description: '' };
 
 type Errors = Record<string, string>;
 
+type SubmittedTask = {
+    task: TaskRow;
+    originalIndex: number;
+};
+
+/**
+ * @param {Array<{ originalIndex: number }>} submittedTasks Maps each
+ * position in the filtered payload sent to the backend back to the index
+ * of the corresponding row as displayed in the form.
+ */
+function remapTaskErrors(
+    formErrors: Errors,
+    submittedTasks: SubmittedTask[],
+): Errors {
+    const remapped: Errors = {};
+
+    for (const [key, message] of Object.entries(formErrors)) {
+        const match = /^tasks\.(\d+)\.(.+)$/.exec(key);
+        const originalIndex = match
+            ? submittedTasks[Number(match[1])]?.originalIndex
+            : undefined;
+
+        remapped[
+            match && originalIndex !== undefined
+                ? `tasks.${originalIndex}.${match[2]}`
+                : key
+        ] = message;
+    }
+
+    return remapped;
+}
+
 export default function CreateTaskTemplateDialog({
     open,
     onOpenChange,
@@ -52,6 +84,10 @@ export default function CreateTaskTemplateDialog({
 
     function handleOpenChange(nextOpen: boolean) {
         if (!nextOpen) {
+            if (processing) {
+                return;
+            }
+
             reset();
         }
 
@@ -83,22 +119,30 @@ export default function CreateTaskTemplateDialog({
         setProcessing(true);
         setErrors({});
 
+        const submittedTasks: SubmittedTask[] = tasks
+            .map((task, originalIndex) => ({ task, originalIndex }))
+            .filter(({ task }) => task.title.trim() !== '');
+
         router.post(
             store.url({ organization: organization.slug }),
             {
                 name,
                 description: description || null,
-                tasks: tasks
-                    .filter((task) => task.title.trim() !== '')
-                    .map((task) => ({
-                        title: task.title,
-                        description: task.description || null,
-                    })),
+                tasks: submittedTasks.map(({ task }) => ({
+                    title: task.title,
+                    description: task.description || null,
+                })),
             },
             {
                 preserveScroll: true,
-                onSuccess: () => handleOpenChange(false),
-                onError: (formErrors) => setErrors(formErrors as Errors),
+                onSuccess: () => {
+                    reset();
+                    onOpenChange(false);
+                },
+                onError: (formErrors) =>
+                    setErrors(
+                        remapTaskErrors(formErrors as Errors, submittedTasks),
+                    ),
                 onFinish: () => setProcessing(false),
             },
         );
@@ -225,6 +269,7 @@ export default function CreateTaskTemplateDialog({
                     <Button
                         type="button"
                         variant="outline"
+                        disabled={processing}
                         onClick={() => handleOpenChange(false)}
                     >
                         Cancel
