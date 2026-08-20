@@ -63,17 +63,22 @@ export default function TaskTemplatesTable({
     async function openEdit(taskTemplate: TaskTemplate) {
         setLoadingEditId(taskTemplate.id);
 
-        const response = await fetch(
-            edit.url({
-                organization: organization.slug,
-                taskTemplate: taskTemplate.id,
-            }),
-            { headers: { Accept: 'application/json' } },
-        );
-        const data = (await response.json()) as EditingTaskTemplate;
+        try {
+            const response = await fetch(
+                edit.url({
+                    organization: organization.slug,
+                    taskTemplate: taskTemplate.id,
+                }),
+                { headers: { Accept: 'application/json' } },
+            );
+            const data = (await response.json()) as EditingTaskTemplate;
 
-        setEditing(data);
-        setLoadingEditId(null);
+            setEditing(data);
+        } catch (error) {
+            console.error(error);
+        } finally {
+            setLoadingEditId(null);
+        }
     }
 
     function toggleSort() {
