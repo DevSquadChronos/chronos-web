@@ -24,8 +24,7 @@ class ListProjectMembers
             return collect();
         }
 
-        return User::query()
-            ->forProjectMembersListing($project)
+        return User::forProjectMembersListing($project)
             ->get()
             ->map(
                 fn(User $user) => ProjectMemberResource::forUser($user, $joinedAtByUserId->get($user->id))
