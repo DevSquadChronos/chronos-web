@@ -38,13 +38,20 @@ class ProjectJiraSprintImportController
             ]);
         }
 
-        $link->update(['sync_status' => JiraSyncStatus::Running->value, 'last_sync_error' => null]);
-
         $organization = $this->currentOrganization();
 
-        if ($organization instanceof Organization) {
-            ImportJiraSprintTasksJob::dispatch($organization, $project->id);
+        if (!$organization instanceof Organization) {
+            $link->update([
+                'sync_status'     => JiraSyncStatus::Failed->value,
+                'last_sync_error' => __('Could not resolve the current organization; sync was not started.'),
+            ]);
+
+            return back();
         }
+
+        $link->update(['sync_status' => JiraSyncStatus::Running->value, 'last_sync_error' => null]);
+
+        ImportJiraSprintTasksJob::dispatch($organization, $project->id);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Sprint sync started.')]);
 
