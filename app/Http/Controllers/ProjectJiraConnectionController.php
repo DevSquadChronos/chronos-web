@@ -16,11 +16,6 @@ use Inertia\Inertia;
 
 class ProjectJiraConnectionController
 {
-    /**
-     * Connects with a Jira site, email and API token typed by the user. The
-     * credentials and the project key are proven against Jira before anything
-     * is stored, so a saved connection is always a working one.
-     */
     public function store(
         StoreJiraApiTokenRequest $request,
         Project $project,

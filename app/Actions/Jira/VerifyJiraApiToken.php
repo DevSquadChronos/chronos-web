@@ -11,19 +11,14 @@ use Illuminate\Http\Client\ConnectionException;
 class VerifyJiraApiToken
 {
     /**
-     * Proves the credentials work and the project key exists in one call: Jira
-     * answers 401/403 for bad credentials and 404 for an unknown key.
-     *
      * @return array{id: string, key: string, name: string}
      *
      * @throws JiraConnectionFailed
      */
     public function handle(string $site, string $email, string $apiToken, string $projectKey): array
     {
-        $url = JiraApi::siteUrl($site) . '/rest/api/3/project/' . rawurlencode($projectKey);
-
         try {
-            $response = JiraApi::basicAuth($email, $apiToken)->get($url);
+            $response = JiraApi::basicAuth($email, $apiToken)->get(JiraApi::projectUrl($site, $projectKey));
         } catch (ConnectionException) {
             throw JiraConnectionFailed::siteUnreachable(JiraApi::siteHost($site));
         }

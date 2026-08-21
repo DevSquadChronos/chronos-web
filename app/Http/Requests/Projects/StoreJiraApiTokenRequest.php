@@ -15,7 +15,6 @@ class StoreJiraApiTokenRequest extends FormRequest
         return $this->user()->can('manageIntegrations', $this->project());
     }
 
-    /** Users paste `https://acme.atlassian.net/` as often as `acme.atlassian.net`. */
     protected function prepareForValidation(): void
     {
         $site = $this->input('site');

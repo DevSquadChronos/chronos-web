@@ -13,11 +13,6 @@ use Illuminate\Support\Facades\DB;
 class ConnectJiraWithApiToken
 {
     /**
-     * Stores the credentials and links the project in one step: with a typed
-     * project key there is nothing left for the user to pick afterwards. An
-     * organization holds at most one connection, so reconnecting replaces the
-     * credentials on the existing row instead of adding a second one.
-     *
      * @param array{site: string, email: string, api_token: string} $credentials
      * @param array{id: string, key: string, name: string} $jiraProject
      */

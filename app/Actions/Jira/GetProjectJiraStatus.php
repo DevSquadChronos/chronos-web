@@ -10,24 +10,19 @@ use App\Support\JiraApi;
 
 class GetProjectJiraStatus
 {
-    /**
-     * The Jira integration state of a single project, as the settings page needs
-     * it. Credentials are never part of this payload.
-     *
-     * @return array<string, mixed>
-     */
+    /** @return array<string, mixed> */
     public function handle(?JiraConnection $connection, ?ProjectJiraLink $link): array
     {
         return [
-            'status'        => $link === null ? 'not_connected' : 'connected',
+            'status'        => $link instanceof ProjectJiraLink ? 'connected' : 'not_connected',
             'siteUrl'       => $connection?->site_url,
-            'siteHost'      => $connection === null ? null : JiraApi::siteHost($connection->site_url),
+            'siteHost'      => $connection instanceof JiraConnection ? JiraApi::siteHost($connection->site_url) : null,
             'email'         => $connection?->email,
-            'linkedProject' => $link === null ? null : [
+            'linkedProject' => $link instanceof ProjectJiraLink ? [
                 'id'   => $link->jira_project_id,
                 'key'  => $link->jira_project_key,
                 'name' => $link->jira_project_name,
-            ],
+            ] : null,
             'connectedAt' => $link?->created_at?->toFormattedDateString(),
         ];
     }

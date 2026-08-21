@@ -13,17 +13,17 @@ use Throwable;
 
 class JiraApi
 {
-    /**
-     * Every Jira call shares the same short timeouts and backoff. Only
-     * connection failures and 5xx are retried — a 401 or 403 will not resolve
-     * itself, and retrying it just delays the error the user needs to see.
-     */
     public static function request(): PendingRequest
     {
-        return Http::timeout(10)
-            ->connectTimeout(5)
-            ->retry(3, 100, fn(Throwable $exception) => $exception instanceof ConnectionException
-                || ($exception instanceof RequestException && $exception->response->serverError()), throw: false)
+        return Http::timeout((int) config('jira.timeout'))
+            ->connectTimeout((int) config('jira.connect_timeout'))
+            ->retry(
+                (int) config('jira.retry_times'),
+                (int) config('jira.retry_sleep_milliseconds'),
+                fn(Throwable $exception) => $exception instanceof ConnectionException
+                    || ($exception instanceof RequestException && $exception->response->serverError()),
+                throw: false,
+            )
             ->acceptJson();
     }
 
@@ -32,10 +32,14 @@ class JiraApi
         return self::request()->withBasicAuth($email, $apiToken);
     }
 
-    /** Accepts `acme.atlassian.net` as readily as `https://acme.atlassian.net/`. */
     public static function siteUrl(string $site): string
     {
-        return 'https://' . self::siteHost($site);
+        return config('jira.scheme') . '://' . self::siteHost($site);
+    }
+
+    public static function projectUrl(string $site, string $projectKey): string
+    {
+        return self::siteUrl($site) . config('jira.api_path') . '/project/' . rawurlencode($projectKey);
     }
 
     public static function siteHost(string $site): string

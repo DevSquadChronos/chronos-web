@@ -6,11 +6,6 @@ namespace App\Exceptions\Jira;
 
 use Exception;
 
-/**
- * Carries a message that is safe (and useful) to show the user after a failed
- * Jira connection attempt. `$field` names the form input the message belongs
- * to, so it can be rendered inline instead of as a page-level error.
- */
 class JiraConnectionFailed extends Exception
 {
     private function __construct(string $message, public readonly string $field)
