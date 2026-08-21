@@ -1,6 +1,6 @@
 import { router, usePoll } from '@inertiajs/react';
 import { Loader2, RefreshCw } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
@@ -31,8 +31,21 @@ export default function JiraSprintSyncCard({
 }: Props) {
     const isRunning = jira.sync?.status === 'running';
     const [pendingBoardId, setPendingBoardId] = useState<string | null>(null);
+    const [isSyncing, setIsSyncing] = useState(false);
 
-    usePoll(2000, { only: ['jira'] }, { autoStart: isRunning });
+    const { start, stop } = usePoll(
+        2000,
+        { only: ['jira'] },
+        { autoStart: false },
+    );
+
+    useEffect(() => {
+        if (isRunning) {
+            start();
+        } else {
+            stop();
+        }
+    }, [isRunning, start, stop]);
 
     function handleBoardChange(boardId: string) {
         const board = boards.find((candidate) => candidate.id === boardId);
@@ -54,13 +67,15 @@ export default function JiraSprintSyncCard({
     }
 
     function handleSync() {
+        setIsSyncing(true);
+
         router.post(
             startSprintImport.url({
                 organization: organization.slug,
                 project: project.id,
             }),
             {},
-            { preserveScroll: true },
+            { preserveScroll: true, onFinish: () => setIsSyncing(false) },
         );
     }
 
@@ -96,7 +111,7 @@ export default function JiraSprintSyncCard({
                 <Button
                     type="button"
                     onClick={handleSync}
-                    disabled={!jira.board || isRunning}
+                    disabled={!jira.board || isRunning || isSyncing}
                     className="w-fit"
                 >
                     {isRunning ? (
