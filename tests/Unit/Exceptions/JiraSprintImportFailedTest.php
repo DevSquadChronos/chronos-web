@@ -1,0 +1,15 @@
+<?php
+
+declare(strict_types = 1);
+
+use App\Exceptions\Jira\JiraSprintImportFailed;
+
+test('noActiveSprint carries a user-facing message', function () {
+    expect(JiraSprintImportFailed::noActiveSprint()->getMessage())
+        ->toBe('No active sprint was found on the selected board.');
+});
+
+test('apiUnavailable carries a user-facing message', function () {
+    expect(JiraSprintImportFailed::apiUnavailable()->getMessage())
+        ->toBe('Jira could not be reached while importing the sprint. Try again later.');
+});
