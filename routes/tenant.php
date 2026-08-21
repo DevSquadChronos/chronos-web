@@ -7,6 +7,7 @@ use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\MemberPermissionController;
 use App\Http\Controllers\MemberRoleController;
 use App\Http\Controllers\MembersController;
+use App\Http\Controllers\ProjectJiraBoardController;
 use App\Http\Controllers\ProjectJiraConnectionController;
 use App\Http\Controllers\ProjectMembersController;
 use App\Http\Controllers\ProjectsController;
@@ -43,6 +44,7 @@ Route::prefix('projects')->as('projects.')->group(function () {
     Route::post('/{project}/tasks/from-template', [ProjectTasksController::class, 'storeFromTemplate'])->name('tasks.storeFromTemplate');
     Route::get('/{project}/settings', [ProjectSettingsController::class, 'edit'])->name('settings.edit');
     Route::post('/{project}/jira', [ProjectJiraConnectionController::class, 'store'])->name('jira.store');
+    Route::post('/{project}/jira/board', [ProjectJiraBoardController::class, 'store'])->name('jira.board.store');
 });
 
 Route::prefix('invitations')->as('invitations.')->group(function () {
