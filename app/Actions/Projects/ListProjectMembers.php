@@ -24,9 +24,7 @@ class ListProjectMembers
             return collect();
         }
 
-        return User::query()
-            ->whereIn('id', $joinedAtByUserId->keys())
-            ->orderBy('name')
+        return User::forProjectMembersListing($project)
             ->get()
             ->map(
                 fn(User $user) => ProjectMemberResource::forUser($user, $joinedAtByUserId->get($user->id))

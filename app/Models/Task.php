@@ -4,12 +4,14 @@ declare(strict_types = 1);
 
 namespace App\Models;
 
+use App\Builders\TasksBuilder;
 use Database\Factories\TaskFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Carbon;
 
 /**
@@ -29,6 +31,12 @@ class Task extends Model
     public function isAssigned(): bool
     {
         return $this->assigned_user_id !== null;
+    }
+
+    /** @param QueryBuilder $query */
+    public function newEloquentBuilder($query): TasksBuilder
+    {
+        return new TasksBuilder($query);
     }
 
     /** @param Builder<Task> $query */

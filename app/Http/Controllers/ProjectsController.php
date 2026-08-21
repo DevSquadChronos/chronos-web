@@ -4,16 +4,18 @@ declare(strict_types = 1);
 
 namespace App\Http\Controllers;
 
-use App\Actions\Projects\ListAvailableMembers;
 use App\Actions\Projects\ListProjectMembers;
+use App\Actions\Projects\ListProjectTasks;
 use App\Enums\ProjectStatus;
 use App\Http\Requests\Projects\IndexRequest;
 use App\Http\Requests\Projects\ShowRequest;
 use App\Http\Requests\StoreProjectRequest;
 use App\Http\Requests\UpdateProjectRequest;
+use App\Http\Resources\AvailableMemberResource;
 use App\Http\Resources\ProjectResource;
 use App\Models\Organization;
 use App\Models\Project;
+use App\Models\User;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
@@ -52,7 +54,7 @@ class ProjectsController
         ShowRequest $request,
         Project $project,
         ListProjectMembers $listProjectMembers,
-        ListAvailableMembers $listAvailableMembers
+        ListProjectTasks $listProjectTasks
     ): Response {
         $this->authorize('view', $project);
 
@@ -62,10 +64,15 @@ class ProjectsController
         return Inertia::render('projects/show', [
             'project'          => new ProjectResource($project)->resolve(),
             'members'          => $listProjectMembers->handle($project),
-            'availableMembers' => $listAvailableMembers->handle($organization, $project, $request->availableSearch()),
-            'availableSearch'  => $request->availableSearch(),
-            'canAddMembers'    => $request->user()->can('addMembers', $project),
-            'canManageTasks'   => $request->user()->can('manageTasks', $project) && !$project->isArchived(),
+            'tasks'            => $listProjectTasks->handle($project),
+            'availableMembers' => $organization->users()
+                ->forAvailableProjectMembersListing($project, $request->availableSearch())
+                ->paginate(20, ['*'], 'availablePage')
+                ->withQueryString()
+                ->through(fn(User $user) => AvailableMemberResource::forUser($user)),
+            'availableSearch' => $request->availableSearch(),
+            'canAddMembers'   => $request->user()->can('addMembers', $project),
+            'canManageTasks'  => $request->user()->can('manageTasks', $project) && !$project->isArchived(),
         ]);
     }
 
