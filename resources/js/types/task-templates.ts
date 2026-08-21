@@ -12,3 +12,10 @@ export type TaskTemplatesFilters = {
     search: string | null;
     sort: SortDirection;
 };
+
+export type TaskTemplateTask = {
+    id: number;
+    title: string;
+    description: string | null;
+    createdAt: string | null;
+};

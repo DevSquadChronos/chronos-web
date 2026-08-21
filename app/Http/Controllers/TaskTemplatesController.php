@@ -8,7 +8,9 @@ use App\Actions\TaskTemplates\CreateTaskTemplate;
 use App\Http\Requests\TaskTemplates\IndexRequest;
 use App\Http\Requests\TaskTemplates\StoreRequest;
 use App\Http\Resources\TaskTemplateResource;
+use App\Http\Resources\TaskTemplateTaskResource;
 use App\Models\TaskTemplate;
+use App\Models\TaskTemplateTask;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
@@ -32,6 +34,19 @@ class TaskTemplatesController
                 ->through(fn(TaskTemplate $taskTemplate) => new TaskTemplateResource($taskTemplate)->resolve())
                 ->withQueryString(),
             'filters' => $filters,
+        ]);
+    }
+
+    public function show(TaskTemplate $taskTemplate): Response
+    {
+        $this->authorize('view', $taskTemplate);
+
+        return Inertia::render('task-templates/show', [
+            'taskTemplate' => new TaskTemplateResource($taskTemplate)->resolve(),
+            'tasks'        => $taskTemplate->taskTemplateTasks()
+                ->orderBy('id')
+                ->get()
+                ->map(fn(TaskTemplateTask $task) => TaskTemplateTaskResource::forTask($task)),
         ]);
     }
 
