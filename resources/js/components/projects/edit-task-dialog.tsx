@@ -69,13 +69,27 @@ export default function EditTaskDialog({
             ? [selectedMember, ...matchingMembers]
             : matchingMembers;
 
+    function reset() {
+        setTitle(task.title);
+        setDescription(task.description ?? '');
+        setAssigneeId(task.assignee?.id ?? null);
+        setAssigneeSearch('');
+        setErrors({});
+    }
+
     function handleOpenChange(nextOpen: boolean) {
-        if (!nextOpen && processing) {
-            return;
+        if (!nextOpen) {
+            if (processing) {
+                return;
+            }
+
+            reset();
         }
 
         onOpenChange(nextOpen);
     }
+
+    const canSubmit = title.trim() !== '' && !processing;
 
     function submit() {
         setProcessing(true);
@@ -241,7 +255,7 @@ export default function EditTaskDialog({
                     <Button
                         type="button"
                         onClick={submit}
-                        disabled={processing}
+                        disabled={!canSubmit}
                     >
                         {processing && <Spinner />}
                         Save changes
