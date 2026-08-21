@@ -1,5 +1,12 @@
-import { Pencil, Trash2 } from 'lucide-react';
+import { MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import UserAvatar from '@/components/user-avatar';
 import type { ProjectTask } from '@/types/tasks';
 
@@ -56,33 +63,35 @@ export default function ProjectTasksList({
                     )}
 
                     {canManageTasks && (
-                        <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            className="shrink-0"
-                            onClick={() => onEdit(task)}
-                        >
-                            <Pencil />
-                            <span className="sr-only">
-                                {`Edit ${task.title}`}
-                            </span>
-                        </Button>
-                    )}
-
-                    {canManageTasks && (
-                        <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            className="shrink-0"
-                            onClick={() => onDelete(task)}
-                        >
-                            <Trash2 />
-                            <span className="sr-only">
-                                {`Delete ${task.title}`}
-                            </span>
-                        </Button>
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon-sm"
+                                    className="shrink-0"
+                                >
+                                    <MoreHorizontal />
+                                    <span className="sr-only">
+                                        {`Open actions for ${task.title}`}
+                                    </span>
+                                </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                                <DropdownMenuItem onClick={() => onEdit(task)}>
+                                    <Pencil />
+                                    Edit task
+                                </DropdownMenuItem>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem
+                                    variant="destructive"
+                                    onClick={() => onDelete(task)}
+                                >
+                                    <Trash2 />
+                                    Delete task
+                                </DropdownMenuItem>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
                     )}
                 </li>
             ))}
