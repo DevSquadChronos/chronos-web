@@ -41,6 +41,19 @@ class TaskTemplatesController
         ]);
     }
 
+    public function options(): JsonResponse
+    {
+        $this->authorize('viewAny', TaskTemplate::class);
+
+        return response()->json(
+            TaskTemplate::query()
+                ->withCount('taskTemplateTasks as taskCount')
+                ->orderBy('name')
+                ->get()
+                ->map(fn(TaskTemplate $taskTemplate) => new TaskTemplateResource($taskTemplate)->resolve())
+        );
+    }
+
     public function show(TaskTemplate $taskTemplate): Response
     {
         $this->authorize('view', $taskTemplate);

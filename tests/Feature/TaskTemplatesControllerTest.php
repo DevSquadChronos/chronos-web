@@ -473,3 +473,36 @@ test('deleting a task template does not delete any real tasks', function () {
         expect(Task::query()->count())->toBe(0);
     });
 });
+
+test('a user with ManageProjects can list all task templates as options', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $organization->run(function () {
+        $withTasks = TaskTemplate::factory()->create(['name' => 'Bug Triage']);
+        TaskTemplateTask::factory()->count(2)->create(['task_template_id' => $withTasks->id]);
+
+        TaskTemplate::factory()->create(['name' => 'Onboarding Checklist']);
+    });
+
+    actingAs($owner)
+        ->getJson(route('task-templates.options', ['organization' => $organization->slug]))
+        ->assertOk()
+        ->assertJsonPath('0.name', 'Bug Triage')
+        ->assertJsonPath('0.taskCount', 2)
+        ->assertJsonPath('1.name', 'Onboarding Checklist')
+        ->assertJsonPath('1.taskCount', 0)
+        ->assertJsonCount(2);
+});
+
+test('a user without ManageProjects cannot list task template options', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $viewer = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($viewer, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    actingAs($viewer)
+        ->getJson(route('task-templates.options', ['organization' => $organization->slug]))
+        ->assertForbidden();
+});

@@ -40,6 +40,7 @@ Route::prefix('projects')->as('projects.')->group(function () {
     Route::post('/{project}/members', [ProjectMembersController::class, 'store'])->name('members.store');
     Route::delete('/{project}/members/{user}', [ProjectMembersController::class, 'destroy'])->name('members.destroy');
     Route::post('/{project}/tasks', [ProjectTasksController::class, 'store'])->name('tasks.store');
+    Route::post('/{project}/tasks/from-template', [ProjectTasksController::class, 'storeFromTemplate'])->name('tasks.storeFromTemplate');
     Route::get('/{project}/settings', [ProjectSettingsController::class, 'edit'])->name('settings.edit');
     Route::post('/{project}/jira', [ProjectJiraConnectionController::class, 'store'])->name('jira.store');
 });
@@ -58,6 +59,7 @@ Route::prefix('members')->as('members.')->group(function () {
 
 Route::prefix('task-templates')->as('task-templates.')->group(function () {
     Route::get('/', [TaskTemplatesController::class, 'index'])->name('index');
+    Route::get('/options', [TaskTemplatesController::class, 'options'])->name('options');
     Route::get('/{taskTemplate}', [TaskTemplatesController::class, 'show'])->name('show');
     Route::get('/{taskTemplate}/edit', [TaskTemplatesController::class, 'edit'])->name('edit');
     Route::post('/', [TaskTemplatesController::class, 'store'])->name('store');

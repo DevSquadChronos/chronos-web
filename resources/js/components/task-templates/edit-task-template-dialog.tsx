@@ -33,33 +33,6 @@ type TaskRow = {
 
 type Errors = Record<string, string>;
 
-type SubmittedTask = {
-    task: TaskRow;
-    originalIndex: number;
-};
-
-function remapTaskErrors(
-    formErrors: Errors,
-    submittedTasks: SubmittedTask[],
-): Errors {
-    const remapped: Errors = {};
-
-    for (const [key, message] of Object.entries(formErrors)) {
-        const match = /^tasks\.(\d+)\.(.+)$/.exec(key);
-        const originalIndex = match
-            ? submittedTasks[Number(match[1])]?.originalIndex
-            : undefined;
-
-        remapped[
-            match && originalIndex !== undefined
-                ? `tasks.${originalIndex}.${match[2]}`
-                : key
-        ] = message;
-    }
-
-    return remapped;
-}
-
 function toTaskRows(tasks: TaskTemplateTask[]): TaskRow[] {
     return tasks.length > 0
         ? tasks.map((task) => ({
@@ -121,16 +94,11 @@ export default function EditTaskTemplateDialog({
         );
     }
 
-    const hasValidTask = taskRows.some((task) => task.title.trim() !== '');
-    const canSubmit = name.trim() !== '' && hasValidTask && !processing;
+    const canSubmit = name.trim() !== '' && !processing;
 
     function submit() {
         setProcessing(true);
         setErrors({});
-
-        const submittedTasks: SubmittedTask[] = taskRows
-            .map((task, originalIndex) => ({ task, originalIndex }))
-            .filter(({ task }) => task.title.trim() !== '');
 
         router.put(
             update.url({
@@ -140,7 +108,7 @@ export default function EditTaskTemplateDialog({
             {
                 name,
                 description: description || null,
-                tasks: submittedTasks.map(({ task }) => ({
+                tasks: taskRows.map((task) => ({
                     title: task.title,
                     description: task.description || null,
                 })),
@@ -148,10 +116,7 @@ export default function EditTaskTemplateDialog({
             {
                 preserveScroll: true,
                 onSuccess: () => onOpenChange(false),
-                onError: (formErrors) =>
-                    setErrors(
-                        remapTaskErrors(formErrors as Errors, submittedTasks),
-                    ),
+                onError: (formErrors) => setErrors(formErrors as Errors),
                 onFinish: () => setProcessing(false),
             },
         );

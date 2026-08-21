@@ -3,7 +3,7 @@ import { ArrowLeft, Plus, Settings, SquareCheckBig, Users } from 'lucide-react';
 import { useState } from 'react';
 import PaginationFooter from '@/components/pagination-footer';
 import AddProjectMembersDialog from '@/components/projects/add-project-members-dialog';
-import CreateProjectTaskDialog from '@/components/projects/create-project-task-dialog';
+import AddTaskDialog from '@/components/projects/add-task-dialog';
 import ProjectMembersList from '@/components/projects/project-members-list';
 import ProjectTasksList from '@/components/projects/project-tasks-list';
 import RemoveProjectMemberDialog from '@/components/projects/remove-project-member-dialog';
@@ -48,7 +48,7 @@ export default function ProjectShow({
         (organization) => organization.id === currentOrganizationId,
     );
     const [addMembersOpen, setAddMembersOpen] = useState(false);
-    const [createTaskOpen, setCreateTaskOpen] = useState(false);
+    const [addTaskOpen, setAddTaskOpen] = useState(false);
     const [removeOpen, setRemoveOpen] = useState(false);
     const [removing, setRemoving] = useState<ProjectMember | null>(null);
 
@@ -127,7 +127,7 @@ export default function ProjectShow({
                                 type="button"
                                 variant="secondary"
                                 size="sm"
-                                onClick={() => setCreateTaskOpen(true)}
+                                onClick={() => setAddTaskOpen(true)}
                             >
                                 <Plus />
                                 Add task
@@ -188,9 +188,9 @@ export default function ProjectShow({
                         availableSearch={availableSearch}
                     />
 
-                    <CreateProjectTaskDialog
-                        open={createTaskOpen}
-                        onOpenChange={setCreateTaskOpen}
+                    <AddTaskDialog
+                        open={addTaskOpen}
+                        onOpenChange={setAddTaskOpen}
                         organization={{ slug: currentOrganization.slug }}
                         project={{ id: project.id }}
                         members={members}
