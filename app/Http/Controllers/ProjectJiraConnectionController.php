@@ -5,17 +5,22 @@ declare(strict_types = 1);
 namespace App\Http\Controllers;
 
 use App\Actions\Jira\ConnectJiraWithApiToken;
+use App\Actions\Jira\DisconnectJiraFromProject;
 use App\Actions\Jira\VerifyJiraApiToken;
 use App\Exceptions\Jira\JiraConnectionFailed;
 use App\Http\Requests\Projects\StoreJiraApiTokenRequest;
 use App\Models\Project;
 use App\Models\ProjectJiraLink;
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
 class ProjectJiraConnectionController
 {
+    use AuthorizesRequests;
+
     public function store(
         StoreJiraApiTokenRequest $request,
         Project $project,
@@ -45,6 +50,20 @@ class ProjectJiraConnectionController
         $connectJiraWithApiToken->handle($project, $data, $jiraProject, $request->user()->id);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Jira project connected.')]);
+
+        return back();
+    }
+
+    public function destroy(
+        Request $request,
+        Project $project,
+        DisconnectJiraFromProject $disconnectJiraFromProject
+    ): RedirectResponse {
+        $this->authorize('manageIntegrations', $project);
+
+        if ($disconnectJiraFromProject->handle($project, $request->user()->id)) {
+            Inertia::flash('toast', ['type' => 'success', 'message' => __('Jira project disconnected.')]);
+        }
 
         return back();
     }

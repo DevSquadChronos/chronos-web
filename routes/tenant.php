@@ -43,6 +43,7 @@ Route::prefix('projects')->as('projects.')->group(function () {
     Route::post('/{project}/tasks/from-template', [ProjectTasksController::class, 'storeFromTemplate'])->name('tasks.storeFromTemplate');
     Route::get('/{project}/settings', [ProjectSettingsController::class, 'edit'])->name('settings.edit');
     Route::post('/{project}/jira', [ProjectJiraConnectionController::class, 'store'])->name('jira.store');
+    Route::delete('/{project}/jira', [ProjectJiraConnectionController::class, 'destroy'])->name('jira.destroy');
 });
 
 Route::prefix('invitations')->as('invitations.')->group(function () {
