@@ -27,6 +27,14 @@ class UpdateRequest extends FormRequest
         ];
     }
 
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return [
+            'tasks.*.title.required' => 'The task title is required.',
+        ];
+    }
+
     private function taskTemplate(): TaskTemplate
     {
         /** @var TaskTemplate $taskTemplate */

@@ -26,4 +26,12 @@ class StoreRequest extends FormRequest
             'tasks.*.description' => ['nullable', 'string', 'max:1000'],
         ];
     }
+
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return [
+            'tasks.*.title.required' => 'The task title is required.',
+        ];
+    }
 }
