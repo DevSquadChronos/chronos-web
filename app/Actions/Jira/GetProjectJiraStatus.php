@@ -24,6 +24,16 @@ class GetProjectJiraStatus
                 'name' => $link->jira_project_name,
             ] : null,
             'connectedAt' => $link?->created_at?->toFormattedDateString(),
+            'board'       => $link instanceof ProjectJiraLink && $link->jira_board_id !== null ? [
+                'id'   => $link->jira_board_id,
+                'name' => $link->jira_board_name,
+            ] : null,
+            'sync' => $link instanceof ProjectJiraLink ? [
+                'status'       => $link->sync_status,
+                'lastSyncedAt' => $link->last_synced_at?->toFormattedDateString(),
+                'summary'      => $link->last_sync_summary,
+                'error'        => $link->last_sync_error,
+            ] : null,
         ];
     }
 }
