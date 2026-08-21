@@ -17,6 +17,8 @@ class JiraApi
 
     private const string API_PATH = '/rest/api/3';
 
+    private const string AGILE_API_PATH = '/rest/agile/1.0';
+
     private const int TIMEOUT_SECONDS = 10;
 
     private const int CONNECT_TIMEOUT_SECONDS = 5;
@@ -52,6 +54,25 @@ class JiraApi
     public static function projectUrl(string $site, string $projectKey): string
     {
         return self::siteUrl($site) . self::API_PATH . '/project/' . rawurlencode($projectKey);
+    }
+
+    public static function boardsUrl(string $site, string $projectKey): string
+    {
+        return self::siteUrl(self::siteHost($site)) . self::AGILE_API_PATH
+            . '/board?projectKeyOrId=' . rawurlencode($projectKey);
+    }
+
+    public static function activeSprintsUrl(string $site, string $boardId): string
+    {
+        return self::siteUrl(self::siteHost($site)) . self::AGILE_API_PATH
+            . '/board/' . rawurlencode($boardId) . '/sprint?state=active';
+    }
+
+    public static function sprintIssuesUrl(string $site, string $sprintId, int $startAt): string
+    {
+        return self::siteUrl(self::siteHost($site)) . self::AGILE_API_PATH
+            . '/sprint/' . rawurlencode($sprintId)
+            . '/issue?startAt=' . $startAt . '&maxResults=50&fields=summary,description,assignee';
     }
 
     public static function siteHost(string $site): string
