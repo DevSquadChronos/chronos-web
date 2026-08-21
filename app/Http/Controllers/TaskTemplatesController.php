@@ -41,6 +41,19 @@ class TaskTemplatesController
         ]);
     }
 
+    public function options(): JsonResponse
+    {
+        $this->authorize('viewAny', TaskTemplate::class);
+
+        return response()->json(
+            TaskTemplate::query()
+                ->withCount('taskTemplateTasks as taskCount')
+                ->orderBy('name')
+                ->get()
+                ->map(fn(TaskTemplate $taskTemplate) => new TaskTemplateResource($taskTemplate)->resolve())
+        );
+    }
+
     public function show(TaskTemplate $taskTemplate): Response
     {
         $this->authorize('view', $taskTemplate);
@@ -69,6 +82,17 @@ class TaskTemplatesController
         $updateTaskTemplate->handle($taskTemplate, $request->validated());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Task template updated.')]);
+
+        return back();
+    }
+
+    public function destroy(TaskTemplate $taskTemplate): RedirectResponse
+    {
+        $this->authorize('delete', $taskTemplate);
+
+        $taskTemplate->delete();
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Task template deleted.')]);
 
         return back();
     }

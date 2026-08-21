@@ -1,9 +1,10 @@
 import { Link } from '@inertiajs/react';
-import { Eye, MoreHorizontal, Pencil } from 'lucide-react';
+import { Eye, MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import PaginationFooter from '@/components/pagination-footer';
 import SortableDateHeader from '@/components/sortable-date-header';
+import DeleteTaskTemplateDialog from '@/components/task-templates/delete-task-template-dialog';
 import EditTaskTemplateDialog from '@/components/task-templates/edit-task-template-dialog';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -11,6 +12,7 @@ import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuItem,
+    DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
@@ -60,6 +62,7 @@ export default function TaskTemplatesTable({
 
     const [editing, setEditing] = useState<EditingTaskTemplate | null>(null);
     const [loadingEditId, setLoadingEditId] = useState<number | null>(null);
+    const [deleting, setDeleting] = useState<TaskTemplate | null>(null);
 
     async function openEdit(taskTemplate: TaskTemplate) {
         setLoadingEditId(taskTemplate.id);
@@ -210,6 +213,18 @@ export default function TaskTemplatesTable({
                                                         )}
                                                         Edit template
                                                     </DropdownMenuItem>
+                                                    <DropdownMenuSeparator />
+                                                    <DropdownMenuItem
+                                                        variant="destructive"
+                                                        onClick={() =>
+                                                            setDeleting(
+                                                                taskTemplate,
+                                                            )
+                                                        }
+                                                    >
+                                                        <Trash2 />
+                                                        Delete template
+                                                    </DropdownMenuItem>
                                                 </DropdownMenuContent>
                                             </DropdownMenu>
                                         </TableCell>
@@ -236,6 +251,20 @@ export default function TaskTemplatesTable({
                         organization={organization}
                         taskTemplate={editing.taskTemplate}
                         tasks={editing.tasks}
+                    />
+                )}
+
+                {deleting && (
+                    <DeleteTaskTemplateDialog
+                        key={deleting.id}
+                        open
+                        onOpenChange={(open) => {
+                            if (!open) {
+                                setDeleting(null);
+                            }
+                        }}
+                        organization={organization}
+                        taskTemplate={deleting}
                     />
                 )}
             </CardContent>

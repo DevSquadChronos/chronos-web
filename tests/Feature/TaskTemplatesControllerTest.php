@@ -406,3 +406,103 @@ test('an updated task template with a blank title is rejected', function () {
         ])
         ->assertSessionHasErrors('tasks.0.title');
 });
+
+test('a user with ManageProjects can delete a task template and its tasks', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $taskTemplate = $organization->run(function () {
+        $taskTemplate = TaskTemplate::factory()->create(['name' => 'Bug Triage']);
+
+        TaskTemplateTask::factory()->create([
+            'task_template_id' => $taskTemplate->id,
+            'title'            => 'Review new reports',
+        ]);
+
+        return $taskTemplate;
+    });
+
+    actingAs($owner)
+        ->delete(route('task-templates.destroy', ['organization' => $organization->slug, 'taskTemplate' => $taskTemplate->id]))
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    $organization->run(function () use ($taskTemplate) {
+        expect(TaskTemplate::query()->find($taskTemplate->id))->toBeNull()
+            ->and(TaskTemplateTask::query()->where('task_template_id', $taskTemplate->id)->count())->toBe(0);
+    });
+});
+
+test('a user without ManageProjects cannot delete a task template', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $taskTemplate = $organization->run(fn() => TaskTemplate::factory()->create(['name' => 'Bug Triage']));
+
+    $viewer = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($viewer, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    actingAs($viewer)
+        ->delete(route('task-templates.destroy', ['organization' => $organization->slug, 'taskTemplate' => $taskTemplate->id]))
+        ->assertForbidden();
+
+    expect($organization->run(fn() => TaskTemplate::query()->findOrFail($taskTemplate->id))->name)->toBe('Bug Triage');
+});
+
+test('deleting a task template does not delete any real tasks', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $taskTemplate = $organization->run(function () {
+        $taskTemplate = TaskTemplate::factory()->create(['name' => 'Bug Triage']);
+
+        TaskTemplateTask::factory()->create([
+            'task_template_id' => $taskTemplate->id,
+            'title'            => 'Review new reports',
+        ]);
+
+        return $taskTemplate;
+    });
+
+    actingAs($owner)
+        ->delete(route('task-templates.destroy', ['organization' => $organization->slug, 'taskTemplate' => $taskTemplate->id]))
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    $organization->run(function () {
+        expect(Task::query()->count())->toBe(0);
+    });
+});
+
+test('a user with ManageProjects can list all task templates as options', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $organization->run(function () {
+        $withTasks = TaskTemplate::factory()->create(['name' => 'Bug Triage']);
+        TaskTemplateTask::factory()->count(2)->create(['task_template_id' => $withTasks->id]);
+
+        TaskTemplate::factory()->create(['name' => 'Onboarding Checklist']);
+    });
+
+    actingAs($owner)
+        ->getJson(route('task-templates.options', ['organization' => $organization->slug]))
+        ->assertOk()
+        ->assertJsonPath('0.name', 'Bug Triage')
+        ->assertJsonPath('0.taskCount', 2)
+        ->assertJsonPath('1.name', 'Onboarding Checklist')
+        ->assertJsonPath('1.taskCount', 0)
+        ->assertJsonCount(2);
+});
+
+test('a user without ManageProjects cannot list task template options', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $viewer = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($viewer, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    actingAs($viewer)
+        ->getJson(route('task-templates.options', ['organization' => $organization->slug]))
+        ->assertForbidden();
+});
