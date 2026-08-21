@@ -6,7 +6,6 @@ namespace App\Http\Controllers;
 
 use App\Actions\Projects\CreateProjectTask;
 use App\Actions\Projects\CreateProjectTasksFromTemplate;
-use App\Actions\Projects\UpdateProjectTask;
 use App\Http\Requests\Projects\StoreTaskRequest;
 use App\Http\Requests\Projects\StoreTasksFromTemplateRequest;
 use App\Http\Requests\Projects\UpdateTaskRequest;
@@ -35,9 +34,9 @@ class ProjectTasksController
         return back();
     }
 
-    public function update(UpdateTaskRequest $request, Project $project, Task $task, UpdateProjectTask $action): RedirectResponse
+    public function update(UpdateTaskRequest $request, Project $project, Task $task): RedirectResponse
     {
-        $action->handle($task, $request->validated());
+        $task->update($request->validated());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Task updated.')]);
 
