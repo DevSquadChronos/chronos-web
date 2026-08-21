@@ -9,6 +9,7 @@ use App\Http\Controllers\MemberRoleController;
 use App\Http\Controllers\MembersController;
 use App\Http\Controllers\ProjectJiraBoardController;
 use App\Http\Controllers\ProjectJiraConnectionController;
+use App\Http\Controllers\ProjectJiraSprintImportController;
 use App\Http\Controllers\ProjectMembersController;
 use App\Http\Controllers\ProjectsController;
 use App\Http\Controllers\ProjectSettingsController;
@@ -45,6 +46,7 @@ Route::prefix('projects')->as('projects.')->group(function () {
     Route::get('/{project}/settings', [ProjectSettingsController::class, 'edit'])->name('settings.edit');
     Route::post('/{project}/jira', [ProjectJiraConnectionController::class, 'store'])->name('jira.store');
     Route::post('/{project}/jira/board', [ProjectJiraBoardController::class, 'store'])->name('jira.board.store');
+    Route::post('/{project}/jira/sprint-import', [ProjectJiraSprintImportController::class, 'store'])->name('jira.sprintImport.store');
 });
 
 Route::prefix('invitations')->as('invitations.')->group(function () {
