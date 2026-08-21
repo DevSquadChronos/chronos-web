@@ -27,4 +27,14 @@ class TaskTemplatePolicy
     {
         return $this->hasCurrentOrganizationPermission($user, OrganizationPermission::ManageProjects);
     }
+
+    public function update(User $user, TaskTemplate $taskTemplate): bool
+    {
+        return $this->hasCurrentOrganizationPermission($user, OrganizationPermission::ManageProjects);
+    }
+
+    public function delete(User $user, TaskTemplate $taskTemplate): bool
+    {
+        return $this->hasCurrentOrganizationPermission($user, OrganizationPermission::ManageProjects);
+    }
 }
