@@ -1,0 +1,79 @@
+<?php
+
+declare(strict_types = 1);
+
+use App\Actions\Jira\FetchSprintIssues;
+use App\Exceptions\Jira\JiraSprintImportFailed;
+use App\Models\JiraConnection;
+use Illuminate\Support\Facades\Http;
+
+test('it maps issue fields including an ADF description into plain fields', function () {
+    Http::fake([
+        '*/rest/agile/1.0/sprint/*/issue*' => Http::response([
+            'isLast' => true,
+            'issues' => [
+                [
+                    'id'     => '10050',
+                    'key'    => 'HSP-42',
+                    'fields' => [
+                        'summary'     => 'Fix the login bug',
+                        'description' => [
+                            'type'    => 'doc',
+                            'content' => [
+                                [
+                                    'type'    => 'paragraph',
+                                    'content' => [
+                                        ['type' => 'text', 'text' => 'Users cannot log in.'],
+                                    ],
+                                ],
+                            ],
+                        ],
+                        'assignee' => ['emailAddress' => 'ada@acme.com'],
+                    ],
+                ],
+            ],
+        ]),
+    ]);
+
+    $connection = JiraConnection::factory()->make(['site_url' => 'https://acme.atlassian.net']);
+
+    $issues = new FetchSprintIssues()->handle($connection, 16815);
+
+    expect($issues)->toBe([
+        [
+            'id'            => '10050',
+            'key'           => 'HSP-42',
+            'title'         => 'Fix the login bug',
+            'description'   => 'Users cannot log in.',
+            'assigneeEmail' => 'ada@acme.com',
+        ],
+    ]);
+});
+
+test('it paginates through multiple pages of issues', function () {
+    Http::fakeSequence('*/rest/agile/1.0/sprint/*/issue*')
+        ->push([
+            'isLast' => false,
+            'issues' => [['id' => '1', 'key' => 'HSP-1', 'fields' => ['summary' => 'First']]],
+        ])
+        ->push([
+            'isLast' => true,
+            'issues' => [['id' => '2', 'key' => 'HSP-2', 'fields' => ['summary' => 'Second']]],
+        ]);
+
+    $connection = JiraConnection::factory()->make();
+
+    $issues = new FetchSprintIssues()->handle($connection, 16815);
+
+    expect($issues)->toHaveCount(2)
+        ->and(array_column($issues, 'id'))->toBe(['1', '2']);
+});
+
+test('it throws apiUnavailable when the request fails', function () {
+    Http::fake(['*/rest/agile/1.0/sprint/*/issue*' => Http::response([], 500)]);
+
+    $connection = JiraConnection::factory()->make();
+
+    expect(fn() => new FetchSprintIssues()->handle($connection, 16815))
+        ->toThrow(JiraSprintImportFailed::class);
+});
