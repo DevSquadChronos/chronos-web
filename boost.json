@@ -20,6 +20,8 @@
         "pest-testing",
         "inertia-react-development",
         "tailwindcss-development",
-        "laravel-pdf"
+        "laravel-pdf",
+        "how-to-test",
+        "pr-description-compact"
     ]
 }
