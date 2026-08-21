@@ -88,3 +88,23 @@ test('it marks the link failed when there is no active sprint', function () {
             ->and($link->last_sync_error)->toBe('No active sprint was found on the selected board.');
     });
 });
+
+test('it bails out safely when the project jira link no longer exists', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $project = $organization->run(fn() => Project::factory()->create());
+
+    $job = new ImportJiraSprintTasksJob($organization, $project->id);
+
+    $job->handle(
+        app(App\Actions\Jira\FindActiveSprint::class),
+        app(App\Actions\Jira\FetchSprintIssues::class),
+        app(App\Actions\Jira\ImportSprintTasks::class),
+    );
+
+    $organization->run(function () use ($project) {
+        expect(ProjectJiraLink::query()->where('project_id', $project->id)->exists())->toBeFalse()
+            ->and(Task::query()->where('project_id', $project->id)->count())->toBe(0);
+    });
+});

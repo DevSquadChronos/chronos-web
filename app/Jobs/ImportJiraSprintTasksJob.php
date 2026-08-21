@@ -19,6 +19,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\Log;
 
 class ImportJiraSprintTasksJob implements ShouldQueue
 {
@@ -43,12 +44,19 @@ class ImportJiraSprintTasksJob implements ShouldQueue
             $link = ProjectJiraLink::query()->where('project_id', $this->projectId)->first();
 
             if (!$link instanceof ProjectJiraLink) {
+                Log::warning('Jira sprint import skipped: ProjectJiraLink not found', ['project_id' => $this->projectId]);
+
                 return;
             }
 
             $connection = JiraConnection::query()->find($link->jira_connection_id);
 
             if (!$connection instanceof JiraConnection) {
+                Log::warning('Jira sprint import skipped: JiraConnection not found', [
+                    'project_id'         => $this->projectId,
+                    'jira_connection_id' => $link->jira_connection_id,
+                ]);
+
                 return;
             }
 
