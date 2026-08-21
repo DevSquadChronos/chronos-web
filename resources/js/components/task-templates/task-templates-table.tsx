@@ -1,0 +1,121 @@
+import PaginationFooter from '@/components/pagination-footer';
+import SortableDateHeader from '@/components/sortable-date-header';
+import { Card, CardContent } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
+import { useDebouncedValue } from '@/hooks/use-debounced-value';
+import { nextSortDirection, updateQuery } from '@/lib/query-string';
+import type { Paginator } from '@/types/pagination';
+import type {
+    TaskTemplate,
+    TaskTemplatesFilters,
+} from '@/types/task-templates';
+
+type Props = {
+    readonly taskTemplates: Paginator<TaskTemplate>;
+    readonly filters: TaskTemplatesFilters;
+};
+
+export default function TaskTemplatesTable({ taskTemplates, filters }: Props) {
+    const [search, setSearch] = useDebouncedValue(
+        filters.search ?? '',
+        (value) =>
+            updateQuery({ search: value || null }, 'page', [
+                'taskTemplates',
+                'filters',
+            ]),
+    );
+
+    function toggleSort() {
+        updateQuery({ sort: nextSortDirection(filters.sort) }, 'page', [
+            'taskTemplates',
+            'filters',
+        ]);
+    }
+
+    return (
+        <Card>
+            <CardContent>
+                <div className="mb-4 flex flex-wrap items-center gap-2">
+                    <Input
+                        placeholder="Search task templates"
+                        value={search}
+                        onChange={(event) => setSearch(event.target.value)}
+                        className="max-w-xs"
+                    />
+                </div>
+
+                {taskTemplates.data.length === 0 ? (
+                    <p className="text-sm text-muted-foreground">
+                        {filters.search
+                            ? 'No task templates match this search.'
+                            : 'No task templates yet.'}
+                    </p>
+                ) : (
+                    <>
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>Name</TableHead>
+                                    <TableHead>Description</TableHead>
+                                    <TableHead>Tasks</TableHead>
+                                    <SortableDateHeader
+                                        label="Created"
+                                        direction={filters.sort}
+                                        onToggle={toggleSort}
+                                    />
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {taskTemplates.data.map((taskTemplate) => (
+                                    <TableRow key={taskTemplate.id}>
+                                        <TableCell className="font-medium">
+                                            <span
+                                                className="block max-w-56 truncate"
+                                                title={taskTemplate.name}
+                                            >
+                                                {taskTemplate.name}
+                                            </span>
+                                        </TableCell>
+                                        <TableCell className="text-muted-foreground">
+                                            <span
+                                                className="block max-w-96 truncate"
+                                                title={
+                                                    taskTemplate.description ??
+                                                    undefined
+                                                }
+                                            >
+                                                {taskTemplate.description ??
+                                                    '—'}
+                                            </span>
+                                        </TableCell>
+                                        <TableCell className="text-muted-foreground">
+                                            {taskTemplate.taskCount} task
+                                            {taskTemplate.taskCount === 1
+                                                ? ''
+                                                : 's'}
+                                        </TableCell>
+                                        <TableCell className="text-muted-foreground">
+                                            {taskTemplate.createdAt}
+                                        </TableCell>
+                                    </TableRow>
+                                ))}
+                            </TableBody>
+                        </Table>
+                        <PaginationFooter
+                            paginator={taskTemplates}
+                            only={['taskTemplates']}
+                        />
+                    </>
+                )}
+            </CardContent>
+        </Card>
+    );
+}
