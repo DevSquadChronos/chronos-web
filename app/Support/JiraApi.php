@@ -13,13 +13,25 @@ use Throwable;
 
 class JiraApi
 {
+    private const string SCHEME = 'https';
+
+    private const string API_PATH = '/rest/api/3';
+
+    private const int TIMEOUT_SECONDS = 10;
+
+    private const int CONNECT_TIMEOUT_SECONDS = 5;
+
+    private const int RETRY_TIMES = 3;
+
+    private const int RETRY_SLEEP_MILLISECONDS = 100;
+
     public static function request(): PendingRequest
     {
-        return Http::timeout((int) config('jira.timeout'))
-            ->connectTimeout((int) config('jira.connect_timeout'))
+        return Http::timeout(self::TIMEOUT_SECONDS)
+            ->connectTimeout(self::CONNECT_TIMEOUT_SECONDS)
             ->retry(
-                (int) config('jira.retry_times'),
-                (int) config('jira.retry_sleep_milliseconds'),
+                self::RETRY_TIMES,
+                self::RETRY_SLEEP_MILLISECONDS,
                 fn(Throwable $exception) => $exception instanceof ConnectionException
                     || ($exception instanceof RequestException && $exception->response->serverError()),
                 throw: false,
@@ -34,12 +46,12 @@ class JiraApi
 
     public static function siteUrl(string $site): string
     {
-        return config('jira.scheme') . '://' . self::siteHost($site);
+        return self::SCHEME . '://' . self::siteHost($site);
     }
 
     public static function projectUrl(string $site, string $projectKey): string
     {
-        return self::siteUrl($site) . config('jira.api_path') . '/project/' . rawurlencode($projectKey);
+        return self::siteUrl($site) . self::API_PATH . '/project/' . rawurlencode($projectKey);
     }
 
     public static function siteHost(string $site): string
