@@ -6,21 +6,20 @@ namespace App\Actions\Projects;
 
 use App\Models\Project;
 use App\Models\Task;
-use Illuminate\Support\Facades\DB;
 
 class CreateProjectTasksFromTemplate
 {
     /** @param array<int, array<string, mixed>> $tasks */
     public function handle(Project $project, array $tasks): void
     {
-        DB::transaction(function () use ($project, $tasks) {
-            foreach ($tasks as $task) {
-                Task::create([
-                    'project_id'  => $project->id,
-                    'title'       => $task['title'],
-                    'description' => $task['description'] ?? null,
-                ]);
-            }
-        });
+        $timestamp = now();
+
+        Task::insert(array_map(fn(array $task): array => [
+            'project_id'  => $project->id,
+            'title'       => $task['title'],
+            'description' => $task['description'] ?? null,
+            'created_at'  => $timestamp,
+            'updated_at'  => $timestamp,
+        ], $tasks));
     }
 }
