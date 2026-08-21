@@ -10,6 +10,7 @@ use App\Http\Controllers\MembersController;
 use App\Http\Controllers\ProjectJiraConnectionController;
 use App\Http\Controllers\ProjectMembersController;
 use App\Http\Controllers\ProjectsController;
+use App\Http\Controllers\ProjectSettingsController;
 use App\Http\Controllers\ProjectTasksController;
 use App\Http\Controllers\Settings\OrganizationController;
 use App\Http\Controllers\Settings\RolesController;
@@ -39,6 +40,7 @@ Route::prefix('projects')->as('projects.')->group(function () {
     Route::post('/{project}/members', [ProjectMembersController::class, 'store'])->name('members.store');
     Route::delete('/{project}/members/{user}', [ProjectMembersController::class, 'destroy'])->name('members.destroy');
     Route::post('/{project}/tasks', [ProjectTasksController::class, 'store'])->name('tasks.store');
+    Route::get('/{project}/settings', [ProjectSettingsController::class, 'edit'])->name('settings.edit');
     Route::post('/{project}/jira', [ProjectJiraConnectionController::class, 'store'])->name('jira.store');
 });
 
