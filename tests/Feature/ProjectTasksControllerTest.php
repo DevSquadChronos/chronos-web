@@ -458,3 +458,78 @@ test('a task cannot be updated through a project it does not belong to', functio
 
     expect($task->fresh()->title)->toBe('Original title');
 });
+
+test('a task keeps an unchanged assignee even if they are no longer a project member', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $member = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    [$project, $task] = $organization->run(function () use ($member) {
+        $project = Project::factory()->create();
+
+        DB::table('project_user')->insert([
+            'project_id' => $project->id,
+            'user_id'    => $member->id,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $task = Task::factory()->create([
+            'project_id'       => $project->id,
+            'assigned_user_id' => $member->id,
+        ]);
+
+        DB::table('project_user')->where('project_id', $project->id)->where('user_id', $member->id)->delete();
+
+        return [$project, $task];
+    });
+
+    actingAs($owner)
+        ->put(route('projects.tasks.update', ['organization' => $organization->slug, 'project' => $project->id, 'task' => $task->id]), [
+            'title'            => 'Updated title',
+            'assigned_user_id' => $member->id,
+        ])
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    $task = $task->fresh();
+
+    expect($task->title)->toBe('Updated title')
+        ->and($task->assigned_user_id)->toBe($member->id);
+});
+
+test('a task can be unassigned by setting assigned_user_id to null', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $member = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    [$project, $task] = $organization->run(function () use ($member) {
+        $project = Project::factory()->create();
+
+        DB::table('project_user')->insert([
+            'project_id' => $project->id,
+            'user_id'    => $member->id,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return [$project, Task::factory()->create([
+            'project_id'       => $project->id,
+            'assigned_user_id' => $member->id,
+        ])];
+    });
+
+    actingAs($owner)
+        ->put(route('projects.tasks.update', ['organization' => $organization->slug, 'project' => $project->id, 'task' => $task->id]), [
+            'title'            => $task->title,
+            'assigned_user_id' => null,
+        ])
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    expect($task->fresh()->assigned_user_id)->toBeNull();
+});

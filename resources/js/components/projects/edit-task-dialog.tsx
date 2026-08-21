@@ -62,7 +62,16 @@ export default function EditTaskDialog({
               );
 
     const selectedMember =
-        members.find((member) => member.id === assigneeId) ?? null;
+        members.find((member) => member.id === assigneeId) ??
+        (task.assignee && task.assignee.id === assigneeId
+            ? {
+                  id: task.assignee.id,
+                  name: task.assignee.name,
+                  email: 'No longer a project member',
+                  avatar: task.assignee.avatar,
+                  joinedAt: null,
+              }
+            : null);
 
     const visibleMembers =
         selectedMember && !matchingMembers.includes(selectedMember)

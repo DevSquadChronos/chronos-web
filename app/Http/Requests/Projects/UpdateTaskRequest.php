@@ -6,8 +6,9 @@ namespace App\Http\Requests\Projects;
 
 use App\Models\Project;
 use App\Models\Task;
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Validator;
 
 class UpdateTaskRequest extends FormRequest
@@ -27,7 +28,20 @@ class UpdateTaskRequest extends FormRequest
             'assigned_user_id' => [
                 'nullable',
                 'integer',
-                Rule::exists('project_user', 'user_id')->where('project_id', $this->project()->id),
+                function (string $attribute, mixed $value, Closure $fail): void {
+                    if ($value === null || $value === $this->task()->assigned_user_id) {
+                        return;
+                    }
+
+                    $isMember = DB::table('project_user')
+                        ->where('project_id', $this->project()->id)
+                        ->where('user_id', $value)
+                        ->exists();
+
+                    if (!$isMember) {
+                        $fail('The selected assignee is not a member of this project.');
+                    }
+                },
             ],
         ];
     }
@@ -39,14 +53,6 @@ class UpdateTaskRequest extends FormRequest
                 $validator->errors()->add('title', 'Tasks cannot be edited in an archived project.');
             }
         });
-    }
-
-    /** @return array<string, string> */
-    public function messages(): array
-    {
-        return [
-            'assigned_user_id.exists' => 'The selected assignee is not a member of this project.',
-        ];
     }
 
     private function project(): Project
