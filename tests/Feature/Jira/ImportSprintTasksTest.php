@@ -6,6 +6,7 @@ use App\Actions\Jira\ImportSprintTasks;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 
 function sprintIssue(array $overrides = []): array
 {
@@ -62,9 +63,34 @@ test('it maps the assignee by case-insensitive e-mail match', function () {
         $project = Project::factory()->create();
         $user    = User::factory()->create(['email' => 'Ada@Acme.com']);
 
+        DB::table('project_user')->insert([
+            'project_id' => $project->id,
+            'user_id'    => $user->id,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
         new ImportSprintTasks()->handle($project, [sprintIssue(['assigneeEmail' => 'ada@acme.com'])]);
 
         expect(Task::query()->where('project_id', $project->id)->sole()->assigned_user_id)->toBe($user->id);
+    });
+});
+
+test('an issue assigned to a user who is not a project member imports without an assignee', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $outsider = User::factory()->create(['email' => 'outsider@other-org.com']);
+
+    $organization->run(function () use ($outsider) {
+        $project = Project::factory()->create();
+
+        new ImportSprintTasks()->handle($project, [sprintIssue(['assigneeEmail' => 'outsider@other-org.com'])]);
+
+        $task = Task::query()->where('project_id', $project->id)->sole();
+
+        expect($task->assigned_user_id)->toBeNull()
+            ->and($task->assigned_user_id)->not->toBe($outsider->id);
     });
 });
 

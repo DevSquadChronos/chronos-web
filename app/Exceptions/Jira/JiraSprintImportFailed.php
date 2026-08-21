@@ -18,6 +18,11 @@ class JiraSprintImportFailed extends Exception
         return new self('No active sprint was found on the selected board.');
     }
 
+    public static function invalidCredentials(): self
+    {
+        return new self('Jira rejected the stored credentials. Reconnect your Jira account and try again.');
+    }
+
     public static function apiUnavailable(): self
     {
         return new self('Jira could not be reached while importing the sprint. Try again later.');

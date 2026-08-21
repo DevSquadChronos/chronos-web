@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace App\Models;
 
 use App\Enums\JiraSyncStatus;
+use Carbon\CarbonInterface;
 use Database\Factories\ProjectJiraLinkFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -27,6 +28,7 @@ use Illuminate\Support\Carbon;
  * @property ?array{imported: int, skipped: int} $last_sync_summary
  * @property ?string $last_sync_error
  * @property ?Carbon $created_at
+ * @property ?Carbon $updated_at
  */
 #[Fillable([
     'project_id',
@@ -47,6 +49,9 @@ class ProjectJiraLink extends Model
     /** @use HasFactory<ProjectJiraLinkFactory> */
     use HasFactory;
 
+    /** Matches the `supervisor-long-timeout` Horizon job timeout in `config/horizon.php`. */
+    private const int STALE_SYNC_AFTER_SECONDS = 600;
+
     /** @return array<string, string> */
     protected function casts(): array
     {
@@ -59,6 +64,24 @@ class ProjectJiraLink extends Model
     public function isSyncRunning(): bool
     {
         return $this->sync_status === JiraSyncStatus::Running->value;
+    }
+
+    /**
+     * A `running` status older than the queue worker's job timeout means the
+     * worker died before it could record an outcome, so a retry must be allowed
+     * instead of the status blocking every future sync forever.
+     */
+    public function hasStaleRunningSync(): bool
+    {
+        if (!$this->isSyncRunning()) {
+            return false;
+        }
+
+        if (!$this->updated_at instanceof CarbonInterface) {
+            return true;
+        }
+
+        return $this->updated_at->lt(now()->subSeconds(self::STALE_SYNC_AFTER_SECONDS));
     }
 
     /** @return BelongsTo<Project, $this> */

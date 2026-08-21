@@ -77,3 +77,21 @@ test('it throws apiUnavailable when the request fails', function () {
     expect(fn() => new FetchSprintIssues()->handle($connection, 16815))
         ->toThrow(JiraSprintImportFailed::class);
 });
+
+test('it throws invalidCredentials when Jira rejects the stored token', function () {
+    Http::fake(['*/rest/agile/1.0/sprint/*/issue*' => Http::response([], 401)]);
+
+    $connection = JiraConnection::factory()->make();
+
+    expect(fn() => new FetchSprintIssues()->handle($connection, 16815))
+        ->toThrow(JiraSprintImportFailed::class, 'Jira rejected the stored credentials. Reconnect your Jira account and try again.');
+});
+
+test('it throws invalidCredentials when Jira returns forbidden', function () {
+    Http::fake(['*/rest/agile/1.0/sprint/*/issue*' => Http::response([], 403)]);
+
+    $connection = JiraConnection::factory()->make();
+
+    expect(fn() => new FetchSprintIssues()->handle($connection, 16815))
+        ->toThrow(JiraSprintImportFailed::class, 'Jira rejected the stored credentials. Reconnect your Jira account and try again.');
+});

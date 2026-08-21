@@ -45,3 +45,33 @@ test('it throws noActiveSprint when the board has no active sprint', function ()
             ->toThrow(JiraSprintImportFailed::class, 'No active sprint was found on the selected board.');
     });
 });
+
+test('it throws invalidCredentials when Jira rejects the stored token', function () {
+    Http::fake(['*/rest/agile/1.0/board/*/sprint*' => Http::response([], 401)]);
+
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $organization->run(function () use ($owner) {
+        $connection = JiraConnection::factory()->create(['connected_by_user_id' => $owner->id]);
+        $link       = ProjectJiraLink::factory()->create(['jira_board_id' => '1785', 'jira_connection_id' => $connection->id]);
+
+        expect(fn() => new FindActiveSprint()->handle($connection, $link))
+            ->toThrow(JiraSprintImportFailed::class, 'Jira rejected the stored credentials. Reconnect your Jira account and try again.');
+    });
+});
+
+test('it throws invalidCredentials when Jira returns forbidden', function () {
+    Http::fake(['*/rest/agile/1.0/board/*/sprint*' => Http::response([], 403)]);
+
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $organization->run(function () use ($owner) {
+        $connection = JiraConnection::factory()->create(['connected_by_user_id' => $owner->id]);
+        $link       = ProjectJiraLink::factory()->create(['jira_board_id' => '1785', 'jira_connection_id' => $connection->id]);
+
+        expect(fn() => new FindActiveSprint()->handle($connection, $link))
+            ->toThrow(JiraSprintImportFailed::class, 'Jira rejected the stored credentials. Reconnect your Jira account and try again.');
+    });
+});

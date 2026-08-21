@@ -18,7 +18,9 @@ class ImportSprintTasks
      */
     public function handle(Project $project, array $issues): array
     {
-        return DB::transaction(function () use ($project, $issues) {
+        $memberIdsByEmail = $this->memberIdsByEmail($project);
+
+        return DB::transaction(function () use ($project, $issues, $memberIdsByEmail) {
             $imported = 0;
             $skipped  = 0;
 
@@ -34,7 +36,7 @@ class ImportSprintTasks
                         'jira_issue_key'   => $issue['key'],
                         'title'            => $issue['title'],
                         'description'      => $issue['description'],
-                        'assigned_user_id' => $this->findAssignee($issue['assigneeEmail'])?->id,
+                        'assigned_user_id' => $this->resolveAssigneeId($memberIdsByEmail, $issue['assigneeEmail']),
                     ],
                 );
 
@@ -45,12 +47,36 @@ class ImportSprintTasks
         });
     }
 
-    private function findAssignee(?string $email): ?User
+    /**
+     * Build a lowercase-email to user-id map of the project's members.
+     *
+     * `project_user` lives on the tenant connection while `users` is central,
+     * so the lookup is two queries instead of a cross-connection join.
+     *
+     * @return array<string, int>
+     */
+    private function memberIdsByEmail(Project $project): array
+    {
+        $memberIds = DB::table('project_user')->where('project_id', $project->id)->pluck('user_id');
+
+        if ($memberIds->isEmpty()) {
+            return [];
+        }
+
+        return User::query()
+            ->whereIn('id', $memberIds)
+            ->pluck('id', 'email')
+            ->mapWithKeys(fn(int $id, string $email): array => [mb_strtolower($email) => $id])
+            ->all();
+    }
+
+    /** @param array<string, int> $memberIdsByEmail */
+    private function resolveAssigneeId(array $memberIdsByEmail, ?string $email): ?int
     {
         if ($email === null) {
             return null;
         }
 
-        return User::query()->whereRaw('lower(email) = ?', [mb_strtolower($email)])->first();
+        return $memberIdsByEmail[mb_strtolower($email)] ?? null;
     }
 }

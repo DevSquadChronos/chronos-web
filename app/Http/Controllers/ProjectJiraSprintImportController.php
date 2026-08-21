@@ -32,7 +32,7 @@ class ProjectJiraSprintImportController
             ]);
         }
 
-        if ($link->isSyncRunning()) {
+        if ($link->isSyncRunning() && !$link->hasStaleRunningSync()) {
             throw ValidationException::withMessages([
                 'sync' => __('A sync is already running for this project.'),
             ]);

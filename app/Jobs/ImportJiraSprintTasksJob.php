@@ -20,6 +20,7 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
+use Throwable;
 
 class ImportJiraSprintTasksJob implements ShouldQueue
 {
@@ -27,6 +28,8 @@ class ImportJiraSprintTasksJob implements ShouldQueue
     use InteractsWithQueue;
     use Queueable;
     use SerializesModels;
+
+    private const string UNEXPECTED_FAILURE_MESSAGE = 'The sync failed unexpectedly. Please try again.';
 
     public function __construct(
         private readonly Organization $organization,
@@ -80,7 +83,45 @@ class ImportJiraSprintTasksJob implements ShouldQueue
                     'last_synced_at'  => now(),
                     'last_sync_error' => $exception->getMessage(),
                 ]);
+            } catch (Throwable $exception) {
+                report($exception);
+
+                $link->update([
+                    'sync_status'     => JiraSyncStatus::Failed->value,
+                    'last_synced_at'  => now(),
+                    'last_sync_error' => self::UNEXPECTED_FAILURE_MESSAGE,
+                ]);
+
+                throw $exception;
             }
+        });
+    }
+
+    /**
+     * Last line of defence against a link left stuck at `running`.
+     *
+     * Laravel calls this once the job is ultimately marked failed, including on
+     * a worker timeout or OOM kill where `handle()` never returned, so it must
+     * re-enter tenant context on its own rather than rely on `handle()` state.
+     */
+    public function failed(?Throwable $exception): void
+    {
+        $this->organization->run(function (): void {
+            $link = ProjectJiraLink::query()->where('project_id', $this->projectId)->first();
+
+            if (!$link instanceof ProjectJiraLink) {
+                Log::warning('Jira sprint import failure not recorded: ProjectJiraLink not found', [
+                    'project_id' => $this->projectId,
+                ]);
+
+                return;
+            }
+
+            $link->update([
+                'sync_status'     => JiraSyncStatus::Failed->value,
+                'last_synced_at'  => now(),
+                'last_sync_error' => self::UNEXPECTED_FAILURE_MESSAGE,
+            ]);
         });
     }
 }

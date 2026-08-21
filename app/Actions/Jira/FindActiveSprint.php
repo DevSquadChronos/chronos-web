@@ -26,6 +26,10 @@ class FindActiveSprint
             throw JiraSprintImportFailed::apiUnavailable();
         }
 
+        if ($response->unauthorized() || $response->forbidden()) {
+            throw JiraSprintImportFailed::invalidCredentials();
+        }
+
         if ($response->failed()) {
             throw JiraSprintImportFailed::apiUnavailable();
         }
