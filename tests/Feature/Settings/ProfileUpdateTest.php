@@ -2,7 +2,9 @@
 
 declare(strict_types = 1);
 
+use App\Enums\Can;
 use App\Models\User;
+use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
 
@@ -60,8 +62,22 @@ test('user can delete their account', function () {
 
     $this->assertGuest();
 
-    expect($user->fresh())->not->toBeNull()
-        ->and($user->fresh()->deleted_at)->not->toBeNull();
+    expect($user->fresh())->toBeNull();
+});
+
+test('deleting an account with permissions assigned removes it without a foreign key error', function () {
+    seedPermissions();
+
+    $user = User::factory()->can(Can::AccessAdmin)->create();
+
+    actingAs($user)
+        ->delete(route('profile.destroy'), [
+            'password' => 'password',
+        ])
+        ->assertSessionHasNoErrors()
+        ->assertRedirect(route('home'));
+
+    expect($user->fresh())->toBeNull();
 });
 
 test('correct password must be provided to delete account', function () {
@@ -76,4 +92,30 @@ test('correct password must be provided to delete account', function () {
         ->assertRedirect(route('profile.edit'));
 
     expect($user->fresh())->not->toBeNull();
+});
+
+test('a Google-only account can delete itself without a password', function () {
+    $user = User::factory()->create(['password' => null]);
+
+    actingAs($user)
+        ->delete(route('profile.destroy'))
+        ->assertSessionHasNoErrors()
+        ->assertRedirect(route('home'));
+
+    $this->assertGuest();
+
+    expect($user->fresh())->toBeNull();
+});
+
+test('profile page reports whether the account has a password', function () {
+    $withPassword    = User::factory()->create();
+    $withoutPassword = User::factory()->create(['password' => null]);
+
+    actingAs($withPassword)
+        ->get(route('profile.edit'))
+        ->assertInertia(fn(Assert $page) => $page->where('hasPassword', true));
+
+    actingAs($withoutPassword)
+        ->get(route('profile.edit'))
+        ->assertInertia(fn(Assert $page) => $page->where('hasPassword', false));
 });

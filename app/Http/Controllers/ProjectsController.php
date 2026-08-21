@@ -1,0 +1,119 @@
+<?php
+
+declare(strict_types = 1);
+
+namespace App\Http\Controllers;
+
+use App\Actions\Projects\ListProjectMembers;
+use App\Actions\Projects\ListProjectTasks;
+use App\Enums\ProjectStatus;
+use App\Http\Requests\Projects\IndexRequest;
+use App\Http\Requests\Projects\ShowRequest;
+use App\Http\Requests\StoreProjectRequest;
+use App\Http\Requests\UpdateProjectRequest;
+use App\Http\Resources\AvailableMemberResource;
+use App\Http\Resources\ProjectResource;
+use App\Models\Organization;
+use App\Models\Project;
+use App\Models\User;
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
+use Illuminate\Http\RedirectResponse;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class ProjectsController
+{
+    use AuthorizesRequests;
+
+    public function index(IndexRequest $request): Response
+    {
+        $this->authorize('viewAny', Project::class);
+
+        $activeFilters   = $request->activeFilters();
+        $archivedFilters = $request->archivedFilters();
+
+        return Inertia::render('projects', [
+            'activeProjects' => Project::query()
+                ->forProjectsListing(ProjectStatus::Active, $activeFilters['search'], $activeFilters['sort'])
+                ->paginate(15, ['*'], 'activePage')
+                ->onEachSide(1)
+                ->through(fn(Project $project) => new ProjectResource($project)->resolve())
+                ->withQueryString(),
+            'activeFilters'    => $activeFilters,
+            'archivedProjects' => Project::query()
+                ->forProjectsListing(ProjectStatus::Archived, $archivedFilters['search'], $archivedFilters['sort'])
+                ->paginate(15, ['*'], 'archivedPage')
+                ->onEachSide(1)
+                ->through(fn(Project $project) => new ProjectResource($project)->resolve())
+                ->withQueryString(),
+            'archivedFilters' => $archivedFilters,
+        ]);
+    }
+
+    public function show(
+        ShowRequest $request,
+        Project $project,
+        ListProjectMembers $listProjectMembers,
+        ListProjectTasks $listProjectTasks
+    ): Response {
+        $this->authorize('view', $project);
+
+        /** @var Organization $organization */
+        $organization = tenant();
+
+        return Inertia::render('projects/show', [
+            'project'          => new ProjectResource($project)->resolve(),
+            'members'          => $listProjectMembers->handle($project),
+            'tasks'            => $listProjectTasks->handle($project),
+            'availableMembers' => $organization->users()
+                ->forAvailableProjectMembersListing($project, $request->availableSearch())
+                ->paginate(20, ['*'], 'availablePage')
+                ->withQueryString()
+                ->through(fn(User $user) => AvailableMemberResource::forUser($user)),
+            'availableSearch'       => $request->availableSearch(),
+            'canAddMembers'         => $request->user()->can('addMembers', $project),
+            'canManageTasks'        => $request->user()->can('manageTasks', $project) && !$project->isArchived(),
+            'canManageIntegrations' => $request->user()->can('manageIntegrations', $project),
+        ]);
+    }
+
+    public function store(StoreProjectRequest $request): RedirectResponse
+    {
+        Project::create($request->validated());
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Project created.')]);
+
+        return back();
+    }
+
+    public function update(UpdateProjectRequest $request, Project $project): RedirectResponse
+    {
+        $project->update($request->validated());
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Project updated.')]);
+
+        return back();
+    }
+
+    public function archive(Project $project): RedirectResponse
+    {
+        $this->authorize('archive', $project);
+
+        $project->archive();
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Project archived.')]);
+
+        return back();
+    }
+
+    public function restore(Project $project): RedirectResponse
+    {
+        $this->authorize('restore', $project);
+
+        $project->restore();
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Project restored.')]);
+
+        return back();
+    }
+}

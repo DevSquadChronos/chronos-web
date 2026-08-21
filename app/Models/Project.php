@@ -1,0 +1,93 @@
+<?php
+
+declare(strict_types = 1);
+
+namespace App\Models;
+
+use App\Builders\ProjectsBuilder;
+use Carbon\CarbonImmutable;
+use Database\Factories\ProjectFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Stringable;
+
+/**
+ * @property int $id
+ * @property string $name
+ * @property ?string $description
+ * @property ?CarbonImmutable $archived_at
+ * @property ?Carbon $created_at
+ * @property-read int|null $memberCount
+ */
+#[Fillable(['name', 'description'])]
+class Project extends Model
+{
+    /** @use HasFactory<ProjectFactory> */
+    use HasFactory;
+
+    public function isArchived(): bool
+    {
+        return $this->archived_at !== null;
+    }
+
+    public function archive(): void
+    {
+        if ($this->isArchived()) {
+            return;
+        }
+
+        $this->archived_at = now();
+        $this->save();
+    }
+
+    public function restore(): void
+    {
+        if (!$this->isArchived()) {
+            return;
+        }
+
+        $this->archived_at = null;
+        $this->save();
+    }
+
+    protected function casts(): array
+    {
+        return ['archived_at' => 'datetime'];
+    }
+
+    /** @param QueryBuilder $query */
+    public function newEloquentBuilder($query): ProjectsBuilder
+    {
+        return new ProjectsBuilder($query);
+    }
+
+    /** @param Builder<Project> $query */
+    #[Scope]
+    protected function active(Builder $query): void
+    {
+        $query->whereNull('archived_at');
+    }
+
+    /** @param Builder<Project> $query */
+    #[Scope]
+    protected function archived(Builder $query): void
+    {
+        $query->whereNotNull('archived_at');
+    }
+
+    /** @param Builder<Project> $query */
+    #[Scope]
+    protected function search(Builder $query, Stringable | string | null $search): void
+    {
+        $query->when(
+            $search,
+            fn(Builder $query, Stringable | string $search) => $query
+                ->whereAny(['name', 'description'], 'like', '%' . $search . '%')
+        );
+    }
+}

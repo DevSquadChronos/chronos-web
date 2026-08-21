@@ -1,99 +1,114 @@
-import { ChevronDownIcon, ChevronUpIcon, ChevronsUpDownIcon } from 'lucide-react';
-import * as React from 'react';
+import * as React from "react"
 
-import { cn } from '@/lib/utils';
+import { cn } from "@/lib/utils"
 
-export type SortDir = 'asc' | 'desc';
-export type SortState = { key: string; dir: SortDir };
-
-type HeaderCellProps = React.ComponentProps<'th'> & {
-    sortKey?: string;
-    currentSort?: SortState;
-    onSort?: (key: string) => void;
-};
-
-type TableComponent = React.FC<React.ComponentProps<'table'>> & {
-    Head: React.FC<React.ComponentProps<'thead'>>;
-    Body: React.FC<React.ComponentProps<'tbody'>>;
-    Row: React.FC<React.ComponentProps<'tr'>>;
-    HeaderCell: React.FC<HeaderCellProps>;
-    Cell: React.FC<React.ComponentProps<'td'>>;
-};
-
-function TableRoot({ className, ...props }: Readonly<React.ComponentProps<'table'>>) {
-    return (
-        <div className="overflow-x-auto rounded-xl shadow-lg border border-base-300">
-            <table className={cn('table w-full', className)} {...props} />
-        </div>
-    );
+function Table({ className, ...props }: React.ComponentProps<"table">) {
+  return (
+    <div
+      data-slot="table-container"
+      className="relative w-full overflow-x-auto"
+    >
+      <table
+        data-slot="table"
+        className={cn("w-full caption-bottom text-sm", className)}
+        {...props}
+      />
+    </div>
+  )
 }
 
-function TableHead({ className, ...props }: Readonly<React.ComponentProps<'thead'>>) {
-    return <thead className={cn(className)} {...props} />;
+function TableHeader({ className, ...props }: React.ComponentProps<"thead">) {
+  return (
+    <thead
+      data-slot="table-header"
+      className={cn("[&_tr]:border-b", className)}
+      {...props}
+    />
+  )
 }
 
-function TableBody({ className, ...props }: Readonly<React.ComponentProps<'tbody'>>) {
-    return <tbody className={cn(className)} {...props} />;
+function TableBody({ className, ...props }: React.ComponentProps<"tbody">) {
+  return (
+    <tbody
+      data-slot="table-body"
+      className={cn("[&_tr:last-child]:border-0", className)}
+      {...props}
+    />
+  )
 }
 
-function TableRow({ className, ...props }: Readonly<React.ComponentProps<'tr'>>) {
-    return (
-        <tr
-            className={cn(
-                'bg-base-100 hover:bg-base-200 transition-colors duration-150 border-b border-base-300 last:border-0',
-                className,
-            )}
-            {...props}
-        />
-    );
+function TableFooter({ className, ...props }: React.ComponentProps<"tfoot">) {
+  return (
+    <tfoot
+      data-slot="table-footer"
+      className={cn(
+        "border-t bg-muted/50 font-medium [&>tr]:last:border-b-0",
+        className
+      )}
+      {...props}
+    />
+  )
 }
 
-function TableHeaderCell({ className, children, sortKey, currentSort, onSort, ...props }: Readonly<HeaderCellProps>) {
-    const isSorted = !!sortKey && currentSort?.key === sortKey;
-    const sortable = !!sortKey && !!onSort;
-
-    let Icon = ChevronsUpDownIcon;
-    if (currentSort && currentSort.key === sortKey) {
-        Icon = currentSort.dir === 'asc' ? ChevronUpIcon : ChevronDownIcon;
-    }
-
-    return (
-        <th
-            className={cn(
-                'py-2.5 px-3 text-left text-xs bg-base-200 uppercase tracking-widest whitespace-nowrap',
-                sortable && 'cursor-pointer select-none hover:bg-base-300',
-                className,
-            )}
-            onClick={sortKey && onSort ? () => onSort(sortKey) : undefined}
-            {...props}
-        >
-            <span className="flex items-center gap-1">
-                {children}
-                {sortable && (
-                    <Icon className={cn('size-3.5', isSorted ? 'text-base-content/60' : 'text-base-content/30')} />
-                )}
-            </span>
-        </th>
-    );
+function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
+  return (
+    <tr
+      data-slot="table-row"
+      className={cn(
+        "border-b transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted",
+        className
+      )}
+      {...props}
+    />
+  )
 }
 
-function TableCell({ className, ...props }: Readonly<React.ComponentProps<'td'>>) {
-    return (
-        <td
-            className={cn(
-                'text-sm text-base-content font-medium p-3 leading-5',
-                className,
-            )}
-            {...props}
-        />
-    );
+function TableHead({ className, ...props }: React.ComponentProps<"th">) {
+  return (
+    <th
+      data-slot="table-head"
+      className={cn(
+        "h-10 px-2 text-left align-middle font-medium whitespace-nowrap text-foreground [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]",
+        className
+      )}
+      {...props}
+    />
+  )
 }
 
-const Table = TableRoot as TableComponent;
-Table.Head = TableHead;
-Table.Body = TableBody;
-Table.Row = TableRow;
-Table.HeaderCell = TableHeaderCell;
-Table.Cell = TableCell;
+function TableCell({ className, ...props }: React.ComponentProps<"td">) {
+  return (
+    <td
+      data-slot="table-cell"
+      className={cn(
+        "p-2 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]",
+        className
+      )}
+      {...props}
+    />
+  )
+}
 
-export { Table };
+function TableCaption({
+  className,
+  ...props
+}: React.ComponentProps<"caption">) {
+  return (
+    <caption
+      data-slot="table-caption"
+      className={cn("mt-4 text-sm text-muted-foreground", className)}
+      {...props}
+    />
+  )
+}
+
+export {
+  Table,
+  TableHeader,
+  TableBody,
+  TableFooter,
+  TableHead,
+  TableRow,
+  TableCell,
+  TableCaption,
+}

@@ -13,12 +13,14 @@ class ProfileDeleteRequest extends FormRequest
     use PasswordValidationRules;
 
     /**
-     * Get the validation rules that apply to the request.
-     *
      * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
+        if ($this->user()?->password === null) {
+            return [];
+        }
+
         return [
             'password' => $this->currentPasswordRules(),
         ];

@@ -1,0 +1,68 @@
+<?php
+
+declare(strict_types = 1);
+
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\InvitationController;
+use App\Http\Controllers\MemberPermissionController;
+use App\Http\Controllers\MemberRoleController;
+use App\Http\Controllers\MembersController;
+use App\Http\Controllers\ProjectJiraConnectionController;
+use App\Http\Controllers\ProjectMembersController;
+use App\Http\Controllers\ProjectsController;
+use App\Http\Controllers\ProjectSettingsController;
+use App\Http\Controllers\ProjectTasksController;
+use App\Http\Controllers\Settings\OrganizationController;
+use App\Http\Controllers\Settings\RolesController;
+use App\Http\Controllers\TaskTemplatesController;
+use Illuminate\Support\Facades\Route;
+
+Route::prefix('dashboard')->as('dashboard.')->group(function () {
+    Route::get('/', DashboardController::class)->name('index');
+});
+
+Route::prefix('settings/organization')->as('organization.')->group(function () {
+    Route::get('/', [OrganizationController::class, 'edit'])->name('edit');
+    Route::put('/', [OrganizationController::class, 'update'])->name('update');
+});
+
+Route::prefix('roles')->as('roles.')->group(function () {
+    Route::get('/', [RolesController::class, 'index'])->name('index');
+});
+
+Route::prefix('projects')->as('projects.')->group(function () {
+    Route::get('/', [ProjectsController::class, 'index'])->name('index');
+    Route::get('/{project}', [ProjectsController::class, 'show'])->name('show');
+    Route::post('/', [ProjectsController::class, 'store'])->name('store');
+    Route::put('/{project}', [ProjectsController::class, 'update'])->name('update');
+    Route::post('/{project}/archive', [ProjectsController::class, 'archive'])->name('archive');
+    Route::post('/{project}/restore', [ProjectsController::class, 'restore'])->name('restore');
+    Route::post('/{project}/members', [ProjectMembersController::class, 'store'])->name('members.store');
+    Route::delete('/{project}/members/{user}', [ProjectMembersController::class, 'destroy'])->name('members.destroy');
+    Route::post('/{project}/tasks', [ProjectTasksController::class, 'store'])->name('tasks.store');
+    Route::post('/{project}/tasks/from-template', [ProjectTasksController::class, 'storeFromTemplate'])->name('tasks.storeFromTemplate');
+    Route::get('/{project}/settings', [ProjectSettingsController::class, 'edit'])->name('settings.edit');
+    Route::post('/{project}/jira', [ProjectJiraConnectionController::class, 'store'])->name('jira.store');
+});
+
+Route::prefix('invitations')->as('invitations.')->group(function () {
+    Route::post('/', [InvitationController::class, 'store'])->name('store');
+    Route::delete('/{invitation}', [InvitationController::class, 'destroy'])->name('destroy');
+});
+
+Route::prefix('members')->as('members.')->group(function () {
+    Route::get('/', [MembersController::class, 'index'])->name('index');
+    Route::get('/{user}', [MembersController::class, 'show'])->name('show');
+    Route::patch('/{user}/role', [MemberRoleController::class, 'update'])->name('role.update');
+    Route::patch('/{user}/permissions', [MemberPermissionController::class, 'update'])->name('permissions.update');
+});
+
+Route::prefix('task-templates')->as('task-templates.')->group(function () {
+    Route::get('/', [TaskTemplatesController::class, 'index'])->name('index');
+    Route::get('/options', [TaskTemplatesController::class, 'options'])->name('options');
+    Route::get('/{taskTemplate}', [TaskTemplatesController::class, 'show'])->name('show');
+    Route::get('/{taskTemplate}/edit', [TaskTemplatesController::class, 'edit'])->name('edit');
+    Route::post('/', [TaskTemplatesController::class, 'store'])->name('store');
+    Route::put('/{taskTemplate}', [TaskTemplatesController::class, 'update'])->name('update');
+    Route::delete('/{taskTemplate}', [TaskTemplatesController::class, 'destroy'])->name('destroy');
+});

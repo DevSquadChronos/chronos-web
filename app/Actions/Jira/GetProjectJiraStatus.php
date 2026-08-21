@@ -1,0 +1,29 @@
+<?php
+
+declare(strict_types = 1);
+
+namespace App\Actions\Jira;
+
+use App\Models\JiraConnection;
+use App\Models\ProjectJiraLink;
+use App\Support\JiraApi;
+
+class GetProjectJiraStatus
+{
+    /** @return array<string, mixed> */
+    public function handle(?JiraConnection $connection, ?ProjectJiraLink $link): array
+    {
+        return [
+            'status'        => $link instanceof ProjectJiraLink ? 'connected' : 'not_connected',
+            'siteUrl'       => $connection?->site_url,
+            'siteHost'      => $connection instanceof JiraConnection ? JiraApi::siteHost($connection->site_url) : null,
+            'email'         => $connection?->email,
+            'linkedProject' => $link instanceof ProjectJiraLink ? [
+                'id'   => $link->jira_project_id,
+                'key'  => $link->jira_project_key,
+                'name' => $link->jira_project_name,
+            ] : null,
+            'connectedAt' => $link?->created_at?->toFormattedDateString(),
+        ];
+    }
+}

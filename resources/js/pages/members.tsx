@@ -1,0 +1,115 @@
+import { Head, usePage } from '@inertiajs/react';
+import { UserRoundPlus } from 'lucide-react';
+import { useState } from 'react';
+import InviteMemberDialog from '@/components/invite-member-dialog';
+import ActiveMembersTable from '@/components/members/active-members-table';
+import PendingInvitationsTable from '@/components/members/pending-invitations-table';
+import TabCount from '@/components/tab-count';
+import { Button } from '@/components/ui/button';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import type { Organization } from '@/types';
+import type {
+    Member,
+    MembersFilters,
+    PendingFilters,
+    PendingInvitation,
+    Permission,
+    RoleOption,
+} from '@/types/members';
+import type { Paginator } from '@/types/pagination';
+
+type Props = {
+    readonly members: Paginator<Member>;
+    readonly membersFilters: MembersFilters;
+    readonly pendingInvitations: Paginator<PendingInvitation>;
+    readonly pendingFilters: PendingFilters;
+    readonly roles: RoleOption[];
+    readonly permissions: Permission[];
+    readonly canCreateRole: boolean;
+};
+
+type PageProps = {
+    organizations: Organization[];
+    currentOrganizationId: number | null;
+};
+
+export default function Members({
+    members,
+    membersFilters,
+    pendingInvitations,
+    pendingFilters,
+    roles,
+    permissions,
+    canCreateRole,
+}: Props) {
+    const [inviteOpen, setInviteOpen] = useState(false);
+    const { organizations, currentOrganizationId } = usePage<PageProps>().props;
+    const currentOrganization = organizations.find(
+        (organization) => organization.id === currentOrganizationId,
+    );
+
+    return (
+        <>
+            <Head title="Members" />
+
+            <div className="flex items-center justify-between">
+                <div>
+                    <h1 className="text-2xl font-bold">Members</h1>
+                    <p className="mt-2 text-muted-foreground">
+                        People in your organization, and invitations waiting to
+                        be accepted.
+                    </p>
+                </div>
+
+                <Button onClick={() => setInviteOpen(true)}>
+                    <UserRoundPlus />
+                    Invite member
+                </Button>
+            </div>
+
+            <Tabs defaultValue="active">
+                <TabsList>
+                    <TabsTrigger value="active">
+                        Active
+                        <TabCount count={members.total} />
+                    </TabsTrigger>
+                    <TabsTrigger value="pending">
+                        Pending
+                        <TabCount count={pendingInvitations.total} />
+                    </TabsTrigger>
+                </TabsList>
+
+                <TabsContent value="active">
+                    <ActiveMembersTable
+                        members={members}
+                        membersFilters={membersFilters}
+                        roles={roles}
+                        permissions={permissions}
+                        currentOrganization={currentOrganization}
+                    />
+                </TabsContent>
+
+                <TabsContent value="pending">
+                    <PendingInvitationsTable
+                        pendingInvitations={pendingInvitations}
+                        pendingFilters={pendingFilters}
+                        roles={roles}
+                        permissions={permissions}
+                        currentOrganization={currentOrganization}
+                    />
+                </TabsContent>
+            </Tabs>
+
+            {currentOrganization && (
+                <InviteMemberDialog
+                    open={inviteOpen}
+                    onOpenChange={setInviteOpen}
+                    organization={{ slug: currentOrganization.slug }}
+                    roles={roles}
+                    permissions={permissions}
+                    canCreateRole={canCreateRole}
+                />
+            )}
+        </>
+    );
+}

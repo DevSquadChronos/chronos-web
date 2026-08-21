@@ -26,7 +26,7 @@ class SeederNotification extends Notification
                 'Example 2' => 'any data',
                 'Example 4' => 'something to say',
             ])
-            ->actionButton('Action Button', route('dashboard'))
+            ->actionButton('Action Button', route('home'))
             ->toArray();
     }
 }

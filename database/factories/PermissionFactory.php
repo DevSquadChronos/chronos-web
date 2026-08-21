@@ -11,8 +11,6 @@ use Illuminate\Support\Carbon;
 /** @extends Factory<Permission> */
 class PermissionFactory extends Factory
 {
-    protected $model = Permission::class;
-
     public function definition(): array
     {
         return [

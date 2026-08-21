@@ -1,3 +1,5 @@
+import { Link, usePage } from '@inertiajs/react';
+import { Building2, Shield, SunMoon, User } from 'lucide-react';
 import type { PropsWithChildren } from 'react';
 import Heading from '@/components/heading';
 import { Button } from '@/components/ui/button';
@@ -5,32 +7,55 @@ import { Separator } from '@/components/ui/separator';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { cn, toUrl } from '@/lib/utils';
 import { edit as editAppearance } from '@/routes/appearance';
+import { edit as editOrganization } from '@/routes/organization';
 import { edit } from '@/routes/profile';
 import { edit as editSecurity } from '@/routes/security';
-import type { NavItem } from '@/types';
+import type { NavItem, Organization } from '@/types';
 
-const sidebarNavItems: NavItem[] = [
-    {
-        title: 'Profile',
-        href: edit(),
-        icon: null,
-    },
-    {
-        title: 'Security',
-        href: editSecurity(),
-        icon: null,
-    },
-    {
-        title: 'Appearance',
-        href: editAppearance(),
-        icon: null,
-    },
-];
+type PageProps = {
+    organizations: Organization[];
+    currentOrganizationId: number | null;
+    can: { organization: { manageOrganization: boolean } };
+};
 
 export default function SettingsLayout({
     children,
 }: Readonly<PropsWithChildren>) {
     const { isCurrentOrParentUrl } = useCurrentUrl();
+    const { organizations, currentOrganizationId, can } =
+        usePage<PageProps>().props;
+    const currentOrganization = organizations.find(
+        (organization) => organization.id === currentOrganizationId,
+    );
+
+    const sidebarNavItems: NavItem[] = [
+        {
+            title: 'Profile',
+            href: edit(),
+            icon: User,
+        },
+        ...(currentOrganization && can.organization.manageOrganization
+            ? [
+                  {
+                      title: 'Organization',
+                      href: editOrganization({
+                          organization: currentOrganization.slug,
+                      }),
+                      icon: Building2,
+                  },
+              ]
+            : []),
+        {
+            title: 'Security',
+            href: editSecurity(),
+            icon: Shield,
+        },
+        {
+            title: 'Appearance',
+            href: editAppearance(),
+            icon: SunMoon,
+        },
+    ];
 
     return (
         <div className="px-4 py-6">
@@ -48,17 +73,21 @@ export default function SettingsLayout({
                         {sidebarNavItems.map((item, index) => (
                             <Button
                                 key={`${toUrl(item.href)}-${index}`}
-                                sm
-                                ghost
-                                href={item.href}
+                                variant="ghost"
+                                size="sm"
+                                asChild
                                 className={cn('w-full justify-start', {
-                                    'btn-active': isCurrentOrParentUrl(
+                                    'bg-accent': isCurrentOrParentUrl(
                                         item.href,
                                     ),
                                 })}
                             >
-                                {item.icon && <item.icon className="h-4 w-4" />}
-                                {item.title}
+                                <Link href={item.href}>
+                                    {item.icon && (
+                                        <item.icon className="h-4 w-4" />
+                                    )}
+                                    {item.title}
+                                </Link>
                             </Button>
                         ))}
                     </nav>

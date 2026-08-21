@@ -1,0 +1,48 @@
+<?php
+
+declare(strict_types = 1);
+
+namespace App\Models;
+
+use App\Builders\TasksBuilder;
+use Database\Factories\TaskFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Support\Carbon;
+
+/**
+ * @property int $id
+ * @property int $project_id
+ * @property string $title
+ * @property ?string $description
+ * @property ?int $assigned_user_id
+ * @property ?Carbon $created_at
+ */
+#[Fillable(['project_id', 'title', 'description', 'assigned_user_id'])]
+class Task extends Model
+{
+    /** @use HasFactory<TaskFactory> */
+    use HasFactory;
+
+    public function isAssigned(): bool
+    {
+        return $this->assigned_user_id !== null;
+    }
+
+    /** @param QueryBuilder $query */
+    public function newEloquentBuilder($query): TasksBuilder
+    {
+        return new TasksBuilder($query);
+    }
+
+    /** @param Builder<Task> $query */
+    #[Scope]
+    protected function forProject(Builder $query, Project $project): void
+    {
+        $query->where('project_id', $project->id);
+    }
+}

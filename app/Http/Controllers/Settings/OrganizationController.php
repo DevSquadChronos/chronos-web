@@ -1,0 +1,42 @@
+<?php
+
+declare(strict_types = 1);
+
+namespace App\Http\Controllers\Settings;
+
+use App\Http\Requests\Settings\OrganizationUpdateRequest;
+use App\Http\Resources\OrganizationResource;
+use App\Models\Organization;
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
+use Illuminate\Http\RedirectResponse;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class OrganizationController
+{
+    use AuthorizesRequests;
+
+    public function edit(): Response
+    {
+        /** @var Organization $organization */
+        $organization = tenant();
+
+        $this->authorize('update', $organization);
+
+        return Inertia::render('settings/organization', [
+            'organization' => new OrganizationResource($organization)->resolve(),
+        ]);
+    }
+
+    public function update(OrganizationUpdateRequest $request): RedirectResponse
+    {
+        /** @var Organization $organization */
+        $organization = tenant();
+
+        $organization->update($request->validated());
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Organization updated.')]);
+
+        return to_route('organization.edit', ['organization' => $organization->slug]);
+    }
+}
