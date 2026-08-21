@@ -15,6 +15,7 @@
         "laravel-best-practices",
         "configuring-horizon",
         "pennant-development",
+        "socialite-development",
         "wayfinder-development",
         "pest-testing",
         "inertia-react-development",
