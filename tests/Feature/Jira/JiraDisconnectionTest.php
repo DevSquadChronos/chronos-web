@@ -52,7 +52,9 @@ test('a user with ManageProjects disconnects the only connected project and the 
     actingAs($owner)
         ->delete(disconnectUrl($organization->slug, $project->id))
         ->assertRedirect()
-        ->assertSessionHasNoErrors();
+        ->assertSessionHasNoErrors()
+        ->assertInertiaFlash('toast.type', 'success')
+        ->assertInertiaFlash('toast.message', 'Jira project disconnected.');
 
     $organization->run(function () use ($project, $connectionId) {
         expect(ProjectJiraLink::query()->where('project_id', $project->id)->exists())->toBeFalse()
@@ -100,12 +102,14 @@ test('disconnecting a project that is not connected is a harmless no-op', functi
     actingAs($owner)
         ->delete(disconnectUrl($organization->slug, $project->id))
         ->assertRedirect()
-        ->assertSessionHasNoErrors();
+        ->assertSessionHasNoErrors()
+        ->assertInertiaFlashMissing('toast');
 
     actingAs($owner)
         ->delete(disconnectUrl($organization->slug, $project->id))
         ->assertRedirect()
-        ->assertSessionHasNoErrors();
+        ->assertSessionHasNoErrors()
+        ->assertInertiaFlashMissing('toast');
 
     $organization->run(function () {
         expect(ProjectJiraLink::query()->count())->toBe(0);
