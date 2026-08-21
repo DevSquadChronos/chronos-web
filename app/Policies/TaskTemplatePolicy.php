@@ -16,4 +16,9 @@ class TaskTemplatePolicy
     {
         return $this->hasCurrentOrganizationPermission($user, OrganizationPermission::ManageProjects);
     }
+
+    public function create(User $user): bool
+    {
+        return $this->hasCurrentOrganizationPermission($user, OrganizationPermission::ManageProjects);
+    }
 }
