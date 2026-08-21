@@ -1,0 +1,84 @@
+<?php
+
+declare(strict_types = 1);
+
+namespace App\Http\Controllers;
+
+use App\Actions\Members\GetMemberDetail;
+use App\Enums\OrganizationPermission;
+use App\Http\Requests\Members\IndexRequest;
+use App\Http\Resources\MemberResource;
+use App\Http\Resources\OrganizationPermissionResource;
+use App\Http\Resources\PendingInvitationResource;
+use App\Http\Resources\RoleOptionResource;
+use App\Models\Organization;
+use App\Models\OrganizationInvitation;
+use App\Models\OrganizationUser;
+use App\Models\Role;
+use App\Models\User;
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
+use Illuminate\Support\Collection;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class MembersController
+{
+    use AuthorizesRequests;
+
+    public function index(IndexRequest $request): Response
+    {
+        /** @var Organization $organization */
+        $organization = tenant();
+
+        $this->authorize('viewMembers', $organization);
+
+        /** @var Collection<string, Role> $roles */
+        $roles = $organization->run(fn() => Role::query()->with('rolePermissions')->get()->keyBy('slug'));
+
+        $actor = auth()->user();
+
+        $membersFilters = $request->membersFilters();
+        $pendingFilters = $request->pendingFilters();
+
+        return Inertia::render('members', [
+            'members' => $organization->users()
+                ->forOrganizationMembersListing($membersFilters['search'], $membersFilters['role'], $membersFilters['sort'])
+                ->paginate(15, ['*'], 'membersPage')
+                ->onEachSide(1)
+                ->through(fn(User $user) => new MemberResource($user, $roles, $actor, $organization)->resolve())
+                ->withQueryString(),
+            'membersFilters'     => $membersFilters,
+            'pendingInvitations' => OrganizationInvitation::query()
+                ->forPendingInvitationsListing(
+                    $organization,
+                    $pendingFilters['search'],
+                    $pendingFilters['role'],
+                    $pendingFilters['invitedBy'],
+                    $pendingFilters['sort'],
+                )
+                ->paginate(15, ['*'], 'pendingPage')
+                ->onEachSide(1)
+                ->through(fn(OrganizationInvitation $invitation) => new PendingInvitationResource($invitation, $roles)->resolve())
+                ->withQueryString(),
+            'pendingFilters' => $pendingFilters,
+            'roles'          => RoleOptionResource::collection($roles->sortBy('slug')->values())->resolve(),
+            'permissions'    => OrganizationPermissionResource::collection(OrganizationPermission::cases())->resolve(),
+            'canCreateRole'  => auth()->user()->can('create', Role::class),
+        ]);
+    }
+
+    public function show(User $user, GetMemberDetail $getMemberDetail): Response
+    {
+        /** @var Organization $organization */
+        $organization = tenant();
+
+        $membership = OrganizationUser::query()->forMember($organization, $user)->firstOrFail();
+
+        $this->authorize('viewMemberDetail', [$organization, $membership]);
+
+        return Inertia::render(
+            'members/show',
+            $getMemberDetail->handle($organization, $user, $membership, auth()->user())
+        );
+    }
+}

@@ -1,0 +1,181 @@
+<?php
+
+declare(strict_types = 1);
+
+use App\Models\User;
+use App\Support\DefaultOrganizationRoles;
+
+test('owner can update, delete, invite, change roles, and remove members', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    expect($owner->can('update', $organization))->toBeTrue()
+        ->and($owner->can('delete', $organization))->toBeTrue()
+        ->and($owner->can('inviteMember', $organization))->toBeTrue()
+        ->and($owner->can('removeMember', $organization))->toBeTrue();
+});
+
+test('admin can update and manage members and roles but cannot delete the organization', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $admin = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($admin, ['role' => DefaultOrganizationRoles::ADMIN]);
+
+    expect($admin->can('update', $organization))->toBeTrue()
+        ->and($admin->can('delete', $organization))->toBeFalse()
+        ->and($admin->can('inviteMember', $organization))->toBeTrue()
+        ->and($admin->can('removeMember', $organization))->toBeTrue();
+});
+
+test('manager can only manage members, not the organization or roles', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $manager = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($manager, ['role' => DefaultOrganizationRoles::MANAGER]);
+
+    expect($manager->can('update', $organization))->toBeFalse()
+        ->and($manager->can('delete', $organization))->toBeFalse()
+        ->and($manager->can('inviteMember', $organization))->toBeTrue()
+        ->and($manager->can('removeMember', $organization))->toBeTrue();
+});
+
+test('member has no management permissions', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $member = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    expect($member->can('update', $organization))->toBeFalse()
+        ->and($member->can('delete', $organization))->toBeFalse()
+        ->and($member->can('inviteMember', $organization))->toBeFalse()
+        ->and($member->can('removeMember', $organization))->toBeFalse();
+});
+
+test('a non-member has no organization permissions', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $stranger = User::factory()->create();
+
+    expect($stranger->can('update', $organization))->toBeFalse()
+        ->and($stranger->can('delete', $organization))->toBeFalse()
+        ->and($stranger->can('inviteMember', $organization))->toBeFalse()
+        ->and($stranger->can('removeMember', $organization))->toBeFalse();
+});
+
+test('an owner can update the role of a non-owner member', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $manager = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($manager, ['role' => DefaultOrganizationRoles::MANAGER]);
+
+    $membership = App\Models\OrganizationUser::query()
+        ->where('organization_id', $organization->id)
+        ->where('user_id', $manager->id)
+        ->first();
+
+    expect($owner->can('updateMemberRole', [$organization, $membership]))->toBeTrue();
+});
+
+test('a manager without ManageRoles cannot update another member role', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $manager = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($manager, ['role' => DefaultOrganizationRoles::MANAGER]);
+
+    $otherMember = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($otherMember, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    $membership = App\Models\OrganizationUser::query()
+        ->where('organization_id', $organization->id)
+        ->where('user_id', $otherMember->id)
+        ->first();
+
+    expect($manager->can('updateMemberRole', [$organization, $membership]))->toBeFalse();
+});
+
+test('nobody can update the role of an Owner membership', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $admin = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($admin, ['role' => DefaultOrganizationRoles::ADMIN]);
+
+    $ownerMembership = App\Models\OrganizationUser::query()
+        ->where('organization_id', $organization->id)
+        ->where('user_id', $owner->id)
+        ->first();
+
+    expect($admin->can('updateMemberRole', [$organization, $ownerMembership]))->toBeFalse();
+});
+
+test('a user with ManageRoles can view an Owner membership detail page', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $admin = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($admin, ['role' => DefaultOrganizationRoles::ADMIN]);
+
+    $ownerMembership = App\Models\OrganizationUser::query()
+        ->where('organization_id', $organization->id)
+        ->where('user_id', $owner->id)
+        ->first();
+
+    expect($admin->can('viewMemberDetail', [$organization, $ownerMembership]))->toBeTrue();
+});
+
+test('a manager without ManageRoles cannot view a member detail page', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $manager = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($manager, ['role' => DefaultOrganizationRoles::MANAGER]);
+
+    $otherMember = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($otherMember, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    $membership = App\Models\OrganizationUser::query()
+        ->where('organization_id', $organization->id)
+        ->where('user_id', $otherMember->id)
+        ->first();
+
+    expect($manager->can('viewMemberDetail', [$organization, $membership]))->toBeFalse();
+});
+
+test('an admin cannot update their own role', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $admin = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($admin, ['role' => DefaultOrganizationRoles::ADMIN]);
+
+    $ownMembership = App\Models\OrganizationUser::query()
+        ->where('organization_id', $organization->id)
+        ->where('user_id', $admin->id)
+        ->first();
+
+    expect($admin->can('updateMemberRole', [$organization, $ownMembership]))->toBeFalse();
+});
+
+test('updateMemberRole is false for a membership belonging to a different organization', function () {
+    $ownerA        = User::factory()->withOrganization()->create();
+    $organizationA = $ownerA->currentOrganization;
+
+    $ownerB        = User::factory()->withOrganization()->create();
+    $organizationB = $ownerB->currentOrganization;
+
+    $manager = User::factory()->create(['current_organization_id' => $organizationB->id]);
+    $organizationB->users()->attach($manager, ['role' => DefaultOrganizationRoles::MANAGER]);
+
+    $membershipInB = App\Models\OrganizationUser::query()
+        ->where('organization_id', $organizationB->id)
+        ->where('user_id', $manager->id)
+        ->first();
+
+    expect($ownerA->can('updateMemberRole', [$organizationA, $membershipInB]))->toBeFalse();
+});

@@ -1,4 +1,5 @@
 import { Form, Head } from '@inertiajs/react';
+import GoogleAuthButton from '@/components/google-auth-button';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import TextLink from '@/components/text-link';
@@ -14,9 +15,10 @@ import { request } from '@/routes/password';
 type Props = {
     readonly status?: string;
     readonly canResetPassword: boolean;
+    readonly email?: string;
 };
 
-export default function Login({ status, canResetPassword }: Props) {
+export default function Login({ status, canResetPassword, email }: Props) {
     return (
         <>
             <Head title="Log in" />
@@ -24,7 +26,7 @@ export default function Login({ status, canResetPassword }: Props) {
             <Form
                 {...store.form()}
                 resetOnSuccess={['password']}
-                className="flex flex-col gap-6"
+                className="flex flex-col gap-2"
             >
                 {({ processing, errors }) => (
                     <>
@@ -39,6 +41,8 @@ export default function Login({ status, canResetPassword }: Props) {
                                     autoFocus
                                     autoComplete="email"
                                     placeholder="email@example.com"
+                                    defaultValue={email}
+                                    readOnly={!!email}
                                 />
                                 <InputError message={errors.email} />
                             </div>
@@ -72,7 +76,6 @@ export default function Login({ status, canResetPassword }: Props) {
 
                             <Button
                                 type="submit"
-                                primary
                                 className="mt-4 w-full"
                                 disabled={processing}
                                 data-test="login-button"
@@ -82,9 +85,16 @@ export default function Login({ status, canResetPassword }: Props) {
                             </Button>
                         </div>
 
-                        <div className="text-muted-foreground text-center text-sm">
+                        <GoogleAuthButton intent="login" />
+
+                        <div className="mt-4 text-center text-sm text-muted-foreground">
                             Don't have an account?{' '}
-                            <TextLink href={register()}>Sign up</TextLink>
+                            <TextLink
+                                className="text-primary"
+                                href={register()}
+                            >
+                                Sign up
+                            </TextLink>
                         </div>
                     </>
                 )}

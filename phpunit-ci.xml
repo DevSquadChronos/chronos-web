@@ -18,12 +18,14 @@
         <server name="PHPUNIT_PRETTY_PRINT_PROGRESS" value="true" />
         <server name="APP_ENV" value="testing"/>
         <server name="APP_KEY" value="base64:wQFAmJrx3nLiCEc8Q6NKpfqhr3N7FFOZ9fqWa2Yvaj8="/>
+        <server name="AUDIT_CONSOLE_ENABLED" value="true"/>
         <server name="BCRYPT_ROUNDS" value="12"/>
         <server name="CACHE_STORE" value="array"/>
         <server name="BROADCAST_CONNECTION" value="log"/>
         <server name="DB_DATABASE" value="testing"/>
         <server name="DB_USERNAME" value="root"/>
         <server name="DB_PASSWORD" value="password"/>
+        <server name="TENANT_DB_CONNECTION" value="sqlite"/>
         <server name="MAIL_DRIVER" value="array"/>
         <server name="MAIL_MAILER" value="array" />
         <server name="QUEUE_CONNECTION" value="sync"/>
