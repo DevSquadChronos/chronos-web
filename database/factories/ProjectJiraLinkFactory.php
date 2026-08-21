@@ -27,6 +27,7 @@ class ProjectJiraLinkFactory extends Factory
             'jira_project_key'   => $key,
             'jira_project_name'  => Str::headline(fake()->unique()->slug(2)),
             'linked_by_user_id'  => 1,
+            'sync_status'        => 'idle',
         ];
     }
 }

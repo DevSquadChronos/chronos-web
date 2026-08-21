@@ -19,6 +19,12 @@ use Illuminate\Support\Carbon;
  * @property string $jira_project_key
  * @property string $jira_project_name
  * @property int $linked_by_user_id
+ * @property ?string $jira_board_id
+ * @property ?string $jira_board_name
+ * @property string $sync_status
+ * @property ?Carbon $last_synced_at
+ * @property ?array $last_sync_summary
+ * @property ?string $last_sync_error
  * @property ?Carbon $created_at
  */
 #[Fillable([
@@ -28,6 +34,12 @@ use Illuminate\Support\Carbon;
     'jira_project_key',
     'jira_project_name',
     'linked_by_user_id',
+    'jira_board_id',
+    'jira_board_name',
+    'sync_status',
+    'last_synced_at',
+    'last_sync_summary',
+    'last_sync_error',
 ])]
 class ProjectJiraLink extends Model
 {
