@@ -23,6 +23,7 @@ test('project_jira_links has the new sync columns', function () {
         ]))->toBeTrue();
 
         $link = ProjectJiraLink::factory()->create();
+        $link->refresh();
 
         expect($link->sync_status)->toBe('idle');
     });
