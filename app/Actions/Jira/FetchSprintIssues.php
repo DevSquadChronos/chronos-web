@@ -75,6 +75,10 @@ class FetchSprintIssues
 
     private function plainTextDescription(mixed $description): ?string
     {
+        if (is_string($description)) {
+            return $description === '' ? null : $description;
+        }
+
         if (!is_array($description)) {
             return null;
         }

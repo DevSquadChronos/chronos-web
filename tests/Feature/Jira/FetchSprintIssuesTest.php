@@ -50,6 +50,30 @@ test('it maps issue fields including an ADF description into plain fields', func
     ]);
 });
 
+test('it maps a plain-string description as-is', function () {
+    Http::fake([
+        '*/rest/agile/1.0/sprint/*/issue*' => Http::response([
+            'isLast' => true,
+            'issues' => [
+                [
+                    'id'     => '10051',
+                    'key'    => 'HSP-43',
+                    'fields' => [
+                        'summary'     => 'Fix the signup bug',
+                        'description' => "Users cannot sign up.\n\nSteps to reproduce: ...",
+                    ],
+                ],
+            ],
+        ]),
+    ]);
+
+    $connection = JiraConnection::factory()->make(['site_url' => 'https://acme.atlassian.net']);
+
+    $issues = new FetchSprintIssues()->handle($connection, 16815);
+
+    expect($issues[0]['description'])->toBe("Users cannot sign up.\n\nSteps to reproduce: ...");
+});
+
 test('it paginates through multiple pages of issues', function () {
     Http::fakeSequence('*/rest/agile/1.0/sprint/*/issue*')
         ->push([
