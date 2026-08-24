@@ -4,7 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Services\Jira\Data;
 
-use App\Support\JiraSite;
+use App\Services\Jira\Support\JiraSite;
 
 readonly class JiraCredentials
 {

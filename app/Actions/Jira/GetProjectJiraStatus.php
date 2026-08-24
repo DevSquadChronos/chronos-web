@@ -6,7 +6,7 @@ namespace App\Actions\Jira;
 
 use App\Models\JiraConnection;
 use App\Models\ProjectJiraLink;
-use App\Support\JiraSite;
+use App\Services\Jira\Support\JiraSite;
 
 class GetProjectJiraStatus
 {
