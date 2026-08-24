@@ -4,7 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Services\Jira\Data;
 
-use App\Exceptions\Jira\JiraConnectionFailed;
+use App\Services\Jira\Exceptions\JiraConnectionFailed;
 use Illuminate\Http\Client\Response;
 
 readonly class JiraProject

@@ -6,13 +6,13 @@ namespace App\Http\Controllers;
 
 use App\Actions\Jira\ConnectJiraWithApiToken;
 use App\Actions\Jira\GetProjectJiraStatus;
-use App\Exceptions\Jira\JiraConnectionFailed;
 use App\Http\Requests\Projects\StoreJiraApiTokenRequest;
 use App\Http\Resources\ProjectResource;
 use App\Models\JiraConnection;
 use App\Models\Project;
 use App\Models\ProjectJiraLink;
 use App\Services\Jira\Data\JiraCredentials;
+use App\Services\Jira\Exceptions\JiraConnectionFailed;
 use App\Services\Jira\JiraService;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;

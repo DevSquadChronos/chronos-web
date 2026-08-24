@@ -4,9 +4,9 @@ declare(strict_types = 1);
 
 namespace App\Services\Jira;
 
-use App\Exceptions\Jira\JiraConnectionFailed;
 use App\Services\Jira\Data\JiraCredentials;
 use App\Services\Jira\Data\JiraProject;
+use App\Services\Jira\Exceptions\JiraConnectionFailed;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\RequestException;
