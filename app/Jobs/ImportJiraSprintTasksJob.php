@@ -65,7 +65,7 @@ class ImportJiraSprintTasksJob implements ShouldQueue
 
             try {
                 $sprint  = $findActiveSprint->handle($connection, $link);
-                $issues  = $fetchSprintIssues->handle($connection, $sprint['id']);
+                $issues  = $fetchSprintIssues->handle($connection, $sprint->id);
                 $project = Project::query()->findOrFail($this->projectId);
                 $summary = $importSprintTasks->handle($project, $issues);
 

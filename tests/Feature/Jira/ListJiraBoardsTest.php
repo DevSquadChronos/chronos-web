@@ -6,6 +6,7 @@ use App\Actions\Jira\ListJiraBoards;
 use App\Models\JiraConnection;
 use App\Models\ProjectJiraLink;
 use App\Models\User;
+use App\Services\Jira\Data\JiraBoard;
 use App\Services\Jira\Exceptions\JiraConnectionFailed;
 use Illuminate\Support\Facades\Http;
 
@@ -27,7 +28,7 @@ test('it returns the boards for the linked Jira project', function () {
 
         $boards = app(ListJiraBoards::class)->handle($connection, $link);
 
-        expect($boards)->toBe([['id' => '1785', 'name' => 'HSP board']]);
+        expect($boards)->toEqual([new JiraBoard(id: '1785', name: 'HSP board')]);
 
         Http::assertSent(fn($request) => $request->url() === 'https://acme.atlassian.net/rest/agile/1.0/board?projectKeyOrId=CHR');
     });

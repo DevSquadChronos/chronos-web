@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 use App\Actions\Jira\FetchSprintIssues;
 use App\Models\JiraConnection;
+use App\Services\Jira\Data\JiraIssue;
 use App\Services\Jira\Exceptions\JiraSprintImportFailed;
 use Illuminate\Support\Facades\Http;
 
@@ -39,14 +40,14 @@ test('it maps issue fields including an ADF description into plain fields', func
 
     $issues = app(FetchSprintIssues::class)->handle($connection, 16815);
 
-    expect($issues)->toBe([
-        [
-            'id'            => '10050',
-            'key'           => 'HSP-42',
-            'title'         => 'Fix the login bug',
-            'description'   => 'Users cannot log in.',
-            'assigneeEmail' => 'ada@acme.com',
-        ],
+    expect($issues)->toEqual([
+        new JiraIssue(
+            id: '10050',
+            key: 'HSP-42',
+            title: 'Fix the login bug',
+            description: 'Users cannot log in.',
+            assigneeEmail: 'ada@acme.com',
+        ),
     ]);
 });
 
@@ -71,7 +72,7 @@ test('it maps a plain-string description as-is', function () {
 
     $issues = app(FetchSprintIssues::class)->handle($connection, 16815);
 
-    expect($issues[0]['description'])->toBe("Users cannot sign up.\n\nSteps to reproduce: ...");
+    expect($issues[0]->description)->toBe("Users cannot sign up.\n\nSteps to reproduce: ...");
 });
 
 test('it paginates through multiple pages of issues', function () {
@@ -90,7 +91,7 @@ test('it paginates through multiple pages of issues', function () {
     $issues = app(FetchSprintIssues::class)->handle($connection, 16815);
 
     expect($issues)->toHaveCount(2)
-        ->and(array_column($issues, 'id'))->toBe(['1', '2']);
+        ->and(array_map(fn(JiraIssue $issue): string => $issue->id, $issues))->toBe(['1', '2']);
 });
 
 test('it throws apiUnavailable when the request fails', function () {

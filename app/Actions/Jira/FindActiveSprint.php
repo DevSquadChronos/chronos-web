@@ -7,6 +7,7 @@ namespace App\Actions\Jira;
 use App\Models\JiraConnection;
 use App\Models\ProjectJiraLink;
 use App\Services\Jira\Data\JiraCredentials;
+use App\Services\Jira\Data\JiraSprint;
 use App\Services\Jira\Exceptions\JiraConnectionFailed;
 use App\Services\Jira\Exceptions\JiraSprintImportFailed;
 use App\Services\Jira\JiraService;
@@ -15,12 +16,8 @@ class FindActiveSprint
 {
     public function __construct(private JiraService $jira) {}
 
-    /**
-     * @return array{id: int, name: string}
-     *
-     * @throws JiraSprintImportFailed
-     */
-    public function handle(JiraConnection $connection, ProjectJiraLink $link): array
+    /** @throws JiraSprintImportFailed */
+    public function handle(JiraConnection $connection, ProjectJiraLink $link): JiraSprint
     {
         $credentials = JiraCredentials::make($connection->site_url, $connection->email, $connection->api_token);
 

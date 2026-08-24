@@ -6,6 +6,7 @@ namespace App\Actions\Jira;
 
 use App\Models\JiraConnection;
 use App\Models\ProjectJiraLink;
+use App\Services\Jira\Data\JiraBoard;
 use App\Services\Jira\Data\JiraCredentials;
 use App\Services\Jira\Exceptions\JiraConnectionFailed;
 use App\Services\Jira\JiraService;
@@ -15,7 +16,7 @@ class ListJiraBoards
     public function __construct(private JiraService $jira) {}
 
     /**
-     * @return array<int, array{id: string, name: string}>
+     * @return array<int, JiraBoard>
      *
      * @throws JiraConnectionFailed
      */

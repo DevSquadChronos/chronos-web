@@ -18,6 +18,7 @@ use App\Models\JiraConnection;
 use App\Models\Organization;
 use App\Models\Project;
 use App\Models\ProjectJiraLink;
+use App\Services\Jira\Data\JiraBoard;
 use App\Services\Jira\Data\JiraCredentials;
 use App\Services\Jira\Exceptions\JiraConnectionFailed;
 use App\Services\Jira\JiraService;
@@ -132,7 +133,7 @@ class ProjectJiraController
         return back();
     }
 
-    /** @return array<int, array{id: string, name: string}> */
+    /** @return array<int, JiraBoard> */
     private function resolveBoards(
         ListJiraBoards $listJiraBoards,
         ?JiraConnection $connection,

@@ -7,12 +7,13 @@ namespace App\Actions\Jira;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
+use App\Services\Jira\Data\JiraIssue;
 use Illuminate\Support\Facades\DB;
 
 class ImportSprintTasks
 {
     /**
-     * @param array<int, array{id: string, key: string, title: string, description: ?string, assigneeEmail: ?string}> $issues
+     * @param array<int, JiraIssue> $issues
      *
      * @return array{imported: int, skipped: int}
      */
@@ -27,16 +28,16 @@ class ImportSprintTasks
             foreach ($issues as $issue) {
                 $existed = Task::query()
                     ->where('project_id', $project->id)
-                    ->where('jira_issue_id', $issue['id'])
+                    ->where('jira_issue_id', $issue->id)
                     ->exists();
 
                 Task::query()->updateOrCreate(
-                    ['project_id' => $project->id, 'jira_issue_id' => $issue['id']],
+                    ['project_id' => $project->id, 'jira_issue_id' => $issue->id],
                     [
-                        'jira_issue_key'   => $issue['key'],
-                        'title'            => $issue['title'],
-                        'description'      => $issue['description'],
-                        'assigned_user_id' => $this->resolveAssigneeId($memberIdsByEmail, $issue['assigneeEmail']),
+                        'jira_issue_key'   => $issue->key,
+                        'title'            => $issue->title,
+                        'description'      => $issue->description,
+                        'assigned_user_id' => $this->resolveAssigneeId($memberIdsByEmail, $issue->assigneeEmail),
                     ],
                 );
 

@@ -4,8 +4,11 @@ declare(strict_types = 1);
 
 namespace App\Services\Jira;
 
+use App\Services\Jira\Data\JiraBoard;
 use App\Services\Jira\Data\JiraCredentials;
+use App\Services\Jira\Data\JiraIssue;
 use App\Services\Jira\Data\JiraProject;
+use App\Services\Jira\Data\JiraSprint;
 use App\Services\Jira\Exceptions\JiraConnectionFailed;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
@@ -44,7 +47,7 @@ class JiraService
     }
 
     /**
-     * @return array<int, array{id: string, name: string}>
+     * @return array<int, JiraBoard>
      *
      * @throws JiraConnectionFailed
      */
@@ -69,16 +72,13 @@ class JiraService
 
         return array_values(array_map(
             /** @param array<string, mixed> $board */
-            static fn(array $board): array => [
-                'id'   => (string) $board['id'],
-                'name' => (string) $board['name'],
-            ],
+            static fn(array $board): JiraBoard => JiraBoard::fromArray($board),
             $values,
         ));
     }
 
     /**
-     * @return array<int, array{id: int, name: string}>
+     * @return array<int, JiraSprint>
      *
      * @throws JiraConnectionFailed
      */
@@ -107,16 +107,13 @@ class JiraService
 
         return array_values(array_map(
             /** @param array<string, mixed> $sprint */
-            static fn(array $sprint): array => [
-                'id'   => (int) $sprint['id'],
-                'name' => (string) $sprint['name'],
-            ],
+            static fn(array $sprint): JiraSprint => JiraSprint::fromArray($sprint),
             $values,
         ));
     }
 
     /**
-     * @return array{issues: mixed, isLast: mixed}
+     * @return array{issues: array<int, JiraIssue>, isLast: bool}
      *
      * @throws JiraConnectionFailed
      */
@@ -137,7 +134,15 @@ class JiraService
             throw JiraConnectionFailed::siteUnreachable($credentials->siteHost);
         }
 
-        return ['issues' => $response->json('issues'), 'isLast' => $response->json('isLast')];
+        $page = $response->json('issues');
+
+        $issues = is_array($page) ? array_values(array_map(
+            /** @param array<string, mixed> $issue */
+            static fn(array $issue): JiraIssue => JiraIssue::fromArray($issue),
+            $page,
+        )) : [];
+
+        return ['issues' => $issues, 'isLast' => $response->json('isLast') === true || $issues === []];
     }
 
     private function authenticatedRequest(JiraCredentials $credentials): PendingRequest

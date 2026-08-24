@@ -6,6 +6,7 @@ use App\Actions\Jira\FindActiveSprint;
 use App\Models\JiraConnection;
 use App\Models\ProjectJiraLink;
 use App\Models\User;
+use App\Services\Jira\Data\JiraSprint;
 use App\Services\Jira\Exceptions\JiraSprintImportFailed;
 use Illuminate\Support\Facades\Http;
 
@@ -27,7 +28,7 @@ test('it returns the first active sprint on the board', function () {
 
         $sprint = app(FindActiveSprint::class)->handle($connection, $link);
 
-        expect($sprint)->toBe(['id' => 16815, 'name' => 'HSP Sprint 1']);
+        expect($sprint)->toEqual(new JiraSprint(id: 16815, name: 'HSP Sprint 1'));
     });
 });
 

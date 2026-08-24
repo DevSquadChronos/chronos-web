@@ -6,18 +6,19 @@ use App\Actions\Jira\ImportSprintTasks;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
+use App\Services\Jira\Data\JiraIssue;
 use Illuminate\Support\Facades\DB;
 
-function sprintIssue(array $overrides = []): array
+/** @param array{id?: string, key?: string, title?: string, description?: ?string, assigneeEmail?: ?string} $overrides */
+function sprintIssue(array $overrides = []): JiraIssue
 {
-    return [
-        'id'            => '10050',
-        'key'           => 'HSP-42',
-        'title'         => 'Fix the login bug',
-        'description'   => 'Users cannot log in.',
-        'assigneeEmail' => null,
-        ...$overrides,
-    ];
+    return new JiraIssue(
+        id: $overrides['id'] ?? '10050',
+        key: $overrides['key'] ?? 'HSP-42',
+        title: $overrides['title'] ?? 'Fix the login bug',
+        description: $overrides['description'] ?? 'Users cannot log in.',
+        assigneeEmail: $overrides['assigneeEmail'] ?? null,
+    );
 }
 
 test('it creates a task per new issue and reports the summary', function () {
