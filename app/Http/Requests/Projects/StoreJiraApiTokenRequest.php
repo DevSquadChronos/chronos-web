@@ -5,7 +5,7 @@ declare(strict_types = 1);
 namespace App\Http\Requests\Projects;
 
 use App\Models\Project;
-use App\Support\JiraApi;
+use App\Support\JiraSite;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreJiraApiTokenRequest extends FormRequest
@@ -20,7 +20,7 @@ class StoreJiraApiTokenRequest extends FormRequest
         $site = $this->input('site');
 
         if (is_string($site)) {
-            $this->merge(['site' => JiraApi::siteHost($site)]);
+            $this->merge(['site' => JiraSite::host($site)]);
         }
 
         $projectKey = $this->input('project_key');

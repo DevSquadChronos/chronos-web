@@ -7,7 +7,7 @@ namespace App\Actions\Jira;
 use App\Models\JiraConnection;
 use App\Models\Project;
 use App\Models\ProjectJiraLink;
-use App\Support\JiraApi;
+use App\Support\JiraSite;
 use Illuminate\Support\Facades\DB;
 
 class ConnectJiraWithApiToken
@@ -27,7 +27,7 @@ class ConnectJiraWithApiToken
 
             $connection->fill([
                 'connected_by_user_id' => $userId,
-                'site_url'             => JiraApi::siteUrl($credentials['site']),
+                'site_url'             => JiraSite::url($credentials['site']),
                 'email'                => $credentials['email'],
                 'api_token'            => $credentials['api_token'],
             ]);
