@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Http\Controllers\Settings;
 
+use App\Http\Requests\Settings\OrganizationDeleteRequest;
 use App\Http\Requests\Settings\OrganizationUpdateRequest;
 use App\Http\Resources\OrganizationResource;
 use App\Models\Organization;
@@ -38,5 +39,17 @@ class OrganizationController
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Organization updated.')]);
 
         return to_route('organization.edit', ['organization' => $organization->slug]);
+    }
+
+    public function destroy(OrganizationDeleteRequest $request): RedirectResponse
+    {
+        /** @var Organization $organization */
+        $organization = tenant();
+
+        $organization->delete();
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Organization deleted.')]);
+
+        return to_route('onboarding.organization.create');
     }
 }

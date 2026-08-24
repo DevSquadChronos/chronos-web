@@ -22,6 +22,7 @@ Route::prefix('dashboard')->as('dashboard.')->group(function () {
 Route::prefix('settings/organization')->as('organization.')->group(function () {
     Route::get('/', [OrganizationController::class, 'edit'])->name('edit');
     Route::put('/', [OrganizationController::class, 'update'])->name('update');
+    Route::delete('/', [OrganizationController::class, 'destroy'])->name('destroy');
 });
 
 Route::prefix('roles')->as('roles.')->group(function () {
