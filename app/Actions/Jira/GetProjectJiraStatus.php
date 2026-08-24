@@ -6,7 +6,7 @@ namespace App\Actions\Jira;
 
 use App\Models\JiraConnection;
 use App\Models\ProjectJiraLink;
-use App\Support\JiraApi;
+use App\Support\JiraSite;
 
 class GetProjectJiraStatus
 {
@@ -16,7 +16,7 @@ class GetProjectJiraStatus
         return [
             'status'        => $link instanceof ProjectJiraLink ? 'connected' : 'not_connected',
             'siteUrl'       => $connection?->site_url,
-            'siteHost'      => $connection instanceof JiraConnection ? JiraApi::siteHost($connection->site_url) : null,
+            'siteHost'      => $connection instanceof JiraConnection ? JiraSite::host($connection->site_url) : null,
             'email'         => $connection?->email,
             'linkedProject' => $link instanceof ProjectJiraLink ? [
                 'id'   => $link->jira_project_id,

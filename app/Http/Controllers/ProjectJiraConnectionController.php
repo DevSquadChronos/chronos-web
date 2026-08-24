@@ -5,11 +5,11 @@ declare(strict_types = 1);
 namespace App\Http\Controllers;
 
 use App\Actions\Jira\ConnectJiraWithApiToken;
-use App\Actions\Jira\VerifyJiraApiToken;
 use App\Exceptions\Jira\JiraConnectionFailed;
 use App\Http\Requests\Projects\StoreJiraApiTokenRequest;
 use App\Models\Project;
 use App\Models\ProjectJiraLink;
+use App\Services\Jira\JiraService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -19,14 +19,14 @@ class ProjectJiraConnectionController
     public function store(
         StoreJiraApiTokenRequest $request,
         Project $project,
-        VerifyJiraApiToken $verifyJiraApiToken,
+        JiraService $jira,
         ConnectJiraWithApiToken $connectJiraWithApiToken
     ): RedirectResponse {
         /** @var array{site: string, email: string, api_token: string, project_key: string} $data */
         $data = $request->validated();
 
         try {
-            $jiraProject = $verifyJiraApiToken->handle(
+            $jiraProject = $jira->fetchProject(
                 $data['site'],
                 $data['email'],
                 $data['api_token'],
