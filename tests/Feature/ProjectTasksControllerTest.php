@@ -533,3 +533,84 @@ test('a task can be unassigned by setting assigned_user_id to null', function ()
 
     expect($task->fresh()->assigned_user_id)->toBeNull();
 });
+
+test('a user with ManageProjects can delete a task', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    [$project, $task] = $organization->run(function () {
+        $project = Project::factory()->create();
+
+        return [$project, Task::factory()->create(['project_id' => $project->id])];
+    });
+
+    actingAs($owner)
+        ->delete(route('projects.tasks.destroy', ['organization' => $organization->slug, 'project' => $project->id, 'task' => $task->id]))
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    $exists = $organization->run(fn() => Task::query()->whereKey($task->id)->exists());
+
+    expect($exists)->toBeFalse();
+});
+
+test('a task cannot be deleted from an archived project', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    [$project, $task] = $organization->run(function () {
+        $project = Project::factory()->archived()->create();
+
+        return [$project, Task::factory()->create(['project_id' => $project->id])];
+    });
+
+    actingAs($owner)
+        ->delete(route('projects.tasks.destroy', ['organization' => $organization->slug, 'project' => $project->id, 'task' => $task->id]))
+        ->assertSessionHasErrors();
+
+    $exists = $organization->run(fn() => Task::query()->whereKey($task->id)->exists());
+
+    expect($exists)->toBeTrue();
+});
+
+test('deleting a task requires ManageProjects', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $manager = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($manager, ['role' => DefaultOrganizationRoles::MANAGER]);
+
+    [$project, $task] = $organization->run(function () {
+        $project = Project::factory()->create();
+
+        return [$project, Task::factory()->create(['project_id' => $project->id])];
+    });
+
+    actingAs($manager)
+        ->delete(route('projects.tasks.destroy', ['organization' => $organization->slug, 'project' => $project->id, 'task' => $task->id]))
+        ->assertForbidden();
+
+    $exists = $organization->run(fn() => Task::query()->whereKey($task->id)->exists());
+
+    expect($exists)->toBeTrue();
+});
+
+test('a task cannot be deleted through a project it does not belong to', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    [$otherProject, $task] = $organization->run(function () {
+        $project      = Project::factory()->create();
+        $otherProject = Project::factory()->create();
+
+        return [$otherProject, Task::factory()->create(['project_id' => $project->id])];
+    });
+
+    actingAs($owner)
+        ->delete(route('projects.tasks.destroy', ['organization' => $organization->slug, 'project' => $otherProject->id, 'task' => $task->id]))
+        ->assertForbidden();
+
+    $exists = $organization->run(fn() => Task::query()->whereKey($task->id)->exists());
+
+    expect($exists)->toBeTrue();
+});
