@@ -118,6 +118,18 @@ test('the get started checklist counts a second member as an invited team', func
         ->assertInertia(fn(Assert $page) => $page->where('getStarted.teamInvited', true));
 });
 
+test('the get started checklist is hidden from members who are not the organization owner', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $admin = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($admin, ['role' => DefaultOrganizationRoles::ADMIN]);
+
+    actingAs($admin)
+        ->get(route('dashboard.index', ['organization' => $organization->slug]))
+        ->assertInertia(fn(Assert $page) => $page->where('getStarted', null));
+});
+
 test('the dashboard does not rewrite asset urls to the tenant asset route', function () {
     app(Vite::class)->useHotFile(storage_path('framework/testing/definitely-not-hot'));
 

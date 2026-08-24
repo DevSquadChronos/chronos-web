@@ -21,7 +21,7 @@ type GetStarted = {
 type PageProps = {
     organizations: Organization[];
     currentOrganizationId: number | null;
-    getStarted: GetStarted;
+    getStarted: GetStarted | null;
 };
 
 type Step = {
@@ -38,7 +38,7 @@ export default function GetStartedCard() {
         (organization) => organization.id === currentOrganizationId,
     );
 
-    if (!currentOrganization) {
+    if (!currentOrganization || !getStarted) {
         return null;
     }
 
