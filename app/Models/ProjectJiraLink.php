@@ -49,7 +49,6 @@ class ProjectJiraLink extends Model
     /** @use HasFactory<ProjectJiraLinkFactory> */
     use HasFactory;
 
-    /** Matches the `supervisor-long-timeout` Horizon job timeout in `config/horizon.php`. */
     private const int STALE_SYNC_AFTER_SECONDS = 600;
 
     /** @return array<string, string> */
@@ -66,11 +65,6 @@ class ProjectJiraLink extends Model
         return $this->sync_status === JiraSyncStatus::Running->value;
     }
 
-    /**
-     * A `running` status older than the queue worker's job timeout means the
-     * worker died before it could record an outcome, so a retry must be allowed
-     * instead of the status blocking every future sync forever.
-     */
     public function hasStaleRunningSync(): bool
     {
         if (!$this->isSyncRunning()) {

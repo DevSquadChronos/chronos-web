@@ -48,11 +48,6 @@ class ImportSprintTasks
     }
 
     /**
-     * Build a lowercase-email to user-id map of the project's members.
-     *
-     * `project_user` lives on the tenant connection while `users` is central,
-     * so the lookup is two queries instead of a cross-connection join.
-     *
      * @return array<string, int>
      */
     private function memberIdsByEmail(Project $project): array
