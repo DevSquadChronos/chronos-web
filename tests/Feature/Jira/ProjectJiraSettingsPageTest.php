@@ -61,7 +61,67 @@ test('a project with a Jira link reports its connected state', function () {
                 ->where('jira.status', 'connected')
                 ->where('jira.linkedProject.key', 'DTT')
                 ->where('jira.linkedProject.name', 'DevSquad Time Tracker')
+                ->where('canManageIntegrations', true)
         );
+});
+
+test('a project without a Jira link never exposes the account email of a shared connection', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $project = $organization->run(function () use ($owner) {
+        $linkedProject = Project::factory()->create();
+        $connection    = JiraConnection::factory()->create([
+            'connected_by_user_id' => $owner->id,
+            'site_url'             => 'https://acme.atlassian.net',
+            'email'                => 'ada@acme.com',
+        ]);
+
+        ProjectJiraLink::factory()->create([
+            'project_id'         => $linkedProject->id,
+            'jira_connection_id' => $connection->id,
+            'linked_by_user_id'  => $owner->id,
+        ]);
+
+        return Project::factory()->create();
+    });
+
+    actingAs($owner)
+        ->get(projectSettingsUrl($organization->slug, $project->id))
+        ->assertOk()
+        ->assertInertia(
+            fn($page) => $page
+                ->where('jira.status', 'not_connected')
+                ->where('jira.email', null)
+                ->where('jira.siteHost', 'acme.atlassian.net')
+        );
+});
+
+test('viewing the settings page never touches the Jira connection', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    [$project, $connectionId] = $organization->run(function () use ($owner) {
+        $project    = Project::factory()->create();
+        $connection = JiraConnection::factory()->create(['connected_by_user_id' => $owner->id]);
+
+        ProjectJiraLink::factory()->create([
+            'project_id'         => $project->id,
+            'jira_connection_id' => $connection->id,
+            'linked_by_user_id'  => $owner->id,
+        ]);
+
+        return [$project, $connection->id];
+    });
+
+    actingAs($owner)
+        ->get(projectSettingsUrl($organization->slug, $project->id))
+        ->assertOk();
+
+    $organization->run(function () use ($project, $connectionId) {
+        expect(ProjectJiraLink::query()->where('project_id', $project->id)->exists())->toBeTrue()
+            ->and(JiraConnection::query()->whereKey($connectionId)->exists())->toBeTrue();
+    });
 });
 
 test('an archived project cannot manage integrations', function () {

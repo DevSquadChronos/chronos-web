@@ -1,6 +1,9 @@
 import { ExternalLink, Plug } from 'lucide-react';
+import { useState } from 'react';
+import DisconnectJiraDialog from '@/components/projects/disconnect-jira-dialog';
 import JiraApiTokenForm from '@/components/projects/jira-api-token-form';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import type { JiraConnection } from '@/types/jira';
 
@@ -18,6 +21,7 @@ export default function JiraConnectionCard({
     canManage,
 }: Props) {
     const isConnected = jira.status === 'connected';
+    const [disconnecting, setDisconnecting] = useState(false);
 
     return (
         <Card>
@@ -66,6 +70,31 @@ export default function JiraConnectionCard({
                         project={project}
                         jira={jira}
                     />
+                )}
+
+                {canManage && isConnected && jira.linkedProject && (
+                    <div className="grid gap-2 border-t pt-6">
+                        <Button
+                            type="button"
+                            variant="destructive-soft"
+                            className="w-fit"
+                            onClick={() => setDisconnecting(true)}
+                        >
+                            Disconnect Jira
+                        </Button>
+                        <p className="text-xs text-muted-foreground">
+                            Stops syncing with {jira.linkedProject.key}. Tasks
+                            already imported stay in this project.
+                        </p>
+
+                        <DisconnectJiraDialog
+                            open={disconnecting}
+                            onOpenChange={setDisconnecting}
+                            organization={organization}
+                            project={project}
+                            jiraProjectKey={jira.linkedProject.key}
+                        />
+                    </div>
                 )}
             </CardContent>
         </Card>
