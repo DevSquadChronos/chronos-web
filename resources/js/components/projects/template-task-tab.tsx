@@ -86,7 +86,7 @@ export default function TemplateTaskTab({
         fetch(
             editTaskTemplate.url({
                 organization: organization.slug,
-                taskTemplate: templateId,
+                taskTemplate: Number(templateId),
             }),
             { headers: { Accept: 'application/json' } },
         )
