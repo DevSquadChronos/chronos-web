@@ -44,6 +44,7 @@ Route::prefix('projects')->as('projects.')->group(function () {
     Route::post('/{project}/jira', [ProjectJiraController::class, 'store'])->name('jira.store');
     Route::post('/{project}/jira/board', [ProjectJiraController::class, 'selectBoard'])->name('jira.board.store');
     Route::post('/{project}/jira/sprint-import', [ProjectJiraController::class, 'startSprintImport'])->name('jira.sprintImport.store');
+    Route::delete('/{project}/jira', [ProjectJiraController::class, 'destroy'])->name('jira.destroy');
 });
 
 Route::prefix('invitations')->as('invitations.')->group(function () {

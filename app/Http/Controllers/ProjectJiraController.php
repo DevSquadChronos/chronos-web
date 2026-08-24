@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace App\Http\Controllers;
 
 use App\Actions\Jira\ConnectJiraWithApiToken;
+use App\Actions\Jira\DisconnectJiraFromProject;
 use App\Actions\Jira\GetProjectJiraStatus;
 use App\Actions\Jira\ListJiraBoards;
 use App\Concerns\ResolvesCurrentOrganization;
@@ -152,6 +153,20 @@ class ProjectJiraController
 
             return [];
         }
+    }
+
+    public function destroy(
+        Request $request,
+        Project $project,
+        DisconnectJiraFromProject $disconnectJiraFromProject
+    ): RedirectResponse {
+        $this->authorize('manageIntegrations', $project);
+
+        if ($disconnectJiraFromProject->handle($project, $request->user()->id)) {
+            Inertia::flash('toast', ['type' => 'success', 'message' => __('Jira project disconnected.')]);
+        }
+
+        return back();
     }
 
     /** @throws JiraConnectionFailed */

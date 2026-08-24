@@ -17,7 +17,7 @@ class GetProjectJiraStatus
             'status'        => $link instanceof ProjectJiraLink ? 'connected' : 'not_connected',
             'siteUrl'       => $connection?->site_url,
             'siteHost'      => $connection instanceof JiraConnection ? JiraSite::host($connection->site_url) : null,
-            'email'         => $connection?->email,
+            'email'         => $link instanceof ProjectJiraLink ? $connection?->email : null,
             'linkedProject' => $link instanceof ProjectJiraLink ? [
                 'id'   => $link->jira_project_id,
                 'key'  => $link->jira_project_key,
