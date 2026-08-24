@@ -26,8 +26,6 @@ class JiraService
     private const int RETRY_SLEEP_MILLISECONDS = 100;
 
     /**
-     * Fetch a Jira project with the given credentials, proving they are valid.
-     *
      * @return array{id: string, key: string, name: string}
      *
      * @throws JiraConnectionFailed
