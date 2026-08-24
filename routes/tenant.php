@@ -40,6 +40,7 @@ Route::prefix('projects')->as('projects.')->group(function () {
     Route::delete('/{project}/members/{user}', [ProjectMembersController::class, 'destroy'])->name('members.destroy');
     Route::post('/{project}/tasks', [ProjectTasksController::class, 'store'])->name('tasks.store');
     Route::post('/{project}/tasks/from-template', [ProjectTasksController::class, 'storeFromTemplate'])->name('tasks.storeFromTemplate');
+    Route::put('/{project}/tasks/{task}', [ProjectTasksController::class, 'update'])->name('tasks.update');
     Route::get('/{project}/settings', [ProjectJiraController::class, 'edit'])->name('settings.edit');
     Route::post('/{project}/jira', [ProjectJiraController::class, 'store'])->name('jira.store');
     Route::delete('/{project}/jira', [ProjectJiraController::class, 'destroy'])->name('jira.destroy');

@@ -1,0 +1,166 @@
+import { router } from '@inertiajs/react';
+import { useState } from 'react';
+import InputError from '@/components/input-error';
+import AssigneePicker from '@/components/projects/assignee-picker';
+import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogContent,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Spinner } from '@/components/ui/spinner';
+import { Textarea } from '@/components/ui/textarea';
+import { update } from '@/routes/projects/tasks';
+import type { ProjectMember } from '@/types/projects';
+import type { ProjectTask } from '@/types/tasks';
+
+type Props = {
+    readonly open: boolean;
+    readonly onOpenChange: (open: boolean) => void;
+    readonly organization: { slug: string };
+    readonly project: { id: number };
+    readonly task: ProjectTask;
+    readonly members: ProjectMember[];
+};
+
+type Errors = Record<string, string>;
+
+export default function EditTaskDialog({
+    open,
+    onOpenChange,
+    organization,
+    project,
+    task,
+    members,
+}: Props) {
+    const [title, setTitle] = useState(task.title);
+    const [description, setDescription] = useState(task.description ?? '');
+    const [assigneeId, setAssigneeId] = useState<number | null>(
+        task.assignee?.id ?? null,
+    );
+    const [processing, setProcessing] = useState(false);
+    const [errors, setErrors] = useState<Errors>({});
+
+    function reset() {
+        setTitle(task.title);
+        setDescription(task.description ?? '');
+        setAssigneeId(task.assignee?.id ?? null);
+        setErrors({});
+    }
+
+    function handleOpenChange(nextOpen: boolean) {
+        if (!nextOpen) {
+            if (processing) {
+                return;
+            }
+
+            reset();
+        }
+
+        onOpenChange(nextOpen);
+    }
+
+    const canSubmit = title.trim() !== '' && !processing;
+
+    function submit() {
+        setProcessing(true);
+        setErrors({});
+
+        router.put(
+            update.url({
+                organization: organization.slug,
+                project: project.id,
+                task: task.id,
+            }),
+            {
+                title,
+                description: description || null,
+                assigned_user_id: assigneeId,
+            },
+            {
+                preserveScroll: true,
+                onSuccess: () => onOpenChange(false),
+                onError: (formErrors) => setErrors(formErrors as Errors),
+                onFinish: () => setProcessing(false),
+            },
+        );
+    }
+
+    return (
+        <Dialog open={open} onOpenChange={handleOpenChange}>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>Edit task</DialogTitle>
+                </DialogHeader>
+
+                <div className="grid gap-6">
+                    <div className="grid gap-2">
+                        <Label htmlFor="edit-task-title">Title</Label>
+                        <Input
+                            id="edit-task-title"
+                            type="text"
+                            required
+                            autoFocus
+                            value={title}
+                            onChange={(event) => setTitle(event.target.value)}
+                            aria-invalid={Boolean(errors.title)}
+                        />
+                        <InputError message={errors.title} />
+                    </div>
+
+                    <div className="grid gap-2">
+                        <Label htmlFor="edit-task-description">
+                            Description
+                            <span className="font-normal text-muted-foreground">
+                                Optional
+                            </span>
+                        </Label>
+                        <Textarea
+                            id="edit-task-description"
+                            rows={3}
+                            value={description}
+                            onChange={(event) =>
+                                setDescription(event.target.value)
+                            }
+                            className="h-24 resize-none"
+                            aria-invalid={Boolean(errors.description)}
+                        />
+                        <InputError message={errors.description} />
+                    </div>
+
+                    <AssigneePicker
+                        id="edit-task-assignee"
+                        members={members}
+                        value={assigneeId}
+                        onChange={setAssigneeId}
+                        error={errors.assigned_user_id}
+                        staleAssignee={task.assignee}
+                    />
+                </div>
+
+                <DialogFooter>
+                    <Button
+                        type="button"
+                        variant="outline"
+                        disabled={processing}
+                        onClick={() => handleOpenChange(false)}
+                    >
+                        Cancel
+                    </Button>
+                    <Button
+                        type="button"
+                        onClick={submit}
+                        disabled={!canSubmit}
+                    >
+                        {processing && <Spinner />}
+                        Save changes
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+}

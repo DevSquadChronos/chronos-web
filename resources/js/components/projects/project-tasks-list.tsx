@@ -1,11 +1,19 @@
+import { Pencil } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import UserAvatar from '@/components/user-avatar';
 import type { ProjectTask } from '@/types/tasks';
 
 type Props = {
     readonly tasks: ProjectTask[];
+    readonly canManageTasks: boolean;
+    readonly onEdit: (task: ProjectTask) => void;
 };
 
-export default function ProjectTasksList({ tasks }: Props) {
+export default function ProjectTasksList({
+    tasks,
+    canManageTasks,
+    onEdit,
+}: Props) {
     if (tasks.length === 0) {
         return <p className="text-sm text-muted-foreground">No tasks yet.</p>;
     }
@@ -43,6 +51,21 @@ export default function ProjectTasksList({ tasks }: Props) {
                         <p className="shrink-0 pl-2 text-sm whitespace-nowrap text-muted-foreground">
                             Unassigned
                         </p>
+                    )}
+
+                    {canManageTasks && (
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            className="shrink-0"
+                            onClick={() => onEdit(task)}
+                        >
+                            <Pencil />
+                            <span className="sr-only">
+                                {`Edit ${task.title}`}
+                            </span>
+                        </Button>
                     )}
                 </li>
             ))}
