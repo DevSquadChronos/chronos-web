@@ -4,13 +4,16 @@ declare(strict_types = 1);
 
 namespace App\Actions\Jira;
 
-use App\Exceptions\Jira\JiraSprintImportFailed;
 use App\Models\JiraConnection;
-use App\Support\JiraApi;
-use Illuminate\Http\Client\ConnectionException;
+use App\Services\Jira\Data\JiraCredentials;
+use App\Services\Jira\Exceptions\JiraConnectionFailed;
+use App\Services\Jira\Exceptions\JiraSprintImportFailed;
+use App\Services\Jira\JiraService;
 
 class FetchSprintIssues
 {
+    public function __construct(private JiraService $jira) {}
+
     /**
      * @return array<int, array{id: string, key: string, title: string, description: ?string, assigneeEmail: ?string}>
      *
@@ -18,36 +21,30 @@ class FetchSprintIssues
      */
     public function handle(JiraConnection $connection, int $sprintId): array
     {
-        $issues  = [];
-        $startAt = 0;
+        $credentials = JiraCredentials::make($connection->site_url, $connection->email, $connection->api_token);
+        $issues      = [];
+        $startAt     = 0;
 
         do {
             try {
-                $response = JiraApi::basicAuth($connection->email, $connection->api_token)
-                    ->get(JiraApi::sprintIssuesUrl($connection->site_url, (string) $sprintId, $startAt));
-            } catch (ConnectionException) {
-                throw JiraSprintImportFailed::apiUnavailable();
+                $page = $this->jira->fetchSprintIssuesPage($credentials, (string) $sprintId, $startAt);
+            } catch (JiraConnectionFailed $exception) {
+                throw $exception->field === 'api_token'
+                    ? JiraSprintImportFailed::invalidCredentials()
+                    : JiraSprintImportFailed::apiUnavailable();
             }
 
-            if ($response->unauthorized() || $response->forbidden()) {
-                throw JiraSprintImportFailed::invalidCredentials();
-            }
+            $items = $page['issues'];
 
-            if ($response->failed()) {
-                throw JiraSprintImportFailed::apiUnavailable();
-            }
-
-            $page = $response->json('issues');
-
-            if (!is_array($page)) {
+            if (!is_array($items)) {
                 break;
             }
 
-            foreach ($page as $issue) {
+            foreach ($items as $issue) {
                 $issues[] = $this->mapIssue($issue);
             }
 
-            $isLast = $response->json('isLast') === true || $page === [];
+            $isLast = $page['isLast'] === true || $items === [];
             $startAt += 50;
         } while (!$isLast);
 

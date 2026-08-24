@@ -3,10 +3,10 @@
 declare(strict_types = 1);
 
 use App\Actions\Jira\ListJiraBoards;
-use App\Exceptions\Jira\JiraConnectionFailed;
 use App\Models\JiraConnection;
 use App\Models\ProjectJiraLink;
 use App\Models\User;
+use App\Services\Jira\Exceptions\JiraConnectionFailed;
 use Illuminate\Support\Facades\Http;
 
 test('it returns the boards for the linked Jira project', function () {
@@ -25,7 +25,7 @@ test('it returns the boards for the linked Jira project', function () {
         $connection = JiraConnection::factory()->create(['site_url' => 'https://acme.atlassian.net', 'connected_by_user_id' => $owner->id]);
         $link       = ProjectJiraLink::factory()->create(['jira_project_key' => 'CHR', 'jira_connection_id' => $connection->id]);
 
-        $boards = new ListJiraBoards()->handle($connection, $link);
+        $boards = app(ListJiraBoards::class)->handle($connection, $link);
 
         expect($boards)->toBe([['id' => '1785', 'name' => 'HSP board']]);
 
@@ -43,7 +43,7 @@ test('it throws when the boards request fails', function () {
         $connection = JiraConnection::factory()->create(['site_url' => 'https://acme.atlassian.net', 'connected_by_user_id' => $owner->id]);
         $link       = ProjectJiraLink::factory()->create(['jira_project_key' => 'CHR', 'jira_connection_id' => $connection->id]);
 
-        expect(fn() => new ListJiraBoards()->handle($connection, $link))
+        expect(fn() => app(ListJiraBoards::class)->handle($connection, $link))
             ->toThrow(JiraConnectionFailed::class);
     });
 });

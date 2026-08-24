@@ -5,44 +5,67 @@ declare(strict_types = 1);
 namespace App\Http\Controllers;
 
 use App\Actions\Jira\ConnectJiraWithApiToken;
+use App\Actions\Jira\GetProjectJiraStatus;
+use App\Actions\Jira\ListJiraBoards;
 use App\Actions\Jira\SelectJiraBoard;
-use App\Actions\Jira\VerifyJiraApiToken;
 use App\Concerns\ResolvesCurrentOrganization;
 use App\Enums\JiraSyncStatus;
-use App\Exceptions\Jira\JiraConnectionFailed;
 use App\Http\Requests\Projects\StoreJiraApiTokenRequest;
 use App\Http\Requests\Projects\StoreJiraBoardRequest;
+use App\Http\Resources\ProjectResource;
 use App\Jobs\ImportJiraSprintTasksJob;
+use App\Models\JiraConnection;
 use App\Models\Organization;
 use App\Models\Project;
 use App\Models\ProjectJiraLink;
+use App\Services\Jira\Data\JiraCredentials;
+use App\Services\Jira\Exceptions\JiraConnectionFailed;
+use App\Services\Jira\JiraService;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
+use Inertia\Response;
 
 class ProjectJiraController
 {
     use AuthorizesRequests;
     use ResolvesCurrentOrganization;
 
-    public function connect(
+    public function edit(
+        Request $request,
+        Project $project,
+        GetProjectJiraStatus $getProjectJiraStatus,
+        ListJiraBoards $listJiraBoards
+    ): Response {
+        $this->authorize('view', $project);
+
+        $connection = JiraConnection::query()->first();
+        $link       = ProjectJiraLink::query()->where('project_id', $project->id)->first();
+
+        return Inertia::render('projects/settings', [
+            'project'               => new ProjectResource($project)->resolve(),
+            'jira'                  => $getProjectJiraStatus->handle($connection, $link),
+            'jiraBoards'            => fn(): array => $this->resolveBoards($listJiraBoards, $connection, $link),
+            'canManageIntegrations' => $request->user()->can('manageIntegrations', $project),
+        ]);
+    }
+
+    public function store(
         StoreJiraApiTokenRequest $request,
         Project $project,
-        VerifyJiraApiToken $verifyJiraApiToken,
+        JiraService $jira,
         ConnectJiraWithApiToken $connectJiraWithApiToken
     ): RedirectResponse {
-        $data = $request->validated();
+        /** @var array{site: string, email: string, api_token: string, project_key: string} $data */
+        $data        = $request->validated();
+        $credentials = JiraCredentials::fromValidated($data);
 
         try {
-            $jiraProject = $verifyJiraApiToken->handle(
-                $data['site'],
-                $data['email'],
-                $data['api_token'],
-                $data['project_key'],
-            );
+            $jiraProject = $jira->fetchProject($credentials, $data['project_key']);
 
-            $this->assertNotLinkedElsewhere($jiraProject['id'], $project);
+            $this->assertNotLinkedElsewhere($jiraProject->id, $project);
         } catch (JiraConnectionFailed $exception) {
             report($exception);
 
@@ -51,7 +74,7 @@ class ProjectJiraController
             ]);
         }
 
-        $connectJiraWithApiToken->handle($project, $data, $jiraProject, $request->user()->id);
+        $connectJiraWithApiToken->handle($project, $credentials, $jiraProject, $request->user()->id);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Jira project connected.')]);
 
@@ -107,6 +130,25 @@ class ProjectJiraController
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Sprint sync started.')]);
 
         return back();
+    }
+
+    /** @return array<int, array{id: string, name: string}> */
+    private function resolveBoards(
+        ListJiraBoards $listJiraBoards,
+        ?JiraConnection $connection,
+        ?ProjectJiraLink $link,
+    ): array {
+        if (!$connection instanceof JiraConnection || !$link instanceof ProjectJiraLink) {
+            return [];
+        }
+
+        try {
+            return $listJiraBoards->handle($connection, $link);
+        } catch (JiraConnectionFailed $exception) {
+            report($exception);
+
+            return [];
+        }
     }
 
     /** @throws JiraConnectionFailed */

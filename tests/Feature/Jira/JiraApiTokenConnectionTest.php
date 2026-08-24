@@ -134,6 +134,23 @@ test('an unknown project key shows a clear error on the key field', function () 
     $organization->run(fn() => expect(JiraConnection::query()->count())->toBe(0));
 });
 
+test('a successful response without a usable project payload is rejected', function () {
+    fakeJiraProjectLookup(['key' => 'CHR']);
+
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $project      = $organization->run(fn() => Project::factory()->create());
+
+    actingAs($owner)
+        ->post(apiTokenUrl($organization->slug, $project->id), apiTokenPayload())
+        ->assertRedirect()
+        ->assertSessionHasErrors([
+            'project_key' => 'No Jira project with the key CHR is visible to this account.',
+        ]);
+
+    $organization->run(fn() => expect(JiraConnection::query()->count())->toBe(0));
+});
+
 test('an unreachable Jira site shows a clear error on the site field', function () {
     Http::fake(['*/rest/api/3/project/*' => Http::failedConnection()]);
 

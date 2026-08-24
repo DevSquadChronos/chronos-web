@@ -3,10 +3,10 @@
 declare(strict_types = 1);
 
 use App\Actions\Jira\FindActiveSprint;
-use App\Exceptions\Jira\JiraSprintImportFailed;
 use App\Models\JiraConnection;
 use App\Models\ProjectJiraLink;
 use App\Models\User;
+use App\Services\Jira\Exceptions\JiraSprintImportFailed;
 use Illuminate\Support\Facades\Http;
 
 test('it returns the first active sprint on the board', function () {
@@ -25,7 +25,7 @@ test('it returns the first active sprint on the board', function () {
         $connection = JiraConnection::factory()->create(['site_url' => 'https://acme.atlassian.net', 'connected_by_user_id' => $owner->id]);
         $link       = ProjectJiraLink::factory()->create(['jira_board_id' => '1785', 'jira_connection_id' => $connection->id]);
 
-        $sprint = new FindActiveSprint()->handle($connection, $link);
+        $sprint = app(FindActiveSprint::class)->handle($connection, $link);
 
         expect($sprint)->toBe(['id' => 16815, 'name' => 'HSP Sprint 1']);
     });
@@ -41,7 +41,7 @@ test('it throws noActiveSprint when the board has no active sprint', function ()
         $connection = JiraConnection::factory()->create(['connected_by_user_id' => $owner->id]);
         $link       = ProjectJiraLink::factory()->create(['jira_board_id' => '1785', 'jira_connection_id' => $connection->id]);
 
-        expect(fn() => new FindActiveSprint()->handle($connection, $link))
+        expect(fn() => app(FindActiveSprint::class)->handle($connection, $link))
             ->toThrow(JiraSprintImportFailed::class, 'No active sprint was found on the selected board.');
     });
 });
@@ -56,7 +56,7 @@ test('it throws invalidCredentials when Jira rejects the stored token', function
         $connection = JiraConnection::factory()->create(['connected_by_user_id' => $owner->id]);
         $link       = ProjectJiraLink::factory()->create(['jira_board_id' => '1785', 'jira_connection_id' => $connection->id]);
 
-        expect(fn() => new FindActiveSprint()->handle($connection, $link))
+        expect(fn() => app(FindActiveSprint::class)->handle($connection, $link))
             ->toThrow(JiraSprintImportFailed::class, 'Jira rejected the stored credentials. Reconnect your Jira account and try again.');
     });
 });
@@ -71,7 +71,7 @@ test('it throws invalidCredentials when Jira returns forbidden', function () {
         $connection = JiraConnection::factory()->create(['connected_by_user_id' => $owner->id]);
         $link       = ProjectJiraLink::factory()->create(['jira_board_id' => '1785', 'jira_connection_id' => $connection->id]);
 
-        expect(fn() => new FindActiveSprint()->handle($connection, $link))
+        expect(fn() => app(FindActiveSprint::class)->handle($connection, $link))
             ->toThrow(JiraSprintImportFailed::class, 'Jira rejected the stored credentials. Reconnect your Jira account and try again.');
     });
 });

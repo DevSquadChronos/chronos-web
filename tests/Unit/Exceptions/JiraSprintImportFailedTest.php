@@ -2,7 +2,7 @@
 
 declare(strict_types = 1);
 
-use App\Exceptions\Jira\JiraSprintImportFailed;
+use App\Services\Jira\Exceptions\JiraSprintImportFailed;
 
 test('noActiveSprint carries a user-facing message', function () {
     expect(JiraSprintImportFailed::noActiveSprint()->getMessage())

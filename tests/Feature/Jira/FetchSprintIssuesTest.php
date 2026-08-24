@@ -3,8 +3,8 @@
 declare(strict_types = 1);
 
 use App\Actions\Jira\FetchSprintIssues;
-use App\Exceptions\Jira\JiraSprintImportFailed;
 use App\Models\JiraConnection;
+use App\Services\Jira\Exceptions\JiraSprintImportFailed;
 use Illuminate\Support\Facades\Http;
 
 test('it maps issue fields including an ADF description into plain fields', function () {
@@ -37,7 +37,7 @@ test('it maps issue fields including an ADF description into plain fields', func
 
     $connection = JiraConnection::factory()->make(['site_url' => 'https://acme.atlassian.net']);
 
-    $issues = new FetchSprintIssues()->handle($connection, 16815);
+    $issues = app(FetchSprintIssues::class)->handle($connection, 16815);
 
     expect($issues)->toBe([
         [
@@ -69,7 +69,7 @@ test('it maps a plain-string description as-is', function () {
 
     $connection = JiraConnection::factory()->make(['site_url' => 'https://acme.atlassian.net']);
 
-    $issues = new FetchSprintIssues()->handle($connection, 16815);
+    $issues = app(FetchSprintIssues::class)->handle($connection, 16815);
 
     expect($issues[0]['description'])->toBe("Users cannot sign up.\n\nSteps to reproduce: ...");
 });
@@ -87,7 +87,7 @@ test('it paginates through multiple pages of issues', function () {
 
     $connection = JiraConnection::factory()->make();
 
-    $issues = new FetchSprintIssues()->handle($connection, 16815);
+    $issues = app(FetchSprintIssues::class)->handle($connection, 16815);
 
     expect($issues)->toHaveCount(2)
         ->and(array_column($issues, 'id'))->toBe(['1', '2']);
@@ -98,7 +98,7 @@ test('it throws apiUnavailable when the request fails', function () {
 
     $connection = JiraConnection::factory()->make();
 
-    expect(fn() => new FetchSprintIssues()->handle($connection, 16815))
+    expect(fn() => app(FetchSprintIssues::class)->handle($connection, 16815))
         ->toThrow(JiraSprintImportFailed::class);
 });
 
@@ -107,7 +107,7 @@ test('it throws invalidCredentials when Jira rejects the stored token', function
 
     $connection = JiraConnection::factory()->make();
 
-    expect(fn() => new FetchSprintIssues()->handle($connection, 16815))
+    expect(fn() => app(FetchSprintIssues::class)->handle($connection, 16815))
         ->toThrow(JiraSprintImportFailed::class, 'Jira rejected the stored credentials. Reconnect your Jira account and try again.');
 });
 
@@ -116,6 +116,6 @@ test('it throws invalidCredentials when Jira returns forbidden', function () {
 
     $connection = JiraConnection::factory()->make();
 
-    expect(fn() => new FetchSprintIssues()->handle($connection, 16815))
+    expect(fn() => app(FetchSprintIssues::class)->handle($connection, 16815))
         ->toThrow(JiraSprintImportFailed::class, 'Jira rejected the stored credentials. Reconnect your Jira account and try again.');
 });
