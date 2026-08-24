@@ -1,4 +1,4 @@
-import { Head } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import {
@@ -9,6 +9,8 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import { update as updateRolePermission } from '@/routes/roles/permissions';
+import type { Organization } from '@/types';
 
 type Permission = {
     key: string;
@@ -17,8 +19,10 @@ type Permission = {
 };
 
 type Role = {
+    id: number;
     value: string;
     label: string;
+    isLocked: boolean;
     permissions: Record<string, boolean>;
 };
 
@@ -27,7 +31,42 @@ type Props = {
     readonly roles: Role[];
 };
 
+type PageProps = {
+    organizations: Organization[];
+    currentOrganizationId: number | null;
+    can: {
+        organization: {
+            manageRoles: boolean;
+        };
+    };
+};
+
 export default function Roles({ permissions, roles }: Props) {
+    const { organizations, currentOrganizationId, can } =
+        usePage<PageProps>().props;
+    const currentOrganization = organizations.find(
+        (organization) => organization.id === currentOrganizationId,
+    );
+
+    function togglePermission(
+        roleId: number,
+        permissionKey: string,
+        granted: boolean,
+    ) {
+        if (!currentOrganization) {
+            return;
+        }
+
+        router.patch(
+            updateRolePermission.url({
+                organization: currentOrganization.slug,
+                role: roleId,
+            }),
+            { permission: permissionKey, granted },
+            { preserveScroll: true },
+        );
+    }
+
     return (
         <>
             <Head title="Role permissions" />
@@ -77,7 +116,18 @@ export default function Roles({ permissions, roles }: Props) {
                                                         permission.key
                                                     ]
                                                 }
-                                                disabled
+                                                disabled={
+                                                    !can.organization
+                                                        .manageRoles ||
+                                                    role.isLocked
+                                                }
+                                                onCheckedChange={(checked) =>
+                                                    togglePermission(
+                                                        role.id,
+                                                        permission.key,
+                                                        checked,
+                                                    )
+                                                }
                                             />
                                         </TableCell>
                                     ))}
