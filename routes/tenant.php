@@ -7,6 +7,7 @@ use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\MemberPermissionController;
 use App\Http\Controllers\MemberRoleController;
 use App\Http\Controllers\MembersController;
+use App\Http\Controllers\ProjectJiraController;
 use App\Http\Controllers\ProjectMembersController;
 use App\Http\Controllers\ProjectsController;
 use App\Http\Controllers\ProjectTasksController;
@@ -39,6 +40,9 @@ Route::prefix('projects')->as('projects.')->group(function () {
     Route::delete('/{project}/members/{user}', [ProjectMembersController::class, 'destroy'])->name('members.destroy');
     Route::post('/{project}/tasks', [ProjectTasksController::class, 'store'])->name('tasks.store');
     Route::post('/{project}/tasks/from-template', [ProjectTasksController::class, 'storeFromTemplate'])->name('tasks.storeFromTemplate');
+    Route::get('/{project}/settings', [ProjectJiraController::class, 'edit'])->name('settings.edit');
+    Route::post('/{project}/jira', [ProjectJiraController::class, 'store'])->name('jira.store');
+    Route::delete('/{project}/jira', [ProjectJiraController::class, 'destroy'])->name('jira.destroy');
 });
 
 Route::prefix('invitations')->as('invitations.')->group(function () {

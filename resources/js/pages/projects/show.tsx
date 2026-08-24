@@ -1,5 +1,5 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import { ArrowLeft, Plus, SquareCheckBig, Users } from 'lucide-react';
+import { ArrowLeft, Plus, Settings, SquareCheckBig, Users } from 'lucide-react';
 import { useState } from 'react';
 import PaginationFooter from '@/components/pagination-footer';
 import AddProjectMembersDialog from '@/components/projects/add-project-members-dialog';
@@ -11,6 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { index as projectsIndex } from '@/routes/projects';
+import { edit as projectSettings } from '@/routes/projects/settings';
 import type { Organization } from '@/types';
 import type { Paginator } from '@/types/pagination';
 import type { AvailableMember, Project, ProjectMember } from '@/types/projects';
@@ -24,6 +25,7 @@ type Props = {
     readonly availableSearch: string | null;
     readonly canAddMembers: boolean;
     readonly canManageTasks: boolean;
+    readonly canManageIntegrations: boolean;
 };
 
 type PageProps = {
@@ -39,6 +41,7 @@ export default function ProjectShow({
     availableSearch,
     canAddMembers,
     canManageTasks,
+    canManageIntegrations,
 }: Props) {
     const { organizations, currentOrganizationId } = usePage<PageProps>().props;
     const currentOrganization = organizations.find(
@@ -95,6 +98,20 @@ export default function ProjectShow({
                         </span>
                     </div>
                 </div>
+
+                {currentOrganization && canManageIntegrations && (
+                    <Button asChild type="button" variant="secondary" size="sm">
+                        <Link
+                            href={projectSettings.url({
+                                organization: currentOrganization.slug,
+                                project: project.id,
+                            })}
+                        >
+                            <Settings />
+                            Settings
+                        </Link>
+                    </Button>
+                )}
             </div>
 
             <div className="grid items-start gap-6 lg:grid-cols-8">
