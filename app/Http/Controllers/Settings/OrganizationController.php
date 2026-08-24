@@ -8,6 +8,7 @@ use App\Http\Requests\Settings\OrganizationDeleteRequest;
 use App\Http\Requests\Settings\OrganizationUpdateRequest;
 use App\Http\Resources\OrganizationResource;
 use App\Models\Organization;
+use App\Models\User;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
@@ -46,10 +47,34 @@ class OrganizationController
         /** @var Organization $organization */
         $organization = tenant();
 
+        $actor = $request->user();
+
+        /** @var array<int, Organization|null> $reassignments */
+        $reassignments = $organization->users()->get()
+            ->mapWithKeys(function (User $user) use ($organization) {
+                $nextOrganization = $user->organizations()
+                    ->where('organizations.id', '!=', $organization->id)
+                    ->oldest('organizations.created_at')
+                    ->first();
+
+                return [$user->id => $nextOrganization];
+            })
+            ->all();
+
         $organization->delete();
+
+        foreach ($reassignments as $userId => $nextOrganization) {
+            $user = $userId === $actor->id ? $actor : User::query()->find($userId);
+
+            $user?->update(['current_organization_id' => $nextOrganization?->id]);
+        }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Organization deleted.')]);
 
-        return to_route('onboarding.organization.create');
+        $actorNextOrganization = $reassignments[$actor->id] ?? null;
+
+        return $actorNextOrganization !== null
+            ? redirect($actorNextOrganization->dashboardUrl())
+            : to_route('onboarding.organization.create');
     }
 }

@@ -52,3 +52,56 @@ test('deleting with the wrong confirmation name fails validation', function () {
 
     expect(Organization::find($organization->id))->not->toBeNull();
 });
+
+test('a member who belongs to another organization is reassigned to it after deletion', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $member = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    $otherOrganization = Organization::factory()->create();
+    $otherOrganization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    actingAs($owner)
+        ->delete(route('organization.destroy', ['organization' => $organization->slug]), [
+            'name' => $organization->name,
+        ]);
+
+    expect($member->refresh()->current_organization_id)->toBe($otherOrganization->id);
+});
+
+test('a member with no other organization is left without a current organization', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $member = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    actingAs($owner)
+        ->delete(route('organization.destroy', ['organization' => $organization->slug]), [
+            'name' => $organization->name,
+        ]);
+
+    expect($member->refresh()->current_organization_id)->toBeNull();
+
+    actingAs($member)
+        ->get(route('home'))
+        ->assertRedirect(route('onboarding.organization.create'));
+});
+
+test('the owner is redirected to another organization they belong to after deleting the current one', function () {
+    $owner                = User::factory()->withOrganization()->create();
+    $organizationToDelete = $owner->currentOrganization;
+
+    $otherOrganization = Organization::factory()->create();
+    $otherOrganization->users()->attach($owner, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    actingAs($owner)
+        ->delete(route('organization.destroy', ['organization' => $organizationToDelete->slug]), [
+            'name' => $organizationToDelete->name,
+        ])
+        ->assertRedirect($otherOrganization->dashboardUrl());
+
+    expect($owner->refresh()->current_organization_id)->toBe($otherOrganization->id);
+});
