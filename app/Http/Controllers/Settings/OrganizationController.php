@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Http\Controllers\Settings;
 
+use App\Actions\Organizations\DeleteOrganization;
 use App\Http\Requests\Settings\OrganizationDeleteRequest;
 use App\Http\Requests\Settings\OrganizationUpdateRequest;
 use App\Http\Resources\OrganizationResource;
@@ -42,39 +43,22 @@ class OrganizationController
         return to_route('organization.edit', ['organization' => $organization->slug]);
     }
 
-    public function destroy(OrganizationDeleteRequest $request): RedirectResponse
+    public function destroy(OrganizationDeleteRequest $request, DeleteOrganization $deleteOrganization): RedirectResponse
     {
         /** @var Organization $organization */
         $organization = tenant();
 
+        /** @var User $actor */
         $actor = $request->user();
 
-        /** @var array<int, Organization|null> $reassignments */
-        $reassignments = $organization->users()->get()
-            ->filter(fn(User $user) => $user->current_organization_id === $organization->id)
-            ->mapWithKeys(function (User $user) use ($organization) {
-                $nextOrganization = $user->organizations()
-                    ->where('organizations.id', '!=', $organization->id)
-                    ->oldest('organizations.created_at')
-                    ->first();
+        $actorNextOrganization = $deleteOrganization->handle($organization, $actor);
 
-                return [$user->id => $nextOrganization];
-            })
-            ->all();
+        Inertia::flash('toast', [
+            'type'    => 'success',
+            'message' => __('Organization deleted.'),
+        ]);
 
-        $organization->delete();
-
-        foreach ($reassignments as $userId => $nextOrganization) {
-            $user = $userId === $actor->id ? $actor : User::query()->find($userId);
-
-            $user?->update(['current_organization_id' => $nextOrganization?->id]);
-        }
-
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('Organization deleted.')]);
-
-        $actorNextOrganization = $reassignments[$actor->id] ?? null;
-
-        return $actorNextOrganization !== null
+        return $actorNextOrganization
             ? redirect($actorNextOrganization->dashboardUrl())
             : to_route('onboarding.organization.create');
     }
