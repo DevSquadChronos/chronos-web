@@ -5,7 +5,7 @@ declare(strict_types = 1);
 namespace App\Http\Requests\Projects;
 
 use App\Models\Project;
-use App\Support\JiraSite;
+use App\Services\Jira\Support\JiraSite;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreJiraApiTokenRequest extends FormRequest

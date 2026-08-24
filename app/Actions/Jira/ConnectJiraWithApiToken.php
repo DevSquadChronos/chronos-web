@@ -7,19 +7,16 @@ namespace App\Actions\Jira;
 use App\Models\JiraConnection;
 use App\Models\Project;
 use App\Models\ProjectJiraLink;
-use App\Support\JiraSite;
+use App\Services\Jira\Data\JiraCredentials;
+use App\Services\Jira\Data\JiraProject;
 use Illuminate\Support\Facades\DB;
 
 class ConnectJiraWithApiToken
 {
-    /**
-     * @param array{site: string, email: string, api_token: string} $credentials
-     * @param array{id: string, key: string, name: string} $jiraProject
-     */
     public function handle(
         Project $project,
-        array $credentials,
-        array $jiraProject,
+        JiraCredentials $credentials,
+        JiraProject $jiraProject,
         int $userId
     ): ProjectJiraLink {
         return DB::transaction(function () use ($project, $credentials, $jiraProject, $userId) {
@@ -27,9 +24,9 @@ class ConnectJiraWithApiToken
 
             $connection->fill([
                 'connected_by_user_id' => $userId,
-                'site_url'             => JiraSite::url($credentials['site']),
-                'email'                => $credentials['email'],
-                'api_token'            => $credentials['api_token'],
+                'site_url'             => $credentials->siteUrl(),
+                'email'                => $credentials->email,
+                'api_token'            => $credentials->apiToken,
             ]);
 
             $connection->save();
@@ -38,9 +35,9 @@ class ConnectJiraWithApiToken
                 ['project_id' => $project->id],
                 [
                     'jira_connection_id' => $connection->id,
-                    'jira_project_id'    => $jiraProject['id'],
-                    'jira_project_key'   => $jiraProject['key'],
-                    'jira_project_name'  => $jiraProject['name'],
+                    'jira_project_id'    => $jiraProject->id,
+                    'jira_project_key'   => $jiraProject->key,
+                    'jira_project_name'  => $jiraProject->name,
                     'linked_by_user_id'  => $userId,
                 ],
             );
