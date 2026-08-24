@@ -7,7 +7,6 @@ namespace App\Http\Controllers;
 use App\Actions\Jira\ConnectJiraWithApiToken;
 use App\Actions\Jira\GetProjectJiraStatus;
 use App\Actions\Jira\ListJiraBoards;
-use App\Actions\Jira\SelectJiraBoard;
 use App\Concerns\ResolvesCurrentOrganization;
 use App\Enums\JiraSyncStatus;
 use App\Http\Requests\Projects\StoreJiraApiTokenRequest;
@@ -82,13 +81,16 @@ class ProjectJiraController
         return back();
     }
 
-    public function selectBoard(StoreJiraBoardRequest $request, Project $project, SelectJiraBoard $selectJiraBoard): RedirectResponse
+    public function selectBoard(StoreJiraBoardRequest $request, Project $project): RedirectResponse
     {
         $data = $request->validated();
 
         $link = ProjectJiraLink::query()->where('project_id', $project->id)->firstOrFail();
 
-        $selectJiraBoard->handle($link, $data['board_id'], $data['board_name']);
+        $link->update([
+            'jira_board_id'   => $data['board_id'],
+            'jira_board_name' => $data['board_name'],
+        ]);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Jira board selected.')]);
 
