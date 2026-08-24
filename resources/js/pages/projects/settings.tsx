@@ -53,7 +53,7 @@ export default function ProjectSettings({
                 description="Connect this project to the tools your team already uses."
             />
 
-            <div className="max-w-2xl">
+            <div className="w-full">
                 {currentOrganization && (
                     <>
                         <JiraConnectionCard
