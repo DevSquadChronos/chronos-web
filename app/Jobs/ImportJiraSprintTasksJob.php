@@ -97,13 +97,6 @@ class ImportJiraSprintTasksJob implements ShouldQueue
         });
     }
 
-    /**
-     * Last line of defence against a link left stuck at `running`.
-     *
-     * Laravel calls this once the job is ultimately marked failed, including on
-     * a worker timeout or OOM kill where `handle()` never returned, so it must
-     * re-enter tenant context on its own rather than rely on `handle()` state.
-     */
     public function failed(?Throwable $exception): void
     {
         $this->organization->run(function (): void {
