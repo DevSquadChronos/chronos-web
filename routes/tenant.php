@@ -7,9 +7,7 @@ use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\MemberPermissionController;
 use App\Http\Controllers\MemberRoleController;
 use App\Http\Controllers\MembersController;
-use App\Http\Controllers\ProjectJiraBoardController;
-use App\Http\Controllers\ProjectJiraConnectionController;
-use App\Http\Controllers\ProjectJiraSprintImportController;
+use App\Http\Controllers\ProjectJiraController;
 use App\Http\Controllers\ProjectMembersController;
 use App\Http\Controllers\ProjectsController;
 use App\Http\Controllers\ProjectSettingsController;
@@ -44,9 +42,9 @@ Route::prefix('projects')->as('projects.')->group(function () {
     Route::post('/{project}/tasks', [ProjectTasksController::class, 'store'])->name('tasks.store');
     Route::post('/{project}/tasks/from-template', [ProjectTasksController::class, 'storeFromTemplate'])->name('tasks.storeFromTemplate');
     Route::get('/{project}/settings', [ProjectSettingsController::class, 'edit'])->name('settings.edit');
-    Route::post('/{project}/jira', [ProjectJiraConnectionController::class, 'store'])->name('jira.store');
-    Route::post('/{project}/jira/board', [ProjectJiraBoardController::class, 'store'])->name('jira.board.store');
-    Route::post('/{project}/jira/sprint-import', [ProjectJiraSprintImportController::class, 'store'])->name('jira.sprintImport.store');
+    Route::post('/{project}/jira', [ProjectJiraController::class, 'connect'])->name('jira.store');
+    Route::post('/{project}/jira/board', [ProjectJiraController::class, 'selectBoard'])->name('jira.board.store');
+    Route::post('/{project}/jira/sprint-import', [ProjectJiraController::class, 'startSprintImport'])->name('jira.sprintImport.store');
 });
 
 Route::prefix('invitations')->as('invitations.')->group(function () {
