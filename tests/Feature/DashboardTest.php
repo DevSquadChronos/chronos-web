@@ -3,7 +3,11 @@
 declare(strict_types = 1);
 
 use App\Models\Organization;
+use App\Models\OrganizationInvitation;
+use App\Models\Project;
+use App\Models\Task;
 use App\Models\User;
+use App\Support\DefaultOrganizationRoles;
 use Illuminate\Foundation\Vite;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -60,11 +64,61 @@ test('authenticated users can visit their organization dashboard', function () {
         ->assertInertia(fn(Assert $page) => $page->component('dashboard'));
 });
 
+test('the get started checklist reflects an organization with nothing set up yet', function () {
+    $user = User::factory()->withOrganization()->create();
+
+    actingAs($user)
+        ->get(route('dashboard.index', ['organization' => $user->currentOrganization->slug]))
+        ->assertInertia(fn(Assert $page) => $page
+            ->where('getStarted.projectCreated', false)
+            ->where('getStarted.taskAdded', false)
+            ->where('getStarted.teamInvited', false));
+});
+
+test('the get started checklist marks steps done as the organization fills them in', function () {
+    $user         = User::factory()->withOrganization()->create();
+    $organization = $user->currentOrganization;
+
+    $organization->run(function () {
+        Project::factory()->create();
+    });
+
+    OrganizationInvitation::factory()->create(['organization_id' => $organization->id]);
+
+    actingAs($user)
+        ->get(route('dashboard.index', ['organization' => $organization->slug]))
+        ->assertInertia(fn(Assert $page) => $page
+            ->where('getStarted.projectCreated', true)
+            ->where('getStarted.taskAdded', false)
+            ->where('getStarted.teamInvited', true));
+});
+
+test('the get started checklist marks a task as done once one exists', function () {
+    $user         = User::factory()->withOrganization()->create();
+    $organization = $user->currentOrganization;
+
+    $organization->run(function () {
+        Task::factory()->create();
+    });
+
+    actingAs($user)
+        ->get(route('dashboard.index', ['organization' => $organization->slug]))
+        ->assertInertia(fn(Assert $page) => $page->where('getStarted.taskAdded', true));
+});
+
+test('the get started checklist counts a second member as an invited team', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $member = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    actingAs($owner)
+        ->get(route('dashboard.index', ['organization' => $organization->slug]))
+        ->assertInertia(fn(Assert $page) => $page->where('getStarted.teamInvited', true));
+});
+
 test('the dashboard does not rewrite asset urls to the tenant asset route', function () {
-    // Force built-asset mode: with the Vite dev server's `public/hot` file
-    // present (e.g. during local `pnpm dev`), asset() never resolves to a
-    // /build/ path either way, which would make this assertion pass for the
-    // wrong reason and let a regression back in unnoticed.
     app(Vite::class)->useHotFile(storage_path('framework/testing/definitely-not-hot'));
 
     $user = User::factory()->withOrganization()->create();

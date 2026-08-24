@@ -1,3 +1,4 @@
+import { Link, usePage } from '@inertiajs/react';
 import { Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -7,34 +8,81 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
+import { index as membersIndex } from '@/routes/members';
+import { index as projectsIndex } from '@/routes/projects';
+import type { Organization } from '@/types';
+
+type GetStarted = {
+    projectCreated: boolean;
+    taskAdded: boolean;
+    teamInvited: boolean;
+};
+
+type PageProps = {
+    organizations: Organization[];
+    currentOrganizationId: number | null;
+    getStarted: GetStarted;
+};
 
 type Step = {
     label: string;
     done: boolean;
     action?: string;
+    href?: string;
 };
 
-const steps: Step[] = [
-    { label: 'Name your organization', done: true },
-    {
-        label: 'Add your first project',
-        done: false,
-        action: 'Projects & tasks',
-    },
-    { label: 'Add a task to it', done: false, action: 'Add task' },
-    { label: 'Invite your team', done: false, action: 'People & roles' },
-];
-
 export default function GetStartedCard() {
+    const { organizations, currentOrganizationId, getStarted } =
+        usePage<PageProps>().props;
+    const currentOrganization = organizations.find(
+        (organization) => organization.id === currentOrganizationId,
+    );
+
+    if (!currentOrganization) {
+        return null;
+    }
+
+    const projectsUrl = projectsIndex({
+        organization: currentOrganization.slug,
+    }).url;
+    const membersUrl = membersIndex({
+        organization: currentOrganization.slug,
+    }).url;
+
+    const steps: Step[] = [
+        { label: 'Name your organization', done: true },
+        {
+            label: 'Add your first project',
+            done: getStarted.projectCreated,
+            action: 'Projects & tasks',
+            href: projectsUrl,
+        },
+        {
+            label: 'Add a task to it',
+            done: getStarted.taskAdded,
+            action: 'Add task',
+            href: projectsUrl,
+        },
+        {
+            label: 'Invite your team',
+            done: getStarted.teamInvited,
+            action: 'People & roles',
+            href: membersUrl,
+        },
+    ];
+
     const doneCount = steps.filter((step) => step.done).length;
+    const nextStep = steps.find((step) => !step.done);
 
     return (
         <Card className="border-primary/30 bg-primary/4 dark:bg-primary/10">
             <CardHeader>
                 <CardTitle>Get started</CardTitle>
                 <CardDescription>
-                    {doneCount} of {steps.length} done — next up: add your first
-                    project.
+                    {doneCount} of {steps.length} done
+                    {nextStep
+                        ? ` — next up: ${nextStep.label.toLowerCase()}.`
+                        : " — you're all set!"}
                 </CardDescription>
             </CardHeader>
 
@@ -64,8 +112,10 @@ export default function GetStartedCard() {
                                 </p>
                             </div>
 
-                            {step.action && (
-                                <Button variant="outline">{step.action}</Button>
+                            {step.action && !step.done && step.href && (
+                                <Button variant="outline" asChild>
+                                    <Link href={step.href}>{step.action}</Link>
+                                </Button>
                             )}
                         </div>
                     ))}
