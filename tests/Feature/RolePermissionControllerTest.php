@@ -76,6 +76,12 @@ test('a user without ManageRoles cannot update role permissions', function () {
             'granted'    => true,
         ])
         ->assertForbidden();
+
+    $hasPermission = $organization->run(
+        fn() => Role::query()->findOrFail($role->id)->hasPermission(OrganizationPermission::ManageProjects)
+    );
+
+    expect($hasPermission)->toBeFalse();
 });
 
 test('the owner role permissions cannot be changed even by a user with ManageRoles', function () {
