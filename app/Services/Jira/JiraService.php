@@ -5,7 +5,8 @@ declare(strict_types = 1);
 namespace App\Services\Jira;
 
 use App\Exceptions\Jira\JiraConnectionFailed;
-use App\Support\JiraSite;
+use App\Services\Jira\Data\JiraCredentials;
+use App\Services\Jira\Data\JiraProject;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\RequestException;
@@ -25,28 +26,24 @@ class JiraService
 
     private const int RETRY_SLEEP_MILLISECONDS = 100;
 
-    /**
-     * @return array{id: string, key: string, name: string}
-     *
-     * @throws JiraConnectionFailed
-     */
-    public function fetchProject(string $site, string $email, string $apiToken, string $projectKey): array
+    /** @throws JiraConnectionFailed */
+    public function fetchProject(JiraCredentials $credentials, string $projectKey): JiraProject
     {
         try {
-            $response = $this->authenticatedRequest($email, $apiToken)
-                ->get($this->projectUrl($site, $projectKey));
+            $response = $this->authenticatedRequest($credentials)
+                ->get($this->projectUrl($credentials, $projectKey));
         } catch (ConnectionException) {
-            throw JiraConnectionFailed::siteUnreachable(JiraSite::host($site));
+            throw JiraConnectionFailed::siteUnreachable($credentials->siteHost);
         }
 
-        $this->assertSuccessful($response, $site, $projectKey);
+        $this->assertSuccessful($response, $credentials, $projectKey);
 
-        return $this->toProject($response, $projectKey);
+        return JiraProject::fromResponse($response, $projectKey);
     }
 
-    private function authenticatedRequest(string $email, string $apiToken): PendingRequest
+    private function authenticatedRequest(JiraCredentials $credentials): PendingRequest
     {
-        return $this->request()->withBasicAuth($email, $apiToken);
+        return $this->request()->withBasicAuth($credentials->email, $credentials->apiToken);
     }
 
     private function request(): PendingRequest
@@ -63,13 +60,13 @@ class JiraService
             ->acceptJson();
     }
 
-    private function projectUrl(string $site, string $projectKey): string
+    private function projectUrl(JiraCredentials $credentials, string $projectKey): string
     {
-        return JiraSite::url($site) . self::API_PATH . '/project/' . rawurlencode($projectKey);
+        return $credentials->siteUrl() . self::API_PATH . '/project/' . rawurlencode($projectKey);
     }
 
     /** @throws JiraConnectionFailed */
-    private function assertSuccessful(Response $response, string $site, string $projectKey): void
+    private function assertSuccessful(Response $response, JiraCredentials $credentials, string $projectKey): void
     {
         if ($response->unauthorized() || $response->forbidden()) {
             throw JiraConnectionFailed::invalidCredentials();
@@ -80,29 +77,7 @@ class JiraService
         }
 
         if ($response->failed()) {
-            throw JiraConnectionFailed::siteUnreachable(JiraSite::host($site));
+            throw JiraConnectionFailed::siteUnreachable($credentials->siteHost);
         }
-    }
-
-    /**
-     * @return array{id: string, key: string, name: string}
-     *
-     * @throws JiraConnectionFailed
-     */
-    private function toProject(Response $response, string $projectKey): array
-    {
-        $id   = $response->json('id');
-        $key  = $response->json('key');
-        $name = $response->json('name');
-
-        if (!is_scalar($id) || !is_string($key)) {
-            throw JiraConnectionFailed::projectKeyNotFound($projectKey);
-        }
-
-        return [
-            'id'   => (string) $id,
-            'key'  => $key,
-            'name' => is_string($name) ? $name : $key,
-        ];
     }
 }
