@@ -51,6 +51,7 @@ class OrganizationController
 
         /** @var array<int, Organization|null> $reassignments */
         $reassignments = $organization->users()->get()
+            ->filter(fn(User $user) => $user->current_organization_id === $organization->id)
             ->mapWithKeys(function (User $user) use ($organization) {
                 $nextOrganization = $user->organizations()
                     ->where('organizations.id', '!=', $organization->id)

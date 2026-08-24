@@ -105,3 +105,23 @@ test('the owner is redirected to another organization they belong to after delet
 
     expect($owner->refresh()->current_organization_id)->toBe($otherOrganization->id);
 });
+
+test('a member whose current organization is not the one being deleted is left untouched', function () {
+    $owner                = User::factory()->withOrganization()->create();
+    $organizationToDelete = $owner->currentOrganization;
+
+    $olderOrganization   = Organization::factory()->create(['created_at' => now()->subDay()]);
+    $currentOrganization = Organization::factory()->create();
+
+    $member = User::factory()->create(['current_organization_id' => $currentOrganization->id]);
+    $organizationToDelete->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $olderOrganization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $currentOrganization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    actingAs($owner)
+        ->delete(route('organization.destroy', ['organization' => $organizationToDelete->slug]), [
+            'name' => $organizationToDelete->name,
+        ]);
+
+    expect($member->refresh()->current_organization_id)->toBe($currentOrganization->id);
+});
