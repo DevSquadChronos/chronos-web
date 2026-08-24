@@ -70,9 +70,10 @@ class ProjectsController
                 ->paginate(20, ['*'], 'availablePage')
                 ->withQueryString()
                 ->through(fn(User $user) => AvailableMemberResource::forUser($user)),
-            'availableSearch' => $request->availableSearch(),
-            'canAddMembers'   => $request->user()->can('addMembers', $project),
-            'canManageTasks'  => $request->user()->can('manageTasks', $project) && !$project->isArchived(),
+            'availableSearch'       => $request->availableSearch(),
+            'canAddMembers'         => $request->user()->can('addMembers', $project),
+            'canManageTasks'        => $request->user()->can('manageTasks', $project) && !$project->isArchived(),
+            'canManageIntegrations' => $request->user()->can('manageIntegrations', $project),
         ]);
     }
 

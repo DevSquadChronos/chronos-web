@@ -86,7 +86,7 @@ export default function TemplateTaskTab({
         fetch(
             editTaskTemplate.url({
                 organization: organization.slug,
-                taskTemplate: templateId,
+                taskTemplate: Number(templateId),
             }),
             { headers: { Accept: 'application/json' } },
         )
@@ -130,16 +130,11 @@ export default function TemplateTaskTab({
         );
     }
 
-    const hasValidTask = taskRows.some((task) => task.title.trim() !== '');
-    const canSubmit = hasValidTask && !processing && !loadingTasks;
+    const canSubmit = taskRows.length > 0 && !processing && !loadingTasks;
 
     function submit() {
         setProcessing(true);
         setErrors({});
-
-        const submittedTasks = taskRows.filter(
-            (task) => task.title.trim() !== '',
-        );
 
         router.post(
             storeFromTemplate.url({
@@ -147,7 +142,7 @@ export default function TemplateTaskTab({
                 project: project.id,
             }),
             {
-                tasks: submittedTasks.map((task) => ({
+                tasks: taskRows.map((task) => ({
                     title: task.title,
                     description: task.description || null,
                 })),
