@@ -15,11 +15,7 @@ readonly class JiraProject
         public string $name,
     ) {}
 
-    /**
-     * Build a project from a Jira API payload.
-     *
-     * @throws JiraConnectionFailed when the payload is not a project we can use
-     */
+    /** @throws JiraConnectionFailed when the payload is not a project we can use */
     public static function fromResponse(Response $response, string $projectKey): self
     {
         $id   = $response->json('id');
