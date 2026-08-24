@@ -10,6 +10,7 @@ use App\Http\Controllers\MembersController;
 use App\Http\Controllers\ProjectMembersController;
 use App\Http\Controllers\ProjectsController;
 use App\Http\Controllers\ProjectTasksController;
+use App\Http\Controllers\RolePermissionController;
 use App\Http\Controllers\Settings\OrganizationController;
 use App\Http\Controllers\Settings\RolesController;
 use App\Http\Controllers\TaskTemplatesController;
@@ -27,6 +28,7 @@ Route::prefix('settings/organization')->as('organization.')->group(function () {
 
 Route::prefix('roles')->as('roles.')->group(function () {
     Route::get('/', [RolesController::class, 'index'])->name('index');
+    Route::patch('/{role}/permissions', [RolePermissionController::class, 'update'])->name('permissions.update');
 });
 
 Route::prefix('projects')->as('projects.')->group(function () {
