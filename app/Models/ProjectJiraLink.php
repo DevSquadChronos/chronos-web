@@ -1,0 +1,48 @@
+<?php
+
+declare(strict_types = 1);
+
+namespace App\Models;
+
+use Database\Factories\ProjectJiraLinkFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
+
+/**
+ * @property int $id
+ * @property int $project_id
+ * @property int $jira_connection_id
+ * @property string $jira_project_id
+ * @property string $jira_project_key
+ * @property string $jira_project_name
+ * @property int $linked_by_user_id
+ * @property ?Carbon $created_at
+ */
+#[Fillable([
+    'project_id',
+    'jira_connection_id',
+    'jira_project_id',
+    'jira_project_key',
+    'jira_project_name',
+    'linked_by_user_id',
+])]
+class ProjectJiraLink extends Model
+{
+    /** @use HasFactory<ProjectJiraLinkFactory> */
+    use HasFactory;
+
+    /** @return BelongsTo<Project, $this> */
+    public function project(): BelongsTo
+    {
+        return $this->belongsTo(Project::class);
+    }
+
+    /** @return BelongsTo<JiraConnection, $this> */
+    public function jiraConnection(): BelongsTo
+    {
+        return $this->belongsTo(JiraConnection::class);
+    }
+}
