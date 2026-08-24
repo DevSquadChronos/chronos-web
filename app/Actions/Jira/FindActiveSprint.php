@@ -34,9 +34,7 @@ class FindActiveSprint
             throw JiraSprintImportFailed::noActiveSprint();
         }
 
-        $sprint = $sprints[0];
-
-        return ['id' => (int) $sprint['id'], 'name' => (string) $sprint['name']];
+        return $sprints[0];
     }
 
     private function translate(JiraConnectionFailed $exception): JiraSprintImportFailed

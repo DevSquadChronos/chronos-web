@@ -101,8 +101,18 @@ class JiraService
 
         $values = $response->json('values');
 
-        /** @var array<int, array{id: int, name: string}> */
-        return is_array($values) ? $values : [];
+        if (!is_array($values)) {
+            return [];
+        }
+
+        return array_values(array_map(
+            /** @param array<string, mixed> $sprint */
+            static fn(array $sprint): array => [
+                'id'   => (int) $sprint['id'],
+                'name' => (string) $sprint['name'],
+            ],
+            $values,
+        ));
     }
 
     /**
