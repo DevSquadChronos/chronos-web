@@ -4,10 +4,8 @@ declare(strict_types = 1);
 
 namespace App\Builders;
 
-use App\Models\Project;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Facades\DB;
 
 /**
  * @extends Builder<User>
@@ -28,19 +26,17 @@ class UsersBuilder extends Builder
             );
     }
 
-    public function forProjectMembersListing(Project $project): self
+    /** @param  array<int, int>  $memberIds */
+    public function forProjectMembersListing(array $memberIds): self
     {
-        $memberIds = DB::table('project_user')->where('project_id', $project->id)->pluck('user_id');
-
         return $this
             ->whereIn('id', $memberIds)
             ->orderBy('name');
     }
 
-    public function forAvailableProjectMembersListing(Project $project, ?string $search): self
+    /** @param  array<int, int>  $memberIds */
+    public function forAvailableProjectMembersListing(array $memberIds, ?string $search): self
     {
-        $memberIds = DB::table('project_user')->where('project_id', $project->id)->pluck('user_id');
-
         return $this
             ->whereNotIn('users.id', $memberIds)
             ->when($search, fn(self $query, string $search) => $query->search($search))

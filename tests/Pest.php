@@ -2,7 +2,9 @@
 
 declare(strict_types = 1);
 
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /*
@@ -67,4 +69,30 @@ function seedPermissions(): void
     foreach (App\Enums\Can::cases() as $permission) {
         App\Models\Permission::factory()->create(['name' => $permission->value]);
     }
+}
+
+/**
+ * @param  Closure():mixed  $callback
+ * @return array<int, string>
+ */
+function capturedQueries(Closure $callback): array
+{
+    $queries = [];
+
+    DB::listen(function (QueryExecuted $query) use (&$queries): void {
+        $queries[] = $query->sql;
+    });
+
+    $callback();
+
+    return $queries;
+}
+
+/** @param  array<int, string>  $queries */
+function queriesTouching(array $queries, string $table): int
+{
+    return count(array_filter(
+        $queries,
+        fn(string $sql): bool => str_contains($sql, $table)
+    ));
 }
