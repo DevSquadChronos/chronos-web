@@ -1,6 +1,8 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { ArrowLeft, Lock } from 'lucide-react';
+import { useState } from 'react';
 import Heading from '@/components/heading';
+import AssignOwnerDialog from '@/components/members/assign-owner-dialog';
 import { Card, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import {
@@ -14,6 +16,7 @@ import { Separator } from '@/components/ui/separator';
 import { Switch } from '@/components/ui/switch';
 import UserAvatar from '@/components/user-avatar';
 import { getPermissionIcon } from '@/lib/permission-icons';
+import { OWNER_ROLE } from '@/lib/roles';
 import { cn } from '@/lib/utils';
 import { index as membersIndex } from '@/routes/members';
 import { update as updatePermission } from '@/routes/members/permissions';
@@ -68,6 +71,7 @@ export default function MemberShow({
     roles,
     permissions,
 }: Props) {
+    const [ownerConfirmationOpen, setOwnerConfirmationOpen] = useState(false);
     const { organizations, currentOrganizationId } = usePage<PageProps>().props;
     const currentOrganization = organizations.find(
         (organization) => organization.id === currentOrganizationId,
@@ -80,6 +84,12 @@ export default function MemberShow({
 
     function changeRole(role: string) {
         if (!currentOrganization) {
+            return;
+        }
+
+        if (role === OWNER_ROLE) {
+            setOwnerConfirmationOpen(true);
+
             return;
         }
 
@@ -253,6 +263,15 @@ export default function MemberShow({
                     </div>
                 </CardContent>
             </Card>
+
+            {currentOrganization && (
+                <AssignOwnerDialog
+                    open={ownerConfirmationOpen}
+                    onOpenChange={setOwnerConfirmationOpen}
+                    organization={{ slug: currentOrganization.slug }}
+                    member={{ id: member.id, name: member.name }}
+                />
+            )}
         </>
     );
 }

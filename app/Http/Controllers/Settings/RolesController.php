@@ -5,11 +5,16 @@ declare(strict_types = 1);
 namespace App\Http\Controllers\Settings;
 
 use App\Enums\OrganizationPermission;
+use App\Http\Requests\UpdateRolePermissionRequest;
+use App\Http\Requests\UpdateRoleRequest;
 use App\Http\Resources\OrganizationPermissionResource;
 use App\Http\Resources\RoleResource;
+use App\Jobs\RefreshRolePermissionsJob;
 use App\Models\Organization;
 use App\Models\Role;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -30,5 +35,37 @@ class RolesController
             'permissions' => OrganizationPermissionResource::collection(OrganizationPermission::cases())->resolve(),
             'roles'       => RoleResource::collection($roles)->resolve(),
         ]);
+    }
+
+    public function update(UpdateRoleRequest $request, Role $role): RedirectResponse
+    {
+        $role->update(['name' => $request->validated('name')]);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Role updated.')]);
+
+        return back();
+    }
+
+    public function updatePermission(UpdateRolePermissionRequest $request, Role $role): RedirectResponse
+    {
+        /** @var Organization $organization */
+        $organization = tenant();
+
+        $permission = $request->validated('permission');
+        $granted    = $request->boolean('granted');
+
+        DB::transaction(function () use ($role, $permission, $granted) {
+            if ($granted) {
+                $role->rolePermissions()->firstOrCreate(['permission' => $permission]);
+            } else {
+                $role->rolePermissions()->where('permission', $permission)->delete();
+            }
+        });
+
+        RefreshRolePermissionsJob::dispatch($organization, $role->slug);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Role permissions updated.')]);
+
+        return back();
     }
 }

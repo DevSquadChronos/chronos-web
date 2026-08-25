@@ -28,6 +28,8 @@ Route::prefix('settings/organization')->as('organization.')->group(function () {
 
 Route::prefix('roles')->as('roles.')->group(function () {
     Route::get('/', [RolesController::class, 'index'])->name('index');
+    Route::patch('/{role}', [RolesController::class, 'update'])->name('update');
+    Route::patch('/{role}/permissions', [RolesController::class, 'updatePermission'])->name('permissions.update');
 });
 
 Route::prefix('projects')->as('projects.')->group(function () {

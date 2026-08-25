@@ -6,6 +6,7 @@ namespace App\Http\Resources;
 
 use App\Enums\OrganizationPermission;
 use App\Models\Role;
+use App\Support\DefaultOrganizationRoles;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -20,8 +21,10 @@ class RoleResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
+            'id'          => $this->id,
             'value'       => $this->slug,
             'label'       => $this->label(),
+            'isLocked'    => $this->slug === DefaultOrganizationRoles::OWNER,
             'permissions' => collect(OrganizationPermission::cases())
                 ->mapWithKeys(fn(OrganizationPermission $permission) => [
                     $permission->value => $this->hasPermission($permission),
