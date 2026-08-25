@@ -1,0 +1,50 @@
+<?php
+
+declare(strict_types = 1);
+
+namespace Database\Factories;
+
+use App\Enums\IdleReminder;
+use App\Enums\MonitoringScope;
+use App\Enums\ScreenshotInterval;
+use App\Models\MonitoringSetting;
+use App\Support\Monitoring\ResolvedMonitoringSettings;
+use Illuminate\Database\Eloquent\Factories\Factory;
+
+/** @extends Factory<MonitoringSetting> */
+class MonitoringSettingFactory extends Factory
+{
+    /**
+     * @return array<string, mixed>
+     */
+    public function definition(): array
+    {
+        $defaults = ResolvedMonitoringSettings::defaults();
+
+        return [
+            'scope_type'                     => MonitoringScope::Organization,
+            'scope_id'                       => MonitoringSetting::ORGANIZATION_SCOPE_ID,
+            'screenshot_capture'             => $defaults->screenshotCapture,
+            'blur_screenshots'               => $defaults->blurScreenshots,
+            'screenshot_interval_minutes'    => $defaults->screenshotInterval,
+            'idle_reminder_minutes'          => $defaults->idleReminder,
+            'members_can_delete_screenshots' => $defaults->membersCanDeleteScreenshots,
+        ];
+    }
+
+    public function withValues(
+        bool $screenshotCapture,
+        bool $blurScreenshots,
+        ScreenshotInterval $screenshotInterval,
+        IdleReminder $idleReminder,
+        bool $membersCanDeleteScreenshots,
+    ): self {
+        return $this->state(fn() => [
+            'screenshot_capture'             => $screenshotCapture,
+            'blur_screenshots'               => $blurScreenshots,
+            'screenshot_interval_minutes'    => $screenshotInterval,
+            'idle_reminder_minutes'          => $idleReminder,
+            'members_can_delete_screenshots' => $membersCanDeleteScreenshots,
+        ]);
+    }
+}

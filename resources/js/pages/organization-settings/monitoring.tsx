@@ -1,0 +1,255 @@
+import { Head, useForm, usePage } from '@inertiajs/react';
+import Heading from '@/components/heading';
+import InputError from '@/components/input-error';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Label } from '@/components/ui/label';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
+import { Separator } from '@/components/ui/separator';
+import { Spinner } from '@/components/ui/spinner';
+import { Switch } from '@/components/ui/switch';
+import { update } from '@/routes/monitoring';
+import type { Organization } from '@/types';
+
+type Option = {
+    readonly value: number;
+    readonly label: string;
+};
+
+type Props = {
+    readonly settings: {
+        screenshotCapture: boolean;
+        blurScreenshots: boolean;
+        screenshotInterval: number;
+        idleReminder: number;
+        membersCanDeleteScreenshots: boolean;
+    };
+    readonly screenshotIntervalOptions: readonly Option[];
+    readonly idleReminderOptions: readonly Option[];
+};
+
+type PageProps = {
+    organizations: Organization[];
+    currentOrganizationId: number | null;
+};
+
+export default function Monitoring({
+    settings,
+    screenshotIntervalOptions,
+    idleReminderOptions,
+}: Props) {
+    const { organizations, currentOrganizationId } = usePage<PageProps>().props;
+    const currentOrganization = organizations.find(
+        (organization) => organization.id === currentOrganizationId,
+    );
+
+    const { data, setData, put, processing, errors } = useForm({
+        screenshot_capture: settings.screenshotCapture,
+        blur_screenshots: settings.blurScreenshots,
+        screenshot_interval_minutes: settings.screenshotInterval,
+        idle_reminder_minutes: settings.idleReminder,
+        members_can_delete_screenshots: settings.membersCanDeleteScreenshots,
+    });
+
+    if (!currentOrganization) {
+        return null;
+    }
+
+    const captureIsOff = !data.screenshot_capture;
+
+    return (
+        <Card>
+            <CardContent>
+                <Head title="Monitoring settings" />
+
+                <h1 className="sr-only">Monitoring settings</h1>
+
+                <form
+                    className="space-y-6"
+                    onSubmit={(event) => {
+                        event.preventDefault();
+
+                        put(
+                            update.url({
+                                organization: currentOrganization.slug,
+                            }),
+                            { preserveScroll: true },
+                        );
+                    }}
+                >
+                    <Heading
+                        variant="small"
+                        title="Monitoring"
+                        description="Set how this organization monitors its members by default"
+                    />
+
+                    <div className="flex items-start justify-between gap-4">
+                        <div className="space-y-0.5">
+                            <Label htmlFor="screenshot_capture">
+                                Screenshot capture
+                            </Label>
+                            <p className="text-sm text-muted-foreground">
+                                Take periodic screenshots while time is being
+                                tracked
+                            </p>
+                        </div>
+                        <Switch
+                            id="screenshot_capture"
+                            checked={data.screenshot_capture}
+                            onCheckedChange={(checked) =>
+                                setData('screenshot_capture', checked)
+                            }
+                        />
+                    </div>
+
+                    {captureIsOff && (
+                        <p
+                            className="rounded-md bg-muted p-3 text-sm text-muted-foreground"
+                            id="capture-off-explanation"
+                        >
+                            Blur screenshots and the screenshot interval do not
+                            apply while screenshot capture is off. Their values
+                            are kept and will be used again when you turn
+                            capture back on.
+                        </p>
+                    )}
+
+                    <div className="flex items-start justify-between gap-4">
+                        <div className="space-y-0.5">
+                            <Label htmlFor="blur_screenshots">
+                                Blur screenshots
+                            </Label>
+                            <p className="text-sm text-muted-foreground">
+                                Obscure screenshot contents so activity is
+                                visible but details are not
+                            </p>
+                        </div>
+                        <Switch
+                            id="blur_screenshots"
+                            checked={data.blur_screenshots}
+                            disabled={captureIsOff}
+                            aria-describedby={
+                                captureIsOff
+                                    ? 'capture-off-explanation'
+                                    : undefined
+                            }
+                            onCheckedChange={(checked) =>
+                                setData('blur_screenshots', checked)
+                            }
+                        />
+                    </div>
+
+                    <div className="grid gap-2">
+                        <Label htmlFor="screenshot_interval_minutes">
+                            Screenshot interval
+                        </Label>
+                        <Select
+                            value={String(data.screenshot_interval_minutes)}
+                            disabled={captureIsOff}
+                            onValueChange={(value) =>
+                                setData(
+                                    'screenshot_interval_minutes',
+                                    Number(value),
+                                )
+                            }
+                        >
+                            <SelectTrigger
+                                id="screenshot_interval_minutes"
+                                className="w-full"
+                                aria-invalid={
+                                    !!errors.screenshot_interval_minutes
+                                }
+                                aria-describedby={
+                                    captureIsOff
+                                        ? 'capture-off-explanation'
+                                        : undefined
+                                }
+                            >
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {screenshotIntervalOptions.map((option) => (
+                                    <SelectItem
+                                        key={option.value}
+                                        value={String(option.value)}
+                                    >
+                                        {option.label}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                        <InputError
+                            message={errors.screenshot_interval_minutes}
+                        />
+                    </div>
+
+                    <div className="grid gap-2">
+                        <Label htmlFor="idle_reminder_minutes">
+                            Idle reminder after
+                        </Label>
+                        <Select
+                            value={String(data.idle_reminder_minutes)}
+                            onValueChange={(value) =>
+                                setData('idle_reminder_minutes', Number(value))
+                            }
+                        >
+                            <SelectTrigger
+                                id="idle_reminder_minutes"
+                                className="w-full"
+                                aria-invalid={!!errors.idle_reminder_minutes}
+                            >
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {idleReminderOptions.map((option) => (
+                                    <SelectItem
+                                        key={option.value}
+                                        value={String(option.value)}
+                                    >
+                                        {option.label}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                        <InputError message={errors.idle_reminder_minutes} />
+                    </div>
+
+                    <Separator />
+
+                    <div className="flex items-start justify-between gap-4">
+                        <div className="space-y-0.5">
+                            <Label htmlFor="members_can_delete_screenshots">
+                                Members can delete their own screenshots
+                            </Label>
+                            <p className="text-sm text-muted-foreground">
+                                Let members remove screenshots captured of their
+                                own activity
+                            </p>
+                        </div>
+                        <Switch
+                            id="members_can_delete_screenshots"
+                            checked={data.members_can_delete_screenshots}
+                            onCheckedChange={(checked) =>
+                                setData(
+                                    'members_can_delete_screenshots',
+                                    checked,
+                                )
+                            }
+                        />
+                    </div>
+
+                    <Button type="submit" disabled={processing}>
+                        {processing && <Spinner />}
+                        Save
+                    </Button>
+                </form>
+            </CardContent>
+        </Card>
+    );
+}

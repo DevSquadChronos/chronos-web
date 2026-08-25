@@ -3,6 +3,7 @@ import type { PropsWithChildren } from 'react';
 import Heading from '@/components/heading';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useCurrentUrl } from '@/hooks/use-current-url';
+import { edit as editMonitoring } from '@/routes/monitoring';
 import { dangerZone, edit as editGeneral } from '@/routes/organization';
 import type { Organization } from '@/types';
 
@@ -37,6 +38,11 @@ export default function OrganizationSettingsLayout({
         {
             title: 'General',
             href: editGeneral(args),
+            visible: can.organization.manageOrganization,
+        },
+        {
+            title: 'Monitoring',
+            href: editMonitoring(args),
             visible: can.organization.manageOrganization,
         },
         {

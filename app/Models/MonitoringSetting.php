@@ -1,0 +1,79 @@
+<?php
+
+declare(strict_types = 1);
+
+namespace App\Models;
+
+use App\Enums\IdleReminder;
+use App\Enums\MonitoringScope;
+use App\Enums\ScreenshotInterval;
+use Database\Factories\MonitoringSettingFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
+
+/**
+ * @property int $id
+ * @property MonitoringScope $scope_type
+ * @property int|null $scope_id
+ * @property bool|null $screenshot_capture
+ * @property bool|null $blur_screenshots
+ * @property ScreenshotInterval|null $screenshot_interval_minutes
+ * @property IdleReminder|null $idle_reminder_minutes
+ * @property bool|null $members_can_delete_screenshots
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ */
+#[Fillable([
+    'screenshot_capture',
+    'blur_screenshots',
+    'screenshot_interval_minutes',
+    'idle_reminder_minutes',
+    'members_can_delete_screenshots',
+])]
+class MonitoringSetting extends Model
+{
+    /** @use HasFactory<MonitoringSettingFactory> */
+    use HasFactory;
+
+    public const int ORGANIZATION_SCOPE_ID = 0;
+
+    public static function forOrganization(): ?self
+    {
+        return static::query()
+            ->where('scope_type', MonitoringScope::Organization)
+            ->where('scope_id', self::ORGANIZATION_SCOPE_ID)
+            ->first();
+    }
+
+    /**
+     * @param  array<string, mixed>  $values
+     */
+    public static function storeForOrganization(array $values): self
+    {
+        $setting = static::forOrganization() ?? new self();
+
+        $setting->scope_type = MonitoringScope::Organization;
+        $setting->scope_id   = self::ORGANIZATION_SCOPE_ID;
+
+        $setting->fill($values)->save();
+
+        return $setting;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'scope_type'                     => MonitoringScope::class,
+            'screenshot_capture'             => 'boolean',
+            'blur_screenshots'               => 'boolean',
+            'screenshot_interval_minutes'    => ScreenshotInterval::class,
+            'idle_reminder_minutes'          => IdleReminder::class,
+            'members_can_delete_screenshots' => 'boolean',
+        ];
+    }
+}
