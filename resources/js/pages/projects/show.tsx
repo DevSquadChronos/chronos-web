@@ -1,9 +1,11 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import { ArrowLeft, Plus, SquareCheckBig, Users } from 'lucide-react';
+import { ArrowLeft, Plus, Settings, SquareCheckBig, Users } from 'lucide-react';
 import { useState } from 'react';
 import PaginationFooter from '@/components/pagination-footer';
 import AddProjectMembersDialog from '@/components/projects/add-project-members-dialog';
 import AddTaskDialog from '@/components/projects/add-task-dialog';
+import DeleteTaskDialog from '@/components/projects/delete-task-dialog';
+import EditTaskDialog from '@/components/projects/edit-task-dialog';
 import ProjectMembersList from '@/components/projects/project-members-list';
 import ProjectTasksList from '@/components/projects/project-tasks-list';
 import RemoveProjectMemberDialog from '@/components/projects/remove-project-member-dialog';
@@ -11,6 +13,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { index as projectsIndex } from '@/routes/projects';
+import { edit as projectSettings } from '@/routes/projects/settings';
 import type { Organization } from '@/types';
 import type { Paginator } from '@/types/pagination';
 import type { AvailableMember, Project, ProjectMember } from '@/types/projects';
@@ -24,6 +27,7 @@ type Props = {
     readonly availableSearch: string | null;
     readonly canAddMembers: boolean;
     readonly canManageTasks: boolean;
+    readonly canManageIntegrations: boolean;
 };
 
 type PageProps = {
@@ -39,6 +43,7 @@ export default function ProjectShow({
     availableSearch,
     canAddMembers,
     canManageTasks,
+    canManageIntegrations,
 }: Props) {
     const { organizations, currentOrganizationId } = usePage<PageProps>().props;
     const currentOrganization = organizations.find(
@@ -46,6 +51,8 @@ export default function ProjectShow({
     );
     const [addMembersOpen, setAddMembersOpen] = useState(false);
     const [addTaskOpen, setAddTaskOpen] = useState(false);
+    const [editingTask, setEditingTask] = useState<ProjectTask | null>(null);
+    const [deletingTask, setDeletingTask] = useState<ProjectTask | null>(null);
     const [removeOpen, setRemoveOpen] = useState(false);
     const [removing, setRemoving] = useState<ProjectMember | null>(null);
 
@@ -95,6 +102,20 @@ export default function ProjectShow({
                         </span>
                     </div>
                 </div>
+
+                {currentOrganization && canManageIntegrations && (
+                    <Button asChild type="button" variant="secondary" size="sm">
+                        <Link
+                            href={projectSettings.url({
+                                organization: currentOrganization.slug,
+                                project: project.id,
+                            })}
+                        >
+                            <Settings />
+                            Settings
+                        </Link>
+                    </Button>
+                )}
             </div>
 
             <div className="grid items-start gap-6 lg:grid-cols-8">
@@ -119,7 +140,12 @@ export default function ProjectShow({
                     </CardHeader>
 
                     <CardContent className="min-h-0 flex-1 overflow-y-auto px-4">
-                        <ProjectTasksList tasks={tasks.data} />
+                        <ProjectTasksList
+                            tasks={tasks.data}
+                            canManageTasks={canManageTasks}
+                            onEdit={setEditingTask}
+                            onDelete={setDeletingTask}
+                        />
                     </CardContent>
 
                     <PaginationFooter
@@ -178,6 +204,33 @@ export default function ProjectShow({
                         project={{ id: project.id }}
                         members={members}
                     />
+
+                    {editingTask && (
+                        <EditTaskDialog
+                            key={editingTask.id}
+                            open={editingTask !== null}
+                            onOpenChange={(open) =>
+                                !open && setEditingTask(null)
+                            }
+                            organization={{ slug: currentOrganization.slug }}
+                            project={{ id: project.id }}
+                            task={editingTask}
+                            members={members}
+                        />
+                    )}
+
+                    {deletingTask && (
+                        <DeleteTaskDialog
+                            key={deletingTask.id}
+                            open={deletingTask !== null}
+                            onOpenChange={(open) =>
+                                !open && setDeletingTask(null)
+                            }
+                            organization={{ slug: currentOrganization.slug }}
+                            project={{ id: project.id }}
+                            task={deletingTask}
+                        />
+                    )}
                 </>
             )}
 

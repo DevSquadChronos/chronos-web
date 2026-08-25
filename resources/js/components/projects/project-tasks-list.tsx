@@ -1,11 +1,28 @@
+import { MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import UserAvatar from '@/components/user-avatar';
 import type { ProjectTask } from '@/types/tasks';
 
 type Props = {
     readonly tasks: ProjectTask[];
+    readonly canManageTasks: boolean;
+    readonly onEdit: (task: ProjectTask) => void;
+    readonly onDelete: (task: ProjectTask) => void;
 };
 
-export default function ProjectTasksList({ tasks }: Props) {
+export default function ProjectTasksList({
+    tasks,
+    canManageTasks,
+    onEdit,
+    onDelete,
+}: Props) {
     if (tasks.length === 0) {
         return <p className="text-sm text-muted-foreground">No tasks yet.</p>;
     }
@@ -43,6 +60,38 @@ export default function ProjectTasksList({ tasks }: Props) {
                         <p className="shrink-0 pl-2 text-sm whitespace-nowrap text-muted-foreground">
                             Unassigned
                         </p>
+                    )}
+
+                    {canManageTasks && (
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon-sm"
+                                    className="shrink-0"
+                                >
+                                    <MoreHorizontal />
+                                    <span className="sr-only">
+                                        {`Open actions for ${task.title}`}
+                                    </span>
+                                </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                                <DropdownMenuItem onClick={() => onEdit(task)}>
+                                    <Pencil />
+                                    Edit task
+                                </DropdownMenuItem>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem
+                                    variant="destructive"
+                                    onClick={() => onDelete(task)}
+                                >
+                                    <Trash2 />
+                                    Delete task
+                                </DropdownMenuItem>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
                     )}
                 </li>
             ))}
