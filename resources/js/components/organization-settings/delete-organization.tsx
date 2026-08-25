@@ -51,8 +51,8 @@ export default function DeleteOrganization({ organization }: Props) {
                         </Button>
                     </DialogTrigger>
 
-                    <DialogContent>
-                        <DialogTitle className="pr-6 leading-snug wrap-break-word">
+                    <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
+                        <DialogTitle className="pr-6 leading-snug wrap-anywhere">
                             Delete {organization.name}?
                         </DialogTitle>
 
@@ -69,7 +69,7 @@ export default function DeleteOrganization({ organization }: Props) {
                             <li>Screenshots</li>
                         </ul>
 
-                        <p className="text-sm wrap-break-word text-muted-foreground">
+                        <p className="text-sm wrap-anywhere text-muted-foreground">
                             Type <strong>{organization.name}</strong> to
                             confirm.
                         </p>
