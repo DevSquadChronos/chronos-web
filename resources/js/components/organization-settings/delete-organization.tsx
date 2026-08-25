@@ -57,11 +57,22 @@ export default function DeleteOrganization({ organization }: Props) {
                         </DialogTitle>
 
                         <DialogDescription>
-                            Once this organization is deleted, all of its
-                            projects, tasks, members, and tracked time will also
-                            be permanently deleted. Type{' '}
-                            <strong>{organization.name}</strong> to confirm.
+                            Deleting {organization.name} is permanent and cannot
+                            be undone. The following will be removed:
                         </DialogDescription>
+
+                        <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+                            <li>Members</li>
+                            <li>Projects</li>
+                            <li>Tasks</li>
+                            <li>Tracked time</li>
+                            <li>Screenshots</li>
+                        </ul>
+
+                        <p className="text-sm text-muted-foreground">
+                            Type <strong>{organization.name}</strong> to
+                            confirm.
+                        </p>
 
                         <Form
                             {...destroy.form({
