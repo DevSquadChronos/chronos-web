@@ -47,6 +47,37 @@ class MonitoringSetting extends Model
             ->first();
     }
 
+    public static function forUser(User $user): ?self
+    {
+        return static::query()
+            ->where('scope_type', MonitoringScope::User)
+            ->where('scope_id', $user->id)
+            ->first();
+    }
+
+    /**
+     * @param  array<string, mixed>  $values
+     */
+    public static function storeForUser(User $user, array $values): ?self
+    {
+        $setting = static::forUser($user);
+
+        if (collect($values)->every(fn(mixed $value) => $value === null)) {
+            $setting?->delete();
+
+            return null;
+        }
+
+        $setting ??= new self();
+
+        $setting->scope_type = MonitoringScope::User;
+        $setting->scope_id   = $user->id;
+
+        $setting->fill($values)->save();
+
+        return $setting;
+    }
+
     public static function forRole(Role $role): ?self
     {
         return static::query()

@@ -1,6 +1,7 @@
 import { Head, useForm, usePage } from '@inertiajs/react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
+import MemberMonitoringDialog from '@/components/organization-settings/member-monitoring-dialog';
 import RoleMonitoringDialog from '@/components/organization-settings/role-monitoring-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -18,7 +19,11 @@ import { Spinner } from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
 import { update } from '@/routes/monitoring';
 import type { Organization } from '@/types';
-import type { MonitoringOption, RoleMonitoring } from '@/types/monitoring';
+import type {
+    MemberMonitoringRow,
+    MonitoringOption,
+    RoleMonitoring,
+} from '@/types/monitoring';
 
 type Props = {
     readonly settings: {
@@ -29,6 +34,7 @@ type Props = {
         membersCanDeleteScreenshots: boolean;
     };
     readonly roles: readonly RoleMonitoring[];
+    readonly members: readonly MemberMonitoringRow[];
     readonly screenshotIntervalOptions: readonly MonitoringOption[];
     readonly idleReminderOptions: readonly MonitoringOption[];
 };
@@ -41,6 +47,7 @@ type PageProps = {
 export default function Monitoring({
     settings,
     roles,
+    members,
     screenshotIntervalOptions,
     idleReminderOptions,
 }: Props) {
@@ -331,6 +338,93 @@ export default function Monitoring({
                                                 idleReminderOptions
                                             }
                                         />
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    </div>
+                </CardContent>
+            </Card>
+
+            <Card>
+                <CardContent>
+                    <div className="space-y-6">
+                        <Heading
+                            variant="small"
+                            title="Monitoring by person"
+                            description="A person's own settings win over their role's. Anything left inheriting follows their role, then the organization."
+                        />
+
+                        <ul className="divide-y rounded-md border">
+                            {members.map((member) => {
+                                const isOverriding = Object.values(
+                                    member.overrides,
+                                ).some((value) => value !== null);
+
+                                return (
+                                    <li
+                                        key={member.id}
+                                        className="flex flex-wrap items-start justify-between gap-3 p-4"
+                                    >
+                                        <div className="min-w-0 space-y-1">
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                <span className="font-medium wrap-anywhere">
+                                                    {member.name}
+                                                </span>
+                                                {member.roleName && (
+                                                    <Badge variant="outline">
+                                                        {member.roleName}
+                                                    </Badge>
+                                                )}
+                                                {isOverriding && (
+                                                    <Badge variant="secondary">
+                                                        Overridden
+                                                    </Badge>
+                                                )}
+                                            </div>
+                                            <p className="text-sm text-muted-foreground">
+                                                Capture{' '}
+                                                {member.effective
+                                                    .screenshotCapture
+                                                    ? 'on'
+                                                    : 'off'}
+                                                {' · '}
+                                                Blur{' '}
+                                                {member.effective
+                                                    .blurScreenshots
+                                                    ? 'on'
+                                                    : 'off'}
+                                                {' · '}
+                                                Every{' '}
+                                                {
+                                                    member.effective
+                                                        .screenshotInterval
+                                                }{' '}
+                                                min
+                                                {' · '}
+                                                Idle after{' '}
+                                                {
+                                                    member.effective
+                                                        .idleReminder
+                                                }{' '}
+                                                min
+                                            </p>
+                                        </div>
+
+                                        <div className="flex items-center gap-1">
+                                            <MemberMonitoringDialog
+                                                organizationSlug={
+                                                    currentOrganization.slug
+                                                }
+                                                member={member}
+                                                screenshotIntervalOptions={
+                                                    screenshotIntervalOptions
+                                                }
+                                                idleReminderOptions={
+                                                    idleReminderOptions
+                                                }
+                                            />
+                                        </div>
                                     </li>
                                 );
                             })}

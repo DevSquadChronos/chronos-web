@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\InvitationController;
+use App\Http\Controllers\MemberMonitoringController;
 use App\Http\Controllers\MemberPermissionController;
 use App\Http\Controllers\MemberRoleController;
 use App\Http\Controllers\MembersController;
@@ -70,6 +71,7 @@ Route::prefix('members')->as('members.')->group(function () {
     Route::get('/{user}', [MembersController::class, 'show'])->name('show');
     Route::patch('/{user}/role', [MemberRoleController::class, 'update'])->name('role.update');
     Route::patch('/{user}/permissions', [MemberPermissionController::class, 'update'])->name('permissions.update');
+    Route::put('/{user}/monitoring', [MemberMonitoringController::class, 'update'])->name('monitoring.update');
 });
 
 Route::prefix('task-templates')->as('task-templates.')->group(function () {

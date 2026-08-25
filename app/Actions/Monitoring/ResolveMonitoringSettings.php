@@ -4,33 +4,60 @@ declare(strict_types = 1);
 
 namespace App\Actions\Monitoring;
 
+use App\Enums\MonitoringLayer;
 use App\Models\MonitoringSetting;
 use App\Models\Role;
+use App\Models\User;
+use App\Support\Monitoring\MonitoringSources;
 use App\Support\Monitoring\ResolvedMonitoringSettings;
 
 class ResolveMonitoringSettings
 {
-    public function handle(?Role $role = null): ResolvedMonitoringSettings
+    public function handle(?Role $role = null, ?User $user = null): ResolvedMonitoringSettings
     {
         $defaults     = ResolvedMonitoringSettings::defaults();
         $organization = MonitoringSetting::forOrganization();
         $roleSetting  = $role instanceof Role ? MonitoringSetting::forRole($role) : null;
+        $userSetting  = $user instanceof User ? MonitoringSetting::forUser($user) : null;
 
         return new ResolvedMonitoringSettings(
-            screenshotCapture: $roleSetting->screenshot_capture
+            screenshotCapture: $userSetting->screenshot_capture
+                ?? $roleSetting->screenshot_capture
                 ?? $organization->screenshot_capture
                 ?? $defaults->screenshotCapture,
-            blurScreenshots: $roleSetting->blur_screenshots
+            blurScreenshots: $userSetting->blur_screenshots
+                ?? $roleSetting->blur_screenshots
                 ?? $organization->blur_screenshots
                 ?? $defaults->blurScreenshots,
-            screenshotInterval: $roleSetting->screenshot_interval_minutes
+            screenshotInterval: $userSetting->screenshot_interval_minutes
+                ?? $roleSetting->screenshot_interval_minutes
                 ?? $organization->screenshot_interval_minutes
                 ?? $defaults->screenshotInterval,
-            idleReminder: $roleSetting->idle_reminder_minutes
+            idleReminder: $userSetting->idle_reminder_minutes
+                ?? $roleSetting->idle_reminder_minutes
                 ?? $organization->idle_reminder_minutes
                 ?? $defaults->idleReminder,
             membersCanDeleteScreenshots: $organization->members_can_delete_screenshots
                 ?? $defaults->membersCanDeleteScreenshots,
+        );
+    }
+
+    public function sources(?Role $role = null, ?User $user = null): MonitoringSources
+    {
+        $roleSetting = $role instanceof Role ? MonitoringSetting::forRole($role) : null;
+        $userSetting = $user instanceof User ? MonitoringSetting::forUser($user) : null;
+
+        $layerFor = fn(string $column): MonitoringLayer => match (true) {
+            $userSetting?->getAttribute($column) !== null => MonitoringLayer::Member,
+            $roleSetting?->getAttribute($column) !== null => MonitoringLayer::Role,
+            default                                       => MonitoringLayer::Organization,
+        };
+
+        return new MonitoringSources(
+            screenshotCapture: $layerFor('screenshot_capture'),
+            blurScreenshots: $layerFor('blur_screenshots'),
+            screenshotInterval: $layerFor('screenshot_interval_minutes'),
+            idleReminder: $layerFor('idle_reminder_minutes'),
         );
     }
 }

@@ -4,7 +4,9 @@ declare(strict_types = 1);
 
 use App\Actions\Monitoring\ResolveMonitoringSettings;
 use App\Enums\IdleReminder;
+use App\Enums\MonitoringLayer;
 use App\Enums\MonitoringScope;
+use App\Enums\OrganizationPermission;
 use App\Enums\ScreenshotInterval;
 use App\Models\MonitoringSetting;
 use App\Models\Organization;
@@ -14,6 +16,7 @@ use App\Support\DefaultOrganizationRoles;
 use App\Support\Monitoring\ResolvedMonitoringSettings;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
@@ -547,6 +550,341 @@ test('the monitoring page lists every role with its effective settings and overr
         });
 });
 
+function memberOf(Organization $organization, string $role = DefaultOrganizationRoles::MEMBER): User
+{
+    $member = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($member, ['role' => $role]);
+
+    return $member;
+}
+
+/** @return array<string, mixed> */
+function memberMonitoringRow(TestResponse $response, User $member): array
+{
+    /** @var array<int, array<string, mixed>> $members */
+    $members = $response->viewData('page')['props']['members'];
+
+    /** @var array<string, mixed> $row */
+    $row = collect($members)->firstWhere('id', $member->id);
+
+    expect($row)->not->toBeNull();
+
+    return $row;
+}
+
+function developerRole(Organization $organization): Role
+{
+    return $organization->run(fn() => Role::query()->where('slug', DefaultOrganizationRoles::MEMBER)->firstOrFail());
+}
+
+test('a member with no override resolves exactly like their role', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $member       = memberOf($organization);
+    $role         = developerRole($organization);
+
+    actingAs($owner)
+        ->put(route('monitoring.roles.update', ['organization' => $organization->slug, 'role' => $role->id]), roleOverridePayload([
+            'blur_screenshots' => true,
+        ]))
+        ->assertSessionHasNoErrors();
+
+    $organization->run(function () use ($role, $member) {
+        $resolver = new ResolveMonitoringSettings();
+
+        expect($resolver->handle($role, $member))->toEqual($resolver->handle($role));
+    });
+});
+
+test('member values beat role and organization values field by field', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $member       = memberOf($organization);
+    $role         = developerRole($organization);
+
+    actingAs($owner)
+        ->put(route('monitoring.update', ['organization' => $organization->slug]), monitoringPayload([
+            'screenshot_capture'          => true,
+            'blur_screenshots'            => false,
+            'screenshot_interval_minutes' => ScreenshotInterval::FiveMinutes->value,
+            'idle_reminder_minutes'       => IdleReminder::ThreeMinutes->value,
+        ]))
+        ->assertSessionHasNoErrors();
+
+    actingAs($owner)
+        ->put(route('monitoring.roles.update', ['organization' => $organization->slug, 'role' => $role->id]), roleOverridePayload([
+            'screenshot_interval_minutes' => ScreenshotInterval::FifteenMinutes->value,
+            'idle_reminder_minutes'       => IdleReminder::TenMinutes->value,
+        ]))
+        ->assertSessionHasNoErrors();
+
+    actingAs($owner)
+        ->put(route('members.monitoring.update', ['organization' => $organization->slug, 'user' => $member->id]), roleOverridePayload([
+            'idle_reminder_minutes' => IdleReminder::FifteenMinutes->value,
+        ]))
+        ->assertSessionHasNoErrors();
+
+    $organization->run(function () use ($role, $member) {
+        $resolved = new ResolveMonitoringSettings()->handle($role, $member);
+
+        expect($resolved->idleReminder)->toBe(IdleReminder::FifteenMinutes)
+            ->and($resolved->screenshotInterval)->toBe(ScreenshotInterval::FifteenMinutes)
+            ->and($resolved->blurScreenshots)->toBeFalse()
+            ->and($resolved->screenshotCapture)->toBeTrue();
+    });
+});
+
+test('overriding one member leaves another member of the same role alone', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $first        = memberOf($organization);
+    $second       = memberOf($organization);
+    $role         = developerRole($organization);
+
+    actingAs($owner)
+        ->put(route('members.monitoring.update', ['organization' => $organization->slug, 'user' => $first->id]), roleOverridePayload([
+            'blur_screenshots' => true,
+        ]))
+        ->assertSessionHasNoErrors();
+
+    $organization->run(function () use ($role, $first, $second) {
+        $resolver = new ResolveMonitoringSettings();
+
+        expect($resolver->handle($role, $first)->blurScreenshots)->toBeTrue()
+            ->and($resolver->handle($role, $second)->blurScreenshots)->toBeFalse();
+    });
+});
+
+test('each field reports the layer that supplied it', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $member       = memberOf($organization);
+    $role         = developerRole($organization);
+
+    actingAs($owner)
+        ->put(route('monitoring.roles.update', ['organization' => $organization->slug, 'role' => $role->id]), roleOverridePayload([
+            'screenshot_interval_minutes' => ScreenshotInterval::FifteenMinutes->value,
+        ]))
+        ->assertSessionHasNoErrors();
+
+    actingAs($owner)
+        ->put(route('members.monitoring.update', ['organization' => $organization->slug, 'user' => $member->id]), roleOverridePayload([
+            'blur_screenshots' => true,
+        ]))
+        ->assertSessionHasNoErrors();
+
+    $organization->run(function () use ($role, $member) {
+        $sources = new ResolveMonitoringSettings()->sources($role, $member);
+
+        expect($sources->blurScreenshots)->toBe(MonitoringLayer::Member)
+            ->and($sources->screenshotInterval)->toBe(MonitoringLayer::Role)
+            ->and($sources->screenshotCapture)->toBe(MonitoringLayer::Organization)
+            ->and($sources->idleReminder)->toBe(MonitoringLayer::Organization);
+    });
+});
+
+test('with nothing set anywhere every source is the organization', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $member       = memberOf($organization);
+    $role         = developerRole($organization);
+
+    $organization->run(function () use ($role, $member) {
+        $sources = new ResolveMonitoringSettings()->sources($role, $member);
+
+        expect($sources->screenshotCapture)->toBe(MonitoringLayer::Organization)
+            ->and($sources->blurScreenshots)->toBe(MonitoringLayer::Organization)
+            ->and($sources->screenshotInterval)->toBe(MonitoringLayer::Organization)
+            ->and($sources->idleReminder)->toBe(MonitoringLayer::Organization);
+    });
+});
+
+test('only the fields explicitly set become member overrides', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $member       = memberOf($organization);
+
+    actingAs($owner)
+        ->put(route('members.monitoring.update', ['organization' => $organization->slug, 'user' => $member->id]), roleOverridePayload([
+            'screenshot_capture' => false,
+        ]))
+        ->assertSessionHasNoErrors();
+
+    $organization->run(function () use ($member) {
+        $override = MonitoringSetting::forUser($member);
+
+        expect($override)->not->toBeNull()
+            ->and($override->screenshot_capture)->toBeFalse()
+            ->and($override->blur_screenshots)->toBeNull()
+            ->and($override->idle_reminder_minutes)->toBeNull();
+    });
+});
+
+test('setting every member field back to inherit removes the row', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $member       = memberOf($organization);
+    $url          = route('members.monitoring.update', ['organization' => $organization->slug, 'user' => $member->id]);
+
+    actingAs($owner)->put($url, roleOverridePayload(['blur_screenshots' => true]))->assertSessionHasNoErrors();
+
+    $organization->run(fn() => expect(MonitoringSetting::forUser($member))->not->toBeNull());
+
+    actingAs($owner)->put($url, roleOverridePayload())->assertSessionHasNoErrors();
+
+    $organization->run(fn() => expect(MonitoringSetting::forUser($member))->toBeNull());
+});
+
+test('a user who is not a member of the organization cannot be overridden', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $stranger = User::factory()->withOrganization()->create();
+
+    actingAs($owner)
+        ->put(route('members.monitoring.update', ['organization' => $organization->slug, 'user' => $stranger->id]), roleOverridePayload([
+            'blur_screenshots' => true,
+        ]))
+        ->assertNotFound();
+
+    $organization->run(fn() => expect(MonitoringSetting::query()->count())->toBe(0));
+});
+
+test('managing roles does not grant control over member monitoring', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $member       = memberOf($organization);
+
+    $admin = memberOf($organization, DefaultOrganizationRoles::ADMIN);
+
+    $organization->run(function () {
+        Role::query()
+            ->where('slug', DefaultOrganizationRoles::ADMIN)
+            ->firstOrFail()
+            ->rolePermissions()
+            ->where('permission', OrganizationPermission::ManageOrganization->value)
+            ->delete();
+    });
+
+    actingAs($admin)
+        ->get(route('monitoring.edit', ['organization' => $organization->slug]))
+        ->assertForbidden();
+
+    actingAs($admin)
+        ->put(route('members.monitoring.update', ['organization' => $organization->slug, 'user' => $member->id]), roleOverridePayload([
+            'blur_screenshots' => true,
+        ]))
+        ->assertForbidden();
+
+    $organization->run(fn() => expect(MonitoringSetting::query()->count())->toBe(0));
+});
+
+test('a member override outside the allowed sets is refused', function (string $field, mixed $value) {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $member       = memberOf($organization);
+
+    actingAs($owner)
+        ->put(
+            route('members.monitoring.update', ['organization' => $organization->slug, 'user' => $member->id]),
+            roleOverridePayload([$field => $value])
+        )
+        ->assertSessionHasErrors($field);
+
+    $organization->run(fn() => expect(MonitoringSetting::query()->count())->toBe(0));
+})->with([
+    'interval seven minutes' => ['screenshot_interval_minutes', 7],
+    'idle four minutes'      => ['idle_reminder_minutes', 4],
+]);
+
+test('an omitted member field is refused rather than read as inherit', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $member       = memberOf($organization);
+
+    $payload = roleOverridePayload();
+    unset($payload['blur_screenshots']);
+
+    actingAs($owner)
+        ->put(route('members.monitoring.update', ['organization' => $organization->slug, 'user' => $member->id]), $payload)
+        ->assertSessionHasErrors('blur_screenshots');
+});
+
+test('the same user holds independent monitoring overrides in two organizations', function () {
+    $owner  = User::factory()->withOrganization()->create();
+    $first  = $owner->currentOrganization;
+    $member = memberOf($first);
+
+    actingAs($owner)
+        ->post(route('organizations.store'), ['name' => 'Second Organization'])
+        ->assertSessionHasNoErrors();
+
+    $second = Organization::where('name', 'Second Organization')->firstOrFail();
+    $second->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    actingAs($owner)
+        ->put(route('members.monitoring.update', ['organization' => $first->slug, 'user' => $member->id]), roleOverridePayload([
+            'blur_screenshots' => true,
+        ]))
+        ->assertSessionHasNoErrors();
+
+    $first->run(fn() => expect(MonitoringSetting::forUser($member))->not->toBeNull());
+    $second->run(fn() => expect(MonitoringSetting::forUser($member))->toBeNull());
+});
+
+test('the monitoring page exposes each member with effective values and sources', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $member       = memberOf($organization);
+    $role         = developerRole($organization);
+
+    actingAs($owner)
+        ->put(route('monitoring.roles.update', ['organization' => $organization->slug, 'role' => $role->id]), roleOverridePayload([
+            'screenshot_interval_minutes' => ScreenshotInterval::FifteenMinutes->value,
+        ]))
+        ->assertSessionHasNoErrors();
+
+    $row = memberMonitoringRow(
+        actingAs($owner)->get(route('monitoring.edit', ['organization' => $organization->slug]))->assertOk(),
+        $member,
+    );
+
+    expect($row['effective']['screenshotInterval'])->toBe(ScreenshotInterval::FifteenMinutes->value)
+        ->and($row['sources']['screenshotInterval'])->toBe(MonitoringLayer::Role->value)
+        ->and($row['sources']['blurScreenshots'])->toBe(MonitoringLayer::Organization->value)
+        ->and($row['overrides']['screenshotInterval'])->toBeNull();
+});
+
+test('inheritedFrom reports the layer under the member override, not the member', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $member       = memberOf($organization);
+    $role         = developerRole($organization);
+
+    actingAs($owner)
+        ->put(route('monitoring.roles.update', ['organization' => $organization->slug, 'role' => $role->id]), roleOverridePayload([
+            'screenshot_interval_minutes' => ScreenshotInterval::FifteenMinutes->value,
+        ]))
+        ->assertSessionHasNoErrors();
+
+    actingAs($owner)
+        ->put(route('members.monitoring.update', ['organization' => $organization->slug, 'user' => $member->id]), roleOverridePayload([
+            'screenshot_interval_minutes' => ScreenshotInterval::FiveMinutes->value,
+            'blur_screenshots'            => true,
+        ]))
+        ->assertSessionHasNoErrors();
+
+    $row = memberMonitoringRow(
+        actingAs($owner)->get(route('monitoring.edit', ['organization' => $organization->slug])),
+        $member,
+    );
+
+    expect($row['sources']['screenshotInterval'])->toBe(MonitoringLayer::Member->value)
+        ->and($row['inheritedFrom']['screenshotInterval'])->toBe(MonitoringLayer::Role->value)
+        ->and($row['sources']['blurScreenshots'])->toBe(MonitoringLayer::Member->value)
+        ->and($row['inheritedFrom']['blurScreenshots'])->toBe(MonitoringLayer::Organization->value);
+});
+
 test('monitoring settings are isolated per organization', function () {
     $user  = User::factory()->withOrganization()->create();
     $first = $user->currentOrganization;
@@ -573,4 +911,52 @@ test('monitoring settings are isolated per organization', function () {
         ->toBe(ScreenshotInterval::FiveMinutes)
         ->and($second->run(fn() => new ResolveMonitoringSettings()->handle())->screenshotInterval)
         ->toBe(ScreenshotInterval::FifteenMinutes);
+});
+
+test('the monitoring page lists every member of the organization with their role', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $member       = memberOf($organization);
+
+    $response = actingAs($owner)
+        ->get(route('monitoring.edit', ['organization' => $organization->slug]))
+        ->assertOk();
+
+    /** @var array<int, array<string, mixed>> $members */
+    $members = $response->viewData('page')['props']['members'];
+
+    expect($members)->toHaveCount(2);
+
+    $row = memberMonitoringRow($response, $member);
+
+    expect($row['name'])->toBe($member->name)
+        ->and($row['roleName'])->not->toBeNull()
+        ->and($row['overrides']['screenshotCapture'])->toBeNull();
+});
+
+test('the monitoring page does not list members of another organization', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $stranger = User::factory()->withOrganization()->create();
+
+    $response = actingAs($owner)
+        ->get(route('monitoring.edit', ['organization' => $organization->slug]))
+        ->assertOk();
+
+    /** @var array<int, array<string, mixed>> $members */
+    $members = $response->viewData('page')['props']['members'];
+
+    expect(collect($members)->pluck('id'))->not->toContain($stranger->id);
+});
+
+test('the member detail page carries no monitoring data', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $member       = memberOf($organization);
+
+    actingAs($owner)
+        ->get(route('members.show', ['organization' => $organization->slug, 'user' => $member->id]))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page->missing('monitoring'));
 });
