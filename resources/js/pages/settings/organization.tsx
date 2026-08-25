@@ -55,6 +55,8 @@ export default function Organization({ organization }: Props) {
                                         id="name"
                                         type="text"
                                         required
+                                        minLength={2}
+                                        maxLength={60}
                                         name="name"
                                         defaultValue={organization.name}
                                     />
