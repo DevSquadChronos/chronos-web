@@ -17,6 +17,8 @@ type Props = {
     readonly roles: RoleOption[];
     readonly invitedByValue?: string;
     readonly onInvitedByChange?: (value: string) => void;
+    readonly statusValue?: string | null;
+    readonly onStatusChange?: (status: string) => void;
 };
 
 export default function MembersFilterBar({
@@ -28,6 +30,8 @@ export default function MembersFilterBar({
     roles,
     invitedByValue,
     onInvitedByChange,
+    statusValue,
+    onStatusChange,
 }: Props) {
     return (
         <div className="mb-4 flex flex-wrap items-center gap-2">
@@ -57,6 +61,21 @@ export default function MembersFilterBar({
                     onChange={(event) => onInvitedByChange(event.target.value)}
                     className="max-w-xs"
                 />
+            )}
+            {onStatusChange && (
+                <Select
+                    value={statusValue ?? 'all'}
+                    onValueChange={onStatusChange}
+                >
+                    <SelectTrigger className="w-44">
+                        <SelectValue placeholder="All statuses" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="all">All statuses</SelectItem>
+                        <SelectItem value="pending">Pending</SelectItem>
+                        <SelectItem value="expired">Expired</SelectItem>
+                    </SelectContent>
+                </Select>
             )}
         </div>
     );

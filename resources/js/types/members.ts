@@ -18,6 +18,8 @@ export type PendingInvitation = {
     permissions: string[];
     invitedBy: string;
     createdAt: string;
+    status: 'pending' | 'expired';
+    expiresAt: string;
 };
 
 export type RoleOption = {
@@ -41,5 +43,6 @@ export type PendingFilters = {
     search: string | null;
     role: string | null;
     invitedBy: string | null;
+    status: 'pending' | 'expired' | null;
     sort: SortDirection;
 };

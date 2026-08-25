@@ -63,6 +63,35 @@ test('a user with ManageMembers sees active members and pending invitations', fu
         );
 });
 
+test('pending invitations expose a pending or expired status with the expiration date', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    OrganizationInvitation::factory()->create([
+        'organization_id' => $organization->id,
+        'email'           => 'still-pending@example.com',
+        'invited_by'      => $owner->id,
+        'expires_at'      => now()->addDays(7),
+    ]);
+
+    OrganizationInvitation::factory()->create([
+        'organization_id' => $organization->id,
+        'email'           => 'already-expired@example.com',
+        'invited_by'      => $owner->id,
+        'expires_at'      => now()->subDay(),
+    ]);
+
+    actingAs($owner)
+        ->get(route('members.index', ['organization' => $organization->slug]))
+        ->assertInertia(
+            fn($page) => $page
+                ->has('pendingInvitations.data', 2)
+                ->where('pendingInvitations.data.0.status', 'expired')
+                ->where('pendingInvitations.data.1.status', 'pending')
+                ->has('pendingInvitations.data.1.expiresAt')
+        );
+});
+
 test('members can be filtered by search and role', function () {
     $owner        = User::factory()->withOrganization()->create(['name' => 'Owner Person']);
     $organization = $owner->currentOrganization;
@@ -156,6 +185,37 @@ test('pending invitations can be filtered by search, role, and invited by', func
     actingAs($owner)
         ->get(route('members.index', ['organization' => $organization->slug, 'pendingInvitedBy' => 'Other Inviter']))
         ->assertInertia(fn($page) => $page->has('pendingInvitations.data', 1)->where('pendingInvitations.data.0.email', 'manager-invite@example.com'));
+});
+
+test('pending invitations can be filtered by status', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    OrganizationInvitation::factory()->create([
+        'organization_id' => $organization->id,
+        'email'           => 'still-pending@example.com',
+        'invited_by'      => $owner->id,
+        'expires_at'      => now()->addDays(7),
+    ]);
+
+    OrganizationInvitation::factory()->create([
+        'organization_id' => $organization->id,
+        'email'           => 'already-expired@example.com',
+        'invited_by'      => $owner->id,
+        'expires_at'      => now()->subDay(),
+    ]);
+
+    actingAs($owner)
+        ->get(route('members.index', ['organization' => $organization->slug, 'pendingStatus' => 'pending']))
+        ->assertInertia(fn($page) => $page->has('pendingInvitations.data', 1)->where('pendingInvitations.data.0.email', 'still-pending@example.com'));
+
+    actingAs($owner)
+        ->get(route('members.index', ['organization' => $organization->slug, 'pendingStatus' => 'expired']))
+        ->assertInertia(fn($page) => $page->has('pendingInvitations.data', 1)->where('pendingInvitations.data.0.email', 'already-expired@example.com'));
+
+    actingAs($owner)
+        ->get(route('members.index', ['organization' => $organization->slug]))
+        ->assertInertia(fn($page) => $page->has('pendingInvitations.data', 2));
 });
 
 test('canCreateRole is false for a user with ManageMembers but without ManageRoles', function () {

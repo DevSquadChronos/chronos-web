@@ -4,6 +4,7 @@ import MembersFilterBar from '@/components/members/members-filter-bar';
 import PaginationFooter from '@/components/pagination-footer';
 import RolePermissionsDialog from '@/components/role-permissions-dialog';
 import SortableDateHeader from '@/components/sortable-date-header';
+import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import {
     Table,
@@ -13,6 +14,11 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipTrigger,
+} from '@/components/ui/tooltip';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { nextSortDirection, updateQuery } from '@/lib/query-string';
 import { destroy } from '@/routes/invitations';
@@ -67,6 +73,14 @@ export default function PendingInvitationsTable({
         );
     }
 
+    function setStatus(status: string) {
+        updateQuery(
+            { pendingStatus: status === 'all' ? null : status },
+            'pendingPage',
+            ['pendingInvitations', 'pendingFilters'],
+        );
+    }
+
     function toggleSort() {
         updateQuery(
             { pendingSort: nextSortDirection(pendingFilters.sort) },
@@ -102,6 +116,8 @@ export default function PendingInvitationsTable({
                     roles={roles}
                     invitedByValue={invitedBy}
                     onInvitedByChange={setInvitedBy}
+                    statusValue={pendingFilters.status}
+                    onStatusChange={setStatus}
                 />
 
                 {pendingInvitations.data.length === 0 ? (
@@ -120,6 +136,7 @@ export default function PendingInvitationsTable({
                                         direction={pendingFilters.sort}
                                         onToggle={toggleSort}
                                     />
+                                    <TableHead>Status</TableHead>
                                     <TableHead />
                                 </TableRow>
                             </TableHeader>
@@ -143,6 +160,25 @@ export default function PendingInvitationsTable({
                                         </TableCell>
                                         <TableCell>
                                             {invitation.createdAt}
+                                        </TableCell>
+                                        <TableCell>
+                                            {invitation.status === 'pending' ? (
+                                                <Tooltip>
+                                                    <TooltipTrigger asChild>
+                                                        <Badge variant="primary-soft">
+                                                            Pending
+                                                        </Badge>
+                                                    </TooltipTrigger>
+                                                    <TooltipContent side="right">
+                                                        Expires{' '}
+                                                        {invitation.expiresAt}
+                                                    </TooltipContent>
+                                                </Tooltip>
+                                            ) : (
+                                                <Badge variant="secondary">
+                                                    Expired
+                                                </Badge>
+                                            )}
                                         </TableCell>
                                         <TableCell className="text-right">
                                             <CancelInvitationDialog

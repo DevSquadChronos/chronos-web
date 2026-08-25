@@ -54,6 +54,7 @@ class MembersController
                     $pendingFilters['search'],
                     $pendingFilters['role'],
                     $pendingFilters['invitedBy'],
+                    $pendingFilters['status'],
                     $pendingFilters['sort'],
                 )
                 ->paginate(15, ['*'], 'pendingPage')

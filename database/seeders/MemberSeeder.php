@@ -80,6 +80,9 @@ class MemberSeeder extends Seeder
                 'organization_id' => $organization->id,
                 'role'            => fn() => fake()->randomElement(self::ASSIGNABLE_ROLES),
                 'invited_by'      => $inviter->id,
+                'expires_at'      => fn() => fake()->boolean()
+                    ? now()->subDays(fake()->numberBetween(1, 14))
+                    : now()->addDays(fake()->numberBetween(1, 14)),
             ]);
     }
 }
