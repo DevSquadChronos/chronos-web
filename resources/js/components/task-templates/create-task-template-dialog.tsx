@@ -1,0 +1,293 @@
+import { router } from '@inertiajs/react';
+import { Plus, X } from 'lucide-react';
+import { useState } from 'react';
+import InputError from '@/components/input-error';
+import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Spinner } from '@/components/ui/spinner';
+import { Textarea } from '@/components/ui/textarea';
+import { store } from '@/routes/task-templates';
+
+type Props = {
+    readonly open: boolean;
+    readonly onOpenChange: (open: boolean) => void;
+    readonly organization: { slug: string };
+};
+
+type TaskRow = {
+    title: string;
+    description: string;
+};
+
+const EMPTY_ROW: TaskRow = { title: '', description: '' };
+
+type Errors = Record<string, string>;
+
+type SubmittedTask = {
+    task: TaskRow;
+    originalIndex: number;
+};
+
+function remapTaskErrors(
+    formErrors: Errors,
+    submittedTasks: SubmittedTask[],
+): Errors {
+    const remapped: Errors = {};
+
+    for (const [key, message] of Object.entries(formErrors)) {
+        const match = /^tasks\.(\d+)\.(.+)$/.exec(key);
+        const originalIndex = match
+            ? submittedTasks[Number(match[1])]?.originalIndex
+            : undefined;
+
+        remapped[
+            match && originalIndex !== undefined
+                ? `tasks.${originalIndex}.${match[2]}`
+                : key
+        ] = message;
+    }
+
+    return remapped;
+}
+
+export default function CreateTaskTemplateDialog({
+    open,
+    onOpenChange,
+    organization,
+}: Props) {
+    const [name, setName] = useState('');
+    const [description, setDescription] = useState('');
+    const [tasks, setTasks] = useState<TaskRow[]>([{ ...EMPTY_ROW }]);
+    const [processing, setProcessing] = useState(false);
+    const [errors, setErrors] = useState<Errors>({});
+
+    function reset() {
+        setName('');
+        setDescription('');
+        setTasks([{ ...EMPTY_ROW }]);
+        setErrors({});
+    }
+
+    function handleOpenChange(nextOpen: boolean) {
+        if (!nextOpen) {
+            if (processing) {
+                return;
+            }
+
+            reset();
+        }
+
+        onOpenChange(nextOpen);
+    }
+
+    function updateTask(index: number, field: keyof TaskRow, value: string) {
+        setTasks((current) =>
+            current.map((task, taskIndex) =>
+                taskIndex === index ? { ...task, [field]: value } : task,
+            ),
+        );
+    }
+
+    function addTask() {
+        setTasks((current) => [...current, { ...EMPTY_ROW }]);
+    }
+
+    function removeTask(index: number) {
+        setTasks((current) =>
+            current.filter((_, taskIndex) => taskIndex !== index),
+        );
+    }
+
+    const hasValidTask = tasks.some((task) => task.title.trim() !== '');
+    const canSubmit = name.trim() !== '' && hasValidTask && !processing;
+
+    function submit() {
+        setProcessing(true);
+        setErrors({});
+
+        const submittedTasks: SubmittedTask[] = tasks
+            .map((task, originalIndex) => ({ task, originalIndex }))
+            .filter(({ task }) => task.title.trim() !== '');
+
+        router.post(
+            store.url({ organization: organization.slug }),
+            {
+                name,
+                description: description || null,
+                tasks: submittedTasks.map(({ task }) => ({
+                    title: task.title,
+                    description: task.description || null,
+                })),
+            },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    reset();
+                    onOpenChange(false);
+                },
+                onError: (formErrors) =>
+                    setErrors(
+                        remapTaskErrors(formErrors as Errors, submittedTasks),
+                    ),
+                onFinish: () => setProcessing(false),
+            },
+        );
+    }
+
+    return (
+        <Dialog open={open} onOpenChange={handleOpenChange}>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>Create task template</DialogTitle>
+                    <DialogDescription>
+                        A reusable set of tasks you can use across any project.
+                    </DialogDescription>
+                </DialogHeader>
+
+                <div className="grid gap-6">
+                    <div className="grid gap-2">
+                        <Label htmlFor="create-task-template-name">
+                            Template name
+                        </Label>
+                        <Input
+                            id="create-task-template-name"
+                            type="text"
+                            required
+                            autoFocus
+                            value={name}
+                            onChange={(event) => setName(event.target.value)}
+                            placeholder="Bug Triage"
+                            aria-invalid={Boolean(errors.name)}
+                        />
+                        <InputError message={errors.name} />
+                    </div>
+
+                    <div className="grid gap-2">
+                        <Label htmlFor="create-task-template-description">
+                            Description
+                            <span className="font-normal text-muted-foreground">
+                                Optional
+                            </span>
+                        </Label>
+                        <Textarea
+                            id="create-task-template-description"
+                            rows={3}
+                            value={description}
+                            onChange={(event) =>
+                                setDescription(event.target.value)
+                            }
+                            className="h-28 resize-none"
+                            placeholder="What is this template for?"
+                            aria-invalid={Boolean(errors.description)}
+                        />
+                        <InputError message={errors.description} />
+                    </div>
+
+                    <div className="border-t pt-3">
+                        <Label>Tasks</Label>
+                    </div>
+
+                    <div className="grid max-h-80 gap-3 overflow-y-auto">
+                        {tasks.map((task, index) => (
+                            <div
+                                key={index}
+                                className="grid gap-2 rounded-lg border p-3"
+                            >
+                                <div className="flex items-center gap-2">
+                                    <Input
+                                        type="text"
+                                        value={task.title}
+                                        onChange={(event) =>
+                                            updateTask(
+                                                index,
+                                                'title',
+                                                event.target.value,
+                                            )
+                                        }
+                                        placeholder="Task title"
+                                        aria-invalid={Boolean(
+                                            errors[`tasks.${index}.title`],
+                                        )}
+                                        className="flex-1"
+                                    />
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="icon"
+                                        onClick={() => removeTask(index)}
+                                        disabled={tasks.length === 1}
+                                    >
+                                        <X />
+                                        <span className="sr-only">
+                                            Remove task
+                                        </span>
+                                    </Button>
+                                </div>
+                                <Textarea
+                                    rows={2}
+                                    value={task.description}
+                                    onChange={(event) =>
+                                        updateTask(
+                                            index,
+                                            'description',
+                                            event.target.value,
+                                        )
+                                    }
+                                    className="h-18 resize-none"
+                                    placeholder="Task description (optional)"
+                                />
+                                <InputError
+                                    message={errors[`tasks.${index}.title`]}
+                                />
+                                <InputError
+                                    message={
+                                        errors[`tasks.${index}.description`]
+                                    }
+                                />
+                            </div>
+                        ))}
+
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={addTask}
+                        >
+                            <Plus />
+                            Add task
+                        </Button>
+                        <InputError message={errors.tasks} />
+                    </div>
+                </div>
+
+                <DialogFooter>
+                    <Button
+                        type="button"
+                        variant="outline"
+                        disabled={processing}
+                        onClick={() => handleOpenChange(false)}
+                    >
+                        Cancel
+                    </Button>
+                    <Button
+                        type="button"
+                        disabled={!canSubmit}
+                        onClick={submit}
+                    >
+                        {processing && <Spinner />}
+                        Create template
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+}

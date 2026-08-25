@@ -1,7 +1,13 @@
 'use client';
 
 import { usePage } from '@inertiajs/react';
-import { LayoutGrid, Lock, Users } from 'lucide-react';
+import {
+    ClipboardList,
+    FolderKanban,
+    LayoutGrid,
+    Lock,
+    Users,
+} from 'lucide-react';
 import * as React from 'react';
 
 import { NavMain } from '@/components/nav-main';
@@ -16,14 +22,20 @@ import {
 } from '@/components/ui/sidebar';
 import dashboard from '@/routes/dashboard';
 import { index as membersIndex } from '@/routes/members';
+import { index as projectsIndex } from '@/routes/projects';
 import { index as rolesIndex } from '@/routes/roles';
+import { index as taskTemplatesIndex } from '@/routes/task-templates';
 import type { Organization } from '@/types';
 
 type PageProps = {
     organizations: Organization[];
     currentOrganizationId: number | null;
     can: {
-        organization: { manageRoles: boolean; manageMembers: boolean };
+        organization: {
+            manageRoles: boolean;
+            manageMembers: boolean;
+            manageProjects: boolean;
+        };
     };
 };
 
@@ -62,6 +74,28 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                                 organization: currentOrganization.slug,
                             }).url,
                             icon: Users,
+                        },
+                    ]
+                  : []),
+              ...(can.organization.manageProjects
+                  ? [
+                        {
+                            title: 'Projects',
+                            url: projectsIndex({
+                                organization: currentOrganization.slug,
+                            }).url,
+                            icon: FolderKanban,
+                        },
+                    ]
+                  : []),
+              ...(can.organization.manageProjects
+                  ? [
+                        {
+                            title: 'Task Templates',
+                            url: taskTemplatesIndex({
+                                organization: currentOrganization.slug,
+                            }).url,
+                            icon: ClipboardList,
                         },
                     ]
                   : []),
