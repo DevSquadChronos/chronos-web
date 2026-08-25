@@ -6,9 +6,12 @@ namespace App\Http\Controllers;
 
 use App\Actions\Projects\CreateProjectTask;
 use App\Actions\Projects\CreateProjectTasksFromTemplate;
+use App\Http\Requests\Projects\DestroyTaskRequest;
 use App\Http\Requests\Projects\StoreTaskRequest;
 use App\Http\Requests\Projects\StoreTasksFromTemplateRequest;
+use App\Http\Requests\Projects\UpdateTaskRequest;
 use App\Models\Project;
+use App\Models\Task;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 
@@ -28,6 +31,24 @@ class ProjectTasksController
         $action->handle($project, $request->validated()['tasks']);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Tasks created from template.')]);
+
+        return back();
+    }
+
+    public function update(UpdateTaskRequest $request, Project $project, Task $task): RedirectResponse
+    {
+        $task->update($request->validated());
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Task updated.')]);
+
+        return back();
+    }
+
+    public function destroy(DestroyTaskRequest $request, Project $project, Task $task): RedirectResponse
+    {
+        $task->delete();
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Task deleted.')]);
 
         return back();
     }
