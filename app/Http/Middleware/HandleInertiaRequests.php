@@ -60,14 +60,14 @@ class HandleInertiaRequests extends Middleware
     /** @return Collection<int, Organization> */
     private function organizations(?User $user): Collection
     {
-        if ($this->organizations !== null) {
+        if ($this->organizations instanceof Collection) {
             return $this->organizations;
         }
 
         /** @var Collection<int, Organization> $organizations */
-        $organizations = $user === null
-            ? new Collection()
-            : $user->organizations()->orderBy('name')->get();
+        $organizations = $user instanceof User
+            ? $user->organizations()->orderBy('name')->get()
+            : new Collection();
 
         return $this->organizations = $organizations;
     }
@@ -75,7 +75,7 @@ class HandleInertiaRequests extends Middleware
     /** @return array<int, array<string, mixed>> */
     private function organizationsPayload(?User $user): array
     {
-        if ($user === null) {
+        if (!$user instanceof User) {
             return [];
         }
 
@@ -99,7 +99,7 @@ class HandleInertiaRequests extends Middleware
 
         return collect(OrganizationPermission::cases())
             ->mapWithKeys(fn(OrganizationPermission $permission) => [
-                Str::camel($permission->name) => $currentOrganization === null || $user === null
+                Str::camel($permission->name) => $currentOrganization === null || !$user instanceof User
                     ? false
                     : $user->hasOrganizationPermission($currentOrganization, $permission),
             ])
