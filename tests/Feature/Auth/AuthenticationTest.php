@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 use App\Models\User;
 use Illuminate\Support\Facades\RateLimiter;
+use Inertia\Support\SessionKey;
 
 test('login screen can be rendered', function () {
     $response = $this->get(route('login'));
@@ -42,6 +43,14 @@ test('users can logout', function () {
     $response->assertRedirect(route('home'));
 
     $this->assertGuest();
+});
+
+test('logout clears the Inertia history so the back button cannot reveal privileged pages', function () {
+    $user = User::factory()->create();
+
+    $response = $this->actingAs($user)->post(route('logout'));
+
+    $response->assertSessionHas(SessionKey::CLEAR_HISTORY, true);
 });
 
 test('users are rate limited', function () {
