@@ -54,6 +54,11 @@ test('a user with ManageMembers sees active members and pending invitations', fu
                     fn($permissions) => collect($permissions)->contains('manage members')
                 )
                 ->has('roles', 5)
+                ->has('invitableRoles', 4)
+                ->where(
+                    'invitableRoles',
+                    fn($roles) => !collect($roles)->pluck('value')->contains(DefaultOrganizationRoles::OWNER)
+                )
                 ->has('permissions', 5)
                 ->where('canCreateRole', true)
                 ->where(

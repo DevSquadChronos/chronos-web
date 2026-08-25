@@ -10,11 +10,12 @@ use App\Http\Requests\UpdateRolePermissionRequest;
 use App\Http\Requests\UpdateRoleRequest;
 use App\Http\Resources\OrganizationPermissionResource;
 use App\Http\Resources\RoleResource;
+use App\Jobs\RefreshRolePermissionsJob;
 use App\Models\Organization;
 use App\Models\Role;
-use App\Models\User;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -73,18 +74,17 @@ class RolesController
         $organization = tenant();
 
         $permission = $request->validated('permission');
-        $granted    = $request->validated('granted');
+        $granted    = $request->boolean('granted');
 
-        if ($granted) {
-            $role->rolePermissions()->firstOrCreate(['permission' => $permission]);
-        } else {
-            $role->rolePermissions()->where('permission', $permission)->delete();
-        }
+        DB::transaction(function () use ($role, $permission, $granted) {
+            if ($granted) {
+                $role->rolePermissions()->firstOrCreate(['permission' => $permission]);
+            } else {
+                $role->rolePermissions()->where('permission', $permission)->delete();
+            }
+        });
 
-        $organization->users()
-            ->wherePivot('role', $role->slug)
-            ->get()
-            ->each(fn(User $user) => $user->refreshOrganizationPermissions($organization));
+        RefreshRolePermissionsJob::dispatch($organization, $role->slug);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Role permissions updated.')]);
 

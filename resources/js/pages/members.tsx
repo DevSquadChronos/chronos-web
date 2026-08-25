@@ -24,6 +24,7 @@ type Props = {
     readonly pendingInvitations: Paginator<PendingInvitation>;
     readonly pendingFilters: PendingFilters;
     readonly roles: RoleOption[];
+    readonly invitableRoles: RoleOption[];
     readonly permissions: Permission[];
     readonly canCreateRole: boolean;
 };
@@ -39,6 +40,7 @@ export default function Members({
     pendingInvitations,
     pendingFilters,
     roles,
+    invitableRoles,
     permissions,
     canCreateRole,
 }: Props) {
@@ -105,7 +107,7 @@ export default function Members({
                     open={inviteOpen}
                     onOpenChange={setInviteOpen}
                     organization={{ slug: currentOrganization.slug }}
-                    roles={roles}
+                    roles={invitableRoles}
                     permissions={permissions}
                     canCreateRole={canCreateRole}
                 />
