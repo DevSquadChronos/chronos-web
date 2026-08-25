@@ -16,6 +16,7 @@ use App\Models\OrganizationInvitation;
 use App\Models\OrganizationUser;
 use App\Models\Role;
 use App\Models\User;
+use App\Support\DefaultOrganizationRoles;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Collection;
 use Inertia\Inertia;
@@ -62,8 +63,11 @@ class MembersController
                 ->withQueryString(),
             'pendingFilters' => $pendingFilters,
             'roles'          => RoleOptionResource::collection($roles->sortBy('slug')->values())->resolve(),
-            'permissions'    => OrganizationPermissionResource::collection(OrganizationPermission::cases())->resolve(),
-            'canCreateRole'  => auth()->user()->can('create', Role::class),
+            'invitableRoles' => RoleOptionResource::collection(
+                $roles->reject(fn(Role $role) => $role->slug === DefaultOrganizationRoles::OWNER)->sortBy('slug')->values()
+            )->resolve(),
+            'permissions'   => OrganizationPermissionResource::collection(OrganizationPermission::cases())->resolve(),
+            'canCreateRole' => auth()->user()->can('create', Role::class),
         ]);
     }
 

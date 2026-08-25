@@ -146,6 +146,20 @@ test('inviting an email with an existing pending invitation is rejected', functi
     expect(OrganizationInvitation::query()->count())->toBe(1);
 });
 
+test('inviting someone as Owner is rejected', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    actingAs($owner)
+        ->post(route('invitations.store', ['organization' => $organization->slug]), [
+            'emails' => ['a@example.com'],
+            'role'   => DefaultOrganizationRoles::OWNER,
+        ])
+        ->assertSessionHasErrors(['role']);
+
+    expect(OrganizationInvitation::query()->count())->toBe(0);
+});
+
 test('a user without ManageMembers cannot invite', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
