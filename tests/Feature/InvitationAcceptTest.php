@@ -2,7 +2,9 @@
 
 declare(strict_types = 1);
 
+use App\Enums\OrganizationPermission;
 use App\Models\OrganizationInvitation;
+use App\Models\OrganizationUserPermissionOverride;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Illuminate\Support\Facades\URL;
@@ -34,6 +36,39 @@ test('an already-authenticated matching user is attached immediately', function 
     expect($organization->users()->where('users.id', $invitee->id)->exists())->toBeTrue();
     expect($invitation->fresh()->isAccepted())->toBeTrue();
     expect($invitee->fresh()->current_organization_id)->toBe($organization->id);
+});
+
+test('accepting an invitation with custom permissions grants them as overrides without creating a role', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $invitee = User::factory()->create(['email' => 'invitee@example.com']);
+
+    $invitation = OrganizationInvitation::factory()->create([
+        'organization_id'    => $organization->id,
+        'email'              => 'invitee@example.com',
+        'role'               => DefaultOrganizationRoles::CUSTOM,
+        'custom_permissions' => [OrganizationPermission::ManageMembers->value],
+        'invited_by'         => $owner->id,
+    ]);
+
+    actingAs($invitee)
+        ->get(invitationAcceptUrl($invitation))
+        ->assertRedirect(route('home'));
+
+    $membership = $organization->users()->where('users.id', $invitee->id)->first();
+
+    expect($membership->pivot->role)->toBe(DefaultOrganizationRoles::CUSTOM);
+
+    $override = OrganizationUserPermissionOverride::query()
+        ->where('organization_id', $organization->id)
+        ->where('user_id', $invitee->id)
+        ->sole();
+
+    expect($override->permission)->toBe(OrganizationPermission::ManageMembers);
+    expect($override->granted)->toBeTrue();
+
+    expect($invitee->fresh()->hasOrganizationPermission($organization, OrganizationPermission::ManageMembers))->toBeTrue();
 });
 
 test('an unauthenticated invitee with an existing account is sent to login with the invitation pending', function () {

@@ -53,7 +53,12 @@ test('a user with ManageMembers sees active members and pending invitations', fu
                     'pendingInvitations.data.1.permissions',
                     fn($permissions) => collect($permissions)->contains('manage members')
                 )
-                ->has('roles', 5)
+                ->has('roles', 6)
+                ->has('invitableRoles', 5)
+                ->where(
+                    'invitableRoles',
+                    fn($roles) => !collect($roles)->pluck('value')->contains(DefaultOrganizationRoles::CUSTOM)
+                )
                 ->has('permissions', 5)
                 ->where('canCreateRole', true)
                 ->where(
@@ -305,6 +310,7 @@ test('the member detail page shows role, assignable roles, and permission source
                 ->where('member.name', 'Jamie Rivera')
                 ->where('member.role', DefaultOrganizationRoles::MEMBER)
                 ->where('roles', fn($roles) => collect($roles)->pluck('value')->contains(DefaultOrganizationRoles::OWNER))
+                ->where('roles', fn($roles) => !collect($roles)->pluck('value')->contains(DefaultOrganizationRoles::CUSTOM))
                 ->where(
                     'permissions',
                     fn($permissions) => collect($permissions)->firstWhere('key', 'manage members')['granted'] === true

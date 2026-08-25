@@ -56,7 +56,6 @@ export default function InviteMemberDialog({
 }: Props) {
     const [emailRows, setEmailRows] = useState<number[]>([0]);
     const [selectedRole, setSelectedRole] = useState<string>('');
-    const [customRoleName, setCustomRoleName] = useState<string>('');
     const [customPermissionKeys, setCustomPermissionKeys] = useState<string[]>(
         [],
     );
@@ -68,7 +67,6 @@ export default function InviteMemberDialog({
     function reset() {
         setEmailRows([0]);
         setSelectedRole('');
-        setCustomRoleName('');
         setCustomPermissionKeys([]);
         setCustomRoleDialogOpen(false);
     }
@@ -197,7 +195,6 @@ export default function InviteMemberDialog({
                                         if (value === 'custom') {
                                             openCustomRoleDialog();
                                         } else {
-                                            setCustomRoleName('');
                                             setCustomPermissionKeys([]);
                                         }
                                     }}
@@ -236,26 +233,22 @@ export default function InviteMemberDialog({
                                                 <ShieldCheck className="size-4" />
                                             </div>
                                             <div>
-                                                {customRoleName ? (
-                                                    <>
-                                                        <p className="text-sm font-medium">
-                                                            {customRoleName}
-                                                        </p>
-                                                        <p className="text-sm text-muted-foreground">
-                                                            {
-                                                                customPermissionKeys.length
-                                                            }{' '}
-                                                            permission
-                                                            {customPermissionKeys.length ===
-                                                            1
-                                                                ? ''
-                                                                : 's'}{' '}
-                                                            selected
-                                                        </p>
-                                                    </>
+                                                {customPermissionKeys.length >
+                                                0 ? (
+                                                    <p className="text-sm font-medium">
+                                                        {
+                                                            customPermissionKeys.length
+                                                        }{' '}
+                                                        permission
+                                                        {customPermissionKeys.length ===
+                                                        1
+                                                            ? ''
+                                                            : 's'}{' '}
+                                                        selected
+                                                    </p>
                                                 ) : (
                                                     <p className="text-sm text-muted-foreground">
-                                                        No custom role
+                                                        No permissions
                                                         configured yet.
                                                     </p>
                                                 )}
@@ -267,7 +260,7 @@ export default function InviteMemberDialog({
                                             size="sm"
                                             onClick={openCustomRoleDialog}
                                         >
-                                            {customRoleName ? (
+                                            {customPermissionKeys.length > 0 ? (
                                                 <>
                                                     <Pencil />
                                                     Edit
@@ -277,18 +270,8 @@ export default function InviteMemberDialog({
                                             )}
                                         </Button>
                                     </div>
-                                    <InputError
-                                        message={
-                                            errors.custom_role_name ??
-                                            errors.permissions
-                                        }
-                                    />
+                                    <InputError message={errors.permissions} />
 
-                                    <input
-                                        type="hidden"
-                                        name="custom_role_name"
-                                        value={customRoleName}
-                                    />
                                     {customPermissionKeys.map((key) => (
                                         <input
                                             key={key}
@@ -305,10 +288,8 @@ export default function InviteMemberDialog({
                                 open={customRoleDialogOpen}
                                 onOpenChange={setCustomRoleDialogOpen}
                                 permissions={permissions}
-                                name={customRoleName}
                                 permissionKeys={customPermissionKeys}
-                                onSave={(name, permissionKeys) => {
-                                    setCustomRoleName(name);
+                                onSave={(permissionKeys) => {
                                     setCustomPermissionKeys(permissionKeys);
                                 }}
                             />

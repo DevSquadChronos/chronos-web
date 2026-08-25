@@ -16,6 +16,8 @@ class DefaultOrganizationRoles
 
     public const string MEMBER = 'member';
 
+    public const string CUSTOM = 'custom-role';
+
     /**
      * @return array<string, array{name: string, permissions: array<int, OrganizationPermission>}>
      */
@@ -43,6 +45,10 @@ class DefaultOrganizationRoles
             ],
             self::MEMBER => [
                 'name'        => 'Developer',
+                'permissions' => [],
+            ],
+            self::CUSTOM => [
+                'name'        => 'Custom Role',
                 'permissions' => [],
             ],
         ];

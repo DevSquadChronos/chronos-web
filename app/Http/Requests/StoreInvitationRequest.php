@@ -8,6 +8,7 @@ use App\Enums\OrganizationPermission;
 use App\Models\Organization;
 use App\Models\OrganizationInvitation;
 use App\Models\Role;
+use App\Support\DefaultOrganizationRoles;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -36,12 +37,11 @@ class StoreInvitationRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'emails'           => ['required', 'array', 'min:1'],
-            'emails.*'         => ['required', 'email'],
-            'role'             => ['required', 'string'],
-            'custom_role_name' => ['required_if:role,custom', 'string', 'max:255'],
-            'permissions'      => ['array'],
-            'permissions.*'    => [Rule::enum(OrganizationPermission::class)],
+            'emails'        => ['required', 'array', 'min:1'],
+            'emails.*'      => ['required', 'email'],
+            'role'          => ['required', 'string'],
+            'permissions'   => ['array'],
+            'permissions.*' => [Rule::enum(OrganizationPermission::class)],
         ];
     }
 
@@ -51,7 +51,9 @@ class StoreInvitationRequest extends FormRequest
             /** @var Organization $organization */
             $organization = tenant();
 
-            if ($this->input('role') !== 'custom') {
+            if ($this->input('role') === DefaultOrganizationRoles::CUSTOM) {
+                $validator->errors()->add('role', 'The selected role is invalid.');
+            } elseif ($this->input('role') !== 'custom') {
                 $roleExists = $organization->run(
                     fn() => Role::query()->where('slug', $this->input('role'))->exists()
                 );

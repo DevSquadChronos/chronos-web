@@ -9,7 +9,6 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { getPermissionIcon } from '@/lib/permission-icons';
 
@@ -23,20 +22,17 @@ type Props = {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     permissions: Permission[];
-    name: string;
     permissionKeys: string[];
-    onSave: (name: string, permissionKeys: string[]) => void;
+    onSave: (permissionKeys: string[]) => void;
 };
 
 export default function CustomRoleDialog({
     open,
     onOpenChange,
     permissions,
-    name,
     permissionKeys,
     onSave,
 }: Props) {
-    const [draftName, setDraftName] = useState(name);
     const [draftPermissionKeys, setDraftPermissionKeys] =
         useState(permissionKeys);
 
@@ -47,7 +43,7 @@ export default function CustomRoleDialog({
     }
 
     function handleSave() {
-        onSave(draftName, draftPermissionKeys);
+        onSave(draftPermissionKeys);
         onOpenChange(false);
     }
 
@@ -55,23 +51,12 @@ export default function CustomRoleDialog({
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent showOverlay={false}>
                 <DialogHeader>
-                    <DialogTitle>Create custom role</DialogTitle>
+                    <DialogTitle>Custom permissions</DialogTitle>
                     <DialogDescription>
-                        Give it a name and choose the permissions it grants.
-                        It'll be saved as a reusable role for this organization.
+                        Choose the permissions this person gets. They apply only
+                        to this invite and aren't saved as a reusable role.
                     </DialogDescription>
                 </DialogHeader>
-
-                <div className="grid gap-2">
-                    <Label htmlFor="custom_role_name">Role name</Label>
-                    <Input
-                        id="custom_role_name"
-                        placeholder="e.g., Manager, Team Lead"
-                        value={draftName}
-                        onChange={(event) => setDraftName(event.target.value)}
-                        required
-                    />
-                </div>
 
                 <div className="grid gap-2">
                     <Label>Permissions</Label>
@@ -124,12 +109,8 @@ export default function CustomRoleDialog({
                     >
                         Cancel
                     </Button>
-                    <Button
-                        type="button"
-                        onClick={handleSave}
-                        disabled={!draftName.trim()}
-                    >
-                        Save role
+                    <Button type="button" onClick={handleSave}>
+                        Save
                     </Button>
                 </DialogFooter>
             </DialogContent>

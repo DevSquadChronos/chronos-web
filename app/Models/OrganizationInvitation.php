@@ -20,12 +20,13 @@ use Illuminate\Support\Str;
  * @property int $organization_id
  * @property string $email
  * @property string $role
+ * @property array<int, string>|null $custom_permissions
  * @property int $invited_by
  * @property string $token
  * @property Carbon $expires_at
  * @property Carbon|null $accepted_at
  */
-#[Fillable(['organization_id', 'email', 'role', 'invited_by', 'token', 'expires_at', 'accepted_at'])]
+#[Fillable(['organization_id', 'email', 'role', 'custom_permissions', 'invited_by', 'token', 'expires_at', 'accepted_at'])]
 class OrganizationInvitation extends Model
 {
     use UsesCentralConnection;
@@ -35,8 +36,9 @@ class OrganizationInvitation extends Model
     protected function casts(): array
     {
         return [
-            'expires_at'  => 'datetime',
-            'accepted_at' => 'datetime',
+            'custom_permissions' => 'array',
+            'expires_at'         => 'datetime',
+            'accepted_at'        => 'datetime',
         ];
     }
 

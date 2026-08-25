@@ -18,7 +18,7 @@ test('a user with ManageRoles can view the roles page', function () {
             fn(Assert $page) => $page
                 ->component('roles')
                 ->has('permissions', 5)
-                ->has('roles', 4)
+                ->has('roles', 5)
         );
 });
 
@@ -41,7 +41,7 @@ test('the roles matrix reflects the real permission mapping', function () {
         ->get(route('roles.index', ['organization' => $owner->currentOrganization->slug]))
         ->assertInertia(
             fn(Assert $page) => $page
-                ->has('roles', 4)
+                ->has('roles', 5)
                 ->where(
                     'roles',
                     fn($roles) => collect($roles)

@@ -7,8 +7,8 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreInvitationRequest;
 use App\Models\Organization;
 use App\Models\OrganizationInvitation;
-use App\Models\Role;
 use App\Notifications\OrganizationInvitationReceived;
+use App\Support\DefaultOrganizationRoles;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Notification;
@@ -24,16 +24,19 @@ class InvitationController
         /** @var Organization $organization */
         $organization = tenant();
 
-        $role = $this->resolveRole($organization, $request);
+        $isCustom          = $request->string('role')->value() === 'custom';
+        $role              = $isCustom ? DefaultOrganizationRoles::CUSTOM : $request->string('role')->value();
+        $customPermissions = $isCustom ? $request->array('permissions') : null;
 
         foreach ($request->validated('emails') as $email) {
             $invitation = OrganizationInvitation::create([
-                'organization_id' => $organization->id,
-                'email'           => $email,
-                'role'            => $role,
-                'invited_by'      => $request->user()->id,
-                'token'           => OrganizationInvitation::generateToken(),
-                'expires_at'      => now()->addDays((int) config('invitations.expires_in_days')),
+                'organization_id'    => $organization->id,
+                'email'              => $email,
+                'role'               => $role,
+                'custom_permissions' => $customPermissions,
+                'invited_by'         => $request->user()->id,
+                'token'              => OrganizationInvitation::generateToken(),
+                'expires_at'         => now()->addDays((int) config('invitations.expires_in_days')),
             ]);
 
             $acceptUrl = URL::signedRoute('invitations.accept', ['token' => $invitation->token]);
@@ -60,29 +63,5 @@ class InvitationController
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Invitation cancelled.')]);
 
         return back();
-    }
-
-    private function resolveRole(Organization $organization, StoreInvitationRequest $request): string
-    {
-        $role = $request->string('role')->value();
-
-        if ($role !== 'custom') {
-            return $role;
-        }
-
-        return $organization->run(function () use ($request) {
-            $name = trim($request->string('custom_role_name')->value());
-
-            $customRole = Role::create([
-                'name' => $name,
-                'slug' => Role::generateUniqueSlug($name),
-            ]);
-
-            foreach ($request->array('permissions') as $permission) {
-                $customRole->rolePermissions()->create(['permission' => $permission]);
-            }
-
-            return $customRole->slug;
-        });
     }
 }
