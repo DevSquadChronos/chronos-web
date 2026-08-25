@@ -52,13 +52,13 @@ export default function DeleteOrganization({ organization }: Props) {
                     </DialogTrigger>
 
                     <DialogContent>
-                        <DialogTitle>
-                            Are you sure you want to delete {organization.name}?
+                        <DialogTitle className="pr-6 leading-snug wrap-break-word">
+                            Delete {organization.name}?
                         </DialogTitle>
 
                         <DialogDescription>
-                            Deleting {organization.name} is permanent and cannot
-                            be undone. The following will be removed:
+                            This action is permanent and cannot be undone. The
+                            following will be removed:
                         </DialogDescription>
 
                         <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
@@ -69,7 +69,7 @@ export default function DeleteOrganization({ organization }: Props) {
                             <li>Screenshots</li>
                         </ul>
 
-                        <p className="text-sm text-muted-foreground">
+                        <p className="text-sm wrap-break-word text-muted-foreground">
                             Type <strong>{organization.name}</strong> to
                             confirm.
                         </p>
