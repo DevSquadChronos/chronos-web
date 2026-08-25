@@ -1,6 +1,7 @@
 import { Head, useForm, usePage } from '@inertiajs/react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
+import ClearMonitoringOverridesDialog from '@/components/organization-settings/clear-monitoring-overrides-dialog';
 import MemberMonitoringDialog from '@/components/organization-settings/member-monitoring-dialog';
 import RoleMonitoringDialog from '@/components/organization-settings/role-monitoring-dialog';
 import { Badge } from '@/components/ui/badge';
@@ -17,7 +18,9 @@ import {
 import { Separator } from '@/components/ui/separator';
 import { Spinner } from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
+import { destroy as destroyMemberMonitoring } from '@/routes/members/monitoring';
 import { update } from '@/routes/monitoring';
+import { destroy as destroyRoleMonitoring } from '@/routes/monitoring/roles';
 import type { Organization } from '@/types';
 import type {
     MemberMonitoringRow,
@@ -325,19 +328,41 @@ export default function Monitoring({
                                             </p>
                                         </div>
 
-                                        <RoleMonitoringDialog
-                                            organizationSlug={
-                                                currentOrganization.slug
-                                            }
-                                            organizationSettings={settings}
-                                            role={role}
-                                            screenshotIntervalOptions={
-                                                screenshotIntervalOptions
-                                            }
-                                            idleReminderOptions={
-                                                idleReminderOptions
-                                            }
-                                        />
+                                        <div className="flex items-center gap-1">
+                                            <RoleMonitoringDialog
+                                                organizationSlug={
+                                                    currentOrganization.slug
+                                                }
+                                                organizationSettings={settings}
+                                                role={role}
+                                                screenshotIntervalOptions={
+                                                    screenshotIntervalOptions
+                                                }
+                                                idleReminderOptions={
+                                                    idleReminderOptions
+                                                }
+                                            />
+
+                                            <ClearMonitoringOverridesDialog
+                                                title={`Clear monitoring overrides for ${role.name}?`}
+                                                destroyUrl={destroyRoleMonitoring.url(
+                                                    {
+                                                        organization:
+                                                            currentOrganization.slug,
+                                                        role: role.id,
+                                                    },
+                                                )}
+                                                effective={role.effective}
+                                                inherited={role.inherited}
+                                                overrides={role.overrides}
+                                                screenshotIntervalOptions={
+                                                    screenshotIntervalOptions
+                                                }
+                                                idleReminderOptions={
+                                                    idleReminderOptions
+                                                }
+                                            />
+                                        </div>
                                     </li>
                                 );
                             })}
@@ -417,6 +442,26 @@ export default function Monitoring({
                                                     currentOrganization.slug
                                                 }
                                                 member={member}
+                                                screenshotIntervalOptions={
+                                                    screenshotIntervalOptions
+                                                }
+                                                idleReminderOptions={
+                                                    idleReminderOptions
+                                                }
+                                            />
+
+                                            <ClearMonitoringOverridesDialog
+                                                title={`Clear monitoring overrides for ${member.name}?`}
+                                                destroyUrl={destroyMemberMonitoring.url(
+                                                    {
+                                                        organization:
+                                                            currentOrganization.slug,
+                                                        user: member.id,
+                                                    },
+                                                )}
+                                                effective={member.effective}
+                                                inherited={member.inherited}
+                                                overrides={member.overrides}
                                                 screenshotIntervalOptions={
                                                     screenshotIntervalOptions
                                                 }

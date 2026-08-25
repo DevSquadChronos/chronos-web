@@ -100,4 +100,18 @@ class MonitoringController
 
         return to_route('monitoring.edit', ['organization' => $organization->slug]);
     }
+
+    public function destroyRole(Role $role): RedirectResponse
+    {
+        /** @var Organization $organization */
+        $organization = tenant();
+
+        $this->authorize('update', $organization);
+
+        $organization->run(fn() => MonitoringSetting::storeForRole($role, MonitoringSetting::clearedValues()));
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Role monitoring overrides cleared.')]);
+
+        return to_route('monitoring.edit', ['organization' => $organization->slug]);
+    }
 }

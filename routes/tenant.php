@@ -33,6 +33,7 @@ Route::prefix('settings/monitoring')->as('monitoring.')->group(function () {
     Route::get('/', [MonitoringController::class, 'edit'])->name('edit');
     Route::put('/', [MonitoringController::class, 'update'])->name('update');
     Route::put('/roles/{role}', [MonitoringController::class, 'updateRole'])->name('roles.update');
+    Route::delete('/roles/{role}', [MonitoringController::class, 'destroyRole'])->name('roles.destroy');
 });
 
 Route::prefix('roles')->as('roles.')->group(function () {
@@ -72,6 +73,7 @@ Route::prefix('members')->as('members.')->group(function () {
     Route::patch('/{user}/role', [MemberRoleController::class, 'update'])->name('role.update');
     Route::patch('/{user}/permissions', [MemberPermissionController::class, 'update'])->name('permissions.update');
     Route::put('/{user}/monitoring', [MemberMonitoringController::class, 'update'])->name('monitoring.update');
+    Route::delete('/{user}/monitoring', [MemberMonitoringController::class, 'destroy'])->name('monitoring.destroy');
 });
 
 Route::prefix('task-templates')->as('task-templates.')->group(function () {

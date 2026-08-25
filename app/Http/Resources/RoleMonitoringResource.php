@@ -23,7 +23,9 @@ class RoleMonitoringResource extends JsonResource
         /** @var Role $role */
         $role = $this->resource;
 
-        $effective = new ResolveMonitoringSettings()->handle($role);
+        $resolver  = new ResolveMonitoringSettings();
+        $effective = $resolver->handle($role);
+        $inherited = $resolver->handle();
         $override  = MonitoringSetting::forRole($role);
 
         return [
@@ -40,6 +42,12 @@ class RoleMonitoringResource extends JsonResource
                 'blurScreenshots'    => $override?->blur_screenshots,
                 'screenshotInterval' => $override?->screenshot_interval_minutes?->value,
                 'idleReminder'       => $override?->idle_reminder_minutes?->value,
+            ],
+            'inherited' => [
+                'screenshotCapture'  => $inherited->screenshotCapture,
+                'blurScreenshots'    => $inherited->blurScreenshots,
+                'screenshotInterval' => $inherited->screenshotInterval->value,
+                'idleReminder'       => $inherited->idleReminder->value,
             ],
         ];
     }
