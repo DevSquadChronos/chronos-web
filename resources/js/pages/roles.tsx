@@ -1,5 +1,7 @@
 import { Head, router, usePage } from '@inertiajs/react';
+import { useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import {
     Table,
@@ -9,6 +11,7 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import { update as updateRoleName } from '@/routes/roles';
 import { update as updateRolePermission } from '@/routes/roles/permissions';
 import type { Organization } from '@/types';
 
@@ -47,6 +50,23 @@ export default function Roles({ permissions, roles }: Props) {
     const currentOrganization = organizations.find(
         (organization) => organization.id === currentOrganizationId,
     );
+    const [editingRoleId, setEditingRoleId] = useState<number | null>(null);
+    const [draftName, setDraftName] = useState('');
+
+    function renameRole(roleId: number, name: string) {
+        if (!currentOrganization || !name.trim()) {
+            return;
+        }
+
+        router.patch(
+            updateRoleName.url({
+                organization: currentOrganization.slug,
+                role: roleId,
+            }),
+            { name: name.trim() },
+            { preserveScroll: true },
+        );
+    }
 
     function togglePermission(
         roleId: number,
@@ -84,14 +104,71 @@ export default function Roles({ permissions, roles }: Props) {
                         <TableHeader>
                             <TableRow>
                                 <TableHead>Permission</TableHead>
-                                {roles.map((role) => (
-                                    <TableHead
-                                        key={role.value}
-                                        className="text-center"
-                                    >
-                                        {role.label}
-                                    </TableHead>
-                                ))}
+                                {roles.map((role) =>
+                                    editingRoleId === role.id ? (
+                                        <TableHead
+                                            key={role.value}
+                                            className="text-center"
+                                        >
+                                            <Input
+                                                autoFocus
+                                                value={draftName}
+                                                onChange={(event) =>
+                                                    setDraftName(
+                                                        event.target.value,
+                                                    )
+                                                }
+                                                onBlur={() => {
+                                                    renameRole(
+                                                        role.id,
+                                                        draftName,
+                                                    );
+                                                    setEditingRoleId(null);
+                                                }}
+                                                onKeyDown={(event) => {
+                                                    if (event.key === 'Enter') {
+                                                        event.currentTarget.blur();
+                                                    }
+
+                                                    if (
+                                                        event.key === 'Escape'
+                                                    ) {
+                                                        setEditingRoleId(null);
+                                                    }
+                                                }}
+                                                className="min-w-40 text-center"
+                                            />
+                                        </TableHead>
+                                    ) : (
+                                        <TableHead
+                                            key={role.value}
+                                            className="text-center"
+                                            onClick={() => {
+                                                if (
+                                                    !can.organization
+                                                        .manageRoles ||
+                                                    role.isLocked
+                                                ) {
+                                                    return;
+                                                }
+
+                                                setDraftName(role.label);
+                                                setEditingRoleId(role.id);
+                                            }}
+                                        >
+                                            <span
+                                                className={
+                                                    !role.isLocked &&
+                                                    can.organization.manageRoles
+                                                        ? 'cursor-pointer underline decoration-muted-foreground/50 decoration-dotted underline-offset-4'
+                                                        : undefined
+                                                }
+                                            >
+                                                {role.label}
+                                            </span>
+                                        </TableHead>
+                                    ),
+                                )}
                             </TableRow>
                         </TableHeader>
                         <TableBody>

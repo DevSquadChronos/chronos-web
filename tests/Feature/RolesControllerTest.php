@@ -9,6 +9,70 @@ use App\Support\DefaultOrganizationRoles;
 
 use function Pest\Laravel\actingAs;
 
+test('a user with ManageRoles can rename a non-owner role', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $role         = $organization->run(
+        fn() => Role::query()->where('slug', DefaultOrganizationRoles::MEMBER)->firstOrFail()
+    );
+
+    actingAs($owner)
+        ->patch(route('roles.update', [
+            'organization' => $organization->slug,
+            'role'         => $role->id,
+        ]), [
+            'name' => 'Team Member',
+        ])
+        ->assertRedirect();
+
+    $name = $organization->run(
+        fn() => Role::query()->findOrFail($role->id)->name
+    );
+
+    expect($name)->toBe('Team Member');
+});
+
+test('a user without ManageRoles cannot rename a role', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $role         = $organization->run(
+        fn() => Role::query()->where('slug', DefaultOrganizationRoles::MEMBER)->firstOrFail()
+    );
+
+    $member = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    actingAs($member)
+        ->patch(route('roles.update', [
+            'organization' => $organization->slug,
+            'role'         => $role->id,
+        ]), [
+            'name' => 'Team Member',
+        ])
+        ->assertForbidden();
+});
+
+test('the owner role cannot be renamed even by a user with ManageRoles', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $admin = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($admin, ['role' => DefaultOrganizationRoles::ADMIN]);
+
+    $ownerRole = $organization->run(
+        fn() => Role::query()->where('slug', DefaultOrganizationRoles::OWNER)->firstOrFail()
+    );
+
+    actingAs($admin)
+        ->patch(route('roles.update', [
+            'organization' => $organization->slug,
+            'role'         => $ownerRole->id,
+        ]), [
+            'name' => 'Renamed Owner',
+        ])
+        ->assertForbidden();
+});
+
 test('a user with ManageRoles can grant a permission to a non-owner role', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
