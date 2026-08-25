@@ -3,9 +3,11 @@
 declare(strict_types = 1);
 
 use App\Enums\OrganizationPermission;
+use App\Jobs\RefreshRolePermissionsJob;
 use App\Models\Role;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
+use Illuminate\Support\Facades\Queue;
 
 use function Pest\Laravel\actingAs;
 
@@ -119,6 +121,30 @@ test('a user with ManageRoles can revoke a permission from a non-owner role', fu
     );
 
     expect($hasPermission)->toBeFalse();
+});
+
+test('granting a permission dispatches a job to refresh cached permissions for members with that role', function () {
+    Queue::fake();
+
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $role         = $organization->run(
+        fn() => Role::query()->where('slug', DefaultOrganizationRoles::MEMBER)->firstOrFail()
+    );
+
+    actingAs($owner)
+        ->patch(route('roles.permissions.update', [
+            'organization' => $organization->slug,
+            'role'         => $role->id,
+        ]), [
+            'permission' => OrganizationPermission::ManageProjects->value,
+            'granted'    => true,
+        ])
+        ->assertRedirect();
+
+    Queue::assertPushed(
+        fn(RefreshRolePermissionsJob $job) => $job->organization->is($organization) && $job->roleSlug === $role->slug
+    );
 });
 
 test('a user without ManageRoles cannot update role permissions', function () {
