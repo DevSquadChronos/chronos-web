@@ -31,7 +31,7 @@ class MonitoringController
         /** @var Organization $organization */
         $organization = tenant();
 
-        $this->authorize('update', $organization);
+        $this->authorize('updateMonitoring', $organization);
 
         $memberships = OrganizationUser::query()
             ->where('organization_id', $organization->id)
