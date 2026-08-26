@@ -14,6 +14,7 @@ type PageProps = {
         organization: {
             manageOrganization: boolean;
             deleteOrganization: boolean;
+            updateMonitoring: boolean;
         };
     };
 };
@@ -43,7 +44,7 @@ export default function OrganizationSettingsLayout({
         {
             title: 'Monitoring',
             href: editMonitoring(args),
-            visible: can.organization.manageOrganization,
+            visible: can.organization.updateMonitoring,
         },
         {
             title: 'Danger zone',
@@ -79,7 +80,7 @@ export default function OrganizationSettingsLayout({
                 </TabsList>
             </Tabs>
 
-            <div className="max-w-3xl space-y-6">{children}</div>
+            <div className="space-y-6">{children}</div>
         </div>
     );
 }

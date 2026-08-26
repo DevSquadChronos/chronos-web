@@ -18,7 +18,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
-import { update as updateMemberMonitoring } from '@/routes/members/monitoring';
+import { update as updateMemberMonitoring } from '@/routes/monitoring/members';
 import type {
     MemberMonitoringRow,
     MonitoringLayer,

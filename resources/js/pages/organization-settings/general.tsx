@@ -16,7 +16,7 @@ type Props = {
 
 export default function General({ organization }: Props) {
     return (
-        <Card>
+        <Card className="max-w-3xl">
             <CardContent>
                 <Head title="Organization settings" />
 

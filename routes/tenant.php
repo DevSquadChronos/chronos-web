@@ -4,7 +4,6 @@ declare(strict_types = 1);
 
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\InvitationController;
-use App\Http\Controllers\MemberMonitoringController;
 use App\Http\Controllers\MemberPermissionController;
 use App\Http\Controllers\MemberRoleController;
 use App\Http\Controllers\MembersController;
@@ -34,6 +33,8 @@ Route::prefix('settings/monitoring')->as('monitoring.')->group(function () {
     Route::put('/', [MonitoringController::class, 'update'])->name('update');
     Route::put('/roles/{role}', [MonitoringController::class, 'updateRole'])->name('roles.update');
     Route::delete('/roles/{role}', [MonitoringController::class, 'destroyRole'])->name('roles.destroy');
+    Route::put('/members/{user}', [MonitoringController::class, 'updateMember'])->name('members.update');
+    Route::delete('/members/{user}', [MonitoringController::class, 'destroyMember'])->name('members.destroy');
 });
 
 Route::prefix('roles')->as('roles.')->group(function () {
@@ -72,8 +73,6 @@ Route::prefix('members')->as('members.')->group(function () {
     Route::get('/{user}', [MembersController::class, 'show'])->name('show');
     Route::patch('/{user}/role', [MemberRoleController::class, 'update'])->name('role.update');
     Route::patch('/{user}/permissions', [MemberPermissionController::class, 'update'])->name('permissions.update');
-    Route::put('/{user}/monitoring', [MemberMonitoringController::class, 'update'])->name('monitoring.update');
-    Route::delete('/{user}/monitoring', [MemberMonitoringController::class, 'destroy'])->name('monitoring.destroy');
 });
 
 Route::prefix('task-templates')->as('task-templates.')->group(function () {
