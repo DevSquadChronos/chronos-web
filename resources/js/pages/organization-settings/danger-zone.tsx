@@ -11,7 +11,7 @@ type Props = {
 
 export default function DangerZone({ organization }: Props) {
     return (
-        <Card>
+        <Card className="max-w-3xl">
             <CardContent>
                 <Head title="Danger zone" />
 

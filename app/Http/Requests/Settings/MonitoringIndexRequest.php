@@ -4,7 +4,9 @@ declare(strict_types = 1);
 
 namespace App\Http\Requests\Settings;
 
+use App\Enums\MonitoringSection;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class MonitoringIndexRequest extends FormRequest
 {
@@ -15,6 +17,7 @@ class MonitoringIndexRequest extends FormRequest
     {
         return [
             'membersSearch' => ['nullable', 'string'],
+            'section'       => ['nullable', Rule::enum(MonitoringSection::class)],
         ];
     }
 
@@ -26,5 +29,11 @@ class MonitoringIndexRequest extends FormRequest
         return [
             'search' => $this->validated('membersSearch'),
         ];
+    }
+
+    public function section(): MonitoringSection
+    {
+        return MonitoringSection::tryFrom((string) $this->validated('section'))
+            ?? MonitoringSection::Organization;
     }
 }

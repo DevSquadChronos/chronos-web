@@ -19,6 +19,7 @@ import {
 import { Separator } from '@/components/ui/separator';
 import { Spinner } from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { updateQuery } from '@/lib/query-string';
 import { update } from '@/routes/monitoring';
@@ -29,6 +30,14 @@ import type {
     RoleMonitoring,
 } from '@/types/monitoring';
 import type { Paginator } from '@/types/pagination';
+
+type MonitoringSection = 'organization' | 'role' | 'person';
+
+const SECTIONS: readonly { value: MonitoringSection; label: string }[] = [
+    { value: 'organization', label: 'Monitoring' },
+    { value: 'role', label: 'Monitoring by role' },
+    { value: 'person', label: 'Monitoring by person' },
+];
 
 type Props = {
     readonly settings: {
@@ -41,6 +50,7 @@ type Props = {
     readonly roles: readonly RoleMonitoring[];
     readonly members: Paginator<MemberMonitoringRow>;
     readonly membersFilters: { search: string | null };
+    readonly section: MonitoringSection;
     readonly screenshotIntervalOptions: readonly MonitoringOption[];
     readonly idleReminderOptions: readonly MonitoringOption[];
 };
@@ -55,6 +65,7 @@ export default function Monitoring({
     roles,
     members,
     membersFilters,
+    section,
     screenshotIntervalOptions,
     idleReminderOptions,
 }: Props) {
@@ -71,6 +82,14 @@ export default function Monitoring({
                 'membersFilters',
             ]),
     );
+
+    function setSection(value: string) {
+        updateQuery({ section: value }, null, [
+            'section',
+            'members',
+            'membersFilters',
+        ]);
+    }
 
     const { data, setData, put, processing, errors } = useForm({
         screenshot_capture: settings.screenshotCapture,
@@ -92,324 +111,266 @@ export default function Monitoring({
 
             <h1 className="sr-only">Monitoring settings</h1>
 
-            <Card>
-                <CardContent>
-                    <form
-                        className="space-y-6"
-                        onSubmit={(event) => {
-                            event.preventDefault();
+            <Tabs
+                value={section}
+                onValueChange={setSection}
+                orientation="vertical"
+                className="items-start gap-6"
+            >
+                <TabsList
+                    aria-label="Monitoring sections"
+                    variant="line"
+                    className="w-48 shrink-0"
+                >
+                    {SECTIONS.map((entry) => (
+                        <TabsTrigger key={entry.value} value={entry.value}>
+                            {entry.label}
+                        </TabsTrigger>
+                    ))}
+                </TabsList>
 
-                            put(
-                                update.url({
-                                    organization: currentOrganization.slug,
-                                }),
-                                { preserveScroll: true },
-                            );
-                        }}
-                    >
-                        <Heading
-                            variant="small"
-                            title="Monitoring"
-                            description="Set how this organization monitors its members by default"
-                        />
+                <TabsContent value="organization" className="min-w-0">
+                    <Card>
+                        <CardContent>
+                            <form
+                                className="space-y-6"
+                                onSubmit={(event) => {
+                                    event.preventDefault();
 
-                        <div className="flex items-start justify-between gap-4">
-                            <div className="space-y-0.5">
-                                <Label htmlFor="screenshot_capture">
-                                    Screenshot capture
-                                </Label>
-                                <p className="text-sm text-muted-foreground">
-                                    Take periodic screenshots while time is
-                                    being tracked
-                                </p>
-                            </div>
-                            <Switch
-                                id="screenshot_capture"
-                                checked={data.screenshot_capture}
-                                onCheckedChange={(checked) =>
-                                    setData('screenshot_capture', checked)
-                                }
-                            />
-                        </div>
-
-                        {captureIsOff && (
-                            <p
-                                className="rounded-md bg-muted p-3 text-sm text-muted-foreground"
-                                id="capture-off-explanation"
+                                    put(
+                                        update.url({
+                                            organization:
+                                                currentOrganization.slug,
+                                        }),
+                                        { preserveScroll: true },
+                                    );
+                                }}
                             >
-                                Blur screenshots and the screenshot interval do
-                                not apply while screenshot capture is off. Their
-                                values are kept and will be used again when you
-                                turn capture back on.
-                            </p>
-                        )}
+                                <Heading
+                                    variant="small"
+                                    title="Monitoring"
+                                    description="Set how this organization monitors its members by default"
+                                />
 
-                        <div className="flex items-start justify-between gap-4">
-                            <div className="space-y-0.5">
-                                <Label htmlFor="blur_screenshots">
-                                    Blur screenshots
-                                </Label>
-                                <p className="text-sm text-muted-foreground">
-                                    Obscure screenshot contents so activity is
-                                    visible but details are not
-                                </p>
-                            </div>
-                            <Switch
-                                id="blur_screenshots"
-                                checked={data.blur_screenshots}
-                                disabled={captureIsOff}
-                                aria-describedby={
-                                    captureIsOff
-                                        ? 'capture-off-explanation'
-                                        : undefined
-                                }
-                                onCheckedChange={(checked) =>
-                                    setData('blur_screenshots', checked)
-                                }
-                            />
-                        </div>
+                                <div className="flex items-start justify-between gap-4">
+                                    <div className="space-y-0.5">
+                                        <Label htmlFor="screenshot_capture">
+                                            Screenshot capture
+                                        </Label>
+                                        <p className="text-sm text-muted-foreground">
+                                            Take periodic screenshots while time
+                                            is being tracked
+                                        </p>
+                                    </div>
+                                    <Switch
+                                        id="screenshot_capture"
+                                        checked={data.screenshot_capture}
+                                        onCheckedChange={(checked) =>
+                                            setData(
+                                                'screenshot_capture',
+                                                checked,
+                                            )
+                                        }
+                                    />
+                                </div>
 
-                        <div className="grid gap-2">
-                            <Label htmlFor="screenshot_interval_minutes">
-                                Screenshot interval
-                            </Label>
-                            <Select
-                                value={String(data.screenshot_interval_minutes)}
-                                disabled={captureIsOff}
-                                onValueChange={(value) =>
-                                    setData(
-                                        'screenshot_interval_minutes',
-                                        Number(value),
-                                    )
-                                }
-                            >
-                                <SelectTrigger
-                                    id="screenshot_interval_minutes"
-                                    className="w-full"
-                                    aria-invalid={
-                                        !!errors.screenshot_interval_minutes
-                                    }
-                                    aria-describedby={
-                                        captureIsOff
-                                            ? 'capture-off-explanation'
-                                            : undefined
-                                    }
-                                >
-                                    <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {screenshotIntervalOptions.map((option) => (
-                                        <SelectItem
-                                            key={option.value}
-                                            value={String(option.value)}
-                                        >
-                                            {option.label}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                            <InputError
-                                message={errors.screenshot_interval_minutes}
-                            />
-                        </div>
-
-                        <div className="grid gap-2">
-                            <Label htmlFor="idle_reminder_minutes">
-                                Idle reminder after
-                            </Label>
-                            <Select
-                                value={String(data.idle_reminder_minutes)}
-                                onValueChange={(value) =>
-                                    setData(
-                                        'idle_reminder_minutes',
-                                        Number(value),
-                                    )
-                                }
-                            >
-                                <SelectTrigger
-                                    id="idle_reminder_minutes"
-                                    className="w-full"
-                                    aria-invalid={
-                                        !!errors.idle_reminder_minutes
-                                    }
-                                >
-                                    <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {idleReminderOptions.map((option) => (
-                                        <SelectItem
-                                            key={option.value}
-                                            value={String(option.value)}
-                                        >
-                                            {option.label}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                            <InputError
-                                message={errors.idle_reminder_minutes}
-                            />
-                        </div>
-
-                        <Separator />
-
-                        <div className="flex items-start justify-between gap-4">
-                            <div className="space-y-0.5">
-                                <Label htmlFor="members_can_delete_screenshots">
-                                    Members can delete their own screenshots
-                                </Label>
-                                <p className="text-sm text-muted-foreground">
-                                    Let members remove screenshots captured of
-                                    their own activity
-                                </p>
-                            </div>
-                            <Switch
-                                id="members_can_delete_screenshots"
-                                checked={data.members_can_delete_screenshots}
-                                onCheckedChange={(checked) =>
-                                    setData(
-                                        'members_can_delete_screenshots',
-                                        checked,
-                                    )
-                                }
-                            />
-                        </div>
-
-                        <Button type="submit" disabled={processing}>
-                            {processing && <Spinner />}
-                            Save
-                        </Button>
-                    </form>
-                </CardContent>
-            </Card>
-
-            <Card>
-                <CardContent>
-                    <div className="space-y-6">
-                        <Heading
-                            variant="small"
-                            title="Monitoring by role"
-                            description="Override the organization defaults for a role. Roles inherit every setting they do not override."
-                        />
-
-                        <ul className="divide-y rounded-md border">
-                            {roles.map((role) => {
-                                const isOverriding = Object.values(
-                                    role.overrides,
-                                ).some((value) => value !== null);
-
-                                return (
-                                    <li
-                                        key={role.id}
-                                        className="flex flex-wrap items-start justify-between gap-3 p-4"
+                                {captureIsOff && (
+                                    <p
+                                        className="rounded-md bg-muted p-3 text-sm text-muted-foreground"
+                                        id="capture-off-explanation"
                                     >
-                                        <div className="min-w-0 space-y-1">
-                                            <div className="flex flex-wrap items-center gap-2">
-                                                <span className="font-medium wrap-anywhere">
-                                                    {role.name}
-                                                </span>
-                                                {isOverriding && (
-                                                    <Badge variant="secondary">
-                                                        Overridden
-                                                    </Badge>
-                                                )}
-                                            </div>
-                                            <p className="text-sm text-muted-foreground">
-                                                Capture{' '}
-                                                {role.effective
-                                                    .screenshotCapture
-                                                    ? 'on'
-                                                    : 'off'}
-                                                {' · '}
-                                                Blur{' '}
-                                                {role.effective.blurScreenshots
-                                                    ? 'on'
-                                                    : 'off'}
-                                                {' · '}
-                                                Every{' '}
-                                                {
-                                                    role.effective
-                                                        .screenshotInterval
-                                                }{' '}
-                                                min
-                                                {' · '}
-                                                Idle after{' '}
-                                                {
-                                                    role.effective.idleReminder
-                                                }{' '}
-                                                min
-                                            </p>
-                                        </div>
+                                        Blur screenshots and the screenshot
+                                        interval do not apply while screenshot
+                                        capture is off. Their values are kept
+                                        and will be used again when you turn
+                                        capture back on.
+                                    </p>
+                                )}
 
-                                        <RoleMonitoringDialog
-                                            organizationSlug={
-                                                currentOrganization.slug
+                                <div className="flex items-start justify-between gap-4">
+                                    <div className="space-y-0.5">
+                                        <Label htmlFor="blur_screenshots">
+                                            Blur screenshots
+                                        </Label>
+                                        <p className="text-sm text-muted-foreground">
+                                            Obscure screenshot contents so
+                                            activity is visible but details are
+                                            not
+                                        </p>
+                                    </div>
+                                    <Switch
+                                        id="blur_screenshots"
+                                        checked={data.blur_screenshots}
+                                        disabled={captureIsOff}
+                                        aria-describedby={
+                                            captureIsOff
+                                                ? 'capture-off-explanation'
+                                                : undefined
+                                        }
+                                        onCheckedChange={(checked) =>
+                                            setData('blur_screenshots', checked)
+                                        }
+                                    />
+                                </div>
+
+                                <div className="grid gap-2">
+                                    <Label htmlFor="screenshot_interval_minutes">
+                                        Screenshot interval
+                                    </Label>
+                                    <Select
+                                        value={String(
+                                            data.screenshot_interval_minutes,
+                                        )}
+                                        disabled={captureIsOff}
+                                        onValueChange={(value) =>
+                                            setData(
+                                                'screenshot_interval_minutes',
+                                                Number(value),
+                                            )
+                                        }
+                                    >
+                                        <SelectTrigger
+                                            id="screenshot_interval_minutes"
+                                            className="w-full"
+                                            aria-invalid={
+                                                !!errors.screenshot_interval_minutes
                                             }
-                                            organizationSettings={settings}
-                                            role={role}
-                                            screenshotIntervalOptions={
-                                                screenshotIntervalOptions
+                                            aria-describedby={
+                                                captureIsOff
+                                                    ? 'capture-off-explanation'
+                                                    : undefined
                                             }
-                                            idleReminderOptions={
-                                                idleReminderOptions
+                                        >
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {screenshotIntervalOptions.map(
+                                                (option) => (
+                                                    <SelectItem
+                                                        key={option.value}
+                                                        value={String(
+                                                            option.value,
+                                                        )}
+                                                    >
+                                                        {option.label}
+                                                    </SelectItem>
+                                                ),
+                                            )}
+                                        </SelectContent>
+                                    </Select>
+                                    <InputError
+                                        message={
+                                            errors.screenshot_interval_minutes
+                                        }
+                                    />
+                                </div>
+
+                                <div className="grid gap-2">
+                                    <Label htmlFor="idle_reminder_minutes">
+                                        Idle reminder after
+                                    </Label>
+                                    <Select
+                                        value={String(
+                                            data.idle_reminder_minutes,
+                                        )}
+                                        onValueChange={(value) =>
+                                            setData(
+                                                'idle_reminder_minutes',
+                                                Number(value),
+                                            )
+                                        }
+                                    >
+                                        <SelectTrigger
+                                            id="idle_reminder_minutes"
+                                            className="w-full"
+                                            aria-invalid={
+                                                !!errors.idle_reminder_minutes
                                             }
-                                        />
-                                    </li>
-                                );
-                            })}
-                        </ul>
-                    </div>
-                </CardContent>
-            </Card>
+                                        >
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {idleReminderOptions.map(
+                                                (option) => (
+                                                    <SelectItem
+                                                        key={option.value}
+                                                        value={String(
+                                                            option.value,
+                                                        )}
+                                                    >
+                                                        {option.label}
+                                                    </SelectItem>
+                                                ),
+                                            )}
+                                        </SelectContent>
+                                    </Select>
+                                    <InputError
+                                        message={errors.idle_reminder_minutes}
+                                    />
+                                </div>
 
-            <Card>
-                <CardContent>
-                    <div className="space-y-6">
-                        <Heading
-                            variant="small"
-                            title="Monitoring by person"
-                            description="A person's own settings win over their role's. Anything left inheriting follows their role, then the organization."
-                        />
+                                <Separator />
 
-                        <Input
-                            value={memberSearch}
-                            onChange={(event) =>
-                                setMemberSearch(event.target.value)
-                            }
-                            placeholder="Search by name or email"
-                            aria-label="Search members by name or email"
-                            className="max-w-xs"
-                        />
+                                <div className="flex items-start justify-between gap-4">
+                                    <div className="space-y-0.5">
+                                        <Label htmlFor="members_can_delete_screenshots">
+                                            Members can delete their own
+                                            screenshots
+                                        </Label>
+                                        <p className="text-sm text-muted-foreground">
+                                            Let members remove screenshots
+                                            captured of their own activity
+                                        </p>
+                                    </div>
+                                    <Switch
+                                        id="members_can_delete_screenshots"
+                                        checked={
+                                            data.members_can_delete_screenshots
+                                        }
+                                        onCheckedChange={(checked) =>
+                                            setData(
+                                                'members_can_delete_screenshots',
+                                                checked,
+                                            )
+                                        }
+                                    />
+                                </div>
 
-                        {members.data.length === 0 ? (
-                            <p className="text-sm text-muted-foreground">
-                                No members match this search.
-                            </p>
-                        ) : (
-                            <div>
+                                <Button type="submit" disabled={processing}>
+                                    {processing && <Spinner />}
+                                    Save
+                                </Button>
+                            </form>
+                        </CardContent>
+                    </Card>
+                </TabsContent>
+
+                <TabsContent value="role" className="min-w-0">
+                    <Card>
+                        <CardContent>
+                            <div className="space-y-6">
+                                <Heading
+                                    variant="small"
+                                    title="Monitoring by role"
+                                    description="Override the organization defaults for a role. Roles inherit every setting they do not override."
+                                />
+
                                 <ul className="divide-y rounded-md border">
-                                    {members.data.map((member) => {
+                                    {roles.map((role) => {
                                         const isOverriding = Object.values(
-                                            member.overrides,
+                                            role.overrides,
                                         ).some((value) => value !== null);
 
                                         return (
                                             <li
-                                                key={member.id}
+                                                key={role.id}
                                                 className="flex flex-wrap items-start justify-between gap-3 p-4"
                                             >
                                                 <div className="min-w-0 space-y-1">
                                                     <div className="flex flex-wrap items-center gap-2">
                                                         <span className="font-medium wrap-anywhere">
-                                                            {member.name}
+                                                            {role.name}
                                                         </span>
-                                                        {member.roleName && (
-                                                            <Badge variant="outline">
-                                                                {
-                                                                    member.roleName
-                                                                }
-                                                            </Badge>
-                                                        )}
                                                         {isOverriding && (
                                                             <Badge variant="secondary">
                                                                 Overridden
@@ -418,61 +379,181 @@ export default function Monitoring({
                                                     </div>
                                                     <p className="text-sm text-muted-foreground">
                                                         Capture{' '}
-                                                        {member.effective
+                                                        {role.effective
                                                             .screenshotCapture
                                                             ? 'on'
                                                             : 'off'}
                                                         {' · '}
                                                         Blur{' '}
-                                                        {member.effective
+                                                        {role.effective
                                                             .blurScreenshots
                                                             ? 'on'
                                                             : 'off'}
                                                         {' · '}
                                                         Every{' '}
                                                         {
-                                                            member.effective
+                                                            role.effective
                                                                 .screenshotInterval
                                                         }{' '}
                                                         min
                                                         {' · '}
                                                         Idle after{' '}
                                                         {
-                                                            member.effective
+                                                            role.effective
                                                                 .idleReminder
                                                         }{' '}
                                                         min
                                                     </p>
                                                 </div>
 
-                                                <div className="flex items-center gap-1">
-                                                    <MemberMonitoringDialog
-                                                        organizationSlug={
-                                                            currentOrganization.slug
-                                                        }
-                                                        member={member}
-                                                        screenshotIntervalOptions={
-                                                            screenshotIntervalOptions
-                                                        }
-                                                        idleReminderOptions={
-                                                            idleReminderOptions
-                                                        }
-                                                    />
-                                                </div>
+                                                <RoleMonitoringDialog
+                                                    organizationSlug={
+                                                        currentOrganization.slug
+                                                    }
+                                                    organizationSettings={
+                                                        settings
+                                                    }
+                                                    role={role}
+                                                    screenshotIntervalOptions={
+                                                        screenshotIntervalOptions
+                                                    }
+                                                    idleReminderOptions={
+                                                        idleReminderOptions
+                                                    }
+                                                />
                                             </li>
                                         );
                                     })}
                                 </ul>
-
-                                <PaginationFooter
-                                    paginator={members}
-                                    only={['members', 'membersFilters']}
-                                />
                             </div>
-                        )}
-                    </div>
-                </CardContent>
-            </Card>
+                        </CardContent>
+                    </Card>
+                </TabsContent>
+
+                <TabsContent value="person" className="min-w-0">
+                    <Card>
+                        <CardContent>
+                            <div className="space-y-6">
+                                <Heading
+                                    variant="small"
+                                    title="Monitoring by person"
+                                    description="A person's own settings win over their role's. Anything left inheriting follows their role, then the organization."
+                                />
+
+                                <Input
+                                    value={memberSearch}
+                                    onChange={(event) =>
+                                        setMemberSearch(event.target.value)
+                                    }
+                                    placeholder="Search by name or email"
+                                    aria-label="Search members by name or email"
+                                    className="max-w-xs"
+                                />
+
+                                {members.data.length === 0 ? (
+                                    <p className="text-sm text-muted-foreground">
+                                        No members match this search.
+                                    </p>
+                                ) : (
+                                    <div>
+                                        <ul className="divide-y rounded-md border">
+                                            {members.data.map((member) => {
+                                                const isOverriding =
+                                                    Object.values(
+                                                        member.overrides,
+                                                    ).some(
+                                                        (value) =>
+                                                            value !== null,
+                                                    );
+
+                                                return (
+                                                    <li
+                                                        key={member.id}
+                                                        className="flex flex-wrap items-start justify-between gap-3 p-4"
+                                                    >
+                                                        <div className="min-w-0 space-y-1">
+                                                            <div className="flex flex-wrap items-center gap-2">
+                                                                <span className="font-medium wrap-anywhere">
+                                                                    {
+                                                                        member.name
+                                                                    }
+                                                                </span>
+                                                                {member.roleName && (
+                                                                    <Badge variant="outline">
+                                                                        {
+                                                                            member.roleName
+                                                                        }
+                                                                    </Badge>
+                                                                )}
+                                                                {isOverriding && (
+                                                                    <Badge variant="secondary">
+                                                                        Overridden
+                                                                    </Badge>
+                                                                )}
+                                                            </div>
+                                                            <p className="text-sm text-muted-foreground">
+                                                                Capture{' '}
+                                                                {member
+                                                                    .effective
+                                                                    .screenshotCapture
+                                                                    ? 'on'
+                                                                    : 'off'}
+                                                                {' · '}
+                                                                Blur{' '}
+                                                                {member
+                                                                    .effective
+                                                                    .blurScreenshots
+                                                                    ? 'on'
+                                                                    : 'off'}
+                                                                {' · '}
+                                                                Every{' '}
+                                                                {
+                                                                    member
+                                                                        .effective
+                                                                        .screenshotInterval
+                                                                }{' '}
+                                                                min
+                                                                {' · '}
+                                                                Idle after{' '}
+                                                                {
+                                                                    member
+                                                                        .effective
+                                                                        .idleReminder
+                                                                }{' '}
+                                                                min
+                                                            </p>
+                                                        </div>
+
+                                                        <div className="flex items-center gap-1">
+                                                            <MemberMonitoringDialog
+                                                                organizationSlug={
+                                                                    currentOrganization.slug
+                                                                }
+                                                                member={member}
+                                                                screenshotIntervalOptions={
+                                                                    screenshotIntervalOptions
+                                                                }
+                                                                idleReminderOptions={
+                                                                    idleReminderOptions
+                                                                }
+                                                            />
+                                                        </div>
+                                                    </li>
+                                                );
+                                            })}
+                                        </ul>
+
+                                        <PaginationFooter
+                                            paginator={members}
+                                            only={['members', 'membersFilters']}
+                                        />
+                                    </div>
+                                )}
+                            </div>
+                        </CardContent>
+                    </Card>
+                </TabsContent>
+            </Tabs>
         </>
     );
 }

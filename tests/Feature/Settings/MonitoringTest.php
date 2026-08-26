@@ -6,6 +6,7 @@ use App\Actions\Monitoring\ResolveMonitoringSettings;
 use App\Enums\IdleReminder;
 use App\Enums\MonitoringLayer;
 use App\Enums\MonitoringScope;
+use App\Enums\MonitoringSection;
 use App\Enums\OrganizationPermission;
 use App\Enums\ScreenshotInterval;
 use App\Models\MonitoringSetting;
@@ -1061,4 +1062,71 @@ test('the member detail page carries no monitoring data', function () {
         ->get(route('members.show', ['organization' => $organization->slug, 'user' => $member->id]))
         ->assertOk()
         ->assertInertia(fn(Assert $page) => $page->missing('monitoring'));
+});
+
+test('the monitoring page defaults to the organization section', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    actingAs($owner)
+        ->get(route('monitoring.edit', ['organization' => $organization->slug]))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page->where('section', MonitoringSection::Organization->value));
+});
+
+test('the monitoring page opens on the requested section', function (MonitoringSection $section) {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    actingAs($owner)
+        ->get(route('monitoring.edit', ['organization' => $organization->slug, 'section' => $section->value]))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page->where('section', $section->value));
+})->with(MonitoringSection::cases());
+
+test('an unknown monitoring section is refused', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    actingAs($owner)
+        ->get(route('monitoring.edit', ['organization' => $organization->slug, 'section' => 'nope']))
+        ->assertSessionHasErrors('section');
+});
+
+test('saving a role override returns to the section the owner was on', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $role         = developerRole($organization);
+
+    $from = route('monitoring.edit', [
+        'organization' => $organization->slug,
+        'section'      => MonitoringSection::Role->value,
+    ]);
+
+    actingAs($owner)
+        ->from($from)
+        ->put(route('monitoring.roles.update', ['organization' => $organization->slug, 'role' => $role->id]), roleOverridePayload([
+            'blur_screenshots' => true,
+        ]))
+        ->assertSessionHasNoErrors()
+        ->assertRedirect($from);
+});
+
+test('saving a member override returns to the section the owner was on', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $member       = memberOf($organization);
+
+    $from = route('monitoring.edit', [
+        'organization' => $organization->slug,
+        'section'      => MonitoringSection::Person->value,
+    ]);
+
+    actingAs($owner)
+        ->from($from)
+        ->put(route('monitoring.members.update', ['organization' => $organization->slug, 'user' => $member->id]), roleOverridePayload([
+            'blur_screenshots' => true,
+        ]))
+        ->assertSessionHasNoErrors()
+        ->assertRedirect($from);
 });

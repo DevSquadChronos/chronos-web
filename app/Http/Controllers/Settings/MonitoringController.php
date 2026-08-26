@@ -67,6 +67,7 @@ class MonitoringController
             'roles'                     => $roles,
             'members'                   => $members,
             'membersFilters'            => $membersFilters,
+            'section'                   => $request->section()->value,
             'screenshotIntervalOptions' => array_map(
                 fn(ScreenshotInterval $interval) => ['value' => $interval->value, 'label' => $interval->label()],
                 ScreenshotInterval::cases(),
@@ -99,7 +100,7 @@ class MonitoringController
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Role monitoring settings updated.')]);
 
-        return to_route('monitoring.edit', ['organization' => $organization->slug]);
+        return back();
     }
 
     public function updateMember(MonitoringMemberUpdateRequest $request, User $user): RedirectResponse
