@@ -115,5 +115,5 @@ test('an invitation belonging to a different organization cannot be resent from 
 
     actingAs($owner)
         ->post(route('invitations.resend', ['organization' => $organization->slug, 'invitation' => $otherInvitation->id]))
-        ->assertForbidden();
+        ->assertNotFound();
 });
