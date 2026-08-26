@@ -20,4 +20,14 @@ class InvitationPolicy
             && $invitation->organization_id === $organization->id
             && $user->hasOrganizationPermission($organization, OrganizationPermission::ManageMembers);
     }
+
+    public function resend(User $user, OrganizationInvitation $invitation): bool
+    {
+        /** @var Organization|null $organization */
+        $organization = tenant();
+
+        return $organization !== null
+            && $invitation->organization_id === $organization->id
+            && $user->hasOrganizationPermission($organization, OrganizationPermission::ManageMembers);
+    }
 }

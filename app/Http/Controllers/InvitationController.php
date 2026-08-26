@@ -54,6 +54,35 @@ class InvitationController
         return back();
     }
 
+    public function resend(OrganizationInvitation $invitation): RedirectResponse
+    {
+        $this->authorize('resend', $invitation);
+
+        if (!$invitation->canBeResent()) {
+            Inertia::flash('toast', ['type' => 'error', 'message' => __('Please wait a moment before resending.')]);
+
+            return back();
+        }
+
+        /** @var Organization $organization */
+        $organization = tenant();
+
+        $invitation->update([
+            'token'        => OrganizationInvitation::generateToken(),
+            'expires_at'   => now()->addDays((int) config('invitations.expires_in_days')),
+            'last_sent_at' => now(),
+        ]);
+
+        $acceptUrl = URL::signedRoute('invitations.accept', ['token' => $invitation->token]);
+
+        Notification::route('mail', $invitation->email)
+            ->notify(new OrganizationInvitationReceived($organization, $acceptUrl));
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Invitation resent.')]);
+
+        return back();
+    }
+
     public function destroy(OrganizationInvitation $invitation): RedirectResponse
     {
         $this->authorize('delete', $invitation);

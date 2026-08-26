@@ -49,6 +49,7 @@ Route::prefix('projects')->as('projects.')->group(function () {
 
 Route::prefix('invitations')->as('invitations.')->group(function () {
     Route::post('/', [InvitationController::class, 'store'])->name('store');
+    Route::post('/{invitation}/resend', [InvitationController::class, 'resend'])->name('resend');
     Route::delete('/{invitation}', [InvitationController::class, 'destroy'])->name('destroy');
 });
 
