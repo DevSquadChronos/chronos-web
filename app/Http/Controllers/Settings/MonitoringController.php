@@ -28,7 +28,7 @@ class MonitoringController
         /** @var Organization $organization */
         $organization = tenant();
 
-        $this->authorize('update', $organization);
+        $this->authorize('updateMonitoring', $organization);
 
         [$settings, $roles] = $organization->run(fn() => [
             $resolveMonitoringSettings->handle(),

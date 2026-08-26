@@ -5,6 +5,7 @@ declare(strict_types = 1);
 use App\Actions\Monitoring\ResolveMonitoringSettings;
 use App\Enums\IdleReminder;
 use App\Enums\MonitoringScope;
+use App\Enums\OrganizationPermission;
 use App\Enums\ScreenshotInterval;
 use App\Models\MonitoringSetting;
 use App\Models\Organization;
@@ -32,7 +33,7 @@ function monitoringPayload(array $overrides = []): array
     ], $overrides);
 }
 
-test('the monitoring settings page is displayed for a user with ManageOrganization', function () {
+test('the monitoring settings page is displayed for the owner', function () {
     $user = User::factory()->withOrganization()->create();
 
     actingAs($user)
@@ -223,22 +224,38 @@ test('every monitoring setting is required', function (string $field) {
     'members_can_delete_screenshots',
 ]);
 
-test('a user without ManageOrganization cannot view or change monitoring settings', function () {
+test('a member who is not the owner cannot view or change monitoring settings', function (string $role) {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
-    $manager = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($manager, ['role' => DefaultOrganizationRoles::MANAGER]);
+    $member = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($member, ['role' => $role]);
 
-    actingAs($manager)
+    actingAs($member)
         ->get(route('monitoring.edit', ['organization' => $organization->slug]))
         ->assertForbidden();
 
-    actingAs($manager)
+    actingAs($member)
         ->put(route('monitoring.update', ['organization' => $organization->slug]), monitoringPayload())
         ->assertForbidden();
 
     expect($organization->run(fn() => MonitoringSetting::query()->count()))->toBe(0);
+})->with([
+    'workspace admin' => DefaultOrganizationRoles::ADMIN,
+    'product manager' => DefaultOrganizationRoles::MANAGER,
+    'developer'       => DefaultOrganizationRoles::MEMBER,
+]);
+
+test('holding ManageOrganization is not enough to reach monitoring settings', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $admin = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($admin, ['role' => DefaultOrganizationRoles::ADMIN]);
+
+    expect($admin->hasOrganizationPermission($organization, OrganizationPermission::ManageOrganization))->toBeTrue()
+        ->and($admin->can('updateMonitoring', $organization))->toBeFalse()
+        ->and($owner->can('updateMonitoring', $organization))->toBeTrue();
 });
 
 /**
