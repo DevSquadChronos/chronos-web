@@ -1,8 +1,8 @@
 import { Link, usePage } from '@inertiajs/react';
 import type { PropsWithChildren } from 'react';
 import Heading from '@/components/heading';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useCurrentUrl } from '@/hooks/use-current-url';
-import { cn } from '@/lib/utils';
 import { dangerZone, edit as editGeneral } from '@/routes/organization';
 import type { Organization } from '@/types';
 
@@ -46,6 +46,9 @@ export default function OrganizationSettingsLayout({
         },
     ].filter((tab) => tab.visible);
 
+    const activeTab = tabs.find((tab) => isCurrentOrParentUrl(tab.href))?.href
+        .url;
+
     return (
         <div className="px-4 py-6">
             <Heading
@@ -53,30 +56,22 @@ export default function OrganizationSettingsLayout({
                 description={`How ${currentOrganization.name} behaves for everyone in it`}
             />
 
-            <nav
-                className="mb-6 inline-flex flex-wrap gap-1 rounded-lg bg-neutral-100 p-1 dark:bg-neutral-800"
-                aria-label="Organization settings"
-            >
-                {tabs.map((tab) => {
-                    const active = isCurrentOrParentUrl(tab.href);
-
-                    return (
-                        <Link
+            <Tabs value={activeTab ?? ''} className="mb-6">
+                <TabsList
+                    aria-label="Organization settings"
+                    className="max-w-full flex-wrap"
+                >
+                    {tabs.map((tab) => (
+                        <TabsTrigger
                             key={tab.title}
-                            href={tab.href}
-                            aria-current={active ? 'page' : undefined}
-                            className={cn(
-                                'rounded-md px-3.5 py-1.5 text-sm transition-colors',
-                                active
-                                    ? 'bg-white shadow-xs dark:bg-neutral-700 dark:text-neutral-100'
-                                    : 'text-neutral-500 hover:bg-neutral-200/60 hover:text-black dark:text-neutral-400 dark:hover:bg-neutral-700/60',
-                            )}
+                            value={tab.href.url}
+                            asChild
                         >
-                            {tab.title}
-                        </Link>
-                    );
-                })}
-            </nav>
+                            <Link href={tab.href}>{tab.title}</Link>
+                        </TabsTrigger>
+                    ))}
+                </TabsList>
+            </Tabs>
 
             <div className="max-w-3xl space-y-6">{children}</div>
         </div>
