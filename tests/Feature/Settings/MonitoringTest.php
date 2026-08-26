@@ -578,14 +578,23 @@ function memberOf(Organization $organization, string $role = DefaultOrganization
     return $member;
 }
 
+/** @return array<int, array<string, mixed>> */
+function memberMonitoringRows(TestResponse $response): array
+{
+    /** @var array<string, mixed> $members */
+    $members = $response->viewData('page')['props']['members'];
+
+    /** @var array<int, array<string, mixed>> $data */
+    $data = $members['data'];
+
+    return $data;
+}
+
 /** @return array<string, mixed> */
 function memberMonitoringRow(TestResponse $response, User $member): array
 {
-    /** @var array<int, array<string, mixed>> $members */
-    $members = $response->viewData('page')['props']['members'];
-
     /** @var array<string, mixed> $row */
-    $row = collect($members)->firstWhere('id', $member->id);
+    $row = collect(memberMonitoringRows($response))->firstWhere('id', $member->id);
 
     expect($row)->not->toBeNull();
 
@@ -639,7 +648,7 @@ test('member values beat role and organization values field by field', function 
         ->assertSessionHasNoErrors();
 
     actingAs($owner)
-        ->put(route('members.monitoring.update', ['organization' => $organization->slug, 'user' => $member->id]), roleOverridePayload([
+        ->put(route('monitoring.members.update', ['organization' => $organization->slug, 'user' => $member->id]), roleOverridePayload([
             'idle_reminder_minutes' => IdleReminder::FifteenMinutes->value,
         ]))
         ->assertSessionHasNoErrors();
@@ -662,7 +671,7 @@ test('overriding one member leaves another member of the same role alone', funct
     $role         = developerRole($organization);
 
     actingAs($owner)
-        ->put(route('members.monitoring.update', ['organization' => $organization->slug, 'user' => $first->id]), roleOverridePayload([
+        ->put(route('monitoring.members.update', ['organization' => $organization->slug, 'user' => $first->id]), roleOverridePayload([
             'blur_screenshots' => true,
         ]))
         ->assertSessionHasNoErrors();
@@ -688,7 +697,7 @@ test('each field reports the layer that supplied it', function () {
         ->assertSessionHasNoErrors();
 
     actingAs($owner)
-        ->put(route('members.monitoring.update', ['organization' => $organization->slug, 'user' => $member->id]), roleOverridePayload([
+        ->put(route('monitoring.members.update', ['organization' => $organization->slug, 'user' => $member->id]), roleOverridePayload([
             'blur_screenshots' => true,
         ]))
         ->assertSessionHasNoErrors();
@@ -725,7 +734,7 @@ test('only the fields explicitly set become member overrides', function () {
     $member       = memberOf($organization);
 
     actingAs($owner)
-        ->put(route('members.monitoring.update', ['organization' => $organization->slug, 'user' => $member->id]), roleOverridePayload([
+        ->put(route('monitoring.members.update', ['organization' => $organization->slug, 'user' => $member->id]), roleOverridePayload([
             'screenshot_capture' => false,
         ]))
         ->assertSessionHasNoErrors();
@@ -744,7 +753,7 @@ test('setting every member field back to inherit removes the row', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $member       = memberOf($organization);
-    $url          = route('members.monitoring.update', ['organization' => $organization->slug, 'user' => $member->id]);
+    $url          = route('monitoring.members.update', ['organization' => $organization->slug, 'user' => $member->id]);
 
     actingAs($owner)->put($url, roleOverridePayload(['blur_screenshots' => true]))->assertSessionHasNoErrors();
 
@@ -762,7 +771,7 @@ test('a user who is not a member of the organization cannot be overridden', func
     $stranger = User::factory()->withOrganization()->create();
 
     actingAs($owner)
-        ->put(route('members.monitoring.update', ['organization' => $organization->slug, 'user' => $stranger->id]), roleOverridePayload([
+        ->put(route('monitoring.members.update', ['organization' => $organization->slug, 'user' => $stranger->id]), roleOverridePayload([
             'blur_screenshots' => true,
         ]))
         ->assertNotFound();
@@ -770,33 +779,112 @@ test('a user who is not a member of the organization cannot be overridden', func
     $organization->run(fn() => expect(MonitoringSetting::query()->count())->toBe(0));
 });
 
-test('managing roles does not grant control over member monitoring', function () {
+test('a member who is not the owner cannot override another member', function (string $role) {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $member       = memberOf($organization);
 
-    $admin = memberOf($organization, DefaultOrganizationRoles::ADMIN);
+    $actor = memberOf($organization, $role);
 
-    $organization->run(function () {
-        Role::query()
-            ->where('slug', DefaultOrganizationRoles::ADMIN)
-            ->firstOrFail()
-            ->rolePermissions()
-            ->where('permission', OrganizationPermission::ManageOrganization->value)
-            ->delete();
-    });
-
-    actingAs($admin)
+    actingAs($actor)
         ->get(route('monitoring.edit', ['organization' => $organization->slug]))
         ->assertForbidden();
 
-    actingAs($admin)
-        ->put(route('members.monitoring.update', ['organization' => $organization->slug, 'user' => $member->id]), roleOverridePayload([
+    actingAs($actor)
+        ->put(route('monitoring.members.update', ['organization' => $organization->slug, 'user' => $member->id]), roleOverridePayload([
             'blur_screenshots' => true,
         ]))
         ->assertForbidden();
 
     $organization->run(fn() => expect(MonitoringSetting::query()->count())->toBe(0));
+})->with([
+    'workspace admin' => DefaultOrganizationRoles::ADMIN,
+    'product manager' => DefaultOrganizationRoles::MANAGER,
+    'developer'       => DefaultOrganizationRoles::MEMBER,
+]);
+
+test('the monitoring member list is paginated', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    foreach (range(1, 14) as $index) {
+        memberOf($organization);
+    }
+
+    $response = actingAs($owner)
+        ->get(route('monitoring.edit', ['organization' => $organization->slug]))
+        ->assertOk();
+
+    /** @var array<string, mixed> $members */
+    $members = $response->viewData('page')['props']['members'];
+
+    expect(memberMonitoringRows($response))->toHaveCount(10)
+        ->and($members['total'])->toBe(15)
+        ->and($members['last_page'])->toBe(2);
+
+    $secondPage = actingAs($owner)
+        ->get(route('monitoring.edit', ['organization' => $organization->slug, 'membersPage' => 2]))
+        ->assertOk();
+
+    expect(memberMonitoringRows($secondPage))->toHaveCount(5);
+});
+
+test('the monitoring member list can be searched by name or email', function (string $field) {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $needle = User::factory()->create([
+        'name'                    => 'Zubeida Karvalho',
+        'email'                   => 'zubeida.karvalho@example.test',
+        'current_organization_id' => $organization->id,
+    ]);
+    $organization->users()->attach($needle, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    memberOf($organization);
+
+    $response = actingAs($owner)
+        ->get(route('monitoring.edit', [
+            'organization'  => $organization->slug,
+            'membersSearch' => $field === 'name' ? 'Zubeida' : 'zubeida.karvalho@',
+        ]))
+        ->assertOk();
+
+    $rows = memberMonitoringRows($response);
+
+    expect($rows)->toHaveCount(1)
+        ->and($rows[0]['id'])->toBe($needle->id);
+})->with(['name', 'email']);
+
+test('a search that matches nobody returns an empty member list', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    memberOf($organization);
+
+    $response = actingAs($owner)
+        ->get(route('monitoring.edit', [
+            'organization'  => $organization->slug,
+            'membersSearch' => 'nobody-matches-this-string',
+        ]))
+        ->assertOk();
+
+    expect(memberMonitoringRows($response))->toBeEmpty();
+});
+
+test('the member search never reaches across organizations', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $stranger = User::factory()->withOrganization()->create(['name' => 'Zubeida Karvalho']);
+
+    $response = actingAs($owner)
+        ->get(route('monitoring.edit', [
+            'organization'  => $organization->slug,
+            'membersSearch' => 'Zubeida',
+        ]))
+        ->assertOk();
+
+    expect(collect(memberMonitoringRows($response))->pluck('id'))->not->toContain($stranger->id);
 });
 
 test('a member override outside the allowed sets is refused', function (string $field, mixed $value) {
@@ -806,7 +894,7 @@ test('a member override outside the allowed sets is refused', function (string $
 
     actingAs($owner)
         ->put(
-            route('members.monitoring.update', ['organization' => $organization->slug, 'user' => $member->id]),
+            route('monitoring.members.update', ['organization' => $organization->slug, 'user' => $member->id]),
             roleOverridePayload([$field => $value])
         )
         ->assertSessionHasErrors($field);
@@ -826,7 +914,7 @@ test('an omitted member field is refused rather than read as inherit', function 
     unset($payload['blur_screenshots']);
 
     actingAs($owner)
-        ->put(route('members.monitoring.update', ['organization' => $organization->slug, 'user' => $member->id]), $payload)
+        ->put(route('monitoring.members.update', ['organization' => $organization->slug, 'user' => $member->id]), $payload)
         ->assertSessionHasErrors('blur_screenshots');
 });
 
@@ -843,7 +931,7 @@ test('the same user holds independent monitoring overrides in two organizations'
     $second->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
 
     actingAs($owner)
-        ->put(route('members.monitoring.update', ['organization' => $first->slug, 'user' => $member->id]), roleOverridePayload([
+        ->put(route('monitoring.members.update', ['organization' => $first->slug, 'user' => $member->id]), roleOverridePayload([
             'blur_screenshots' => true,
         ]))
         ->assertSessionHasNoErrors();
@@ -888,7 +976,7 @@ test('inheritedFrom reports the layer under the member override, not the member'
         ->assertSessionHasNoErrors();
 
     actingAs($owner)
-        ->put(route('members.monitoring.update', ['organization' => $organization->slug, 'user' => $member->id]), roleOverridePayload([
+        ->put(route('monitoring.members.update', ['organization' => $organization->slug, 'user' => $member->id]), roleOverridePayload([
             'screenshot_interval_minutes' => ScreenshotInterval::FiveMinutes->value,
             'blur_screenshots'            => true,
         ]))
@@ -942,10 +1030,7 @@ test('the monitoring page lists every member of the organization with their role
         ->get(route('monitoring.edit', ['organization' => $organization->slug]))
         ->assertOk();
 
-    /** @var array<int, array<string, mixed>> $members */
-    $members = $response->viewData('page')['props']['members'];
-
-    expect($members)->toHaveCount(2);
+    expect(memberMonitoringRows($response))->toHaveCount(2);
 
     $row = memberMonitoringRow($response, $member);
 
@@ -964,10 +1049,7 @@ test('the monitoring page does not list members of another organization', functi
         ->get(route('monitoring.edit', ['organization' => $organization->slug]))
         ->assertOk();
 
-    /** @var array<int, array<string, mixed>> $members */
-    $members = $response->viewData('page')['props']['members'];
-
-    expect(collect($members)->pluck('id'))->not->toContain($stranger->id);
+    expect(collect(memberMonitoringRows($response))->pluck('id'))->not->toContain($stranger->id);
 });
 
 test('the member detail page carries no monitoring data', function () {

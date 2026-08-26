@@ -7,6 +7,8 @@ namespace App\Http\Controllers\Settings;
 use App\Actions\Monitoring\ResolveMonitoringSettings;
 use App\Enums\IdleReminder;
 use App\Enums\ScreenshotInterval;
+use App\Http\Requests\Settings\MonitoringIndexRequest;
+use App\Http\Requests\Settings\MonitoringMemberUpdateRequest;
 use App\Http\Requests\Settings\MonitoringRoleUpdateRequest;
 use App\Http\Requests\Settings\MonitoringUpdateRequest;
 use App\Http\Resources\MonitoringMemberResource;
@@ -26,39 +28,37 @@ class MonitoringController
 {
     use AuthorizesRequests;
 
-    public function edit(ResolveMonitoringSettings $resolveMonitoringSettings): Response
+    private const int MEMBERS_PER_PAGE = 10;
+
+    public function edit(MonitoringIndexRequest $request, ResolveMonitoringSettings $resolveMonitoringSettings): Response
     {
         /** @var Organization $organization */
         $organization = tenant();
 
         $this->authorize('updateMonitoring', $organization);
 
-        $memberships = OrganizationUser::query()
-            ->where('organization_id', $organization->id)
-            ->get()
-            ->keyBy('user_id');
+        $membersFilters = $request->membersFilters();
 
-        $memberUsers = User::query()
-            ->whereIn('id', $memberships->keys())
+        $memberPage = $organization->users()
+            ->search($membersFilters['search'])
             ->orderBy('name')
-            ->get();
+            ->paginate(self::MEMBERS_PER_PAGE, ['*'], 'membersPage')
+            ->onEachSide(1)
+            ->withQueryString();
 
-        [$settings, $roles, $members] = $organization->run(function () use ($resolveMonitoringSettings, $memberships, $memberUsers) {
+        [$settings, $roles, $members] = $organization->run(function () use ($resolveMonitoringSettings, $memberPage) {
             $roleModels  = Role::query()->orderBy('id')->get();
             $rolesBySlug = $roleModels->keyBy('slug');
 
             return [
                 $resolveMonitoringSettings->handle(),
                 RoleMonitoringResource::collection($roleModels)->resolve(),
-                $memberUsers
-                    ->map(function (User $member) use ($memberships, $rolesBySlug) {
-                        /** @var OrganizationUser $membership */
-                        $membership = $memberships->get($member->id);
+                $memberPage->through(function (User $member) use ($rolesBySlug) {
+                    /** @var OrganizationUser $membership */
+                    $membership = $member->pivot;
 
-                        return new MonitoringMemberResource($member, $rolesBySlug->get($membership->role))->resolve();
-                    })
-                    ->values()
-                    ->all(),
+                    return new MonitoringMemberResource($member, $rolesBySlug->get($membership->role))->resolve();
+                }),
             ];
         });
 
@@ -66,6 +66,7 @@ class MonitoringController
             'settings'                  => new MonitoringSettingsResource($settings)->resolve(),
             'roles'                     => $roles,
             'members'                   => $members,
+            'membersFilters'            => $membersFilters,
             'screenshotIntervalOptions' => array_map(
                 fn(ScreenshotInterval $interval) => ['value' => $interval->value, 'label' => $interval->label()],
                 ScreenshotInterval::cases(),
@@ -99,5 +100,19 @@ class MonitoringController
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Role monitoring settings updated.')]);
 
         return to_route('monitoring.edit', ['organization' => $organization->slug]);
+    }
+
+    public function updateMember(MonitoringMemberUpdateRequest $request, User $user): RedirectResponse
+    {
+        /** @var Organization $organization */
+        $organization = tenant();
+
+        OrganizationUser::query()->forMember($organization, $user)->firstOrFail();
+
+        $organization->run(fn() => MonitoringSetting::storeForUser($user, $request->validated()));
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Member monitoring settings updated.')]);
+
+        return back();
     }
 }

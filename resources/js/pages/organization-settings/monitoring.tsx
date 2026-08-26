@@ -3,9 +3,11 @@ import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import MemberMonitoringDialog from '@/components/organization-settings/member-monitoring-dialog';
 import RoleMonitoringDialog from '@/components/organization-settings/role-monitoring-dialog';
+import PaginationFooter from '@/components/pagination-footer';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
     Select,
@@ -17,6 +19,8 @@ import {
 import { Separator } from '@/components/ui/separator';
 import { Spinner } from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
+import { useDebouncedValue } from '@/hooks/use-debounced-value';
+import { updateQuery } from '@/lib/query-string';
 import { update } from '@/routes/monitoring';
 import type { Organization } from '@/types';
 import type {
@@ -24,6 +28,7 @@ import type {
     MonitoringOption,
     RoleMonitoring,
 } from '@/types/monitoring';
+import type { Paginator } from '@/types/pagination';
 
 type Props = {
     readonly settings: {
@@ -34,7 +39,8 @@ type Props = {
         membersCanDeleteScreenshots: boolean;
     };
     readonly roles: readonly RoleMonitoring[];
-    readonly members: readonly MemberMonitoringRow[];
+    readonly members: Paginator<MemberMonitoringRow>;
+    readonly membersFilters: { search: string | null };
     readonly screenshotIntervalOptions: readonly MonitoringOption[];
     readonly idleReminderOptions: readonly MonitoringOption[];
 };
@@ -48,12 +54,22 @@ export default function Monitoring({
     settings,
     roles,
     members,
+    membersFilters,
     screenshotIntervalOptions,
     idleReminderOptions,
 }: Props) {
     const { organizations, currentOrganizationId } = usePage<PageProps>().props;
     const currentOrganization = organizations.find(
         (organization) => organization.id === currentOrganizationId,
+    );
+
+    const [memberSearch, setMemberSearch] = useDebouncedValue(
+        membersFilters.search ?? '',
+        (value) =>
+            updateQuery({ membersSearch: value || null }, 'membersPage', [
+                'members',
+                'membersFilters',
+            ]),
     );
 
     const { data, setData, put, processing, errors } = useForm({
@@ -355,80 +371,105 @@ export default function Monitoring({
                             description="A person's own settings win over their role's. Anything left inheriting follows their role, then the organization."
                         />
 
-                        <ul className="divide-y rounded-md border">
-                            {members.map((member) => {
-                                const isOverriding = Object.values(
-                                    member.overrides,
-                                ).some((value) => value !== null);
+                        <Input
+                            value={memberSearch}
+                            onChange={(event) =>
+                                setMemberSearch(event.target.value)
+                            }
+                            placeholder="Search by name or email"
+                            aria-label="Search members by name or email"
+                            className="max-w-xs"
+                        />
 
-                                return (
-                                    <li
-                                        key={member.id}
-                                        className="flex flex-wrap items-start justify-between gap-3 p-4"
-                                    >
-                                        <div className="min-w-0 space-y-1">
-                                            <div className="flex flex-wrap items-center gap-2">
-                                                <span className="font-medium wrap-anywhere">
-                                                    {member.name}
-                                                </span>
-                                                {member.roleName && (
-                                                    <Badge variant="outline">
-                                                        {member.roleName}
-                                                    </Badge>
-                                                )}
-                                                {isOverriding && (
-                                                    <Badge variant="secondary">
-                                                        Overridden
-                                                    </Badge>
-                                                )}
-                                            </div>
-                                            <p className="text-sm text-muted-foreground">
-                                                Capture{' '}
-                                                {member.effective
-                                                    .screenshotCapture
-                                                    ? 'on'
-                                                    : 'off'}
-                                                {' · '}
-                                                Blur{' '}
-                                                {member.effective
-                                                    .blurScreenshots
-                                                    ? 'on'
-                                                    : 'off'}
-                                                {' · '}
-                                                Every{' '}
-                                                {
-                                                    member.effective
-                                                        .screenshotInterval
-                                                }{' '}
-                                                min
-                                                {' · '}
-                                                Idle after{' '}
-                                                {
-                                                    member.effective
-                                                        .idleReminder
-                                                }{' '}
-                                                min
-                                            </p>
-                                        </div>
+                        {members.data.length === 0 ? (
+                            <p className="text-sm text-muted-foreground">
+                                No members match this search.
+                            </p>
+                        ) : (
+                            <div>
+                                <ul className="divide-y rounded-md border">
+                                    {members.data.map((member) => {
+                                        const isOverriding = Object.values(
+                                            member.overrides,
+                                        ).some((value) => value !== null);
 
-                                        <div className="flex items-center gap-1">
-                                            <MemberMonitoringDialog
-                                                organizationSlug={
-                                                    currentOrganization.slug
-                                                }
-                                                member={member}
-                                                screenshotIntervalOptions={
-                                                    screenshotIntervalOptions
-                                                }
-                                                idleReminderOptions={
-                                                    idleReminderOptions
-                                                }
-                                            />
-                                        </div>
-                                    </li>
-                                );
-                            })}
-                        </ul>
+                                        return (
+                                            <li
+                                                key={member.id}
+                                                className="flex flex-wrap items-start justify-between gap-3 p-4"
+                                            >
+                                                <div className="min-w-0 space-y-1">
+                                                    <div className="flex flex-wrap items-center gap-2">
+                                                        <span className="font-medium wrap-anywhere">
+                                                            {member.name}
+                                                        </span>
+                                                        {member.roleName && (
+                                                            <Badge variant="outline">
+                                                                {
+                                                                    member.roleName
+                                                                }
+                                                            </Badge>
+                                                        )}
+                                                        {isOverriding && (
+                                                            <Badge variant="secondary">
+                                                                Overridden
+                                                            </Badge>
+                                                        )}
+                                                    </div>
+                                                    <p className="text-sm text-muted-foreground">
+                                                        Capture{' '}
+                                                        {member.effective
+                                                            .screenshotCapture
+                                                            ? 'on'
+                                                            : 'off'}
+                                                        {' · '}
+                                                        Blur{' '}
+                                                        {member.effective
+                                                            .blurScreenshots
+                                                            ? 'on'
+                                                            : 'off'}
+                                                        {' · '}
+                                                        Every{' '}
+                                                        {
+                                                            member.effective
+                                                                .screenshotInterval
+                                                        }{' '}
+                                                        min
+                                                        {' · '}
+                                                        Idle after{' '}
+                                                        {
+                                                            member.effective
+                                                                .idleReminder
+                                                        }{' '}
+                                                        min
+                                                    </p>
+                                                </div>
+
+                                                <div className="flex items-center gap-1">
+                                                    <MemberMonitoringDialog
+                                                        organizationSlug={
+                                                            currentOrganization.slug
+                                                        }
+                                                        member={member}
+                                                        screenshotIntervalOptions={
+                                                            screenshotIntervalOptions
+                                                        }
+                                                        idleReminderOptions={
+                                                            idleReminderOptions
+                                                        }
+                                                    />
+                                                </div>
+                                            </li>
+                                        );
+                                    })}
+                                </ul>
+
+                                <PaginationFooter
+                                    paginator={members}
+                                    only={['members', 'membersFilters']}
+                                />
+                            </div>
+                        )}
                     </div>
                 </CardContent>
             </Card>

@@ -2,7 +2,7 @@
 
 declare(strict_types = 1);
 
-namespace App\Http\Requests;
+namespace App\Http\Requests\Settings;
 
 use App\Enums\IdleReminder;
 use App\Enums\ScreenshotInterval;
@@ -10,14 +10,14 @@ use App\Models\Organization;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-class UpdateMemberMonitoringRequest extends FormRequest
+class MonitoringMemberUpdateRequest extends FormRequest
 {
     public function authorize(): bool
     {
         /** @var Organization $organization */
         $organization = tenant();
 
-        return $this->user()->can('update', $organization);
+        return $this->user()->can('updateMonitoring', $organization);
     }
 
     /**
