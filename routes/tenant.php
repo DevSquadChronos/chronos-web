@@ -20,10 +20,11 @@ Route::prefix('dashboard')->as('dashboard.')->group(function () {
     Route::get('/', DashboardController::class)->name('index');
 });
 
-Route::prefix('settings/organization')->as('organization.')->group(function () {
-    Route::get('/', [OrganizationController::class, 'edit'])->name('edit');
-    Route::put('/', [OrganizationController::class, 'update'])->name('update');
-    Route::delete('/', [OrganizationController::class, 'destroy'])->name('destroy');
+Route::prefix('settings')->as('organization.')->group(function () {
+    Route::get('/general', [OrganizationController::class, 'edit'])->name('edit');
+    Route::put('/general', [OrganizationController::class, 'update'])->name('update');
+    Route::get('/danger-zone', [OrganizationController::class, 'dangerZone'])->name('dangerZone');
+    Route::delete('/danger-zone', [OrganizationController::class, 'destroy'])->name('destroy');
 });
 
 Route::prefix('roles')->as('roles.')->group(function () {

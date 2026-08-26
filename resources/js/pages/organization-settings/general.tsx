@@ -1,8 +1,7 @@
-import { Form, Head, usePage } from '@inertiajs/react';
+import { Form, Head } from '@inertiajs/react';
 import OrganizationController from '@/actions/App/Http/Controllers/Settings/OrganizationController';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
-import DeleteOrganization from '@/components/settings/delete-organization';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -15,17 +14,7 @@ type Props = {
     };
 };
 
-type PageProps = {
-    can: {
-        organization: {
-            deleteOrganization: boolean;
-        };
-    };
-};
-
-export default function Organization({ organization }: Props) {
-    const { can } = usePage<PageProps>().props;
-
+export default function General({ organization }: Props) {
     return (
         <Card>
             <CardContent>
@@ -68,12 +57,6 @@ export default function Organization({ organization }: Props) {
                         )}
                     </Form>
                 </div>
-
-                {can.organization.deleteOrganization && (
-                    <div className="mt-6">
-                        <DeleteOrganization organization={organization} />
-                    </div>
-                )}
             </CardContent>
         </Card>
     );

@@ -26,7 +26,19 @@ class OrganizationController
 
         $this->authorize('update', $organization);
 
-        return Inertia::render('settings/organization', [
+        return Inertia::render('organization-settings/general', [
+            'organization' => new OrganizationResource($organization)->resolve(),
+        ]);
+    }
+
+    public function dangerZone(): Response
+    {
+        /** @var Organization $organization */
+        $organization = tenant();
+
+        $this->authorize('delete', $organization);
+
+        return Inertia::render('organization-settings/danger-zone', [
             'organization' => new OrganizationResource($organization)->resolve(),
         ]);
     }

@@ -206,3 +206,38 @@ test('an invitation sent after a rename carries the new organization name', func
         fn(OrganizationInvitationReceived $notification, array $channels, object $notifiable) => $notification->toMail($notifiable)->subject === "You've been invited to join Acme Industries"
     );
 });
+
+test('the general tab is the organization settings landing page', function () {
+    $user = User::factory()->withOrganization()->create();
+
+    actingAs($user)
+        ->get(route('organization.edit', ['organization' => $user->currentOrganization->slug]))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page->component('organization-settings/general'));
+});
+
+test('the danger zone tab is a separate page reachable by an owner', function () {
+    $user         = User::factory()->withOrganization()->create();
+    $organization = $user->currentOrganization;
+
+    actingAs($user)
+        ->get(route('organization.dangerZone', ['organization' => $organization->slug]))
+        ->assertOk()
+        ->assertInertia(
+            fn(Assert $page) => $page
+                ->component('organization-settings/danger-zone')
+                ->where('organization.name', $organization->name)
+        );
+});
+
+test('the danger zone tab is refused to a member who cannot delete the organization', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $member = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    actingAs($member)
+        ->get(route('organization.dangerZone', ['organization' => $organization->slug]))
+        ->assertForbidden();
+});
