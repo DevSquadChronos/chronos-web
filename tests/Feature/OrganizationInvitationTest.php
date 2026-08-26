@@ -50,3 +50,25 @@ test('generateToken produces a unique, non-empty token', function () {
 
     expect($a)->not->toBe('')->and($a)->not->toBe($b);
 });
+
+test('canBeResent is true when the invitation has never been sent again', function () {
+    $invitation = OrganizationInvitation::factory()->create(['last_sent_at' => null]);
+
+    expect($invitation->canBeResent())->toBeTrue();
+});
+
+test('canBeResent is false within 60 seconds of the last resend', function () {
+    $invitation = OrganizationInvitation::factory()->create([
+        'last_sent_at' => now()->subSeconds(30),
+    ]);
+
+    expect($invitation->canBeResent())->toBeFalse();
+});
+
+test('canBeResent is true again after 60 seconds have elapsed', function () {
+    $invitation = OrganizationInvitation::factory()->create([
+        'last_sent_at' => now()->subSeconds(61),
+    ]);
+
+    expect($invitation->canBeResent())->toBeTrue();
+});
