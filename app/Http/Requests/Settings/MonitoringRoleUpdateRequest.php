@@ -17,7 +17,7 @@ class MonitoringRoleUpdateRequest extends FormRequest
         /** @var Organization $organization */
         $organization = tenant();
 
-        return $this->user()->can('update', $organization);
+        return $this->user()->can('updateMonitoring', $organization);
     }
 
     /**

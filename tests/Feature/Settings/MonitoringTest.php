@@ -475,22 +475,26 @@ test('an omitted field is refused rather than read as inherit', function (string
     'idle_reminder_minutes',
 ]);
 
-test('a user without ManageOrganization cannot override a role', function () {
+test('a member who is not the owner cannot override a role', function (string $role) {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
-    $role         = $organization->run(fn() => Role::query()->where('slug', DefaultOrganizationRoles::MEMBER)->firstOrFail());
+    $target       = $organization->run(fn() => Role::query()->where('slug', DefaultOrganizationRoles::MEMBER)->firstOrFail());
 
-    $manager = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($manager, ['role' => DefaultOrganizationRoles::MANAGER]);
+    $member = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($member, ['role' => $role]);
 
-    actingAs($manager)
-        ->put(route('monitoring.roles.update', ['organization' => $organization->slug, 'role' => $role->id]), roleOverridePayload([
+    actingAs($member)
+        ->put(route('monitoring.roles.update', ['organization' => $organization->slug, 'role' => $target->id]), roleOverridePayload([
             'blur_screenshots' => true,
         ]))
         ->assertForbidden();
 
     $organization->run(fn() => expect(MonitoringSetting::query()->count())->toBe(0));
-});
+})->with([
+    'workspace admin' => DefaultOrganizationRoles::ADMIN,
+    'product manager' => DefaultOrganizationRoles::MANAGER,
+    'developer'       => DefaultOrganizationRoles::MEMBER,
+]);
 
 test('a role id that does not exist in this organization is refused with not found', function () {
     $user         = User::factory()->withOrganization()->create();
