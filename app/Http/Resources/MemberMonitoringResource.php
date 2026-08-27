@@ -64,10 +64,10 @@ class MemberMonitoringResource extends JsonResource
                 'idleReminder'       => $inherited['idleReminder']->value,
             ],
             'inherited' => [
-                'screenshotCapture'  => $inheritedValue->screenshotCapture,
-                'blurScreenshots'    => $inheritedValue->blurScreenshots,
-                'screenshotInterval' => $inheritedValue->screenshotInterval->value,
-                'idleReminder'       => $inheritedValue->idleReminder->value,
+                'screenshotCapture'  => $inheritedValue['screenshotCapture'],
+                'blurScreenshots'    => $inheritedValue['blurScreenshots'],
+                'screenshotInterval' => $inheritedValue['screenshotInterval']->value,
+                'idleReminder'       => $inheritedValue['idleReminder']->value,
             ],
         ];
     }

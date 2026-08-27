@@ -1053,8 +1053,8 @@ test('a cleared role keeps following the organization when it changes later', fu
     $organization->run(function () use ($role) {
         $resolver = new ResolveMonitoringSettings();
 
-        expect($resolver->handle($role)->screenshotInterval)->toBe(ScreenshotInterval::FiveMinutes)
-            ->and($resolver->sources($role)->screenshotInterval)->toBe(MonitoringLayer::Organization);
+        expect($resolver->handle($role)['screenshotInterval'])->toBe(ScreenshotInterval::FiveMinutes)
+            ->and($resolver->sources($role)['screenshotInterval'])->toBe(MonitoringLayer::Organization);
     });
 });
 
@@ -1108,7 +1108,7 @@ test('clearing a role leaves its members own overrides intact', function () {
     $organization->run(function () use ($role, $member) {
         expect(MonitoringSetting::forRole($role))->toBeNull()
             ->and(MonitoringSetting::forUser($member))->not->toBeNull()
-            ->and(new ResolveMonitoringSettings()->handle($role, $member)->blurScreenshots)->toBeTrue();
+            ->and(new ResolveMonitoringSettings()->handle($role, $member)['blurScreenshots'])->toBeTrue();
     });
 });
 
@@ -1136,7 +1136,7 @@ test('clearing a member leaves their role overrides intact', function () {
 
     $organization->run(function () use ($role, $member) {
         expect(MonitoringSetting::forRole($role))->not->toBeNull()
-            ->and(new ResolveMonitoringSettings()->handle($role, $member)->screenshotInterval)
+            ->and(new ResolveMonitoringSettings()->handle($role, $member)['screenshotInterval'])
             ->toBe(ScreenshotInterval::FifteenMinutes);
     });
 });

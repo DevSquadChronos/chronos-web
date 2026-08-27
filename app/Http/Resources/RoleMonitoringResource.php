@@ -44,10 +44,10 @@ class RoleMonitoringResource extends JsonResource
                 'idleReminder'       => $override?->idle_reminder_minutes?->value,
             ],
             'inherited' => [
-                'screenshotCapture'  => $inherited->screenshotCapture,
-                'blurScreenshots'    => $inherited->blurScreenshots,
-                'screenshotInterval' => $inherited->screenshotInterval->value,
-                'idleReminder'       => $inherited->idleReminder->value,
+                'screenshotCapture'  => $inherited['screenshotCapture'],
+                'blurScreenshots'    => $inherited['blurScreenshots'],
+                'screenshotInterval' => $inherited['screenshotInterval']->value,
+                'idleReminder'       => $inherited['idleReminder']->value,
             ],
         ];
     }
