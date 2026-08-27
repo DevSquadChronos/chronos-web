@@ -10,7 +10,6 @@ use App\Enums\ScreenshotInterval;
 use App\Models\MonitoringSetting;
 use App\Models\Role;
 use App\Models\User;
-use App\Support\Monitoring\MonitoringSources;
 
 class ResolveMonitoringSettings
 {
@@ -60,7 +59,10 @@ class ResolveMonitoringSettings
         ];
     }
 
-    public function sources(?Role $role = null, ?User $user = null): MonitoringSources
+    /**
+     * @return array{screenshotCapture: MonitoringLayer, blurScreenshots: MonitoringLayer, screenshotInterval: MonitoringLayer, idleReminder: MonitoringLayer}
+     */
+    public function sources(?Role $role = null, ?User $user = null): array
     {
         $roleSetting = $role instanceof Role ? MonitoringSetting::forRole($role) : null;
         $userSetting = $user instanceof User ? MonitoringSetting::forUser($user) : null;
@@ -71,11 +73,11 @@ class ResolveMonitoringSettings
             default                                       => MonitoringLayer::Organization,
         };
 
-        return new MonitoringSources(
-            screenshotCapture: $layerFor('screenshot_capture'),
-            blurScreenshots: $layerFor('blur_screenshots'),
-            screenshotInterval: $layerFor('screenshot_interval_minutes'),
-            idleReminder: $layerFor('idle_reminder_minutes'),
-        );
+        return [
+            'screenshotCapture'  => $layerFor('screenshot_capture'),
+            'blurScreenshots'    => $layerFor('blur_screenshots'),
+            'screenshotInterval' => $layerFor('screenshot_interval_minutes'),
+            'idleReminder'       => $layerFor('idle_reminder_minutes'),
+        ];
     }
 }

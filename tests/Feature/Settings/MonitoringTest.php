@@ -705,10 +705,10 @@ test('each field reports the layer that supplied it', function () {
     $organization->run(function () use ($role, $member) {
         $sources = new ResolveMonitoringSettings()->sources($role, $member);
 
-        expect($sources->blurScreenshots)->toBe(MonitoringLayer::Member)
-            ->and($sources->screenshotInterval)->toBe(MonitoringLayer::Role)
-            ->and($sources->screenshotCapture)->toBe(MonitoringLayer::Organization)
-            ->and($sources->idleReminder)->toBe(MonitoringLayer::Organization);
+        expect($sources['blurScreenshots'])->toBe(MonitoringLayer::Member)
+            ->and($sources['screenshotInterval'])->toBe(MonitoringLayer::Role)
+            ->and($sources['screenshotCapture'])->toBe(MonitoringLayer::Organization)
+            ->and($sources['idleReminder'])->toBe(MonitoringLayer::Organization);
     });
 });
 
@@ -721,10 +721,10 @@ test('with nothing set anywhere every source is the organization', function () {
     $organization->run(function () use ($role, $member) {
         $sources = new ResolveMonitoringSettings()->sources($role, $member);
 
-        expect($sources->screenshotCapture)->toBe(MonitoringLayer::Organization)
-            ->and($sources->blurScreenshots)->toBe(MonitoringLayer::Organization)
-            ->and($sources->screenshotInterval)->toBe(MonitoringLayer::Organization)
-            ->and($sources->idleReminder)->toBe(MonitoringLayer::Organization);
+        expect($sources['screenshotCapture'])->toBe(MonitoringLayer::Organization)
+            ->and($sources['blurScreenshots'])->toBe(MonitoringLayer::Organization)
+            ->and($sources['screenshotInterval'])->toBe(MonitoringLayer::Organization)
+            ->and($sources['idleReminder'])->toBe(MonitoringLayer::Organization);
     });
 });
 
