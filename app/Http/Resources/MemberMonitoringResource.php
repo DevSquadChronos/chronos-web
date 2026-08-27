@@ -40,10 +40,10 @@ class MemberMonitoringResource extends JsonResource
 
         return [
             'effective' => [
-                'screenshotCapture'  => $effective->screenshotCapture,
-                'blurScreenshots'    => $effective->blurScreenshots,
-                'screenshotInterval' => $effective->screenshotInterval->value,
-                'idleReminder'       => $effective->idleReminder->value,
+                'screenshotCapture'  => $effective['screenshotCapture'],
+                'blurScreenshots'    => $effective['blurScreenshots'],
+                'screenshotInterval' => $effective['screenshotInterval']->value,
+                'idleReminder'       => $effective['idleReminder']->value,
             ],
             'overrides' => [
                 'screenshotCapture'  => $override?->screenshot_capture,
@@ -52,16 +52,16 @@ class MemberMonitoringResource extends JsonResource
                 'idleReminder'       => $override?->idle_reminder_minutes?->value,
             ],
             'sources' => [
-                'screenshotCapture'  => $sources->screenshotCapture->value,
-                'blurScreenshots'    => $sources->blurScreenshots->value,
-                'screenshotInterval' => $sources->screenshotInterval->value,
-                'idleReminder'       => $sources->idleReminder->value,
+                'screenshotCapture'  => $sources['screenshotCapture']->value,
+                'blurScreenshots'    => $sources['blurScreenshots']->value,
+                'screenshotInterval' => $sources['screenshotInterval']->value,
+                'idleReminder'       => $sources['idleReminder']->value,
             ],
             'inheritedFrom' => [
-                'screenshotCapture'  => $inherited->screenshotCapture->value,
-                'blurScreenshots'    => $inherited->blurScreenshots->value,
-                'screenshotInterval' => $inherited->screenshotInterval->value,
-                'idleReminder'       => $inherited->idleReminder->value,
+                'screenshotCapture'  => $inherited['screenshotCapture']->value,
+                'blurScreenshots'    => $inherited['blurScreenshots']->value,
+                'screenshotInterval' => $inherited['screenshotInterval']->value,
+                'idleReminder'       => $inherited['idleReminder']->value,
             ],
             'inherited' => [
                 'screenshotCapture'  => $inheritedValue->screenshotCapture,

@@ -14,7 +14,6 @@ use App\Models\Organization;
 use App\Models\Role;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
-use App\Support\Monitoring\ResolvedMonitoringSettings;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -50,21 +49,21 @@ test('an organization with no saved row resolves to the system defaults', functi
     $organization = $user->currentOrganization;
 
     $resolved = $organization->run(fn() => new ResolveMonitoringSettings()->handle());
-    $defaults = ResolvedMonitoringSettings::defaults();
+    $defaults = ResolveMonitoringSettings::defaults();
 
-    expect($resolved->screenshotCapture)->toBe($defaults->screenshotCapture)
-        ->and($resolved->blurScreenshots)->toBe($defaults->blurScreenshots)
-        ->and($resolved->screenshotInterval)->toBe($defaults->screenshotInterval)
-        ->and($resolved->idleReminder)->toBe($defaults->idleReminder)
-        ->and($resolved->membersCanDeleteScreenshots)->toBe($defaults->membersCanDeleteScreenshots);
+    expect($resolved['screenshotCapture'])->toBe($defaults['screenshotCapture'])
+        ->and($resolved['blurScreenshots'])->toBe($defaults['blurScreenshots'])
+        ->and($resolved['screenshotInterval'])->toBe($defaults['screenshotInterval'])
+        ->and($resolved['idleReminder'])->toBe($defaults['idleReminder'])
+        ->and($resolved['membersCanDeleteScreenshots'])->toBe($defaults['membersCanDeleteScreenshots']);
 
     actingAs($user)
         ->get(route('monitoring.edit', ['organization' => $organization->slug]))
         ->assertInertia(
             fn(Assert $page) => $page
-                ->where('settings.screenshotCapture', $defaults->screenshotCapture)
-                ->where('settings.screenshotInterval', $defaults->screenshotInterval->value)
-                ->where('settings.idleReminder', $defaults->idleReminder->value)
+                ->where('settings.screenshotCapture', $defaults['screenshotCapture'])
+                ->where('settings.screenshotInterval', $defaults['screenshotInterval']->value)
+                ->where('settings.idleReminder', $defaults['idleReminder']->value)
         );
 });
 
@@ -79,11 +78,11 @@ test('an owner can save every monitoring setting', function () {
 
     $resolved = $organization->run(fn() => new ResolveMonitoringSettings()->handle());
 
-    expect($resolved->screenshotCapture)->toBeTrue()
-        ->and($resolved->blurScreenshots)->toBeTrue()
-        ->and($resolved->screenshotInterval)->toBe(ScreenshotInterval::FifteenMinutes)
-        ->and($resolved->idleReminder)->toBe(IdleReminder::ThreeMinutes)
-        ->and($resolved->membersCanDeleteScreenshots)->toBeTrue();
+    expect($resolved['screenshotCapture'])->toBeTrue()
+        ->and($resolved['blurScreenshots'])->toBeTrue()
+        ->and($resolved['screenshotInterval'])->toBe(ScreenshotInterval::FifteenMinutes)
+        ->and($resolved['idleReminder'])->toBe(IdleReminder::ThreeMinutes)
+        ->and($resolved['membersCanDeleteScreenshots'])->toBeTrue();
 });
 
 test('saving twice updates the same row instead of creating a second', function () {
@@ -102,7 +101,7 @@ test('saving twice updates the same row instead of creating a second', function 
 
     $resolved = $organization->run(fn() => new ResolveMonitoringSettings()->handle());
 
-    expect($resolved->screenshotInterval)->toBe(ScreenshotInterval::FiveMinutes);
+    expect($resolved['screenshotInterval'])->toBe(ScreenshotInterval::FiveMinutes);
 });
 
 test('the database refuses a second organization scope row', function () {
@@ -139,9 +138,9 @@ test('turning screenshot capture off keeps the submitted blur and interval value
 
     $resolved = $organization->run(fn() => new ResolveMonitoringSettings()->handle());
 
-    expect($resolved->screenshotCapture)->toBeFalse()
-        ->and($resolved->blurScreenshots)->toBeTrue()
-        ->and($resolved->screenshotInterval)->toBe(ScreenshotInterval::FifteenMinutes);
+    expect($resolved['screenshotCapture'])->toBeFalse()
+        ->and($resolved['blurScreenshots'])->toBeTrue()
+        ->and($resolved['screenshotInterval'])->toBe(ScreenshotInterval::FifteenMinutes);
 });
 
 test('a screenshot interval outside the allowed set is refused', function (mixed $interval) {
@@ -191,7 +190,7 @@ test('every allowed screenshot interval is accepted', function (ScreenshotInterv
         ]))
         ->assertSessionHasNoErrors();
 
-    expect($organization->run(fn() => new ResolveMonitoringSettings()->handle())->screenshotInterval)
+    expect($organization->run(fn() => new ResolveMonitoringSettings()->handle())['screenshotInterval'])
         ->toBe($interval);
 })->with(ScreenshotInterval::cases());
 
@@ -205,7 +204,7 @@ test('every allowed idle reminder is accepted', function (IdleReminder $idle) {
         ]))
         ->assertSessionHasNoErrors();
 
-    expect($organization->run(fn() => new ResolveMonitoringSettings()->handle())->idleReminder)
+    expect($organization->run(fn() => new ResolveMonitoringSettings()->handle())['idleReminder'])
         ->toBe($idle);
 })->with(IdleReminder::cases());
 
@@ -314,8 +313,8 @@ test('a field set on a role wins over the organization', function () {
     $organization->run(function () use ($role) {
         $resolved = new ResolveMonitoringSettings()->handle($role);
 
-        expect($resolved->blurScreenshots)->toBeTrue()
-            ->and($resolved->screenshotInterval)->toBe(ScreenshotInterval::FiveMinutes);
+        expect($resolved['blurScreenshots'])->toBeTrue()
+            ->and($resolved['screenshotInterval'])->toBe(ScreenshotInterval::FiveMinutes);
     });
 });
 
@@ -345,8 +344,8 @@ test('a field left inheriting on a role follows the organization when it later c
     $organization->run(function () use ($role) {
         $resolved = new ResolveMonitoringSettings()->handle($role);
 
-        expect($resolved->screenshotInterval)->toBe(ScreenshotInterval::FifteenMinutes)
-            ->and($resolved->blurScreenshots)->toBeTrue();
+        expect($resolved['screenshotInterval'])->toBe(ScreenshotInterval::FifteenMinutes)
+            ->and($resolved['blurScreenshots'])->toBeTrue();
     });
 });
 
@@ -372,8 +371,8 @@ test('an override on one role does not affect another role', function () {
         ->assertSessionHasNoErrors();
 
     $organization->run(function () use ($member, $manager) {
-        expect(new ResolveMonitoringSettings()->handle($member)->blurScreenshots)->toBeTrue()
-            ->and(new ResolveMonitoringSettings()->handle($manager)->blurScreenshots)->toBeFalse();
+        expect(new ResolveMonitoringSettings()->handle($member)['blurScreenshots'])->toBeTrue()
+            ->and(new ResolveMonitoringSettings()->handle($manager)['blurScreenshots'])->toBeFalse();
     });
 });
 
@@ -396,7 +395,7 @@ test('the screenshot deletion policy always comes from the organization', functi
         ->assertSessionHasNoErrors();
 
     $organization->run(function () use ($role) {
-        expect(new ResolveMonitoringSettings()->handle($role)->membersCanDeleteScreenshots)->toBeTrue();
+        expect(new ResolveMonitoringSettings()->handle($role)['membersCanDeleteScreenshots'])->toBeTrue();
     });
 });
 
@@ -657,10 +656,10 @@ test('member values beat role and organization values field by field', function 
     $organization->run(function () use ($role, $member) {
         $resolved = new ResolveMonitoringSettings()->handle($role, $member);
 
-        expect($resolved->idleReminder)->toBe(IdleReminder::FifteenMinutes)
-            ->and($resolved->screenshotInterval)->toBe(ScreenshotInterval::FifteenMinutes)
-            ->and($resolved->blurScreenshots)->toBeFalse()
-            ->and($resolved->screenshotCapture)->toBeTrue();
+        expect($resolved['idleReminder'])->toBe(IdleReminder::FifteenMinutes)
+            ->and($resolved['screenshotInterval'])->toBe(ScreenshotInterval::FifteenMinutes)
+            ->and($resolved['blurScreenshots'])->toBeFalse()
+            ->and($resolved['screenshotCapture'])->toBeTrue();
     });
 });
 
@@ -680,8 +679,8 @@ test('overriding one member leaves another member of the same role alone', funct
     $organization->run(function () use ($role, $first, $second) {
         $resolver = new ResolveMonitoringSettings();
 
-        expect($resolver->handle($role, $first)->blurScreenshots)->toBeTrue()
-            ->and($resolver->handle($role, $second)->blurScreenshots)->toBeFalse();
+        expect($resolver->handle($role, $first)['blurScreenshots'])->toBeTrue()
+            ->and($resolver->handle($role, $second)['blurScreenshots'])->toBeFalse();
     });
 });
 
@@ -706,10 +705,10 @@ test('each field reports the layer that supplied it', function () {
     $organization->run(function () use ($role, $member) {
         $sources = new ResolveMonitoringSettings()->sources($role, $member);
 
-        expect($sources->blurScreenshots)->toBe(MonitoringLayer::Member)
-            ->and($sources->screenshotInterval)->toBe(MonitoringLayer::Role)
-            ->and($sources->screenshotCapture)->toBe(MonitoringLayer::Organization)
-            ->and($sources->idleReminder)->toBe(MonitoringLayer::Organization);
+        expect($sources['blurScreenshots'])->toBe(MonitoringLayer::Member)
+            ->and($sources['screenshotInterval'])->toBe(MonitoringLayer::Role)
+            ->and($sources['screenshotCapture'])->toBe(MonitoringLayer::Organization)
+            ->and($sources['idleReminder'])->toBe(MonitoringLayer::Organization);
     });
 });
 
@@ -722,10 +721,10 @@ test('with nothing set anywhere every source is the organization', function () {
     $organization->run(function () use ($role, $member) {
         $sources = new ResolveMonitoringSettings()->sources($role, $member);
 
-        expect($sources->screenshotCapture)->toBe(MonitoringLayer::Organization)
-            ->and($sources->blurScreenshots)->toBe(MonitoringLayer::Organization)
-            ->and($sources->screenshotInterval)->toBe(MonitoringLayer::Organization)
-            ->and($sources->idleReminder)->toBe(MonitoringLayer::Organization);
+        expect($sources['screenshotCapture'])->toBe(MonitoringLayer::Organization)
+            ->and($sources['blurScreenshots'])->toBe(MonitoringLayer::Organization)
+            ->and($sources['screenshotInterval'])->toBe(MonitoringLayer::Organization)
+            ->and($sources['idleReminder'])->toBe(MonitoringLayer::Organization);
     });
 });
 
@@ -1294,9 +1293,9 @@ test('monitoring settings are isolated per organization', function () {
         ]))
         ->assertSessionHasNoErrors();
 
-    expect($first->run(fn() => new ResolveMonitoringSettings()->handle())->screenshotInterval)
+    expect($first->run(fn() => new ResolveMonitoringSettings()->handle())['screenshotInterval'])
         ->toBe(ScreenshotInterval::FiveMinutes)
-        ->and($second->run(fn() => new ResolveMonitoringSettings()->handle())->screenshotInterval)
+        ->and($second->run(fn() => new ResolveMonitoringSettings()->handle())['screenshotInterval'])
         ->toBe(ScreenshotInterval::FifteenMinutes);
 });
 
