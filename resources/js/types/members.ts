@@ -8,7 +8,9 @@ export type Member = {
     role: string;
     permissions: string[];
     canView: boolean;
+    canDeactivate: boolean;
     joinedAt: string;
+    deactivatedAt: string | null;
 };
 
 export type PendingInvitation = {

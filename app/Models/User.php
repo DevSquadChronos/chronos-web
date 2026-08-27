@@ -57,7 +57,7 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return $this->belongsToMany(Organization::class)
             ->using(OrganizationUser::class)
-            ->withPivot('role')
+            ->withPivot('role', 'deactivated_at')
             ->withTimestamps();
     }
 

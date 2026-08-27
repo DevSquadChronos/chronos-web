@@ -58,6 +58,8 @@ Route::prefix('members')->as('members.')->group(function () {
     Route::get('/{user}', [MembersController::class, 'show'])->name('show');
     Route::patch('/{user}/role', [MemberRoleController::class, 'update'])->name('role.update');
     Route::patch('/{user}/permissions', [MemberPermissionController::class, 'update'])->name('permissions.update');
+    Route::post('/{user}/deactivate', [MembersController::class, 'deactivate'])->name('deactivate');
+    Route::post('/{user}/reactivate', [MembersController::class, 'reactivate'])->name('reactivate');
 });
 
 Route::prefix('task-templates')->as('task-templates.')->group(function () {
