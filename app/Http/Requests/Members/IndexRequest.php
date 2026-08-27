@@ -20,6 +20,7 @@ class IndexRequest extends FormRequest
             'pendingSearch'    => ['nullable', 'string'],
             'pendingRole'      => ['nullable', 'string'],
             'pendingInvitedBy' => ['nullable', 'string'],
+            'pendingStatus'    => ['nullable', Rule::in(['pending', 'expired'])],
             'pendingSort'      => ['nullable', Rule::enum(SortDirection::class)],
         ];
     }
@@ -34,13 +35,14 @@ class IndexRequest extends FormRequest
         ];
     }
 
-    /** @return array{search: ?string, role: ?string, invitedBy: ?string, sort: ?string} */
+    /** @return array{search: ?string, role: ?string, invitedBy: ?string, status: ?string, sort: ?string} */
     public function pendingFilters(): array
     {
         return [
             'search'    => $this->validated('pendingSearch'),
             'role'      => $this->validated('pendingRole'),
             'invitedBy' => $this->validated('pendingInvitedBy'),
+            'status'    => $this->validated('pendingStatus'),
             'sort'      => $this->validated('pendingSort'),
         ];
     }
