@@ -10,6 +10,7 @@ use Database\Factories\OrganizationFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use Stancl\Tenancy\Contracts\TenantWithDatabase;
@@ -100,6 +101,12 @@ class Organization extends Tenant implements TenantWithDatabase
             ->using(OrganizationUser::class)
             ->withPivot('role', 'deactivated_at')
             ->withTimestamps();
+    }
+
+    /** @return HasMany<OrganizationAllowedDomain, $this> */
+    public function allowedDomains(): HasMany
+    {
+        return $this->hasMany(OrganizationAllowedDomain::class);
     }
 
     public function addOwner(User $user): void

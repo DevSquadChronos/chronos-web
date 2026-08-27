@@ -93,6 +93,11 @@ class OrganizationPolicy
         return $user->hasOrganizationPermission($organization, OrganizationPermission::ManageMembers);
     }
 
+    public function manageAllowedDomains(User $user, Organization $organization): bool
+    {
+        return $user->hasOrganizationPermission($organization, OrganizationPermission::ManageMembers);
+    }
+
     public function viewMembers(User $user, Organization $organization): bool
     {
         return $user->hasOrganizationPermission($organization, OrganizationPermission::ManageMembers);

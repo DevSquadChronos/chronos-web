@@ -2,6 +2,7 @@
 
 declare(strict_types = 1);
 
+use App\Http\Controllers\AllowedDomainsController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\MemberPermissionController;
@@ -60,6 +61,10 @@ Route::prefix('members')->as('members.')->group(function () {
     Route::patch('/{user}/permissions', [MemberPermissionController::class, 'update'])->name('permissions.update');
     Route::post('/{user}/deactivate', [MembersController::class, 'deactivate'])->name('deactivate');
     Route::post('/{user}/reactivate', [MembersController::class, 'reactivate'])->name('reactivate');
+});
+
+Route::prefix('allowed-domains')->as('allowed-domains.')->group(function () {
+    Route::post('/', [AllowedDomainsController::class, 'store'])->name('store');
 });
 
 Route::prefix('task-templates')->as('task-templates.')->group(function () {

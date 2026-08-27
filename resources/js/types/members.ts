@@ -24,6 +24,15 @@ export type PendingInvitation = {
     expiresAt: string;
 };
 
+export type AllowedDomain = {
+    id: number;
+    domain: string;
+    role: string;
+    permissions: string[];
+    createdAt: string;
+    createdBy: string | null;
+};
+
 export type RoleOption = {
     value: string;
     label: string;
