@@ -7,6 +7,7 @@ use App\Http\Controllers\ImpersonationController;
 use App\Http\Controllers\InvitationAcceptController;
 use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\OrganizationController;
+use App\Http\Controllers\SelfJoinController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'verified'])->group(function () {
@@ -16,6 +17,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/', [OnboardingController::class, 'create'])->name('create');
         Route::post('/', [OnboardingController::class, 'store'])->name('store');
     });
+
+    Route::get('join', [SelfJoinController::class, 'create'])->name('join.create');
+    Route::post('join', [SelfJoinController::class, 'store'])
+        ->middleware('throttle:10,1')
+        ->name('join.store');
 
     Route::post('organizations', OrganizationController::class)->name('organizations.store');
 

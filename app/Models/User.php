@@ -22,6 +22,7 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 use Illuminate\Support\Stringable;
 
 /**
@@ -65,6 +66,11 @@ class User extends Authenticatable implements MustVerifyEmail
     public function currentOrganization(): BelongsTo
     {
         return $this->belongsTo(Organization::class);
+    }
+
+    public function emailDomain(): string
+    {
+        return Str::lower(Str::after($this->email, '@'));
     }
 
     public function isMemberOf(Organization $organization): bool
