@@ -3,6 +3,7 @@
 declare(strict_types = 1);
 
 use App\Enums\OrganizationPermission;
+use App\Models\Organization;
 use App\Models\OrganizationUser;
 use App\Models\OrganizationUserPermissionOverride;
 use App\Models\Project;
@@ -475,4 +476,109 @@ test('an owner cannot take ManageMembers away from themselves either', function 
         ->assertForbidden();
 
     expect($owner->refresh()->hasOrganizationPermission($organization, OrganizationPermission::ManageMembers))->toBeTrue();
+});
+
+test('a deactivated member is signed out and sent to the login screen', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $member = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    actingAs($member)
+        ->get(route('dashboard.index', ['organization' => $organization->slug]))
+        ->assertOk();
+
+    OrganizationUser::query()->forMember($organization, $member)->first()->deactivate();
+
+    actingAs($member)
+        ->get(route('dashboard.index', ['organization' => $organization->slug]))
+        ->assertRedirect(route('login'));
+
+    $this->assertGuest();
+});
+
+test('a stranger still gets a not found response, so deactivation does not leak which organizations exist', function () {
+    $user  = User::factory()->withOrganization()->create();
+    $other = Organization::factory()->create();
+
+    actingAs($user)
+        ->get(route('dashboard.index', ['organization' => $other->slug]))
+        ->assertNotFound();
+
+    $this->assertAuthenticatedAs($user);
+});
+
+test('a member deactivated in one organization keeps the others', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $other = Organization::factory()->create();
+
+    $member = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $other->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    OrganizationUser::query()->forMember($organization, $member)->first()->deactivate();
+
+    actingAs($member)
+        ->get(route('dashboard.index', ['organization' => $organization->slug]))
+        ->assertRedirect($other->dashboardUrl());
+
+    $this->assertAuthenticatedAs($member);
+
+    actingAs($member)
+        ->get(route('dashboard.index', ['organization' => $other->slug]))
+        ->assertOk();
+});
+
+test('a deactivated organization disappears from the switcher', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $other = Organization::factory()->create();
+
+    $member = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $other->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    OrganizationUser::query()->forMember($organization, $member)->first()->deactivate();
+
+    actingAs($member)
+        ->get(route('dashboard.index', ['organization' => $other->slug]))
+        ->assertInertia(
+            fn(Assert $page) => $page
+                ->where('organizations', fn($organizations) => collect($organizations)->pluck('id')->doesntContain($organization->id))
+        );
+});
+
+test('a member deactivated in their current organization lands on one they still belong to', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $other = Organization::factory()->create();
+
+    $member = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $other->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    OrganizationUser::query()->forMember($organization, $member)->first()->deactivate();
+
+    actingAs($member)
+        ->get(route('home'))
+        ->assertRedirect($other->dashboardUrl());
+});
+
+test('a member deactivated in their only organization lands on onboarding', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $member = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    OrganizationUser::query()->forMember($organization, $member)->first()->deactivate();
+
+    actingAs($member)
+        ->get(route('home'))
+        ->assertRedirect(route('onboarding.organization.create'));
 });

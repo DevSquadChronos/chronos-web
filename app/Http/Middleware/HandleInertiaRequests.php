@@ -36,7 +36,7 @@ class HandleInertiaRequests extends Middleware
         $user = $request->user();
 
         /** @var Collection<int, Organization>|null $organizations */
-        $organizations = $user?->organizations()->orderBy('name')->get();
+        $organizations = $user?->organizations()->wherePivotNull('deactivated_at')->orderBy('name')->get();
 
         /** @var Organization|null $currentOrganization */
         $currentOrganization = $organizations?->firstWhere('id', $user?->current_organization_id);
