@@ -28,8 +28,6 @@ class MonitoringController
 {
     use AuthorizesRequests;
 
-    private const int MEMBERS_PER_PAGE = 10;
-
     public function edit(MonitoringIndexRequest $request, ResolveMonitoringSettings $resolveMonitoringSettings): Response
     {
         /** @var Organization $organization */
@@ -40,9 +38,8 @@ class MonitoringController
         $membersFilters = $request->membersFilters();
 
         $memberPage = $organization->users()
-            ->search($membersFilters['search'])
-            ->orderBy('name')
-            ->paginate(self::MEMBERS_PER_PAGE, ['*'], 'membersPage')
+            ->forOrganizationMembersListing($membersFilters['search'], null, null)
+            ->paginate(10, ['*'], 'membersPage')
             ->onEachSide(1)
             ->withQueryString();
 
