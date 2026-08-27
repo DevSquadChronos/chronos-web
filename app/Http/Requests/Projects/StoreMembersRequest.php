@@ -37,7 +37,10 @@ class StoreMembersRequest extends FormRequest
             /** @var Organization $organization */
             $organization = tenant();
 
-            $validCount = $organization->users()->whereIn('users.id', $userIds)->count();
+            $validCount = $organization->users()
+                ->wherePivotNull('deactivated_at')
+                ->whereIn('users.id', $userIds)
+                ->count();
 
             if ($validCount !== count($userIds)) {
                 $validator->errors()->add('user_ids', 'One or more selected members are not part of this workspace.');

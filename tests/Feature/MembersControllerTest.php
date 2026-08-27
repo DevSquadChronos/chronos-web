@@ -3,6 +3,7 @@
 declare(strict_types = 1);
 
 use App\Models\OrganizationInvitation;
+use App\Models\OrganizationUser;
 use App\Models\Role;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
@@ -427,5 +428,90 @@ test('the member detail page includes the Owner role option for a non-Owner view
             fn($page) => $page
                 ->component('members/show')
                 ->where('roles', fn($roles) => collect($roles)->pluck('value')->contains(DefaultOrganizationRoles::OWNER))
+        );
+});
+
+test('the members list excludes deactivated members by default', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $active = User::factory()->create(['current_organization_id' => $organization->id, 'name' => 'Still Here']);
+    $organization->users()->attach($active, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    $gone = User::factory()->create(['current_organization_id' => $organization->id, 'name' => 'Long Gone']);
+    $organization->users()->attach($gone, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    OrganizationUser::query()->forMember($organization, $gone)->first()->deactivate();
+
+    actingAs($owner)
+        ->get(route('members.index', ['organization' => $organization->slug]))
+        ->assertOk()
+        ->assertInertia(
+            fn($page) => $page
+                ->where('members.total', 2)
+                ->where('members.data', fn($members) => collect($members)->pluck('id')->doesntContain($gone->id))
+        );
+});
+
+test('the members list can be switched to the deactivated members', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $gone = User::factory()->create(['current_organization_id' => $organization->id, 'name' => 'Long Gone']);
+    $organization->users()->attach($gone, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    OrganizationUser::query()->forMember($organization, $gone)->first()->deactivate();
+
+    actingAs($owner)
+        ->get(route('members.index', ['organization' => $organization->slug, 'membersStatus' => 'deactivated']))
+        ->assertOk()
+        ->assertInertia(
+            fn($page) => $page
+                ->where('members.total', 1)
+                ->where('members.data.0.id', $gone->id)
+                ->where('members.data.0.deactivatedAt', fn($value) => $value !== null)
+        );
+});
+
+test('an unknown members status is rejected', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    actingAs($owner)
+        ->get(route('members.index', ['organization' => $organization->slug, 'membersStatus' => 'banished']))
+        ->assertSessionHasErrors('membersStatus');
+});
+
+test('the members list reports whether each member can be deactivated', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $member = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    actingAs($owner)
+        ->get(route('members.index', ['organization' => $organization->slug, 'membersSearch' => $member->name]))
+        ->assertOk()
+        ->assertInertia(
+            fn($page) => $page
+                ->where('members.data.0.id', $member->id)
+                ->where('members.data.0.canDeactivate', true)
+        );
+});
+
+test('an owner is reported as not deactivatable', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $admin = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($admin, ['role' => DefaultOrganizationRoles::ADMIN]);
+
+    actingAs($admin)
+        ->get(route('members.index', ['organization' => $organization->slug, 'membersSearch' => $owner->name]))
+        ->assertOk()
+        ->assertInertia(
+            fn($page) => $page
+                ->where('members.data.0.id', $owner->id)
+                ->where('members.data.0.canDeactivate', false)
         );
 });

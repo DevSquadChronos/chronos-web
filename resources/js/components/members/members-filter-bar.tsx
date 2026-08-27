@@ -19,6 +19,9 @@ type Props = {
     readonly onInvitedByChange?: (value: string) => void;
     readonly statusValue?: string | null;
     readonly onStatusChange?: (status: string) => void;
+    readonly statusOptions?: readonly { value: string; label: string }[];
+    readonly statusAllLabel?: string;
+    readonly statusIncludesAll?: boolean;
 };
 
 export default function MembersFilterBar({
@@ -32,6 +35,12 @@ export default function MembersFilterBar({
     onInvitedByChange,
     statusValue,
     onStatusChange,
+    statusOptions = [
+        { value: 'pending', label: 'Pending' },
+        { value: 'expired', label: 'Expired' },
+    ],
+    statusAllLabel = 'All statuses',
+    statusIncludesAll = true,
 }: Props) {
     return (
         <div className="mb-4 flex flex-wrap items-center gap-2">
@@ -68,12 +77,19 @@ export default function MembersFilterBar({
                     onValueChange={onStatusChange}
                 >
                     <SelectTrigger className="w-44">
-                        <SelectValue placeholder="All statuses" />
+                        <SelectValue placeholder={statusAllLabel} />
                     </SelectTrigger>
                     <SelectContent>
-                        <SelectItem value="all">All statuses</SelectItem>
-                        <SelectItem value="pending">Pending</SelectItem>
-                        <SelectItem value="expired">Expired</SelectItem>
+                        {statusIncludesAll && (
+                            <SelectItem value="all">
+                                {statusAllLabel}
+                            </SelectItem>
+                        )}
+                        {statusOptions.map((option) => (
+                            <SelectItem key={option.value} value={option.value}>
+                                {option.label}
+                            </SelectItem>
+                        ))}
                     </SelectContent>
                 </Select>
             )}

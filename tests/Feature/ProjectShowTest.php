@@ -2,6 +2,7 @@
 
 declare(strict_types = 1);
 
+use App\Models\OrganizationUser;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
@@ -242,4 +243,65 @@ test('available members are paginated', function () {
                 ->where('availableMembers.total', 26)
                 ->where('availableMembers.last_page', 2)
         );
+});
+
+test('the available members picker omits deactivated members', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $active = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($active, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    $gone = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($gone, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    OrganizationUser::query()->forMember($organization, $gone)->first()->deactivate();
+
+    $project = $organization->run(fn() => Project::factory()->create());
+
+    actingAs($owner)
+        ->get(route('projects.show', ['organization' => $organization->slug, 'project' => $project->id]))
+        ->assertOk()
+        ->assertInertia(
+            fn($page) => $page
+                ->where('availableMembers.data', function ($members) use ($active, $gone) {
+                    $ids = collect($members)->pluck('id');
+
+                    return $ids->contains($active->id) && $ids->doesntContain($gone->id);
+                })
+        );
+});
+
+test('a project member who has been deactivated is no longer listed as a project member', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $gone = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($gone, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    $project = $organization->run(function () use ($gone) {
+        $project = Project::factory()->create();
+
+        DB::table('project_user')->insert([
+            'project_id' => $project->id,
+            'user_id'    => $gone->id,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return $project;
+    });
+
+    OrganizationUser::query()->forMember($organization, $gone)->first()->deactivate();
+
+    actingAs($owner)
+        ->get(route('projects.show', ['organization' => $organization->slug, 'project' => $project->id]))
+        ->assertOk()
+        ->assertInertia(fn($page) => $page->has('members', 0));
+
+    $stillLinked = $organization->run(
+        fn() => DB::table('project_user')->where('project_id', $project->id)->where('user_id', $gone->id)->exists()
+    );
+
+    expect($stillLinked)->toBeTrue();
 });

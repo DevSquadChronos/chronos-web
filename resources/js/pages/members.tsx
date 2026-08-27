@@ -72,7 +72,9 @@ export default function Members({
             <Tabs defaultValue="active">
                 <TabsList>
                     <TabsTrigger value="active">
-                        Active
+                        {membersFilters.status === 'deactivated'
+                            ? 'Deactivated'
+                            : 'Active'}
                         <TabCount count={members.total} />
                     </TabsTrigger>
                     <TabsTrigger value="pending">

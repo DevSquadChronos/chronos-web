@@ -38,6 +38,7 @@ export type Permission = {
 export type MembersFilters = {
     search: string | null;
     role: string | null;
+    status: 'active' | 'deactivated';
     sort: SortDirection;
 };
 
