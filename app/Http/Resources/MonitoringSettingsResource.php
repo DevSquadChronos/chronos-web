@@ -4,13 +4,11 @@ declare(strict_types = 1);
 
 namespace App\Http\Resources;
 
-use App\Support\Monitoring\ResolvedMonitoringSettings;
+use App\Enums\IdleReminder;
+use App\Enums\ScreenshotInterval;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
-/**
- * @mixin ResolvedMonitoringSettings
- */
 class MonitoringSettingsResource extends JsonResource
 {
     /**
@@ -18,12 +16,15 @@ class MonitoringSettingsResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
+        /** @var array{screenshotCapture: bool, blurScreenshots: bool, screenshotInterval: ScreenshotInterval, idleReminder: IdleReminder, membersCanDeleteScreenshots: bool} $settings */
+        $settings = $this->resource;
+
         return [
-            'screenshotCapture'           => $this->screenshotCapture,
-            'blurScreenshots'             => $this->blurScreenshots,
-            'screenshotInterval'          => $this->screenshotInterval->value,
-            'idleReminder'                => $this->idleReminder->value,
-            'membersCanDeleteScreenshots' => $this->membersCanDeleteScreenshots,
+            'screenshotCapture'           => $settings['screenshotCapture'],
+            'blurScreenshots'             => $settings['blurScreenshots'],
+            'screenshotInterval'          => $settings['screenshotInterval']->value,
+            'idleReminder'                => $settings['idleReminder']->value,
+            'membersCanDeleteScreenshots' => $settings['membersCanDeleteScreenshots'],
         ];
     }
 }

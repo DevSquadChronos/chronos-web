@@ -10,7 +10,6 @@ use App\Enums\ScreenshotInterval;
 use App\Models\MonitoringSetting;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
-use App\Support\Monitoring\ResolvedMonitoringSettings;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -45,21 +44,21 @@ test('an organization with no saved row resolves to the system defaults', functi
     $organization = $user->currentOrganization;
 
     $resolved = $organization->run(fn() => new ResolveMonitoringSettings()->handle());
-    $defaults = ResolvedMonitoringSettings::defaults();
+    $defaults = ResolveMonitoringSettings::defaults();
 
-    expect($resolved->screenshotCapture)->toBe($defaults->screenshotCapture)
-        ->and($resolved->blurScreenshots)->toBe($defaults->blurScreenshots)
-        ->and($resolved->screenshotInterval)->toBe($defaults->screenshotInterval)
-        ->and($resolved->idleReminder)->toBe($defaults->idleReminder)
-        ->and($resolved->membersCanDeleteScreenshots)->toBe($defaults->membersCanDeleteScreenshots);
+    expect($resolved['screenshotCapture'])->toBe($defaults['screenshotCapture'])
+        ->and($resolved['blurScreenshots'])->toBe($defaults['blurScreenshots'])
+        ->and($resolved['screenshotInterval'])->toBe($defaults['screenshotInterval'])
+        ->and($resolved['idleReminder'])->toBe($defaults['idleReminder'])
+        ->and($resolved['membersCanDeleteScreenshots'])->toBe($defaults['membersCanDeleteScreenshots']);
 
     actingAs($user)
         ->get(route('monitoring.edit', ['organization' => $organization->slug]))
         ->assertInertia(
             fn(Assert $page) => $page
-                ->where('settings.screenshotCapture', $defaults->screenshotCapture)
-                ->where('settings.screenshotInterval', $defaults->screenshotInterval->value)
-                ->where('settings.idleReminder', $defaults->idleReminder->value)
+                ->where('settings.screenshotCapture', $defaults['screenshotCapture'])
+                ->where('settings.screenshotInterval', $defaults['screenshotInterval']->value)
+                ->where('settings.idleReminder', $defaults['idleReminder']->value)
         );
 });
 
@@ -74,11 +73,11 @@ test('an owner can save every monitoring setting', function () {
 
     $resolved = $organization->run(fn() => new ResolveMonitoringSettings()->handle());
 
-    expect($resolved->screenshotCapture)->toBeTrue()
-        ->and($resolved->blurScreenshots)->toBeTrue()
-        ->and($resolved->screenshotInterval)->toBe(ScreenshotInterval::FifteenMinutes)
-        ->and($resolved->idleReminder)->toBe(IdleReminder::ThreeMinutes)
-        ->and($resolved->membersCanDeleteScreenshots)->toBeTrue();
+    expect($resolved['screenshotCapture'])->toBeTrue()
+        ->and($resolved['blurScreenshots'])->toBeTrue()
+        ->and($resolved['screenshotInterval'])->toBe(ScreenshotInterval::FifteenMinutes)
+        ->and($resolved['idleReminder'])->toBe(IdleReminder::ThreeMinutes)
+        ->and($resolved['membersCanDeleteScreenshots'])->toBeTrue();
 });
 
 test('saving twice updates the same row instead of creating a second', function () {
@@ -97,7 +96,7 @@ test('saving twice updates the same row instead of creating a second', function 
 
     $resolved = $organization->run(fn() => new ResolveMonitoringSettings()->handle());
 
-    expect($resolved->screenshotInterval)->toBe(ScreenshotInterval::FiveMinutes);
+    expect($resolved['screenshotInterval'])->toBe(ScreenshotInterval::FiveMinutes);
 });
 
 test('the database refuses a second organization scope row', function () {
@@ -134,9 +133,9 @@ test('turning screenshot capture off keeps the submitted blur and interval value
 
     $resolved = $organization->run(fn() => new ResolveMonitoringSettings()->handle());
 
-    expect($resolved->screenshotCapture)->toBeFalse()
-        ->and($resolved->blurScreenshots)->toBeTrue()
-        ->and($resolved->screenshotInterval)->toBe(ScreenshotInterval::FifteenMinutes);
+    expect($resolved['screenshotCapture'])->toBeFalse()
+        ->and($resolved['blurScreenshots'])->toBeTrue()
+        ->and($resolved['screenshotInterval'])->toBe(ScreenshotInterval::FifteenMinutes);
 });
 
 test('a screenshot interval outside the allowed set is refused', function (mixed $interval) {
@@ -186,7 +185,7 @@ test('every allowed screenshot interval is accepted', function (ScreenshotInterv
         ]))
         ->assertSessionHasNoErrors();
 
-    expect($organization->run(fn() => new ResolveMonitoringSettings()->handle())->screenshotInterval)
+    expect($organization->run(fn() => new ResolveMonitoringSettings()->handle())['screenshotInterval'])
         ->toBe($interval);
 })->with(ScreenshotInterval::cases());
 
@@ -200,7 +199,7 @@ test('every allowed idle reminder is accepted', function (IdleReminder $idle) {
         ]))
         ->assertSessionHasNoErrors();
 
-    expect($organization->run(fn() => new ResolveMonitoringSettings()->handle())->idleReminder)
+    expect($organization->run(fn() => new ResolveMonitoringSettings()->handle())['idleReminder'])
         ->toBe($idle);
 })->with(IdleReminder::cases());
 
@@ -278,8 +277,8 @@ test('monitoring settings are isolated per organization', function () {
         ]))
         ->assertSessionHasNoErrors();
 
-    expect($first->run(fn() => new ResolveMonitoringSettings()->handle())->screenshotInterval)
+    expect($first->run(fn() => new ResolveMonitoringSettings()->handle())['screenshotInterval'])
         ->toBe(ScreenshotInterval::FiveMinutes)
-        ->and($second->run(fn() => new ResolveMonitoringSettings()->handle())->screenshotInterval)
+        ->and($second->run(fn() => new ResolveMonitoringSettings()->handle())['screenshotInterval'])
         ->toBe(ScreenshotInterval::FifteenMinutes);
 });
