@@ -39,10 +39,10 @@ class MemberMonitoringResource extends JsonResource
 
         return [
             'effective' => [
-                'screenshotCapture'  => $effective->screenshotCapture,
-                'blurScreenshots'    => $effective->blurScreenshots,
-                'screenshotInterval' => $effective->screenshotInterval->value,
-                'idleReminder'       => $effective->idleReminder->value,
+                'screenshotCapture'  => $effective['screenshotCapture'],
+                'blurScreenshots'    => $effective['blurScreenshots'],
+                'screenshotInterval' => $effective['screenshotInterval']->value,
+                'idleReminder'       => $effective['idleReminder']->value,
             ],
             'overrides' => [
                 'screenshotCapture'  => $override?->screenshot_capture,
