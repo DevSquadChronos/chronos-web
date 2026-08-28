@@ -8,11 +8,14 @@ use App\Http\Requests\AllowedDomains\StoreRequest;
 use App\Models\Organization;
 use App\Models\OrganizationAllowedDomain;
 use App\Models\Role;
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 
 class AllowedDomainsController
 {
+    use AuthorizesRequests;
+
     public function store(StoreRequest $request): RedirectResponse
     {
         /** @var Organization $organization */
@@ -30,6 +33,17 @@ class AllowedDomainsController
         ]);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Domain added.')]);
+
+        return back();
+    }
+
+    public function destroy(OrganizationAllowedDomain $allowedDomain): RedirectResponse
+    {
+        $this->authorize('delete', $allowedDomain);
+
+        $allowedDomain->delete();
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Domain removed.')]);
 
         return back();
     }

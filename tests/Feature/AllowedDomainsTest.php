@@ -574,3 +574,208 @@ test('the exact payload the form sends for a custom role is accepted', function 
 
     expect($role->name)->toBe('Contractor');
 });
+
+function removeDomain(User $actor, Organization $organization, OrganizationAllowedDomain | int $allowedDomain)
+{
+    return actingAs($actor)->delete(
+        route('allowed-domains.destroy', [
+            'organization'  => $organization->slug,
+            'allowedDomain' => $allowedDomain instanceof OrganizationAllowedDomain
+                ? $allowedDomain->id
+                : $allowedDomain,
+        ]),
+    );
+}
+
+test('a member with manage members can remove an allowed domain', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    storeDomain($owner, $organization, ['domain' => 'acme.com']);
+
+    $allowed = $organization->allowedDomains()->first();
+
+    removeDomain($owner, $organization, $allowed)
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    expect($organization->allowedDomains()->count())->toBe(0);
+});
+
+test('removing one domain leaves the organization other domains alone', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    storeDomain($owner, $organization, ['domain' => 'acme.com']);
+    storeDomain($owner, $organization, ['domain' => 'acme.com.br']);
+
+    $allowed = $organization->allowedDomains()->where('domain', 'acme.com')->first();
+
+    removeDomain($owner, $organization, $allowed)->assertSessionHasNoErrors();
+
+    expect($organization->allowedDomains()->pluck('domain')->all())->toBe(['acme.com.br']);
+});
+
+test('a removed domain can be allowed again', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    storeDomain($owner, $organization, ['domain' => 'acme.com']);
+
+    removeDomain($owner, $organization, $organization->allowedDomains()->first())
+        ->assertSessionHasNoErrors();
+
+    storeDomain($owner, $organization, ['domain' => 'acme.com'])->assertSessionHasNoErrors();
+
+    expect($organization->allowedDomains()->pluck('domain')->all())->toBe(['acme.com']);
+});
+
+test('removing a domain leaves every member who joined through it untouched', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    storeDomain($owner, $organization, [
+        'domain'       => 'acme.com',
+        'default_role' => DefaultOrganizationRoles::MANAGER,
+    ]);
+
+    $joiner = User::factory()->create(['email' => 'joiner@acme.com']);
+    $organization->users()->attach($joiner, ['role' => DefaultOrganizationRoles::MANAGER]);
+
+    $before = OrganizationUser::query()
+        ->where('organization_id', $organization->id)
+        ->orderBy('user_id')
+        ->get(['user_id', 'role', 'deactivated_at'])
+        ->toArray();
+
+    removeDomain($owner, $organization, $organization->allowedDomains()->first())
+        ->assertSessionHasNoErrors();
+
+    $after = OrganizationUser::query()
+        ->where('organization_id', $organization->id)
+        ->orderBy('user_id')
+        ->get(['user_id', 'role', 'deactivated_at'])
+        ->toArray();
+
+    expect($after)->toBe($before)
+        ->and($organization->users()->whereKey($joiner->id)->exists())->toBeTrue();
+});
+
+test('removing a domain does not delete the custom role it handed out', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    storeDomain($owner, $organization, [
+        'domain'           => 'acme.com',
+        'default_role'     => 'custom',
+        'custom_role_name' => 'Contractor',
+        'permissions'      => [OrganizationPermission::ManageProjects->value],
+    ]);
+
+    $allowed = $organization->allowedDomains()->first();
+    $slug    = $allowed->default_role;
+
+    removeDomain($owner, $organization, $allowed)->assertSessionHasNoErrors();
+
+    $role = $organization->run(fn() => Role::query()->with('rolePermissions')->where('slug', $slug)->first());
+
+    expect($role)->not->toBeNull()
+        ->and($role->name)->toBe('Contractor')
+        ->and($role->permissionKeys())->toBe([OrganizationPermission::ManageProjects->value]);
+});
+
+test('removing a domain that is already gone answers not found', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    storeDomain($owner, $organization, ['domain' => 'acme.com']);
+
+    $allowed = $organization->allowedDomains()->first();
+
+    removeDomain($owner, $organization, $allowed)->assertSessionHasNoErrors();
+    removeDomain($owner, $organization, $allowed)->assertNotFound();
+});
+
+test('removing a domain id that never existed answers not found', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    removeDomain($owner, $organization, 999_999)->assertNotFound();
+});
+
+test('the members page drops the domain once it is removed', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    storeDomain($owner, $organization, ['domain' => 'acme.com']);
+
+    removeDomain($owner, $organization, $organization->allowedDomains()->first())
+        ->assertSessionHasNoErrors();
+
+    actingAs($owner)
+        ->get(route('members.index', ['organization' => $organization->slug]))
+        ->assertOk()
+        ->assertInertia(fn($page) => $page->has('allowedDomains', 0));
+});
+
+test('a member without manage members cannot remove a domain', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    storeDomain($owner, $organization, ['domain' => 'acme.com']);
+
+    $member = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    removeDomain($member, $organization, $organization->allowedDomains()->first())
+        ->assertForbidden();
+
+    expect($organization->allowedDomains()->count())->toBe(1);
+});
+
+test('an owner cannot remove a domain belonging to another organization, and gets a 404 rather than a 403', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $otherOwner = User::factory()->withOrganization()->create();
+    $other      = $otherOwner->currentOrganization;
+
+    storeDomain($otherOwner, $other, ['domain' => 'acme.com']);
+
+    $foreign = $other->allowedDomains()->first();
+
+    removeDomain($owner, $organization, $foreign)->assertNotFound();
+
+    expect($other->allowedDomains()->count())->toBe(1);
+});
+
+test('a member of another organization cannot reach the removal route at all', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    storeDomain($owner, $organization, ['domain' => 'acme.com']);
+
+    $stranger = User::factory()->withOrganization()->create();
+
+    removeDomain($stranger, $organization, $organization->allowedDomains()->first())
+        ->assertNotFound();
+
+    expect($organization->allowedDomains()->count())->toBe(1);
+});
+
+test('a guest cannot remove a domain', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $allowed = OrganizationAllowedDomain::factory()->create([
+        'organization_id' => $organization->id,
+        'domain'          => 'acme.com',
+    ]);
+
+    $this->delete(route('allowed-domains.destroy', [
+        'organization'  => $organization->slug,
+        'allowedDomain' => $allowed->id,
+    ]))->assertRedirect(route('login'));
+
+    expect($organization->allowedDomains()->count())->toBe(1);
+});

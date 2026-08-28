@@ -453,3 +453,68 @@ test('the offer is derived fresh, so a domain added after sign-in still counts',
         ->assertOk()
         ->assertInertia(fn($page) => $page->has('organizations', 1));
 });
+
+test('a join submitted from an offer rendered before the domain was removed is refused', function () {
+    $organization = organizationAllowing('acme.com');
+    $newcomer     = googleUser('newcomer@acme.com');
+
+    actingAs($newcomer)
+        ->get(route('join.create'))
+        ->assertOk()
+        ->assertInertia(fn($page) => $page->has('organizations', 1));
+
+    $organization->allowedDomains()->delete();
+
+    actingAs($newcomer)
+        ->post(route('join.store'), ['organization_id' => $organization->id])
+        ->assertNotFound();
+
+    expect(OrganizationUser::query()->forMember($organization, $newcomer)->exists())->toBeFalse()
+        ->and($newcomer->fresh()->current_organization_id)->toBeNull();
+});
+
+test('removing one organization domain does not block joining another that still allows it', function () {
+    $removed = organizationAllowing('acme.com');
+    $kept    = organizationAllowing('acme.com');
+
+    $newcomer = googleUser('newcomer@acme.com');
+
+    $removed->allowedDomains()->delete();
+
+    actingAs($newcomer)
+        ->post(route('join.store'), ['organization_id' => $kept->id])
+        ->assertRedirect($kept->dashboardUrl());
+
+    expect(OrganizationUser::query()->forMember($kept, $newcomer)->exists())->toBeTrue()
+        ->and(OrganizationUser::query()->forMember($removed, $newcomer)->exists())->toBeFalse();
+});
+
+test('a removed domain drops the organization out of the offer', function () {
+    $organization = organizationAllowing('acme.com');
+    $newcomer     = googleUser('newcomer@acme.com');
+
+    expect(app(SelfJoinOffer::class)->for($newcomer))->toHaveCount(1);
+
+    $organization->allowedDomains()->delete();
+
+    expect(app(SelfJoinOffer::class)->for($newcomer))->toHaveCount(0);
+
+    actingAs($newcomer)->get(route('join.create'))->assertRedirect(route('home'));
+});
+
+test('removing a domain leaves the people who already joined through it as members', function () {
+    $organization = organizationAllowing('acme.com', DefaultOrganizationRoles::MANAGER);
+    $newcomer     = googleUser('newcomer@acme.com');
+
+    actingAs($newcomer)
+        ->post(route('join.store'), ['organization_id' => $organization->id])
+        ->assertRedirect($organization->dashboardUrl());
+
+    $organization->allowedDomains()->delete();
+
+    $membership = OrganizationUser::query()->forMember($organization, $newcomer)->first();
+
+    expect($membership)->not->toBeNull()
+        ->and($membership->role)->toBe(DefaultOrganizationRoles::MANAGER)
+        ->and($membership->isDeactivated())->toBeFalse();
+});

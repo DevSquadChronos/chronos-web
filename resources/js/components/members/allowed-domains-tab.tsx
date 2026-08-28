@@ -1,8 +1,9 @@
 import { useForm } from '@inertiajs/react';
-import { Globe, Plus, ShieldCheck } from 'lucide-react';
+import { Globe, Plus, ShieldCheck, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import InputError from '@/components/input-error';
 import CreateRoleDialog from '@/components/members/create-role-dialog';
+import RemoveAllowedDomainDialog from '@/components/members/remove-allowed-domain-dialog';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -54,6 +55,7 @@ export default function AllowedDomainsTab({
     const [confirmingPublic, setConfirmingPublic] = useState<string | null>(
         null,
     );
+    const [removing, setRemoving] = useState<AllowedDomain | null>(null);
     const [customRoleOpen, setCustomRoleOpen] = useState(false);
     const [customRoleName, setCustomRoleName] = useState('');
     const [customPermissionKeys, setCustomPermissionKeys] = useState<string[]>(
@@ -133,6 +135,9 @@ export default function AllowedDomainsTab({
                                     <TableHead>Joins as</TableHead>
                                     <TableHead>Approved by</TableHead>
                                     <TableHead>Approved on</TableHead>
+                                    <TableHead className="w-px">
+                                        <span className="sr-only">Actions</span>
+                                    </TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -149,6 +154,21 @@ export default function AllowedDomainsTab({
                                         </TableCell>
                                         <TableCell className="text-muted-foreground">
                                             {allowedDomain.createdAt}
+                                        </TableCell>
+                                        <TableCell className="text-right">
+                                            <Button
+                                                type="button"
+                                                variant="ghost"
+                                                size="icon-sm"
+                                                onClick={() =>
+                                                    setRemoving(allowedDomain)
+                                                }
+                                            >
+                                                <Trash2 />
+                                                <span className="sr-only">
+                                                    {`Remove @${allowedDomain.domain}`}
+                                                </span>
+                                            </Button>
                                         </TableCell>
                                     </TableRow>
                                 ))}
@@ -265,6 +285,21 @@ export default function AllowedDomainsTab({
                     form.setData('permissions', keys);
                 }}
             />
+
+            {removing && (
+                <RemoveAllowedDomainDialog
+                    key={removing.id}
+                    open
+                    onOpenChange={(open) => {
+                        if (!open) {
+                            setRemoving(null);
+                        }
+                    }}
+                    organizationSlug={organizationSlug}
+                    allowedDomain={removing}
+                    onSuccess={() => setRemoving(null)}
+                />
+            )}
 
             <AlertDialog
                 open={confirmingPublic !== null}
