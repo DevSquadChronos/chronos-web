@@ -54,10 +54,25 @@ class DashboardWidgets
         ];
     }
 
-    /** @return array<string, mixed> */
+    /** @return array{hours: float} */
     public function dailyAverage(DashboardQuery $query): array
     {
-        return [];
+        /** @var object{total_seconds: int|string|null, active_days: int|string}|null $totals */
+        $totals = $this->entriesInRange($query)
+            ->toBase()
+            ->selectRaw('COALESCE(SUM(tracked_seconds), 0) as total_seconds')
+            ->selectRaw('COUNT(DISTINCT CASE WHEN tracked_seconds > 0 THEN DATE(started_at) END) as active_days')
+            ->first();
+
+        $activeDays = (int) ($totals->active_days ?? 0);
+
+        if ($activeDays === 0) {
+            return ['hours' => 0.0];
+        }
+
+        $seconds = (int) ($totals->total_seconds ?? 0);
+
+        return ['hours' => round($seconds / 3600 / $activeDays, 1)];
     }
 
     /** @return array<string, mixed> */
