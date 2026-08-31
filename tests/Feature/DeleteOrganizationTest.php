@@ -24,6 +24,59 @@ test('an owner can delete their organization', function () {
     expect(DB::connection(config('tenancy.database.central_connection'))->table('organization_user')->where('organization_id', $organizationId)->exists())->toBeFalse();
 });
 
+test('deleting an organization destroys its tenant database', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $databaseName    = $organization->database()->getName();
+    $databaseManager = $organization->database()->manager();
+
+    expect($databaseManager->databaseExists($databaseName))->toBeTrue();
+
+    actingAs($owner)
+        ->delete(route('organization.destroy', ['organization' => $organization->slug]), [
+            'name' => $organization->name,
+        ]);
+
+    expect($databaseManager->databaseExists($databaseName))->toBeFalse();
+});
+
+test('a deleted organization leaves no row behind in any state', function () {
+    $owner          = User::factory()->withOrganization()->create();
+    $organization   = $owner->currentOrganization;
+    $organizationId = $organization->id;
+
+    actingAs($owner)
+        ->delete(route('organization.destroy', ['organization' => $organization->slug]), [
+            'name' => $organization->name,
+        ]);
+
+    $survivingRows = DB::connection(config('tenancy.database.central_connection'))
+        ->table('organizations')
+        ->where('id', $organizationId)
+        ->count();
+
+    expect($survivingRows)->toBe(0);
+});
+
+test('a member of a deleted organization is refused with a not found response', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $slug         = $organization->slug;
+
+    $member = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    actingAs($owner)
+        ->delete(route('organization.destroy', ['organization' => $slug]), [
+            'name' => $organization->name,
+        ]);
+
+    actingAs($member)
+        ->get(route('dashboard.index', ['organization' => $slug]))
+        ->assertNotFound();
+});
+
 test('a workspace admin cannot delete the organization', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
