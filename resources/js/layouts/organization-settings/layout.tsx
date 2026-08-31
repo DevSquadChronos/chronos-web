@@ -80,7 +80,7 @@ export default function OrganizationSettingsLayout({
                 </TabsList>
             </Tabs>
 
-            <div className="max-w-3xl space-y-6">{children}</div>
+            <div className="space-y-6">{children}</div>
         </div>
     );
 }

@@ -1,0 +1,40 @@
+<?php
+
+declare(strict_types = 1);
+
+namespace App\Http\Resources;
+
+use App\Models\Role;
+use App\Models\User;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+/**
+ * @mixin User
+ */
+class MonitoringMemberResource extends JsonResource
+{
+    public function __construct(
+        User $resource,
+        private readonly ?Role $role,
+    ) {
+        parent::__construct($resource);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function toArray(Request $request): array
+    {
+        /** @var User $member */
+        $member = $this->resource;
+
+        return [
+            'id'       => $member->id,
+            'name'     => $member->name,
+            'email'    => $member->email,
+            'roleName' => $this->role?->label(),
+            ...new MemberMonitoringResource($member, $this->role)->resolve(),
+        ];
+    }
+}

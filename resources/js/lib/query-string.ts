@@ -4,7 +4,7 @@ export type SortDirection = 'asc' | 'desc' | null;
 
 export function updateQuery(
     updates: Record<string, string | null>,
-    resetPageKey: string,
+    resetPageKey: string | null,
     only: string[],
 ) {
     const params = new URLSearchParams(window.location.search);
@@ -17,7 +17,9 @@ export function updateQuery(
         }
     });
 
-    params.delete(resetPageKey);
+    if (resetPageKey) {
+        params.delete(resetPageKey);
+    }
 
     router.get(window.location.pathname, Object.fromEntries(params), {
         only,

@@ -3,6 +3,8 @@ export type MonitoringOption = {
     label: string;
 };
 
+export type MonitoringLayer = 'organization' | 'role' | 'member';
+
 export type EffectiveMonitoring = {
     screenshotCapture: boolean;
     blurScreenshots: boolean;
@@ -17,9 +19,30 @@ export type MonitoringOverrides = {
     idleReminder: number | null;
 };
 
+export type MonitoringLayers = {
+    screenshotCapture: MonitoringLayer;
+    blurScreenshots: MonitoringLayer;
+    screenshotInterval: MonitoringLayer;
+    idleReminder: MonitoringLayer;
+};
+
 export type RoleMonitoring = {
     id: number;
     name: string;
     effective: EffectiveMonitoring;
     overrides: MonitoringOverrides;
+};
+
+export type MemberMonitoring = {
+    effective: EffectiveMonitoring;
+    overrides: MonitoringOverrides;
+    sources: MonitoringLayers;
+    inheritedFrom: MonitoringLayers;
+};
+
+export type MemberMonitoringRow = MemberMonitoring & {
+    id: number;
+    name: string;
+    email: string;
+    roleName: string | null;
 };
