@@ -17,3 +17,7 @@ export type TotalTrackedPayload = {
     hours: number;
     contributors: number;
 };
+
+export type DailyAveragePayload = {
+    hours: number;
+};
