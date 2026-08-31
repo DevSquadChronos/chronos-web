@@ -4,6 +4,9 @@ declare(strict_types = 1);
 
 namespace App\Http\Requests;
 
+use App\Models\Organization;
+use App\Models\Project;
+use App\Support\DefaultOrganizationRoles;
 use Illuminate\Foundation\Http\FormRequest;
 
 class DashboardRequest extends FormRequest
@@ -19,7 +22,10 @@ class DashboardRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'range' => ['nullable'],
+            'range'   => ['nullable'],
+            'project' => ['nullable'],
+            'role'    => ['nullable'],
+            'person'  => ['nullable'],
         ];
     }
 
@@ -34,5 +40,45 @@ class DashboardRequest extends FormRequest
         $range = (int) $range;
 
         return in_array($range, self::VALID_RANGES, true) ? $range : self::VALID_RANGES[0];
+    }
+
+    public function project(): ?int
+    {
+        $project = $this->validated('project');
+
+        if (!is_numeric($project)) {
+            return null;
+        }
+
+        $project = (int) $project;
+
+        return Project::query()->whereKey($project)->exists() ? $project : null;
+    }
+
+    public function role(): ?string
+    {
+        $role = $this->validated('role');
+
+        if (!is_string($role)) {
+            return null;
+        }
+
+        return in_array($role, DefaultOrganizationRoles::builtIn(), true) ? $role : null;
+    }
+
+    public function person(): ?int
+    {
+        $person = $this->validated('person');
+
+        if (!is_numeric($person)) {
+            return null;
+        }
+
+        $person = (int) $person;
+
+        /** @var Organization $organization */
+        $organization = tenant();
+
+        return $organization->users()->wherePivot('user_id', $person)->exists() ? $person : null;
     }
 }

@@ -3,7 +3,9 @@
 declare(strict_types = 1);
 
 use App\Models\Organization;
+use App\Models\Project;
 use App\Models\User;
+use App\Support\DefaultOrganizationRoles;
 use Illuminate\Foundation\Vite;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -89,6 +91,175 @@ test('the dashboard range prop falls back to 7 for invalid query param values', 
         ]))
         ->assertInertia(fn(Assert $page) => $page->where('range', 7));
 })->with([99, 0, -7, 'abc']);
+
+test('the dashboard filters default to null when no query params are given', function () {
+    $user = User::factory()->withOrganization()->create();
+
+    actingAs($user)
+        ->get(route('dashboard.index', ['organization' => $user->currentOrganization->slug]))
+        ->assertInertia(fn(Assert $page) => $page
+            ->where('filters.project', null)
+            ->where('filters.role', null)
+            ->where('filters.person', null));
+});
+
+test('the dashboard project filter accepts a project belonging to the current organization', function () {
+    $user         = User::factory()->withOrganization()->create();
+    $organization = $user->currentOrganization;
+
+    $project = $organization->run(fn() => Project::factory()->create());
+
+    actingAs($user)
+        ->get(route('dashboard.index', [
+            'organization' => $organization->slug,
+            'project'      => $project->id,
+        ]))
+        ->assertInertia(fn(Assert $page) => $page->where('filters.project', (string) $project->id));
+});
+
+test('the dashboard project filter falls back to null for a nonexistent or cross-organization project', function () {
+    $user           = User::factory()->withOrganization()->create();
+    $organization   = $user->currentOrganization;
+    $otherOrg       = Organization::factory()->create();
+    $foreignProject = $otherOrg->run(fn() => Project::factory()->create());
+
+    actingAs($user)
+        ->get(route('dashboard.index', [
+            'organization' => $organization->slug,
+            'project'      => $foreignProject->id,
+        ]))
+        ->assertInertia(fn(Assert $page) => $page->where('filters.project', null));
+
+    actingAs($user)
+        ->get(route('dashboard.index', [
+            'organization' => $organization->slug,
+            'project'      => 999999,
+        ]))
+        ->assertInertia(fn(Assert $page) => $page->where('filters.project', null));
+});
+
+test('the dashboard role filter accepts a built-in role slug', function (string $role) {
+    $user = User::factory()->withOrganization()->create();
+
+    actingAs($user)
+        ->get(route('dashboard.index', [
+            'organization' => $user->currentOrganization->slug,
+            'role'         => $role,
+        ]))
+        ->assertInertia(fn(Assert $page) => $page->where('filters.role', $role));
+})->with([
+    DefaultOrganizationRoles::OWNER,
+    DefaultOrganizationRoles::ADMIN,
+    DefaultOrganizationRoles::MANAGER,
+    DefaultOrganizationRoles::MEMBER,
+]);
+
+test('the dashboard role filter falls back to null for a custom or unknown role slug', function (string $role) {
+    $user = User::factory()->withOrganization()->create();
+
+    actingAs($user)
+        ->get(route('dashboard.index', [
+            'organization' => $user->currentOrganization->slug,
+            'role'         => $role,
+        ]))
+        ->assertInertia(fn(Assert $page) => $page->where('filters.role', null));
+})->with([DefaultOrganizationRoles::CUSTOM, 'not-a-role']);
+
+test('the dashboard person filter accepts a member of the current organization, active or deactivated', function () {
+    $user         = User::factory()->withOrganization()->create();
+    $organization = $user->currentOrganization;
+    $member       = User::factory()->create();
+    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    actingAs($user)
+        ->get(route('dashboard.index', [
+            'organization' => $organization->slug,
+            'person'       => $member->id,
+        ]))
+        ->assertInertia(fn(Assert $page) => $page->where('filters.person', (string) $member->id));
+
+    $organization->users()->updateExistingPivot($member->id, ['deactivated_at' => now()]);
+
+    actingAs($user)
+        ->get(route('dashboard.index', [
+            'organization' => $organization->slug,
+            'person'       => $member->id,
+        ]))
+        ->assertInertia(fn(Assert $page) => $page->where('filters.person', (string) $member->id));
+});
+
+test('the dashboard person filter falls back to null for a nonexistent or cross-organization person', function () {
+    $user          = User::factory()->withOrganization()->create();
+    $organization  = $user->currentOrganization;
+    $foreignPerson = User::factory()->withOrganization()->create();
+
+    actingAs($user)
+        ->get(route('dashboard.index', [
+            'organization' => $organization->slug,
+            'person'       => $foreignPerson->id,
+        ]))
+        ->assertInertia(fn(Assert $page) => $page->where('filters.person', null));
+
+    actingAs($user)
+        ->get(route('dashboard.index', [
+            'organization' => $organization->slug,
+            'person'       => 999999,
+        ]))
+        ->assertInertia(fn(Assert $page) => $page->where('filters.person', null));
+});
+
+test('the dashboard combines project, role and person filters simultaneously', function () {
+    $user         = User::factory()->withOrganization()->create();
+    $organization = $user->currentOrganization;
+    $project      = $organization->run(fn() => Project::factory()->create());
+    $member       = User::factory()->create();
+    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MANAGER]);
+
+    actingAs($user)
+        ->get(route('dashboard.index', [
+            'organization' => $organization->slug,
+            'project'      => $project->id,
+            'role'         => DefaultOrganizationRoles::MEMBER,
+            'person'       => $member->id,
+        ]))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->where('filters.project', (string) $project->id)
+            ->where('filters.role', DefaultOrganizationRoles::MEMBER)
+            ->where('filters.person', (string) $member->id));
+});
+
+test('the dashboard exposes project, role and person options shaped for the filter dropdowns', function () {
+    $user         = User::factory()->withOrganization()->create();
+    $organization = $user->currentOrganization;
+    $organization->run(fn() => Project::factory()->create(['name' => 'Website Redesign']));
+
+    $activeMember      = User::factory()->create(['name' => 'Active Person']);
+    $deactivatedMember = User::factory()->create(['name' => 'Deactivated Person']);
+    $organization->users()->attach($activeMember, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($deactivatedMember, [
+        'role'           => DefaultOrganizationRoles::MEMBER,
+        'deactivated_at' => now(),
+    ]);
+
+    actingAs($user)
+        ->get(route('dashboard.index', ['organization' => $organization->slug]))
+        ->assertInertia(fn(Assert $page) => $page
+            ->has('projectOptions', 1)
+            ->where('projectOptions.0.label', 'Website Redesign')
+            ->has('roleOptions', 4)
+            ->where('roleOptions', fn($roles) => collect($roles)->pluck('value')->all() === DefaultOrganizationRoles::builtIn())
+            ->where(
+                'personOptions.active',
+                fn($active) => collect($active)->pluck('label')->contains('Active Person')
+                    && !collect($active)->pluck('label')->contains('Deactivated Person')
+            )
+            ->where(
+                'personOptions.deactivated',
+                fn($deactivated) => collect($deactivated)->pluck('label')->contains('Deactivated Person')
+                    && !collect($deactivated)->pluck('label')->contains('Active Person')
+            ));
+});
 
 test('the dashboard does not rewrite asset urls to the tenant asset route', function () {
     // Force built-asset mode: with the Vite dev server's `public/hot` file
