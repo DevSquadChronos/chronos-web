@@ -11,6 +11,45 @@ use Illuminate\Support\Facades\Queue;
 
 use function Pest\Laravel\actingAs;
 
+test('a user with ManageRoles can create a custom role', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    actingAs($owner)
+        ->post(route('roles.store', ['organization' => $organization->slug]), [
+            'name'        => 'Team Lead',
+            'permissions' => [OrganizationPermission::ManageProjects->value],
+        ])
+        ->assertRedirect();
+
+    $role = $organization->run(
+        fn() => Role::query()->where('name', 'Team Lead')->firstOrFail()
+    );
+
+    expect($role->hasPermission(OrganizationPermission::ManageProjects))->toBeTrue();
+});
+
+test('a user without ManageRoles cannot create a custom role', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $member = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    actingAs($member)
+        ->post(route('roles.store', ['organization' => $organization->slug]), [
+            'name'        => 'Team Lead',
+            'permissions' => [OrganizationPermission::ManageProjects->value],
+        ])
+        ->assertForbidden();
+
+    $roleExists = $organization->run(
+        fn() => Role::query()->where('name', 'Team Lead')->exists()
+    );
+
+    expect($roleExists)->toBeFalse();
+});
+
 test('a user with ManageRoles can rename a non-owner role', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
