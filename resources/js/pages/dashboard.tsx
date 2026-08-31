@@ -8,6 +8,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useDashboardFilters } from '@/hooks/use-dashboard-filters';
 import type { DashboardRange } from '@/hooks/use-dashboard-range';
 import { useDashboardRange } from '@/hooks/use-dashboard-range';
+import { resolveDateRange } from '@/lib/resolve-date-range';
 import type { Organization } from '@/types';
 import type {
     DashboardFilters,
@@ -42,6 +43,7 @@ export default function Dashboard() {
     const { range, selectRange } = useDashboardRange(initialRange);
     const { filters, setFilter, clearFilters } =
         useDashboardFilters(initialFilters);
+    const { label } = resolveDateRange(range);
 
     return (
         <>
@@ -53,7 +55,8 @@ export default function Dashboard() {
                         {currentOrganization?.name}
                     </h1>
                     <p className="mt-2 text-muted-foreground">
-                        Everyone's tracked time over the last {range} days.
+                        Everyone's tracked time over the last {range} days (
+                        {label}).
                     </p>
                 </div>
 
