@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Notifications\OrganizationInvitationReceived;
 use App\Support\DefaultOrganizationRoles;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\URL;
 
 use function Pest\Laravel\actingAs;
 
@@ -116,4 +117,63 @@ test('an invitation belonging to a different organization cannot be resent from 
     actingAs($owner)
         ->post(route('invitations.resend', ['organization' => $organization->slug, 'invitation' => $otherInvitation->id]))
         ->assertNotFound();
+});
+
+test('an invitation that was already accepted cannot be resent', function () {
+    Notification::fake();
+
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $invitation = OrganizationInvitation::factory()->create([
+        'organization_id' => $organization->id,
+        'invited_by'      => $owner->id,
+        'email'           => 'already@example.com',
+        'expires_at'      => now()->addDays(7),
+        'accepted_at'     => now()->subMinutes(5),
+        'last_sent_at'    => null,
+    ]);
+    $originalToken  = $invitation->token;
+    $originalExpiry = $invitation->expires_at;
+
+    actingAs($owner)
+        ->post(route('invitations.resend', ['organization' => $organization->slug, 'invitation' => $invitation->id]))
+        ->assertRedirect();
+
+    $invitation->refresh();
+
+    expect($invitation->token)->toBe($originalToken);
+    expect($invitation->expires_at->equalTo($originalExpiry))->toBeTrue();
+    expect($invitation->last_sent_at)->toBeNull();
+
+    Notification::assertNothingSent();
+});
+
+test('accepting an invitation stops it from being resent, so a stale members page cannot revive the link', function () {
+    Notification::fake();
+
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $invitation = OrganizationInvitation::factory()->create([
+        'organization_id' => $organization->id,
+        'invited_by'      => $owner->id,
+        'email'           => 'invitee@example.com',
+        'role'            => DefaultOrganizationRoles::MEMBER,
+        'expires_at'      => now()->addDays(7),
+    ]);
+
+    $invitee = User::factory()->create(['email' => 'invitee@example.com']);
+
+    actingAs($invitee)->get(URL::signedRoute('invitations.accept', ['token' => $invitation->token]));
+
+    $acceptedToken = $invitation->refresh()->token;
+
+    actingAs($owner)
+        ->post(route('invitations.resend', ['organization' => $organization->slug, 'invitation' => $invitation->id]))
+        ->assertRedirect();
+
+    expect($invitation->refresh()->token)->toBe($acceptedToken);
+
+    Notification::assertNothingSent();
 });

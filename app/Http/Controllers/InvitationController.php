@@ -58,6 +58,12 @@ class InvitationController
     {
         $this->authorize('resend', $invitation);
 
+        if ($invitation->isAccepted()) {
+            Inertia::flash('toast', ['type' => 'error', 'message' => __('This invitation has already been accepted.')]);
+
+            return back();
+        }
+
         if (!$invitation->canBeResent()) {
             Inertia::flash('toast', ['type' => 'error', 'message' => __('Please wait a moment before resending.')]);
 
