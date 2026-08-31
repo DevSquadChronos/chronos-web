@@ -70,6 +70,8 @@ export default function Dashboard() {
                 </Tabs>
             </div>
 
+            <GetStartedCard />
+
             <DashboardFilterBar
                 filters={filters}
                 projectOptions={projectOptions}
@@ -79,8 +81,6 @@ export default function Dashboard() {
                 onClearFilters={clearFilters}
                 daysLabel={label}
             />
-
-            <GetStartedCard />
 
             <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
                 <DashboardStatCard
