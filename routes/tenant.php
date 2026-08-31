@@ -31,6 +31,7 @@ Route::prefix('settings')->as('organization.')->group(function () {
 Route::prefix('settings/monitoring')->as('monitoring.')->group(function () {
     Route::get('/', [MonitoringController::class, 'edit'])->name('edit');
     Route::put('/', [MonitoringController::class, 'update'])->name('update');
+    Route::put('/roles/{role}', [MonitoringController::class, 'updateRole'])->name('roles.update');
 });
 
 Route::prefix('roles')->as('roles.')->group(function () {
