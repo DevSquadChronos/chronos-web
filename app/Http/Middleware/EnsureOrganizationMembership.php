@@ -7,6 +7,7 @@ namespace App\Http\Middleware;
 use App\Models\Organization;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
 class EnsureOrganizationMembership
@@ -18,6 +19,10 @@ class EnsureOrganizationMembership
 
         $user = $request->user();
 
+        if ($user->isDeactivatedIn($organization)) {
+            return $this->sendDeactivatedMemberAway($request);
+        }
+
         abort_unless(
             $user->can('view', $organization),
             404
@@ -28,5 +33,21 @@ class EnsureOrganizationMembership
         }
 
         return $next($request);
+    }
+
+    private function sendDeactivatedMemberAway(Request $request): Response
+    {
+        $fallback = $request->user()->firstActiveOrganization();
+
+        if ($fallback instanceof Organization) {
+            return redirect($fallback->dashboardUrl());
+        }
+
+        Auth::logout();
+
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->route('login');
     }
 }
