@@ -49,13 +49,18 @@ class HandleInertiaRequests extends Middleware
             ],
             'can' => [
                 'accessAdmin'  => $user?->can(Can::AccessAdmin->value) ?? false,
-                'organization' => collect(OrganizationPermission::cases())
-                    ->mapWithKeys(fn(OrganizationPermission $permission) => [
-                        Str::camel($permission->name) => $currentOrganization === null || $user === null
-                            ? false
-                            : $user->hasOrganizationPermission($currentOrganization, $permission),
-                    ])
-                    ->all(),
+                'organization' => [
+                    ...collect(OrganizationPermission::cases())
+                        ->mapWithKeys(fn(OrganizationPermission $permission) => [
+                            Str::camel($permission->name) => $currentOrganization === null || $user === null
+                                ? false
+                                : $user->hasOrganizationPermission($currentOrganization, $permission),
+                        ])
+                        ->all(),
+                    'updateMonitoring' => $currentOrganization !== null
+                        && $user !== null
+                        && $user->can('updateMonitoring', $currentOrganization),
+                ],
             ],
             'impersonating'      => $request->session()->has('impersonate'),
             'notificationsCount' => $user?->unreadNotifications()->count() ?? 0,

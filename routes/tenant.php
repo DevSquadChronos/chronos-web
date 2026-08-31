@@ -11,6 +11,7 @@ use App\Http\Controllers\ProjectJiraController;
 use App\Http\Controllers\ProjectMembersController;
 use App\Http\Controllers\ProjectsController;
 use App\Http\Controllers\ProjectTasksController;
+use App\Http\Controllers\Settings\MonitoringController;
 use App\Http\Controllers\Settings\OrganizationController;
 use App\Http\Controllers\Settings\RolesController;
 use App\Http\Controllers\TaskTemplatesController;
@@ -25,6 +26,11 @@ Route::prefix('settings')->as('organization.')->group(function () {
     Route::put('/general', [OrganizationController::class, 'update'])->name('update');
     Route::get('/danger-zone', [OrganizationController::class, 'dangerZone'])->name('dangerZone');
     Route::delete('/danger-zone', [OrganizationController::class, 'destroy'])->name('destroy');
+});
+
+Route::prefix('settings/monitoring')->as('monitoring.')->group(function () {
+    Route::get('/', [MonitoringController::class, 'edit'])->name('edit');
+    Route::put('/', [MonitoringController::class, 'update'])->name('update');
 });
 
 Route::prefix('roles')->as('roles.')->group(function () {
