@@ -61,7 +61,6 @@ export default function InviteMemberDialog({
         [],
     );
     const [customRoleDialogOpen, setCustomRoleDialogOpen] = useState(false);
-    const [customRoleDialogKey, setCustomRoleDialogKey] = useState(0);
     const emailListRef = useRef<HTMLDivElement>(null);
     const shouldScrollToBottom = useRef(false);
 
@@ -71,11 +70,6 @@ export default function InviteMemberDialog({
         setCustomRoleName('');
         setCustomPermissionKeys([]);
         setCustomRoleDialogOpen(false);
-    }
-
-    function openCustomRoleDialog() {
-        setCustomRoleDialogOpen(true);
-        setCustomRoleDialogKey((key) => key + 1);
     }
 
     function addEmailRow() {
@@ -195,7 +189,7 @@ export default function InviteMemberDialog({
                                         setSelectedRole(value);
 
                                         if (value === 'custom') {
-                                            openCustomRoleDialog();
+                                            setCustomRoleDialogOpen(true);
                                         } else {
                                             setCustomRoleName('');
                                             setCustomPermissionKeys([]);
@@ -265,7 +259,9 @@ export default function InviteMemberDialog({
                                             type="button"
                                             variant="outline"
                                             size="sm"
-                                            onClick={openCustomRoleDialog}
+                                            onClick={() =>
+                                                setCustomRoleDialogOpen(true)
+                                            }
                                         >
                                             {customRoleName ? (
                                                 <>
@@ -301,7 +297,6 @@ export default function InviteMemberDialog({
                             )}
 
                             <CustomRoleDialog
-                                key={customRoleDialogKey}
                                 open={customRoleDialogOpen}
                                 onOpenChange={setCustomRoleDialogOpen}
                                 permissions={permissions}

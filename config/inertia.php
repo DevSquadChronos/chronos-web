@@ -26,6 +26,25 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | History
+    |--------------------------------------------------------------------------
+    |
+    | Encrypting the browser history state prevents privileged pages from
+    | being readable via the back button after logout: the decryption key
+    | lives in session storage, and Inertia::clearHistory() rotates it on
+    | logout so the previous, still-cached history state can no longer be
+    | decrypted and a fresh request is made instead.
+    |
+    | See: https://inertiajs.com/history-encryption
+    |
+    */
+
+    'history' => [
+        'encrypt' => true,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Pages
     |--------------------------------------------------------------------------
     |

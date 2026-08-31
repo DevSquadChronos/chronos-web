@@ -23,10 +23,14 @@ Route::prefix('dashboard')->as('dashboard.')->group(function () {
 Route::prefix('settings/organization')->as('organization.')->group(function () {
     Route::get('/', [OrganizationController::class, 'edit'])->name('edit');
     Route::put('/', [OrganizationController::class, 'update'])->name('update');
+    Route::delete('/', [OrganizationController::class, 'destroy'])->name('destroy');
 });
 
 Route::prefix('roles')->as('roles.')->group(function () {
     Route::get('/', [RolesController::class, 'index'])->name('index');
+    Route::post('/', [RolesController::class, 'store'])->name('store');
+    Route::patch('/{role}', [RolesController::class, 'update'])->name('update');
+    Route::patch('/{role}/permissions', [RolesController::class, 'updatePermission'])->name('permissions.update');
 });
 
 Route::prefix('projects')->as('projects.')->group(function () {
