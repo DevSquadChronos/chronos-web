@@ -1,5 +1,6 @@
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
+import { DASHBOARD_SLOTS } from '@/lib/dashboard-slots';
 import type { DashboardFilters } from '@/types/dashboard';
 
 const STORAGE_KEY = 'dashboard-filters';
@@ -55,7 +56,13 @@ function applyFilters(filters: DashboardFilters): void {
     );
 
     router.get(window.location.pathname, query, {
-        only: ['filters', 'projectOptions', 'roleOptions', 'personOptions'],
+        only: [
+            'filters',
+            'projectOptions',
+            'roleOptions',
+            'personOptions',
+            ...DASHBOARD_SLOTS,
+        ],
         preserveState: true,
         preserveScroll: true,
         replace: true,

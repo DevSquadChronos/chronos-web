@@ -1,5 +1,6 @@
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
+import { DASHBOARD_SLOTS } from '@/lib/dashboard-slots';
 
 export type DashboardRange = 7 | 14 | 30;
 
@@ -34,7 +35,7 @@ function applyRange(range: DashboardRange): void {
         window.location.pathname,
         { range },
         {
-            only: ['range'],
+            only: ['range', ...DASHBOARD_SLOTS],
             preserveState: true,
             preserveScroll: true,
             replace: true,
