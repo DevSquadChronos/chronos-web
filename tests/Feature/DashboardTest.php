@@ -7,6 +7,7 @@ use App\Models\Project;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Illuminate\Foundation\Vite;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
@@ -214,6 +215,12 @@ test('the dashboard combines project, role and person filters simultaneously', f
     $project      = $organization->run(fn() => Project::factory()->create());
     $member       = User::factory()->create();
     $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MANAGER]);
+    $organization->run(fn() => DB::table('project_user')->insert([
+        'project_id' => $project->id,
+        'user_id'    => $member->id,
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]));
 
     actingAs($user)
         ->get(route('dashboard.index', [
@@ -260,6 +267,204 @@ test('the dashboard exposes project, role and person options shaped for the filt
                     && !collect($deactivated)->pluck('label')->contains('Active Person')
             ));
 });
+
+test('selecting a project narrows the person options to that project\'s members', function () {
+    $user         = User::factory()->withOrganization()->create();
+    $organization = $user->currentOrganization;
+
+    $project      = $organization->run(fn() => Project::factory()->create());
+    $otherProject = $organization->run(fn() => Project::factory()->create());
+
+    $projectMember   = User::factory()->create(['name' => 'Project Member']);
+    $unrelatedMember = User::factory()->create(['name' => 'Unrelated Member']);
+    $organization->users()->attach($projectMember, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($unrelatedMember, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    $organization->run(fn() => DB::table('project_user')->insert([
+        ['project_id' => $project->id, 'user_id' => $projectMember->id, 'created_at' => now(), 'updated_at' => now()],
+        ['project_id' => $otherProject->id, 'user_id' => $unrelatedMember->id, 'created_at' => now(), 'updated_at' => now()],
+    ]));
+
+    actingAs($user)
+        ->get(route('dashboard.index', [
+            'organization' => $organization->slug,
+            'project'      => $project->id,
+        ]))
+        ->assertInertia(fn(Assert $page) => $page->where(
+            'personOptions.active',
+            fn($active) => collect($active)->pluck('label')->contains('Project Member')
+                && !collect($active)->pluck('label')->contains('Unrelated Member')
+        ));
+});
+
+test('selecting a project resets an already-selected person who does not belong to it', function () {
+    $user         = User::factory()->withOrganization()->create();
+    $organization = $user->currentOrganization;
+
+    $project         = $organization->run(fn() => Project::factory()->create());
+    $unrelatedPerson = User::factory()->create();
+    $organization->users()->attach($unrelatedPerson, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    actingAs($user)
+        ->get(route('dashboard.index', [
+            'organization' => $organization->slug,
+            'project'      => $project->id,
+            'person'       => $unrelatedPerson->id,
+        ]))
+        ->assertInertia(fn(Assert $page) => $page->where('filters.person', null));
+});
+
+test('owners and workspace admins see every project and every member regardless of project membership', function (string $role) {
+    $user         = User::factory()->withOrganization(role: $role)->create();
+    $organization = $user->currentOrganization;
+
+    $organization->run(fn() => Project::factory()->create(['name' => 'Project A']));
+    $projectB = $organization->run(fn() => Project::factory()->create(['name' => 'Project B']));
+
+    $unrelatedMember = User::factory()->create(['name' => 'Unrelated Member']);
+    $organization->users()->attach($unrelatedMember, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->run(fn() => DB::table('project_user')->insert([
+        'project_id' => $projectB->id,
+        'user_id'    => $unrelatedMember->id,
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]));
+
+    actingAs($user)
+        ->get(route('dashboard.index', ['organization' => $organization->slug]))
+        ->assertInertia(fn(Assert $page) => $page
+            ->has('projectOptions', 2)
+            ->where(
+                'personOptions.active',
+                fn($active) => collect($active)->pluck('label')->contains('Unrelated Member')
+            )
+            ->where('canFilterByPerson', true)
+            ->where('canFilterByRole', true));
+})->with([DefaultOrganizationRoles::OWNER, DefaultOrganizationRoles::ADMIN]);
+
+test('product managers only see projects they belong to and teammates who share those projects', function () {
+    $manager      = User::factory()->withOrganization(role: DefaultOrganizationRoles::MANAGER)->create();
+    $organization = $manager->currentOrganization;
+
+    $sharedProject    = $organization->run(fn() => Project::factory()->create(['name' => 'Shared Project']));
+    $unrelatedProject = $organization->run(fn() => Project::factory()->create(['name' => 'Unrelated Project']));
+
+    $teammate = User::factory()->create(['name' => 'Teammate']);
+    $organization->users()->attach($teammate, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    $stranger = User::factory()->create(['name' => 'Stranger']);
+    $organization->users()->attach($stranger, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    $organization->run(fn() => DB::table('project_user')->insert([
+        ['project_id' => $sharedProject->id, 'user_id' => $manager->id, 'created_at' => now(), 'updated_at' => now()],
+        ['project_id' => $sharedProject->id, 'user_id' => $teammate->id, 'created_at' => now(), 'updated_at' => now()],
+        ['project_id' => $unrelatedProject->id, 'user_id' => $stranger->id, 'created_at' => now(), 'updated_at' => now()],
+    ]));
+
+    actingAs($manager)
+        ->get(route('dashboard.index', ['organization' => $organization->slug]))
+        ->assertInertia(fn(Assert $page) => $page
+            ->has('projectOptions', 1)
+            ->where('projectOptions.0.label', 'Shared Project')
+            ->where(
+                'personOptions.active',
+                fn($active) => collect($active)->pluck('label')->contains('Teammate')
+                    && !collect($active)->pluck('label')->contains('Stranger')
+            )
+            ->where('canFilterByPerson', true)
+            ->where('canFilterByRole', false));
+});
+
+test('developers only see their own projects and only themselves', function () {
+    $developer    = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create();
+    $organization = $developer->currentOrganization;
+
+    $ownProject   = $organization->run(fn() => Project::factory()->create(['name' => 'Own Project']));
+    $otherProject = $organization->run(fn() => Project::factory()->create(['name' => 'Other Project']));
+
+    $colleague = User::factory()->create(['name' => 'Colleague']);
+    $organization->users()->attach($colleague, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    $organization->run(fn() => DB::table('project_user')->insert([
+        ['project_id' => $ownProject->id, 'user_id' => $developer->id, 'created_at' => now(), 'updated_at' => now()],
+        // Colleague shares the developer's own project, but a developer must never see teammates.
+        ['project_id' => $ownProject->id, 'user_id' => $colleague->id, 'created_at' => now(), 'updated_at' => now()],
+        ['project_id' => $otherProject->id, 'user_id' => $colleague->id, 'created_at' => now(), 'updated_at' => now()],
+    ]));
+
+    actingAs($developer)
+        ->get(route('dashboard.index', ['organization' => $organization->slug]))
+        ->assertInertia(fn(Assert $page) => $page
+            ->has('projectOptions', 1)
+            ->where('projectOptions.0.label', 'Own Project')
+            ->where('personOptions.active', fn($active) => collect($active)->pluck('label')->all() === [$developer->name])
+            ->where('personOptions.deactivated', [])
+            ->where('canFilterByPerson', false)
+            ->where('canFilterByRole', false));
+});
+
+test('developers cannot select a project or person outside their own scope via query params', function () {
+    $developer    = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create();
+    $organization = $developer->currentOrganization;
+
+    $otherProject = $organization->run(fn() => Project::factory()->create());
+    $colleague    = User::factory()->create();
+    $organization->users()->attach($colleague, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    actingAs($developer)
+        ->get(route('dashboard.index', [
+            'organization' => $organization->slug,
+            'project'      => $otherProject->id,
+            'person'       => $colleague->id,
+        ]))
+        ->assertInertia(fn(Assert $page) => $page
+            ->where('filters.project', null)
+            ->where('filters.person', null));
+});
+
+test('product managers cannot select a project or person outside their own projects via query params', function () {
+    $manager      = User::factory()->withOrganization(role: DefaultOrganizationRoles::MANAGER)->create();
+    $organization = $manager->currentOrganization;
+
+    $unrelatedProject = $organization->run(fn() => Project::factory()->create());
+    $stranger         = User::factory()->create();
+    $organization->users()->attach($stranger, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->run(fn() => DB::table('project_user')->insert([
+        'project_id' => $unrelatedProject->id,
+        'user_id'    => $stranger->id,
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]));
+
+    actingAs($manager)
+        ->get(route('dashboard.index', [
+            'organization' => $organization->slug,
+            'project'      => $unrelatedProject->id,
+            'person'       => $stranger->id,
+        ]))
+        ->assertInertia(fn(Assert $page) => $page
+            ->where('filters.project', null)
+            ->where('filters.person', null));
+});
+
+test('only owners and workspace admins can select a role via query params', function (string $role, bool $expectRoleApplied) {
+    $user = User::factory()->withOrganization(role: $role)->create();
+
+    actingAs($user)
+        ->get(route('dashboard.index', [
+            'organization' => $user->currentOrganization->slug,
+            'role'         => DefaultOrganizationRoles::MEMBER,
+        ]))
+        ->assertInertia(fn(Assert $page) => $page->where(
+            'filters.role',
+            $expectRoleApplied ? DefaultOrganizationRoles::MEMBER : null
+        ));
+})->with([
+    [DefaultOrganizationRoles::OWNER, true],
+    [DefaultOrganizationRoles::ADMIN, true],
+    [DefaultOrganizationRoles::MANAGER, false],
+    [DefaultOrganizationRoles::MEMBER, false],
+]);
 
 test('the dashboard does not rewrite asset urls to the tenant asset route', function () {
     // Force built-asset mode: with the Vite dev server's `public/hot` file

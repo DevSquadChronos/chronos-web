@@ -14,6 +14,8 @@ type DashboardFilterBarProps = Readonly<{
     projectOptions: ProjectOption[];
     roleOptions: RoleOption[];
     personOptions: PersonOptionGroups;
+    canFilterByPerson: boolean;
+    canFilterByRole: boolean;
     onFilterChange: (key: keyof DashboardFilters, value: string | null) => void;
     onClearFilters: () => void;
     daysLabel: string;
@@ -24,14 +26,16 @@ export default function DashboardFilterBar({
     projectOptions,
     roleOptions,
     personOptions,
+    canFilterByPerson,
+    canFilterByRole,
     onFilterChange,
     onClearFilters,
     daysLabel,
 }: DashboardFilterBarProps) {
     const hasActiveFilters =
         filters.project !== null ||
-        filters.role !== null ||
-        filters.person !== null;
+        (canFilterByRole && filters.role !== null) ||
+        (canFilterByPerson && filters.person !== null);
 
     const toComboboxOption = (person: PersonOption): ComboboxOption => ({
         value: person.value,
@@ -73,21 +77,29 @@ export default function DashboardFilterBar({
                         onChange={(value) => onFilterChange('project', value)}
                     />
 
-                    <Combobox
-                        label="Role"
-                        allLabel="All roles"
-                        value={filters.role}
-                        groups={[{ heading: 'Roles', options: roleOptions }]}
-                        onChange={(value) => onFilterChange('role', value)}
-                    />
+                    {canFilterByRole && (
+                        <Combobox
+                            label="Role"
+                            allLabel="All roles"
+                            value={filters.role}
+                            groups={[
+                                { heading: 'Roles', options: roleOptions },
+                            ]}
+                            onChange={(value) => onFilterChange('role', value)}
+                        />
+                    )}
 
-                    <Combobox
-                        label="Member"
-                        allLabel="All members"
-                        value={filters.person}
-                        groups={personGroups}
-                        onChange={(value) => onFilterChange('person', value)}
-                    />
+                    {canFilterByPerson && (
+                        <Combobox
+                            label="Member"
+                            allLabel="All members"
+                            value={filters.person}
+                            groups={personGroups}
+                            onChange={(value) =>
+                                onFilterChange('person', value)
+                            }
+                        />
+                    )}
 
                     {hasActiveFilters && (
                         <Button

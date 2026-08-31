@@ -4,75 +4,39 @@ declare(strict_types = 1);
 
 namespace App\Http\Controllers;
 
+use App\Actions\Dashboard\BuildDashboardFilterOptions;
+use App\Actions\Dashboard\ResolveDashboardVisibility;
 use App\Http\Requests\DashboardRequest;
 use App\Models\Organization;
-use App\Models\Project;
-use App\Models\User;
-use App\Support\DefaultOrganizationRoles;
-use Illuminate\Support\Collection;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class DashboardController
 {
-    public function __invoke(DashboardRequest $request): Response
-    {
+    public function __invoke(
+        DashboardRequest $request,
+        ResolveDashboardVisibility $resolveDashboardVisibility,
+        BuildDashboardFilterOptions $buildDashboardFilterOptions,
+    ): Response {
         /** @var Organization $organization */
         $organization = tenant();
+
+        $visibility = $resolveDashboardVisibility->handle($organization, auth()->user());
+
+        $project          = $request->project($visibility['projectIds']);
+        $personVisibleIds = $buildDashboardFilterOptions->personVisibleIds($visibility['userIds'], $project);
+        $person           = $request->person($personVisibleIds);
 
         return Inertia::render('dashboard', [
             'range'   => $request->range(),
             'filters' => [
-                'project' => $request->project() !== null ? (string) $request->project() : null,
-                'role'    => $request->role(),
-                'person'  => $request->person() !== null ? (string) $request->person() : null,
+                'project' => $project !== null ? (string) $project : null,
+                'role'    => $request->role($visibility['canFilterByRole']),
+                'person'  => $person !== null ? (string) $person : null,
             ],
-            'projectOptions' => $this->projectOptions(),
-            'roleOptions'    => $this->roleOptions(),
-            'personOptions'  => $this->personOptions($organization),
+            ...$buildDashboardFilterOptions->handle($organization, $visibility['projectIds'], $personVisibleIds),
+            'canFilterByPerson' => $visibility['canFilterByPerson'],
+            'canFilterByRole'   => $visibility['canFilterByRole'],
         ]);
-    }
-
-    /** @return array<int, array{value: string, label: string}> */
-    private function projectOptions(): array
-    {
-        return Project::query()
-            ->orderBy('name')
-            ->get()
-            ->map(fn(Project $project) => [
-                'value' => (string) $project->id,
-                'label' => $project->name,
-            ])
-            ->all();
-    }
-
-    /** @return array<int, array{value: string, label: string}> */
-    private function roleOptions(): array
-    {
-        $definitions = DefaultOrganizationRoles::definitions();
-
-        return collect(DefaultOrganizationRoles::builtIn())
-            ->map(fn(string $slug) => [
-                'value' => $slug,
-                'label' => $definitions[$slug]['name'],
-            ])
-            ->all();
-    }
-
-    /** @return array{active: array<int, array{value: string, label: string, avatar: ?string}>, deactivated: array<int, array{value: string, label: string, avatar: ?string}>} */
-    private function personOptions(Organization $organization): array
-    {
-        $toOptions = fn(Collection $users) => $users
-            ->map(fn(User $user) => [
-                'value'  => (string) $user->id,
-                'label'  => $user->name,
-                'avatar' => $user->avatar,
-            ])
-            ->all();
-
-        return [
-            'active'      => $toOptions($organization->users()->wherePivotNull('deactivated_at')->orderBy('name')->get()),
-            'deactivated' => $toOptions($organization->users()->wherePivotNotNull('deactivated_at')->orderBy('name')->get()),
-        ];
     }
 }
