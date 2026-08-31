@@ -67,7 +67,6 @@ export function Combobox({
                     aria-label={label}
                     className={cn(
                         'w-full justify-between font-normal sm:w-48',
-                        value !== null && 'border-primary text-primary',
                         className,
                     )}
                 >
