@@ -4,7 +4,11 @@ declare(strict_types = 1);
 
 namespace App\Actions\Dashboard;
 
+use App\Models\Organization;
+use App\Models\TimeEntry;
 use App\Support\DashboardQuery;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
 use Inertia\DeferProp;
 use Inertia\Inertia;
 
@@ -34,10 +38,20 @@ class DashboardWidgets
         ];
     }
 
-    /** @return array<string, mixed> */
+    /** @return array{hours: float, contributors: int} */
     public function totalTracked(DashboardQuery $query): array
     {
-        return [];
+        /** @var object{total_seconds: int|string|null, contributors: int|string}|null $totals */
+        $totals = $this->entriesInRange($query)
+            ->toBase()
+            ->selectRaw('COALESCE(SUM(tracked_seconds), 0) as total_seconds')
+            ->selectRaw('COUNT(DISTINCT CASE WHEN tracked_seconds > 0 THEN user_id END) as contributors')
+            ->first();
+
+        return [
+            'hours'        => round(((int) ($totals->total_seconds ?? 0)) / 3600, 1),
+            'contributors' => (int) ($totals->contributors ?? 0),
+        ];
     }
 
     /** @return array<string, mixed> */
@@ -74,5 +88,39 @@ class DashboardWidgets
     public function timeByRole(DashboardQuery $query): array
     {
         return [];
+    }
+
+    /** @return Builder<TimeEntry> */
+    private function entriesInRange(DashboardQuery $query): Builder
+    {
+        $from = Carbon::today()->subDays($query->range - 1)->startOfDay();
+        $to   = Carbon::today()->endOfDay();
+
+        return TimeEntry::query()
+            ->startedBetween($from, $to)
+            ->when(
+                $query->projectId,
+                fn(Builder $entries, int $projectId) => $entries->where('project_id', $projectId)
+            )
+            ->when(
+                $query->userId,
+                fn(Builder $entries, int $userId) => $entries->where('user_id', $userId)
+            )
+            ->when(
+                $query->roleSlug,
+                fn(Builder $entries, string $roleSlug) => $entries->whereIn('user_id', $this->memberIdsForRole($roleSlug))
+            );
+    }
+
+    /** @return array<int, int> */
+    private function memberIdsForRole(string $roleSlug): array
+    {
+        /** @var Organization $organization */
+        $organization = tenant();
+
+        /** @var array<int, int> $ids */
+        $ids = $organization->users()->wherePivot('role', $roleSlug)->pluck('users.id')->all();
+
+        return $ids;
     }
 }
