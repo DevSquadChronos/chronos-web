@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace App\Actions\Dashboard;
 
 use App\Models\Organization;
+use App\Models\Project;
 use App\Models\TimeEntry;
 use App\Support\DashboardQuery;
 use Illuminate\Database\Eloquent\Builder;
@@ -75,10 +76,19 @@ class DashboardWidgets
         return ['hours' => round($seconds / 3600 / $activeDays, 1)];
     }
 
-    /** @return array<string, mixed> */
+    /** @return array{active: int, total: int} */
     public function activeProjects(DashboardQuery $query): array
     {
-        return [];
+        /** @var object{active: int|string|null}|null $counts */
+        $counts = $this->entriesInRange($query)
+            ->toBase()
+            ->selectRaw('COUNT(DISTINCT CASE WHEN tracked_seconds > 0 THEN project_id END) as active')
+            ->first();
+
+        return [
+            'active' => (int) ($counts->active ?? 0),
+            'total'  => Project::query()->active()->count(),
+        ];
     }
 
     /** @return array<string, mixed> */

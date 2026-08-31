@@ -1,5 +1,6 @@
 import { Head, usePage } from '@inertiajs/react';
 import { Camera, Clock, FolderKanban, TrendingUp } from 'lucide-react';
+import ActiveProjectsValue from '@/components/dashboard/active-projects-value';
 import DailyAverageValue from '@/components/dashboard/daily-average-value';
 import StatValue from '@/components/dashboard/stat-value';
 import TotalTrackedValue from '@/components/dashboard/total-tracked-value';
@@ -115,7 +116,7 @@ export default function Dashboard() {
                     icon={FolderKanban}
                     label="Active projects"
                 >
-                    <StatValue value="0" />
+                    <ActiveProjectsValue />
                 </DashboardStatCard>
                 <DashboardStatCard
                     slot="screenshots"

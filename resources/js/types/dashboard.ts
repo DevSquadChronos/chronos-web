@@ -23,3 +23,8 @@ export type TotalTrackedPayload = {
 export type DailyAveragePayload = {
     hours: number;
 };
+
+export type ActiveProjectsPayload = {
+    active: number;
+    total: number;
+};
