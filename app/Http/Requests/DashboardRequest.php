@@ -6,6 +6,7 @@ namespace App\Http\Requests;
 
 use App\Models\Organization;
 use App\Models\Project;
+use App\Support\DashboardQuery;
 use App\Support\DefaultOrganizationRoles;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -27,6 +28,16 @@ class DashboardRequest extends FormRequest
             'role'    => ['nullable'],
             'person'  => ['nullable'],
         ];
+    }
+
+    public function dashboardQuery(): DashboardQuery
+    {
+        return new DashboardQuery(
+            range: $this->range(),
+            projectId: $this->project(),
+            roleSlug: $this->role(),
+            userId: $this->person(),
+        );
     }
 
     public function range(): int

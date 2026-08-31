@@ -2,12 +2,17 @@
 
 declare(strict_types = 1);
 
+use App\Actions\Dashboard\DashboardWidgets;
+use App\Enums\DashboardScope;
 use App\Models\Organization;
 use App\Models\Project;
 use App\Models\User;
+use App\Support\DashboardQuery;
 use App\Support\DefaultOrganizationRoles;
 use Illuminate\Foundation\Vite;
+use Illuminate\Support\Facades\Exceptions;
 use Inertia\Testing\AssertableInertia as Assert;
+use Mockery\MockInterface;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
@@ -275,4 +280,135 @@ test('the dashboard does not rewrite asset urls to the tenant asset route', func
         ->assertOk()
         ->assertSee('/build/', false)
         ->assertDontSee('/tenancy/assets/', false);
+});
+
+test('the dashboard states the visibility scope it resolved the data for', function () {
+    $user = User::factory()->withOrganization()->create();
+
+    actingAs($user)
+        ->get(route('dashboard.index', ['organization' => $user->currentOrganization->slug]))
+        ->assertInertia(fn(Assert $page) => $page->where('scope', DashboardScope::Organization->value));
+});
+
+test('the dashboard defers every widget slot instead of resolving them on first load', function () {
+    $user = User::factory()->withOrganization()->create();
+
+    $response = actingAs($user)
+        ->get(route('dashboard.index', ['organization' => $user->currentOrganization->slug]))
+        ->assertOk();
+
+    $page = $response->viewData('page');
+
+    foreach (DashboardWidgets::SLOTS as $slot) {
+        expect($page['props'])->not->toHaveKey($slot);
+    }
+
+    expect(array_keys($page['deferredProps']))->toEqualCanonicalizing(DashboardWidgets::SLOTS);
+});
+
+test('each widget slot resolves in its own deferred group', function () {
+    $user = User::factory()->withOrganization()->create();
+
+    $response = actingAs($user)
+        ->get(route('dashboard.index', ['organization' => $user->currentOrganization->slug]));
+
+    foreach ($response->viewData('page')['deferredProps'] as $group => $props) {
+        expect($props)->toBe([$group]);
+    }
+});
+
+test('a partial reload resolves a single widget slot', function (string $slot) {
+    $user = User::factory()->withOrganization()->create();
+
+    actingAs($user)
+        ->get(route('dashboard.index', ['organization' => $user->currentOrganization->slug]))
+        ->assertInertia(fn(Assert $page) => $page->loadDeferredProps(
+            $slot,
+            fn(Assert $reloaded) => $reloaded->has($slot),
+        ));
+})->with(DashboardWidgets::SLOTS);
+
+test('a widget whose resolver throws is rescued instead of breaking the page', function () {
+    $user = User::factory()->withOrganization()->create();
+
+    Exceptions::fake();
+
+    $this->partialMock(DashboardWidgets::class, function (MockInterface $mock) {
+        $mock->shouldReceive('totalTracked')->andThrow(new RuntimeException('widget exploded'));
+    });
+
+    $url = route('dashboard.index', ['organization' => $user->currentOrganization->slug]);
+
+    $page = actingAs($user)->get($url)->assertOk()->viewData('page');
+
+    $rescued = actingAs($user)
+        ->withHeaders([
+            'X-Inertia-Version'           => $page['version'],
+            'X-Inertia-Partial-Component' => 'dashboard',
+            'X-Inertia-Partial-Data'      => 'totalTracked',
+        ])
+        ->get($url)
+        ->assertOk()
+        ->viewData('page');
+
+    expect($rescued['props'])->not->toHaveKey('totalTracked')
+        ->and($rescued['rescuedProps'])->toContain('totalTracked');
+
+    Exceptions::assertReported(RuntimeException::class);
+});
+
+test('the other widgets still resolve while one of them is rescued', function () {
+    $user = User::factory()->withOrganization()->create();
+
+    Exceptions::fake();
+
+    $this->partialMock(DashboardWidgets::class, function (MockInterface $mock) {
+        $mock->shouldReceive('totalTracked')->andThrow(new RuntimeException('widget exploded'));
+    });
+
+    actingAs($user)
+        ->get(route('dashboard.index', ['organization' => $user->currentOrganization->slug]))
+        ->assertInertia(fn(Assert $page) => $page->loadDeferredProps(
+            'hoursPerDay',
+            fn(Assert $reloaded) => $reloaded->has('hoursPerDay'),
+        ));
+});
+
+test('every widget resolves against the same range and filters the page reports', function () {
+    $user         = User::factory()->withOrganization()->create();
+    $organization = $user->currentOrganization;
+    $project      = $organization->run(fn() => Project::factory()->create());
+
+    $captured = null;
+
+    $this->partialMock(DashboardWidgets::class, function (MockInterface $mock) use (&$captured) {
+        $mock->shouldReceive('hoursPerDay')->andReturnUsing(function (DashboardQuery $query) use (&$captured) {
+            $captured = $query;
+
+            return [];
+        });
+    });
+
+    $url = route('dashboard.index', [
+        'organization' => $organization->slug,
+        'range'        => 30,
+        'project'      => $project->id,
+    ]);
+
+    $page = actingAs($user)->get($url)->viewData('page');
+
+    actingAs($user)
+        ->withHeaders([
+            'X-Inertia-Version'           => $page['version'],
+            'X-Inertia-Partial-Component' => 'dashboard',
+            'X-Inertia-Partial-Data'      => 'hoursPerDay',
+        ])
+        ->get($url)
+        ->assertOk();
+
+    expect($captured)->toBeInstanceOf(DashboardQuery::class)
+        ->and($captured->range)->toBe(30)
+        ->and($captured->projectId)->toBe($project->id)
+        ->and($page['props']['range'])->toBe(30)
+        ->and($page['props']['filters']['project'])->toBe((string) $project->id);
 });

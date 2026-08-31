@@ -4,6 +4,8 @@ declare(strict_types = 1);
 
 namespace App\Http\Controllers;
 
+use App\Actions\Dashboard\DashboardWidgets;
+use App\Enums\DashboardScope;
 use App\Http\Requests\DashboardRequest;
 use App\Models\Organization;
 use App\Models\Project;
@@ -15,6 +17,8 @@ use Inertia\Response;
 
 class DashboardController
 {
+    public function __construct(private readonly DashboardWidgets $widgets) {}
+
     public function __invoke(DashboardRequest $request): Response
     {
         /** @var Organization $organization */
@@ -22,6 +26,7 @@ class DashboardController
 
         return Inertia::render('dashboard', [
             'range'   => $request->range(),
+            'scope'   => DashboardScope::Organization,
             'filters' => [
                 'project' => $request->project() !== null ? (string) $request->project() : null,
                 'role'    => $request->role(),
@@ -30,6 +35,7 @@ class DashboardController
             'projectOptions' => $this->projectOptions(),
             'roleOptions'    => $this->roleOptions(),
             'personOptions'  => $this->personOptions($organization),
+            ...$this->widgets->deferred($request->dashboardQuery()),
         ]);
     }
 
