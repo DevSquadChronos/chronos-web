@@ -6,6 +6,7 @@ import GetStartedCard from '@/components/get-started-card';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { DashboardRange } from '@/hooks/use-dashboard-range';
 import { useDashboardRange } from '@/hooks/use-dashboard-range';
+import { resolveDateRange } from '@/lib/resolve-date-range';
 import type { Organization } from '@/types';
 
 type PageProps = {
@@ -24,6 +25,7 @@ export default function Dashboard() {
         (organization) => organization.id === currentOrganizationId,
     );
     const { range, selectRange } = useDashboardRange(initialRange);
+    const { label } = resolveDateRange(range);
 
     return (
         <>
@@ -35,7 +37,8 @@ export default function Dashboard() {
                         {currentOrganization?.name}
                     </h1>
                     <p className="mt-2 text-muted-foreground">
-                        Everyone's tracked time over the last {range} days.
+                        Everyone's tracked time over the last {range} days (
+                        {label}).
                     </p>
                 </div>
 
