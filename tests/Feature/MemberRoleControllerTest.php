@@ -31,7 +31,7 @@ test('an owner can change a member role', function () {
     expect($membership->role)->toBe(DefaultOrganizationRoles::MANAGER);
 });
 
-test('an owner can promote a member to owner', function () {
+test('an owner cannot promote a member to owner', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -39,22 +39,20 @@ test('an owner can promote a member to owner', function () {
     $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
 
     actingAs($owner)
-        ->from(route('members.show', ['organization' => $organization->slug, 'user' => $member->id]))
         ->patch(route('members.role.update', ['organization' => $organization->slug, 'user' => $member->id]), [
             'role' => DefaultOrganizationRoles::OWNER,
         ])
-        ->assertSessionHasNoErrors()
-        ->assertRedirect(route('members.show', ['organization' => $organization->slug, 'user' => $member->id]));
+        ->assertSessionHasErrors(['role']);
 
     $membership = OrganizationUser::query()
         ->where('organization_id', $organization->id)
         ->where('user_id', $member->id)
         ->first();
 
-    expect($membership->role)->toBe(DefaultOrganizationRoles::OWNER);
+    expect($membership->role)->toBe(DefaultOrganizationRoles::MEMBER);
 });
 
-test('a non-owner with ManageRoles can promote a member to owner', function () {
+test('a non-owner with ManageRoles cannot promote a member to owner', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -68,14 +66,14 @@ test('a non-owner with ManageRoles can promote a member to owner', function () {
         ->patch(route('members.role.update', ['organization' => $organization->slug, 'user' => $member->id]), [
             'role' => DefaultOrganizationRoles::OWNER,
         ])
-        ->assertSessionHasNoErrors();
+        ->assertSessionHasErrors(['role']);
 
     $membership = OrganizationUser::query()
         ->where('organization_id', $organization->id)
         ->where('user_id', $member->id)
         ->first();
 
-    expect($membership->role)->toBe(DefaultOrganizationRoles::OWNER);
+    expect($membership->role)->toBe(DefaultOrganizationRoles::MEMBER);
 });
 
 test('a role update is rejected for an unknown role slug', function () {
