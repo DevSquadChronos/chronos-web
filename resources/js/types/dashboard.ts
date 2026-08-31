@@ -10,3 +10,5 @@ export type DashboardFilters = {
     role: string | null;
     person: string | null;
 };
+
+export type DashboardScope = 'organization' | 'projects' | 'self';

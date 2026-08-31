@@ -1,5 +1,5 @@
 import { Head, usePage } from '@inertiajs/react';
-import { Camera, Clock, TrendingUp, Users } from 'lucide-react';
+import { Camera, Clock, FolderKanban, TrendingUp } from 'lucide-react';
 import DashboardFilterBar from '@/components/dashboard-filter-bar';
 import DashboardStatCard from '@/components/dashboard-stat-card';
 import DashboardTrackerPanel from '@/components/dashboard-tracker-panel';
@@ -10,7 +10,11 @@ import type { DashboardRange } from '@/hooks/use-dashboard-range';
 import { useDashboardRange } from '@/hooks/use-dashboard-range';
 import { resolveDateRange } from '@/lib/resolve-date-range';
 import type { Organization } from '@/types';
-import type { DashboardFilters, PersonOptionGroups } from '@/types/dashboard';
+import type {
+    DashboardFilters,
+    DashboardScope,
+    PersonOptionGroups,
+} from '@/types/dashboard';
 import type { RoleOption } from '@/types/members';
 import type { ProjectOption } from '@/types/projects';
 
@@ -18,10 +22,17 @@ type PageProps = {
     organizations: Organization[];
     currentOrganizationId: number | null;
     range: DashboardRange;
+    scope: DashboardScope;
     filters: DashboardFilters;
     projectOptions: ProjectOption[];
     roleOptions: RoleOption[];
     personOptions: PersonOptionGroups;
+};
+
+const SCOPE_SUBTITLES: Record<DashboardScope, string> = {
+    organization: "Everyone's tracked time",
+    projects: "Your projects' tracked time",
+    self: 'Your tracked time',
 };
 
 export default function Dashboard() {
@@ -29,6 +40,7 @@ export default function Dashboard() {
         organizations,
         currentOrganizationId,
         range: initialRange,
+        scope,
         filters: initialFilters,
         projectOptions,
         roleOptions,
@@ -52,7 +64,7 @@ export default function Dashboard() {
                         {currentOrganization?.name}
                     </h1>
                     <p className="mt-2 text-muted-foreground">
-                        Everyone's tracked time over the last {range} days.
+                        {SCOPE_SUBTITLES[scope]} over the last {range} days.
                     </p>
                 </div>
 
@@ -84,17 +96,25 @@ export default function Dashboard() {
 
             <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
                 <DashboardStatCard
+                    slot="totalTracked"
                     icon={Clock}
                     label="Total tracked"
                     value="0m"
                 />
                 <DashboardStatCard
+                    slot="dailyAverage"
                     icon={TrendingUp}
                     label="Daily average"
                     value="0m"
                 />
-                <DashboardStatCard icon={Users} label="Members" value="1" />
                 <DashboardStatCard
+                    slot="activeProjects"
+                    icon={FolderKanban}
+                    label="Active projects"
+                    value="0"
+                />
+                <DashboardStatCard
+                    slot="screenshots"
                     icon={Camera}
                     label="Screenshots"
                     value="0"
@@ -102,11 +122,18 @@ export default function Dashboard() {
             </div>
 
             <div className="grid gap-4 lg:grid-cols-2">
-                <DashboardTrackerPanel title="Hours per day" dayCount={range} />
-                <DashboardTrackerPanel title="By project" />
+                <DashboardTrackerPanel
+                    slot="hoursPerDay"
+                    title="Hours per day"
+                    dayCount={range}
+                />
+                <DashboardTrackerPanel
+                    slot="timeByProject"
+                    title="By project"
+                />
             </div>
 
-            <DashboardTrackerPanel title="Time by person" />
+            <DashboardTrackerPanel slot="timeByRole" title="Time by role" />
         </>
     );
 }
