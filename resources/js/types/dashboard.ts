@@ -12,3 +12,8 @@ export type DashboardFilters = {
 };
 
 export type DashboardScope = 'organization' | 'projects' | 'self';
+
+export type TotalTrackedPayload = {
+    hours: number;
+    contributors: number;
+};

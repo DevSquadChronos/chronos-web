@@ -1,5 +1,7 @@
 import { Head, usePage } from '@inertiajs/react';
 import { Camera, Clock, FolderKanban, TrendingUp } from 'lucide-react';
+import StatValue from '@/components/dashboard/stat-value';
+import TotalTrackedValue from '@/components/dashboard/total-tracked-value';
 import DashboardFilterBar from '@/components/dashboard-filter-bar';
 import DashboardStatCard from '@/components/dashboard-stat-card';
 import DashboardTrackerPanel from '@/components/dashboard-tracker-panel';
@@ -99,26 +101,30 @@ export default function Dashboard() {
                     slot="totalTracked"
                     icon={Clock}
                     label="Total tracked"
-                    value="0m"
-                />
+                >
+                    <TotalTrackedValue />
+                </DashboardStatCard>
                 <DashboardStatCard
                     slot="dailyAverage"
                     icon={TrendingUp}
                     label="Daily average"
-                    value="0m"
-                />
+                >
+                    <StatValue value="0m" />
+                </DashboardStatCard>
                 <DashboardStatCard
                     slot="activeProjects"
                     icon={FolderKanban}
                     label="Active projects"
-                    value="0"
-                />
+                >
+                    <StatValue value="0" />
+                </DashboardStatCard>
                 <DashboardStatCard
                     slot="screenshots"
                     icon={Camera}
                     label="Screenshots"
-                    value="0"
-                />
+                >
+                    <StatValue value="0" />
+                </DashboardStatCard>
             </div>
 
             <div className="grid gap-4 lg:grid-cols-2">
