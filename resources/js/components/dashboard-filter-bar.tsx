@@ -1,15 +1,13 @@
 import { useMemo } from 'react';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
 import { Combobox } from '@/components/ui/combobox';
 import type { ComboboxGroup, ComboboxOption } from '@/components/ui/combobox';
 import UserAvatar from '@/components/user-avatar';
-import type {
-    DashboardFilters,
-    PersonOption,
-    PersonOptionGroups,
-    ProjectOption,
-} from '@/types/dashboard';
-import type { RoleOption } from '@/types/members';
+import type { DashboardFilters, PersonOptionGroups } from '@/types/dashboard';
+import type { PersonOption, RoleOption } from '@/types/members';
+import type { ProjectOption } from '@/types/projects';
 
 type DashboardFilterBarProps = Readonly<{
     filters: DashboardFilters;
@@ -18,6 +16,7 @@ type DashboardFilterBarProps = Readonly<{
     personOptions: PersonOptionGroups;
     onFilterChange: (key: keyof DashboardFilters, value: string | null) => void;
     onClearFilters: () => void;
+    daysLabel: string;
 }>;
 
 export default function DashboardFilterBar({
@@ -27,6 +26,7 @@ export default function DashboardFilterBar({
     personOptions,
     onFilterChange,
     onClearFilters,
+    daysLabel,
 }: DashboardFilterBarProps) {
     const hasActiveFilters =
         filters.project !== null ||
@@ -60,36 +60,53 @@ export default function DashboardFilterBar({
     );
 
     return (
-        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-            <Combobox
-                label="Project"
-                allLabel="All projects"
-                value={filters.project}
-                groups={[{ heading: 'Projects', options: projectOptions }]}
-                onChange={(value) => onFilterChange('project', value)}
-            />
+        <Card>
+            <CardContent className="flex items-center justify-between gap-4">
+                <div className="flex items-center gap-4">
+                    <Combobox
+                        label="Project"
+                        allLabel="All projects"
+                        value={filters.project}
+                        groups={[
+                            { heading: 'Projects', options: projectOptions },
+                        ]}
+                        onChange={(value) => onFilterChange('project', value)}
+                    />
 
-            <Combobox
-                label="Role"
-                allLabel="All roles"
-                value={filters.role}
-                groups={[{ heading: 'Roles', options: roleOptions }]}
-                onChange={(value) => onFilterChange('role', value)}
-            />
+                    <Combobox
+                        label="Role"
+                        allLabel="All roles"
+                        value={filters.role}
+                        groups={[{ heading: 'Roles', options: roleOptions }]}
+                        onChange={(value) => onFilterChange('role', value)}
+                    />
 
-            <Combobox
-                label="Person"
-                allLabel="All people"
-                value={filters.person}
-                groups={personGroups}
-                onChange={(value) => onFilterChange('person', value)}
-            />
+                    <Combobox
+                        label="Member"
+                        allLabel="All members"
+                        value={filters.person}
+                        groups={personGroups}
+                        onChange={(value) => onFilterChange('person', value)}
+                    />
 
-            {hasActiveFilters && (
-                <Button variant="ghost" size="sm" onClick={onClearFilters}>
-                    Clear filters
-                </Button>
-            )}
-        </div>
+                    {hasActiveFilters && (
+                        <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={onClearFilters}
+                        >
+                            Clear filters
+                        </Button>
+                    )}
+                </div>
+
+                <Badge
+                    className="rounded-md text-sm font-normal text-muted-foreground"
+                    variant="secondary"
+                >
+                    {daysLabel}
+                </Badge>
+            </CardContent>
+        </Card>
     );
 }

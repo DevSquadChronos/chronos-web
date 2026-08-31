@@ -10,12 +10,9 @@ import type { DashboardRange } from '@/hooks/use-dashboard-range';
 import { useDashboardRange } from '@/hooks/use-dashboard-range';
 import { resolveDateRange } from '@/lib/resolve-date-range';
 import type { Organization } from '@/types';
-import type {
-    DashboardFilters,
-    PersonOptionGroups,
-    ProjectOption,
-} from '@/types/dashboard';
+import type { DashboardFilters, PersonOptionGroups } from '@/types/dashboard';
 import type { RoleOption } from '@/types/members';
+import type { ProjectOption } from '@/types/projects';
 
 type PageProps = {
     organizations: Organization[];
@@ -55,8 +52,7 @@ export default function Dashboard() {
                         {currentOrganization?.name}
                     </h1>
                     <p className="mt-2 text-muted-foreground">
-                        Everyone's tracked time over the last {range} days (
-                        {label}).
+                        Everyone's tracked time over the last {range} days.
                     </p>
                 </div>
 
@@ -81,6 +77,7 @@ export default function Dashboard() {
                 personOptions={personOptions}
                 onFilterChange={setFilter}
                 onClearFilters={clearFilters}
+                daysLabel={label}
             />
 
             <GetStartedCard />

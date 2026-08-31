@@ -87,25 +87,27 @@ export function Combobox({
                         <CommandEmpty>No results found.</CommandEmpty>
                         <CommandGroup>
                             <CommandItem
+                                className="flex items-center justify-between"
                                 value={allLabel}
                                 onSelect={() => {
                                     onChange(null);
                                     setOpen(false);
                                 }}
                             >
+                                {allLabel}
                                 <CheckIcon
                                     className={cn(
-                                        'mr-2 size-4',
+                                        'ml-2 size-4 shrink-0',
                                         value === null ? 'opacity-100' : 'opacity-0',
                                     )}
                                 />
-                                {allLabel}
                             </CommandItem>
                         </CommandGroup>
                         {groups.map((group) => (
                             <CommandGroup key={group.heading} heading={group.heading}>
                                 {group.options.map((option) => (
                                     <CommandItem
+                                        className="flex items-center justify-between gap-2"
                                         key={option.value}
                                         value={option.label}
                                         onSelect={() => {
@@ -113,18 +115,21 @@ export function Combobox({
                                             setOpen(false);
                                         }}
                                     >
+                                        <div className="flex min-w-0 flex-1 items-center gap-1">
+                                            {option.icon}
+                                            <p className="truncate">
+                                                {option.label}
+                                            </p>
+                                        </div>
+
                                         <CheckIcon
                                             className={cn(
-                                                'mr-2 size-4 shrink-0',
+                                                'ml-2 size-4 shrink-0',
                                                 value === option.value
                                                     ? 'opacity-100'
                                                     : 'opacity-0',
                                             )}
                                         />
-                                        {option.icon}
-                                        <span className="truncate">
-                                            {option.label}
-                                        </span>
                                     </CommandItem>
                                 ))}
                             </CommandGroup>

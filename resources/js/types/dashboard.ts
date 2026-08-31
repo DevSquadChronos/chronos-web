@@ -1,13 +1,4 @@
-export type ProjectOption = {
-    value: string;
-    label: string;
-};
-
-export type PersonOption = {
-    value: string;
-    label: string;
-    avatar: string | null;
-};
+import type { PersonOption } from '@/types/members';
 
 export type PersonOptionGroups = {
     active: PersonOption[];
