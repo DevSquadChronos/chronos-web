@@ -5,13 +5,12 @@ import DashboardStatCard from '@/components/dashboard-stat-card';
 import DashboardTrackerPanel from '@/components/dashboard-tracker-panel';
 import GetStartedCard from '@/components/get-started-card';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { useDashboardFilters } from '@/hooks/use-dashboard-filters';
-import type { DashboardRange } from '@/hooks/use-dashboard-range';
-import { useDashboardRange } from '@/hooks/use-dashboard-range';
+import { useDashboardView } from '@/hooks/use-dashboard-view';
 import { resolveDateRange } from '@/lib/resolve-date-range';
 import type { Organization } from '@/types';
 import type {
     DashboardFilters,
+    DashboardRange,
     DashboardScope,
     PersonOptionGroups,
 } from '@/types/dashboard';
@@ -49,9 +48,8 @@ export default function Dashboard() {
     const currentOrganization = organizations.find(
         (organization) => organization.id === currentOrganizationId,
     );
-    const { range, selectRange } = useDashboardRange(initialRange);
-    const { filters, setFilter, clearFilters } =
-        useDashboardFilters(initialFilters);
+    const { range, filters, selectRange, setFilter, clearFilters } =
+        useDashboardView({ range: initialRange, filters: initialFilters });
     const { label } = resolveDateRange(range);
 
     return (
