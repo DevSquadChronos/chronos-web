@@ -22,8 +22,6 @@ use function Pest\Laravel\get;
 use function Pest\Laravel\partialMock;
 
 /**
- * Resolve one deferred widget and hand back the query it was given.
- *
  * @param array<string, mixed> $query
  */
 function captureDashboardQuery(User $user, array $query = []): DashboardQuery
