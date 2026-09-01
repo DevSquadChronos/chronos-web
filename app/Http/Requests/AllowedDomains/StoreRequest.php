@@ -53,11 +53,10 @@ class StoreRequest extends FormRequest
                 'regex:' . self::HOSTNAME_PATTERN,
                 Rule::unique(OrganizationAllowedDomain::class)->where('organization_id', $this->organization()->id),
             ],
-            'default_role'     => ['required', 'string'],
-            'custom_role_name' => ['nullable', 'required_if:default_role,custom', 'string', 'max:255'],
-            'permissions'      => ['array'],
-            'permissions.*'    => [Rule::enum(OrganizationPermission::class)],
-            'allow_public'     => ['sometimes', 'boolean'],
+            'default_role'  => ['required', 'string'],
+            'permissions'   => ['array'],
+            'permissions.*' => [Rule::enum(OrganizationPermission::class)],
+            'allow_public'  => ['sometimes', 'boolean'],
         ];
     }
 
@@ -98,7 +97,7 @@ class StoreRequest extends FormRequest
 
         if ($this->isCustomRole()) {
             if ($this->array('permissions') === []) {
-                $validator->errors()->add('permissions', 'Choose at least one permission for the custom role.');
+                $validator->errors()->add('permissions', 'Choose at least one permission for this domain.');
             }
 
             return;

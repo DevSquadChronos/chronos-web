@@ -24,6 +24,7 @@ type Props = {
     permissions: Permission[];
     permissionKeys: string[];
     onSave: (permissionKeys: string[]) => void;
+    description?: string;
 };
 
 export default function CustomRoleDialog({
@@ -32,6 +33,7 @@ export default function CustomRoleDialog({
     permissions,
     permissionKeys,
     onSave,
+    description = "Choose the permissions this person gets. They apply only to this invite and aren't saved as a reusable role.",
 }: Props) {
     const [draftPermissionKeys, setDraftPermissionKeys] =
         useState(permissionKeys);
@@ -52,10 +54,7 @@ export default function CustomRoleDialog({
             <DialogContent showOverlay={false}>
                 <DialogHeader>
                     <DialogTitle>Custom permissions</DialogTitle>
-                    <DialogDescription>
-                        Choose the permissions this person gets. They apply only
-                        to this invite and aren't saved as a reusable role.
-                    </DialogDescription>
+                    <DialogDescription>{description}</DialogDescription>
                 </DialogHeader>
 
                 <div className="grid gap-2">
