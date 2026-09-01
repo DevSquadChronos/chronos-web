@@ -7,8 +7,8 @@ namespace App\Support;
 class DashboardQuery
 {
     /**
-     * @param ?array<int, int> $visibleProjectIds Projects the caller may read, or null when unrestricted
-     * @param ?array<int, int> $visibleUserIds    Members the caller may read, or null when unrestricted
+     * @param ?array<int, int> $visibleProjectIds
+     * @param ?array<int, int> $visibleUserIds
      */
     public function __construct(
         public readonly int $range,
