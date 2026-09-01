@@ -26,6 +26,8 @@ type PageProps = {
     projectOptions: ProjectOption[];
     roleOptions: RoleOption[];
     personOptions: PersonOptionGroups;
+    canFilterByPerson: boolean;
+    canFilterByRole: boolean;
 };
 
 const SCOPE_SUBTITLES: Record<DashboardScope, string> = {
@@ -44,6 +46,8 @@ export default function Dashboard() {
         projectOptions,
         roleOptions,
         personOptions,
+        canFilterByPerson,
+        canFilterByRole,
     } = usePage<PageProps>().props;
     const currentOrganization = organizations.find(
         (organization) => organization.id === currentOrganizationId,
@@ -87,6 +91,8 @@ export default function Dashboard() {
                 projectOptions={projectOptions}
                 roleOptions={roleOptions}
                 personOptions={personOptions}
+                canFilterByPerson={canFilterByPerson}
+                canFilterByRole={canFilterByRole}
                 onFilterChange={setFilter}
                 onClearFilters={clearFilters}
                 daysLabel={label}
