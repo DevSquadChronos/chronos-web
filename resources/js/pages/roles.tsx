@@ -57,8 +57,8 @@ export default function Roles({ permissions, roles }: Props) {
     const [draftName, setDraftName] = useState('');
     const [createRoleDialogOpen, setCreateRoleDialogOpen] = useState(false);
 
-    function createRole(name: string, permissionKeys: string[]) {
-        if (!currentOrganization) {
+    function createRole(permissionKeys: string[], name?: string) {
+        if (!currentOrganization || !name) {
             return;
         }
 
