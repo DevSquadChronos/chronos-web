@@ -249,7 +249,7 @@ test('the member detail page shows role, assignable roles, and permission source
                 ->component('members/show')
                 ->where('member.name', 'Jamie Rivera')
                 ->where('member.role', DefaultOrganizationRoles::MEMBER)
-                ->where('roles', fn($roles) => collect($roles)->pluck('value')->contains(DefaultOrganizationRoles::OWNER))
+                ->where('roles', fn($roles) => !collect($roles)->pluck('value')->contains(DefaultOrganizationRoles::OWNER))
                 ->where(
                     'permissions',
                     fn($permissions) => collect($permissions)->firstWhere('key', 'manage members')['granted'] === true
@@ -332,7 +332,7 @@ test('a user with ManageRoles can edit a regular member\'s detail page', functio
         );
 });
 
-test('the member detail page includes the Owner role option when the viewer is an Owner', function () {
+test('the member detail page excludes the Owner role option when the viewer is an Owner', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -345,11 +345,11 @@ test('the member detail page includes the Owner role option when the viewer is a
         ->assertInertia(
             fn($page) => $page
                 ->component('members/show')
-                ->where('roles', fn($roles) => collect($roles)->pluck('value')->contains(DefaultOrganizationRoles::OWNER))
+                ->where('roles', fn($roles) => !collect($roles)->pluck('value')->contains(DefaultOrganizationRoles::OWNER))
         );
 });
 
-test('the member detail page includes the Owner role option for a non-Owner viewer with ManageRoles', function () {
+test('the member detail page excludes the Owner role option for a non-Owner viewer with ManageRoles', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -365,6 +365,6 @@ test('the member detail page includes the Owner role option for a non-Owner view
         ->assertInertia(
             fn($page) => $page
                 ->component('members/show')
-                ->where('roles', fn($roles) => collect($roles)->pluck('value')->contains(DefaultOrganizationRoles::OWNER))
+                ->where('roles', fn($roles) => !collect($roles)->pluck('value')->contains(DefaultOrganizationRoles::OWNER))
         );
 });

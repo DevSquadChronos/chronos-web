@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace App\Http\Controllers\Settings;
 
 use App\Enums\OrganizationPermission;
+use App\Http\Requests\StoreRoleRequest;
 use App\Http\Requests\UpdateRolePermissionRequest;
 use App\Http\Requests\UpdateRoleRequest;
 use App\Http\Resources\OrganizationPermissionResource;
@@ -35,6 +36,27 @@ class RolesController
             'permissions' => OrganizationPermissionResource::collection(OrganizationPermission::cases())->resolve(),
             'roles'       => RoleResource::collection($roles)->resolve(),
         ]);
+    }
+
+    public function store(StoreRoleRequest $request): RedirectResponse
+    {
+        /** @var Organization $organization */
+        $organization = tenant();
+
+        $organization->run(function () use ($request) {
+            $role = Role::create([
+                'name' => $request->validated('name'),
+                'slug' => Role::generateUniqueSlug($request->validated('name')),
+            ]);
+
+            foreach ($request->validated('permissions', []) as $permission) {
+                $role->rolePermissions()->create(['permission' => $permission]);
+            }
+        });
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Role created.')]);
+
+        return back();
     }
 
     public function update(UpdateRoleRequest $request, Role $role): RedirectResponse
