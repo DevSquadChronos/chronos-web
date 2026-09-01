@@ -7,6 +7,7 @@ namespace App\Actions\Dashboard;
 use App\Builders\ProjectsBuilder;
 use App\Models\Organization;
 use App\Models\Project;
+use App\Models\Screenshot;
 use App\Models\TimeEntry;
 use App\Support\DashboardQuery;
 use Illuminate\Database\Eloquent\Builder;
@@ -98,10 +99,14 @@ class DashboardWidgets
         ];
     }
 
-    /** @return array<string, mixed> */
+    /** @return array{count: int} */
     public function screenshots(DashboardQuery $query): array
     {
-        return [];
+        return [
+            'count' => Screenshot::query()
+                ->whereIn('time_entry_id', $this->entriesInRange($query)->select('time_entries.id'))
+                ->count(),
+        ];
     }
 
     /** @return array<int, mixed> */

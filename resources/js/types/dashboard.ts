@@ -28,3 +28,7 @@ export type ActiveProjectsPayload = {
     active: number;
     total: number;
 };
+
+export type ScreenshotsPayload = {
+    count: number;
+};
