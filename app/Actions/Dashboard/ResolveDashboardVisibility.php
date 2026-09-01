@@ -52,11 +52,6 @@ class ResolveDashboardVisibility
     }
 
     /**
-     * Under the self scope the user id list already bounds the data to the member's own
-     * entries, so the project list can only ever subtract from it. Widening it to the
-     * projects they have tracked time on keeps a member from losing their own work when
-     * they were never added to the project they worked on.
-     *
      * @param array<int, int> $memberProjectIds
      *
      * @return array<int, int>
