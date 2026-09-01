@@ -32,3 +32,12 @@ export type ActiveProjectsPayload = {
 export type ScreenshotsPayload = {
     count: number;
 };
+
+export type TimeByRoleRow = {
+    slug: string;
+    name: string;
+    hours: number;
+    share: number;
+};
+
+export type TimeByRolePayload = TimeByRoleRow[];
