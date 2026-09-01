@@ -24,6 +24,21 @@ class ScreenshotFactory extends Factory
         ];
     }
 
+    /**
+     * Anchor the capture to the work it documents, at a moment inside that entry's
+     * window. A screenshot cannot be taken outside the session that produced it, so
+     * fixtures must not place one there.
+     */
+    public function forEntry(TimeEntry $entry): static
+    {
+        return $this->state(fn() => [
+            'time_entry_id' => $entry->id,
+            'captured_at'   => $entry->started_at->copy()->addSeconds(
+                fake()->numberBetween(0, (int) $entry->started_at->diffInSeconds($entry->ended_at))
+            ),
+        ]);
+    }
+
     public function deleted(): static
     {
         return $this->state(fn() => ['deleted_at' => now()]);
