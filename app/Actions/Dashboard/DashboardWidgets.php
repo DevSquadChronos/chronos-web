@@ -4,34 +4,23 @@ declare(strict_types = 1);
 
 namespace App\Actions\Dashboard;
 
+use App\Enums\DashboardWidget;
 use App\Support\DashboardQuery;
-use Inertia\DeferProp;
-use Inertia\Inertia;
 
 class DashboardWidgets
 {
-    public const array SLOTS = [
-        'totalTracked',
-        'dailyAverage',
-        'activeProjects',
-        'screenshots',
-        'hoursPerDay',
-        'timeByProject',
-        'timeByRole',
-    ];
-
-    /** @return array<string, DeferProp> */
-    public function deferred(DashboardQuery $query): array
+    /** @return array<array-key, mixed> */
+    public function resolve(DashboardWidget $widget, DashboardQuery $query): array
     {
-        return [
-            'totalTracked'   => Inertia::defer(fn() => $this->totalTracked($query), 'totalTracked', true),
-            'dailyAverage'   => Inertia::defer(fn() => $this->dailyAverage($query), 'dailyAverage', true),
-            'activeProjects' => Inertia::defer(fn() => $this->activeProjects($query), 'activeProjects', true),
-            'screenshots'    => Inertia::defer(fn() => $this->screenshots($query), 'screenshots', true),
-            'hoursPerDay'    => Inertia::defer(fn() => $this->hoursPerDay($query), 'hoursPerDay', true),
-            'timeByProject'  => Inertia::defer(fn() => $this->timeByProject($query), 'timeByProject', true),
-            'timeByRole'     => Inertia::defer(fn() => $this->timeByRole($query), 'timeByRole', true),
-        ];
+        return match ($widget) {
+            DashboardWidget::TotalTracked   => $this->totalTracked($query),
+            DashboardWidget::DailyAverage   => $this->dailyAverage($query),
+            DashboardWidget::ActiveProjects => $this->activeProjects($query),
+            DashboardWidget::Screenshots    => $this->screenshots($query),
+            DashboardWidget::HoursPerDay    => $this->hoursPerDay($query),
+            DashboardWidget::TimeByProject  => $this->timeByProject($query),
+            DashboardWidget::TimeByRole     => $this->timeByRole($query),
+        };
     }
 
     /** @return array<string, mixed> */

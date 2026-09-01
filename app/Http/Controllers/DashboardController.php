@@ -7,9 +7,11 @@ namespace App\Http\Controllers;
 use App\Actions\Dashboard\BuildDashboardFilterOptions;
 use App\Actions\Dashboard\DashboardWidgets;
 use App\Actions\Dashboard\ResolveDashboardVisibility;
+use App\Enums\DashboardWidget;
 use App\Http\Requests\DashboardRequest;
 use App\Models\Organization;
 use App\Support\DashboardQuery;
+use Inertia\DeferProp;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -53,7 +55,21 @@ class DashboardController
             ...$buildDashboardFilterOptions->handle($organization, $visibility['projectIds'], $personVisibleIds),
             'canFilterByPerson' => $visibility['canFilterByPerson'],
             'canFilterByRole'   => $visibility['canFilterByRole'],
-            ...$this->widgets->deferred($query),
+            ...$this->deferredWidgets($query),
         ]);
+    }
+
+    /** @return array<string, DeferProp> */
+    private function deferredWidgets(DashboardQuery $query): array
+    {
+        return collect(DashboardWidget::cases())
+            ->mapWithKeys(fn(DashboardWidget $widget) => [
+                $widget->value => Inertia::defer(
+                    fn() => $this->widgets->resolve($widget, $query),
+                    $widget->value,
+                    true,
+                ),
+            ])
+            ->all();
     }
 }
