@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Actions\Dashboard;
 
+use App\Builders\ProjectsBuilder;
 use App\Models\Organization;
 use App\Models\Project;
 use App\Models\TimeEntry;
@@ -87,7 +88,13 @@ class DashboardWidgets
 
         return [
             'active' => (int) ($counts->active ?? 0),
-            'total'  => Project::query()->active()->count(),
+            'total'  => Project::query()
+                ->active()
+                ->when(
+                    $query->visibleProjectIds !== null,
+                    fn(ProjectsBuilder $projects) => $projects->whereIn('id', $query->visibleProjectIds ?? [])
+                )
+                ->count(),
         ];
     }
 
