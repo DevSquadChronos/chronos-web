@@ -7,6 +7,7 @@ namespace App\Actions\Dashboard;
 use App\Enums\DashboardScope;
 use App\Models\Organization;
 use App\Models\OrganizationUser;
+use App\Models\TimeEntry;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Illuminate\Support\Facades\DB;
@@ -41,6 +42,37 @@ class ResolveDashboardVisibility
             return ['scope' => DashboardScope::Projects, 'projectIds' => $projectIds, 'userIds' => $userIds, 'canFilterByPerson' => true, 'canFilterByRole' => false];
         }
 
-        return ['scope' => DashboardScope::Self, 'projectIds' => $projectIds, 'userIds' => [$actor->id], 'canFilterByPerson' => false, 'canFilterByRole' => false];
+        return [
+            'scope'             => DashboardScope::Self,
+            'projectIds'        => $this->projectsVisibleToMember($actor, $projectIds),
+            'userIds'           => [$actor->id],
+            'canFilterByPerson' => false,
+            'canFilterByRole'   => false,
+        ];
+    }
+
+    /**
+     * Under the self scope the user id list already bounds the data to the member's own
+     * entries, so the project list can only ever subtract from it. Widening it to the
+     * projects they have tracked time on keeps a member from losing their own work when
+     * they were never added to the project they worked on.
+     *
+     * @param array<int, int> $memberProjectIds
+     *
+     * @return array<int, int>
+     */
+    private function projectsVisibleToMember(User $actor, array $memberProjectIds): array
+    {
+        /** @var array<int, int> $trackedProjectIds */
+        $trackedProjectIds = TimeEntry::query()
+            ->where('user_id', $actor->id)
+            ->distinct()
+            ->pluck('project_id')
+            ->all();
+
+        /** @var array<int, int> $visible */
+        $visible = collect($memberProjectIds)->merge($trackedProjectIds)->unique()->values()->all();
+
+        return $visible;
     }
 }
