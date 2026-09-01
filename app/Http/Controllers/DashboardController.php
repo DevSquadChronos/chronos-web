@@ -30,31 +30,31 @@ class DashboardController
         $visibility = $resolveDashboardVisibility->handle($organization, auth()->user());
 
         $range            = $request->range();
-        $project          = $request->project($visibility['projectIds']);
-        $personVisibleIds = $buildDashboardFilterOptions->personVisibleIds($visibility['userIds'], $project);
+        $project          = $request->project($visibility->projectIds);
+        $personVisibleIds = $buildDashboardFilterOptions->personVisibleIds($visibility->userIds, $project);
         $person           = $request->person($personVisibleIds);
-        $role             = $request->role($visibility['canFilterByRole']);
+        $role             = $request->role($visibility->canFilterByRole);
 
         $query = new DashboardQuery(
             range: $range,
             projectId: $project,
             roleSlug: $role,
             userId: $person,
-            visibleProjectIds: $visibility['projectIds'],
-            visibleUserIds: $visibility['userIds'],
+            visibleProjectIds: $visibility->projectIds,
+            visibleUserIds: $visibility->userIds,
         );
 
         return Inertia::render('dashboard', [
             'range'   => $range,
-            'scope'   => $visibility['scope'],
+            'scope'   => $visibility->scope,
             'filters' => [
                 'project' => $project !== null ? (string) $project : null,
                 'role'    => $role,
                 'person'  => $person !== null ? (string) $person : null,
             ],
-            ...$buildDashboardFilterOptions->handle($organization, $visibility['projectIds'], $personVisibleIds),
-            'canFilterByPerson' => $visibility['canFilterByPerson'],
-            'canFilterByRole'   => $visibility['canFilterByRole'],
+            ...$buildDashboardFilterOptions->handle($organization, $visibility->projectIds, $personVisibleIds),
+            'canFilterByPerson' => $visibility->canFilterByPerson,
+            'canFilterByRole'   => $visibility->canFilterByRole,
             ...$this->deferredWidgets($query),
         ]);
     }

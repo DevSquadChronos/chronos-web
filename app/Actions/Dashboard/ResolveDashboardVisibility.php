@@ -9,20 +9,24 @@ use App\Models\Organization;
 use App\Models\OrganizationUser;
 use App\Models\TimeEntry;
 use App\Models\User;
+use App\Support\DashboardVisibility;
 use App\Support\DefaultOrganizationRoles;
 use Illuminate\Support\Facades\DB;
 
 class ResolveDashboardVisibility
 {
-    /**
-     * @return array{scope: DashboardScope, projectIds: ?array<int, int>, userIds: ?array<int, int>, canFilterByPerson: bool, canFilterByRole: bool}
-     */
-    public function handle(Organization $organization, User $actor): array
+    public function handle(Organization $organization, User $actor): DashboardVisibility
     {
         $role = OrganizationUser::query()->forMember($organization, $actor)->value('role');
 
         if (in_array($role, [DefaultOrganizationRoles::OWNER, DefaultOrganizationRoles::ADMIN], true)) {
-            return ['scope' => DashboardScope::Organization, 'projectIds' => null, 'userIds' => null, 'canFilterByPerson' => true, 'canFilterByRole' => true];
+            return new DashboardVisibility(
+                scope: DashboardScope::Organization,
+                projectIds: null,
+                userIds: null,
+                canFilterByPerson: true,
+                canFilterByRole: true,
+            );
         }
 
         $projectIds = DB::table('project_user')
@@ -39,16 +43,22 @@ class ResolveDashboardVisibility
                 ->values()
                 ->all();
 
-            return ['scope' => DashboardScope::Projects, 'projectIds' => $projectIds, 'userIds' => $userIds, 'canFilterByPerson' => true, 'canFilterByRole' => false];
+            return new DashboardVisibility(
+                scope: DashboardScope::Projects,
+                projectIds: $projectIds,
+                userIds: $userIds,
+                canFilterByPerson: true,
+                canFilterByRole: false,
+            );
         }
 
-        return [
-            'scope'             => DashboardScope::Self,
-            'projectIds'        => $this->projectsVisibleToMember($actor, $projectIds),
-            'userIds'           => [$actor->id],
-            'canFilterByPerson' => false,
-            'canFilterByRole'   => false,
-        ];
+        return new DashboardVisibility(
+            scope: DashboardScope::Self,
+            projectIds: $this->projectsVisibleToMember($actor, $projectIds),
+            userIds: [$actor->id],
+            canFilterByPerson: false,
+            canFilterByRole: false,
+        );
     }
 
     /**
