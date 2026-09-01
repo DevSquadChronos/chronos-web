@@ -4,10 +4,10 @@ declare(strict_types = 1);
 
 namespace App\Actions\Dashboard;
 
+use App\DTOs\DashboardQuery;
 use App\Enums\DashboardWidget;
 use App\Models\Organization;
 use App\Models\TimeEntry;
-use App\Support\DashboardQuery;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 

@@ -3,13 +3,13 @@
 declare(strict_types = 1);
 
 use App\Actions\Dashboard\DashboardWidgets;
+use App\DTOs\DashboardQuery;
 use App\Enums\DashboardScope;
 use App\Enums\DashboardWidget;
 use App\Models\Organization;
 use App\Models\Project;
 use App\Models\TimeEntry;
 use App\Models\User;
-use App\Support\DashboardQuery;
 use App\Support\DefaultOrganizationRoles;
 use Illuminate\Foundation\Vite;
 use Illuminate\Support\Carbon;

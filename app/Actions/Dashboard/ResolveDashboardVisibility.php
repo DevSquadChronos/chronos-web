@@ -4,12 +4,12 @@ declare(strict_types = 1);
 
 namespace App\Actions\Dashboard;
 
+use App\DTOs\DashboardVisibility;
 use App\Enums\DashboardScope;
 use App\Models\Organization;
 use App\Models\OrganizationUser;
 use App\Models\TimeEntry;
 use App\Models\User;
-use App\Support\DashboardVisibility;
 use App\Support\DefaultOrganizationRoles;
 use Illuminate\Support\Facades\DB;
 
