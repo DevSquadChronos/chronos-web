@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 use App\Actions\Dashboard\DashboardWidgets;
 use App\Enums\DashboardScope;
+use App\Enums\DashboardWidget;
 use App\Models\Organization;
 use App\Models\Project;
 use App\Models\TimeEntry;
@@ -644,11 +645,11 @@ test('the dashboard defers every widget slot instead of resolving them on first 
 
     $page = $response->viewData('page');
 
-    foreach (DashboardWidgets::SLOTS as $slot) {
+    foreach (DashboardWidget::slots() as $slot) {
         expect($page['props'])->not->toHaveKey($slot);
     }
 
-    expect(array_keys($page['deferredProps']))->toEqualCanonicalizing(DashboardWidgets::SLOTS);
+    expect(array_keys($page['deferredProps']))->toEqualCanonicalizing(DashboardWidget::slots());
 });
 
 test('each widget slot resolves in its own deferred group', function () {
@@ -671,7 +672,7 @@ test('a partial reload resolves a single widget slot', function (string $slot) {
             $slot,
             fn(Assert $reloaded) => $reloaded->has($slot),
         ));
-})->with(DashboardWidgets::SLOTS);
+})->with(DashboardWidget::slots());
 
 test('a widget whose resolver throws is rescued instead of breaking the page', function () {
     $user = User::factory()->withOrganization()->create();
