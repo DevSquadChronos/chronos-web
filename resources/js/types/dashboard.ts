@@ -28,3 +28,10 @@ export type ActiveProjectsPayload = {
     active: number;
     total: number;
 };
+
+export type HoursPerDayPoint = {
+    date: string;
+    hours: number;
+};
+
+export type HoursPerDayPayload = HoursPerDayPoint[];

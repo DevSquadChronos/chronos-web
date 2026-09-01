@@ -97,10 +97,30 @@ class DashboardWidgets
         return [];
     }
 
-    /** @return array<int, mixed> */
+    /** @return array<int, array{date: string, hours: float}> */
     public function hoursPerDay(DashboardQuery $query): array
     {
-        return [];
+        $from = Carbon::today()->subDays($query->range - 1)->startOfDay();
+
+        /** @var array<string, int|string> $totalsByDay */
+        $totalsByDay = $this->entriesInRange($query)
+            ->toBase()
+            ->selectRaw('DATE(started_at) as day')
+            ->selectRaw('COALESCE(SUM(tracked_seconds), 0) as total_seconds')
+            ->groupBy('day')
+            ->pluck('total_seconds', 'day')
+            ->all();
+
+        return collect(range(0, $query->range - 1))
+            ->map(function (int $daysAgo) use ($from, $totalsByDay) {
+                $day = $from->copy()->addDays($daysAgo)->toDateString();
+
+                return [
+                    'date'  => $day,
+                    'hours' => round(((int) ($totalsByDay[$day] ?? 0)) / 3600, 1),
+                ];
+            })
+            ->all();
     }
 
     /** @return array<int, mixed> */
