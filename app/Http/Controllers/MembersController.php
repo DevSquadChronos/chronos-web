@@ -81,7 +81,9 @@ class MembersController
             'pendingFilters' => $pendingFilters,
             'roles'          => RoleOptionResource::collection($roles->sortBy('slug')->values())->resolve(),
             'invitableRoles' => RoleOptionResource::collection(
-                $roles->reject(fn(Role $role) => $role->slug === DefaultOrganizationRoles::CUSTOM)->sortBy('slug')->values()
+                $roles->reject(
+                    fn(Role $role) => in_array($role->slug, [DefaultOrganizationRoles::OWNER, DefaultOrganizationRoles::CUSTOM], true)
+                )->sortBy('slug')->values()
             )->resolve(),
             'permissions'   => OrganizationPermissionResource::collection(OrganizationPermission::cases())->resolve(),
             'canCreateRole' => auth()->user()->can('create', Role::class),

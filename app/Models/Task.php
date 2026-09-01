@@ -20,9 +20,11 @@ use Illuminate\Support\Carbon;
  * @property string $title
  * @property ?string $description
  * @property ?int $assigned_user_id
+ * @property ?string $jira_issue_id
+ * @property ?string $jira_issue_key
  * @property ?Carbon $created_at
  */
-#[Fillable(['project_id', 'title', 'description', 'assigned_user_id'])]
+#[Fillable(['project_id', 'title', 'description', 'assigned_user_id', 'jira_issue_id', 'jira_issue_key'])]
 class Task extends Model
 {
     /** @use HasFactory<TaskFactory> */

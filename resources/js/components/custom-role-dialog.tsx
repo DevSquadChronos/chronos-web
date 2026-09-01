@@ -19,11 +19,11 @@ type Permission = {
 };
 
 type Props = {
-    open: boolean;
-    onOpenChange: (open: boolean) => void;
-    permissions: Permission[];
-    permissionKeys: string[];
-    onSave: (permissionKeys: string[]) => void;
+    readonly open: boolean;
+    readonly onOpenChange: (open: boolean) => void;
+    readonly permissions: Permission[];
+    readonly permissionKeys: string[];
+    readonly onSave: (name: string, permissionKeys: string[]) => void;
 };
 
 export default function CustomRoleDialog({
