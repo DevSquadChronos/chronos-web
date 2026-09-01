@@ -114,6 +114,14 @@ class DashboardWidgets
         return TimeEntry::query()
             ->startedBetween($from, $to)
             ->when(
+                $query->visibleProjectIds !== null,
+                fn(Builder $entries) => $entries->whereIn('project_id', $query->visibleProjectIds ?? [])
+            )
+            ->when(
+                $query->visibleUserIds !== null,
+                fn(Builder $entries) => $entries->whereIn('user_id', $query->visibleUserIds ?? [])
+            )
+            ->when(
                 $query->projectId,
                 fn(Builder $entries, int $projectId) => $entries->where('project_id', $projectId)
             )
