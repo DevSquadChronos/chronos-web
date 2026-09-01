@@ -36,6 +36,60 @@ function timeByProjectPayload(User $user, array $query = []): array
     return $payload;
 }
 
+/**
+ * @param array<string, mixed> $query
+ *
+ * @return array<int, array{key: string, label: string, hours: float, percentage: int}>
+ */
+function timeByProjectAllPayload(User $user, array $query = []): array
+{
+    $url = route('dashboard.index', [
+        'organization' => $user->currentOrganization->slug,
+        ...$query,
+    ]);
+
+    $page = actingAs($user)->get($url)->viewData('page');
+
+    /** @var array<int, array{key: string, label: string, hours: float, percentage: int}> $payload */
+    $payload = actingAs($user)
+        ->withHeaders([
+            'X-Inertia-Version'           => $page['version'],
+            'X-Inertia-Partial-Component' => 'dashboard',
+            'X-Inertia-Partial-Data'      => 'timeByProjectAll',
+        ])
+        ->get($url)
+        ->viewData('page')['props']['timeByProjectAll'];
+
+    return $payload;
+}
+
+test('the on-demand full payload is not sent on the initial page load', function () {
+    $user = User::factory()->withOrganization()->create();
+
+    $page = actingAs($user)
+        ->get(route('dashboard.index', ['organization' => $user->currentOrganization->slug]))
+        ->viewData('page');
+
+    expect($page['props'])->not->toHaveKey('timeByProjectAll');
+});
+
+test('the on-demand full payload includes every project, without the top-5/other cap', function () {
+    $user = User::factory()->withOrganization()->create();
+
+    $user->currentOrganization->run(function () use ($user) {
+        foreach (range(1, 7) as $index) {
+            $project = Project::factory()->create(['name' => "Project {$index}"]);
+            TimeEntry::factory()->forUser($user->id)->forProject($project)
+                ->lasting((8 - $index) * 600)->create();
+        }
+    });
+
+    $payload = timeByProjectAllPayload($user);
+
+    expect($payload)->toHaveCount(7)
+        ->and(collect($payload)->pluck('key'))->not->toContain('other');
+});
+
 test('the payload is empty when no project has tracked time in range', function () {
     $user = User::factory()->withOrganization()->create();
 

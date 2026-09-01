@@ -10,8 +10,10 @@ use App\Models\TimeEntry;
 use App\Support\DashboardQuery;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Inertia\DeferProp;
 use Inertia\Inertia;
+use Inertia\OptionalProp;
 
 class DashboardWidgets
 {
@@ -36,6 +38,16 @@ class DashboardWidgets
             'hoursPerDay'    => Inertia::defer(fn() => $this->hoursPerDay($query), 'hoursPerDay', true),
             'timeByProject'  => Inertia::defer(fn() => $this->timeByProject($query), 'timeByProject', true),
             'timeByRole'     => Inertia::defer(fn() => $this->timeByRole($query), 'timeByRole', true),
+        ];
+    }
+
+    /**
+     * @return array<string, OptionalProp>
+     */
+    public function onDemand(DashboardQuery $query): array
+    {
+        return [
+            'timeByProjectAll' => Inertia::optional(fn() => $this->timeByProjectAll($query)),
         ];
     }
 
@@ -126,42 +138,17 @@ class DashboardWidgets
     /** @return array<int, array{key: string, label: string, hours: float, percentage: int}> */
     public function timeByProject(DashboardQuery $query): array
     {
-        /** @var array<int, object{project_id: int|string, total_seconds: int|string}> $totals */
-        $totals = $this->entriesInRange($query)
-            ->toBase()
-            ->selectRaw('project_id')
-            ->selectRaw('COALESCE(SUM(tracked_seconds), 0) as total_seconds')
-            ->groupBy('project_id')
-            ->havingRaw('SUM(tracked_seconds) > 0')
-            ->get()
-            ->all();
+        $ranked = $this->rankedProjectTotals($query);
 
-        if ($totals === []) {
+        if ($ranked->isEmpty()) {
             return [];
         }
 
-        $projectIds = collect($totals)->pluck('project_id');
-
-        /** @var array<int, string> $labels */
-        $labels = Project::query()->whereIn('id', $projectIds)->pluck('name', 'id')->all();
-
-        $ranked = collect($totals)
-            ->map(fn($row) => [
-                'projectId' => (int) $row->project_id,
-                'label'     => $labels[(int) $row->project_id] ?? 'Unknown',
-                'seconds'   => (int) $row->total_seconds,
-            ])
-            ->sort(fn($a, $b) => $b['seconds'] <=> $a['seconds'] ?: $a['label'] <=> $b['label'])
-            ->values();
-
         $totalSeconds = $ranked->sum('seconds');
 
-        $slices = $ranked->take(5)->map(fn(array $project) => [
-            'key'        => (string) $project['projectId'],
-            'label'      => $project['label'],
-            'hours'      => round($project['seconds'] / 3600, 1),
-            'percentage' => (int) round($project['seconds'] / $totalSeconds * 100),
-        ]);
+        $slices = $ranked->take(5)->map(
+            fn(array $project) => $this->toSlice($project['projectId'], $project['label'], $project['seconds'], $totalSeconds)
+        );
 
         $otherSeconds = $ranked->slice(5)->sum('seconds');
 
@@ -177,10 +164,71 @@ class DashboardWidgets
         return $slices->values()->all();
     }
 
+    /** @return array<int, array{key: string, label: string, hours: float, percentage: int}> */
+    public function timeByProjectAll(DashboardQuery $query): array
+    {
+        $ranked = $this->rankedProjectTotals($query);
+
+        if ($ranked->isEmpty()) {
+            return [];
+        }
+
+        $totalSeconds = $ranked->sum('seconds');
+
+        return $ranked
+            ->map(
+                fn(array $project) => $this->toSlice($project['projectId'], $project['label'], $project['seconds'], $totalSeconds)
+            )
+            ->all();
+    }
+
     /** @return array<int, mixed> */
     public function timeByRole(DashboardQuery $query): array
     {
         return [];
+    }
+
+    /** @return Collection<int, array{projectId: int, label: string, seconds: int}> */
+    private function rankedProjectTotals(DashboardQuery $query): Collection
+    {
+        /** @var array<int, object{project_id: int|string, total_seconds: int|string}> $totals */
+        $totals = $this->entriesInRange($query)
+            ->toBase()
+            ->selectRaw('project_id')
+            ->selectRaw('COALESCE(SUM(tracked_seconds), 0) as total_seconds')
+            ->groupBy('project_id')
+            ->havingRaw('SUM(tracked_seconds) > 0')
+            ->get()
+            ->all();
+
+        if ($totals === []) {
+            return collect();
+        }
+
+        $projectIds = collect($totals)->pluck('project_id');
+
+        /** @var array<int, string> $labels */
+        $labels = Project::query()->whereIn('id', $projectIds)->pluck('name', 'id')->all();
+
+        return collect($totals)
+            ->map(fn($row) => [
+                'projectId' => (int) $row->project_id,
+                'label'     => $labels[(int) $row->project_id] ?? 'Unknown',
+                'seconds'   => (int) $row->total_seconds,
+            ])
+            ->sort(fn($a, $b) => $b['seconds'] <=> $a['seconds'] ?: $a['label'] <=> $b['label'])
+            ->values();
+    }
+
+    /** @return array{key: string, label: string, hours: float, percentage: int} */
+    private function toSlice(int $projectId, string $label, int $seconds, int $totalSeconds): array
+    {
+        return [
+            'key'        => (string) $projectId,
+            'label'      => $label,
+            'hours'      => round($seconds / 3600, 1),
+            'percentage' => (int) round($seconds / $totalSeconds * 100),
+        ];
     }
 
     /** @return Builder<TimeEntry> */
