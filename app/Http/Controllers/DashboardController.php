@@ -7,7 +7,6 @@ namespace App\Http\Controllers;
 use App\Actions\Dashboard\BuildDashboardFilterOptions;
 use App\Actions\Dashboard\DashboardWidgets;
 use App\Actions\Dashboard\ResolveDashboardVisibility;
-use App\Enums\DashboardScope;
 use App\Http\Requests\DashboardRequest;
 use App\Models\Organization;
 use App\Support\DashboardQuery;
@@ -39,11 +38,13 @@ class DashboardController
             projectId: $project,
             roleSlug: $role,
             userId: $person,
+            visibleProjectIds: $visibility['projectIds'],
+            visibleUserIds: $visibility['userIds'],
         );
 
         return Inertia::render('dashboard', [
             'range'   => $range,
-            'scope'   => DashboardScope::Organization,
+            'scope'   => $visibility['scope'],
             'filters' => [
                 'project' => $project !== null ? (string) $project : null,
                 'role'    => $role,
