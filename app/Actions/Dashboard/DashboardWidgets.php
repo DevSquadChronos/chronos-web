@@ -123,10 +123,58 @@ class DashboardWidgets
             ->all();
     }
 
-    /** @return array<int, mixed> */
+    /** @return array<int, array{key: string, label: string, hours: float, percentage: int}> */
     public function timeByProject(DashboardQuery $query): array
     {
-        return [];
+        /** @var array<int, object{project_id: int|string, total_seconds: int|string}> $totals */
+        $totals = $this->entriesInRange($query)
+            ->toBase()
+            ->selectRaw('project_id')
+            ->selectRaw('COALESCE(SUM(tracked_seconds), 0) as total_seconds')
+            ->groupBy('project_id')
+            ->havingRaw('SUM(tracked_seconds) > 0')
+            ->get()
+            ->all();
+
+        if ($totals === []) {
+            return [];
+        }
+
+        $projectIds = collect($totals)->pluck('project_id');
+
+        /** @var array<int, string> $labels */
+        $labels = Project::query()->whereIn('id', $projectIds)->pluck('name', 'id')->all();
+
+        $ranked = collect($totals)
+            ->map(fn($row) => [
+                'projectId' => (int) $row->project_id,
+                'label'     => $labels[(int) $row->project_id] ?? 'Unknown',
+                'seconds'   => (int) $row->total_seconds,
+            ])
+            ->sort(fn($a, $b) => $b['seconds'] <=> $a['seconds'] ?: $a['label'] <=> $b['label'])
+            ->values();
+
+        $totalSeconds = $ranked->sum('seconds');
+
+        $slices = $ranked->take(5)->map(fn(array $project) => [
+            'key'        => (string) $project['projectId'],
+            'label'      => $project['label'],
+            'hours'      => round($project['seconds'] / 3600, 1),
+            'percentage' => (int) round($project['seconds'] / $totalSeconds * 100),
+        ]);
+
+        $otherSeconds = $ranked->slice(5)->sum('seconds');
+
+        if ($otherSeconds > 0) {
+            $slices->push([
+                'key'        => 'other',
+                'label'      => 'Other',
+                'hours'      => round($otherSeconds / 3600, 1),
+                'percentage' => (int) round($otherSeconds / $totalSeconds * 100),
+            ]);
+        }
+
+        return $slices->values()->all();
     }
 
     /** @return array<int, mixed> */
