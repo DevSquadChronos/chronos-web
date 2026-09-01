@@ -10,6 +10,7 @@ use App\Models\TimeEntry;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 use function Pest\Laravel\actingAs;
 
@@ -150,6 +151,13 @@ test('filters combine so that only time matching all of them is counted', functi
     $projectId = $user->currentOrganization->run(function () use ($user, $colleague) {
         $project = Project::factory()->create();
         $other   = Project::factory()->create();
+
+        DB::table('project_user')->insert([
+            'project_id' => $project->id,
+            'user_id'    => $colleague->id,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
 
         TimeEntry::factory()->forUser($colleague->id)->forProject($project)->lasting(3600)->onDay(Carbon::today())->create();
         TimeEntry::factory()->forUser($colleague->id)->forProject($other)->lasting(3600)->onDay(Carbon::today())->create();
