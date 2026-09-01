@@ -9,6 +9,7 @@ use App\Models\TimeEntry;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 use function Pest\Laravel\actingAs;
 
@@ -135,6 +136,80 @@ test('the average reconciles with the total shown by the first card', function (
 
     expect(dailyAveragePayload($user)['hours'] * $activeDays)
         ->toEqualWithDelta(totalTrackedPayload($user)['hours'], 0.1);
+});
+
+test('a developer average divides their own hours by their own active days', function () {
+    $developer = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create();
+    $teammate  = User::factory()->create();
+    $developer->currentOrganization->users()->attach($teammate, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    $developer->currentOrganization->run(function () use ($developer, $teammate) {
+        $project = Project::factory()->create();
+
+        DB::table('project_user')->insert([
+            ['project_id' => $project->id, 'user_id' => $developer->id, 'created_at' => now(), 'updated_at' => now()],
+            ['project_id' => $project->id, 'user_id' => $teammate->id, 'created_at' => now(), 'updated_at' => now()],
+        ]);
+
+        TimeEntry::factory()->forUser($developer->id)->forProject($project)
+            ->lasting(4 * 3600)->onDay(Carbon::today())->create();
+        TimeEntry::factory()->forUser($developer->id)->forProject($project)
+            ->lasting(2 * 3600)->onDay(Carbon::today()->subDay())->create();
+
+        foreach ([0, 1, 2, 3] as $daysAgo) {
+            TimeEntry::factory()->forUser($teammate->id)->forProject($project)
+                ->lasting(8 * 3600)->onDay(Carbon::today()->subDays($daysAgo))->create();
+        }
+    });
+
+    expect(dailyAveragePayload($developer)['hours'])->toBe(3.0);
+});
+
+test('a day the developer did not work is not an active day for them even if the team worked', function () {
+    $developer = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create();
+    $teammate  = User::factory()->create();
+    $developer->currentOrganization->users()->attach($teammate, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    $developer->currentOrganization->run(function () use ($developer, $teammate) {
+        $project = Project::factory()->create();
+
+        DB::table('project_user')->insert([
+            ['project_id' => $project->id, 'user_id' => $developer->id, 'created_at' => now(), 'updated_at' => now()],
+            ['project_id' => $project->id, 'user_id' => $teammate->id, 'created_at' => now(), 'updated_at' => now()],
+        ]);
+
+        TimeEntry::factory()->forUser($developer->id)->forProject($project)
+            ->lasting(5 * 3600)->onDay(Carbon::today())->create();
+        TimeEntry::factory()->forUser($teammate->id)->forProject($project)
+            ->lasting(5 * 3600)->onDay(Carbon::today()->subDays(3))->create();
+    });
+
+    expect(dailyAveragePayload($developer)['hours'])->toBe(5.0);
+});
+
+test('a product manager average spans every member on their projects', function () {
+    $manager  = User::factory()->withOrganization(role: DefaultOrganizationRoles::MANAGER)->create();
+    $teammate = User::factory()->create();
+    $manager->currentOrganization->users()->attach($teammate, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    $manager->currentOrganization->run(function () use ($manager, $teammate) {
+        $own       = Project::factory()->create();
+        $elsewhere = Project::factory()->create();
+
+        DB::table('project_user')->insert([
+            ['project_id' => $own->id, 'user_id' => $manager->id, 'created_at' => now(), 'updated_at' => now()],
+            ['project_id' => $own->id, 'user_id' => $teammate->id, 'created_at' => now(), 'updated_at' => now()],
+        ]);
+
+        TimeEntry::factory()->forUser($manager->id)->forProject($own)
+            ->lasting(3 * 3600)->onDay(Carbon::today())->create();
+        TimeEntry::factory()->forUser($teammate->id)->forProject($own)
+            ->lasting(3 * 3600)->onDay(Carbon::today())->create();
+        TimeEntry::factory()->forUser($teammate->id)->forProject($elsewhere)
+            ->lasting(20 * 3600)->onDay(Carbon::today()->subDay())->create();
+    });
+
+    expect(dailyAveragePayload($manager)['hours'])->toBe(6.0);
 });
 
 test('an organization with no tracked time reads zero rather than dividing by zero', function () {
