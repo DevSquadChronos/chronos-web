@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Http\Requests\Projects;
 
+use App\Http\Requests\Concerns\ChecksActiveMembership;
 use App\Models\Project;
 use App\Models\Task;
 use Closure;
@@ -13,6 +14,8 @@ use Illuminate\Validation\Validator;
 
 class UpdateTaskRequest extends FormRequest
 {
+    use ChecksActiveMembership;
+
     public function authorize(): bool
     {
         return $this->task()->project_id === $this->project()->id
@@ -38,7 +41,7 @@ class UpdateTaskRequest extends FormRequest
                         ->where('user_id', $value)
                         ->exists();
 
-                    if (!$isMember) {
+                    if (!$isMember || !$this->isActiveOrganizationMember((int) $value)) {
                         $fail('The selected assignee is not a member of this project.');
                     }
                 },
