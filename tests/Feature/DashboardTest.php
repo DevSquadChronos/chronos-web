@@ -8,9 +8,11 @@ use App\Enums\DashboardScope;
 use App\Enums\DashboardWidget;
 use App\Models\Organization;
 use App\Models\Project;
+use App\Models\TimeEntry;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Illuminate\Foundation\Vite;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Exceptions;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -40,16 +42,15 @@ function captureDashboardQuery(User $user, array $query = []): DashboardQueryDTO
         ...$query,
     ]);
 
-    $page = actingAs($user)->get($url)->viewData('page');
+    actingAs($user);
 
-    actingAs($user)
-        ->withHeaders([
-            'X-Inertia-Version'           => $page['version'],
-            'X-Inertia-Partial-Component' => 'dashboard',
-            'X-Inertia-Partial-Data'      => 'hoursPerDay',
-        ])
-        ->get($url)
-        ->assertOk();
+    $page = get($url)->viewData('page');
+
+    get($url, [
+        'X-Inertia-Version'           => $page['version'],
+        'X-Inertia-Partial-Component' => 'dashboard',
+        'X-Inertia-Partial-Data'      => 'hoursPerDay',
+    ])->assertOk();
 
     expect($captured)->toBeInstanceOf(DashboardQueryDTO::class);
 
@@ -576,6 +577,39 @@ test('the widgets are confined to a product manager own projects and the members
         ->and($captured->visibleProjectIds)->not->toContain($otherProject)
         ->and($captured->visibleUserIds)->toContain($manager->id, $teammate->id)
         ->and($captured->visibleUserIds)->not->toContain($stranger->id);
+});
+
+test('a project the developer worked on joins their visible projects even without membership', function () {
+    $developer    = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create();
+    $organization = $developer->currentOrganization;
+
+    [$assignedId, $workedId] = $organization->run(function () use ($developer) {
+        $assigned = Project::factory()->create(['name' => 'Assigned']);
+        $worked   = Project::factory()->create(['name' => 'Worked On']);
+
+        DB::table('project_user')->insert([
+            'project_id' => $assigned->id,
+            'user_id'    => $developer->id,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        TimeEntry::factory()->forUser($developer->id)->forProject($worked)
+            ->lasting(3600)->onDay(Carbon::today())->create();
+
+        return [$assigned->id, $worked->id];
+    });
+
+    $captured = captureDashboardQuery($developer);
+
+    expect($captured->visibleProjectIds)->toContain($assignedId, $workedId);
+
+    $props = actingAs($developer)
+        ->get(route('dashboard.index', ['organization' => $organization->slug]))
+        ->viewData('page')['props'];
+
+    expect(collect($props['projectOptions'])->pluck('label')->sort()->values()->all())
+        ->toBe(['Assigned', 'Worked On']);
 });
 
 test('the widgets are confined to a developer own tracked time', function () {

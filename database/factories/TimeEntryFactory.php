@@ -1,0 +1,80 @@
+<?php
+
+declare(strict_types = 1);
+
+namespace Database\Factories;
+
+use App\Models\Project;
+use App\Models\TimeEntry;
+use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Support\Carbon;
+
+/** @extends Factory<TimeEntry> */
+class TimeEntryFactory extends Factory
+{
+    /**
+     * @return array<string, mixed>
+     */
+    public function definition(): array
+    {
+        $seconds = fake()->numberBetween(15 * 60, 4 * 3600);
+
+        return [
+            'project_id'       => Project::factory(),
+            'task_id'          => null,
+            'user_id'          => fake()->numberBetween(1, 100),
+            'captured_seconds' => $seconds,
+            'tracked_seconds'  => $seconds,
+            ...$this->withinDay(Carbon::today()->subDays(fake()->numberBetween(0, 6)), $seconds),
+        ];
+    }
+
+    public function onDay(CarbonInterface $day): static
+    {
+        return $this->state(function (array $attributes) use ($day) {
+            /** @var int $seconds */
+            $seconds = $attributes['captured_seconds'];
+
+            return $this->withinDay(Carbon::parse($day), $seconds);
+        });
+    }
+
+    public function forUser(int $userId): static
+    {
+        return $this->state(fn() => ['user_id' => $userId]);
+    }
+
+    public function forProject(Project $project): static
+    {
+        return $this->state(fn() => ['project_id' => $project->id]);
+    }
+
+    public function lasting(int $seconds): static
+    {
+        return $this->state(fn(array $attributes) => [
+            'captured_seconds' => $seconds,
+            'tracked_seconds'  => $seconds,
+            ...$this->withinDay(Carbon::parse($attributes['started_at']), $seconds),
+        ]);
+    }
+
+    public function withDiscardedIdle(int $seconds): static
+    {
+        return $this->state(fn(array $attributes) => [
+            'tracked_seconds' => max(0, $attributes['captured_seconds'] - $seconds),
+        ]);
+    }
+
+    /** @return array{started_at: Carbon, ended_at: Carbon} */
+    private function withinDay(Carbon $day, int $seconds): array
+    {
+        $latestStart = max(0, 86399 - $seconds);
+        $startedAt   = $day->copy()->startOfDay()->addSeconds(fake()->numberBetween(0, $latestStart));
+
+        return [
+            'started_at' => $startedAt,
+            'ended_at'   => $startedAt->copy()->addSeconds($seconds),
+        ];
+    }
+}
