@@ -14,6 +14,7 @@ use App\Http\Resources\RoleOptionResource;
 use App\Models\Organization;
 use App\Models\OrganizationInvitation;
 use App\Models\OrganizationUser;
+use App\Models\OrganizationUserPermissionOverride;
 use App\Models\Role;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
@@ -41,13 +42,28 @@ class MembersController
         $membersFilters = $request->membersFilters();
         $pendingFilters = $request->pendingFilters();
 
+        $members = $organization->users()
+            ->forOrganizationMembersListing($membersFilters['search'], $membersFilters['role'], $membersFilters['sort'])
+            ->paginate(15, ['*'], 'membersPage')
+            ->onEachSide(1)
+            ->withQueryString();
+
+        /** @var Collection<int, Collection<int, OrganizationUserPermissionOverride>> $overridesByUserId */
+        $overridesByUserId = OrganizationUserPermissionOverride::query()
+            ->where('organization_id', $organization->id)
+            ->whereIn('user_id', collect($members->items())->pluck('id'))
+            ->get()
+            ->groupBy('user_id');
+
         return Inertia::render('members', [
-            'members' => $organization->users()
-                ->forOrganizationMembersListing($membersFilters['search'], $membersFilters['role'], $membersFilters['sort'])
-                ->paginate(15, ['*'], 'membersPage')
-                ->onEachSide(1)
-                ->through(fn(User $user) => new MemberResource($user, $roles, $actor, $organization)->resolve())
-                ->withQueryString(),
+            'members' => $members
+                ->through(fn(User $user) => new MemberResource(
+                    $user,
+                    $roles,
+                    $actor,
+                    $organization,
+                    $overridesByUserId->get($user->id, collect())
+                )->resolve()),
             'membersFilters'     => $membersFilters,
             'pendingInvitations' => OrganizationInvitation::query()
                 ->forPendingInvitationsListing(
@@ -65,7 +81,9 @@ class MembersController
             'pendingFilters' => $pendingFilters,
             'roles'          => RoleOptionResource::collection($roles->sortBy('slug')->values())->resolve(),
             'invitableRoles' => RoleOptionResource::collection(
-                $roles->reject(fn(Role $role) => $role->slug === DefaultOrganizationRoles::OWNER)->sortBy('slug')->values()
+                $roles->reject(
+                    fn(Role $role) => in_array($role->slug, [DefaultOrganizationRoles::OWNER, DefaultOrganizationRoles::CUSTOM], true)
+                )->sortBy('slug')->values()
             )->resolve(),
             'permissions'   => OrganizationPermissionResource::collection(OrganizationPermission::cases())->resolve(),
             'canCreateRole' => auth()->user()->can('create', Role::class),
