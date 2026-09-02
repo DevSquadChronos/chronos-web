@@ -16,6 +16,9 @@ use App\Models\TimeEntry;
 use App\Support\DefaultOrganizationRoles;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+use Inertia\Inertia;
+use Inertia\OptionalProp;
 
 class DashboardWidgets
 {
@@ -31,6 +34,16 @@ class DashboardWidgets
             DashboardWidget::TimeByProject  => $this->timeByProject($query),
             DashboardWidget::TimeByRole     => $this->timeByRole($query),
         };
+    }
+
+    /**
+     * @return array<string, OptionalProp>
+     */
+    public function onDemand(DashboardQueryDTO $query): array
+    {
+        return [
+            'timeByProjectAll' => Inertia::optional(fn() => $this->timeByProjectAll($query)),
+        ];
     }
 
     /** @return array{hours: float, contributors: int} */
@@ -127,10 +140,51 @@ class DashboardWidgets
             ->all();
     }
 
-    /** @return array<int, mixed> */
+    /** @return array<int, array{key: string, label: string, hours: float, percentage: int}> */
     public function timeByProject(DashboardQueryDTO $query): array
     {
-        return [];
+        $ranked = $this->rankedProjectTotals($query);
+
+        if ($ranked->isEmpty()) {
+            return [];
+        }
+
+        $totalSeconds = $ranked->sum('seconds');
+
+        $slices = $ranked->take(5)->map(
+            fn(array $project) => $this->toSlice($project['projectId'], $project['label'], $project['seconds'], $totalSeconds)
+        );
+
+        $otherSeconds = $ranked->slice(5)->sum('seconds');
+
+        if ($otherSeconds > 0) {
+            $slices->push([
+                'key'        => 'other',
+                'label'      => 'Other',
+                'hours'      => round($otherSeconds / 3600, 1),
+                'percentage' => (int) round($otherSeconds / $totalSeconds * 100),
+            ]);
+        }
+
+        return $slices->values()->all();
+    }
+
+    /** @return array<int, array{key: string, label: string, hours: float, percentage: int}> */
+    public function timeByProjectAll(DashboardQueryDTO $query): array
+    {
+        $ranked = $this->rankedProjectTotals($query);
+
+        if ($ranked->isEmpty()) {
+            return [];
+        }
+
+        $totalSeconds = $ranked->sum('seconds');
+
+        return $ranked
+            ->map(
+                fn(array $project) => $this->toSlice($project['projectId'], $project['label'], $project['seconds'], $totalSeconds)
+            )
+            ->all();
     }
 
     /** @return array<int, array{slug: string, name: string, hours: float, share: int}> */
@@ -199,6 +253,49 @@ class DashboardWidgets
             ->all();
 
         return $slugs;
+    }
+
+    /** @return Collection<int, array{projectId: int, label: string, seconds: int}> */
+    private function rankedProjectTotals(DashboardQueryDTO $query): Collection
+    {
+        /** @var array<int, object{project_id: int|string, total_seconds: int|string}> $totals */
+        $totals = $this->entriesInRange($query)
+            ->toBase()
+            ->selectRaw('project_id')
+            ->selectRaw('COALESCE(SUM(tracked_seconds), 0) as total_seconds')
+            ->groupBy('project_id')
+            ->havingRaw('SUM(tracked_seconds) > 0')
+            ->get()
+            ->all();
+
+        if ($totals === []) {
+            return collect();
+        }
+
+        $projectIds = collect($totals)->pluck('project_id');
+
+        /** @var array<int, string> $labels */
+        $labels = Project::query()->whereIn('id', $projectIds)->pluck('name', 'id')->all();
+
+        return collect($totals)
+            ->map(fn($row) => [
+                'projectId' => (int) $row->project_id,
+                'label'     => $labels[(int) $row->project_id] ?? 'Unknown',
+                'seconds'   => (int) $row->total_seconds,
+            ])
+            ->sort(fn($a, $b) => $b['seconds'] <=> $a['seconds'] ?: $a['label'] <=> $b['label'])
+            ->values();
+    }
+
+    /** @return array{key: string, label: string, hours: float, percentage: int} */
+    private function toSlice(int $projectId, string $label, int $seconds, int $totalSeconds): array
+    {
+        return [
+            'key'        => (string) $projectId,
+            'label'      => $label,
+            'hours'      => round($seconds / 3600, 1),
+            'percentage' => (int) round($seconds / $totalSeconds * 100),
+        ];
     }
 
     /** @return Builder<TimeEntry> */

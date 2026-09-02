@@ -56,6 +56,7 @@ class DashboardController
             'canFilterByPerson' => $visibility->canFilterByPerson,
             'canFilterByRole'   => $visibility->canFilterByRole,
             ...$this->deferredWidgets($query),
+            ...$this->widgets->onDemand($query),
         ]);
     }
 

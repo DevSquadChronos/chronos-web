@@ -36,6 +36,15 @@ export type HoursPerDayPoint = {
 
 export type HoursPerDayPayload = HoursPerDayPoint[];
 
+export type TimeByProjectSlice = {
+    key: string;
+    label: string;
+    hours: number;
+    percentage: number;
+};
+
+export type TimeByProjectPayload = TimeByProjectSlice[];
+
 export type ScreenshotsPayload = {
     count: number;
 };
