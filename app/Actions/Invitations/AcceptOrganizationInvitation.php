@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace App\Actions\Invitations;
 
 use App\Models\OrganizationInvitation;
+use App\Models\OrganizationUserPermissionOverride;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
@@ -17,6 +18,15 @@ class AcceptOrganizationInvitation
 
             if (!$organization->users()->where('users.id', $user->id)->exists()) {
                 $organization->users()->attach($user, ['role' => $invitation->role]);
+
+                foreach ($invitation->custom_permissions ?? [] as $permission) {
+                    OrganizationUserPermissionOverride::query()->create([
+                        'organization_id' => $organization->id,
+                        'user_id'         => $user->id,
+                        'permission'      => $permission,
+                        'granted'         => true,
+                    ]);
+                }
             }
 
             $user->update(['current_organization_id' => $organization->id]);

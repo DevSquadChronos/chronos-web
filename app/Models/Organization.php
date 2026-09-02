@@ -4,12 +4,15 @@ declare(strict_types = 1);
 
 namespace App\Models;
 
+use App\Builders\OrganizationsBuilder;
 use App\Models\Traits\UsesCentralConnection;
 use App\Support\DefaultOrganizationRoles;
 use Database\Factories\OrganizationFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use Stancl\Tenancy\Contracts\TenantWithDatabase;
@@ -45,6 +48,12 @@ class Organization extends Tenant implements TenantWithDatabase
     public function getIncrementing(): bool
     {
         return true;
+    }
+
+    /** @param QueryBuilder $query */
+    public function newEloquentBuilder($query): OrganizationsBuilder
+    {
+        return new OrganizationsBuilder($query);
     }
 
     protected static function booted(): void
@@ -98,8 +107,20 @@ class Organization extends Tenant implements TenantWithDatabase
     {
         return $this->belongsToMany(User::class)
             ->using(OrganizationUser::class)
-            ->withPivot('role')
+            ->withPivot('role', 'deactivated_at')
             ->withTimestamps();
+    }
+
+    /** @return HasMany<OrganizationInvitation, $this> */
+    public function invitations(): HasMany
+    {
+        return $this->hasMany(OrganizationInvitation::class);
+    }
+
+    /** @return HasMany<OrganizationAllowedDomain, $this> */
+    public function allowedDomains(): HasMany
+    {
+        return $this->hasMany(OrganizationAllowedDomain::class);
     }
 
     public function addOwner(User $user): void

@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Actions\Invitations\CompletePendingInvitation;
 use App\Models\User;
+use App\Support\SelfJoinOffer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -59,7 +60,13 @@ class GoogleAuthController
 
         Auth::login($user, remember: true);
 
-        app(CompletePendingInvitation::class)->handle($request, $user);
+        if (app(CompletePendingInvitation::class)->handle($request, $user)) {
+            return redirect()->intended(route('home', absolute: false));
+        }
+
+        if (app(SelfJoinOffer::class)->existsFor($user)) {
+            return redirect()->route('join.create');
+        }
 
         return redirect()->intended(route('home', absolute: false));
     }

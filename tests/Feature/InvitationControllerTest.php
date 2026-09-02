@@ -2,7 +2,6 @@
 
 declare(strict_types = 1);
 
-use App\Enums\OrganizationPermission;
 use App\Models\OrganizationInvitation;
 use App\Models\Role;
 use App\Models\User;
@@ -37,36 +36,51 @@ test('a user with ManageMembers can invite one or more emails to an existing rol
     );
 });
 
-test('choosing a custom role creates one shared reusable role for the whole submission', function () {
+test('choosing custom permissions does not create a reusable role', function () {
     Notification::fake();
 
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
+    $roleCountBefore = $organization->run(fn() => Role::query()->count());
+
     actingAs($owner)
         ->post(route('invitations.store', ['organization' => $organization->slug]), [
-            'emails'           => ['a@example.com', 'b@example.com'],
-            'role'             => 'custom',
-            'custom_role_name' => 'Support Lead',
-            'permissions'      => ['manage members'],
+            'emails'      => ['a@example.com', 'b@example.com'],
+            'role'        => 'custom',
+            'permissions' => ['manage members'],
         ])
         ->assertSessionHasNoErrors();
 
     $invitations = OrganizationInvitation::query()->where('organization_id', $organization->id)->get();
 
     expect($invitations)->toHaveCount(2);
-    expect($invitations->pluck('role')->unique())->toHaveCount(1);
+    expect($invitations->pluck('role')->unique()->all())->toBe([DefaultOrganizationRoles::CUSTOM]);
+    expect($invitations->pluck('custom_permissions')->all())->toBe([
+        ['manage members'],
+        ['manage members'],
+    ]);
 
-    $roleSlug = $invitations->first()->role;
+    $roleCountAfter = $organization->run(fn() => Role::query()->count());
 
-    $role = $organization->run(fn() => Role::with('rolePermissions')->where('slug', $roleSlug)->first());
-
-    expect($role->name)->toBe('Support Lead');
-    expect($role->hasPermission(OrganizationPermission::ManageMembers))->toBeTrue();
-    expect($role->hasPermission(OrganizationPermission::ManageRoles))->toBeFalse();
+    expect($roleCountAfter)->toBe($roleCountBefore);
 });
 
-test('a user with ManageMembers but without ManageRoles cannot create a custom role via invite', function () {
+test('the internal Custom Role slug cannot be selected directly as an invite role', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    actingAs($owner)
+        ->post(route('invitations.store', ['organization' => $organization->slug]), [
+            'emails' => ['a@example.com'],
+            'role'   => DefaultOrganizationRoles::CUSTOM,
+        ])
+        ->assertSessionHasErrors(['role']);
+
+    expect(OrganizationInvitation::query()->count())->toBe(0);
+});
+
+test('a user with ManageMembers but without ManageRoles cannot invite with custom permissions', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -75,19 +89,16 @@ test('a user with ManageMembers but without ManageRoles cannot create a custom r
 
     actingAs($manager)
         ->post(route('invitations.store', ['organization' => $organization->slug]), [
-            'emails'           => ['accomplice@example.com'],
-            'role'             => 'custom',
-            'custom_role_name' => 'Self-Granted Super Role',
-            'permissions'      => ['manage roles'],
+            'emails'      => ['accomplice@example.com'],
+            'role'        => 'custom',
+            'permissions' => ['manage roles'],
         ])
         ->assertForbidden();
 
     expect(OrganizationInvitation::query()->count())->toBe(0);
-    $roleExists = $organization->run(fn() => Role::query()->where('name', 'Self-Granted Super Role')->exists());
-    expect($roleExists)->toBeFalse();
 });
 
-test('a custom role can be created with no permissions selected', function () {
+test('custom permissions can be left empty', function () {
     Notification::fake();
 
     $owner        = User::factory()->withOrganization()->create();
@@ -95,18 +106,15 @@ test('a custom role can be created with no permissions selected', function () {
 
     actingAs($owner)
         ->post(route('invitations.store', ['organization' => $organization->slug]), [
-            'emails'           => ['a@example.com'],
-            'role'             => 'custom',
-            'custom_role_name' => 'Just Watching',
+            'emails' => ['a@example.com'],
+            'role'   => 'custom',
         ])
         ->assertSessionHasNoErrors();
 
-    $roleSlug = OrganizationInvitation::query()->where('organization_id', $organization->id)->first()->role;
+    $invitation = OrganizationInvitation::query()->where('organization_id', $organization->id)->first();
 
-    $role = $organization->run(fn() => Role::with('rolePermissions')->where('slug', $roleSlug)->first());
-
-    expect($role->name)->toBe('Just Watching');
-    expect($role->rolePermissions)->toHaveCount(0);
+    expect($invitation->role)->toBe(DefaultOrganizationRoles::CUSTOM);
+    expect($invitation->custom_permissions)->toBe([]);
 });
 
 test('inviting an email that is already a member is rejected', function () {

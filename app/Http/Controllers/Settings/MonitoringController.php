@@ -38,7 +38,7 @@ class MonitoringController
         $membersFilters = $request->membersFilters();
 
         $memberPage = $organization->users()
-            ->forOrganizationMembersListing($membersFilters['search'], null, null)
+            ->forOrganizationMembersListing($membersFilters['search'], null, null, null)
             ->paginate(10, ['*'], 'membersPage')
             ->onEachSide(1)
             ->withQueryString();

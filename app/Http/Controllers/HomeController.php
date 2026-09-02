@@ -15,6 +15,10 @@ class HomeController
         $organization = $user->currentOrganization;
 
         if ($organization === null || !$user->isMemberOf($organization)) {
+            $organization = $user->firstActiveOrganization();
+        }
+
+        if ($organization === null) {
             return to_route('onboarding.organization.create');
         }
 

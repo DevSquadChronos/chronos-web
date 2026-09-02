@@ -18,6 +18,7 @@ class OrganizationInvitationsBuilder extends Builder
         ?string $search,
         ?string $role,
         ?string $invitedBy,
+        ?string $status,
         ?string $sortDirection,
     ): self {
         $sortDirection = in_array($sortDirection, ['asc', 'desc'], true) ? $sortDirection : null;
@@ -25,7 +26,6 @@ class OrganizationInvitationsBuilder extends Builder
         return $this
             ->where('organization_id', $organization->id)
             ->whereNull('accepted_at')
-            ->where('expires_at', '>', now())
             ->with('inviter')
             ->when($search, fn(self $query, string $search) => $query->where('email', 'like', "%{$search}%"))
             ->when($role, fn(self $query, string $role) => $query->where('role', $role))
@@ -33,6 +33,14 @@ class OrganizationInvitationsBuilder extends Builder
                 'inviter',
                 fn(Builder $inviterQuery) => $inviterQuery->where('name', 'like', "%{$invitedBy}%"),
             ))
+            ->when(
+                $status === 'expired',
+                fn(self $query) => $query->where('expires_at', '<=', now()),
+            )
+            ->when(
+                $status === 'pending',
+                fn(self $query) => $query->where('expires_at', '>', now()),
+            )
             ->when(
                 $sortDirection,
                 fn(self $query, string $sortDirection) => $query->orderBy('created_at', $sortDirection),

@@ -22,6 +22,21 @@ test('a user with ManageRoles can view the roles page', function () {
         );
 });
 
+test('the one-off custom permission placeholder is not listed as a role', function () {
+    $owner = User::factory()->withOrganization()->create();
+
+    actingAs($owner)
+        ->get(route('roles.index', ['organization' => $owner->currentOrganization->slug]))
+        ->assertOk()
+        ->assertInertia(
+            fn(Assert $page) => $page
+                ->where(
+                    'roles',
+                    fn($roles) => !collect($roles)->pluck('value')->contains(DefaultOrganizationRoles::CUSTOM)
+                )
+        );
+});
+
 test('a user without ManageRoles cannot view the roles page', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;

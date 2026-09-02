@@ -12,12 +12,13 @@ test('a newly created organization has the default roles seeded in its tenant da
 
     $roles = $organization->run(fn() => Role::with('rolePermissions')->get()->keyBy('slug'));
 
-    expect($roles)->toHaveCount(4)
+    expect($roles)->toHaveCount(5)
         ->and($roles->has([
             DefaultOrganizationRoles::OWNER,
             DefaultOrganizationRoles::ADMIN,
             DefaultOrganizationRoles::MANAGER,
             DefaultOrganizationRoles::MEMBER,
+            DefaultOrganizationRoles::CUSTOM,
         ]))->toBeTrue()
         ->and($roles[DefaultOrganizationRoles::OWNER]->rolePermissions)->toHaveCount(count(OrganizationPermission::cases()))
         ->and($roles[DefaultOrganizationRoles::ADMIN]->hasPermission(OrganizationPermission::ManageOrganization))->toBeTrue()
@@ -29,5 +30,6 @@ test('a newly created organization has the default roles seeded in its tenant da
 
     foreach (OrganizationPermission::cases() as $permission) {
         expect($roles[DefaultOrganizationRoles::MEMBER]->hasPermission($permission))->toBeFalse();
+        expect($roles[DefaultOrganizationRoles::CUSTOM]->hasPermission($permission))->toBeFalse();
     }
 });

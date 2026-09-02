@@ -17,6 +17,11 @@ type Props = {
     readonly roles: RoleOption[];
     readonly invitedByValue?: string;
     readonly onInvitedByChange?: (value: string) => void;
+    readonly statusValue?: string | null;
+    readonly onStatusChange?: (status: string) => void;
+    readonly statusOptions?: readonly { value: string; label: string }[];
+    readonly statusAllLabel?: string;
+    readonly statusIncludesAll?: boolean;
 };
 
 export default function MembersFilterBar({
@@ -28,6 +33,14 @@ export default function MembersFilterBar({
     roles,
     invitedByValue,
     onInvitedByChange,
+    statusValue,
+    onStatusChange,
+    statusOptions = [
+        { value: 'pending', label: 'Pending' },
+        { value: 'expired', label: 'Expired' },
+    ],
+    statusAllLabel = 'All statuses',
+    statusIncludesAll = true,
 }: Props) {
     return (
         <div className="mb-4 flex flex-wrap items-center gap-2">
@@ -57,6 +70,28 @@ export default function MembersFilterBar({
                     onChange={(event) => onInvitedByChange(event.target.value)}
                     className="max-w-xs"
                 />
+            )}
+            {onStatusChange && (
+                <Select
+                    value={statusValue ?? 'all'}
+                    onValueChange={onStatusChange}
+                >
+                    <SelectTrigger className="w-44">
+                        <SelectValue placeholder={statusAllLabel} />
+                    </SelectTrigger>
+                    <SelectContent>
+                        {statusIncludesAll && (
+                            <SelectItem value="all">
+                                {statusAllLabel}
+                            </SelectItem>
+                        )}
+                        {statusOptions.map((option) => (
+                            <SelectItem key={option.value} value={option.value}>
+                                {option.label}
+                            </SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
             )}
         </div>
     );

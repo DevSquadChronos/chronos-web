@@ -6,8 +6,10 @@ namespace App\Providers;
 
 use App\Concerns\PasswordPolicy;
 use App\Enums\Can;
+use App\Models\OrganizationAllowedDomain;
 use App\Models\OrganizationInvitation;
 use App\Models\User;
+use App\Policies\AllowedDomainPolicy;
 use App\Policies\InvitationPolicy;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -54,6 +56,7 @@ class AppServiceProvider extends ServiceProvider
         }
 
         Gate::policy(OrganizationInvitation::class, InvitationPolicy::class);
+        Gate::policy(OrganizationAllowedDomain::class, AllowedDomainPolicy::class);
     }
 
     /**

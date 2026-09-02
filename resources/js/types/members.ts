@@ -8,7 +8,9 @@ export type Member = {
     role: string;
     permissions: string[];
     canView: boolean;
+    canDeactivate: boolean;
     joinedAt: string;
+    deactivatedAt: string | null;
 };
 
 export type PendingInvitation = {
@@ -18,6 +20,17 @@ export type PendingInvitation = {
     permissions: string[];
     invitedBy: string;
     createdAt: string;
+    status: 'pending' | 'expired';
+    expiresAt: string;
+};
+
+export type AllowedDomain = {
+    id: number;
+    domain: string;
+    role: string;
+    permissions: string[];
+    createdAt: string;
+    createdBy: string | null;
 };
 
 export type RoleOption = {
@@ -34,6 +47,7 @@ export type Permission = {
 export type MembersFilters = {
     search: string | null;
     role: string | null;
+    status: 'active' | 'deactivated';
     sort: SortDirection;
 };
 
@@ -41,5 +55,6 @@ export type PendingFilters = {
     search: string | null;
     role: string | null;
     invitedBy: string | null;
+    status: 'pending' | 'expired' | null;
     sort: SortDirection;
 };
