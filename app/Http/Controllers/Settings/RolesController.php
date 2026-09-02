@@ -13,6 +13,7 @@ use App\Http\Resources\RoleResource;
 use App\Jobs\RefreshRolePermissionsJob;
 use App\Models\Organization;
 use App\Models\Role;
+use App\Support\DefaultOrganizationRoles;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
@@ -30,7 +31,11 @@ class RolesController
 
         $this->authorize('viewAny', Role::class);
 
-        $roles = $organization->run(fn() => Role::query()->with('rolePermissions')->orderBy('slug')->get());
+        $roles = $organization->run(fn() => Role::query()
+            ->with('rolePermissions')
+            ->where('slug', '!=', DefaultOrganizationRoles::CUSTOM)
+            ->orderBy('slug')
+            ->get());
 
         return Inertia::render('roles', [
             'permissions' => OrganizationPermissionResource::collection(OrganizationPermission::cases())->resolve(),

@@ -25,6 +25,7 @@ type Props = {
     readonly permissions: Permission[];
     readonly permissionKeys: string[];
     readonly name?: string;
+    readonly description?: string;
     readonly onSave: (permissionKeys: string[], name?: string) => void;
 };
 
@@ -34,6 +35,7 @@ export default function CustomRoleDialog({
     permissions,
     permissionKeys,
     name,
+    description,
     onSave,
 }: Props) {
     const isNamedRole = name !== undefined;
@@ -72,9 +74,10 @@ export default function CustomRoleDialog({
                             : 'Custom permissions'}
                     </DialogTitle>
                     <DialogDescription>
-                        {isNamedRole
-                            ? "Give it a name and choose the permissions it grants. It'll be saved as a reusable role for this organization."
-                            : "Choose the permissions this person gets. They apply only to this invite and aren't saved as a reusable role."}
+                        {description ??
+                            (isNamedRole
+                                ? "Give it a name and choose the permissions it grants. It'll be saved as a reusable role for this organization."
+                                : "Choose the permissions this person gets. They apply only to this invite and aren't saved as a reusable role.")}
                     </DialogDescription>
                 </DialogHeader>
 

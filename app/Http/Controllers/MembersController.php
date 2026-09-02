@@ -7,11 +7,13 @@ namespace App\Http\Controllers;
 use App\Actions\Members\GetMemberDetail;
 use App\Enums\OrganizationPermission;
 use App\Http\Requests\Members\IndexRequest;
+use App\Http\Resources\AllowedDomainResource;
 use App\Http\Resources\MemberResource;
 use App\Http\Resources\OrganizationPermissionResource;
 use App\Http\Resources\PendingInvitationResource;
 use App\Http\Resources\RoleOptionResource;
 use App\Models\Organization;
+use App\Models\OrganizationAllowedDomain;
 use App\Models\OrganizationInvitation;
 use App\Models\OrganizationUser;
 use App\Models\OrganizationUserPermissionOverride;
@@ -91,8 +93,25 @@ class MembersController
                     fn(Role $role) => in_array($role->slug, [DefaultOrganizationRoles::OWNER, DefaultOrganizationRoles::CUSTOM], true)
                 )->sortBy('slug')->values()
             )->resolve(),
-            'permissions'   => OrganizationPermissionResource::collection(OrganizationPermission::cases())->resolve(),
-            'canCreateRole' => auth()->user()->can('create', Role::class),
+            'permissions'    => OrganizationPermissionResource::collection(OrganizationPermission::cases())->resolve(),
+            'canCreateRole'  => auth()->user()->can('create', Role::class),
+            'allowedDomains' => OrganizationAllowedDomain::query()
+                ->forOrganization($organization)
+                ->with('creator')
+                ->orderBy('domain')
+                ->get()
+                ->map(fn(OrganizationAllowedDomain $allowedDomain) => new AllowedDomainResource($allowedDomain, $roles)->resolve())
+                ->all(),
+            'selfJoinRoles' => RoleOptionResource::collection(
+                $roles
+                    ->reject(fn(Role $role) => in_array($role->slug, [
+                        DefaultOrganizationRoles::OWNER,
+                        DefaultOrganizationRoles::CUSTOM,
+                    ], strict: true))
+                    ->sortBy('slug')
+                    ->values()
+            )->resolve(),
+            'canManageAllowedDomains' => $actor->can('manageAllowedDomains', $organization),
         ]);
     }
 
