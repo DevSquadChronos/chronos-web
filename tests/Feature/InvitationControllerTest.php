@@ -63,7 +63,7 @@ test('choosing a custom role creates one shared reusable role for the whole subm
 
     expect($role->name)->toBe('Support Lead');
     expect($role->hasPermission(OrganizationPermission::ManageMembers))->toBeTrue();
-    expect($role->hasPermission(OrganizationPermission::DeleteOrganization))->toBeFalse();
+    expect($role->hasPermission(OrganizationPermission::ManageRoles))->toBeFalse();
 });
 
 test('a user with ManageMembers but without ManageRoles cannot create a custom role via invite', function () {
@@ -78,7 +78,7 @@ test('a user with ManageMembers but without ManageRoles cannot create a custom r
             'emails'           => ['accomplice@example.com'],
             'role'             => 'custom',
             'custom_role_name' => 'Self-Granted Super Role',
-            'permissions'      => ['delete organization'],
+            'permissions'      => ['manage roles'],
         ])
         ->assertForbidden();
 

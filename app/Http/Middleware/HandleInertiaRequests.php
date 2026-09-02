@@ -108,6 +108,9 @@ class HandleInertiaRequests extends Middleware
             'updateMonitoring' => $currentOrganization !== null
                 && $user instanceof User
                 && $user->can('updateMonitoring', $currentOrganization),
+            'deleteOrganization' => $currentOrganization !== null
+                && $user instanceof User
+                && $user->can('delete', $currentOrganization),
         ];
     }
 }
