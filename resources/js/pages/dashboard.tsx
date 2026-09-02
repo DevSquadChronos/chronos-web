@@ -1,18 +1,27 @@
 import { Head, usePage } from '@inertiajs/react';
 import { Camera, Clock, TrendingUp, Users } from 'lucide-react';
+import DashboardFilterBar from '@/components/dashboard-filter-bar';
 import DashboardStatCard from '@/components/dashboard-stat-card';
 import DashboardTrackerPanel from '@/components/dashboard-tracker-panel';
 import GetStartedCard from '@/components/get-started-card';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useDashboardFilters } from '@/hooks/use-dashboard-filters';
 import type { DashboardRange } from '@/hooks/use-dashboard-range';
 import { useDashboardRange } from '@/hooks/use-dashboard-range';
 import { resolveDateRange } from '@/lib/resolve-date-range';
 import type { Organization } from '@/types';
+import type { DashboardFilters, PersonOptionGroups } from '@/types/dashboard';
+import type { RoleOption } from '@/types/members';
+import type { ProjectOption } from '@/types/projects';
 
 type PageProps = {
     organizations: Organization[];
     currentOrganizationId: number | null;
     range: DashboardRange;
+    filters: DashboardFilters;
+    projectOptions: ProjectOption[];
+    roleOptions: RoleOption[];
+    personOptions: PersonOptionGroups;
 };
 
 export default function Dashboard() {
@@ -20,11 +29,17 @@ export default function Dashboard() {
         organizations,
         currentOrganizationId,
         range: initialRange,
+        filters: initialFilters,
+        projectOptions,
+        roleOptions,
+        personOptions,
     } = usePage<PageProps>().props;
     const currentOrganization = organizations.find(
         (organization) => organization.id === currentOrganizationId,
     );
     const { range, selectRange } = useDashboardRange(initialRange);
+    const { filters, setFilter, clearFilters } =
+        useDashboardFilters(initialFilters);
     const { label } = resolveDateRange(range);
 
     return (
@@ -37,8 +52,7 @@ export default function Dashboard() {
                         {currentOrganization?.name}
                     </h1>
                     <p className="mt-2 text-muted-foreground">
-                        Everyone's tracked time over the last {range} days (
-                        {label}).
+                        Everyone's tracked time over the last {range} days.
                     </p>
                 </div>
 
@@ -57,6 +71,16 @@ export default function Dashboard() {
             </div>
 
             <GetStartedCard />
+
+            <DashboardFilterBar
+                filters={filters}
+                projectOptions={projectOptions}
+                roleOptions={roleOptions}
+                personOptions={personOptions}
+                onFilterChange={setFilter}
+                onClearFilters={clearFilters}
+                daysLabel={label}
+            />
 
             <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
                 <DashboardStatCard
