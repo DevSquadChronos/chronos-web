@@ -31,6 +31,7 @@ export type RoleMonitoring = {
     name: string;
     effective: EffectiveMonitoring;
     overrides: MonitoringOverrides;
+    inherited: EffectiveMonitoring;
 };
 
 export type MemberMonitoring = {
@@ -38,6 +39,7 @@ export type MemberMonitoring = {
     overrides: MonitoringOverrides;
     sources: MonitoringLayers;
     inheritedFrom: MonitoringLayers;
+    inherited: EffectiveMonitoring;
 };
 
 export type MemberMonitoringRow = MemberMonitoring & {

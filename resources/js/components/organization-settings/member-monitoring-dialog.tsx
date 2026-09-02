@@ -67,6 +67,9 @@ export default function MemberMonitoringDialog({
     const layerName = (layer: MonitoringLayer) =>
         layer === 'role' && member.roleName ? member.roleName : 'organization';
 
+    const optionLabel = (options: readonly MonitoringOption[], value: number) =>
+        options.find((item) => item.value === value)?.label ?? String(value);
+
     const booleanOptions = [
         { value: 'true', label: 'On' },
         { value: 'false', label: 'Off' },
@@ -77,18 +80,24 @@ export default function MemberMonitoringDialog({
             key: 'screenshot_capture' as const,
             label: 'Screenshot capture',
             inheritedFrom: member.inheritedFrom.screenshotCapture,
+            inheritedLabel: member.inherited.screenshotCapture ? 'On' : 'Off',
             options: booleanOptions,
         },
         {
             key: 'blur_screenshots' as const,
             label: 'Blur screenshots',
             inheritedFrom: member.inheritedFrom.blurScreenshots,
+            inheritedLabel: member.inherited.blurScreenshots ? 'On' : 'Off',
             options: booleanOptions,
         },
         {
             key: 'screenshot_interval_minutes' as const,
             label: 'Screenshot interval',
             inheritedFrom: member.inheritedFrom.screenshotInterval,
+            inheritedLabel: optionLabel(
+                screenshotIntervalOptions,
+                member.inherited.screenshotInterval,
+            ),
             options: screenshotIntervalOptions.map((option) => ({
                 value: String(option.value),
                 label: option.label,
@@ -98,6 +107,10 @@ export default function MemberMonitoringDialog({
             key: 'idle_reminder_minutes' as const,
             label: 'Idle reminder after',
             inheritedFrom: member.inheritedFrom.idleReminder,
+            inheritedLabel: optionLabel(
+                idleReminderOptions,
+                member.inherited.idleReminder,
+            ),
             options: idleReminderOptions.map((option) => ({
                 value: String(option.value),
                 label: option.label,
@@ -184,7 +197,8 @@ export default function MemberMonitoringDialog({
                                 <SelectContent>
                                     <SelectItem value={INHERIT}>
                                         Inherit from{' '}
-                                        {layerName(field.inheritedFrom)}
+                                        {layerName(field.inheritedFrom)} (
+                                        {field.inheritedLabel})
                                     </SelectItem>
                                     {field.options.map((option) => (
                                         <SelectItem

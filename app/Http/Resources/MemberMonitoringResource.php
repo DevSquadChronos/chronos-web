@@ -31,11 +31,12 @@ class MemberMonitoringResource extends JsonResource
         /** @var User $member */
         $member = $this->resource;
 
-        $resolver  = new ResolveMonitoringSettings();
-        $effective = $resolver->handle($this->role, $member);
-        $sources   = $resolver->sources($this->role, $member);
-        $inherited = $resolver->sources($this->role);
-        $override  = MonitoringSetting::forUser($member);
+        $resolver       = new ResolveMonitoringSettings();
+        $effective      = $resolver->handle($this->role, $member);
+        $sources        = $resolver->sources($this->role, $member);
+        $inherited      = $resolver->sources($this->role);
+        $inheritedValue = $resolver->handle($this->role);
+        $override       = MonitoringSetting::forUser($member);
 
         return [
             'effective' => [
@@ -61,6 +62,12 @@ class MemberMonitoringResource extends JsonResource
                 'blurScreenshots'    => $inherited['blurScreenshots']->value,
                 'screenshotInterval' => $inherited['screenshotInterval']->value,
                 'idleReminder'       => $inherited['idleReminder']->value,
+            ],
+            'inherited' => [
+                'screenshotCapture'  => $inheritedValue['screenshotCapture'],
+                'blurScreenshots'    => $inheritedValue['blurScreenshots'],
+                'screenshotInterval' => $inheritedValue['screenshotInterval']->value,
+                'idleReminder'       => $inheritedValue['idleReminder']->value,
             ],
         ];
     }

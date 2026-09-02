@@ -1,6 +1,7 @@
 import { Head, useForm, usePage } from '@inertiajs/react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
+import ClearMonitoringOverridesDialog from '@/components/organization-settings/clear-monitoring-overrides-dialog';
 import MemberMonitoringDialog from '@/components/organization-settings/member-monitoring-dialog';
 import RoleMonitoringDialog from '@/components/organization-settings/role-monitoring-dialog';
 import PaginationFooter from '@/components/pagination-footer';
@@ -23,6 +24,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { updateQuery } from '@/lib/query-string';
 import { update } from '@/routes/monitoring';
+import { destroy as destroyMemberMonitoring } from '@/routes/monitoring/members';
+import { destroy as destroyRoleMonitoring } from '@/routes/monitoring/roles';
 import type { Organization } from '@/types';
 import type {
     MemberMonitoringRow,
@@ -406,21 +409,49 @@ export default function Monitoring({
                                                     </p>
                                                 </div>
 
-                                                <RoleMonitoringDialog
-                                                    organizationSlug={
-                                                        currentOrganization.slug
-                                                    }
-                                                    organizationSettings={
-                                                        settings
-                                                    }
-                                                    role={role}
-                                                    screenshotIntervalOptions={
-                                                        screenshotIntervalOptions
-                                                    }
-                                                    idleReminderOptions={
-                                                        idleReminderOptions
-                                                    }
-                                                />
+                                                <div className="flex items-center gap-1">
+                                                    <RoleMonitoringDialog
+                                                        organizationSlug={
+                                                            currentOrganization.slug
+                                                        }
+                                                        organizationSettings={
+                                                            settings
+                                                        }
+                                                        role={role}
+                                                        screenshotIntervalOptions={
+                                                            screenshotIntervalOptions
+                                                        }
+                                                        idleReminderOptions={
+                                                            idleReminderOptions
+                                                        }
+                                                    />
+
+                                                    <ClearMonitoringOverridesDialog
+                                                        title={`Clear monitoring overrides for ${role.name}?`}
+                                                        destroyUrl={destroyRoleMonitoring.url(
+                                                            {
+                                                                organization:
+                                                                    currentOrganization.slug,
+                                                                role: role.id,
+                                                            },
+                                                        )}
+                                                        effective={
+                                                            role.effective
+                                                        }
+                                                        inherited={
+                                                            role.inherited
+                                                        }
+                                                        overrides={
+                                                            role.overrides
+                                                        }
+                                                        screenshotIntervalOptions={
+                                                            screenshotIntervalOptions
+                                                        }
+                                                        idleReminderOptions={
+                                                            idleReminderOptions
+                                                        }
+                                                    />
+                                                </div>
                                             </li>
                                         );
                                     })}
@@ -530,6 +561,32 @@ export default function Monitoring({
                                                                     currentOrganization.slug
                                                                 }
                                                                 member={member}
+                                                                screenshotIntervalOptions={
+                                                                    screenshotIntervalOptions
+                                                                }
+                                                                idleReminderOptions={
+                                                                    idleReminderOptions
+                                                                }
+                                                            />
+
+                                                            <ClearMonitoringOverridesDialog
+                                                                title={`Clear monitoring overrides for ${member.name}?`}
+                                                                destroyUrl={destroyMemberMonitoring.url(
+                                                                    {
+                                                                        organization:
+                                                                            currentOrganization.slug,
+                                                                        user: member.id,
+                                                                    },
+                                                                )}
+                                                                effective={
+                                                                    member.effective
+                                                                }
+                                                                inherited={
+                                                                    member.inherited
+                                                                }
+                                                                overrides={
+                                                                    member.overrides
+                                                                }
                                                                 screenshotIntervalOptions={
                                                                     screenshotIntervalOptions
                                                                 }

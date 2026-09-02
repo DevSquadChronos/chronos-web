@@ -32,7 +32,9 @@ Route::prefix('settings/monitoring')->as('monitoring.')->group(function () {
     Route::get('/', [MonitoringController::class, 'edit'])->name('edit');
     Route::put('/', [MonitoringController::class, 'update'])->name('update');
     Route::put('/roles/{role}', [MonitoringController::class, 'updateRole'])->name('roles.update');
+    Route::delete('/roles/{role}', [MonitoringController::class, 'destroyRole'])->name('roles.destroy');
     Route::put('/members/{user}', [MonitoringController::class, 'updateMember'])->name('members.update');
+    Route::delete('/members/{user}', [MonitoringController::class, 'destroyMember'])->name('members.destroy');
 });
 
 Route::prefix('roles')->as('roles.')->group(function () {

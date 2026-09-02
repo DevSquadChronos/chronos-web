@@ -993,6 +993,284 @@ test('inheritedFrom reports the layer under the member override, not the member'
         ->and($row['inheritedFrom']['blurScreenshots'])->toBe(MonitoringLayer::Organization->value);
 });
 
+test('clearing a role removes its override row and restores inheritance', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $role         = developerRole($organization);
+
+    actingAs($owner)
+        ->put(route('monitoring.update', ['organization' => $organization->slug]), monitoringPayload([
+            'screenshot_interval_minutes' => ScreenshotInterval::FiveMinutes->value,
+        ]))
+        ->assertSessionHasNoErrors();
+
+    actingAs($owner)
+        ->put(route('monitoring.roles.update', ['organization' => $organization->slug, 'role' => $role->id]), roleOverridePayload([
+            'screenshot_interval_minutes' => ScreenshotInterval::FifteenMinutes->value,
+        ]))
+        ->assertSessionHasNoErrors();
+
+    $from = route('monitoring.edit', [
+        'organization' => $organization->slug,
+        'section'      => MonitoringSection::Role->value,
+    ]);
+
+    actingAs($owner)
+        ->from($from)
+        ->delete(route('monitoring.roles.destroy', ['organization' => $organization->slug, 'role' => $role->id]))
+        ->assertRedirect($from);
+
+    $organization->run(function () use ($role) {
+        expect(MonitoringSetting::forRole($role))->toBeNull();
+
+        $resolver = new ResolveMonitoringSettings();
+
+        expect($resolver->handle($role))->toEqual($resolver->handle());
+    });
+});
+
+test('a cleared role keeps following the organization when it changes later', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $role         = developerRole($organization);
+
+    actingAs($owner)
+        ->put(route('monitoring.roles.update', ['organization' => $organization->slug, 'role' => $role->id]), roleOverridePayload([
+            'screenshot_interval_minutes' => ScreenshotInterval::FifteenMinutes->value,
+        ]))
+        ->assertSessionHasNoErrors();
+
+    actingAs($owner)
+        ->delete(route('monitoring.roles.destroy', ['organization' => $organization->slug, 'role' => $role->id]))
+        ->assertSessionHasNoErrors();
+
+    actingAs($owner)
+        ->put(route('monitoring.update', ['organization' => $organization->slug]), monitoringPayload([
+            'screenshot_interval_minutes' => ScreenshotInterval::FiveMinutes->value,
+        ]))
+        ->assertSessionHasNoErrors();
+
+    $organization->run(function () use ($role) {
+        $resolver = new ResolveMonitoringSettings();
+
+        expect($resolver->handle($role)['screenshotInterval'])->toBe(ScreenshotInterval::FiveMinutes)
+            ->and($resolver->sources($role)['screenshotInterval'])->toBe(MonitoringLayer::Organization);
+    });
+});
+
+test('clearing a member removes their override row and restores inheritance', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $member       = memberOf($organization);
+    $role         = developerRole($organization);
+
+    actingAs($owner)
+        ->put(route('monitoring.members.update', ['organization' => $organization->slug, 'user' => $member->id]), roleOverridePayload([
+            'blur_screenshots' => true,
+        ]))
+        ->assertSessionHasNoErrors();
+
+    actingAs($owner)
+        ->delete(route('monitoring.members.destroy', ['organization' => $organization->slug, 'user' => $member->id]))
+        ->assertSessionHasNoErrors();
+
+    $organization->run(function () use ($role, $member) {
+        expect(MonitoringSetting::forUser($member))->toBeNull();
+
+        $resolver = new ResolveMonitoringSettings();
+
+        expect($resolver->handle($role, $member))->toEqual($resolver->handle($role));
+    });
+});
+
+test('clearing a role leaves its members own overrides intact', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $member       = memberOf($organization);
+    $role         = developerRole($organization);
+
+    actingAs($owner)
+        ->put(route('monitoring.roles.update', ['organization' => $organization->slug, 'role' => $role->id]), roleOverridePayload([
+            'screenshot_interval_minutes' => ScreenshotInterval::FifteenMinutes->value,
+        ]))
+        ->assertSessionHasNoErrors();
+
+    actingAs($owner)
+        ->put(route('monitoring.members.update', ['organization' => $organization->slug, 'user' => $member->id]), roleOverridePayload([
+            'blur_screenshots' => true,
+        ]))
+        ->assertSessionHasNoErrors();
+
+    actingAs($owner)
+        ->delete(route('monitoring.roles.destroy', ['organization' => $organization->slug, 'role' => $role->id]))
+        ->assertSessionHasNoErrors();
+
+    $organization->run(function () use ($role, $member) {
+        expect(MonitoringSetting::forRole($role))->toBeNull()
+            ->and(MonitoringSetting::forUser($member))->not->toBeNull()
+            ->and(new ResolveMonitoringSettings()->handle($role, $member)['blurScreenshots'])->toBeTrue();
+    });
+});
+
+test('clearing a member leaves their role overrides intact', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $member       = memberOf($organization);
+    $role         = developerRole($organization);
+
+    actingAs($owner)
+        ->put(route('monitoring.roles.update', ['organization' => $organization->slug, 'role' => $role->id]), roleOverridePayload([
+            'screenshot_interval_minutes' => ScreenshotInterval::FifteenMinutes->value,
+        ]))
+        ->assertSessionHasNoErrors();
+
+    actingAs($owner)
+        ->put(route('monitoring.members.update', ['organization' => $organization->slug, 'user' => $member->id]), roleOverridePayload([
+            'blur_screenshots' => true,
+        ]))
+        ->assertSessionHasNoErrors();
+
+    actingAs($owner)
+        ->delete(route('monitoring.members.destroy', ['organization' => $organization->slug, 'user' => $member->id]))
+        ->assertSessionHasNoErrors();
+
+    $organization->run(function () use ($role, $member) {
+        expect(MonitoringSetting::forRole($role))->not->toBeNull()
+            ->and(new ResolveMonitoringSettings()->handle($role, $member)['screenshotInterval'])
+            ->toBe(ScreenshotInterval::FifteenMinutes);
+    });
+});
+
+test('clearing twice is a no-op rather than an error', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $role         = developerRole($organization);
+    $url          = route('monitoring.roles.destroy', ['organization' => $organization->slug, 'role' => $role->id]);
+
+    actingAs($owner)->delete($url)->assertSessionHasNoErrors();
+    actingAs($owner)->delete($url)->assertSessionHasNoErrors();
+
+    $organization->run(fn() => expect(MonitoringSetting::query()->count())->toBe(0));
+});
+
+test('clearing a member override is refused for a user who is not a member', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $stranger = User::factory()->withOrganization()->create();
+
+    actingAs($owner)
+        ->delete(route('monitoring.members.destroy', ['organization' => $organization->slug, 'user' => $stranger->id]))
+        ->assertNotFound();
+});
+
+test('clearing a role override is refused for a role id that does not exist here', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    actingAs($owner)
+        ->delete(route('monitoring.roles.destroy', ['organization' => $organization->slug, 'role' => 999999]))
+        ->assertNotFound();
+});
+
+test('clearing overrides on both layers is refused for anyone but the owner', function (string $role) {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $member       = memberOf($organization);
+    $developer    = developerRole($organization);
+
+    $actor = memberOf($organization, $role);
+
+    actingAs($actor)
+        ->delete(route('monitoring.roles.destroy', ['organization' => $organization->slug, 'role' => $developer->id]))
+        ->assertForbidden();
+
+    actingAs($actor)
+        ->delete(route('monitoring.members.destroy', ['organization' => $organization->slug, 'user' => $member->id]))
+        ->assertForbidden();
+})->with([
+    'workspace admin' => DefaultOrganizationRoles::ADMIN,
+    'product manager' => DefaultOrganizationRoles::MANAGER,
+    'developer'       => DefaultOrganizationRoles::MEMBER,
+]);
+
+test('clearing a member override returns to the section the owner was on', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $member       = memberOf($organization);
+
+    $from = route('monitoring.edit', [
+        'organization' => $organization->slug,
+        'section'      => MonitoringSection::Person->value,
+    ]);
+
+    actingAs($owner)
+        ->from($from)
+        ->delete(route('monitoring.members.destroy', ['organization' => $organization->slug, 'user' => $member->id]))
+        ->assertRedirect($from);
+});
+
+test('a role exposes the values it would fall back to', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $role         = developerRole($organization);
+
+    actingAs($owner)
+        ->put(route('monitoring.update', ['organization' => $organization->slug]), monitoringPayload([
+            'screenshot_interval_minutes' => ScreenshotInterval::FiveMinutes->value,
+        ]))
+        ->assertSessionHasNoErrors();
+
+    actingAs($owner)
+        ->put(route('monitoring.roles.update', ['organization' => $organization->slug, 'role' => $role->id]), roleOverridePayload([
+            'screenshot_interval_minutes' => ScreenshotInterval::FifteenMinutes->value,
+        ]))
+        ->assertSessionHasNoErrors();
+
+    actingAs($owner)
+        ->get(route('monitoring.edit', ['organization' => $organization->slug]))
+        ->assertInertia(function (Assert $page) use ($role) {
+            $roles     = collect($page->toArray()['props']['roles']);
+            $developer = $roles->firstWhere('id', $role->id);
+
+            expect($developer['effective']['screenshotInterval'])->toBe(ScreenshotInterval::FifteenMinutes->value)
+                ->and($developer['inherited']['screenshotInterval'])->toBe(ScreenshotInterval::FiveMinutes->value);
+        });
+});
+
+test('a member falls back to their role rather than the organization', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $member       = memberOf($organization);
+    $role         = developerRole($organization);
+
+    actingAs($owner)
+        ->put(route('monitoring.update', ['organization' => $organization->slug]), monitoringPayload([
+            'screenshot_interval_minutes' => ScreenshotInterval::FiveMinutes->value,
+        ]))
+        ->assertSessionHasNoErrors();
+
+    actingAs($owner)
+        ->put(route('monitoring.roles.update', ['organization' => $organization->slug, 'role' => $role->id]), roleOverridePayload([
+            'screenshot_interval_minutes' => ScreenshotInterval::TenMinutes->value,
+        ]))
+        ->assertSessionHasNoErrors();
+
+    actingAs($owner)
+        ->put(route('monitoring.members.update', ['organization' => $organization->slug, 'user' => $member->id]), roleOverridePayload([
+            'screenshot_interval_minutes' => ScreenshotInterval::FifteenMinutes->value,
+        ]))
+        ->assertSessionHasNoErrors();
+
+    $row = memberMonitoringRow(
+        actingAs($owner)->get(route('monitoring.edit', ['organization' => $organization->slug])),
+        $member,
+    );
+
+    expect($row['effective']['screenshotInterval'])->toBe(ScreenshotInterval::FifteenMinutes->value)
+        ->and($row['inherited']['screenshotInterval'])->toBe(ScreenshotInterval::TenMinutes->value);
+});
+
 test('monitoring settings are isolated per organization', function () {
     $user  = User::factory()->withOrganization()->create();
     $first = $user->currentOrganization;

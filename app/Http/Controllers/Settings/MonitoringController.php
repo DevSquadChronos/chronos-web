@@ -113,4 +113,34 @@ class MonitoringController
 
         return back();
     }
+
+    public function destroyRole(Role $role): RedirectResponse
+    {
+        /** @var Organization $organization */
+        $organization = tenant();
+
+        $this->authorize('updateMonitoring', $organization);
+
+        $organization->run(fn() => MonitoringSetting::storeForRole($role, MonitoringSetting::clearedValues()));
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Role monitoring overrides cleared.')]);
+
+        return back();
+    }
+
+    public function destroyMember(User $user): RedirectResponse
+    {
+        /** @var Organization $organization */
+        $organization = tenant();
+
+        $this->authorize('updateMonitoring', $organization);
+
+        OrganizationUser::query()->forMember($organization, $user)->firstOrFail();
+
+        $organization->run(fn() => MonitoringSetting::storeForUser($user, MonitoringSetting::clearedValues()));
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Member monitoring overrides cleared.')]);
+
+        return back();
+    }
 }

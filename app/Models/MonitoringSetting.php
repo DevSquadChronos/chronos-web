@@ -39,6 +39,19 @@ class MonitoringSetting extends Model
 
     public const int ORGANIZATION_SCOPE_ID = 0;
 
+    /**
+     * @return array<string, null>
+     */
+    public static function clearedValues(): array
+    {
+        return [
+            'screenshot_capture'          => null,
+            'blur_screenshots'            => null,
+            'screenshot_interval_minutes' => null,
+            'idle_reminder_minutes'       => null,
+        ];
+    }
+
     public static function forOrganization(): ?self
     {
         return static::query()
