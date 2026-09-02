@@ -24,7 +24,7 @@ class UpdateMemberRoleRequest extends FormRequest
         $organization = tenant();
 
         $assignableRoleSlugs = $organization->run(
-            fn() => Role::query()->where('slug', '!=', DefaultOrganizationRoles::CUSTOM)->pluck('slug')->all()
+            fn() => Role::query()->whereNotIn('slug', [DefaultOrganizationRoles::OWNER, DefaultOrganizationRoles::CUSTOM])->pluck('slug')->all()
         );
 
         return [

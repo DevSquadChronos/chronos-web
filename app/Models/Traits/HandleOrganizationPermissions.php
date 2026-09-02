@@ -39,6 +39,32 @@ trait HandleOrganizationPermissions
         );
     }
 
+    public function organizationRoleName(Organization $organization, string $roleSlug): string
+    {
+        if (\array_key_exists($organization->id, $this->organizationRoleCache)) {
+            $cachedRole = $this->organizationRoleCache[$organization->id];
+
+            return $cachedRole instanceof Role ? $cachedRole->name : $roleSlug;
+        }
+
+        return Cache::remember(
+            $this->organizationRoleNameCacheKey($organization, $roleSlug),
+            $this->rememberUntil(),
+            function () use ($organization, $roleSlug): string {
+                $name = $organization->run(
+                    fn() => Role::query()->where('slug', $roleSlug)->value('name')
+                );
+
+                return is_string($name) ? $name : $roleSlug;
+            }
+        );
+    }
+
+    private function organizationRoleNameCacheKey(Organization $organization, string $roleSlug): string
+    {
+        return "organization-{$organization->id}::role-{$roleSlug}::name";
+    }
+
     public function hasOrganizationPermission(Organization $organization, OrganizationPermission $permission): bool
     {
         /** @var array<string> $permissions */

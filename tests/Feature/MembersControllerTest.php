@@ -54,10 +54,11 @@ test('a user with ManageMembers sees active members and pending invitations', fu
                     fn($permissions) => collect($permissions)->contains('manage members')
                 )
                 ->has('roles', 6)
-                ->has('invitableRoles', 5)
+                ->has('invitableRoles', 4)
                 ->where(
                     'invitableRoles',
                     fn($roles) => !collect($roles)->pluck('value')->contains(DefaultOrganizationRoles::CUSTOM)
+                        && !collect($roles)->pluck('value')->contains(DefaultOrganizationRoles::OWNER)
                 )
                 ->has('permissions', 5)
                 ->where('canCreateRole', true)
@@ -309,7 +310,7 @@ test('the member detail page shows role, assignable roles, and permission source
                 ->component('members/show')
                 ->where('member.name', 'Jamie Rivera')
                 ->where('member.role', DefaultOrganizationRoles::MEMBER)
-                ->where('roles', fn($roles) => collect($roles)->pluck('value')->contains(DefaultOrganizationRoles::OWNER))
+                ->where('roles', fn($roles) => !collect($roles)->pluck('value')->contains(DefaultOrganizationRoles::OWNER))
                 ->where('roles', fn($roles) => !collect($roles)->pluck('value')->contains(DefaultOrganizationRoles::CUSTOM))
                 ->where(
                     'permissions',
@@ -393,7 +394,7 @@ test('a user with ManageRoles can edit a regular member\'s detail page', functio
         );
 });
 
-test('the member detail page includes the Owner role option when the viewer is an Owner', function () {
+test('the member detail page excludes the Owner role option when the viewer is an Owner', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -406,11 +407,11 @@ test('the member detail page includes the Owner role option when the viewer is a
         ->assertInertia(
             fn($page) => $page
                 ->component('members/show')
-                ->where('roles', fn($roles) => collect($roles)->pluck('value')->contains(DefaultOrganizationRoles::OWNER))
+                ->where('roles', fn($roles) => !collect($roles)->pluck('value')->contains(DefaultOrganizationRoles::OWNER))
         );
 });
 
-test('the member detail page includes the Owner role option for a non-Owner viewer with ManageRoles', function () {
+test('the member detail page excludes the Owner role option for a non-Owner viewer with ManageRoles', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -426,6 +427,6 @@ test('the member detail page includes the Owner role option for a non-Owner view
         ->assertInertia(
             fn($page) => $page
                 ->component('members/show')
-                ->where('roles', fn($roles) => collect($roles)->pluck('value')->contains(DefaultOrganizationRoles::OWNER))
+                ->where('roles', fn($roles) => !collect($roles)->pluck('value')->contains(DefaultOrganizationRoles::OWNER))
         );
 });
