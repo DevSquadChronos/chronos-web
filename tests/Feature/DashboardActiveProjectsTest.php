@@ -39,13 +39,7 @@ function activeProjectsPayload(User $user, array $query = []): array
     return $payload;
 }
 
-/**
- * The active-projects figure is withheld under self scope, so a developer's dashboard is read
- * through what self scope still receives: the deferred slot set, the scoped project options, and
- * the caller's own tracked hours.
- *
- * @return array{slots: array<int, string>, projects: array<int, array{value: string, label: string}>, hours: float}
- */
+/** @return array{slots: array<int, string>, projects: array<int, array{value: string, label: string}>, hours: float} */
 function selfScopeSurfaceFor(User $user): array
 {
     $url = route('dashboard.index', ['organization' => $user->currentOrganization->slug]);

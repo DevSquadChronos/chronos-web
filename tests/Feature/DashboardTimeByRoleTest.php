@@ -61,12 +61,7 @@ function memberHoldingRole(User $owner, string $role): User
     return $member;
 }
 
-/**
- * The role distribution is withheld under self scope, so a developer's dashboard is read through
- * the deferred slot set and the hours self scope still delivers.
- *
- * @return array{slots: array<int, string>, hours: float}
- */
+/** @return array{slots: array<int, string>, hours: float} */
 function roleWidgetSurfaceFor(User $user): array
 {
     $url = route('dashboard.index', ['organization' => $user->currentOrganization->slug]);
