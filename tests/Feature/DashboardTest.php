@@ -652,6 +652,40 @@ test('the dashboard defers every widget slot instead of resolving them on first 
     expect(array_keys($page['deferredProps']))->toEqualCanonicalizing(DashboardWidget::slots());
 });
 
+test('a developer never receives the widgets that describe other people', function () {
+    $developer = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create();
+
+    $page = actingAs($developer)
+        ->get(route('dashboard.index', ['organization' => $developer->currentOrganization->slug]))
+        ->assertOk()
+        ->viewData('page');
+
+    $withheld = [DashboardWidget::ActiveProjects->value, DashboardWidget::TimeByRole->value];
+
+    foreach ($withheld as $slot) {
+        expect($page['props'])->not->toHaveKey($slot)
+            ->and($page['deferredProps'])->not->toHaveKey($slot);
+    }
+
+    expect(array_keys($page['deferredProps']))
+        ->toEqualCanonicalizing(array_values(array_diff(DashboardWidget::slots(), $withheld)));
+});
+
+test('owners, workspace admins and product managers still receive every widget slot', function (string $role) {
+    $user = User::factory()->withOrganization(role: $role)->create();
+
+    $page = actingAs($user)
+        ->get(route('dashboard.index', ['organization' => $user->currentOrganization->slug]))
+        ->assertOk()
+        ->viewData('page');
+
+    expect(array_keys($page['deferredProps']))->toEqualCanonicalizing(DashboardWidget::slots());
+})->with([
+    DefaultOrganizationRoles::OWNER,
+    DefaultOrganizationRoles::ADMIN,
+    DefaultOrganizationRoles::MANAGER,
+]);
+
 test('each widget slot resolves in its own deferred group', function () {
     $user = User::factory()->withOrganization()->create();
 
@@ -777,3 +811,148 @@ test('the widgets resolve against the filters visibility allowed, not the ones t
         ->and($captured->userId)->toBeNull()
         ->and($captured->roleSlug)->toBeNull();
 });
+
+/**
+ * @param array<string, mixed> $query
+ *
+ * @return array<string, mixed>
+ */
+function dashboardPageFor(User $user, array $query = []): array
+{
+    /** @var array<string, mixed> $page */
+    $page = actingAs($user)
+        ->get(route('dashboard.index', [
+            'organization' => $user->currentOrganization->slug,
+            ...$query,
+        ]))
+        ->assertOk()
+        ->viewData('page');
+
+    return $page;
+}
+
+/** @return array<string, mixed> */
+function dashboardPartialFor(User $user, string $slot): array
+{
+    $url = route('dashboard.index', ['organization' => $user->currentOrganization->slug]);
+
+    actingAs($user);
+
+    $page = get($url)->viewData('page');
+
+    /** @var array<string, mixed> $partial */
+    $partial = get($url, [
+        'X-Inertia-Version'           => $page['version'],
+        'X-Inertia-Partial-Component' => 'dashboard',
+        'X-Inertia-Partial-Data'      => $slot,
+    ])->assertOk()->viewData('page');
+
+    return $partial;
+}
+
+/**
+ * @param array<int, array{value: string, label: string}> $options
+ *
+ * @return array<int, string>
+ */
+function optionLabels(array $options): array
+{
+    return array_map(fn(array $option) => $option['label'], $options);
+}
+
+test('a manager reassigned to another project sees the new assignment and nothing of the old', function () {
+    $manager      = User::factory()->withOrganization(role: DefaultOrganizationRoles::MANAGER)->create();
+    $onAlpha      = User::factory()->create();
+    $onBeta       = User::factory()->create();
+    $organization = $manager->currentOrganization;
+    $organization->users()->attach($onAlpha, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($onBeta, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    [$alphaId, $betaId] = $organization->run(function () use ($manager, $onAlpha, $onBeta) {
+        $alpha = Project::factory()->create(['name' => 'Alpha']);
+        $beta  = Project::factory()->create(['name' => 'Beta']);
+
+        DB::table('project_user')->insert([
+            ['project_id' => $alpha->id, 'user_id' => $manager->id, 'created_at' => now(), 'updated_at' => now()],
+            ['project_id' => $alpha->id, 'user_id' => $onAlpha->id, 'created_at' => now(), 'updated_at' => now()],
+            ['project_id' => $beta->id, 'user_id' => $onBeta->id, 'created_at' => now(), 'updated_at' => now()],
+        ]);
+
+        TimeEntry::factory()->forUser($onAlpha->id)->forProject($alpha)->lasting(3600)->onDay(Carbon::today())->create();
+        TimeEntry::factory()->forUser($onBeta->id)->forProject($beta)->lasting(7200)->onDay(Carbon::today())->create();
+
+        return [$alpha->id, $beta->id];
+    });
+
+    expect(optionLabels(dashboardPageFor($manager)['props']['projectOptions']))->toBe(['Alpha'])
+        ->and(dashboardPartialFor($manager, 'totalTracked')['props']['totalTracked']['hours'])->toBe(1.0);
+
+    $organization->run(fn() => DB::table('project_user')
+        ->where('user_id', $manager->id)
+        ->where('project_id', $alphaId)
+        ->update(['project_id' => $betaId]));
+
+    $page = dashboardPageFor($manager);
+
+    expect(optionLabels($page['props']['projectOptions']))->toBe(['Beta'])
+        ->and(optionLabels($page['props']['personOptions']['active']))->toContain($onBeta->name)
+        ->and(optionLabels($page['props']['personOptions']['active']))->not->toContain($onAlpha->name)
+        ->and(dashboardPartialFor($manager, 'totalTracked')['props']['totalTracked']['hours'])->toBe(2.0);
+});
+
+test('a developer removed from every project keeps their own tracked history and nothing else', function () {
+    $developer    = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create();
+    $teammate     = User::factory()->create();
+    $organization = $developer->currentOrganization;
+    $organization->users()->attach($teammate, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    $organization->run(function () use ($developer, $teammate) {
+        $worked = Project::factory()->create(['name' => 'Worked']);
+        $other  = Project::factory()->create(['name' => 'Other']);
+
+        DB::table('project_user')->insert([
+            ['project_id' => $worked->id, 'user_id' => $developer->id, 'created_at' => now(), 'updated_at' => now()],
+            ['project_id' => $other->id, 'user_id' => $teammate->id, 'created_at' => now(), 'updated_at' => now()],
+        ]);
+
+        TimeEntry::factory()->forUser($developer->id)->forProject($worked)->lasting(3600)->onDay(Carbon::today())->create();
+        TimeEntry::factory()->forUser($teammate->id)->forProject($other)->lasting(7200)->onDay(Carbon::today())->create();
+    });
+
+    expect(optionLabels(dashboardPageFor($developer)['props']['projectOptions']))->toBe(['Worked']);
+
+    $organization->run(fn() => DB::table('project_user')->where('user_id', $developer->id)->delete());
+
+    expect(optionLabels(dashboardPageFor($developer)['props']['projectOptions']))->toBe(['Worked'])
+        ->and(dashboardPartialFor($developer, 'totalTracked')['props']['totalTracked'])->toBe(['hours' => 1.0]);
+});
+
+test('each scope receives exactly the widget slots it is entitled to', function (string $role, DashboardScope $scope) {
+    $user = User::factory()->withOrganization(role: $role)->create();
+    $page = dashboardPageFor($user);
+
+    $expected = array_map(
+        fn(DashboardWidget $widget) => $widget->value,
+        DashboardWidget::visibleIn($scope)
+    );
+
+    expect($page['props']['scope'])->toBe($scope)
+        ->and(array_keys($page['deferredProps']))->toEqualCanonicalizing($expected);
+})->with([
+    [DefaultOrganizationRoles::OWNER, DashboardScope::Organization],
+    [DefaultOrganizationRoles::ADMIN, DashboardScope::Organization],
+    [DefaultOrganizationRoles::MANAGER, DashboardScope::Projects],
+    [DefaultOrganizationRoles::MEMBER, DashboardScope::Self],
+]);
+
+test('naming a slot self scope is denied does not produce it', function (string $slot) {
+    $developer = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create();
+
+    $page = dashboardPartialFor($developer, $slot);
+
+    expect($page['props'])->not->toHaveKey($slot)
+        ->and($page['deferredProps'] ?? [])->not->toHaveKey($slot);
+})->with([
+    DashboardWidget::ActiveProjects->value,
+    DashboardWidget::TimeByRole->value,
+]);
