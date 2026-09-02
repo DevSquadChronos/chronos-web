@@ -3,12 +3,12 @@
 declare(strict_types = 1);
 
 use App\Actions\Dashboard\DashboardWidgets;
+use App\DTO\Dashboard\DashboardQueryDTO;
 use App\Enums\DashboardScope;
 use App\Enums\DashboardWidget;
 use App\Models\Organization;
 use App\Models\Project;
 use App\Models\User;
-use App\Support\DashboardQuery;
 use App\Support\DefaultOrganizationRoles;
 use Illuminate\Foundation\Vite;
 use Illuminate\Support\Facades\DB;
@@ -23,12 +23,12 @@ use function Pest\Laravel\partialMock;
 /**
  * @param array<string, mixed> $query
  */
-function captureDashboardQuery(User $user, array $query = []): DashboardQuery
+function captureDashboardQuery(User $user, array $query = []): DashboardQueryDTO
 {
     $captured = null;
 
     partialMock(DashboardWidgets::class, function (MockInterface $mock) use (&$captured) {
-        $mock->shouldReceive('hoursPerDay')->andReturnUsing(function (DashboardQuery $resolved) use (&$captured) {
+        $mock->shouldReceive('hoursPerDay')->andReturnUsing(function (DashboardQueryDTO $resolved) use (&$captured) {
             $captured = $resolved;
 
             return [];
@@ -51,9 +51,9 @@ function captureDashboardQuery(User $user, array $query = []): DashboardQuery
         ->get($url)
         ->assertOk();
 
-    expect($captured)->toBeInstanceOf(DashboardQuery::class);
+    expect($captured)->toBeInstanceOf(DashboardQueryDTO::class);
 
-    /** @var DashboardQuery $captured */
+    /** @var DashboardQueryDTO $captured */
     return $captured;
 }
 
@@ -694,7 +694,7 @@ test('every widget resolves against the same range and filters the page reports'
     $captured = null;
 
     $this->partialMock(DashboardWidgets::class, function (MockInterface $mock) use (&$captured) {
-        $mock->shouldReceive('hoursPerDay')->andReturnUsing(function (DashboardQuery $query) use (&$captured) {
+        $mock->shouldReceive('hoursPerDay')->andReturnUsing(function (DashboardQueryDTO $query) use (&$captured) {
             $captured = $query;
 
             return [];
@@ -718,7 +718,7 @@ test('every widget resolves against the same range and filters the page reports'
         ->get($url)
         ->assertOk();
 
-    expect($captured)->toBeInstanceOf(DashboardQuery::class)
+    expect($captured)->toBeInstanceOf(DashboardQueryDTO::class)
         ->and($captured->range)->toBe(30)
         ->and($captured->projectId)->toBe($project->id)
         ->and($page['props']['range'])->toBe(30)

@@ -4,13 +4,13 @@ declare(strict_types = 1);
 
 namespace App\Actions\Dashboard;
 
+use App\DTO\Dashboard\DashboardQueryDTO;
 use App\Enums\DashboardWidget;
-use App\Support\DashboardQuery;
 
 class DashboardWidgets
 {
     /** @return array<array-key, mixed> */
-    public function resolve(DashboardWidget $widget, DashboardQuery $query): array
+    public function resolve(DashboardWidget $widget, DashboardQueryDTO $query): array
     {
         return match ($widget) {
             DashboardWidget::TotalTracked   => $this->totalTracked($query),
@@ -24,43 +24,43 @@ class DashboardWidgets
     }
 
     /** @return array<string, mixed> */
-    public function totalTracked(DashboardQuery $query): array
+    public function totalTracked(DashboardQueryDTO $query): array
     {
         return [];
     }
 
     /** @return array<string, mixed> */
-    public function dailyAverage(DashboardQuery $query): array
+    public function dailyAverage(DashboardQueryDTO $query): array
     {
         return [];
     }
 
     /** @return array<string, mixed> */
-    public function activeProjects(DashboardQuery $query): array
+    public function activeProjects(DashboardQueryDTO $query): array
     {
         return [];
     }
 
     /** @return array<string, mixed> */
-    public function screenshots(DashboardQuery $query): array
+    public function screenshots(DashboardQueryDTO $query): array
     {
         return [];
     }
 
     /** @return array<int, mixed> */
-    public function hoursPerDay(DashboardQuery $query): array
+    public function hoursPerDay(DashboardQueryDTO $query): array
     {
         return [];
     }
 
     /** @return array<int, mixed> */
-    public function timeByProject(DashboardQuery $query): array
+    public function timeByProject(DashboardQueryDTO $query): array
     {
         return [];
     }
 
     /** @return array<int, mixed> */
-    public function timeByRole(DashboardQuery $query): array
+    public function timeByRole(DashboardQueryDTO $query): array
     {
         return [];
     }
