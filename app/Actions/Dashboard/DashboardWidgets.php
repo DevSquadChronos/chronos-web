@@ -5,44 +5,33 @@ declare(strict_types = 1);
 namespace App\Actions\Dashboard;
 
 use App\Builders\ProjectsBuilder;
+use App\DTO\Dashboard\DashboardQueryDTO;
+use App\Enums\DashboardWidget;
 use App\Models\Organization;
 use App\Models\Project;
 use App\Models\Screenshot;
 use App\Models\TimeEntry;
-use App\Support\DashboardQuery;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
-use Inertia\DeferProp;
-use Inertia\Inertia;
 
 class DashboardWidgets
 {
-    public const array SLOTS = [
-        'totalTracked',
-        'dailyAverage',
-        'activeProjects',
-        'screenshots',
-        'hoursPerDay',
-        'timeByProject',
-        'timeByRole',
-    ];
-
-    /** @return array<string, DeferProp> */
-    public function deferred(DashboardQuery $query): array
+    /** @return array<array-key, mixed> */
+    public function resolve(DashboardWidget $widget, DashboardQueryDTO $query): array
     {
-        return [
-            'totalTracked'   => Inertia::defer(fn() => $this->totalTracked($query), 'totalTracked', true),
-            'dailyAverage'   => Inertia::defer(fn() => $this->dailyAverage($query), 'dailyAverage', true),
-            'activeProjects' => Inertia::defer(fn() => $this->activeProjects($query), 'activeProjects', true),
-            'screenshots'    => Inertia::defer(fn() => $this->screenshots($query), 'screenshots', true),
-            'hoursPerDay'    => Inertia::defer(fn() => $this->hoursPerDay($query), 'hoursPerDay', true),
-            'timeByProject'  => Inertia::defer(fn() => $this->timeByProject($query), 'timeByProject', true),
-            'timeByRole'     => Inertia::defer(fn() => $this->timeByRole($query), 'timeByRole', true),
-        ];
+        return match ($widget) {
+            DashboardWidget::TotalTracked   => $this->totalTracked($query),
+            DashboardWidget::DailyAverage   => $this->dailyAverage($query),
+            DashboardWidget::ActiveProjects => $this->activeProjects($query),
+            DashboardWidget::Screenshots    => $this->screenshots($query),
+            DashboardWidget::HoursPerDay    => $this->hoursPerDay($query),
+            DashboardWidget::TimeByProject  => $this->timeByProject($query),
+            DashboardWidget::TimeByRole     => $this->timeByRole($query),
+        };
     }
 
     /** @return array{hours: float, contributors: int} */
-    public function totalTracked(DashboardQuery $query): array
+    public function totalTracked(DashboardQueryDTO $query): array
     {
         /** @var object{total_seconds: int|string|null, contributors: int|string}|null $totals */
         $totals = $this->entriesInRange($query)
@@ -58,7 +47,7 @@ class DashboardWidgets
     }
 
     /** @return array{hours: float} */
-    public function dailyAverage(DashboardQuery $query): array
+    public function dailyAverage(DashboardQueryDTO $query): array
     {
         /** @var object{total_seconds: int|string|null, active_days: int|string}|null $totals */
         $totals = $this->entriesInRange($query)
@@ -79,7 +68,7 @@ class DashboardWidgets
     }
 
     /** @return array{active: int, total: int} */
-    public function activeProjects(DashboardQuery $query): array
+    public function activeProjects(DashboardQueryDTO $query): array
     {
         /** @var object{active: int|string|null}|null $counts */
         $counts = $this->entriesInRange($query)
@@ -100,7 +89,7 @@ class DashboardWidgets
     }
 
     /** @return array{count: int} */
-    public function screenshots(DashboardQuery $query): array
+    public function screenshots(DashboardQueryDTO $query): array
     {
         return [
             'count' => Screenshot::query()
@@ -110,25 +99,25 @@ class DashboardWidgets
     }
 
     /** @return array<int, mixed> */
-    public function hoursPerDay(DashboardQuery $query): array
+    public function hoursPerDay(DashboardQueryDTO $query): array
     {
         return [];
     }
 
     /** @return array<int, mixed> */
-    public function timeByProject(DashboardQuery $query): array
+    public function timeByProject(DashboardQueryDTO $query): array
     {
         return [];
     }
 
     /** @return array<int, mixed> */
-    public function timeByRole(DashboardQuery $query): array
+    public function timeByRole(DashboardQueryDTO $query): array
     {
         return [];
     }
 
     /** @return Builder<TimeEntry> */
-    private function entriesInRange(DashboardQuery $query): Builder
+    private function entriesInRange(DashboardQueryDTO $query): Builder
     {
         $from = Carbon::today()->subDays($query->range - 1)->startOfDay();
         $to   = Carbon::today()->endOfDay();
