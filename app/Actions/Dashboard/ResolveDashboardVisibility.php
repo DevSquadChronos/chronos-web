@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Actions\Dashboard;
 
+use App\DTO\Dashboard\DashboardVisibilityDTO;
 use App\Models\Organization;
 use App\Models\OrganizationUser;
 use App\Models\User;
@@ -12,21 +13,15 @@ use Illuminate\Support\Facades\DB;
 
 class ResolveDashboardVisibility
 {
-    /**
-     * @return array{projectIds: ?array<int, int>, userIds: ?array<int, int>, canFilterByPerson: bool, canFilterByRole: bool}
-     */
-    public function handle(Organization $organization, User $actor): array
+    public function handle(Organization $organization, User $actor): DashboardVisibilityDTO
     {
         $role = OrganizationUser::query()->forMember($organization, $actor)->value('role');
 
         if (in_array($role, [DefaultOrganizationRoles::OWNER, DefaultOrganizationRoles::ADMIN], true)) {
-            return ['projectIds' => null, 'userIds' => null, 'canFilterByPerson' => true, 'canFilterByRole' => true];
+            return DashboardVisibilityDTO::full();
         }
 
-        $projectIds = DB::table('project_user')
-            ->where('user_id', $actor->id)
-            ->pluck('project_id')
-            ->all();
+        $projectIds = $actor->visibleProjectsIn($organization);
 
         if ($role === DefaultOrganizationRoles::MANAGER) {
             $userIds = DB::table('project_user')
@@ -37,9 +32,9 @@ class ResolveDashboardVisibility
                 ->values()
                 ->all();
 
-            return ['projectIds' => $projectIds, 'userIds' => $userIds, 'canFilterByPerson' => true, 'canFilterByRole' => false];
+            return DashboardVisibilityDTO::manager($projectIds, $userIds);
         }
 
-        return ['projectIds' => $projectIds, 'userIds' => [$actor->id], 'canFilterByPerson' => false, 'canFilterByRole' => false];
+        return DashboardVisibilityDTO::member($projectIds, [$actor->id]);
     }
 }

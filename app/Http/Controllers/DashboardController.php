@@ -23,20 +23,20 @@ class DashboardController
 
         $visibility = $resolveDashboardVisibility->handle($organization, auth()->user());
 
-        $project          = $request->project($visibility['projectIds']);
-        $personVisibleIds = $buildDashboardFilterOptions->personVisibleIds($visibility['userIds'], $project);
+        $project          = $request->project($visibility->projectIds);
+        $personVisibleIds = $buildDashboardFilterOptions->personVisibleIds($visibility->userIds, $project);
         $person           = $request->person($personVisibleIds);
 
         return Inertia::render('dashboard', [
             'range'   => $request->range(),
             'filters' => [
                 'project' => $project !== null ? (string) $project : null,
-                'role'    => $request->role($visibility['canFilterByRole']),
+                'role'    => $request->role($visibility->canFilterByRole),
                 'person'  => $person !== null ? (string) $person : null,
             ],
-            ...$buildDashboardFilterOptions->handle($organization, $visibility['projectIds'], $personVisibleIds),
-            'canFilterByPerson' => $visibility['canFilterByPerson'],
-            'canFilterByRole'   => $visibility['canFilterByRole'],
+            ...$buildDashboardFilterOptions->handle($organization, $visibility->projectIds, $personVisibleIds),
+            'canFilterByPerson' => $visibility->canFilterByPerson,
+            'canFilterByRole'   => $visibility->canFilterByRole,
         ]);
     }
 }
