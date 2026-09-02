@@ -40,6 +40,11 @@ import type {
 } from '@/types/members';
 import type { Paginator } from '@/types/pagination';
 
+const STATUS_OPTIONS = [
+    { value: 'active', label: 'Active' },
+    { value: 'deactivated', label: 'Deactivated' },
+] as const;
+
 type Props = {
     readonly members: Paginator<Member>;
     readonly membersFilters: MembersFilters;
@@ -58,6 +63,8 @@ export default function ActiveMembersTable({
     const { submit } = useForm();
     const [deactivating, setDeactivating] = useState<Member | null>(null);
 
+    const showingDeactivated = membersFilters.status === 'deactivated';
+
     const [search, setSearch] = useDebouncedValue(
         membersFilters.search ?? '',
         (value) =>
@@ -70,6 +77,14 @@ export default function ActiveMembersTable({
     function setRole(role: string) {
         updateQuery(
             { membersRole: role === 'all' ? null : role },
+            'membersPage',
+            ['members', 'membersFilters'],
+        );
+    }
+
+    function setStatus(status: string) {
+        updateQuery(
+            { membersStatus: status === 'active' ? null : status },
             'membersPage',
             ['members', 'membersFilters'],
         );
@@ -123,11 +138,17 @@ export default function ActiveMembersTable({
                     roleValue={membersFilters.role}
                     onRoleChange={setRole}
                     roles={roles}
+                    statusValue={membersFilters.status}
+                    onStatusChange={setStatus}
+                    statusOptions={STATUS_OPTIONS}
+                    statusIncludesAll={false}
                 />
 
                 {members.data.length === 0 ? (
                     <p className="text-sm text-muted-foreground">
-                        No active members match these filters.
+                        {showingDeactivated
+                            ? 'No deactivated members match these filters.'
+                            : 'No active members match these filters.'}
                     </p>
                 ) : (
                     <>
@@ -141,6 +162,9 @@ export default function ActiveMembersTable({
                                         direction={membersFilters.sort}
                                         onToggle={toggleSort}
                                     />
+                                    {showingDeactivated && (
+                                        <TableHead>Deactivated</TableHead>
+                                    )}
                                     <TableHead className="w-9" />
                                 </TableRow>
                             </TableHeader>
@@ -171,6 +195,11 @@ export default function ActiveMembersTable({
                                             />
                                         </TableCell>
                                         <TableCell>{member.joinedAt}</TableCell>
+                                        {showingDeactivated && (
+                                            <TableCell>
+                                                {member.deactivatedAt}
+                                            </TableCell>
+                                        )}
                                         <TableCell className="text-right">
                                             <DropdownMenu>
                                                 <DropdownMenuTrigger asChild>

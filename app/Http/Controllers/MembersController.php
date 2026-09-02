@@ -44,7 +44,12 @@ class MembersController
         $pendingFilters = $request->pendingFilters();
 
         $members = $organization->users()
-            ->forOrganizationMembersListing($membersFilters['search'], $membersFilters['role'], $membersFilters['sort'])
+            ->forOrganizationMembersListing(
+                $membersFilters['search'],
+                $membersFilters['role'],
+                $membersFilters['status'],
+                $membersFilters['sort'],
+            )
             ->paginate(15, ['*'], 'membersPage')
             ->onEachSide(1)
             ->withQueryString();

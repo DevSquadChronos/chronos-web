@@ -582,3 +582,25 @@ test('a member deactivated in their only organization lands on onboarding', func
         ->get(route('home'))
         ->assertRedirect(route('onboarding.organization.create'));
 });
+
+test('a deactivated member cannot be invited back in, because reactivation is the way back', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $gone = User::factory()->create([
+        'current_organization_id' => $organization->id,
+        'email'                   => 'gone@example.com',
+    ]);
+    $organization->users()->attach($gone, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    OrganizationUser::query()->forMember($organization, $gone)->first()->deactivate();
+
+    actingAs($owner)
+        ->post(route('invitations.store', ['organization' => $organization->slug]), [
+            'emails' => ['gone@example.com'],
+            'role'   => DefaultOrganizationRoles::MEMBER,
+        ])
+        ->assertSessionHasErrors('emails.0');
+
+    expect(OrganizationUser::query()->forMember($organization, $gone)->first()->isDeactivated())->toBeTrue();
+});

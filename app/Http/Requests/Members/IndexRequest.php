@@ -16,6 +16,7 @@ class IndexRequest extends FormRequest
         return [
             'membersSearch'    => ['nullable', 'string'],
             'membersRole'      => ['nullable', 'string'],
+            'membersStatus'    => ['nullable', Rule::in(['active', 'deactivated'])],
             'membersSort'      => ['nullable', Rule::enum(SortDirection::class)],
             'pendingSearch'    => ['nullable', 'string'],
             'pendingRole'      => ['nullable', 'string'],
@@ -25,12 +26,13 @@ class IndexRequest extends FormRequest
         ];
     }
 
-    /** @return array{search: ?string, role: ?string, sort: ?string} */
+    /** @return array{search: ?string, role: ?string, status: string, sort: ?string} */
     public function membersFilters(): array
     {
         return [
             'search' => $this->validated('membersSearch'),
             'role'   => $this->validated('membersRole'),
+            'status' => $this->validated('membersStatus') ?? 'active',
             'sort'   => $this->validated('membersSort'),
         ];
     }

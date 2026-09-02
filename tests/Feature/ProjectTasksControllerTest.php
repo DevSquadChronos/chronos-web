@@ -2,6 +2,7 @@
 
 declare(strict_types = 1);
 
+use App\Models\OrganizationUser;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
@@ -613,4 +614,107 @@ test('a task cannot be deleted through a project it does not belong to', functio
     $exists = $organization->run(fn() => Task::query()->whereKey($task->id)->exists());
 
     expect($exists)->toBeTrue();
+});
+
+test('a task already assigned to a deactivated member still shows that assignee', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $gone = User::factory()->create(['current_organization_id' => $organization->id, 'name' => 'Gone Person']);
+    $organization->users()->attach($gone, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    $project = $organization->run(function () use ($gone) {
+        $project = Project::factory()->create();
+
+        DB::table('project_user')->insert([
+            'project_id' => $project->id,
+            'user_id'    => $gone->id,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        Task::factory()->create([
+            'project_id'       => $project->id,
+            'title'            => 'Half finished work',
+            'assigned_user_id' => $gone->id,
+        ]);
+
+        return $project;
+    });
+
+    OrganizationUser::query()->forMember($organization, $gone)->first()->deactivate();
+
+    actingAs($owner)
+        ->get(route('projects.show', ['organization' => $organization->slug, 'project' => $project->id]))
+        ->assertOk()
+        ->assertInertia(
+            fn($page) => $page
+                ->where('tasks.data.0.title', 'Half finished work')
+                ->where('tasks.data.0.assignee.name', 'Gone Person')
+                ->has('members', 0)
+        );
+});
+
+test('a deactivated member cannot be assigned a new task', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $gone = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($gone, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    $project = $organization->run(function () use ($gone) {
+        $project = Project::factory()->create();
+
+        DB::table('project_user')->insert([
+            'project_id' => $project->id,
+            'user_id'    => $gone->id,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return $project;
+    });
+
+    OrganizationUser::query()->forMember($organization, $gone)->first()->deactivate();
+
+    actingAs($owner)
+        ->post(route('projects.tasks.store', ['organization' => $organization->slug, 'project' => $project->id]), [
+            'title'            => 'New work',
+            'assigned_user_id' => $gone->id,
+        ])
+        ->assertSessionHasErrors('assigned_user_id');
+
+    $created = $organization->run(fn() => Task::query()->where('title', 'New work')->exists());
+
+    expect($created)->toBeFalse();
+});
+
+test('an existing task cannot be reassigned to a deactivated member', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $gone = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($gone, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    [$project, $task] = $organization->run(function () use ($gone) {
+        $project = Project::factory()->create();
+
+        DB::table('project_user')->insert([
+            'project_id' => $project->id,
+            'user_id'    => $gone->id,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return [$project, Task::factory()->create(['project_id' => $project->id, 'title' => 'Work'])];
+    });
+
+    OrganizationUser::query()->forMember($organization, $gone)->first()->deactivate();
+
+    actingAs($owner)
+        ->put(route('projects.tasks.update', ['organization' => $organization->slug, 'project' => $project->id, 'task' => $task->id]), [
+            'title'            => 'Work',
+            'assigned_user_id' => $gone->id,
+        ])
+        ->assertSessionHasErrors('assigned_user_id');
 });
