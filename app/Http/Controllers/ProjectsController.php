@@ -61,12 +61,15 @@ class ProjectsController
         /** @var Organization $organization */
         $organization = tenant();
 
+        $joinedAtByUserId = $project->memberJoinDates();
+        $memberIds        = $joinedAtByUserId->keys()->all();
+
         return Inertia::render('projects/show', [
             'project'          => new ProjectResource($project)->resolve(),
-            'members'          => $listProjectMembers->handle($project),
+            'members'          => $listProjectMembers->handle($joinedAtByUserId),
             'tasks'            => $listProjectTasks->handle($project),
             'availableMembers' => $organization->users()
-                ->forAvailableProjectMembersListing($project, $request->availableSearch())
+                ->forAvailableProjectMembersListing($memberIds, $request->availableSearch())
                 ->paginate(20, ['*'], 'availablePage')
                 ->withQueryString()
                 ->through(fn(User $user) => AvailableMemberResource::forUser($user)),
