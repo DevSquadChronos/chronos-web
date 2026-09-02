@@ -52,7 +52,7 @@ function roleRow(array $payload, string $slug): array
     return $row;
 }
 
-function memberOf(User $owner, string $role): User
+function memberHoldingRole(User $owner, string $role): User
 {
     $member = User::factory()->create();
 
@@ -87,8 +87,8 @@ function roleWidgetSurfaceFor(User $user): array
 
 test('each role carries the tracked time of the members who hold it', function () {
     $owner     = User::factory()->withOrganization()->create();
-    $developer = memberOf($owner, DefaultOrganizationRoles::MEMBER);
-    $manager   = memberOf($owner, DefaultOrganizationRoles::MANAGER);
+    $developer = memberHoldingRole($owner, DefaultOrganizationRoles::MEMBER);
+    $manager   = memberHoldingRole($owner, DefaultOrganizationRoles::MANAGER);
 
     $owner->currentOrganization->run(function () use ($developer, $manager) {
         TimeEntry::factory()->forUser($developer->id)->lasting(20 * 3600)->onDay(Carbon::today())->create();
@@ -105,8 +105,8 @@ test('each role carries the tracked time of the members who hold it', function (
 
 test('rows are ordered by hours, descending', function () {
     $owner     = User::factory()->withOrganization()->create();
-    $developer = memberOf($owner, DefaultOrganizationRoles::MEMBER);
-    $manager   = memberOf($owner, DefaultOrganizationRoles::MANAGER);
+    $developer = memberHoldingRole($owner, DefaultOrganizationRoles::MEMBER);
+    $manager   = memberHoldingRole($owner, DefaultOrganizationRoles::MANAGER);
 
     $owner->currentOrganization->run(function () use ($owner, $developer, $manager) {
         TimeEntry::factory()->forUser($manager->id)->lasting(2 * 3600)->onDay(Carbon::today())->create();
@@ -130,8 +130,8 @@ test('a role holding every tracked hour reads the whole share', function () {
 
 test('shares are whole percentages and are allowed not to add up to one hundred', function () {
     $owner   = User::factory()->withOrganization()->create();
-    $admin   = memberOf($owner, DefaultOrganizationRoles::ADMIN);
-    $manager = memberOf($owner, DefaultOrganizationRoles::MANAGER);
+    $admin   = memberHoldingRole($owner, DefaultOrganizationRoles::ADMIN);
+    $manager = memberHoldingRole($owner, DefaultOrganizationRoles::MANAGER);
 
     $owner->currentOrganization->run(function () use ($owner, $admin, $manager) {
         foreach ([$owner, $admin, $manager] as $member) {
@@ -144,7 +144,7 @@ test('shares are whole percentages and are allowed not to add up to one hundred'
 
 test('the project filter narrows both the hours and the shares', function () {
     $owner     = User::factory()->withOrganization()->create();
-    $developer = memberOf($owner, DefaultOrganizationRoles::MEMBER);
+    $developer = memberHoldingRole($owner, DefaultOrganizationRoles::MEMBER);
 
     $projectId = $owner->currentOrganization->run(function () use ($owner, $developer) {
         $counted = Project::factory()->create();
@@ -167,7 +167,7 @@ test('the project filter narrows both the hours and the shares', function () {
 
 test('the person filter leaves only the role that person holds carrying hours', function () {
     $owner     = User::factory()->withOrganization()->create();
-    $developer = memberOf($owner, DefaultOrganizationRoles::MEMBER);
+    $developer = memberHoldingRole($owner, DefaultOrganizationRoles::MEMBER);
 
     $owner->currentOrganization->run(function () use ($owner, $developer) {
         TimeEntry::factory()->forUser($developer->id)->lasting(4 * 3600)->onDay(Carbon::today())->create();
@@ -182,7 +182,7 @@ test('the person filter leaves only the role that person holds carrying hours', 
 
 test('the rows re-resolve when the range changes', function () {
     $owner     = User::factory()->withOrganization()->create();
-    $developer = memberOf($owner, DefaultOrganizationRoles::MEMBER);
+    $developer = memberHoldingRole($owner, DefaultOrganizationRoles::MEMBER);
 
     $owner->currentOrganization->run(function () use ($developer) {
         TimeEntry::factory()->forUser($developer->id)->lasting(3600)->onDay(Carbon::today())->create();
@@ -197,7 +197,7 @@ test('the rows re-resolve when the range changes', function () {
 
 test('the role filter reduces the widget to that one row', function () {
     $owner     = User::factory()->withOrganization()->create();
-    $developer = memberOf($owner, DefaultOrganizationRoles::MEMBER);
+    $developer = memberHoldingRole($owner, DefaultOrganizationRoles::MEMBER);
 
     $owner->currentOrganization->run(function () use ($owner, $developer) {
         TimeEntry::factory()->forUser($developer->id)->lasting(4 * 3600)->onDay(Carbon::today())->create();
@@ -221,8 +221,8 @@ test('filtering by a role that tracked nothing shows that row alone, at zero', f
 
 test('the rows add up to the total the first card shows', function () {
     $owner     = User::factory()->withOrganization()->create();
-    $developer = memberOf($owner, DefaultOrganizationRoles::MEMBER);
-    $manager   = memberOf($owner, DefaultOrganizationRoles::MANAGER);
+    $developer = memberHoldingRole($owner, DefaultOrganizationRoles::MEMBER);
+    $manager   = memberHoldingRole($owner, DefaultOrganizationRoles::MANAGER);
 
     $owner->currentOrganization->run(function () use ($owner, $developer, $manager) {
         TimeEntry::factory()->forUser($developer->id)->lasting(7 * 3600)->onDay(Carbon::today())->create();
@@ -237,7 +237,7 @@ test('the rows add up to the total the first card shows', function () {
 
 test('roles with no tracked time are still listed', function () {
     $owner     = User::factory()->withOrganization()->create();
-    $developer = memberOf($owner, DefaultOrganizationRoles::MEMBER);
+    $developer = memberHoldingRole($owner, DefaultOrganizationRoles::MEMBER);
 
     $owner->currentOrganization->run(function () use ($developer) {
         TimeEntry::factory()->forUser($developer->id)->lasting(4 * 3600)->onDay(Carbon::today())->create();
@@ -285,7 +285,7 @@ test('the reserved custom role placeholder never gets a row', function () {
 
 test('hours follow the role the member holds now, not the one they held while tracking', function () {
     $owner  = User::factory()->withOrganization()->create();
-    $member = memberOf($owner, DefaultOrganizationRoles::MEMBER);
+    $member = memberHoldingRole($owner, DefaultOrganizationRoles::MEMBER);
 
     $owner->currentOrganization->run(function () use ($member) {
         TimeEntry::factory()->forUser($member->id)->lasting(8 * 3600)->onDay(Carbon::today())->create();
@@ -304,7 +304,7 @@ test('hours follow the role the member holds now, not the one they held while tr
 
 test('a deactivated member keeps contributing their hours to their role', function () {
     $owner     = User::factory()->withOrganization()->create();
-    $developer = memberOf($owner, DefaultOrganizationRoles::MEMBER);
+    $developer = memberHoldingRole($owner, DefaultOrganizationRoles::MEMBER);
 
     $owner->currentOrganization->run(function () use ($developer) {
         TimeEntry::factory()->forUser($developer->id)->lasting(5 * 3600)->onDay(Carbon::today())->create();
@@ -317,8 +317,8 @@ test('a deactivated member keeps contributing their hours to their role', functi
 
 test('roles on equal hours are ordered by name so the list does not shuffle', function () {
     $owner   = User::factory()->withOrganization()->create();
-    $admin   = memberOf($owner, DefaultOrganizationRoles::ADMIN);
-    $manager = memberOf($owner, DefaultOrganizationRoles::MANAGER);
+    $admin   = memberHoldingRole($owner, DefaultOrganizationRoles::ADMIN);
+    $manager = memberHoldingRole($owner, DefaultOrganizationRoles::MANAGER);
 
     $owner->currentOrganization->run(function () use ($admin, $manager) {
         TimeEntry::factory()->forUser($manager->id)->lasting(2 * 3600)->onDay(Carbon::today())->create();
@@ -331,8 +331,8 @@ test('roles on equal hours are ordered by name so the list does not shuffle', fu
 
 test('a product manager sees the distribution of their projects only', function () {
     $manager  = User::factory()->withOrganization(role: DefaultOrganizationRoles::MANAGER)->create();
-    $teammate = memberOf($manager, DefaultOrganizationRoles::MEMBER);
-    $outsider = memberOf($manager, DefaultOrganizationRoles::MEMBER);
+    $teammate = memberHoldingRole($manager, DefaultOrganizationRoles::MEMBER);
+    $outsider = memberHoldingRole($manager, DefaultOrganizationRoles::MEMBER);
 
     $manager->currentOrganization->run(function () use ($manager, $teammate, $outsider) {
         $own       = Project::factory()->create();
@@ -354,7 +354,7 @@ test('a product manager sees the distribution of their projects only', function 
 
 test('a developer is denied the role distribution and keeps only their own hours', function () {
     $developer = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create();
-    $teammate  = memberOf($developer, DefaultOrganizationRoles::MEMBER);
+    $teammate  = memberHoldingRole($developer, DefaultOrganizationRoles::MEMBER);
 
     $developer->currentOrganization->run(function () use ($developer, $teammate) {
         $project = Project::factory()->create();

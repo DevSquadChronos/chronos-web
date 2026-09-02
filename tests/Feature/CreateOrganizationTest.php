@@ -45,3 +45,30 @@ test('organization name is required', function () {
         ->post(route('organizations.store'), ['name' => ''])
         ->assertSessionHasErrors('name');
 });
+
+test('an organization cannot be created with a name outside the length boundaries', function (string $name) {
+    $user = User::factory()->withOrganization()->create();
+
+    actingAs($user)
+        ->post(route('organizations.store'), ['name' => $name])
+        ->assertSessionHasErrors('name');
+
+    expect(Organization::where('name', $name)->exists())->toBeFalse();
+})->with([
+    'too short' => 'a',
+    'too long'  => str_repeat('a', 61),
+]);
+
+test('an organization can be created with a name at either length boundary', function (int $length) {
+    $user = User::factory()->create();
+    $name = str_repeat('a', $length);
+
+    actingAs($user)
+        ->post(route('onboarding.organization.store'), ['name' => $name])
+        ->assertSessionHasNoErrors();
+
+    expect(Organization::where('name', $name)->exists())->toBeTrue();
+})->with([
+    'lower boundary' => 2,
+    'upper boundary' => 60,
+]);

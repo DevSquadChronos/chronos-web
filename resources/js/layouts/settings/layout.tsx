@@ -1,5 +1,5 @@
-import { Link, usePage } from '@inertiajs/react';
-import { Building2, Shield, SunMoon, User } from 'lucide-react';
+import { Link } from '@inertiajs/react';
+import { Shield, SunMoon, User } from 'lucide-react';
 import type { PropsWithChildren } from 'react';
 import Heading from '@/components/heading';
 import { Button } from '@/components/ui/button';
@@ -7,26 +7,14 @@ import { Separator } from '@/components/ui/separator';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { cn, toUrl } from '@/lib/utils';
 import { edit as editAppearance } from '@/routes/appearance';
-import { edit as editOrganization } from '@/routes/organization';
 import { edit } from '@/routes/profile';
 import { edit as editSecurity } from '@/routes/security';
-import type { NavItem, Organization } from '@/types';
-
-type PageProps = {
-    organizations: Organization[];
-    currentOrganizationId: number | null;
-    can: { organization: { manageOrganization: boolean } };
-};
+import type { NavItem } from '@/types';
 
 export default function SettingsLayout({
     children,
 }: Readonly<PropsWithChildren>) {
     const { isCurrentOrParentUrl } = useCurrentUrl();
-    const { organizations, currentOrganizationId, can } =
-        usePage<PageProps>().props;
-    const currentOrganization = organizations.find(
-        (organization) => organization.id === currentOrganizationId,
-    );
 
     const sidebarNavItems: NavItem[] = [
         {
@@ -34,17 +22,6 @@ export default function SettingsLayout({
             href: edit(),
             icon: User,
         },
-        ...(currentOrganization && can.organization.manageOrganization
-            ? [
-                  {
-                      title: 'Organization',
-                      href: editOrganization({
-                          organization: currentOrganization.slug,
-                      }),
-                      icon: Building2,
-                  },
-              ]
-            : []),
         {
             title: 'Security',
             href: editSecurity(),
@@ -60,7 +37,7 @@ export default function SettingsLayout({
     return (
         <div className="px-4 py-6">
             <Heading
-                title="Settings"
+                title="Account settings"
                 description="Manage your profile and account settings"
             />
 

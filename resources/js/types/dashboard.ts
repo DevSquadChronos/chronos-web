@@ -29,6 +29,22 @@ export type ActiveProjectsPayload = {
     total: number;
 };
 
+export type HoursPerDayPoint = {
+    date: string;
+    hours: number;
+};
+
+export type HoursPerDayPayload = HoursPerDayPoint[];
+
+export type TimeByProjectSlice = {
+    key: string;
+    label: string;
+    hours: number;
+    percentage: number;
+};
+
+export type TimeByProjectPayload = TimeByProjectSlice[];
+
 export type ScreenshotsPayload = {
     count: number;
 };

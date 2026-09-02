@@ -37,6 +37,11 @@ class OrganizationPolicy
         return $user->hasOrganizationPermission($organization, OrganizationPermission::DeleteOrganization);
     }
 
+    public function updateMonitoring(User $user, Organization $organization): bool
+    {
+        return $user->isOwnerOf($organization);
+    }
+
     public function restore(User $user, Organization $organization): bool
     {
         return false;

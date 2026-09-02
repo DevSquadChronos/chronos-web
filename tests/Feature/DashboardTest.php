@@ -7,7 +7,9 @@ use App\DTO\Dashboard\DashboardQueryDTO;
 use App\Enums\DashboardScope;
 use App\Enums\DashboardWidget;
 use App\Models\Organization;
+use App\Models\OrganizationInvitation;
 use App\Models\Project;
+use App\Models\Task;
 use App\Models\TimeEntry;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
@@ -956,3 +958,69 @@ test('naming a slot self scope is denied does not produce it', function (string 
     DashboardWidget::ActiveProjects->value,
     DashboardWidget::TimeByRole->value,
 ]);
+
+test('the get started checklist reflects an organization with nothing set up yet', function () {
+    $user = User::factory()->withOrganization()->create();
+
+    actingAs($user)
+        ->get(route('dashboard.index', ['organization' => $user->currentOrganization->slug]))
+        ->assertInertia(fn(Assert $page) => $page
+            ->where('getStarted.projectCreated', false)
+            ->where('getStarted.taskAdded', false)
+            ->where('getStarted.teamInvited', false));
+});
+
+test('the get started checklist marks steps done as the organization fills them in', function () {
+    $user         = User::factory()->withOrganization()->create();
+    $organization = $user->currentOrganization;
+
+    $organization->run(function () {
+        Project::factory()->create();
+    });
+
+    OrganizationInvitation::factory()->create(['organization_id' => $organization->id]);
+
+    actingAs($user)
+        ->get(route('dashboard.index', ['organization' => $organization->slug]))
+        ->assertInertia(fn(Assert $page) => $page
+            ->where('getStarted.projectCreated', true)
+            ->where('getStarted.taskAdded', false)
+            ->where('getStarted.teamInvited', true));
+});
+
+test('the get started checklist marks a task as done once one exists', function () {
+    $user         = User::factory()->withOrganization()->create();
+    $organization = $user->currentOrganization;
+
+    $organization->run(function () {
+        Task::factory()->create();
+    });
+
+    actingAs($user)
+        ->get(route('dashboard.index', ['organization' => $organization->slug]))
+        ->assertInertia(fn(Assert $page) => $page->where('getStarted.taskAdded', true));
+});
+
+test('the get started checklist counts a second member as an invited team', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $member = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    actingAs($owner)
+        ->get(route('dashboard.index', ['organization' => $organization->slug]))
+        ->assertInertia(fn(Assert $page) => $page->where('getStarted.teamInvited', true));
+});
+
+test('the get started checklist is hidden from members who are not the organization owner', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $admin = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($admin, ['role' => DefaultOrganizationRoles::ADMIN]);
+
+    actingAs($admin)
+        ->get(route('dashboard.index', ['organization' => $organization->slug]))
+        ->assertInertia(fn(Assert $page) => $page->where('getStarted', null));
+});

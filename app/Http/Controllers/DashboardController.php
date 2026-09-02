@@ -11,6 +11,10 @@ use App\DTO\Dashboard\DashboardQueryDTO;
 use App\Enums\DashboardWidget;
 use App\Http\Requests\DashboardRequest;
 use App\Models\Organization;
+use App\Models\OrganizationInvitation;
+use App\Models\Project;
+use App\Models\Task;
+use App\Support\DefaultOrganizationRoles;
 use Inertia\DeferProp;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -56,8 +60,27 @@ class DashboardController
             ...$buildDashboardFilterOptions->handle($organization, $visibility->projectIds, $personVisibleIds),
             'canFilterByPerson' => $visibility->canFilterByPerson,
             'canFilterByRole'   => $visibility->canFilterByRole,
+            'getStarted'        => $this->getStarted($organization),
             ...$this->deferredWidgets($query),
+            ...$this->widgets->onDemand($query),
         ]);
+    }
+
+    /** @return ?array{projectCreated: bool, taskAdded: bool, teamInvited: bool} */
+    private function getStarted(Organization $organization): ?array
+    {
+        $isOwner = auth()->user()?->organizationRole($organization)?->slug === DefaultOrganizationRoles::OWNER;
+
+        if (!$isOwner) {
+            return null;
+        }
+
+        return [
+            'projectCreated' => Project::query()->exists(),
+            'taskAdded'      => Task::query()->exists(),
+            'teamInvited'    => $organization->users()->count() > 1
+                || OrganizationInvitation::query()->where('organization_id', $organization->id)->exists(),
+        ];
     }
 
     /** @return array<string, DeferProp> */

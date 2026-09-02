@@ -4,18 +4,20 @@ declare(strict_types = 1);
 
 namespace App\Http\Requests;
 
-use App\Rules\UniqueOrganizationNameForOwner;
+use App\Concerns\OrganizationValidationRules;
 use Illuminate\Foundation\Http\FormRequest;
 
 class OrganizationStoreRequest extends FormRequest
 {
+    use OrganizationValidationRules;
+
     /**
      * @return array<string, array<int, mixed>>
      */
     public function rules(): array
     {
         return [
-            'name' => ['required', 'string', 'max:255', new UniqueOrganizationNameForOwner($this->user())],
+            'name' => $this->organizationNameRules($this->user()),
         ];
     }
 }

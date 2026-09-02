@@ -70,7 +70,7 @@ export function NavUser() {
                         <DropdownMenuItem asChild>
                             <Link href={edit()}>
                                 <SettingsIcon />
-                                Settings
+                                Account settings
                             </Link>
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />

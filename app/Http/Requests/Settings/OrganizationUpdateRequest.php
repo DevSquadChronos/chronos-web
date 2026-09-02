@@ -4,12 +4,14 @@ declare(strict_types = 1);
 
 namespace App\Http\Requests\Settings;
 
+use App\Concerns\OrganizationValidationRules;
 use App\Models\Organization;
-use App\Rules\UniqueOrganizationNameForOwner;
 use Illuminate\Foundation\Http\FormRequest;
 
 class OrganizationUpdateRequest extends FormRequest
 {
+    use OrganizationValidationRules;
+
     public function authorize(): bool
     {
         /** @var Organization $organization */
@@ -27,12 +29,7 @@ class OrganizationUpdateRequest extends FormRequest
         $organization = tenant();
 
         return [
-            'name' => [
-                'required',
-                'string',
-                'max:255',
-                new UniqueOrganizationNameForOwner($this->user(), $organization),
-            ],
+            'name' => $this->organizationNameRules($this->user(), $organization),
         ];
     }
 }
