@@ -19,6 +19,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Collection;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -103,5 +104,37 @@ class MembersController
             'members/show',
             $getMemberDetail->handle($organization, $user, $membership, auth()->user())
         );
+    }
+
+    public function deactivate(User $user): RedirectResponse
+    {
+        /** @var Organization $organization */
+        $organization = tenant();
+
+        $membership = OrganizationUser::query()->forMember($organization, $user)->firstOrFail();
+
+        $this->authorize('deactivateMember', [$organization, $membership]);
+
+        $membership->deactivate();
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Member deactivated.')]);
+
+        return back();
+    }
+
+    public function reactivate(User $user): RedirectResponse
+    {
+        /** @var Organization $organization */
+        $organization = tenant();
+
+        $membership = OrganizationUser::query()->forMember($organization, $user)->firstOrFail();
+
+        $this->authorize('reactivateMember', [$organization, $membership]);
+
+        $membership->reactivate();
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Member reactivated.')]);
+
+        return back();
     }
 }

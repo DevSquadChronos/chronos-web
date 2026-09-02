@@ -78,6 +78,16 @@ class OrganizationPolicy
         return $user->hasOrganizationPermission($organization, OrganizationPermission::ManageRoles);
     }
 
+    public function deactivateMember(User $user, Organization $organization, OrganizationUser $membership): bool
+    {
+        return $this->manageMembership($user, $organization, $membership);
+    }
+
+    public function reactivateMember(User $user, Organization $organization, OrganizationUser $membership): bool
+    {
+        return $this->manageMembership($user, $organization, $membership);
+    }
+
     public function removeMember(User $user, Organization $organization): bool
     {
         return $user->hasOrganizationPermission($organization, OrganizationPermission::ManageMembers);
@@ -85,6 +95,23 @@ class OrganizationPolicy
 
     public function viewMembers(User $user, Organization $organization): bool
     {
+        return $user->hasOrganizationPermission($organization, OrganizationPermission::ManageMembers);
+    }
+
+    private function manageMembership(User $user, Organization $organization, OrganizationUser $membership): bool
+    {
+        if ($membership->organization_id !== $organization->id) {
+            return false;
+        }
+
+        if ($membership->user_id === $user->id) {
+            return false;
+        }
+
+        if ($membership->role === DefaultOrganizationRoles::OWNER) {
+            return false;
+        }
+
         return $user->hasOrganizationPermission($organization, OrganizationPermission::ManageMembers);
     }
 }

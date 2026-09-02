@@ -98,7 +98,7 @@ class Organization extends Tenant implements TenantWithDatabase
     {
         return $this->belongsToMany(User::class)
             ->using(OrganizationUser::class)
-            ->withPivot('role')
+            ->withPivot('role', 'deactivated_at')
             ->withTimestamps();
     }
 

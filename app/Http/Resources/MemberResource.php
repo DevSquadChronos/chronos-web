@@ -55,14 +55,16 @@ class MemberResource extends JsonResource
         }
 
         return [
-            'id'          => $this->id,
-            'name'        => $this->name,
-            'email'       => $this->email,
-            'avatar'      => $this->avatar,
-            'role'        => $role?->label() ?? $this->pivot->role,
-            'permissions' => $permissions,
-            'canView'     => $this->actor->can('viewMemberDetail', [$this->organization, $this->pivot]),
-            'joinedAt'    => $this->pivot->created_at?->toFormattedDateString(),
+            'id'            => $this->id,
+            'name'          => $this->name,
+            'email'         => $this->email,
+            'avatar'        => $this->avatar,
+            'role'          => $role?->label() ?? $this->pivot->role,
+            'permissions'   => $permissions,
+            'canView'       => $this->actor->can('viewMemberDetail', [$this->organization, $this->pivot]),
+            'canDeactivate' => $this->actor->can('deactivateMember', [$this->organization, $this->pivot]),
+            'joinedAt'      => $this->pivot->created_at?->toFormattedDateString(),
+            'deactivatedAt' => $this->pivot->deactivated_at?->toFormattedDateString(),
         ];
     }
 }
