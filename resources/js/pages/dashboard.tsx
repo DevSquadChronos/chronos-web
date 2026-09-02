@@ -4,18 +4,28 @@ import DashboardStatCard from '@/components/dashboard-stat-card';
 import DashboardTrackerPanel from '@/components/dashboard-tracker-panel';
 import GetStartedCard from '@/components/get-started-card';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import type { DashboardRange } from '@/hooks/use-dashboard-range';
+import { useDashboardRange } from '@/hooks/use-dashboard-range';
+import { resolveDateRange } from '@/lib/resolve-date-range';
 import type { Organization } from '@/types';
 
 type PageProps = {
     organizations: Organization[];
     currentOrganizationId: number | null;
+    range: DashboardRange;
 };
 
 export default function Dashboard() {
-    const { organizations, currentOrganizationId } = usePage<PageProps>().props;
+    const {
+        organizations,
+        currentOrganizationId,
+        range: initialRange,
+    } = usePage<PageProps>().props;
     const currentOrganization = organizations.find(
         (organization) => organization.id === currentOrganizationId,
     );
+    const { range, selectRange } = useDashboardRange(initialRange);
+    const { label } = resolveDateRange(range);
 
     return (
         <>
@@ -27,15 +37,21 @@ export default function Dashboard() {
                         {currentOrganization?.name}
                     </h1>
                     <p className="mt-2 text-muted-foreground">
-                        Everyone's tracked time over the last 7 days.
+                        Everyone's tracked time over the last {range} days (
+                        {label}).
                     </p>
                 </div>
 
-                <Tabs defaultValue="7-days">
+                <Tabs
+                    value={String(range)}
+                    onValueChange={(value) =>
+                        selectRange(Number(value) as DashboardRange)
+                    }
+                >
                     <TabsList className="w-full lg:w-fit">
-                        <TabsTrigger value="7-days">7 days</TabsTrigger>
-                        <TabsTrigger value="30-days">14 days</TabsTrigger>
-                        <TabsTrigger value="90-days">30 days</TabsTrigger>
+                        <TabsTrigger value="7">7 days</TabsTrigger>
+                        <TabsTrigger value="14">14 days</TabsTrigger>
+                        <TabsTrigger value="30">30 days</TabsTrigger>
                     </TabsList>
                 </Tabs>
             </div>
@@ -62,7 +78,7 @@ export default function Dashboard() {
             </div>
 
             <div className="grid gap-4 lg:grid-cols-2">
-                <DashboardTrackerPanel title="Hours per day" />
+                <DashboardTrackerPanel title="Hours per day" dayCount={range} />
                 <DashboardTrackerPanel title="By project" />
             </div>
 
