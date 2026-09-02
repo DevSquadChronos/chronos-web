@@ -19,6 +19,7 @@ declare module '@inertiajs/core' {
                     manageMembers: boolean;
                     manageRoles: boolean;
                     deleteOrganization: boolean;
+                    updateMonitoring: boolean;
                 };
             };
             impersonating: boolean;

@@ -5,6 +5,7 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { initializeTheme } from '@/hooks/use-appearance';
 import AppLayout from '@/layouts/app-layout';
 import AuthLayout from '@/layouts/auth-layout';
+import OrganizationSettingsLayout from '@/layouts/organization-settings/layout';
 import SettingsLayout from '@/layouts/settings/layout';
 import type { FlashToast } from '@/types/ui';
 
@@ -29,6 +30,8 @@ createInertiaApp({
             case name.startsWith('auth/'):
             case name.startsWith('onboarding/'):
                 return AuthLayout;
+            case name.startsWith('organization-settings/'):
+                return [AppLayout, OrganizationSettingsLayout];
             case name.startsWith('settings/'):
                 return [AppLayout, SettingsLayout];
             default:
