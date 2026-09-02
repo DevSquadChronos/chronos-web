@@ -3,6 +3,7 @@ import { Camera, Clock, FolderKanban, TrendingUp } from 'lucide-react';
 import ActiveProjectsValue from '@/components/dashboard/active-projects-value';
 import DailyAverageValue from '@/components/dashboard/daily-average-value';
 import ScreenshotsValue from '@/components/dashboard/screenshots-value';
+import TimeByRoleList from '@/components/dashboard/time-by-role-list';
 import TotalTrackedValue from '@/components/dashboard/total-tracked-value';
 import DashboardFilterBar from '@/components/dashboard-filter-bar';
 import DashboardStatCard from '@/components/dashboard-stat-card';
@@ -145,7 +146,7 @@ export default function Dashboard() {
                 />
             </div>
 
-            <DashboardTrackerPanel slot="timeByRole" title="Time by role" />
+            <TimeByRoleList title="Time by role" />
         </>
     );
 }
