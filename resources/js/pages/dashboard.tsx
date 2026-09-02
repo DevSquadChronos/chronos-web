@@ -1,7 +1,9 @@
 import { Head, usePage } from '@inertiajs/react';
 import { Camera, Clock, FolderKanban, TrendingUp } from 'lucide-react';
+import ActiveProjectsValue from '@/components/dashboard/active-projects-value';
 import DailyAverageValue from '@/components/dashboard/daily-average-value';
-import StatValue from '@/components/dashboard/stat-value';
+import ScreenshotsValue from '@/components/dashboard/screenshots-value';
+import TimeByRoleList from '@/components/dashboard/time-by-role-list';
 import TotalTrackedValue from '@/components/dashboard/total-tracked-value';
 import DashboardFilterBar from '@/components/dashboard-filter-bar';
 import DashboardStatCard from '@/components/dashboard-stat-card';
@@ -121,14 +123,14 @@ export default function Dashboard() {
                     icon={FolderKanban}
                     label="Active projects"
                 >
-                    <StatValue value="0" />
+                    <ActiveProjectsValue />
                 </DashboardStatCard>
                 <DashboardStatCard
                     slot="screenshots"
                     icon={Camera}
                     label="Screenshots"
                 >
-                    <StatValue value="0" />
+                    <ScreenshotsValue />
                 </DashboardStatCard>
             </div>
 
@@ -144,7 +146,7 @@ export default function Dashboard() {
                 />
             </div>
 
-            <DashboardTrackerPanel slot="timeByRole" title="Time by role" />
+            <TimeByRoleList title="Time by role" />
         </>
     );
 }
