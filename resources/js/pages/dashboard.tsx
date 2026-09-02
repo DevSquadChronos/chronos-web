@@ -3,12 +3,12 @@ import { Camera, Clock, FolderKanban, TrendingUp } from 'lucide-react';
 import ActiveProjectsValue from '@/components/dashboard/active-projects-value';
 import DailyAverageValue from '@/components/dashboard/daily-average-value';
 import HoursPerDayChart from '@/components/dashboard/hours-per-day-chart';
-import StatValue from '@/components/dashboard/stat-value';
+import ScreenshotsValue from '@/components/dashboard/screenshots-value';
 import TimeByProjectChart from '@/components/dashboard/time-by-project-chart';
+import TimeByRoleList from '@/components/dashboard/time-by-role-list';
 import TotalTrackedValue from '@/components/dashboard/total-tracked-value';
 import DashboardFilterBar from '@/components/dashboard-filter-bar';
 import DashboardStatCard from '@/components/dashboard-stat-card';
-import DashboardTrackerPanel from '@/components/dashboard-tracker-panel';
 import GetStartedCard from '@/components/get-started-card';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useDashboardView } from '@/hooks/use-dashboard-view';
@@ -131,7 +131,7 @@ export default function Dashboard() {
                     icon={Camera}
                     label="Screenshots"
                 >
-                    <StatValue value="0" />
+                    <ScreenshotsValue />
                 </DashboardStatCard>
             </div>
 
@@ -140,7 +140,7 @@ export default function Dashboard() {
                 <TimeByProjectChart title="By project" />
             </div>
 
-            <DashboardTrackerPanel slot="timeByRole" title="Time by role" />
+            <TimeByRoleList title="Time by role" />
         </>
     );
 }
