@@ -2,9 +2,9 @@
 
 declare(strict_types = 1);
 
-namespace App\DTOs;
+namespace App\DTO\Dashboard;
 
-class DashboardQuery
+class DashboardQueryDTO
 {
     /**
      * @param ?array<int, int> $visibleProjectIds

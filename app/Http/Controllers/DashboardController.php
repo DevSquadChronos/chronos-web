@@ -7,7 +7,7 @@ namespace App\Http\Controllers;
 use App\Actions\Dashboard\BuildDashboardFilterOptions;
 use App\Actions\Dashboard\DashboardWidgets;
 use App\Actions\Dashboard\ResolveDashboardVisibility;
-use App\DTOs\DashboardQuery;
+use App\DTO\Dashboard\DashboardQueryDTO;
 use App\Enums\DashboardWidget;
 use App\Http\Requests\DashboardRequest;
 use App\Models\Organization;
@@ -35,7 +35,7 @@ class DashboardController
         $person           = $request->person($personVisibleIds);
         $role             = $request->role($visibility->canFilterByRole);
 
-        $query = new DashboardQuery(
+        $query = new DashboardQueryDTO(
             range: $range,
             projectId: $project,
             roleSlug: $role,
@@ -60,7 +60,7 @@ class DashboardController
     }
 
     /** @return array<string, DeferProp> */
-    private function deferredWidgets(DashboardQuery $query): array
+    private function deferredWidgets(DashboardQueryDTO $query): array
     {
         return collect(DashboardWidget::cases())
             ->mapWithKeys(fn(DashboardWidget $widget) => [
