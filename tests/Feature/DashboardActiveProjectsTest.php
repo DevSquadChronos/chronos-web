@@ -39,6 +39,39 @@ function activeProjectsPayload(User $user, array $query = []): array
     return $payload;
 }
 
+/**
+ * The active-projects figure is withheld under self scope, so a developer's dashboard is read
+ * through what self scope still receives: the deferred slot set, the scoped project options, and
+ * the caller's own tracked hours.
+ *
+ * @return array{slots: array<int, string>, projects: array<int, array{value: string, label: string}>, hours: float}
+ */
+function selfScopeSurfaceFor(User $user): array
+{
+    $url = route('dashboard.index', ['organization' => $user->currentOrganization->slug]);
+
+    $page = actingAs($user)->get($url)->viewData('page');
+
+    /** @var array<int, array{value: string, label: string}> $projects */
+    $projects = $page['props']['projectOptions'];
+
+    /** @var array{hours: float} $total */
+    $total = actingAs($user)
+        ->withHeaders([
+            'X-Inertia-Version'           => $page['version'],
+            'X-Inertia-Partial-Component' => 'dashboard',
+            'X-Inertia-Partial-Data'      => 'totalTracked',
+        ])
+        ->get($url)
+        ->viewData('page')['props']['totalTracked'];
+
+    return [
+        'slots'    => array_keys($page['deferredProps']),
+        'projects' => $projects,
+        'hours'    => $total['hours'],
+    ];
+}
+
 test('the card counts the projects worked on against the projects the organization has', function () {
     $user = User::factory()->withOrganization()->create();
 
@@ -280,7 +313,7 @@ test('the active count is reported unclamped when it exceeds the organization to
     expect(activeProjectsPayload($user))->toBe(['active' => 2, 'total' => 0]);
 });
 
-test('a developer sees only their own projects in both figures', function () {
+test('a developer is denied the active projects figure and sees only their own projects', function () {
     $developer = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create();
     $teammate  = User::factory()->create();
     $developer->currentOrganization->users()->attach($teammate, ['role' => DefaultOrganizationRoles::MEMBER]);
@@ -307,10 +340,13 @@ test('a developer sees only their own projects in both figures', function () {
         }
     });
 
-    expect(activeProjectsPayload($developer))->toBe(['active' => 1, 'total' => 2]);
+    $surface = selfScopeSurfaceFor($developer);
+
+    expect($surface['slots'])->not->toContain('activeProjects')
+        ->and($surface['projects'])->toHaveCount(2);
 });
 
-test('a teammate work on a developer own project does not make it the developer active project', function () {
+test('a teammate work on a developer own project is neither counted nor exposed to them', function () {
     $developer = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create();
     $teammate  = User::factory()->create();
     $developer->currentOrganization->users()->attach($teammate, ['role' => DefaultOrganizationRoles::MEMBER]);
@@ -327,7 +363,10 @@ test('a teammate work on a developer own project does not make it the developer 
             ->lasting(3600)->onDay(Carbon::today())->create();
     });
 
-    expect(activeProjectsPayload($developer))->toBe(['active' => 0, 'total' => 1]);
+    $surface = selfScopeSurfaceFor($developer);
+
+    expect($surface['slots'])->not->toContain('activeProjects')
+        ->and($surface['hours'])->toBe(0.0);
 });
 
 test('a product manager counts their own projects and the work every member did on them', function () {
@@ -374,7 +413,7 @@ test('an owner still counts against every project the organization has', functio
     expect(activeProjectsPayload($owner))->toBe(['active' => 1, 'total' => 4]);
 });
 
-test('a developer on no project reads zero on both figures rather than the organization count', function () {
+test('a developer on no project is denied the figure rather than shown the organization count', function () {
     $developer = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create();
     $teammate  = User::factory()->create();
     $developer->currentOrganization->users()->attach($teammate, ['role' => DefaultOrganizationRoles::MEMBER]);
@@ -386,7 +425,11 @@ test('a developer on no project reads zero on both figures rather than the organ
         }
     });
 
-    expect(activeProjectsPayload($developer))->toBe(['active' => 0, 'total' => 0]);
+    $surface = selfScopeSurfaceFor($developer);
+
+    expect($surface['slots'])->not->toContain('activeProjects')
+        ->and($surface['projects'])->toBeEmpty()
+        ->and($surface['hours'])->toBe(0.0);
 });
 
 test('another organization projects and tracked time never reach either figure', function () {

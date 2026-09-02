@@ -6,6 +6,7 @@ namespace App\Actions\Dashboard;
 
 use App\Builders\ProjectsBuilder;
 use App\DTO\Dashboard\DashboardQueryDTO;
+use App\Enums\DashboardScope;
 use App\Enums\DashboardWidget;
 use App\Models\Organization;
 use App\Models\OrganizationUser;
@@ -33,20 +34,29 @@ class DashboardWidgets
         };
     }
 
-    /** @return array{hours: float, contributors: int} */
+    /** @return array{hours: float, contributors?: int} */
     public function totalTracked(DashboardQueryDTO $query): array
     {
-        /** @var object{total_seconds: int|string|null, contributors: int|string}|null $totals */
-        $totals = $this->entriesInRange($query)
-            ->toBase()
-            ->selectRaw('COALESCE(SUM(tracked_seconds), 0) as total_seconds')
-            ->selectRaw('COUNT(DISTINCT CASE WHEN tracked_seconds > 0 THEN user_id END) as contributors')
-            ->first();
+        $countsContributors = $query->scope !== DashboardScope::Self;
 
-        return [
-            'hours'        => round(((int) ($totals->total_seconds ?? 0)) / 3600, 1),
-            'contributors' => (int) ($totals->contributors ?? 0),
-        ];
+        $entries = $this->entriesInRange($query)
+            ->toBase()
+            ->selectRaw('COALESCE(SUM(tracked_seconds), 0) as total_seconds');
+
+        if ($countsContributors) {
+            $entries->selectRaw('COUNT(DISTINCT CASE WHEN tracked_seconds > 0 THEN user_id END) as contributors');
+        }
+
+        /** @var object{total_seconds: int|string|null, contributors?: int|string}|null $totals */
+        $totals = $entries->first();
+
+        $hours = round(((int) ($totals->total_seconds ?? 0)) / 3600, 1);
+
+        if (!$countsContributors) {
+            return ['hours' => $hours];
+        }
+
+        return ['hours' => $hours, 'contributors' => (int) ($totals->contributors ?? 0)];
     }
 
     /** @return array{hours: float} */

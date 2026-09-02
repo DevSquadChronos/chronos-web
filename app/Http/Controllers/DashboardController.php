@@ -36,6 +36,7 @@ class DashboardController
         $role             = $request->role($visibility->canFilterByRole);
 
         $query = new DashboardQueryDTO(
+            scope: $visibility->scope,
             range: $range,
             projectId: $project,
             roleSlug: $role,
@@ -62,7 +63,7 @@ class DashboardController
     /** @return array<string, DeferProp> */
     private function deferredWidgets(DashboardQueryDTO $query): array
     {
-        return collect(DashboardWidget::cases())
+        return collect(DashboardWidget::visibleIn($query->scope))
             ->mapWithKeys(fn(DashboardWidget $widget) => [
                 $widget->value => Inertia::defer(
                     fn() => $this->widgets->resolve($widget, $query),

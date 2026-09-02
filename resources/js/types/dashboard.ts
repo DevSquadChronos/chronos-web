@@ -17,7 +17,7 @@ export type DashboardScope = 'organization' | 'projects' | 'self';
 
 export type TotalTrackedPayload = {
     hours: number;
-    contributors: number;
+    contributors?: number;
 };
 
 export type DailyAveragePayload = {

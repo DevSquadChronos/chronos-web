@@ -12,6 +12,7 @@ import GetStartedCard from '@/components/get-started-card';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useDashboardView } from '@/hooks/use-dashboard-view';
 import { resolveDateRange } from '@/lib/resolve-date-range';
+import { cn } from '@/lib/utils';
 import type { Organization } from '@/types';
 import type {
     DashboardFilters,
@@ -58,7 +59,11 @@ export default function Dashboard() {
         (organization) => organization.id === currentOrganizationId,
     );
     const { range, filters, selectRange, setFilter, clearFilters } =
-        useDashboardView({ range: initialRange, filters: initialFilters });
+        useDashboardView(
+            { range: initialRange, filters: initialFilters },
+            scope,
+        );
+    const showsOtherPeople = scope !== 'self';
     const { label } = resolveDateRange(range);
 
     return (
@@ -103,7 +108,12 @@ export default function Dashboard() {
                 daysLabel={label}
             />
 
-            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+            <div
+                className={cn(
+                    'grid grid-cols-2 gap-4',
+                    showsOtherPeople ? 'lg:grid-cols-4' : 'lg:grid-cols-3',
+                )}
+            >
                 <DashboardStatCard
                     slot="totalTracked"
                     icon={Clock}
@@ -118,13 +128,15 @@ export default function Dashboard() {
                 >
                     <DailyAverageValue />
                 </DashboardStatCard>
-                <DashboardStatCard
-                    slot="activeProjects"
-                    icon={FolderKanban}
-                    label="Active projects"
-                >
-                    <ActiveProjectsValue />
-                </DashboardStatCard>
+                {showsOtherPeople ? (
+                    <DashboardStatCard
+                        slot="activeProjects"
+                        icon={FolderKanban}
+                        label="Active projects"
+                    >
+                        <ActiveProjectsValue />
+                    </DashboardStatCard>
+                ) : null}
                 <DashboardStatCard
                     slot="screenshots"
                     icon={Camera}
@@ -146,7 +158,7 @@ export default function Dashboard() {
                 />
             </div>
 
-            <TimeByRoleList title="Time by role" />
+            {showsOtherPeople ? <TimeByRoleList title="Time by role" /> : null}
         </>
     );
 }
