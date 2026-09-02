@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Http\Requests\Projects;
 
+use App\Http\Requests\Concerns\ChecksActiveMembership;
 use App\Models\Project;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -11,6 +12,8 @@ use Illuminate\Validation\Validator;
 
 class StoreTaskRequest extends FormRequest
 {
+    use ChecksActiveMembership;
+
     public function authorize(): bool
     {
         return $this->user()->can('manageTasks', $this->project());
@@ -35,6 +38,12 @@ class StoreTaskRequest extends FormRequest
         $validator->after(function (Validator $validator) {
             if ($this->project()->isArchived()) {
                 $validator->errors()->add('title', 'Tasks cannot be added to an archived project.');
+            }
+
+            $assignedUserId = $this->input('assigned_user_id');
+
+            if ($assignedUserId !== null && !$this->isActiveOrganizationMember((int) $assignedUserId)) {
+                $validator->errors()->add('assigned_user_id', 'The selected assignee is not a member of this project.');
             }
         });
     }

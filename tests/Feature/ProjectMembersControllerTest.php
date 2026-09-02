@@ -2,6 +2,7 @@
 
 declare(strict_types = 1);
 
+use App\Models\OrganizationUser;
 use App\Models\Project;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
@@ -273,4 +274,28 @@ test('removing a member who is not on the project is a no-op', function () {
         ]))
         ->assertRedirect()
         ->assertSessionHasNoErrors();
+});
+
+test('a deactivated member cannot be added to a project', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $gone = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($gone, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    OrganizationUser::query()->forMember($organization, $gone)->first()->deactivate();
+
+    $project = $organization->run(fn() => Project::factory()->create());
+
+    actingAs($owner)
+        ->post(route('projects.members.store', ['organization' => $organization->slug, 'project' => $project->id]), [
+            'user_ids' => [$gone->id],
+        ])
+        ->assertSessionHasErrors('user_ids');
+
+    $linked = $organization->run(
+        fn() => DB::table('project_user')->where('project_id', $project->id)->where('user_id', $gone->id)->exists()
+    );
+
+    expect($linked)->toBeFalse();
 });

@@ -90,6 +90,20 @@ test('a role update is rejected for an unknown role slug', function () {
         ->assertSessionHasErrors(['role']);
 });
 
+test('a member cannot be manually assigned the internal Custom Role', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $member = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    actingAs($owner)
+        ->patch(route('members.role.update', ['organization' => $organization->slug, 'user' => $member->id]), [
+            'role' => DefaultOrganizationRoles::CUSTOM,
+        ])
+        ->assertSessionHasErrors(['role']);
+});
+
 test('a role update cannot target an Owner membership', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;

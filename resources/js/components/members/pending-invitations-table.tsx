@@ -1,10 +1,21 @@
 import { useForm } from '@inertiajs/react';
+import { MoreHorizontal, Send, Trash2 } from 'lucide-react';
+import { useState } from 'react';
 import CancelInvitationDialog from '@/components/cancel-invitation-dialog';
 import MembersFilterBar from '@/components/members/members-filter-bar';
 import PaginationFooter from '@/components/pagination-footer';
+import ResendInvitationDialog from '@/components/resend-invitation-dialog';
 import RolePermissionsDialog from '@/components/role-permissions-dialog';
 import SortableDateHeader from '@/components/sortable-date-header';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import {
     Table,
     TableBody,
@@ -13,9 +24,14 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipTrigger,
+} from '@/components/ui/tooltip';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { nextSortDirection, updateQuery } from '@/lib/query-string';
-import { destroy } from '@/routes/invitations';
+import { destroy, resend } from '@/routes/invitations';
 import type {
     PendingFilters,
     PendingInvitation,
@@ -40,6 +56,12 @@ export default function PendingInvitationsTable({
     currentOrganization,
 }: Props) {
     const { submit: submitCancel } = useForm();
+    const { submit: submitResend } = useForm();
+
+    const [resending, setResending] = useState<PendingInvitation | null>(null);
+    const [cancelling, setCancelling] = useState<PendingInvitation | null>(
+        null,
+    );
 
     const [search, setSearch] = useDebouncedValue(
         pendingFilters.search ?? '',
@@ -62,6 +84,14 @@ export default function PendingInvitationsTable({
     function setRole(role: string) {
         updateQuery(
             { pendingRole: role === 'all' ? null : role },
+            'pendingPage',
+            ['pendingInvitations', 'pendingFilters'],
+        );
+    }
+
+    function setStatus(status: string) {
+        updateQuery(
+            { pendingStatus: status === 'all' ? null : status },
             'pendingPage',
             ['pendingInvitations', 'pendingFilters'],
         );
@@ -90,6 +120,21 @@ export default function PendingInvitationsTable({
         );
     }
 
+    function resendInvitation(invitationId: number) {
+        if (!currentOrganization) {
+            return;
+        }
+
+        submitResend(
+            'post',
+            resend.url({
+                organization: currentOrganization.slug,
+                invitation: invitationId,
+            }),
+            { preserveScroll: true },
+        );
+    }
+
     return (
         <Card>
             <CardContent>
@@ -102,6 +147,8 @@ export default function PendingInvitationsTable({
                     roles={roles}
                     invitedByValue={invitedBy}
                     onInvitedByChange={setInvitedBy}
+                    statusValue={pendingFilters.status}
+                    onStatusChange={setStatus}
                 />
 
                 {pendingInvitations.data.length === 0 ? (
@@ -120,6 +167,7 @@ export default function PendingInvitationsTable({
                                         direction={pendingFilters.sort}
                                         onToggle={toggleSort}
                                     />
+                                    <TableHead>Status</TableHead>
                                     <TableHead />
                                 </TableRow>
                             </TableHeader>
@@ -144,15 +192,66 @@ export default function PendingInvitationsTable({
                                         <TableCell>
                                             {invitation.createdAt}
                                         </TableCell>
+                                        <TableCell>
+                                            {invitation.status === 'pending' ? (
+                                                <Tooltip>
+                                                    <TooltipTrigger asChild>
+                                                        <Badge variant="primary-soft">
+                                                            Pending
+                                                        </Badge>
+                                                    </TooltipTrigger>
+                                                    <TooltipContent side="right">
+                                                        Expires{' '}
+                                                        {invitation.expiresAt}
+                                                    </TooltipContent>
+                                                </Tooltip>
+                                            ) : (
+                                                <Badge variant="secondary">
+                                                    Expired
+                                                </Badge>
+                                            )}
+                                        </TableCell>
                                         <TableCell className="text-right">
-                                            <CancelInvitationDialog
-                                                email={invitation.email}
-                                                onConfirm={() =>
-                                                    cancelInvitation(
-                                                        invitation.id,
-                                                    )
-                                                }
-                                            />
+                                            <DropdownMenu>
+                                                <DropdownMenuTrigger asChild>
+                                                    <Button
+                                                        type="button"
+                                                        variant="ghost"
+                                                        size="icon-sm"
+                                                        disabled={
+                                                            !currentOrganization
+                                                        }
+                                                    >
+                                                        <MoreHorizontal />
+                                                        <span className="sr-only">
+                                                            {`Open actions for ${invitation.email}`}
+                                                        </span>
+                                                    </Button>
+                                                </DropdownMenuTrigger>
+                                                <DropdownMenuContent align="end">
+                                                    <DropdownMenuItem
+                                                        onClick={() =>
+                                                            setResending(
+                                                                invitation,
+                                                            )
+                                                        }
+                                                    >
+                                                        <Send />
+                                                        Resend invitation
+                                                    </DropdownMenuItem>
+                                                    <DropdownMenuItem
+                                                        variant="destructive"
+                                                        onClick={() =>
+                                                            setCancelling(
+                                                                invitation,
+                                                            )
+                                                        }
+                                                    >
+                                                        <Trash2 />
+                                                        Cancel invitation
+                                                    </DropdownMenuItem>
+                                                </DropdownMenuContent>
+                                            </DropdownMenu>
                                         </TableCell>
                                     </TableRow>
                                 ))}
@@ -162,6 +261,38 @@ export default function PendingInvitationsTable({
                             paginator={pendingInvitations}
                             only={['pendingInvitations']}
                         />
+                        {resending && (
+                            <ResendInvitationDialog
+                                key={resending.id}
+                                open
+                                onOpenChange={(open) => {
+                                    if (!open) {
+                                        setResending(null);
+                                    }
+                                }}
+                                email={resending.email}
+                                onConfirm={() => {
+                                    resendInvitation(resending.id);
+                                    setResending(null);
+                                }}
+                            />
+                        )}
+                        {cancelling && (
+                            <CancelInvitationDialog
+                                key={cancelling.id}
+                                open
+                                onOpenChange={(open) => {
+                                    if (!open) {
+                                        setCancelling(null);
+                                    }
+                                }}
+                                email={cancelling.email}
+                                onConfirm={() => {
+                                    cancelInvitation(cancelling.id);
+                                    setCancelling(null);
+                                }}
+                            />
+                        )}
                     </>
                 )}
             </CardContent>

@@ -26,6 +26,7 @@ type Member = {
     email: string;
     avatar: string | null;
     role: string;
+    deactivatedAt: string | null;
 };
 
 type RoleOption = {
@@ -140,6 +141,11 @@ export default function MemberShow({
                                 <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
                                     {roleLabel}
                                 </span>
+                                {member.deactivatedAt && (
+                                    <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
+                                        {`Deactivated ${member.deactivatedAt}`}
+                                    </span>
+                                )}
                             </div>
                             <p className="mt-0.5 text-muted-foreground">
                                 {member.email}

@@ -3,12 +3,14 @@ import { UserRoundPlus } from 'lucide-react';
 import { useState } from 'react';
 import InviteMemberDialog from '@/components/invite-member-dialog';
 import ActiveMembersTable from '@/components/members/active-members-table';
+import AllowedDomainsTab from '@/components/members/allowed-domains-tab';
 import PendingInvitationsTable from '@/components/members/pending-invitations-table';
 import TabCount from '@/components/tab-count';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { Organization } from '@/types';
 import type {
+    AllowedDomain,
     Member,
     MembersFilters,
     PendingFilters,
@@ -27,6 +29,9 @@ type Props = {
     readonly invitableRoles: RoleOption[];
     readonly permissions: Permission[];
     readonly canCreateRole: boolean;
+    readonly allowedDomains: AllowedDomain[];
+    readonly selfJoinRoles: RoleOption[];
+    readonly canManageAllowedDomains: boolean;
 };
 
 type PageProps = {
@@ -43,6 +48,9 @@ export default function Members({
     invitableRoles,
     permissions,
     canCreateRole,
+    allowedDomains,
+    selfJoinRoles,
+    canManageAllowedDomains,
 }: Props) {
     const [inviteOpen, setInviteOpen] = useState(false);
     const { organizations, currentOrganizationId } = usePage<PageProps>().props;
@@ -72,13 +80,21 @@ export default function Members({
             <Tabs defaultValue="active">
                 <TabsList>
                     <TabsTrigger value="active">
-                        Active
+                        {membersFilters.status === 'deactivated'
+                            ? 'Deactivated'
+                            : 'Active'}
                         <TabCount count={members.total} />
                     </TabsTrigger>
                     <TabsTrigger value="pending">
                         Pending
                         <TabCount count={pendingInvitations.total} />
                     </TabsTrigger>
+                    {canManageAllowedDomains && (
+                        <TabsTrigger value="domains">
+                            Self-join
+                            <TabCount count={allowedDomains.length} />
+                        </TabsTrigger>
+                    )}
                 </TabsList>
 
                 <TabsContent value="active">
@@ -100,6 +116,17 @@ export default function Members({
                         currentOrganization={currentOrganization}
                     />
                 </TabsContent>
+                {canManageAllowedDomains && currentOrganization && (
+                    <TabsContent value="domains">
+                        <AllowedDomainsTab
+                            allowedDomains={allowedDomains}
+                            selfJoinRoles={selfJoinRoles}
+                            permissions={permissions}
+                            canCreateRole={canCreateRole}
+                            organizationSlug={currentOrganization.slug}
+                        />
+                    </TabsContent>
+                )}
             </Tabs>
 
             {currentOrganization && (

@@ -37,12 +37,11 @@ class StoreInvitationRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'emails'           => ['required', 'array', 'min:1'],
-            'emails.*'         => ['required', 'email'],
-            'role'             => ['required', 'string'],
-            'custom_role_name' => ['required_if:role,custom', 'string', 'max:255'],
-            'permissions'      => ['array'],
-            'permissions.*'    => [Rule::enum(OrganizationPermission::class)],
+            'emails'        => ['required', 'array', 'min:1'],
+            'emails.*'      => ['required', 'email'],
+            'role'          => ['required', 'string'],
+            'permissions'   => ['array'],
+            'permissions.*' => [Rule::enum(OrganizationPermission::class)],
         ];
     }
 
@@ -62,6 +61,12 @@ class StoreInvitationRequest extends FormRequest
         Organization $organization,
     ): void {
         $role = $this->input('role');
+
+        if ($role === DefaultOrganizationRoles::CUSTOM) {
+            $validator->errors()->add('role', 'The selected role is invalid.');
+
+            return;
+        }
 
         if ($role === DefaultOrganizationRoles::OWNER) {
             $validator->errors()->add(

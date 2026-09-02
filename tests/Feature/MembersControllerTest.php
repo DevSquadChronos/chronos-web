@@ -3,6 +3,7 @@
 declare(strict_types = 1);
 
 use App\Models\OrganizationInvitation;
+use App\Models\OrganizationUser;
 use App\Models\Role;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
@@ -53,11 +54,12 @@ test('a user with ManageMembers sees active members and pending invitations', fu
                     'pendingInvitations.data.1.permissions',
                     fn($permissions) => collect($permissions)->contains('manage members')
                 )
-                ->has('roles', 5)
+                ->has('roles', 6)
                 ->has('invitableRoles', 4)
                 ->where(
                     'invitableRoles',
-                    fn($roles) => !collect($roles)->pluck('value')->contains(DefaultOrganizationRoles::OWNER)
+                    fn($roles) => !collect($roles)->pluck('value')->contains(DefaultOrganizationRoles::CUSTOM)
+                        && !collect($roles)->pluck('value')->contains(DefaultOrganizationRoles::OWNER)
                 )
                 ->has('permissions', 5)
                 ->where('canCreateRole', true)
@@ -65,6 +67,35 @@ test('a user with ManageMembers sees active members and pending invitations', fu
                     'members.data',
                     fn($members) => collect($members)->firstWhere('role', 'Product Manager')['permissions'] === ['manage members']
                 )
+        );
+});
+
+test('pending invitations expose a pending or expired status with the expiration date', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    OrganizationInvitation::factory()->create([
+        'organization_id' => $organization->id,
+        'email'           => 'still-pending@example.com',
+        'invited_by'      => $owner->id,
+        'expires_at'      => now()->addDays(7),
+    ]);
+
+    OrganizationInvitation::factory()->create([
+        'organization_id' => $organization->id,
+        'email'           => 'already-expired@example.com',
+        'invited_by'      => $owner->id,
+        'expires_at'      => now()->subDay(),
+    ]);
+
+    actingAs($owner)
+        ->get(route('members.index', ['organization' => $organization->slug]))
+        ->assertInertia(
+            fn($page) => $page
+                ->has('pendingInvitations.data', 2)
+                ->where('pendingInvitations.data.0.status', 'expired')
+                ->where('pendingInvitations.data.1.status', 'pending')
+                ->has('pendingInvitations.data.1.expiresAt')
         );
 });
 
@@ -163,6 +194,37 @@ test('pending invitations can be filtered by search, role, and invited by', func
         ->assertInertia(fn($page) => $page->has('pendingInvitations.data', 1)->where('pendingInvitations.data.0.email', 'manager-invite@example.com'));
 });
 
+test('pending invitations can be filtered by status', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    OrganizationInvitation::factory()->create([
+        'organization_id' => $organization->id,
+        'email'           => 'still-pending@example.com',
+        'invited_by'      => $owner->id,
+        'expires_at'      => now()->addDays(7),
+    ]);
+
+    OrganizationInvitation::factory()->create([
+        'organization_id' => $organization->id,
+        'email'           => 'already-expired@example.com',
+        'invited_by'      => $owner->id,
+        'expires_at'      => now()->subDay(),
+    ]);
+
+    actingAs($owner)
+        ->get(route('members.index', ['organization' => $organization->slug, 'pendingStatus' => 'pending']))
+        ->assertInertia(fn($page) => $page->has('pendingInvitations.data', 1)->where('pendingInvitations.data.0.email', 'still-pending@example.com'));
+
+    actingAs($owner)
+        ->get(route('members.index', ['organization' => $organization->slug, 'pendingStatus' => 'expired']))
+        ->assertInertia(fn($page) => $page->has('pendingInvitations.data', 1)->where('pendingInvitations.data.0.email', 'already-expired@example.com'));
+
+    actingAs($owner)
+        ->get(route('members.index', ['organization' => $organization->slug]))
+        ->assertInertia(fn($page) => $page->has('pendingInvitations.data', 2));
+});
+
 test('canCreateRole is false for a user with ManageMembers but without ManageRoles', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
@@ -250,6 +312,7 @@ test('the member detail page shows role, assignable roles, and permission source
                 ->where('member.name', 'Jamie Rivera')
                 ->where('member.role', DefaultOrganizationRoles::MEMBER)
                 ->where('roles', fn($roles) => !collect($roles)->pluck('value')->contains(DefaultOrganizationRoles::OWNER))
+                ->where('roles', fn($roles) => !collect($roles)->pluck('value')->contains(DefaultOrganizationRoles::CUSTOM))
                 ->where(
                     'permissions',
                     fn($permissions) => collect($permissions)->firstWhere('key', 'manage members')['granted'] === true
@@ -366,5 +429,90 @@ test('the member detail page excludes the Owner role option for a non-Owner view
             fn($page) => $page
                 ->component('members/show')
                 ->where('roles', fn($roles) => !collect($roles)->pluck('value')->contains(DefaultOrganizationRoles::OWNER))
+        );
+});
+
+test('the members list excludes deactivated members by default', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $active = User::factory()->create(['current_organization_id' => $organization->id, 'name' => 'Still Here']);
+    $organization->users()->attach($active, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    $gone = User::factory()->create(['current_organization_id' => $organization->id, 'name' => 'Long Gone']);
+    $organization->users()->attach($gone, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    OrganizationUser::query()->forMember($organization, $gone)->first()->deactivate();
+
+    actingAs($owner)
+        ->get(route('members.index', ['organization' => $organization->slug]))
+        ->assertOk()
+        ->assertInertia(
+            fn($page) => $page
+                ->where('members.total', 2)
+                ->where('members.data', fn($members) => collect($members)->pluck('id')->doesntContain($gone->id))
+        );
+});
+
+test('the members list can be switched to the deactivated members', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $gone = User::factory()->create(['current_organization_id' => $organization->id, 'name' => 'Long Gone']);
+    $organization->users()->attach($gone, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    OrganizationUser::query()->forMember($organization, $gone)->first()->deactivate();
+
+    actingAs($owner)
+        ->get(route('members.index', ['organization' => $organization->slug, 'membersStatus' => 'deactivated']))
+        ->assertOk()
+        ->assertInertia(
+            fn($page) => $page
+                ->where('members.total', 1)
+                ->where('members.data.0.id', $gone->id)
+                ->where('members.data.0.deactivatedAt', fn($value) => $value !== null)
+        );
+});
+
+test('an unknown members status is rejected', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    actingAs($owner)
+        ->get(route('members.index', ['organization' => $organization->slug, 'membersStatus' => 'banished']))
+        ->assertSessionHasErrors('membersStatus');
+});
+
+test('the members list reports whether each member can be deactivated', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $member = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    actingAs($owner)
+        ->get(route('members.index', ['organization' => $organization->slug, 'membersSearch' => $member->name]))
+        ->assertOk()
+        ->assertInertia(
+            fn($page) => $page
+                ->where('members.data.0.id', $member->id)
+                ->where('members.data.0.canDeactivate', true)
+        );
+});
+
+test('an owner is reported as not deactivatable', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $admin = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($admin, ['role' => DefaultOrganizationRoles::ADMIN]);
+
+    actingAs($admin)
+        ->get(route('members.index', ['organization' => $organization->slug, 'membersSearch' => $owner->name]))
+        ->assertOk()
+        ->assertInertia(
+            fn($page) => $page
+                ->where('members.data.0.id', $owner->id)
+                ->where('members.data.0.canDeactivate', false)
         );
 });
