@@ -8,6 +8,7 @@ use App\Models\TimeEntry;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 use function Pest\Laravel\actingAs;
 
@@ -277,6 +278,115 @@ test('the active count is reported unclamped when it exceeds the organization to
     });
 
     expect(activeProjectsPayload($user))->toBe(['active' => 2, 'total' => 0]);
+});
+
+test('a developer sees only their own projects in both figures', function () {
+    $developer = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create();
+    $teammate  = User::factory()->create();
+    $developer->currentOrganization->users()->attach($teammate, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    $developer->currentOrganization->run(function () use ($developer, $teammate) {
+        $mine   = Project::factory()->count(2)->create();
+        $theirs = Project::factory()->count(3)->create();
+
+        foreach ($mine as $project) {
+            DB::table('project_user')->insert([
+                'project_id' => $project->id,
+                'user_id'    => $developer->id,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+
+        TimeEntry::factory()->forUser($developer->id)->forProject($mine[0])
+            ->lasting(3600)->onDay(Carbon::today())->create();
+
+        foreach ($theirs as $project) {
+            TimeEntry::factory()->forUser($teammate->id)->forProject($project)
+                ->lasting(3600)->onDay(Carbon::today())->create();
+        }
+    });
+
+    expect(activeProjectsPayload($developer))->toBe(['active' => 1, 'total' => 2]);
+});
+
+test('a teammate work on a developer own project does not make it the developer active project', function () {
+    $developer = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create();
+    $teammate  = User::factory()->create();
+    $developer->currentOrganization->users()->attach($teammate, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    $developer->currentOrganization->run(function () use ($developer, $teammate) {
+        $project = Project::factory()->create();
+
+        DB::table('project_user')->insert([
+            ['project_id' => $project->id, 'user_id' => $developer->id, 'created_at' => now(), 'updated_at' => now()],
+            ['project_id' => $project->id, 'user_id' => $teammate->id, 'created_at' => now(), 'updated_at' => now()],
+        ]);
+
+        TimeEntry::factory()->forUser($teammate->id)->forProject($project)
+            ->lasting(3600)->onDay(Carbon::today())->create();
+    });
+
+    expect(activeProjectsPayload($developer))->toBe(['active' => 0, 'total' => 1]);
+});
+
+test('a product manager counts their own projects and the work every member did on them', function () {
+    $manager  = User::factory()->withOrganization(role: DefaultOrganizationRoles::MANAGER)->create();
+    $teammate = User::factory()->create();
+    $manager->currentOrganization->users()->attach($teammate, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    $manager->currentOrganization->run(function () use ($manager, $teammate) {
+        $own       = Project::factory()->count(3)->create();
+        $elsewhere = Project::factory()->count(2)->create();
+
+        foreach ($own as $project) {
+            DB::table('project_user')->insert([
+                ['project_id' => $project->id, 'user_id' => $manager->id, 'created_at' => now(), 'updated_at' => now()],
+                ['project_id' => $project->id, 'user_id' => $teammate->id, 'created_at' => now(), 'updated_at' => now()],
+            ]);
+        }
+
+        TimeEntry::factory()->forUser($teammate->id)->forProject($own[0])
+            ->lasting(3600)->onDay(Carbon::today())->create();
+        TimeEntry::factory()->forUser($manager->id)->forProject($own[1])
+            ->lasting(3600)->onDay(Carbon::today())->create();
+
+        foreach ($elsewhere as $project) {
+            TimeEntry::factory()->forProject($project)->lasting(3600)->onDay(Carbon::today())->create();
+        }
+    });
+
+    expect(activeProjectsPayload($manager))->toBe(['active' => 2, 'total' => 3]);
+});
+
+test('an owner still counts against every project the organization has', function () {
+    $owner    = User::factory()->withOrganization()->create();
+    $teammate = User::factory()->create();
+    $owner->currentOrganization->users()->attach($teammate, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    $owner->currentOrganization->run(function () use ($teammate) {
+        $projects = Project::factory()->count(4)->create();
+
+        TimeEntry::factory()->forUser($teammate->id)->forProject($projects[0])
+            ->lasting(3600)->onDay(Carbon::today())->create();
+    });
+
+    expect(activeProjectsPayload($owner))->toBe(['active' => 1, 'total' => 4]);
+});
+
+test('a developer on no project reads zero on both figures rather than the organization count', function () {
+    $developer = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create();
+    $teammate  = User::factory()->create();
+    $developer->currentOrganization->users()->attach($teammate, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    $developer->currentOrganization->run(function () use ($teammate) {
+        foreach (Project::factory()->count(3)->create() as $project) {
+            TimeEntry::factory()->forUser($teammate->id)->forProject($project)
+                ->lasting(3600)->onDay(Carbon::today())->create();
+        }
+    });
+
+    expect(activeProjectsPayload($developer))->toBe(['active' => 0, 'total' => 0]);
 });
 
 test('another organization projects and tracked time never reach either figure', function () {

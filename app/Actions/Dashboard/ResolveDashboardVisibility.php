@@ -4,29 +4,25 @@ declare(strict_types = 1);
 
 namespace App\Actions\Dashboard;
 
+use App\DTO\Dashboard\DashboardVisibilityDTO;
 use App\Models\Organization;
 use App\Models\OrganizationUser;
+use App\Models\TimeEntry;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Illuminate\Support\Facades\DB;
 
 class ResolveDashboardVisibility
 {
-    /**
-     * @return array{projectIds: ?array<int, int>, userIds: ?array<int, int>, canFilterByPerson: bool, canFilterByRole: bool}
-     */
-    public function handle(Organization $organization, User $actor): array
+    public function handle(Organization $organization, User $actor): DashboardVisibilityDTO
     {
         $role = OrganizationUser::query()->forMember($organization, $actor)->value('role');
 
         if (in_array($role, [DefaultOrganizationRoles::OWNER, DefaultOrganizationRoles::ADMIN], true)) {
-            return ['projectIds' => null, 'userIds' => null, 'canFilterByPerson' => true, 'canFilterByRole' => true];
+            return DashboardVisibilityDTO::full();
         }
 
-        $projectIds = DB::table('project_user')
-            ->where('user_id', $actor->id)
-            ->pluck('project_id')
-            ->all();
+        $projectIds = $actor->visibleProjectsIn($organization);
 
         if ($role === DefaultOrganizationRoles::MANAGER) {
             $userIds = DB::table('project_user')
@@ -37,9 +33,32 @@ class ResolveDashboardVisibility
                 ->values()
                 ->all();
 
-            return ['projectIds' => $projectIds, 'userIds' => $userIds, 'canFilterByPerson' => true, 'canFilterByRole' => false];
+            return DashboardVisibilityDTO::manager($projectIds, $userIds);
         }
 
-        return ['projectIds' => $projectIds, 'userIds' => [$actor->id], 'canFilterByPerson' => false, 'canFilterByRole' => false];
+        return DashboardVisibilityDTO::member(
+            $this->projectsVisibleToMember($actor, $projectIds),
+            [$actor->id],
+        );
+    }
+
+    /**
+     * @param array<int, int> $memberProjectIds
+     *
+     * @return array<int, int>
+     */
+    private function projectsVisibleToMember(User $actor, array $memberProjectIds): array
+    {
+        /** @var array<int, int> $trackedProjectIds */
+        $trackedProjectIds = TimeEntry::query()
+            ->where('user_id', $actor->id)
+            ->distinct()
+            ->pluck('project_id')
+            ->all();
+
+        /** @var array<int, int> $visible */
+        $visible = collect($memberProjectIds)->merge($trackedProjectIds)->unique()->values()->all();
+
+        return $visible;
     }
 }
