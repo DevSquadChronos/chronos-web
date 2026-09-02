@@ -12,6 +12,7 @@ use App\Http\Controllers\ProjectJiraController;
 use App\Http\Controllers\ProjectMembersController;
 use App\Http\Controllers\ProjectsController;
 use App\Http\Controllers\ProjectTasksController;
+use App\Http\Controllers\Settings\MonitoringController;
 use App\Http\Controllers\Settings\OrganizationController;
 use App\Http\Controllers\Settings\RolesController;
 use App\Http\Controllers\TaskTemplatesController;
@@ -21,10 +22,20 @@ Route::prefix('dashboard')->as('dashboard.')->group(function () {
     Route::get('/', DashboardController::class)->name('index');
 });
 
-Route::prefix('settings/organization')->as('organization.')->group(function () {
-    Route::get('/', [OrganizationController::class, 'edit'])->name('edit');
-    Route::put('/', [OrganizationController::class, 'update'])->name('update');
-    Route::delete('/', [OrganizationController::class, 'destroy'])->name('destroy');
+Route::prefix('settings')->as('organization.')->group(function () {
+    Route::get('/general', [OrganizationController::class, 'edit'])->name('edit');
+    Route::put('/general', [OrganizationController::class, 'update'])->name('update');
+    Route::get('/danger-zone', [OrganizationController::class, 'dangerZone'])->name('dangerZone');
+    Route::delete('/danger-zone', [OrganizationController::class, 'destroy'])->name('destroy');
+});
+
+Route::prefix('settings/monitoring')->as('monitoring.')->group(function () {
+    Route::get('/', [MonitoringController::class, 'edit'])->name('edit');
+    Route::put('/', [MonitoringController::class, 'update'])->name('update');
+    Route::put('/roles/{role}', [MonitoringController::class, 'updateRole'])->name('roles.update');
+    Route::delete('/roles/{role}', [MonitoringController::class, 'destroyRole'])->name('roles.destroy');
+    Route::put('/members/{user}', [MonitoringController::class, 'updateMember'])->name('members.update');
+    Route::delete('/members/{user}', [MonitoringController::class, 'destroyMember'])->name('members.destroy');
 });
 
 Route::prefix('roles')->as('roles.')->group(function () {

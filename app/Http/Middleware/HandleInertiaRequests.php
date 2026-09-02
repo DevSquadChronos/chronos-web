@@ -97,12 +97,17 @@ class HandleInertiaRequests extends Middleware
         $currentOrganization = $this->organizations($user)
             ->firstWhere('id', $user?->current_organization_id);
 
-        return collect(OrganizationPermission::cases())
-            ->mapWithKeys(fn(OrganizationPermission $permission) => [
-                Str::camel($permission->name) => $currentOrganization === null || !$user instanceof User
-                    ? false
-                    : $user->hasOrganizationPermission($currentOrganization, $permission),
-            ])
-            ->all();
+        return [
+            ...collect(OrganizationPermission::cases())
+                ->mapWithKeys(fn(OrganizationPermission $permission) => [
+                    Str::camel($permission->name) => $currentOrganization === null || !$user instanceof User
+                        ? false
+                        : $user->hasOrganizationPermission($currentOrganization, $permission),
+                ])
+                ->all(),
+            'updateMonitoring' => $currentOrganization !== null
+                && $user instanceof User
+                && $user->can('updateMonitoring', $currentOrganization),
+        ];
     }
 }

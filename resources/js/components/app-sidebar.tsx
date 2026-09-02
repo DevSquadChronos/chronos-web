@@ -6,6 +6,7 @@ import {
     FolderKanban,
     LayoutGrid,
     Lock,
+    Settings,
     Users,
 } from 'lucide-react';
 import * as React from 'react';
@@ -22,6 +23,10 @@ import {
 } from '@/components/ui/sidebar';
 import dashboard from '@/routes/dashboard';
 import { index as membersIndex } from '@/routes/members';
+import {
+    dangerZone,
+    edit as organizationSettings,
+} from '@/routes/organization';
 import { index as projectsIndex } from '@/routes/projects';
 import { index as rolesIndex } from '@/routes/roles';
 import { index as taskTemplatesIndex } from '@/routes/task-templates';
@@ -35,6 +40,8 @@ type PageProps = {
             manageRoles: boolean;
             manageMembers: boolean;
             manageProjects: boolean;
+            manageOrganization: boolean;
+            deleteOrganization: boolean;
         };
     };
 };
@@ -96,6 +103,22 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                                 organization: currentOrganization.slug,
                             }).url,
                             icon: ClipboardList,
+                        },
+                    ]
+                  : []),
+              ...(can.organization.manageOrganization ||
+              can.organization.deleteOrganization
+                  ? [
+                        {
+                            title: 'Settings',
+                            url: can.organization.manageOrganization
+                                ? organizationSettings({
+                                      organization: currentOrganization.slug,
+                                  }).url
+                                : dangerZone({
+                                      organization: currentOrganization.slug,
+                                  }).url,
+                            icon: Settings,
                         },
                     ]
                   : []),
