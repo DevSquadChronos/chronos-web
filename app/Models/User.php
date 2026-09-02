@@ -22,6 +22,7 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Support\Stringable;
 
@@ -104,6 +105,14 @@ class User extends Authenticatable implements MustVerifyEmail
             ->wherePivot('role', DefaultOrganizationRoles::OWNER)
             ->whereKey($organization)
             ->exists();
+    }
+
+    /** @return array<int, int> */
+    public function visibleProjectsIn(Organization $organization): array
+    {
+        return $organization->run(
+            fn() => DB::table('project_user')->where('user_id', $this->id)->pluck('project_id')->all()
+        );
     }
 
     protected function casts(): array

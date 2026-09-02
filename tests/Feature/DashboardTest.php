@@ -3,13 +3,16 @@
 declare(strict_types = 1);
 
 use App\Actions\Dashboard\DashboardWidgets;
+use App\DTO\Dashboard\DashboardQueryDTO;
 use App\Enums\DashboardScope;
+use App\Enums\DashboardWidget;
 use App\Models\Organization;
 use App\Models\Project;
+use App\Models\TimeEntry;
 use App\Models\User;
-use App\Support\DashboardQuery;
 use App\Support\DefaultOrganizationRoles;
 use Illuminate\Foundation\Vite;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Exceptions;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -17,6 +20,43 @@ use Mockery\MockInterface;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
+use function Pest\Laravel\partialMock;
+
+/**
+ * @param array<string, mixed> $query
+ */
+function captureDashboardQuery(User $user, array $query = []): DashboardQueryDTO
+{
+    $captured = null;
+
+    partialMock(DashboardWidgets::class, function (MockInterface $mock) use (&$captured) {
+        $mock->shouldReceive('hoursPerDay')->andReturnUsing(function (DashboardQueryDTO $resolved) use (&$captured) {
+            $captured = $resolved;
+
+            return [];
+        });
+    });
+
+    $url = route('dashboard.index', [
+        'organization' => $user->currentOrganization->slug,
+        ...$query,
+    ]);
+
+    actingAs($user);
+
+    $page = get($url)->viewData('page');
+
+    get($url, [
+        'X-Inertia-Version'           => $page['version'],
+        'X-Inertia-Partial-Component' => 'dashboard',
+        'X-Inertia-Partial-Data'      => 'hoursPerDay',
+    ])->assertOk();
+
+    expect($captured)->toBeInstanceOf(DashboardQueryDTO::class);
+
+    /** @var DashboardQueryDTO $captured */
+    return $captured;
+}
 
 test('guests are redirected to the login page', function () {
     $organization = Organization::factory()->create();
@@ -487,12 +527,113 @@ test('the dashboard does not rewrite asset urls to the tenant asset route', func
         ->assertDontSee('/tenancy/assets/', false);
 });
 
-test('the dashboard states the visibility scope it resolved the data for', function () {
-    $user = User::factory()->withOrganization()->create();
+test('the dashboard states the visibility scope it resolved the data for', function (string $role, DashboardScope $scope) {
+    $user = User::factory()->withOrganization(role: $role)->create();
 
     actingAs($user)
         ->get(route('dashboard.index', ['organization' => $user->currentOrganization->slug]))
-        ->assertInertia(fn(Assert $page) => $page->where('scope', DashboardScope::Organization->value));
+        ->assertInertia(fn(Assert $page) => $page->where('scope', $scope->value));
+})->with([
+    [DefaultOrganizationRoles::OWNER, DashboardScope::Organization],
+    [DefaultOrganizationRoles::ADMIN, DashboardScope::Organization],
+    [DefaultOrganizationRoles::MANAGER, DashboardScope::Projects],
+    [DefaultOrganizationRoles::MEMBER, DashboardScope::Self],
+]);
+
+test('the widgets read organization wide when the caller is an owner or workspace admin', function (string $role) {
+    $user = User::factory()->withOrganization(role: $role)->create();
+
+    $captured = captureDashboardQuery($user);
+
+    expect($captured->visibleProjectIds)->toBeNull()
+        ->and($captured->visibleUserIds)->toBeNull();
+})->with([DefaultOrganizationRoles::OWNER, DefaultOrganizationRoles::ADMIN]);
+
+test('the widgets are confined to a product manager own projects and the members on them', function () {
+    $manager      = User::factory()->withOrganization(role: DefaultOrganizationRoles::MANAGER)->create();
+    $organization = $manager->currentOrganization;
+
+    $teammate = User::factory()->create();
+    $stranger = User::factory()->create();
+    $organization->users()->attach($teammate, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($stranger, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    [$ownProject, $otherProject] = $organization->run(function () use ($manager, $teammate, $stranger) {
+        $own   = Project::factory()->create();
+        $other = Project::factory()->create();
+
+        DB::table('project_user')->insert([
+            ['project_id' => $own->id, 'user_id' => $manager->id, 'created_at' => now(), 'updated_at' => now()],
+            ['project_id' => $own->id, 'user_id' => $teammate->id, 'created_at' => now(), 'updated_at' => now()],
+            ['project_id' => $other->id, 'user_id' => $stranger->id, 'created_at' => now(), 'updated_at' => now()],
+        ]);
+
+        return [$own->id, $other->id];
+    });
+
+    $captured = captureDashboardQuery($manager);
+
+    expect($captured->visibleProjectIds)->toBe([$ownProject])
+        ->and($captured->visibleProjectIds)->not->toContain($otherProject)
+        ->and($captured->visibleUserIds)->toContain($manager->id, $teammate->id)
+        ->and($captured->visibleUserIds)->not->toContain($stranger->id);
+});
+
+test('a project the developer worked on joins their visible projects even without membership', function () {
+    $developer    = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create();
+    $organization = $developer->currentOrganization;
+
+    [$assignedId, $workedId] = $organization->run(function () use ($developer) {
+        $assigned = Project::factory()->create(['name' => 'Assigned']);
+        $worked   = Project::factory()->create(['name' => 'Worked On']);
+
+        DB::table('project_user')->insert([
+            'project_id' => $assigned->id,
+            'user_id'    => $developer->id,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        TimeEntry::factory()->forUser($developer->id)->forProject($worked)
+            ->lasting(3600)->onDay(Carbon::today())->create();
+
+        return [$assigned->id, $worked->id];
+    });
+
+    $captured = captureDashboardQuery($developer);
+
+    expect($captured->visibleProjectIds)->toContain($assignedId, $workedId);
+
+    $props = actingAs($developer)
+        ->get(route('dashboard.index', ['organization' => $organization->slug]))
+        ->viewData('page')['props'];
+
+    expect(collect($props['projectOptions'])->pluck('label')->sort()->values()->all())
+        ->toBe(['Assigned', 'Worked On']);
+});
+
+test('the widgets are confined to a developer own tracked time', function () {
+    $developer    = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create();
+    $organization = $developer->currentOrganization;
+
+    $teammate = User::factory()->create();
+    $organization->users()->attach($teammate, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    $projectId = $organization->run(function () use ($developer, $teammate) {
+        $project = Project::factory()->create();
+
+        DB::table('project_user')->insert([
+            ['project_id' => $project->id, 'user_id' => $developer->id, 'created_at' => now(), 'updated_at' => now()],
+            ['project_id' => $project->id, 'user_id' => $teammate->id, 'created_at' => now(), 'updated_at' => now()],
+        ]);
+
+        return $project->id;
+    });
+
+    $captured = captureDashboardQuery($developer);
+
+    expect($captured->visibleProjectIds)->toBe([$projectId])
+        ->and($captured->visibleUserIds)->toBe([$developer->id]);
 });
 
 test('the dashboard defers every widget slot instead of resolving them on first load', function () {
@@ -504,11 +645,11 @@ test('the dashboard defers every widget slot instead of resolving them on first 
 
     $page = $response->viewData('page');
 
-    foreach (DashboardWidgets::SLOTS as $slot) {
+    foreach (DashboardWidget::slots() as $slot) {
         expect($page['props'])->not->toHaveKey($slot);
     }
 
-    expect(array_keys($page['deferredProps']))->toEqualCanonicalizing(DashboardWidgets::SLOTS);
+    expect(array_keys($page['deferredProps']))->toEqualCanonicalizing(DashboardWidget::slots());
 });
 
 test('each widget slot resolves in its own deferred group', function () {
@@ -531,7 +672,7 @@ test('a partial reload resolves a single widget slot', function (string $slot) {
             $slot,
             fn(Assert $reloaded) => $reloaded->has($slot),
         ));
-})->with(DashboardWidgets::SLOTS);
+})->with(DashboardWidget::slots());
 
 test('a widget whose resolver throws is rescued instead of breaking the page', function () {
     $user = User::factory()->withOrganization()->create();
@@ -587,7 +728,7 @@ test('every widget resolves against the same range and filters the page reports'
     $captured = null;
 
     $this->partialMock(DashboardWidgets::class, function (MockInterface $mock) use (&$captured) {
-        $mock->shouldReceive('hoursPerDay')->andReturnUsing(function (DashboardQuery $query) use (&$captured) {
+        $mock->shouldReceive('hoursPerDay')->andReturnUsing(function (DashboardQueryDTO $query) use (&$captured) {
             $captured = $query;
 
             return [];
@@ -611,7 +752,7 @@ test('every widget resolves against the same range and filters the page reports'
         ->get($url)
         ->assertOk();
 
-    expect($captured)->toBeInstanceOf(DashboardQuery::class)
+    expect($captured)->toBeInstanceOf(DashboardQueryDTO::class)
         ->and($captured->range)->toBe(30)
         ->and($captured->projectId)->toBe($project->id)
         ->and($page['props']['range'])->toBe(30)
@@ -626,36 +767,13 @@ test('the widgets resolve against the filters visibility allowed, not the ones t
     $colleague    = User::factory()->create();
     $organization->users()->attach($colleague, ['role' => DefaultOrganizationRoles::MEMBER]);
 
-    $captured = null;
-
-    $this->partialMock(DashboardWidgets::class, function (MockInterface $mock) use (&$captured) {
-        $mock->shouldReceive('hoursPerDay')->andReturnUsing(function (DashboardQuery $query) use (&$captured) {
-            $captured = $query;
-
-            return [];
-        });
-    });
-
-    $url = route('dashboard.index', [
-        'organization' => $organization->slug,
-        'project'      => $otherProject->id,
-        'person'       => $colleague->id,
-        'role'         => DefaultOrganizationRoles::ADMIN,
+    $captured = captureDashboardQuery($developer, [
+        'project' => $otherProject->id,
+        'person'  => $colleague->id,
+        'role'    => DefaultOrganizationRoles::ADMIN,
     ]);
 
-    $page = actingAs($developer)->get($url)->viewData('page');
-
-    actingAs($developer)
-        ->withHeaders([
-            'X-Inertia-Version'           => $page['version'],
-            'X-Inertia-Partial-Component' => 'dashboard',
-            'X-Inertia-Partial-Data'      => 'hoursPerDay',
-        ])
-        ->get($url)
-        ->assertOk();
-
-    expect($captured)->toBeInstanceOf(DashboardQuery::class)
-        ->and($captured->projectId)->toBeNull()
+    expect($captured->projectId)->toBeNull()
         ->and($captured->userId)->toBeNull()
         ->and($captured->roleSlug)->toBeNull();
 });
