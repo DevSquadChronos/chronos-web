@@ -7,6 +7,7 @@ namespace App\Http\Requests;
 use App\Http\Requests\Concerns\AuthorizesMemberRoleUpdate;
 use App\Models\Organization;
 use App\Models\Role;
+use App\Support\DefaultOrganizationRoles;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -23,7 +24,7 @@ class UpdateMemberRoleRequest extends FormRequest
         $organization = tenant();
 
         $assignableRoleSlugs = $organization->run(
-            fn() => Role::query()->pluck('slug')->all()
+            fn() => Role::query()->where('slug', '!=', DefaultOrganizationRoles::OWNER)->pluck('slug')->all()
         );
 
         return [

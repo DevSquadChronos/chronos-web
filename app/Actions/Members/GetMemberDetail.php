@@ -32,7 +32,7 @@ class GetMemberDetail
         $role = $organization->run(fn() => Role::query()->with('rolePermissions')->where('slug', $membership->role)->first());
 
         $assignableRoles = $organization->run(
-            fn() => Role::query()->orderBy('slug')->get()
+            fn() => Role::query()->where('slug', '!=', DefaultOrganizationRoles::OWNER)->orderBy('slug')->get()
         );
 
         /** @var Collection<string, OrganizationUserPermissionOverride> $overrides */

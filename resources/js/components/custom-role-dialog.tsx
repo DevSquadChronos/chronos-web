@@ -20,12 +20,12 @@ type Permission = {
 };
 
 type Props = {
-    open: boolean;
-    onOpenChange: (open: boolean) => void;
-    permissions: Permission[];
-    name: string;
-    permissionKeys: string[];
-    onSave: (name: string, permissionKeys: string[]) => void;
+    readonly open: boolean;
+    readonly onOpenChange: (open: boolean) => void;
+    readonly permissions: Permission[];
+    readonly name: string;
+    readonly permissionKeys: string[];
+    readonly onSave: (name: string, permissionKeys: string[]) => void;
 };
 
 export default function CustomRoleDialog({
@@ -39,6 +39,16 @@ export default function CustomRoleDialog({
     const [draftName, setDraftName] = useState(name);
     const [draftPermissionKeys, setDraftPermissionKeys] =
         useState(permissionKeys);
+    const [wasOpen, setWasOpen] = useState(open);
+
+    if (open !== wasOpen) {
+        setWasOpen(open);
+
+        if (open) {
+            setDraftName(name);
+            setDraftPermissionKeys(permissionKeys);
+        }
+    }
 
     function togglePermission(key: string, checked: boolean) {
         setDraftPermissionKeys((keys) =>

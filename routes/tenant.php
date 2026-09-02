@@ -39,6 +39,7 @@ Route::prefix('settings/monitoring')->as('monitoring.')->group(function () {
 
 Route::prefix('roles')->as('roles.')->group(function () {
     Route::get('/', [RolesController::class, 'index'])->name('index');
+    Route::post('/', [RolesController::class, 'store'])->name('store');
     Route::patch('/{role}', [RolesController::class, 'update'])->name('update');
     Route::patch('/{role}/permissions', [RolesController::class, 'updatePermission'])->name('permissions.update');
 });

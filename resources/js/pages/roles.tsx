@@ -1,5 +1,8 @@
 import { Head, router, usePage } from '@inertiajs/react';
+import { Plus } from 'lucide-react';
 import { useState } from 'react';
+import CustomRoleDialog from '@/components/custom-role-dialog';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
@@ -11,7 +14,7 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
-import { update as updateRoleName } from '@/routes/roles';
+import { store as storeRole, update as updateRoleName } from '@/routes/roles';
 import { update as updateRolePermission } from '@/routes/roles/permissions';
 import type { Organization } from '@/types';
 
@@ -52,6 +55,19 @@ export default function Roles({ permissions, roles }: Props) {
     );
     const [editingRoleId, setEditingRoleId] = useState<number | null>(null);
     const [draftName, setDraftName] = useState('');
+    const [createRoleDialogOpen, setCreateRoleDialogOpen] = useState(false);
+
+    function createRole(name: string, permissionKeys: string[]) {
+        if (!currentOrganization) {
+            return;
+        }
+
+        router.post(
+            storeRole.url({ organization: currentOrganization.slug }),
+            { name, permissions: permissionKeys },
+            { preserveScroll: true },
+        );
+    }
 
     function renameRole(roleId: number, name: string) {
         if (!currentOrganization || !name.trim()) {
@@ -91,12 +107,32 @@ export default function Roles({ permissions, roles }: Props) {
         <>
             <Head title="Role permissions" />
 
-            <div>
-                <h1 className="text-2xl font-bold">Role permissions</h1>
-                <p className="mt-2 text-muted-foreground">
-                    See what each role can do in your organization
-                </p>
+            <div className="flex items-start justify-between gap-4">
+                <div>
+                    <h1 className="text-2xl font-bold">Role permissions</h1>
+                    <p className="mt-2 text-muted-foreground">
+                        See what each role can do in your organization
+                    </p>
+                </div>
+                {can.organization.manageRoles && (
+                    <Button
+                        type="button"
+                        onClick={() => setCreateRoleDialogOpen(true)}
+                    >
+                        <Plus />
+                        Create role
+                    </Button>
+                )}
             </div>
+
+            <CustomRoleDialog
+                open={createRoleDialogOpen}
+                onOpenChange={setCreateRoleDialogOpen}
+                permissions={permissions}
+                name=""
+                permissionKeys={[]}
+                onSave={createRole}
+            />
 
             <Card>
                 <CardContent>
