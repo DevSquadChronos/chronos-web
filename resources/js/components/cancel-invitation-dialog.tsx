@@ -1,4 +1,3 @@
-import { Trash } from 'lucide-react';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -8,23 +7,23 @@ import {
     AlertDialogFooter,
     AlertDialogHeader,
     AlertDialogTitle,
-    AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
-import { Button } from '@/components/ui/button';
 
 type Props = {
-    email: string;
-    onConfirm: () => void;
+    readonly open: boolean;
+    readonly onOpenChange: (open: boolean) => void;
+    readonly email: string;
+    readonly onConfirm: () => void;
 };
 
-export default function CancelInvitationDialog({ email, onConfirm }: Props) {
+export default function CancelInvitationDialog({
+    open,
+    onOpenChange,
+    email,
+    onConfirm,
+}: Props) {
     return (
-        <AlertDialog>
-            <AlertDialogTrigger asChild>
-                <Button type="button" variant="destructive-soft" size="sm">
-                    <Trash />
-                </Button>
-            </AlertDialogTrigger>
+        <AlertDialog open={open} onOpenChange={onOpenChange}>
             <AlertDialogContent>
                 <AlertDialogHeader>
                     <AlertDialogTitle>Cancel invitation?</AlertDialogTitle>
