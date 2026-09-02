@@ -5,14 +5,20 @@ declare(strict_types = 1);
 namespace App\Http\Controllers;
 
 use App\Actions\Dashboard\BuildDashboardFilterOptions;
+use App\Actions\Dashboard\DashboardWidgets;
 use App\Actions\Dashboard\ResolveDashboardVisibility;
+use App\DTO\Dashboard\DashboardQueryDTO;
+use App\Enums\DashboardWidget;
 use App\Http\Requests\DashboardRequest;
 use App\Models\Organization;
+use Inertia\DeferProp;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class DashboardController
 {
+    public function __construct(private readonly DashboardWidgets $widgets) {}
+
     public function __invoke(
         DashboardRequest $request,
         ResolveDashboardVisibility $resolveDashboardVisibility,
@@ -23,20 +29,48 @@ class DashboardController
 
         $visibility = $resolveDashboardVisibility->handle($organization, auth()->user());
 
+        $range            = $request->range();
         $project          = $request->project($visibility->projectIds);
         $personVisibleIds = $buildDashboardFilterOptions->personVisibleIds($visibility->userIds, $project);
         $person           = $request->person($personVisibleIds);
+        $role             = $request->role($visibility->canFilterByRole);
+
+        $query = new DashboardQueryDTO(
+            range: $range,
+            projectId: $project,
+            roleSlug: $role,
+            userId: $person,
+            visibleProjectIds: $visibility->projectIds,
+            visibleUserIds: $visibility->userIds,
+        );
 
         return Inertia::render('dashboard', [
-            'range'   => $request->range(),
+            'range'   => $range,
+            'scope'   => $visibility->scope,
             'filters' => [
                 'project' => $project !== null ? (string) $project : null,
-                'role'    => $request->role($visibility->canFilterByRole),
+                'role'    => $role,
                 'person'  => $person !== null ? (string) $person : null,
             ],
             ...$buildDashboardFilterOptions->handle($organization, $visibility->projectIds, $personVisibleIds),
             'canFilterByPerson' => $visibility->canFilterByPerson,
             'canFilterByRole'   => $visibility->canFilterByRole,
+            ...$this->deferredWidgets($query),
+            ...$this->widgets->onDemand($query),
         ]);
+    }
+
+    /** @return array<string, DeferProp> */
+    private function deferredWidgets(DashboardQueryDTO $query): array
+    {
+        return collect(DashboardWidget::cases())
+            ->mapWithKeys(fn(DashboardWidget $widget) => [
+                $widget->value => Inertia::defer(
+                    fn() => $this->widgets->resolve($widget, $query),
+                    $widget->value,
+                    true,
+                ),
+            ])
+            ->all();
     }
 }

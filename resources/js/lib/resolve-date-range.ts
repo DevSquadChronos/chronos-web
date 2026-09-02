@@ -1,4 +1,4 @@
-import type { DashboardRange } from '@/hooks/use-dashboard-range';
+import type { DashboardRange } from '@/types/dashboard';
 
 export type ResolvedDateRange = {
     readonly startDate: Date;
