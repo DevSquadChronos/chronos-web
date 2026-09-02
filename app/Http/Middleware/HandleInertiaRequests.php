@@ -7,6 +7,7 @@ namespace App\Http\Middleware;
 use App\Enums\Can;
 use App\Enums\OrganizationPermission;
 use App\Models\Organization;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -24,6 +25,9 @@ class HandleInertiaRequests extends Middleware
     #[\Override]
     protected $rootView = 'app';
 
+    /** @var Collection<int, Organization>|null */
+    private ?Collection $organizations = null;
+
     /**
      * Define the props that are shared by default.
      *
@@ -35,12 +39,6 @@ class HandleInertiaRequests extends Middleware
     {
         $user = $request->user();
 
-        /** @var Collection<int, Organization>|null $organizations */
-        $organizations = $user?->organizations()->wherePivotNull('deactivated_at')->orderBy('name')->get();
-
-        /** @var Organization|null $currentOrganization */
-        $currentOrganization = $organizations?->firstWhere('id', $user?->current_organization_id);
-
         return [
             ...parent::share($request),
             'name' => config('app.name'),
@@ -48,25 +46,63 @@ class HandleInertiaRequests extends Middleware
                 'user' => $user,
             ],
             'can' => [
-                'accessAdmin'  => $user?->can(Can::AccessAdmin->value) ?? false,
-                'organization' => collect(OrganizationPermission::cases())
-                    ->mapWithKeys(fn(OrganizationPermission $permission) => [
-                        Str::camel($permission->name) => $currentOrganization === null || $user === null
-                            ? false
-                            : $user->hasOrganizationPermission($currentOrganization, $permission),
-                    ])
-                    ->all(),
+                'accessAdmin'  => fn(): bool => $user?->can(Can::AccessAdmin->value) ?? false,
+                'organization' => fn(): array => $this->organizationPermissions($user),
             ],
-            'impersonating'      => $request->session()->has('impersonate'),
-            'notificationsCount' => $user?->unreadNotifications()->count() ?? 0,
-            'sidebarOpen'        => !$request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
-            'organizations'      => $organizations?->map(fn(Organization $organization) => [
+            'impersonating'         => $request->session()->has('impersonate'),
+            'notificationsCount'    => fn(): int => $user?->unreadNotifications()->count() ?? 0,
+            'sidebarOpen'           => !$request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
+            'organizations'         => fn(): array => $this->organizationsPayload($user),
+            'currentOrganizationId' => fn(): ?int => $user?->current_organization_id,
+        ];
+    }
+
+    /** @return Collection<int, Organization> */
+    private function organizations(?User $user): Collection
+    {
+        if ($this->organizations instanceof Collection) {
+            return $this->organizations;
+        }
+
+        /** @var Collection<int, Organization> $organizations */
+        $organizations = $user instanceof User
+            ? $user->organizations()->wherePivotNull('deactivated_at')->orderBy('name')->get()
+            : new Collection();
+
+        return $this->organizations = $organizations;
+    }
+
+    /** @return array<int, array<string, mixed>> */
+    private function organizationsPayload(?User $user): array
+    {
+        if (!$user instanceof User) {
+            return [];
+        }
+
+        return $this->organizations($user)
+            ->map(fn(Organization $organization) => [
                 'id'   => $organization->id,
                 'name' => $organization->name,
                 'slug' => $organization->slug,
-                'role' => $user?->organizationRole($organization)->name ?? $organization->pivot->role,
-            ]) ?? [],
-            'currentOrganizationId' => $user?->current_organization_id,
-        ];
+                'role' => $user->organizationRoleName($organization, $organization->pivot->role),
+            ])
+            ->values()
+            ->all();
+    }
+
+    /** @return array<string, bool> */
+    private function organizationPermissions(?User $user): array
+    {
+        /** @var Organization|null $currentOrganization */
+        $currentOrganization = $this->organizations($user)
+            ->firstWhere('id', $user?->current_organization_id);
+
+        return collect(OrganizationPermission::cases())
+            ->mapWithKeys(fn(OrganizationPermission $permission) => [
+                Str::camel($permission->name) => $currentOrganization === null || !$user instanceof User
+                    ? false
+                    : $user->hasOrganizationPermission($currentOrganization, $permission),
+            ])
+            ->all();
     }
 }

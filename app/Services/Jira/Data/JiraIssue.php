@@ -1,0 +1,66 @@
+<?php
+
+declare(strict_types = 1);
+
+namespace App\Services\Jira\Data;
+
+readonly class JiraIssue
+{
+    public function __construct(
+        public string $id,
+        public string $key,
+        public string $title,
+        public ?string $description,
+        public ?string $assigneeEmail,
+    ) {}
+
+    /** @param array<string, mixed> $issue */
+    public static function fromArray(array $issue): self
+    {
+        $fields   = is_array($issue['fields'] ?? null) ? $issue['fields'] : [];
+        $assignee = is_array($fields['assignee'] ?? null) ? $fields['assignee'] : null;
+
+        return new self(
+            id: (string) $issue['id'],
+            key: (string) $issue['key'],
+            title: (string) ($fields['summary'] ?? ''),
+            description: self::plainTextDescription($fields['description'] ?? null),
+            assigneeEmail: is_string($assignee['emailAddress'] ?? null) ? $assignee['emailAddress'] : null,
+        );
+    }
+
+    private static function plainTextDescription(mixed $description): ?string
+    {
+        if (is_string($description)) {
+            return $description === '' ? null : $description;
+        }
+
+        if (!is_array($description)) {
+            return null;
+        }
+
+        $lines = [];
+        self::collectText($description, $lines);
+
+        return $lines === [] ? null : implode("\n", $lines);
+    }
+
+    /**
+     * @param array<string, mixed> $node
+     * @param array<int, string> $lines
+     */
+    private static function collectText(array $node, array &$lines): void
+    {
+        if (is_string($node['text'] ?? null)) {
+            $lines[] = $node['text'];
+        }
+
+        $children = is_array($node['content'] ?? null) ? $node['content'] : [];
+
+        foreach ($children as $child) {
+            if (is_array($child)) {
+                self::collectText($child, $lines);
+            }
+        }
+    }
+}
