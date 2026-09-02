@@ -2,6 +2,7 @@ import { Head, usePage } from '@inertiajs/react';
 import { Camera, Clock, FolderKanban, TrendingUp } from 'lucide-react';
 import ActiveProjectsValue from '@/components/dashboard/active-projects-value';
 import DailyAverageValue from '@/components/dashboard/daily-average-value';
+import HoursPerDayChart from '@/components/dashboard/hours-per-day-chart';
 import ScreenshotsValue from '@/components/dashboard/screenshots-value';
 import TimeByRoleList from '@/components/dashboard/time-by-role-list';
 import TotalTrackedValue from '@/components/dashboard/total-tracked-value';
@@ -135,11 +136,7 @@ export default function Dashboard() {
             </div>
 
             <div className="grid gap-4 lg:grid-cols-2">
-                <DashboardTrackerPanel
-                    slot="hoursPerDay"
-                    title="Hours per day"
-                    dayCount={range}
-                />
+                <HoursPerDayChart title="Hours per day" />
                 <DashboardTrackerPanel
                     slot="timeByProject"
                     title="By project"
