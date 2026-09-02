@@ -4,10 +4,16 @@ declare(strict_types = 1);
 
 namespace App\Actions\Dashboard;
 
+use App\Builders\ProjectsBuilder;
 use App\DTO\Dashboard\DashboardQueryDTO;
 use App\Enums\DashboardWidget;
 use App\Models\Organization;
+use App\Models\OrganizationUser;
+use App\Models\Project;
+use App\Models\Role;
+use App\Models\Screenshot;
 use App\Models\TimeEntry;
+use App\Support\DefaultOrganizationRoles;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 
@@ -43,22 +49,56 @@ class DashboardWidgets
         ];
     }
 
-    /** @return array<string, mixed> */
+    /** @return array{hours: float} */
     public function dailyAverage(DashboardQueryDTO $query): array
     {
-        return [];
+        /** @var object{total_seconds: int|string|null, active_days: int|string}|null $totals */
+        $totals = $this->entriesInRange($query)
+            ->toBase()
+            ->selectRaw('COALESCE(SUM(tracked_seconds), 0) as total_seconds')
+            ->selectRaw('COUNT(DISTINCT CASE WHEN tracked_seconds > 0 THEN DATE(started_at) END) as active_days')
+            ->first();
+
+        $activeDays = (int) ($totals->active_days ?? 0);
+
+        if ($activeDays === 0) {
+            return ['hours' => 0.0];
+        }
+
+        $seconds = (int) ($totals->total_seconds ?? 0);
+
+        return ['hours' => round($seconds / 3600 / $activeDays, 1)];
     }
 
-    /** @return array<string, mixed> */
+    /** @return array{active: int, total: int} */
     public function activeProjects(DashboardQueryDTO $query): array
     {
-        return [];
+        /** @var object{active: int|string|null}|null $counts */
+        $counts = $this->entriesInRange($query)
+            ->toBase()
+            ->selectRaw('COUNT(DISTINCT CASE WHEN tracked_seconds > 0 THEN project_id END) as active')
+            ->first();
+
+        return [
+            'active' => (int) ($counts->active ?? 0),
+            'total'  => Project::query()
+                ->active()
+                ->when(
+                    $query->visibleProjectIds !== null,
+                    fn(ProjectsBuilder $projects) => $projects->whereIn('id', $query->visibleProjectIds ?? [])
+                )
+                ->count(),
+        ];
     }
 
-    /** @return array<string, mixed> */
+    /** @return array{count: int} */
     public function screenshots(DashboardQueryDTO $query): array
     {
-        return [];
+        return [
+            'count' => Screenshot::query()
+                ->whereIn('time_entry_id', $this->entriesInRange($query)->select('time_entries.id'))
+                ->count(),
+        ];
     }
 
     /** @return array<int, mixed> */
@@ -73,10 +113,72 @@ class DashboardWidgets
         return [];
     }
 
-    /** @return array<int, mixed> */
+    /** @return array<int, array{slug: string, name: string, hours: float, share: int}> */
     public function timeByRole(DashboardQueryDTO $query): array
     {
-        return [];
+        $roles          = $this->distributionRoles($query->roleSlug);
+        $roleSlugByUser = $this->roleSlugByUserId();
+        $secondsByRole  = array_fill_keys(array_keys($roles), 0);
+
+        $secondsByUser = $this->entriesInRange($query)
+            ->toBase()
+            ->selectRaw('user_id, COALESCE(SUM(tracked_seconds), 0) as total_seconds')
+            ->groupBy('user_id')
+            ->pluck('total_seconds', 'user_id');
+
+        foreach ($secondsByUser as $userId => $seconds) {
+            $slug = $roleSlugByUser[(int) $userId] ?? null;
+
+            if ($slug === null || !array_key_exists($slug, $secondsByRole)) {
+                continue;
+            }
+
+            $secondsByRole[$slug] += (int) $seconds;
+        }
+
+        $total = array_sum($secondsByRole);
+
+        /** @var array<int, array{slug: string, name: string, hours: float, share: int}> $rows */
+        $rows = collect($secondsByRole)
+            ->map(fn(int $seconds, string $slug) => [
+                'slug'  => $slug,
+                'name'  => $roles[$slug],
+                'hours' => round($seconds / 3600, 1),
+                'share' => $total > 0 ? (int) round($seconds / $total * 100) : 0,
+            ])
+            ->sortBy([['hours', 'desc'], ['name', 'asc']])
+            ->values()
+            ->all();
+
+        return $rows;
+    }
+
+    /** @return array<string, string> */
+    private function distributionRoles(?string $roleSlug): array
+    {
+        /** @var array<string, string> $roles */
+        $roles = Role::query()
+            ->whereNot('slug', DefaultOrganizationRoles::CUSTOM)
+            ->when($roleSlug, fn(Builder $query, string $slug) => $query->where('slug', $slug))
+            ->pluck('name', 'slug')
+            ->all();
+
+        return $roles;
+    }
+
+    /** @return array<int, string> */
+    private function roleSlugByUserId(): array
+    {
+        /** @var Organization $organization */
+        $organization = tenant();
+
+        /** @var array<int, string> $slugs */
+        $slugs = OrganizationUser::query()
+            ->where('organization_id', $organization->id)
+            ->pluck('role', 'user_id')
+            ->all();
+
+        return $slugs;
     }
 
     /** @return Builder<TimeEntry> */

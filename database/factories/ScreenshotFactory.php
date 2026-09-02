@@ -24,6 +24,16 @@ class ScreenshotFactory extends Factory
         ];
     }
 
+    public function forEntry(TimeEntry $entry): static
+    {
+        return $this->state(fn() => [
+            'time_entry_id' => $entry->id,
+            'captured_at'   => $entry->started_at->copy()->addSeconds(
+                fake()->numberBetween(0, (int) $entry->started_at->diffInSeconds($entry->ended_at))
+            ),
+        ]);
+    }
+
     public function deleted(): static
     {
         return $this->state(fn() => ['deleted_at' => now()]);
