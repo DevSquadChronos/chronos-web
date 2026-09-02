@@ -71,6 +71,7 @@ Route::prefix('members')->as('members.')->group(function () {
 
 Route::prefix('allowed-domains')->as('allowed-domains.')->group(function () {
     Route::post('/', [AllowedDomainsController::class, 'store'])->name('store');
+    Route::delete('/{allowedDomain}', [AllowedDomainsController::class, 'destroy'])->name('destroy');
 });
 
 Route::prefix('task-templates')->as('task-templates.')->group(function () {
