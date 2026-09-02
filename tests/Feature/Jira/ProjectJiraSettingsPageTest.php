@@ -2,11 +2,14 @@
 
 declare(strict_types = 1);
 
+use App\Actions\Jira\ListJiraBoards;
 use App\Models\JiraConnection;
 use App\Models\Project;
 use App\Models\ProjectJiraLink;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
+use Illuminate\Support\Facades\Http;
+use Inertia\Inertia;
 
 use function Pest\Laravel\actingAs;
 
@@ -148,4 +151,76 @@ test('a user without ManageProjects cannot view the project settings page', func
     actingAs($viewer)
         ->get(projectSettingsUrl($organization->slug, $project->id))
         ->assertForbidden();
+});
+
+test('a full page load resolves the Jira boards', function () {
+    Http::fake([
+        '*/rest/agile/1.0/board*' => Http::response(['values' => [['id' => 1785, 'name' => 'HSP board']]]),
+    ]);
+
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $project = $organization->run(function () use ($owner) {
+        $project    = Project::factory()->create();
+        $connection = JiraConnection::factory()->create(['connected_by_user_id' => $owner->id]);
+
+        ProjectJiraLink::factory()->create([
+            'project_id'         => $project->id,
+            'jira_connection_id' => $connection->id,
+            'linked_by_user_id'  => $owner->id,
+        ]);
+
+        return $project;
+    });
+
+    actingAs($owner)
+        ->get(projectSettingsUrl($organization->slug, $project->id))
+        ->assertOk()
+        ->assertInertia(fn($page) => $page->where('jiraBoards.0.name', 'HSP board'));
+
+    Http::assertSent(fn($request) => str_contains($request->url(), '/rest/agile/1.0/board'));
+});
+
+test('a jira-only partial reload does not resolve the Jira boards', function () {
+    Http::fake([
+        '*/rest/agile/1.0/board*' => Http::response(['values' => [['id' => 1785, 'name' => 'HSP board']]]),
+    ]);
+
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $project = $organization->run(function () use ($owner) {
+        $project    = Project::factory()->create();
+        $connection = JiraConnection::factory()->create(['connected_by_user_id' => $owner->id]);
+
+        ProjectJiraLink::factory()->create([
+            'project_id'         => $project->id,
+            'jira_connection_id' => $connection->id,
+            'linked_by_user_id'  => $owner->id,
+        ]);
+
+        return $project;
+    });
+
+    $url = projectSettingsUrl($organization->slug, $project->id);
+
+    // The Inertia asset version is only known once the middleware has run once.
+    actingAs($owner)->get($url)->assertOk();
+
+    $listJiraBoards = Mockery::mock(ListJiraBoards::class);
+    $listJiraBoards->shouldNotReceive('handle');
+    app()->instance(ListJiraBoards::class, $listJiraBoards);
+
+    actingAs($owner)
+        ->get($url, [
+            'X-Inertia'                   => 'true',
+            'X-Inertia-Partial-Component' => 'projects/settings',
+            'X-Inertia-Partial-Data'      => 'jira',
+            'X-Inertia-Version'           => (string) Inertia::getVersion(),
+        ])
+        ->assertOk()
+        ->assertJsonPath('component', 'projects/settings')
+        ->assertJsonStructure(['props' => ['jira']])
+        ->assertJsonMissingPath('props.jiraBoards');
 });

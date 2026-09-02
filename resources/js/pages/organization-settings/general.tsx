@@ -14,9 +14,9 @@ type Props = {
     };
 };
 
-export default function Organization({ organization }: Props) {
+export default function General({ organization }: Props) {
     return (
-        <Card>
+        <Card className="max-w-3xl">
             <CardContent>
                 <Head title="Organization settings" />
 
@@ -44,6 +44,8 @@ export default function Organization({ organization }: Props) {
                                         id="name"
                                         type="text"
                                         required
+                                        minLength={2}
+                                        maxLength={60}
                                         name="name"
                                         defaultValue={organization.name}
                                     />

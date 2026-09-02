@@ -4,9 +4,12 @@ declare(strict_types = 1);
 
 namespace App\Http\Controllers\Settings;
 
+use App\Actions\Organizations\DeleteOrganization;
+use App\Http\Requests\Settings\OrganizationDeleteRequest;
 use App\Http\Requests\Settings\OrganizationUpdateRequest;
 use App\Http\Resources\OrganizationResource;
 use App\Models\Organization;
+use App\Models\User;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
@@ -23,7 +26,19 @@ class OrganizationController
 
         $this->authorize('update', $organization);
 
-        return Inertia::render('settings/organization', [
+        return Inertia::render('organization-settings/general', [
+            'organization' => new OrganizationResource($organization)->resolve(),
+        ]);
+    }
+
+    public function dangerZone(): Response
+    {
+        /** @var Organization $organization */
+        $organization = tenant();
+
+        $this->authorize('delete', $organization);
+
+        return Inertia::render('organization-settings/danger-zone', [
             'organization' => new OrganizationResource($organization)->resolve(),
         ]);
     }
@@ -38,5 +53,25 @@ class OrganizationController
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Organization updated.')]);
 
         return to_route('organization.edit', ['organization' => $organization->slug]);
+    }
+
+    public function destroy(OrganizationDeleteRequest $request, DeleteOrganization $deleteOrganization): RedirectResponse
+    {
+        /** @var Organization $organization */
+        $organization = tenant();
+
+        /** @var User $actor */
+        $actor = $request->user();
+
+        $actorNextOrganization = $deleteOrganization->handle($organization, $actor);
+
+        Inertia::flash('toast', [
+            'type'    => 'success',
+            'message' => __('Organization deleted.'),
+        ]);
+
+        return $actorNextOrganization
+            ? redirect($actorNextOrganization->dashboardUrl())
+            : to_route('onboarding.organization.create');
     }
 }

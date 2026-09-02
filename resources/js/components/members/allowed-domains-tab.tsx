@@ -1,8 +1,8 @@
 import { useForm } from '@inertiajs/react';
-import { Globe, Plus, ShieldCheck, Trash2 } from 'lucide-react';
+import { Globe, Pencil, Plus, ShieldCheck, Trash2 } from 'lucide-react';
 import { useState } from 'react';
+import CustomRoleDialog from '@/components/custom-role-dialog';
 import InputError from '@/components/input-error';
-import CreateRoleDialog from '@/components/members/create-role-dialog';
 import RemoveAllowedDomainDialog from '@/components/members/remove-allowed-domain-dialog';
 import {
     AlertDialog,
@@ -57,7 +57,7 @@ export default function AllowedDomainsTab({
     );
     const [removing, setRemoving] = useState<AllowedDomain | null>(null);
     const [customRoleOpen, setCustomRoleOpen] = useState(false);
-    const [customRoleName, setCustomRoleName] = useState('');
+    const [customRoleKey, setCustomRoleKey] = useState(0);
     const [customPermissionKeys, setCustomPermissionKeys] = useState<string[]>(
         [],
     );
@@ -65,20 +65,22 @@ export default function AllowedDomainsTab({
     const form = useForm({
         domain: '',
         default_role: '',
-        custom_role_name: '',
         permissions: [] as string[],
         allow_public: false,
     });
+
+    function openCustomRoleDialog() {
+        setCustomRoleOpen(true);
+        setCustomRoleKey((key) => key + 1);
+    }
 
     function chooseRole(value: string) {
         form.setData('default_role', value);
 
         if (value === 'custom') {
-            setCustomRoleOpen(true);
+            openCustomRoleDialog();
         } else {
-            setCustomRoleName('');
             setCustomPermissionKeys([]);
-            form.setData('custom_role_name', '');
             form.setData('permissions', []);
         }
     }
@@ -90,7 +92,6 @@ export default function AllowedDomainsTab({
             preserveScroll: true,
             onSuccess: () => {
                 form.reset();
-                setCustomRoleName('');
                 setCustomPermissionKeys([]);
                 setConfirmingPublic(null);
             },
@@ -239,49 +240,57 @@ export default function AllowedDomainsTab({
 
                     {form.data.default_role === 'custom' && (
                         <div className="grid gap-2">
-                            <button
-                                type="button"
-                                onClick={() => setCustomRoleOpen(true)}
-                                className="flex items-center gap-3 rounded-lg border bg-muted/30 p-3 text-left"
-                            >
-                                <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-                                    <ShieldCheck className="size-4" />
-                                </span>
-                                <span className="grid gap-0.5">
-                                    <span className="text-sm font-medium">
-                                        {customRoleName ||
-                                            'No role configured yet'}
+                            <div className="flex items-center justify-between gap-3 rounded-lg border bg-muted/30 p-3">
+                                <div className="flex items-center gap-3">
+                                    <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                                        <ShieldCheck className="size-4" />
                                     </span>
-                                    <span className="text-sm text-muted-foreground">
-                                        {customPermissionKeys.length} permission
-                                        {customPermissionKeys.length === 1
-                                            ? ''
-                                            : 's'}{' '}
-                                        selected
-                                    </span>
-                                </span>
-                            </button>
-                            <InputError
-                                message={
-                                    form.errors.custom_role_name ??
-                                    form.errors.permissions
-                                }
-                            />
+                                    {customPermissionKeys.length > 0 ? (
+                                        <p className="text-sm font-medium">
+                                            {customPermissionKeys.length}{' '}
+                                            permission
+                                            {customPermissionKeys.length === 1
+                                                ? ''
+                                                : 's'}{' '}
+                                            selected
+                                        </p>
+                                    ) : (
+                                        <p className="text-sm text-muted-foreground">
+                                            No permissions configured yet.
+                                        </p>
+                                    )}
+                                </div>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={openCustomRoleDialog}
+                                >
+                                    {customPermissionKeys.length > 0 ? (
+                                        <>
+                                            <Pencil />
+                                            Edit
+                                        </>
+                                    ) : (
+                                        'Configure'
+                                    )}
+                                </Button>
+                            </div>
+                            <InputError message={form.errors.permissions} />
                         </div>
                     )}
                 </CardContent>
             </Card>
 
-            <CreateRoleDialog
+            <CustomRoleDialog
+                key={customRoleKey}
                 open={customRoleOpen}
                 onOpenChange={setCustomRoleOpen}
                 permissions={permissions}
-                name={customRoleName}
                 permissionKeys={customPermissionKeys}
-                onSave={(name, keys) => {
-                    setCustomRoleName(name);
+                description="Choose the permissions everyone joining from this domain gets. They apply only to this domain and aren't saved as a reusable role."
+                onSave={(keys) => {
                     setCustomPermissionKeys(keys);
-                    form.setData('custom_role_name', name);
                     form.setData('permissions', keys);
                 }}
             />

@@ -2,6 +2,7 @@
 
 declare(strict_types = 1);
 
+use App\Actions\SelfJoin\JoinOrganizationByDomain;
 use App\Enums\OrganizationPermission;
 use App\Models\Organization;
 use App\Models\OrganizationAllowedDomain;
@@ -343,50 +344,7 @@ test('the members page shows which role each domain hands out', function () {
         ->assertInertia(fn($page) => $page->where('allowedDomains.0.role', 'Product Manager'));
 });
 
-test('a custom role is created and the domain hands it out', function () {
-    $owner        = User::factory()->withOrganization()->create();
-    $organization = $owner->currentOrganization;
-
-    storeDomain($owner, $organization, [
-        'domain'           => 'acme.com',
-        'default_role'     => 'custom',
-        'custom_role_name' => 'Contractor',
-        'permissions'      => [OrganizationPermission::ManageProjects->value],
-    ])->assertSessionHasNoErrors();
-
-    $slug = $organization->allowedDomains()->first()->default_role;
-
-    $role = $organization->run(fn() => Role::query()->with('rolePermissions')->where('slug', $slug)->first());
-
-    expect($role)->not->toBeNull()
-        ->and($role->name)->toBe('Contractor')
-        ->and($role->permissionKeys())->toBe([OrganizationPermission::ManageProjects->value]);
-});
-
-test('a created custom role becomes reusable across the organization', function () {
-    $owner        = User::factory()->withOrganization()->create();
-    $organization = $owner->currentOrganization;
-
-    storeDomain($owner, $organization, [
-        'domain'           => 'acme.com',
-        'default_role'     => 'custom',
-        'custom_role_name' => 'Contractor',
-        'permissions'      => [OrganizationPermission::ManageProjects->value],
-    ]);
-
-    $slug = $organization->allowedDomains()->first()->default_role;
-
-    actingAs($owner)
-        ->get(route('members.index', ['organization' => $organization->slug]))
-        ->assertOk()
-        ->assertInertia(function ($page) use ($slug) {
-            $offered = collect($page->toArray()['props']['selfJoinRoles'])->pluck('value');
-
-            expect($offered)->toContain($slug);
-        });
-});
-
-test('a custom role needs a name', function () {
+test('a custom permission set is stored on the domain itself', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -394,53 +352,111 @@ test('a custom role needs a name', function () {
         'domain'       => 'acme.com',
         'default_role' => 'custom',
         'permissions'  => [OrganizationPermission::ManageProjects->value],
-    ])->assertSessionHasErrors('custom_role_name');
+    ])->assertSessionHasNoErrors();
 
-    expect($organization->allowedDomains()->count())->toBe(0);
+    $allowedDomain = $organization->allowedDomains()->first();
+
+    expect($allowedDomain->default_role)->toBe(DefaultOrganizationRoles::CUSTOM)
+        ->and($allowedDomain->custom_permissions)->toBe([OrganizationPermission::ManageProjects->value]);
 });
 
-test('a custom role needs at least one permission', function () {
+test('a custom permission set is not saved as a reusable role', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $before = $organization->run(fn() => Role::query()->pluck('slug')->sort()->values()->all());
+
+    storeDomain($owner, $organization, [
+        'domain'       => 'acme.com',
+        'default_role' => 'custom',
+        'permissions'  => [OrganizationPermission::ManageProjects->value],
+    ])->assertSessionHasNoErrors();
+
+    expect($organization->run(fn() => Role::query()->pluck('slug')->sort()->values()->all()))->toBe($before);
+});
+
+test('a custom permission set does not show up in the role pickers', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
     storeDomain($owner, $organization, [
-        'domain'           => 'acme.com',
-        'default_role'     => 'custom',
-        'custom_role_name' => 'Contractor',
-        'permissions'      => [],
+        'domain'       => 'acme.com',
+        'default_role' => 'custom',
+        'permissions'  => [OrganizationPermission::ManageProjects->value],
+    ])->assertSessionHasNoErrors();
+
+    actingAs($owner)
+        ->get(route('members.index', ['organization' => $organization->slug]))
+        ->assertOk()
+        ->assertInertia(function ($page) {
+            $props = $page->toArray()['props'];
+
+            expect(collect($props['selfJoinRoles'])->pluck('value')->sort()->values()->all())->toBe([
+                DefaultOrganizationRoles::ADMIN,
+                DefaultOrganizationRoles::MANAGER,
+                DefaultOrganizationRoles::MEMBER,
+            ])
+                ->and(collect($props['invitableRoles'])->pluck('value'))->not->toContain(DefaultOrganizationRoles::CUSTOM);
+        });
+});
+
+test('the members page shows the permissions a custom domain hands out', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    OrganizationAllowedDomain::factory()->create([
+        'organization_id'    => $organization->id,
+        'domain'             => 'acme.com',
+        'default_role'       => DefaultOrganizationRoles::CUSTOM,
+        'custom_permissions' => [OrganizationPermission::ManageProjects->value],
+        'created_by'         => $owner->id,
+    ]);
+
+    actingAs($owner)
+        ->get(route('members.index', ['organization' => $organization->slug]))
+        ->assertOk()
+        ->assertInertia(fn($page) => $page
+            ->where('allowedDomains.0.role', 'Custom Role')
+            ->where('allowedDomains.0.permissions', [OrganizationPermission::ManageProjects->value]));
+});
+
+test('a custom permission set needs at least one permission', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    storeDomain($owner, $organization, [
+        'domain'       => 'acme.com',
+        'default_role' => 'custom',
+        'permissions'  => [],
     ])->assertSessionHasErrors('permissions');
 
     expect($organization->allowedDomains()->count())->toBe(0);
 });
 
-test('a custom role rejects a permission that does not exist', function () {
+test('a custom permission set rejects a permission that does not exist', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
     storeDomain($owner, $organization, [
-        'domain'           => 'acme.com',
-        'default_role'     => 'custom',
-        'custom_role_name' => 'Contractor',
-        'permissions'      => ['fly a plane'],
+        'domain'       => 'acme.com',
+        'default_role' => 'custom',
+        'permissions'  => ['fly a plane'],
     ])->assertSessionHasErrors('permissions.0');
 
     expect($organization->allowedDomains()->count())->toBe(0);
 });
 
-test('a rejected custom role leaves no orphan role behind', function () {
+test('a rejected custom domain leaves no permission set behind', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
-    $before = $organization->run(fn() => Role::query()->count());
-
     storeDomain($owner, $organization, [
-        'domain'           => 'not a domain',
-        'default_role'     => 'custom',
-        'custom_role_name' => 'Contractor',
-        'permissions'      => [OrganizationPermission::ManageProjects->value],
+        'domain'       => 'not a domain',
+        'default_role' => 'custom',
+        'permissions'  => [OrganizationPermission::ManageProjects->value],
     ])->assertSessionHasErrors('domain');
 
-    expect($organization->run(fn() => Role::query()->count()))->toBe($before);
+    expect($organization->allowedDomains()->count())->toBe(0);
 });
 
 test('permissions sent alongside a built-in role are ignored', function () {
@@ -453,11 +469,12 @@ test('permissions sent alongside a built-in role are ignored', function () {
         'permissions'  => [OrganizationPermission::DeleteOrganization->value],
     ])->assertSessionHasNoErrors();
 
-    $slug = $organization->allowedDomains()->first()->default_role;
+    $allowedDomain = $organization->allowedDomains()->first();
 
-    expect($slug)->toBe(DefaultOrganizationRoles::MEMBER);
+    expect($allowedDomain->default_role)->toBe(DefaultOrganizationRoles::MEMBER)
+        ->and($allowedDomain->custom_permissions)->toBeNull();
 
-    $role = $organization->run(fn() => Role::query()->with('rolePermissions')->where('slug', $slug)->first());
+    $role = $organization->run(fn() => Role::query()->with('rolePermissions')->where('slug', $allowedDomain->default_role)->first());
 
     expect($role->permissionKeys())->not->toContain(OrganizationPermission::DeleteOrganization->value);
 });
@@ -525,54 +542,34 @@ test('the exact payload the form sends is accepted', function () {
     actingAs($owner)->post(
         route('allowed-domains.store', ['organization' => $organization->slug]),
         [
-            'domain'           => 'acme.com',
-            'default_role'     => DefaultOrganizationRoles::MEMBER,
-            'custom_role_name' => '',
-            'permissions'      => [],
-            'allow_public'     => false,
+            'domain'       => 'acme.com',
+            'default_role' => DefaultOrganizationRoles::MEMBER,
+            'permissions'  => [],
+            'allow_public' => false,
         ],
     )->assertSessionHasNoErrors();
 
     expect($organization->allowedDomains()->pluck('domain')->all())->toBe(['acme.com']);
 });
 
-test('an empty custom role name is still refused when the custom role is chosen', function () {
+test('the exact payload the form sends for a custom permission set is accepted', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
     actingAs($owner)->post(
         route('allowed-domains.store', ['organization' => $organization->slug]),
         [
-            'domain'           => 'acme.com',
-            'default_role'     => 'custom',
-            'custom_role_name' => '',
-            'permissions'      => [OrganizationPermission::ManageProjects->value],
-            'allow_public'     => false,
-        ],
-    )->assertSessionHasErrors('custom_role_name');
-
-    expect($organization->allowedDomains()->count())->toBe(0);
-});
-
-test('the exact payload the form sends for a custom role is accepted', function () {
-    $owner        = User::factory()->withOrganization()->create();
-    $organization = $owner->currentOrganization;
-
-    actingAs($owner)->post(
-        route('allowed-domains.store', ['organization' => $organization->slug]),
-        [
-            'domain'           => 'acme.com',
-            'default_role'     => 'custom',
-            'custom_role_name' => 'Contractor',
-            'permissions'      => [OrganizationPermission::ManageProjects->value],
-            'allow_public'     => false,
+            'domain'       => 'acme.com',
+            'default_role' => 'custom',
+            'permissions'  => [OrganizationPermission::ManageProjects->value],
+            'allow_public' => false,
         ],
     )->assertSessionHasNoErrors();
 
-    $slug = $organization->allowedDomains()->first()->default_role;
-    $role = $organization->run(fn() => Role::query()->where('slug', $slug)->first());
+    $allowedDomain = $organization->allowedDomains()->first();
 
-    expect($role->name)->toBe('Contractor');
+    expect($allowedDomain->default_role)->toBe(DefaultOrganizationRoles::CUSTOM)
+        ->and($allowedDomain->custom_permissions)->toBe([OrganizationPermission::ManageProjects->value]);
 });
 
 function removeDomain(User $actor, Organization $organization, OrganizationAllowedDomain | int $allowedDomain)
@@ -661,27 +658,26 @@ test('removing a domain leaves every member who joined through it untouched', fu
         ->and($organization->users()->whereKey($joiner->id)->exists())->toBeTrue();
 });
 
-test('removing a domain does not delete the custom role it handed out', function () {
+test('removing a domain leaves the one-off permissions it handed out in place', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
     storeDomain($owner, $organization, [
-        'domain'           => 'acme.com',
-        'default_role'     => 'custom',
-        'custom_role_name' => 'Contractor',
-        'permissions'      => [OrganizationPermission::ManageProjects->value],
+        'domain'       => 'acme.com',
+        'default_role' => 'custom',
+        'permissions'  => [OrganizationPermission::ManageProjects->value],
     ]);
 
     $allowed = $organization->allowedDomains()->first();
-    $slug    = $allowed->default_role;
+    $joiner  = User::factory()->create(['email' => 'joiner@acme.com']);
+
+    app(JoinOrganizationByDomain::class)->handle($organization, $joiner, $allowed);
 
     removeDomain($owner, $organization, $allowed)->assertSessionHasNoErrors();
 
-    $role = $organization->run(fn() => Role::query()->with('rolePermissions')->where('slug', $slug)->first());
-
-    expect($role)->not->toBeNull()
-        ->and($role->name)->toBe('Contractor')
-        ->and($role->permissionKeys())->toBe([OrganizationPermission::ManageProjects->value]);
+    expect($joiner->fresh()->hasOrganizationPermission($organization, OrganizationPermission::ManageProjects))
+        ->toBeTrue()
+        ->and($organization->users()->whereKey($joiner->id)->exists())->toBeTrue();
 });
 
 test('removing a domain that is already gone answers not found', function () {

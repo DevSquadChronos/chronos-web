@@ -18,7 +18,22 @@ test('a user with ManageRoles can view the roles page', function () {
             fn(Assert $page) => $page
                 ->component('roles')
                 ->has('permissions', 5)
-                ->has('roles', 5)
+                ->has('roles', 4)
+        );
+});
+
+test('the one-off custom permission placeholder is not listed as a role', function () {
+    $owner = User::factory()->withOrganization()->create();
+
+    actingAs($owner)
+        ->get(route('roles.index', ['organization' => $owner->currentOrganization->slug]))
+        ->assertOk()
+        ->assertInertia(
+            fn(Assert $page) => $page
+                ->where(
+                    'roles',
+                    fn($roles) => !collect($roles)->pluck('value')->contains(DefaultOrganizationRoles::CUSTOM)
+                )
         );
 });
 
@@ -41,7 +56,7 @@ test('the roles matrix reflects the real permission mapping', function () {
         ->get(route('roles.index', ['organization' => $owner->currentOrganization->slug]))
         ->assertInertia(
             fn(Assert $page) => $page
-                ->has('roles', 5)
+                ->has('roles', 4)
                 ->where(
                     'roles',
                     fn($roles) => collect($roles)

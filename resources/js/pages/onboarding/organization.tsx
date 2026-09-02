@@ -24,6 +24,8 @@ export default function OnboardingOrganization() {
                                 id="name"
                                 type="text"
                                 required
+                                minLength={2}
+                                maxLength={60}
                                 autoFocus
                                 name="name"
                                 placeholder="Acme Inc"

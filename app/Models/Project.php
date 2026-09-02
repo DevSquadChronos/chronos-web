@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Stringable;
 
 /**
@@ -33,6 +34,18 @@ class Project extends Model
     public function isArchived(): bool
     {
         return $this->archived_at !== null;
+    }
+
+    /** @return Collection<int, string> */
+    public function memberJoinDates(): Collection
+    {
+        /** @var Collection<int, string> $joinDates */
+        $joinDates = $this->getConnection()
+            ->table('project_user')
+            ->where('project_id', $this->id)
+            ->pluck('created_at', 'user_id');
+
+        return $joinDates;
     }
 
     public function archive(): void

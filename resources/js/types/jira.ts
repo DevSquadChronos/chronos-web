@@ -6,6 +6,20 @@ export type JiraProjectOption = {
     name: string;
 };
 
+export type JiraBoardOption = {
+    id: string;
+    name: string;
+};
+
+export type JiraSyncStatusValue = 'idle' | 'running' | 'completed' | 'failed';
+
+export type JiraSyncInfo = {
+    status: JiraSyncStatusValue;
+    lastSyncedAt: string | null;
+    summary: { imported: number; skipped: number } | null;
+    error: string | null;
+};
+
 export type JiraConnection = {
     status: JiraConnectionStatus;
     siteUrl: string | null;
@@ -13,4 +27,6 @@ export type JiraConnection = {
     email: string | null;
     linkedProject: JiraProjectOption | null;
     connectedAt: string | null;
+    board: JiraBoardOption | null;
+    sync: JiraSyncInfo | null;
 };
