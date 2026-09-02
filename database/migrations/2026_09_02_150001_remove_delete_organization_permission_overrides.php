@@ -10,10 +10,4 @@ return new class extends Migration {
     {
         DB::table('organization_user_permission_overrides')->where('permission', 'delete organization')->delete();
     }
-
-    public function down(): void
-    {
-        // Intentionally irreversible: the removed permission no longer exists
-        // in the OrganizationPermission enum, so there is nothing valid to restore.
-    }
 };
