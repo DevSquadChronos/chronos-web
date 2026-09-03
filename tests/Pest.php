@@ -2,6 +2,7 @@
 
 declare(strict_types = 1);
 
+use App\Support\Tenancy\TemplateCopyingSqliteDatabaseManager;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -28,8 +29,8 @@ pest()->extend(TestCase::class)
             tenancy()->end();
         }
 
-        foreach (glob(database_path('*')) as $path) {
-            if (!is_dir($path) && basename($path) !== '.gitignore') {
+        foreach (glob(TemplateCopyingSqliteDatabaseManager::directory() . '/*') as $path) {
+            if (!is_dir($path)) {
                 @unlink($path);
             }
         }
