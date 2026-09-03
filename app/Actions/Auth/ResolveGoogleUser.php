@@ -16,26 +16,21 @@ class ResolveGoogleUser
             return null;
         }
 
-        $user = User::query()->where('google_id', $googleUser->getId())->first();
-
-        if ($user instanceof User) {
-            $user->avatar = $googleUser->getAvatar();
-            $user->save();
-
-            return $user;
-        }
-
-        $user = User::query()->where('email', $googleUser->getEmail())->first();
+        $user = User::query()
+            ->where('google_id', $googleUser->getId())
+            ->orWhere('email', $googleUser->getEmail())
+            ->first();
 
         if ($user instanceof User) {
             if ($user->google_id !== null && $user->google_id !== $googleUser->getId()) {
                 return null;
             }
 
-            $user->google_id = $googleUser->getId();
-            $user->avatar    = $googleUser->getAvatar();
-            $user->email_verified_at ??= Carbon::now();
-            $user->save();
+            $user->update([
+                'google_id'         => $googleUser->getId(),
+                'avatar'            => $googleUser->getAvatar(),
+                'email_verified_at' => $user->email_verified_at ?? Carbon::now(),
+            ]);
 
             return $user;
         }
@@ -44,17 +39,13 @@ class ResolveGoogleUser
             return null;
         }
 
-        $user = User::create([
-            'name'      => $googleUser->getName(),
-            'email'     => $googleUser->getEmail(),
-            'google_id' => $googleUser->getId(),
-            'avatar'    => $googleUser->getAvatar(),
+        return User::query()->create([
+            'name'              => $googleUser->getName(),
+            'email'             => $googleUser->getEmail(),
+            'google_id'         => $googleUser->getId(),
+            'avatar'            => $googleUser->getAvatar(),
+            'email_verified_at' => Carbon::now(),
         ]);
-
-        $user->email_verified_at = Carbon::now();
-        $user->save();
-
-        return $user;
     }
 
     private function isEmailVerified(SocialiteUser $googleUser): bool
