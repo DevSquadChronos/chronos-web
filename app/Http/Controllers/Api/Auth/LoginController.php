@@ -9,6 +9,7 @@ use App\Http\Resources\Api\Auth\MemberResource;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Hash;
+use Symfony\Component\HttpFoundation\Response;
 
 class LoginController
 {
@@ -17,11 +18,11 @@ class LoginController
         $user = User::query()->where('email', $request->string('email')->toString())->first();
 
         if (!$user instanceof User || $user->password === null || !Hash::check($request->string('password')->toString(), $user->password)) {
-            return response()->json(['error' => 'invalid_credentials'], 401);
+            return response()->json(['error' => 'invalid_credentials'], Response::HTTP_UNAUTHORIZED);
         }
 
         if ($user->email_verified_at === null) {
-            return response()->json(['error' => 'email_not_verified'], 403);
+            return response()->json(['error' => 'email_not_verified'], Response::HTTP_FORBIDDEN);
         }
 
         $token = $user->createToken('dtt-app')->plainTextToken;
