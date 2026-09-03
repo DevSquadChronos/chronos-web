@@ -14,9 +14,9 @@ class LoginController
 {
     public function __invoke(LoginRequest $request): JsonResponse
     {
-        $user = User::query()->where('email', $request->string('email'))->first();
+        $user = User::query()->where('email', $request->string('email')->toString())->first();
 
-        if (!$user instanceof User || $user->password === null || !Hash::check($request->string('password'), $user->password)) {
+        if (!$user instanceof User || $user->password === null || !Hash::check($request->string('password')->toString(), $user->password)) {
             return response()->json(['error' => 'invalid_credentials'], 401);
         }
 

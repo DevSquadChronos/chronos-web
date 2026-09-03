@@ -78,6 +78,8 @@ function mockGoogleUser(
         ->with('google')
         ->andReturnSelf();
 
+    Socialite::shouldReceive('redirectUrl')->andReturnSelf();
+
     Socialite::shouldReceive('user')->andReturn(
         Mockery::mock(SocialiteUserContract::class, function (MockInterface $mock) use ($id, $email, $name, $emailVerified, $avatar) {
             $mock->shouldReceive('getId')->andReturn($id);

@@ -44,8 +44,11 @@ class GoogleExchangeController
             return $this->redirectWithError('cancelled', $state);
         }
 
+        /** @var AbstractProvider $provider */
+        $provider = Socialite::driver('google');
+
         try {
-            $googleUser = Socialite::driver('google')
+            $googleUser = $provider
                 ->redirectUrl(route('api.auth.google.callback'))
                 ->user();
         } catch (Throwable $e) {
