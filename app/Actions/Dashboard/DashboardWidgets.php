@@ -16,6 +16,7 @@ use App\Models\Screenshot;
 use App\Models\TimeEntry;
 use App\Support\DefaultOrganizationRoles;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Inertia\Inertia;
@@ -52,16 +53,15 @@ class DashboardWidgets
     {
         $countsContributors = $query->scope !== DashboardScope::Self;
 
-        $entries = $this->entriesInRange($query)
-            ->toBase()
-            ->selectRaw('COALESCE(SUM(tracked_seconds), 0) as total_seconds');
-
-        if ($countsContributors) {
-            $entries->selectRaw('COUNT(DISTINCT CASE WHEN tracked_seconds > 0 THEN user_id END) as contributors');
-        }
-
         /** @var object{total_seconds: int|string|null, contributors?: int|string}|null $totals */
-        $totals = $entries->first();
+        $totals = $this->entriesInRange($query)
+            ->toBase()
+            ->selectRaw('COALESCE(SUM(tracked_seconds), 0) as total_seconds')
+            ->when(
+                $countsContributors,
+                fn(QueryBuilder $builder) => $builder->selectRaw('COUNT(DISTINCT CASE WHEN tracked_seconds > 0 THEN user_id END) as contributors')
+            )
+            ->first();
 
         $hours = round(((int) ($totals->total_seconds ?? 0)) / 3600, 1);
 
