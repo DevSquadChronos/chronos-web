@@ -24,6 +24,7 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use Illuminate\Support\Stringable;
+use Laravel\Sanctum\HasApiTokens;
 
 /**
  * @property int $id
@@ -48,6 +49,7 @@ class User extends Authenticatable implements MustVerifyEmail
 {
     use HandleOrganizationPermissions;
     use HandlePermissions;
+    use HasApiTokens;
     /** @use HasFactory<UserFactory> */
     use HasFactory;
     use Notifiable;

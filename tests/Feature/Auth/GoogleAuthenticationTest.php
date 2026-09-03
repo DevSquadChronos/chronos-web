@@ -7,31 +7,6 @@ use Laravel\Socialite\Contracts\User as SocialiteUserContract;
 use Laravel\Socialite\Facades\Socialite;
 use Mockery\MockInterface;
 
-function mockGoogleUser(
-    string $id,
-    string $email,
-    string $name,
-    ?bool $emailVerified = true,
-    ?string $avatar = 'https://lh3.googleusercontent.com/a/avatar-url',
-): void {
-    Socialite::shouldReceive('driver')
-        ->with('google')
-        ->andReturnSelf();
-
-    Socialite::shouldReceive('user')->andReturn(
-        Mockery::mock(SocialiteUserContract::class, function (MockInterface $mock) use ($id, $email, $name, $emailVerified, $avatar) {
-            $mock->shouldReceive('getId')->andReturn($id);
-            $mock->shouldReceive('getEmail')->andReturn($email);
-            $mock->shouldReceive('getName')->andReturn($name);
-            $mock->shouldReceive('getAvatar')->andReturn($avatar);
-
-            if ($emailVerified !== null) {
-                $mock->user = ['email_verified' => $emailVerified];
-            }
-        })
-    );
-}
-
 test('redirect route sends the admin to Google with the minimum scopes', function () {
     $response = $this->get(route('auth.google.redirect'));
 

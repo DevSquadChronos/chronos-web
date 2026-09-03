@@ -78,6 +78,14 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('api', function (Request $request) {
             return Limit::perMinute(60)->by($request->user()?->id ?: $request->ip());
         });
+
+        RateLimiter::for('api-login', function (Request $request) {
+            return Limit::perMinute(6)->by($request->string('email') . '|' . $request->ip());
+        });
+
+        RateLimiter::for('google-exchange', function (Request $request) {
+            return Limit::perMinute(10)->by($request->ip());
+        });
     }
 
     private function resetDatabaseStickyConnection(): void

@@ -1,0 +1,23 @@
+<?php
+
+declare(strict_types = 1);
+
+use App\Http\Controllers\Api\Auth\GoogleExchangeController;
+use App\Http\Controllers\Api\Auth\LoginController;
+use App\Http\Controllers\Api\Auth\LogoutController;
+use App\Http\Controllers\Api\Auth\MeController;
+use Illuminate\Support\Facades\Route;
+
+Route::post('auth/login', LoginController::class)
+    ->middleware('throttle:api-login')
+    ->name('api.auth.login');
+
+Route::post('auth/google/exchange', [GoogleExchangeController::class, 'exchange'])
+    ->middleware('throttle:google-exchange')
+    ->name('api.auth.google.exchange');
+
+Route::middleware('auth:sanctum')->group(function (): void {
+    Route::get('auth/me', MeController::class)->name('api.auth.me');
+
+    Route::post('auth/logout', LogoutController::class)->name('api.auth.logout');
+});
