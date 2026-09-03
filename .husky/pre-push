@@ -72,7 +72,7 @@ fi
 
 # 7. Tests
 echo "${BBlue}7. Running Tests${NC}"
-$sailCommand php artisan test
+$sailCommand php artisan test --parallel
 
 STATUS_CODE=$?
 if [ $STATUS_CODE -ne 0 ]; then
