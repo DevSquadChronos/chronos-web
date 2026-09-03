@@ -31,7 +31,7 @@ class GoogleExchangeController
         $provider = Socialite::driver('google');
 
         return $provider
-            ->redirectUrl(route('api.auth.google.callback'))
+            ->redirectUrl(config('services.google.app_redirect'))
             ->scopes(['openid', 'email', 'profile'])
             ->redirect();
     }
@@ -49,7 +49,7 @@ class GoogleExchangeController
 
         try {
             $googleUser = $provider
-                ->redirectUrl(route('api.auth.google.callback'))
+                ->redirectUrl(config('services.google.app_redirect'))
                 ->user();
         } catch (Throwable $e) {
             report($e);
