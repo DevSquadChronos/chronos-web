@@ -1,5 +1,6 @@
 import { Form, Head } from '@inertiajs/react';
 import { useState } from 'react';
+import Divider from '@/components/divider';
 import GoogleAuthButton from '@/components/google-auth-button';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
@@ -38,11 +39,11 @@ export default function Register({
                 {...store.form()}
                 resetOnSuccess={['password', 'password_confirmation']}
                 disableWhileProcessing
-                className="flex flex-col gap-2"
+                className="flex flex-col gap-5"
             >
                 {({ processing, errors }) => (
                     <>
-                        <div className="grid gap-6">
+                        <div className="grid gap-4">
                             <div className="grid gap-2">
                                 <Label htmlFor="name">Name</Label>
                                 <Input
@@ -111,34 +112,24 @@ export default function Register({
                                     message={errors.password_confirmation}
                                 />
                             </div>
-
-                            <Button
-                                type="submit"
-                                className="mt-2 w-full"
-                                data-test="register-user-button"
-                                disabled={!passwordValid}
-                            >
-                                {processing && <Spinner />}
-                                Create account
-                            </Button>
                         </div>
 
-                        <div className="grid gap-2">
-                            <div className="relative">
-                                <div className="absolute inset-0 flex items-center">
-                                    <span className="w-full border-t" />
-                                </div>
-                                <div className="relative flex justify-center text-xs uppercase">
-                                    <span className="bg-card px-2 text-muted-foreground">
-                                        or
-                                    </span>
-                                </div>
-                            </div>
+                        <Button
+                            type="submit"
+                            size="lg"
+                            display="block"
+                            data-test="register-user-button"
+                            disabled={!passwordValid}
+                        >
+                            {processing && <Spinner />}
+                            Create account
+                        </Button>
 
-                            <GoogleAuthButton intent="register" />
-                        </div>
+                        <Divider />
 
-                        <div className="mt-4 text-center text-sm text-muted-foreground">
+                        <GoogleAuthButton intent="register" />
+
+                        <div className="text-center text-sm text-muted-foreground">
                             Already have an account?{' '}
                             <TextLink className="text-primary" href={login()}>
                                 Log in

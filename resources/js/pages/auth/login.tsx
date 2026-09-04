@@ -77,7 +77,7 @@ export default function Login({ status, canResetPassword, email }: Props) {
                         <Button
                             type="submit"
                             size="lg"
-                            className="h-auto w-full py-3 text-base"
+                            display="block"
                             disabled={processing}
                             data-test="login-button"
                         >
