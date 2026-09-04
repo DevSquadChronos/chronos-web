@@ -1,21 +1,66 @@
 import { Head, usePage } from '@inertiajs/react';
-import { Camera, Clock, TrendingUp, Users } from 'lucide-react';
+import { Camera, Clock, FolderKanban, TrendingUp } from 'lucide-react';
+import ActiveProjectsValue from '@/components/dashboard/active-projects-value';
+import DailyAverageValue from '@/components/dashboard/daily-average-value';
+import HoursPerDayChart from '@/components/dashboard/hours-per-day-chart';
+import ScreenshotsValue from '@/components/dashboard/screenshots-value';
+import TimeByProjectChart from '@/components/dashboard/time-by-project-chart';
+import TimeByRoleList from '@/components/dashboard/time-by-role-list';
+import TotalTrackedValue from '@/components/dashboard/total-tracked-value';
+import DashboardFilterBar from '@/components/dashboard-filter-bar';
 import DashboardStatCard from '@/components/dashboard-stat-card';
-import DashboardTrackerPanel from '@/components/dashboard-tracker-panel';
 import GetStartedCard from '@/components/get-started-card';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useDashboardView } from '@/hooks/use-dashboard-view';
+import { resolveDateRange } from '@/lib/resolve-date-range';
 import type { Organization } from '@/types';
+import type {
+    DashboardFilters,
+    DashboardRange,
+    DashboardScope,
+    PersonOptionGroups,
+} from '@/types/dashboard';
+import type { RoleOption } from '@/types/members';
+import type { ProjectOption } from '@/types/projects';
 
 type PageProps = {
     organizations: Organization[];
     currentOrganizationId: number | null;
+    range: DashboardRange;
+    scope: DashboardScope;
+    filters: DashboardFilters;
+    projectOptions: ProjectOption[];
+    roleOptions: RoleOption[];
+    personOptions: PersonOptionGroups;
+    canFilterByPerson: boolean;
+    canFilterByRole: boolean;
+};
+
+const SCOPE_SUBTITLES: Record<DashboardScope, string> = {
+    organization: "Everyone's tracked time",
+    projects: "Your projects' tracked time",
+    self: 'Your tracked time',
 };
 
 export default function Dashboard() {
-    const { organizations, currentOrganizationId } = usePage<PageProps>().props;
+    const {
+        organizations,
+        currentOrganizationId,
+        range: initialRange,
+        scope,
+        filters: initialFilters,
+        projectOptions,
+        roleOptions,
+        personOptions,
+        canFilterByPerson,
+        canFilterByRole,
+    } = usePage<PageProps>().props;
     const currentOrganization = organizations.find(
         (organization) => organization.id === currentOrganizationId,
     );
+    const { range, filters, selectRange, setFilter, clearFilters } =
+        useDashboardView({ range: initialRange, filters: initialFilters });
+    const { label } = resolveDateRange(range);
 
     return (
         <>
@@ -27,46 +72,75 @@ export default function Dashboard() {
                         {currentOrganization?.name}
                     </h1>
                     <p className="mt-2 text-muted-foreground">
-                        Everyone's tracked time over the last 7 days.
+                        {SCOPE_SUBTITLES[scope]} over the last {range} days.
                     </p>
                 </div>
 
-                <Tabs defaultValue="7-days">
+                <Tabs
+                    value={String(range)}
+                    onValueChange={(value) =>
+                        selectRange(Number(value) as DashboardRange)
+                    }
+                >
                     <TabsList className="w-full lg:w-fit">
-                        <TabsTrigger value="7-days">7 days</TabsTrigger>
-                        <TabsTrigger value="30-days">14 days</TabsTrigger>
-                        <TabsTrigger value="90-days">30 days</TabsTrigger>
+                        <TabsTrigger value="7">7 days</TabsTrigger>
+                        <TabsTrigger value="14">14 days</TabsTrigger>
+                        <TabsTrigger value="30">30 days</TabsTrigger>
                     </TabsList>
                 </Tabs>
             </div>
 
             <GetStartedCard />
 
+            <DashboardFilterBar
+                filters={filters}
+                projectOptions={projectOptions}
+                roleOptions={roleOptions}
+                personOptions={personOptions}
+                canFilterByPerson={canFilterByPerson}
+                canFilterByRole={canFilterByRole}
+                onFilterChange={setFilter}
+                onClearFilters={clearFilters}
+                daysLabel={label}
+            />
+
             <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
                 <DashboardStatCard
+                    slot="totalTracked"
                     icon={Clock}
                     label="Total tracked"
-                    value="0m"
-                />
+                >
+                    <TotalTrackedValue />
+                </DashboardStatCard>
                 <DashboardStatCard
+                    slot="dailyAverage"
                     icon={TrendingUp}
                     label="Daily average"
-                    value="0m"
-                />
-                <DashboardStatCard icon={Users} label="Members" value="1" />
+                >
+                    <DailyAverageValue />
+                </DashboardStatCard>
                 <DashboardStatCard
+                    slot="activeProjects"
+                    icon={FolderKanban}
+                    label="Active projects"
+                >
+                    <ActiveProjectsValue />
+                </DashboardStatCard>
+                <DashboardStatCard
+                    slot="screenshots"
                     icon={Camera}
                     label="Screenshots"
-                    value="0"
-                />
+                >
+                    <ScreenshotsValue />
+                </DashboardStatCard>
             </div>
 
             <div className="grid gap-4 lg:grid-cols-2">
-                <DashboardTrackerPanel title="Hours per day" />
-                <DashboardTrackerPanel title="By project" />
+                <HoursPerDayChart title="Hours per day" />
+                <TimeByProjectChart title="By project" />
             </div>
 
-            <DashboardTrackerPanel title="Time by person" />
+            <TimeByRoleList title="Time by role" />
         </>
     );
 }

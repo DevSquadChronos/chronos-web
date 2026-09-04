@@ -38,6 +38,12 @@ export type RoleOption = {
     label: string;
 };
 
+export type PersonOption = {
+    value: string;
+    label: string;
+    avatar: string | null;
+};
+
 export type Permission = {
     key: string;
     label: string;
