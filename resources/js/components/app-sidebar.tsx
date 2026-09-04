@@ -136,18 +136,18 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     return (
         <Sidebar collapsible="icon" {...props}>
             <SidebarHeader className="gap-4 pt-4">
-                <div className="flex items-center justify-between px-2 py-3 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:py-0">
+                <div className="group/logo relative flex items-center justify-between px-2 py-3 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:py-0">
                     <AppLogo
                         variant="colored"
                         size="sm"
-                        className="gap-2 group-data-[collapsible=icon]:gap-0 dark:hidden group-data-[collapsible=icon]:[&>span]:hidden"
+                        className="gap-2 transition-opacity group-data-[collapsible=icon]:gap-0 group-data-[collapsible=icon]:group-hover/logo:opacity-0 dark:hidden group-data-[collapsible=icon]:[&>span]:hidden"
                     />
                     <AppLogo
                         variant="white"
                         size="sm"
-                        className="hidden gap-2 group-data-[collapsible=icon]:gap-0 dark:flex group-data-[collapsible=icon]:[&>span]:hidden"
+                        className="hidden gap-2 transition-opacity group-data-[collapsible=icon]:gap-0 group-data-[collapsible=icon]:group-hover/logo:opacity-0 dark:flex group-data-[collapsible=icon]:[&>span]:hidden"
                     />
-                    <SidebarTrigger className="group-data-[collapsible=icon]:hidden" />
+                    <SidebarTrigger className="group-data-[collapsible=icon]:absolute group-data-[collapsible=icon]:inset-0 group-data-[collapsible=icon]:m-auto group-data-[collapsible=icon]:opacity-0 group-data-[collapsible=icon]:transition-opacity group-data-[collapsible=icon]:group-hover/logo:opacity-100" />
                 </div>
                 <OrganizationSwitcher
                     organizations={organizations}
