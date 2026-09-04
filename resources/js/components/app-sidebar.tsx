@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import * as React from 'react';
 
+import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
 import { OrganizationSwitcher } from '@/components/organization-switcher';
@@ -128,6 +129,11 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     return (
         <Sidebar collapsible="icon" {...props}>
             <SidebarHeader>
+                <AppLogo
+                    variant="colored"
+                    size="sm"
+                    className="px-2 pt-1 pb-2 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:gap-0 group-data-[collapsible=icon]:pt-0 group-data-[collapsible=icon]:pb-0 group-data-[collapsible=icon]:[&>span]:hidden"
+                />
                 <OrganizationSwitcher
                     organizations={organizations}
                     currentOrganizationId={currentOrganizationId}
