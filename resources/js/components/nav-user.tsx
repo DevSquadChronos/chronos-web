@@ -29,6 +29,10 @@ export function NavUser({ role }: Readonly<{ role?: string }>) {
         router.post(logout.url());
     }
 
+    if (isMobile) {
+        return null;
+    }
+
     return (
         <SidebarMenu>
             <SidebarMenuItem>
