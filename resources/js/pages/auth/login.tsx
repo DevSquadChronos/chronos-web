@@ -1,14 +1,14 @@
 import { Form, Head } from '@inertiajs/react';
+import Divider from '@/components/divider';
 import GoogleAuthButton from '@/components/google-auth-button';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import TextLink from '@/components/text-link';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
-import { register } from '@/routes';
+import AuthSplitLayout from '@/layouts/auth/auth-split-layout';
 import { store } from '@/routes/login';
 import { request } from '@/routes/password';
 
@@ -26,13 +26,13 @@ export default function Login({ status, canResetPassword, email }: Props) {
             <Form
                 {...store.form()}
                 resetOnSuccess={['password']}
-                className="flex flex-col gap-2"
+                className="flex flex-col gap-5"
             >
                 {({ processing, errors }) => (
                     <>
-                        <div className="grid gap-6">
+                        <div className="grid gap-4">
                             <div className="grid gap-2">
-                                <Label htmlFor="email">Email address</Label>
+                                <Label htmlFor="email">Email</Label>
                                 <Input
                                     id="email"
                                     type="email"
@@ -40,9 +40,10 @@ export default function Login({ status, canResetPassword, email }: Props) {
                                     required
                                     autoFocus
                                     autoComplete="email"
-                                    placeholder="email@example.com"
+                                    placeholder="you@company.com"
                                     defaultValue={email}
                                     readOnly={!!email}
+                                    aria-invalid={!!errors.email}
                                 />
                                 <InputError message={errors.email} />
                             </div>
@@ -55,7 +56,7 @@ export default function Login({ status, canResetPassword, email }: Props) {
                                             href={request()}
                                             className="ml-auto text-sm"
                                         >
-                                            Forgot your password?
+                                            Forgot password?
                                         </TextLink>
                                     )}
                                 </div>
@@ -64,38 +65,33 @@ export default function Login({ status, canResetPassword, email }: Props) {
                                     name="password"
                                     required
                                     autoComplete="current-password"
-                                    placeholder="Password"
+                                    placeholder="••••••••"
+                                    aria-invalid={!!errors.password}
                                 />
                                 <InputError message={errors.password} />
                             </div>
 
-                            <div className="flex items-center space-x-3">
-                                <Checkbox id="remember" name="remember" />
-                                <Label htmlFor="remember">Remember me</Label>
-                            </div>
-
-                            <Button
-                                type="submit"
-                                className="mt-4 w-full"
-                                disabled={processing}
-                                data-test="login-button"
-                            >
-                                {processing && <Spinner />}
-                                Log in
-                            </Button>
+                            <input type="hidden" name="remember" value="1" />
                         </div>
+
+                        <Button
+                            type="submit"
+                            size="lg"
+                            className="h-auto w-full py-3 text-base"
+                            disabled={processing}
+                            data-test="login-button"
+                        >
+                            {processing && <Spinner />}
+                            Sign in
+                        </Button>
+
+                        <Divider />
 
                         <GoogleAuthButton intent="login" />
 
-                        <div className="mt-4 text-center text-sm text-muted-foreground">
-                            Don't have an account?{' '}
-                            <TextLink
-                                className="text-primary"
-                                href={register()}
-                            >
-                                Sign up
-                            </TextLink>
-                        </div>
+                        <p className="text-center text-xs tracking-[0.3px] text-slate-400">
+                            Access is by admin invitation only.
+                        </p>
                     </>
                 )}
             </Form>
@@ -110,6 +106,9 @@ export default function Login({ status, canResetPassword, email }: Props) {
 }
 
 Login.layout = {
-    title: 'Log in to your account',
-    description: 'Enter your email and password below to log in',
+    component: AuthSplitLayout,
+    props: {
+        title: 'Welcome back',
+        description: 'Sign in to your Chronos workspace.',
+    },
 };

@@ -123,7 +123,20 @@ export default function Register({
                             </Button>
                         </div>
 
-                        <GoogleAuthButton intent="register" />
+                        <div className="grid gap-2">
+                            <div className="relative">
+                                <div className="absolute inset-0 flex items-center">
+                                    <span className="w-full border-t" />
+                                </div>
+                                <div className="relative flex justify-center text-xs uppercase">
+                                    <span className="bg-card px-2 text-muted-foreground">
+                                        or
+                                    </span>
+                                </div>
+                            </div>
+
+                            <GoogleAuthButton intent="register" />
+                        </div>
 
                         <div className="mt-4 text-center text-sm text-muted-foreground">
                             Already have an account?{' '}
