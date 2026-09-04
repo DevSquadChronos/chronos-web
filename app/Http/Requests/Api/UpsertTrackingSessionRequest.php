@@ -7,8 +7,8 @@ namespace App\Http\Requests\Api;
 use App\Enums\TrackingSessionStatus;
 use App\Models\Organization;
 use App\Models\Task;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
@@ -81,27 +81,27 @@ class UpsertTrackingSessionRequest extends FormRequest
         return TrackingSessionStatus::from($this->string('status')->value());
     }
 
-    public function sessionStartedAt(): Carbon
+    public function sessionStartedAt(): CarbonImmutable
     {
-        return Carbon::parse($this->string('started_at')->value());
+        return CarbonImmutable::parse($this->string('started_at')->value());
     }
 
-    public function sessionEndedAt(): ?Carbon
+    public function sessionEndedAt(): ?CarbonImmutable
     {
         $endedAt = $this->input('ended_at');
 
-        return $endedAt === null ? null : Carbon::parse((string) $endedAt);
+        return $endedAt === null ? null : CarbonImmutable::parse((string) $endedAt);
     }
 
-    /** @return array<int, array{started_at: Carbon, ended_at: ?Carbon}> */
+    /** @return array<int, array{started_at: CarbonImmutable, ended_at: ?CarbonImmutable}> */
     public function periods(): array
     {
         /** @var array<int, array{started_at: string, ended_at?: string|null}> $periods */
         $periods = $this->input('periods', []);
 
         return array_map(fn(array $period): array => [
-            'started_at' => Carbon::parse($period['started_at']),
-            'ended_at'   => isset($period['ended_at']) ? Carbon::parse($period['ended_at']) : null,
+            'started_at' => CarbonImmutable::parse($period['started_at']),
+            'ended_at'   => isset($period['ended_at']) ? CarbonImmutable::parse($period['ended_at']) : null,
         ], $periods);
     }
 
@@ -122,14 +122,14 @@ class UpsertTrackingSessionRequest extends FormRequest
         $periods      = $this->periods();
         $lastIndex    = count($periods) - 1;
         $sessionStart = $this->sessionStartedAt();
-        $sessionEnd   = $this->sessionEndedAt() ?? Carbon::now();
+        $sessionEnd   = $this->sessionEndedAt() ?? CarbonImmutable::now();
         $previousEnd  = null;
         $totalSeconds = 0;
 
         foreach ($periods as $index => $period) {
             $key = "periods.{$index}";
 
-            if ($period['ended_at'] instanceof Carbon && $period['ended_at']->lessThan($period['started_at'])) {
+            if ($period['ended_at'] instanceof CarbonImmutable && $period['ended_at']->lessThan($period['started_at'])) {
                 $validator->errors()->add("{$key}.ended_at", 'A period cannot end before it started.');
 
                 continue;
@@ -141,7 +141,7 @@ class UpsertTrackingSessionRequest extends FormRequest
                 continue;
             }
 
-            if ($previousEnd instanceof Carbon && $period['started_at']->lessThan($previousEnd)) {
+            if ($previousEnd instanceof CarbonImmutable && $period['started_at']->lessThan($previousEnd)) {
                 $validator->errors()->add("{$key}.started_at", 'Periods must be ordered chronologically and must not overlap.');
 
                 continue;
@@ -153,14 +153,14 @@ class UpsertTrackingSessionRequest extends FormRequest
                 continue;
             }
 
-            if ($period['ended_at'] instanceof Carbon && $period['ended_at']->greaterThan($sessionEnd)) {
+            if ($period['ended_at'] instanceof CarbonImmutable && $period['ended_at']->greaterThan($sessionEnd)) {
                 $validator->errors()->add("{$key}.ended_at", 'A period must fall within the session window.');
 
                 continue;
             }
 
             $previousEnd = $period['ended_at'];
-            $totalSeconds += $period['ended_at'] instanceof Carbon
+            $totalSeconds += $period['ended_at'] instanceof CarbonImmutable
                 ? (int) $period['started_at']->diffInSeconds($period['ended_at'])
                 : 0;
         }

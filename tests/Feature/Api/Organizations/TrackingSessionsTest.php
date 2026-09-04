@@ -5,7 +5,9 @@ declare(strict_types = 1);
 use App\Enums\TrackingSessionStatus;
 use App\Models\Organization;
 use App\Models\Project;
+use App\Models\Screenshot;
 use App\Models\Task;
+use App\Models\TimeEntry;
 use App\Models\TrackingSession;
 use App\Models\TrackingSessionPeriod;
 use App\Models\User;
@@ -564,4 +566,169 @@ test('the active endpoint never returns another member session', function () {
 
     $response->assertOk();
     $response->assertExactJson(['session' => null]);
+});
+
+test('a closed period is mirrored into a time entry the dashboard can aggregate', function () {
+    $organization = Organization::factory()->create();
+    $member       = trackingMemberOf($organization);
+
+    [$taskId, $projectId] = $organization->run(function () use ($member): array {
+        $project = Project::factory()->create();
+
+        return [Task::factory()->assignedTo($member)->create(['project_id' => $project->id])->id, $project->id];
+    });
+
+    $this->withHeaders(tokenHeaderFor($member))
+        ->postJson(trackingSessionsUrl($organization), trackingPayload($taskId, 'paused', [
+            ['2026-09-04T13:00:00Z', '2026-09-04T13:25:00Z'],
+        ]))
+        ->assertCreated();
+
+    $organization->run(function () use ($member, $taskId, $projectId) {
+        $entry = TimeEntry::query()->sole();
+
+        expect($entry->project_id)->toBe($projectId);
+        expect($entry->task_id)->toBe($taskId);
+        expect($entry->user_id)->toBe($member->id);
+        expect($entry->tracked_seconds)->toBe(25 * 60);
+        expect($entry->captured_seconds)->toBe(25 * 60);
+        expect($entry->started_at->toIso8601String())->toBe('2026-09-04T13:00:00+00:00');
+        expect($entry->ended_at->toIso8601String())->toBe('2026-09-04T13:25:00+00:00');
+
+        expect(TrackingSessionPeriod::query()->sole()->time_entry_id)->toBe($entry->id);
+    });
+});
+
+test('an open period projects no time entry until it closes', function () {
+    $organization = Organization::factory()->create();
+    $member       = trackingMemberOf($organization);
+    $taskId       = taskAssignedTo($organization, $member);
+    $clientId     = Str::uuid()->toString();
+
+    $this->withHeaders(tokenHeaderFor($member))
+        ->postJson(trackingSessionsUrl($organization), trackingPayload(
+            $taskId,
+            'running',
+            [['2026-09-04T13:00:00Z', null]],
+            clientSessionId: $clientId
+        ))
+        ->assertCreated();
+
+    $organization->run(function () {
+        expect(TimeEntry::query()->count())->toBe(0);
+        expect(TrackingSessionPeriod::query()->sole()->time_entry_id)->toBeNull();
+    });
+
+    $this->withHeaders(tokenHeaderFor($member))
+        ->postJson(trackingSessionsUrl($organization), trackingPayload(
+            $taskId,
+            'paused',
+            [['2026-09-04T13:00:00Z', '2026-09-04T13:25:00Z']],
+            clientSessionId: $clientId
+        ))
+        ->assertOk();
+
+    $organization->run(function () {
+        expect(TimeEntry::query()->sole()->tracked_seconds)->toBe(25 * 60);
+    });
+});
+
+test('the tracked total on the time entries matches the session duration', function () {
+    $organization = Organization::factory()->create();
+    $member       = trackingMemberOf($organization);
+    $taskId       = taskAssignedTo($organization, $member);
+
+    $response = $this->withHeaders(tokenHeaderFor($member))
+        ->postJson(trackingSessionsUrl($organization), trackingPayload($taskId, 'stopped', [
+            ['2026-09-04T13:00:00Z', '2026-09-04T13:25:00Z'],
+            ['2026-09-04T13:40:00Z', '2026-09-04T14:05:00Z'],
+        ], endedAt: '2026-09-04T14:05:00Z'));
+
+    $response->assertCreated();
+
+    $organization->run(function () use ($response) {
+        expect(TimeEntry::query()->count())->toBe(2);
+        expect((int) TimeEntry::query()->sum('tracked_seconds'))->toBe($response->json('session.duration_seconds'));
+    });
+});
+
+test('a repeated upsert reuses the same time entries instead of duplicating them', function () {
+    $organization = Organization::factory()->create();
+    $member       = trackingMemberOf($organization);
+    $taskId       = taskAssignedTo($organization, $member);
+    $clientId     = Str::uuid()->toString();
+
+    $payload = trackingPayload($taskId, 'paused', [
+        ['2026-09-04T13:00:00Z', '2026-09-04T13:25:00Z'],
+    ], clientSessionId: $clientId);
+
+    $this->withHeaders(tokenHeaderFor($member))
+        ->postJson(trackingSessionsUrl($organization), $payload)
+        ->assertCreated();
+
+    $firstIds = $organization->run(fn(): array => TimeEntry::query()->pluck('id')->all());
+
+    $this->withHeaders(tokenHeaderFor($member))
+        ->postJson(trackingSessionsUrl($organization), $payload)
+        ->assertOk();
+
+    $organization->run(function () use ($firstIds) {
+        expect(TimeEntry::query()->count())->toBe(1);
+        expect(TimeEntry::query()->pluck('id')->all())->toBe($firstIds);
+    });
+});
+
+test('screenshots attached to a projected entry survive the next upsert', function () {
+    $organization = Organization::factory()->create();
+    $member       = trackingMemberOf($organization);
+    $taskId       = taskAssignedTo($organization, $member);
+    $clientId     = Str::uuid()->toString();
+
+    $this->withHeaders(tokenHeaderFor($member))
+        ->postJson(trackingSessionsUrl($organization), trackingPayload($taskId, 'paused', [
+            ['2026-09-04T13:00:00Z', '2026-09-04T13:25:00Z'],
+        ], clientSessionId: $clientId))
+        ->assertCreated();
+
+    $screenshotId = $organization->run(fn(): int => Screenshot::factory()->create([
+        'time_entry_id' => TimeEntry::query()->sole()->id,
+    ])->id);
+
+    $this->withHeaders(tokenHeaderFor($member))
+        ->postJson(trackingSessionsUrl($organization), trackingPayload($taskId, 'running', [
+            ['2026-09-04T13:00:00Z', '2026-09-04T13:25:00Z'],
+            ['2026-09-04T13:40:00Z', null],
+        ], clientSessionId: $clientId))
+        ->assertOk();
+
+    $organization->run(function () use ($screenshotId) {
+        expect(Screenshot::query()->whereKey($screenshotId)->exists())->toBeTrue();
+        expect(TimeEntry::query()->count())->toBe(1);
+    });
+});
+
+test('a period dropped from the payload takes its time entry with it', function () {
+    $organization = Organization::factory()->create();
+    $member       = trackingMemberOf($organization);
+    $taskId       = taskAssignedTo($organization, $member);
+    $clientId     = Str::uuid()->toString();
+
+    $this->withHeaders(tokenHeaderFor($member))
+        ->postJson(trackingSessionsUrl($organization), trackingPayload($taskId, 'paused', [
+            ['2026-09-04T13:00:00Z', '2026-09-04T13:25:00Z'],
+            ['2026-09-04T13:40:00Z', '2026-09-04T14:05:00Z'],
+        ], clientSessionId: $clientId))
+        ->assertCreated();
+
+    $this->withHeaders(tokenHeaderFor($member))
+        ->postJson(trackingSessionsUrl($organization), trackingPayload($taskId, 'paused', [
+            ['2026-09-04T13:00:00Z', '2026-09-04T13:25:00Z'],
+        ], clientSessionId: $clientId))
+        ->assertOk();
+
+    $organization->run(function () {
+        expect(TrackingSessionPeriod::query()->count())->toBe(1);
+        expect(TimeEntry::query()->count())->toBe(1);
+        expect(TimeEntry::query()->sole()->tracked_seconds)->toBe(25 * 60);
+    });
 });

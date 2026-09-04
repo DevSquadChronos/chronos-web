@@ -12,6 +12,7 @@ return new class extends Migration {
         Schema::create('tracking_session_periods', function (Blueprint $table) {
             $table->id();
             $table->foreignId('tracking_session_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('time_entry_id')->nullable()->constrained()->nullOnDelete();
             $table->timestamp('started_at');
             $table->timestamp('ended_at')->nullable();
             $table->timestamps();

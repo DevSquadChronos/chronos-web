@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Models;
 
+use Carbon\CarbonImmutable;
 use Database\Factories\TrackingSessionPeriodFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -14,11 +15,12 @@ use Illuminate\Support\Carbon;
 /**
  * @property int $id
  * @property int $tracking_session_id
- * @property Carbon $started_at
- * @property ?Carbon $ended_at
+ * @property ?int $time_entry_id
+ * @property CarbonImmutable $started_at
+ * @property ?CarbonImmutable $ended_at
  * @property ?Carbon $created_at
  */
-#[Fillable(['tracking_session_id', 'started_at', 'ended_at'])]
+#[Fillable(['tracking_session_id', 'time_entry_id', 'started_at', 'ended_at'])]
 class TrackingSessionPeriod extends Model
 {
     /** @use HasFactory<TrackingSessionPeriodFactory> */
@@ -28,6 +30,12 @@ class TrackingSessionPeriod extends Model
     public function trackingSession(): BelongsTo
     {
         return $this->belongsTo(TrackingSession::class);
+    }
+
+    /** @return BelongsTo<TimeEntry, $this> */
+    public function timeEntry(): BelongsTo
+    {
+        return $this->belongsTo(TimeEntry::class);
     }
 
     /** @return array<string, mixed> */

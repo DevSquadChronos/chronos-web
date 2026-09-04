@@ -6,6 +6,7 @@ namespace App\Models;
 
 use App\Builders\TrackingSessionsBuilder;
 use App\Enums\TrackingSessionStatus;
+use Carbon\CarbonImmutable;
 use Database\Factories\TrackingSessionFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -19,8 +20,8 @@ use Illuminate\Support\Carbon;
  * @property string $client_session_id
  * @property int $user_id
  * @property int $task_id
- * @property Carbon $started_at
- * @property ?Carbon $ended_at
+ * @property CarbonImmutable $started_at
+ * @property ?CarbonImmutable $ended_at
  * @property int $duration_seconds
  * @property TrackingSessionStatus $status
  * @property ?Carbon $created_at
