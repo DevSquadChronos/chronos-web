@@ -48,16 +48,21 @@ export function OrganizationSwitcher({
                     <DropdownMenuTrigger asChild>
                         <SidebarMenuButton
                             size="lg"
-                            className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
+                            className={cn(
+                                'border border-slate-200 text-slate-600 dark:border-slate-700 dark:text-slate-300',
+                                'hover:border-transparent! hover:bg-slate-100! hover:text-slate-900! dark:hover:bg-slate-700! dark:hover:text-slate-50!',
+                                'data-[state=open]:border-transparent! data-[state=open]:bg-indigo-400/5! data-[state=open]:text-indigo-500! dark:data-[state=open]:text-indigo-400!',
+                                'group-data-[collapsible=icon]:border-transparent! group-data-[collapsible=icon]:p-0!',
+                            )}
                         >
-                            <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
+                            <div className="flex aspect-square size-8 items-center justify-center rounded-sm bg-sidebar-primary text-sidebar-primary-foreground group-data-[collapsible=icon]:size-10">
                                 <Building2 className="size-5" />
                             </div>
                             <div className="grid flex-1 text-left text-sm leading-tight">
                                 <span className="truncate font-medium">
                                     {activeOrganization.name}
                                 </span>
-                                <span className="truncate text-xs">
+                                <span className="truncate text-xs text-slate-500 dark:text-slate-400">
                                     Organization
                                 </span>
                             </div>
