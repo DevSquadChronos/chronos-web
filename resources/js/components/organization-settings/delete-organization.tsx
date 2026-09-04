@@ -44,7 +44,7 @@ export default function DeleteOrganization({ organization }: Props) {
                 <Dialog onOpenChange={() => setConfirmationName('')}>
                     <DialogTrigger asChild>
                         <Button
-                            variant="destructive"
+                            variant="danger"
                             data-test="delete-organization-button"
                         >
                             Delete organization
@@ -118,7 +118,7 @@ export default function DeleteOrganization({ organization }: Props) {
 
                                         <Button
                                             type="submit"
-                                            variant="destructive"
+                                            variant="danger"
                                             disabled={
                                                 processing ||
                                                 confirmationName !==

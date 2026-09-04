@@ -76,7 +76,7 @@ export default function JiraConnectionCard({
                     <div className="grid gap-2 border-t pt-6">
                         <Button
                             type="button"
-                            variant="destructive-soft"
+                            variant="danger"
                             className="w-fit"
                             onClick={() => setDisconnecting(true)}
                         >

@@ -70,7 +70,7 @@ export default function DeleteTaskTemplateDialog({
                         Cancel
                     </AlertDialogCancel>
                     <AlertDialogAction
-                        variant="destructive"
+                        variant="danger"
                         disabled={processing}
                         onClick={confirmDelete}
                     >

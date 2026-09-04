@@ -119,7 +119,7 @@ export default function ClearMonitoringOverridesDialog({
                     </DialogClose>
 
                     <Button
-                        variant="destructive"
+                        variant="danger"
                         onClick={() =>
                             router.delete(destroyUrl, {
                                 preserveScroll: true,

@@ -40,10 +40,7 @@ export default function DeleteUser({ hasPassword }: Props) {
 
                 <Dialog>
                     <DialogTrigger asChild>
-                        <Button
-                            variant="destructive"
-                            data-test="delete-user-button"
-                        >
+                        <Button variant="danger" data-test="delete-user-button">
                             Delete account
                         </Button>
                     </DialogTrigger>
@@ -103,7 +100,7 @@ export default function DeleteUser({ hasPassword }: Props) {
 
                                         <Button
                                             type="submit"
-                                            variant="destructive"
+                                            variant="danger"
                                             disabled={processing}
                                             data-test="confirm-delete-user-button"
                                         >
