@@ -95,6 +95,12 @@ function mockGoogleUser(
     );
 }
 
+/** @return array<string, string> */
+function tokenHeaderFor(App\Models\User $user): array
+{
+    return ['Authorization' => 'Bearer ' . $user->createToken('test')->plainTextToken];
+}
+
 function seedPermissions(): void
 {
     foreach (App\Enums\Can::cases() as $permission) {
