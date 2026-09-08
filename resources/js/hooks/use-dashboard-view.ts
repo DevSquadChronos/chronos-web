@@ -13,7 +13,7 @@ const VALID_RANGES: readonly DashboardRange[] = [7, 14, 30];
 const FILTER_KEYS = ['project', 'role', 'person'] as const;
 const EMPTY_FILTERS: DashboardFilters = {
     project: null,
-    role: null,
+    role: [],
     person: null,
 };
 
@@ -26,7 +26,7 @@ export type UseDashboardViewReturn = DashboardView & {
     readonly selectRange: (range: DashboardRange) => void;
     readonly setFilter: (
         key: keyof DashboardFilters,
-        value: string | null,
+        value: string | string[] | null,
     ) => void;
     readonly clearFilters: () => void;
 };
@@ -42,9 +42,15 @@ function isValidFilters(value: unknown): value is DashboardFilters {
 
     const candidate = value as Record<string, unknown>;
 
-    return FILTER_KEYS.every(
+    const scalarKeysValid = (['project', 'person'] as const).every(
         (key) => candidate[key] === null || typeof candidate[key] === 'string',
     );
+
+    const roleValid =
+        Array.isArray(candidate.role) &&
+        candidate.role.every((role) => typeof role === 'string');
+
+    return scalarKeysValid && roleValid;
 }
 
 function readStoredRange(): DashboardRange | null {
@@ -72,21 +78,27 @@ function readStoredFilters(): DashboardFilters | null {
 function urlSpecifies(...keys: readonly string[]): boolean {
     const params = new URLSearchParams(window.location.search);
 
-    return keys.some((key) => params.has(key));
+    return keys.some((key) => params.has(key) || params.has(`${key}[]`));
 }
 
 function applyView(view: DashboardView, scope: DashboardScope): void {
     localStorage.setItem(RANGE_STORAGE_KEY, String(view.range));
     localStorage.setItem(FILTERS_STORAGE_KEY, JSON.stringify(view.filters));
 
-    const data: Record<string, string | number> = { range: view.range };
+    const data: Record<string, string | number | string[]> = {
+        range: view.range,
+    };
 
-    for (const key of FILTER_KEYS) {
-        const value = view.filters[key];
+    if (view.filters.project !== null) {
+        data.project = view.filters.project;
+    }
 
-        if (value !== null) {
-            data[key] = value;
-        }
+    if (view.filters.role.length > 0) {
+        data.role = view.filters.role;
+    }
+
+    if (view.filters.person !== null) {
+        data.person = view.filters.person;
     }
 
     router.get(window.location.pathname, data, {
@@ -119,10 +131,16 @@ function computeInitialView(server: DashboardView): DashboardView {
     };
 }
 
+function sameRoles(a: readonly string[], b: readonly string[]): boolean {
+    return a.length === b.length && a.every((role) => b.includes(role));
+}
+
 function differs(a: DashboardView, b: DashboardView): boolean {
     return (
         a.range !== b.range ||
-        FILTER_KEYS.some((key) => a.filters[key] !== b.filters[key])
+        a.filters.project !== b.filters.project ||
+        a.filters.person !== b.filters.person ||
+        !sameRoles(a.filters.role, b.filters.role)
     );
 }
 
@@ -151,7 +169,7 @@ export function useDashboardView(
 
     const setFilter = (
         key: keyof DashboardFilters,
-        value: string | null,
+        value: string | string[] | null,
     ): void => {
         update({ ...view, filters: { ...view.filters, [key]: value } });
     };
