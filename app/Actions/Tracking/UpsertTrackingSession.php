@@ -166,7 +166,7 @@ class UpsertTrackingSession
     {
         $closed = array_filter($periods, fn(array $period): bool => $period['ended_at'] instanceof CarbonImmutable);
 
-        return (int) array_sum(array_map(
+        return array_sum(array_map(
             fn(array $period): int => (int) $period['started_at']->diffInSeconds($period['ended_at']),
             $closed
         ));
