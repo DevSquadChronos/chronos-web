@@ -22,7 +22,8 @@ function sharedPropQueries(array $queries): int
 /** @param  array<int, string>  $queries */
 function organizationListQueries(array $queries): int
 {
-    return count(array_filter($queries, fn(string $sql): bool => str_contains($sql, 'organization_user')
+    return count(array_filter($queries, fn(string $sql): bool => str_contains($sql, '`organizations`')
+        && str_contains($sql, 'organization_user')
         && str_contains($sql, 'order by `name` asc')
         && !str_contains($sql, 'limit 1')));
 }
