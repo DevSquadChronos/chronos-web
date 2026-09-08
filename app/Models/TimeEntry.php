@@ -39,6 +39,9 @@ class TimeEntry extends Model
     /** @use HasFactory<TimeEntryFactory> */
     use HasFactory;
 
+    #[\Override]
+    protected $dateFormat = 'Y-m-d H:i:s.v';
+
     /** @return BelongsTo<Project, $this> */
     public function project(): BelongsTo
     {

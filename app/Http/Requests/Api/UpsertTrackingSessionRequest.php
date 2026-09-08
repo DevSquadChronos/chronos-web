@@ -7,6 +7,7 @@ namespace App\Http\Requests\Api;
 use App\Enums\TrackingSessionStatus;
 use App\Models\Organization;
 use App\Models\Task;
+use App\Support\Tracking\TrackedDuration;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -119,12 +120,12 @@ class UpsertTrackingSessionRequest extends FormRequest
 
     private function validatePeriods(Validator $validator): void
     {
-        $periods      = $this->periods();
-        $lastIndex    = count($periods) - 1;
-        $sessionStart = $this->sessionStartedAt();
-        $sessionEnd   = $this->sessionEndedAt() ?? CarbonImmutable::now();
-        $previousEnd  = null;
-        $totalSeconds = 0;
+        $periods           = $this->periods();
+        $lastIndex         = count($periods) - 1;
+        $sessionStart      = $this->sessionStartedAt();
+        $sessionEnd        = $this->sessionEndedAt() ?? CarbonImmutable::now();
+        $previousEnd       = null;
+        $totalMilliseconds = 0;
 
         foreach ($periods as $index => $period) {
             $key = "periods.{$index}";
@@ -160,14 +161,12 @@ class UpsertTrackingSessionRequest extends FormRequest
             }
 
             $previousEnd = $period['ended_at'];
-            $totalSeconds += $period['ended_at'] instanceof CarbonImmutable
-                ? (int) $period['started_at']->diffInSeconds($period['ended_at'])
-                : 0;
+            $totalMilliseconds += TrackedDuration::millisecondsBetween($period['started_at'], $period['ended_at']);
         }
 
         $this->validateOpenPeriodMatchesStatus($validator, $periods[$lastIndex]['ended_at'] === null);
 
-        if ($totalSeconds > self::MAX_DURATION_SECONDS) {
+        if (TrackedDuration::secondsFromMilliseconds($totalMilliseconds) > self::MAX_DURATION_SECONDS) {
             $validator->errors()->add('periods', 'A tracking session cannot exceed 24 hours.');
         }
     }

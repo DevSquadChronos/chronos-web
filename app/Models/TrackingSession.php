@@ -32,6 +32,9 @@ class TrackingSession extends Model
     /** @use HasFactory<TrackingSessionFactory> */
     use HasFactory;
 
+    #[\Override]
+    protected $dateFormat = 'Y-m-d H:i:s.v';
+
     /** @return HasMany<TrackingSessionPeriod, $this> */
     public function periods(): HasMany
     {

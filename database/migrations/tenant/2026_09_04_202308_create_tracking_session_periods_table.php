@@ -13,9 +13,9 @@ return new class extends Migration {
             $table->id();
             $table->foreignId('tracking_session_id')->constrained()->cascadeOnDelete();
             $table->foreignId('time_entry_id')->nullable()->constrained()->nullOnDelete();
-            $table->timestamp('started_at');
-            $table->timestamp('ended_at')->nullable();
-            $table->timestamps();
+            $table->timestamp('started_at', 3);
+            $table->timestamp('ended_at', 3)->nullable();
+            $table->timestamps(3);
         });
     }
 

@@ -10,6 +10,7 @@ use App\Models\TimeEntry;
 use App\Models\TrackingSession;
 use App\Models\TrackingSessionPeriod;
 use App\Models\User;
+use App\Support\Tracking\TrackedDuration;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -29,6 +30,9 @@ class UpsertTrackingSession
     public function handle(User $member, array $state): TrackingSession
     {
         return DB::transaction(function () use ($member, $state): TrackingSession {
+            $periods  = array_values($state['periods']);
+            $duration = new TrackedDuration($periods);
+
             $session = TrackingSession::query()->updateOrCreate(
                 ['client_session_id' => $state['client_session_id']],
                 [
@@ -37,18 +41,18 @@ class UpsertTrackingSession
                     'started_at'       => $state['started_at'],
                     'ended_at'         => $state['ended_at'],
                     'status'           => $state['status'],
-                    'duration_seconds' => $this->durationInSeconds($state['periods']),
+                    'duration_seconds' => $duration->totalSeconds(),
                 ]
             );
 
-            $this->syncPeriods($session, $state['periods']);
+            $this->syncPeriods($session, $periods, $duration);
 
             return $session;
         });
     }
 
     /** @param array<int, array{started_at: CarbonImmutable, ended_at: ?CarbonImmutable}> $periods */
-    private function syncPeriods(TrackingSession $session, array $periods): void
+    private function syncPeriods(TrackingSession $session, array $periods, TrackedDuration $duration): void
     {
         $projectId = $this->projectIdFor($session);
 
@@ -59,7 +63,7 @@ class UpsertTrackingSession
 
         $submitted = [];
 
-        foreach ($periods as $period) {
+        foreach ($periods as $index => $period) {
             $key         = $this->instantKey($period['started_at']);
             $submitted[] = $key;
 
@@ -71,7 +75,7 @@ class UpsertTrackingSession
             $stored->ended_at = $period['ended_at'];
             $stored->save();
 
-            $this->projectTimeEntry($session, $stored, $projectId);
+            $this->projectTimeEntry($session, $stored, $period, $duration->secondsForPeriod($index), $projectId);
         }
 
         $existing
@@ -82,15 +86,19 @@ class UpsertTrackingSession
             });
     }
 
-    private function projectTimeEntry(TrackingSession $session, TrackingSessionPeriod $period, int $projectId): void
-    {
-        if ($period->ended_at === null) {
+    /** @param array{started_at: CarbonImmutable, ended_at: ?CarbonImmutable} $submitted */
+    private function projectTimeEntry(
+        TrackingSession $session,
+        TrackingSessionPeriod $period,
+        array $submitted,
+        int $seconds,
+        int $projectId,
+    ): void {
+        if ($submitted['ended_at'] === null) {
             $this->discardTimeEntry($period);
 
             return;
         }
-
-        $seconds = (int) $period->started_at->diffInSeconds($period->ended_at);
 
         $entry = $this->timeEntryOf($period) ?? new TimeEntry();
 
@@ -98,8 +106,8 @@ class UpsertTrackingSession
             'project_id'       => $projectId,
             'task_id'          => $session->task_id,
             'user_id'          => $session->user_id,
-            'started_at'       => $period->started_at,
-            'ended_at'         => $period->ended_at,
+            'started_at'       => $submitted['started_at'],
+            'ended_at'         => $submitted['ended_at'],
             'tracked_seconds'  => $seconds,
             'captured_seconds' => $seconds,
         ])->save();
@@ -143,17 +151,6 @@ class UpsertTrackingSession
 
     private function instantKey(CarbonImmutable $instant): string
     {
-        return $instant->clone()->utc()->format('Y-m-d H:i:s');
-    }
-
-    /** @param array<int, array{started_at: CarbonImmutable, ended_at: ?CarbonImmutable}> $periods */
-    private function durationInSeconds(array $periods): int
-    {
-        $closed = array_filter($periods, fn(array $period): bool => $period['ended_at'] instanceof CarbonImmutable);
-
-        return array_sum(array_map(
-            fn(array $period): int => (int) $period['started_at']->diffInSeconds($period['ended_at']),
-            $closed
-        ));
+        return $instant->clone()->utc()->format('Y-m-d H:i:s.v');
     }
 }

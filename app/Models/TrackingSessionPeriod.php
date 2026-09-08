@@ -26,6 +26,9 @@ class TrackingSessionPeriod extends Model
     /** @use HasFactory<TrackingSessionPeriodFactory> */
     use HasFactory;
 
+    #[\Override]
+    protected $dateFormat = 'Y-m-d H:i:s.v';
+
     /** @return BelongsTo<TrackingSession, $this> */
     public function trackingSession(): BelongsTo
     {

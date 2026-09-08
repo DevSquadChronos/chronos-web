@@ -14,11 +14,11 @@ return new class extends Migration {
             $table->uuid('client_session_id')->unique();
             $table->unsignedBigInteger('user_id');
             $table->foreignId('task_id')->constrained()->cascadeOnDelete();
-            $table->timestamp('started_at');
-            $table->timestamp('ended_at')->nullable();
+            $table->timestamp('started_at', 3);
+            $table->timestamp('ended_at', 3)->nullable();
             $table->unsignedInteger('duration_seconds')->default(0);
             $table->string('status');
-            $table->timestamps();
+            $table->timestamps(3);
 
             $table->index(['user_id', 'status']);
         });

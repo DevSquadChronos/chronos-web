@@ -12,6 +12,7 @@ use App\Models\TrackingSession;
 use App\Models\TrackingSessionPeriod;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -795,5 +796,175 @@ test('a period dropped from the payload takes its time entry with it', function 
         expect(TrackingSessionPeriod::query()->count())->toBe(1);
         expect(TimeEntry::query()->count())->toBe(1);
         expect(TimeEntry::query()->sole()->tracked_seconds)->toBe(25 * 60);
+    });
+});
+
+/**
+ * @param  array<int, int>  $durationsInMilliseconds
+ * @return array<int, array{0: string, 1: ?string}>
+ */
+function trackingPeriodsOfMilliseconds(
+    array $durationsInMilliseconds,
+    string $startedAt = '2026-09-04T13:00:00.000Z',
+    int $pauseSeconds = 3,
+): array {
+    $cursor  = CarbonImmutable::parse($startedAt);
+    $periods = [];
+
+    foreach ($durationsInMilliseconds as $milliseconds) {
+        $endedAt   = $cursor->addMilliseconds($milliseconds);
+        $periods[] = [trackingInstant($cursor), trackingInstant($endedAt)];
+        $cursor    = $endedAt->addSeconds($pauseSeconds);
+    }
+
+    return $periods;
+}
+
+function trackingInstant(CarbonImmutable $instant): string
+{
+    return $instant->format('Y-m-d\TH:i:s.v\Z');
+}
+
+function expectTrackedTotalsToAgree(Organization $organization, string $clientSessionId, int $expectedSeconds): void
+{
+    $organization->run(function () use ($clientSessionId, $expectedSeconds): void {
+        $session = TrackingSession::query()->forClientSession($clientSessionId)->firstOrFail();
+
+        $trackedSeconds = (int) TimeEntry::query()
+            ->whereIn('id', $session->periods()->whereNotNull('time_entry_id')->pluck('time_entry_id'))
+            ->sum('tracked_seconds');
+
+        expect($session->duration_seconds)->toBe($expectedSeconds);
+        expect($trackedSeconds)->toBe($expectedSeconds);
+    });
+}
+
+/** @return array<int, int> */
+function trackedSecondsInOrder(Organization $organization): array
+{
+    return $organization->run(fn(): array => array_map(
+        'intval',
+        TimeEntry::query()->orderBy('id')->pluck('tracked_seconds')->all()
+    ));
+}
+
+test('the duration rounds the summed milliseconds instead of rounding each period on its own', function () {
+    $organization = Organization::factory()->create();
+    $member       = trackingMemberOf($organization);
+    $taskId       = trackingTaskFor($organization, $member);
+    $clientId     = Str::uuid()->toString();
+
+    $response = $this->withHeaders(tokenHeaderFor($member))
+        ->postJson(trackingSessionsUrl($organization), trackingPayload(
+            $taskId,
+            'paused',
+            trackingPeriodsOfMilliseconds([1400, 1400]),
+            clientSessionId: $clientId
+        ));
+
+    $response->assertCreated();
+    expect($response->json('session.duration_seconds'))->toBe(3);
+
+    expectTrackedTotalsToAgree($organization, $clientId, 3);
+    expect(trackedSecondsInOrder($organization))->toBe([1, 2]);
+});
+
+test('a session with many short pauses does not accumulate drift', function () {
+    $organization = Organization::factory()->create();
+    $member       = trackingMemberOf($organization);
+    $taskId       = trackingTaskFor($organization, $member);
+    $clientId     = Str::uuid()->toString();
+
+    $response = $this->withHeaders(tokenHeaderFor($member))
+        ->postJson(trackingSessionsUrl($organization), trackingPayload(
+            $taskId,
+            'paused',
+            trackingPeriodsOfMilliseconds(array_fill(0, 12, 900)),
+            clientSessionId: $clientId
+        ));
+
+    $response->assertCreated();
+    expect($response->json('session.duration_seconds'))->toBe(11);
+
+    expectTrackedTotalsToAgree($organization, $clientId, 11);
+});
+
+test('repeated upserts across a start, pause, resume and stop do not inflate the time entries', function () {
+    $organization = Organization::factory()->create();
+    $member       = trackingMemberOf($organization);
+    $taskId       = trackingTaskFor($organization, $member);
+    $clientId     = Str::uuid()->toString();
+    $headers      = tokenHeaderFor($member);
+
+    [$first, $second] = trackingPeriodsOfMilliseconds([1400, 1400]);
+
+    $upsert = fn(string $status, array $periods, ?string $endedAt = null) => $this->withHeaders($headers)
+        ->postJson(trackingSessionsUrl($organization), trackingPayload(
+            $taskId,
+            $status,
+            $periods,
+            endedAt: $endedAt,
+            clientSessionId: $clientId
+        ));
+
+    $upsert('running', [[$first[0], null]])->assertCreated();
+    expectTrackedTotalsToAgree($organization, $clientId, 0);
+
+    $upsert('paused', [$first])->assertOk();
+    $upsert('paused', [$first])->assertOk();
+    expectTrackedTotalsToAgree($organization, $clientId, 1);
+
+    $entryIds = $organization->run(fn(): array => TimeEntry::query()->orderBy('id')->pluck('id')->all());
+
+    $upsert('running', [$first, [$second[0], null]])->assertOk();
+    expectTrackedTotalsToAgree($organization, $clientId, 1);
+
+    $upsert('stopped', [$first, $second], endedAt: $second[1])->assertOk();
+    expectTrackedTotalsToAgree($organization, $clientId, 3);
+
+    expect(trackedSecondsInOrder($organization))->toBe([1, 2]);
+
+    $organization->run(function () use ($entryIds) {
+        expect(TimeEntry::query()->count())->toBe(2);
+        expect(TimeEntry::query()->orderBy('id')->limit(1)->pluck('id')->all())->toBe($entryIds);
+    });
+});
+
+test('the session duration always equals the tracked seconds of its own time entries', function () {
+    $organization = Organization::factory()->create();
+    $member       = trackingMemberOf($organization);
+    $taskId       = trackingTaskFor($organization, $member);
+    $clientId     = Str::uuid()->toString();
+
+    $periods = trackingPeriodsOfMilliseconds(
+        [1200, 2700, 4900, 900, 3300, 5100],
+        startedAt: '2026-09-04T13:00:00.250Z'
+    );
+
+    $response = $this->withHeaders(tokenHeaderFor($member))
+        ->postJson(trackingSessionsUrl($organization), trackingPayload(
+            $taskId,
+            'stopped',
+            $periods,
+            endedAt: $periods[5][1],
+            clientSessionId: $clientId
+        ));
+
+    $response->assertCreated();
+    expect($response->json('session.duration_seconds'))->toBe(18);
+
+    expectTrackedTotalsToAgree($organization, $clientId, 18);
+    expect(trackedSecondsInOrder($organization))->toBe([1, 3, 5, 1, 3, 5]);
+
+    $organization->run(function () {
+        $entry = TimeEntry::query()->orderBy('id')->firstOrFail();
+
+        expect($entry->started_at->format('H:i:s.v'))->toBe('13:00:00.250');
+        expect($entry->ended_at->format('H:i:s.v'))->toBe('13:00:01.450');
+
+        $period = TrackingSessionPeriod::query()->orderBy('id')->firstOrFail();
+
+        expect($period->started_at->format('H:i:s.v'))->toBe('13:00:00.250');
+        expect($period->ended_at?->format('H:i:s.v'))->toBe('13:00:01.450');
     });
 });
