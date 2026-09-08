@@ -37,7 +37,7 @@ export default function DashboardFilterBar({
     daysLabel,
 }: DashboardFilterBarProps) {
     const hasActiveFilters =
-        filters.project !== null ||
+        filters.project.length > 0 ||
         (canFilterByRole && filters.role.length > 0) ||
         (canFilterByPerson && filters.person !== null);
 
@@ -71,14 +71,14 @@ export default function DashboardFilterBar({
         <Card>
             <CardContent className="flex items-center justify-between gap-4">
                 <div className="flex items-center gap-4">
-                    <Combobox
+                    <MultiCombobox
                         label="Project"
                         allLabel="All projects"
                         value={filters.project}
                         groups={[
                             { heading: 'Projects', options: projectOptions },
                         ]}
-                        onChange={(value) => onFilterChange('project', value)}
+                        onChange={(values) => onFilterChange('project', values)}
                     />
 
                     {canFilterByRole && (
