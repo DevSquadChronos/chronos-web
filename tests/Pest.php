@@ -96,13 +96,7 @@ function mockGoogleUser(
     );
 }
 
-/**
- * Forgets the resolved guards first: within a single test the container keeps the
- * guard instance, so a second request made as another member would otherwise reuse
- * the first one's identity.
- *
- * @return array<string, string>
- */
+/** @return array<string, string> */
 function tokenHeaderFor(User $user): array
 {
     app('auth')->forgetGuards();

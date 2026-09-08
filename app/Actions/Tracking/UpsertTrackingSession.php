@@ -47,13 +47,7 @@ class UpsertTrackingSession
         });
     }
 
-    /**
-     * Periods are matched on their start instant rather than replaced wholesale, so a
-     * period keeps its id — and therefore the time entry and screenshots hanging off
-     * it — across the upserts the tracker sends on every transition.
-     *
-     * @param array<int, array{started_at: CarbonImmutable, ended_at: ?CarbonImmutable}> $periods
-     */
+    /** @param array<int, array{started_at: CarbonImmutable, ended_at: ?CarbonImmutable}> $periods */
     private function syncPeriods(TrackingSession $session, array $periods): void
     {
         $projectId = $this->projectIdFor($session);
@@ -88,10 +82,6 @@ class UpsertTrackingSession
             });
     }
 
-    /**
-     * Mirrors a closed period into the time entry the dashboard aggregates. An open
-     * period holds no confirmed time yet, so it projects nothing.
-     */
     private function projectTimeEntry(TrackingSession $session, TrackingSessionPeriod $period, int $projectId): void
     {
         if ($period->ended_at === null) {
@@ -156,12 +146,7 @@ class UpsertTrackingSession
         return $instant->clone()->utc()->format('Y-m-d H:i:s');
     }
 
-    /**
-     * The open period of a running session is deliberately excluded, so replaying
-     * the same payload always yields the same duration.
-     *
-     * @param array<int, array{started_at: CarbonImmutable, ended_at: ?CarbonImmutable}> $periods
-     */
+    /** @param array<int, array{started_at: CarbonImmutable, ended_at: ?CarbonImmutable}> $periods */
     private function durationInSeconds(array $periods): int
     {
         $closed = array_filter($periods, fn(array $period): bool => $period['ended_at'] instanceof CarbonImmutable);
