@@ -4,9 +4,7 @@ import Divider from '@/components/divider';
 import GoogleAuthButton from '@/components/google-auth-button';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
-import PasswordRequirements, {
-    isPasswordPolicySatisfied,
-} from '@/components/password-requirements';
+import { isPasswordPolicySatisfied } from '@/components/password-requirements';
 import type { PasswordPolicy } from '@/components/password-requirements';
 import TextLink from '@/components/text-link';
 import { Button } from '@/components/ui/button';
@@ -90,10 +88,6 @@ export default function Register({
                                     }
                                 />
                                 <InputError message={errors.password} />
-                                <PasswordRequirements
-                                    policy={passwordPolicy}
-                                    password={password}
-                                />
                             </div>
 
                             <div className="grid gap-2">
@@ -129,12 +123,10 @@ export default function Register({
 
                         <GoogleAuthButton intent="register" />
 
-                        <div className="text-center text-sm text-muted-foreground">
+                        <p className="text-center text-sm tracking-[0.3px] text-slate-400">
                             Already have an account?{' '}
-                            <TextLink className="text-primary" href={login()}>
-                                Log in
-                            </TextLink>
-                        </div>
+                            <TextLink href={login()}>Log in</TextLink>
+                        </p>
                     </>
                 )}
             </Form>

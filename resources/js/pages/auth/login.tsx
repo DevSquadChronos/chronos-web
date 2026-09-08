@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import AuthSplitLayout from '@/layouts/auth/auth-split-layout';
+import { register } from '@/routes';
 import { store } from '@/routes/login';
 import { request } from '@/routes/password';
 
@@ -89,8 +90,9 @@ export default function Login({ status, canResetPassword, email }: Props) {
 
                         <GoogleAuthButton intent="login" />
 
-                        <p className="text-center text-xs tracking-[0.3px] text-slate-400">
-                            Access is by admin invitation only.
+                        <p className="text-center text-sm tracking-[0.3px] text-slate-400">
+                            Don't have an account?{' '}
+                            <TextLink href={register()}>Sign up</TextLink>
                         </p>
                     </>
                 )}
