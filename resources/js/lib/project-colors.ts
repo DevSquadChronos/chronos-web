@@ -6,7 +6,9 @@ export const PROJECT_COLORS = [
     'bg-rose-400',
 ];
 
-export const OTHER_PROJECT_COLOR = 'bg-slate-300 dark:bg-slate-600';
+// slate-400 in both modes: sits between the light track (slate-200) and the
+// dark track (slate-600), so the "Other" bar stays visible against either.
+export const OTHER_PROJECT_COLOR = 'bg-slate-400';
 
 export function colorForProjectRank(key: string, rank: number): string {
     if (key === 'other' || rank < 0) {

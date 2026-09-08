@@ -1,5 +1,5 @@
 export function formatHours(hours: number): string {
-    return `${hours.toFixed(1)}h`;
+    return `${Number.isInteger(hours) ? hours : hours.toFixed(1)}h`;
 }
 
 export function truncateProjectLabel(label: string, maxLength = 15): string {

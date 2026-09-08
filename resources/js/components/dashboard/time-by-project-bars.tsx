@@ -38,8 +38,6 @@ export default function TimeByProjectBars() {
         return <TimeByProjectEmptyState />;
     }
 
-    const maxHours = Math.max(...timeByProject.map((slice) => slice.hours));
-
     return (
         <div className="flex flex-1 flex-col gap-3">
             {timeByProject.map((slice, index) => (
@@ -62,12 +60,7 @@ export default function TimeByProjectBars() {
                                 'h-full rounded-full',
                                 colorForProjectRank(slice.key, index),
                             )}
-                            style={{
-                                width:
-                                    maxHours > 0
-                                        ? `${(slice.hours / maxHours) * 100}%`
-                                        : '0%',
-                            }}
+                            style={{ width: `${slice.percentage}%` }}
                         />
                     </div>
                 </div>
