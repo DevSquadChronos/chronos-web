@@ -17,7 +17,7 @@ use function Pest\Laravel\actingAs;
 /**
  * @param array<string, mixed> $query
  *
- * @return array{hours: float, contributors: int}
+ * @return array{hours: float, contributors?: int}
  */
 function totalTrackedPayload(User $user, array $query = []): array
 {
@@ -28,7 +28,7 @@ function totalTrackedPayload(User $user, array $query = []): array
 
     $page = actingAs($user)->get($url)->viewData('page');
 
-    /** @var array{hours: float, contributors: int} $payload */
+    /** @var array{hours: float, contributors?: int} $payload */
     $payload = actingAs($user)
         ->withHeaders([
             'X-Inertia-Version'           => $page['version'],
@@ -186,7 +186,30 @@ test('a developer total counts only their own tracked time, not the team\'s', fu
         TimeEntry::factory()->forUser($teammate->id)->forProject($project)->lasting(7200)->onDay(Carbon::today())->create();
     });
 
-    expect(totalTrackedPayload($developer))->toBe(['hours' => 1.0, 'contributors' => 1]);
+    expect(totalTrackedPayload($developer))->toBe(['hours' => 1.0]);
+});
+
+test('a developer total omits the contributor count rather than reporting one', function () {
+    $developer = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create();
+
+    $developer->currentOrganization->run(function () use ($developer) {
+        $project = Project::factory()->create();
+
+        DB::table('project_user')->insert([
+            'project_id' => $project->id,
+            'user_id'    => $developer->id,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        TimeEntry::factory()->forUser($developer->id)->forProject($project)
+            ->lasting(28800)->onDay(Carbon::today())->create();
+    });
+
+    $payload = totalTrackedPayload($developer);
+
+    expect($payload)->toBe(['hours' => 8.0])
+        ->and($payload)->not->toHaveKey('contributors');
 });
 
 test('a developer own time still counts when they were never added to the project they worked on', function () {
@@ -209,7 +232,7 @@ test('a developer own time still counts when they were never added to the projec
             ->lasting(7200)->onDay(Carbon::today())->create();
     });
 
-    expect(totalTrackedPayload($developer))->toBe(['hours' => 1.0, 'contributors' => 1]);
+    expect(totalTrackedPayload($developer))->toBe(['hours' => 1.0]);
 });
 
 test('a product manager total covers their own projects and every member on them', function () {
@@ -280,7 +303,7 @@ test('a developer belonging to no project reads zero rather than the organizatio
         TimeEntry::factory()->forUser($teammate->id)->lasting(7200)->onDay(Carbon::today())->create();
     });
 
-    expect(totalTrackedPayload($developer))->toBe(['hours' => 0.0, 'contributors' => 0]);
+    expect(totalTrackedPayload($developer))->toBe(['hours' => 0.0]);
 });
 
 test('another organization tracked time never reaches the total', function () {
