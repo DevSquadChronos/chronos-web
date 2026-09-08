@@ -16,15 +16,16 @@ class BuildDashboardFilterOptions
 {
     /**
      * @param ?array<int, int> $visibleUserIds
+     * @param ?array<int, int> $selectedProjectIds
      * @return ?array<int, int>
      */
-    public function personVisibleIds(?array $visibleUserIds, ?int $selectedProjectId): ?array
+    public function personVisibleIds(?array $visibleUserIds, ?array $selectedProjectIds): ?array
     {
-        if ($selectedProjectId === null) {
+        if ($selectedProjectIds === null || $selectedProjectIds === []) {
             return $visibleUserIds;
         }
 
-        $projectMemberIds = DB::table('project_user')->where('project_id', $selectedProjectId)->pluck('user_id')->all();
+        $projectMemberIds = DB::table('project_user')->whereIn('project_id', $selectedProjectIds)->pluck('user_id')->all();
 
         if ($visibleUserIds === null) {
             return $projectMemberIds;

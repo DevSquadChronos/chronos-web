@@ -328,8 +328,8 @@ class DashboardWidgets
                 fn(Builder $entries) => $entries->whereIn('user_id', $query->visibleUserIds ?? [])
             )
             ->when(
-                $query->projectId,
-                fn(Builder $entries, int $projectId) => $entries->where('project_id', $projectId)
+                $query->projectIds,
+                fn(Builder $entries, array $projectIds) => $entries->whereIn('project_id', $projectIds)
             )
             ->when(
                 $query->userId,

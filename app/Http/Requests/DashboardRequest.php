@@ -44,22 +44,39 @@ class DashboardRequest extends FormRequest
         return in_array($range, self::VALID_RANGES, true) ? $range : self::VALID_RANGES[0];
     }
 
-    /** @param ?array<int, int> $visibleProjectIds Restrict to these project ids, or null for unrestricted */
-    public function project(?array $visibleProjectIds = null): ?int
+    /**
+     * @param ?array<int, int> $visibleProjectIds Restrict to these project ids, or null for unrestricted
+     * @return ?array<int, int>
+     */
+    public function projects(?array $visibleProjectIds = null): ?array
     {
-        $project = $this->validated('project');
+        $projects = $this->validated('project');
 
-        if (!is_numeric($project)) {
+        if (is_numeric($projects)) {
+            $projects = [$projects];
+        }
+
+        if (!is_array($projects)) {
             return null;
         }
 
-        $project = (int) $project;
+        $projects = collect($projects)
+            ->filter(fn($project) => is_numeric($project))
+            ->map(fn($project) => (int) $project)
+            ->filter(fn(int $project) => $visibleProjectIds === null || in_array($project, $visibleProjectIds, true))
+            ->unique()
+            ->values()
+            ->all();
 
-        if ($visibleProjectIds !== null && !in_array($project, $visibleProjectIds, true)) {
+        if ($projects === []) {
             return null;
         }
 
-        return Project::query()->whereKey($project)->exists() ? $project : null;
+        $existingIds = Project::query()->whereIn('id', $projects)->pluck('id')->all();
+
+        $projects = array_values(array_intersect($projects, $existingIds));
+
+        return $projects === [] ? null : $projects;
     }
 
     /** @return ?array<int, string> */

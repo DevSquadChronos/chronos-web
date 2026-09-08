@@ -116,6 +116,24 @@ test('the project filter narrows the total', function () {
     expect(totalTrackedPayload($user, ['project' => $projectId])['hours'])->toBe(1.0);
 });
 
+test('selecting multiple projects narrows the total to the union of those projects', function () {
+    $user = User::factory()->withOrganization()->create();
+
+    [$projectA, $projectB] = $user->currentOrganization->run(function () use ($user) {
+        $projectA = Project::factory()->create();
+        $projectB = Project::factory()->create();
+        $ignored  = Project::factory()->create();
+
+        TimeEntry::factory()->forUser($user->id)->forProject($projectA)->lasting(3600)->onDay(Carbon::today())->create();
+        TimeEntry::factory()->forUser($user->id)->forProject($projectB)->lasting(3600)->onDay(Carbon::today())->create();
+        TimeEntry::factory()->forUser($user->id)->forProject($ignored)->lasting(3600)->onDay(Carbon::today())->create();
+
+        return [$projectA, $projectB];
+    });
+
+    expect(totalTrackedPayload($user, ['project' => [$projectA->id, $projectB->id]])['hours'])->toBe(2.0);
+});
+
 test('the person filter narrows the total', function () {
     $user      = User::factory()->withOrganization()->create();
     $colleague = User::factory()->create();
