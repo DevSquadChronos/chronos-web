@@ -68,10 +68,7 @@ export function Combobox({
                     role="combobox"
                     aria-expanded={open}
                     aria-label={label}
-                    className={cn(
-                        'w-full justify-between font-normal sm:w-48',
-                        className,
-                    )}
+                    className={cn('w-full justify-between font-normal', className)}
                 >
                     <span className="flex min-w-0 items-center gap-2">
                         {selectedOption?.icon}
