@@ -37,7 +37,7 @@ export default function TimeByProjectAllDialog() {
     return (
         <Dialog open={open} onOpenChange={handleOpenChange}>
             <DialogTrigger asChild>
-                <Button variant="outline" size="sm">
+                <Button variant="link" size="sm">
                     View all
                 </Button>
             </DialogTrigger>
