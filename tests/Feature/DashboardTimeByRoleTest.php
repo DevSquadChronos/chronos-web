@@ -227,7 +227,20 @@ test('the rows add up to the total the first card shows', function () {
 
     $distributed = collect(timeByRolePayload($owner))->sum('hours');
 
-    expect($distributed)->toEqualWithDelta(totalTrackedPayload($owner)['hours'], 0.1);
+    $url  = route('dashboard.index', ['organization' => $owner->currentOrganization->slug]);
+    $page = actingAs($owner)->get($url)->viewData('page');
+
+    /** @var array{hours: float} $totalTracked */
+    $totalTracked = actingAs($owner)
+        ->withHeaders([
+            'X-Inertia-Version'           => $page['version'],
+            'X-Inertia-Partial-Component' => 'dashboard',
+            'X-Inertia-Partial-Data'      => 'totalTracked',
+        ])
+        ->get($url)
+        ->viewData('page')['props']['totalTracked'];
+
+    expect($distributed)->toEqualWithDelta($totalTracked['hours'], 0.1);
 });
 
 test('roles with no tracked time are still listed', function () {

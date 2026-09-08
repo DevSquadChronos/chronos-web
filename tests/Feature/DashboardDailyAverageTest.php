@@ -134,8 +134,21 @@ test('the average reconciles with the total shown by the first card', function (
 
     $activeDays = 3;
 
+    $url  = route('dashboard.index', ['organization' => $user->currentOrganization->slug]);
+    $page = actingAs($user)->get($url)->viewData('page');
+
+    /** @var array{hours: float} $totalTracked */
+    $totalTracked = actingAs($user)
+        ->withHeaders([
+            'X-Inertia-Version'           => $page['version'],
+            'X-Inertia-Partial-Component' => 'dashboard',
+            'X-Inertia-Partial-Data'      => 'totalTracked',
+        ])
+        ->get($url)
+        ->viewData('page')['props']['totalTracked'];
+
     expect(dailyAveragePayload($user)['hours'] * $activeDays)
-        ->toEqualWithDelta(totalTrackedPayload($user)['hours'], 0.1);
+        ->toEqualWithDelta($totalTracked['hours'], 0.1);
 });
 
 test('a developer average divides their own hours by their own active days', function () {
