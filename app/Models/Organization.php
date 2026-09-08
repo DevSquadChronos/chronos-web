@@ -30,6 +30,8 @@ use Stancl\Tenancy\Database\Models\Tenant;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read OrganizationUser $pivot
+ * @property bool|null $dashboard_get_started_dismissed Virtual attribute stored in $data via
+ *   stancl/tenancy's VirtualColumn — no migration needed, see getCustomColumns()
  */
 #[Fillable(['name'])]
 class Organization extends Tenant implements TenantWithDatabase

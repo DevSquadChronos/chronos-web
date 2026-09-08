@@ -14,7 +14,6 @@ use App\Models\Organization;
 use App\Models\OrganizationInvitation;
 use App\Models\Project;
 use App\Models\Task;
-use App\Support\DefaultOrganizationRoles;
 use Inertia\DeferProp;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -69,9 +68,9 @@ class DashboardController
     /** @return ?array{projectCreated: bool, taskAdded: bool, teamInvited: bool} */
     private function getStarted(Organization $organization): ?array
     {
-        $isOwner = auth()->user()?->organizationRole($organization)?->slug === DefaultOrganizationRoles::OWNER;
+        $isOwner = auth()->user()?->isOwnerOf($organization) ?? false;
 
-        if (!$isOwner) {
+        if (!$isOwner || $organization->dashboard_get_started_dismissed === true) {
             return null;
         }
 
