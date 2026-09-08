@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Combobox } from '@/components/ui/combobox';
 import type { ComboboxGroup, ComboboxOption } from '@/components/ui/combobox';
+import { MultiCombobox } from '@/components/ui/multi-combobox';
 import UserAvatar from '@/components/user-avatar';
 import type { DashboardFilters, PersonOptionGroups } from '@/types/dashboard';
 import type { PersonOption, RoleOption } from '@/types/members';
@@ -16,7 +17,10 @@ type DashboardFilterBarProps = Readonly<{
     personOptions: PersonOptionGroups;
     canFilterByPerson: boolean;
     canFilterByRole: boolean;
-    onFilterChange: (key: keyof DashboardFilters, value: string | null) => void;
+    onFilterChange: (
+        key: keyof DashboardFilters,
+        value: string | string[] | null,
+    ) => void;
     onClearFilters: () => void;
     daysLabel: string;
 }>;
@@ -34,7 +38,7 @@ export default function DashboardFilterBar({
 }: DashboardFilterBarProps) {
     const hasActiveFilters =
         filters.project !== null ||
-        (canFilterByRole && filters.role !== null) ||
+        (canFilterByRole && filters.role.length > 0) ||
         (canFilterByPerson && filters.person !== null);
 
     const toComboboxOption = (person: PersonOption): ComboboxOption => ({
@@ -78,14 +82,16 @@ export default function DashboardFilterBar({
                     />
 
                     {canFilterByRole && (
-                        <Combobox
+                        <MultiCombobox
                             label="Role"
                             allLabel="All roles"
                             value={filters.role}
                             groups={[
                                 { heading: 'Roles', options: roleOptions },
                             ]}
-                            onChange={(value) => onFilterChange('role', value)}
+                            onChange={(values) =>
+                                onFilterChange('role', values)
+                            }
                         />
                     )}
 
