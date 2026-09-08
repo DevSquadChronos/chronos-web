@@ -495,7 +495,7 @@ const sidebarMenuButtonVariants = cva(
         outline:
           "bg-background shadow-[0_0_0_1px_var(--sidebar-border)] hover:bg-sidebar-accent hover:text-sidebar-accent-foreground hover:shadow-[0_0_0_1px_var(--sidebar-accent)]",
         nav: "text-slate-600 dark:text-slate-300 data-[active=false]:hover:bg-indigo-400/5! data-[active=false]:hover:text-slate-900! dark:data-[active=false]:hover:text-slate-50! data-[active=true]:border data-[active=true]:border-indigo-100 data-[active=true]:shadow-xs dark:data-[active=true]:border-indigo-900",
-        card: "border border-slate-200 text-slate-600 dark:border-slate-700 dark:text-slate-300 hover:border-transparent! hover:bg-slate-100! hover:text-slate-900! dark:hover:bg-slate-700! dark:hover:text-slate-50! data-[state=open]:border-transparent! data-[state=open]:bg-indigo-400/5! data-[state=open]:text-indigo-500! dark:data-[state=open]:text-indigo-400! group-data-[collapsible=icon]:border-transparent! group-data-[collapsible=icon]:p-0!",
+        card: "border border-slate-200 text-slate-600 dark:border-slate-700 dark:text-slate-300 hover:border-transparent! hover:bg-slate-100! hover:text-slate-900! dark:hover:bg-slate-700/15! dark:hover:text-slate-50! data-[state=open]:border-transparent! data-[state=open]:bg-indigo-400/10! data-[state=open]:text-indigo-500! dark:data-[state=open]:text-indigo-400! group-data-[collapsible=icon]:border-transparent! group-data-[collapsible=icon]:p-0!",
       },
       size: {
         default: "h-8 text-sm",
