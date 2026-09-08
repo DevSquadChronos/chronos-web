@@ -67,14 +67,6 @@ export function NavUser({ role }: Readonly<{ role?: string }>) {
                             <ChevronsUpDownIcon className="ml-auto size-4 self-center group-data-[collapsible=icon]:hidden" />
                         </SidebarMenuButton>
                     </DropdownMenuTrigger>
-                    {role && (
-                        <Badge
-                            variant="outline"
-                            className="mt-2 hidden w-full justify-center border-indigo-500/85 bg-indigo-50 tracking-[0.3px] text-indigo-700 capitalize group-data-[collapsible=icon]:flex dark:border-indigo-400/85 dark:bg-indigo-950 dark:text-indigo-300"
-                        >
-                            {role}
-                        </Badge>
-                    )}
                     <DropdownMenuContent
                         className="w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-lg"
                         side={isMobile ? 'bottom' : 'right'}
