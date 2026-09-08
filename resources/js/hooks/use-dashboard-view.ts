@@ -1,7 +1,11 @@
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
-import { DASHBOARD_SLOTS } from '@/lib/dashboard-slots';
-import type { DashboardFilters, DashboardRange } from '@/types/dashboard';
+import { dashboardSlotsFor } from '@/lib/dashboard-slots';
+import type {
+    DashboardFilters,
+    DashboardRange,
+    DashboardScope,
+} from '@/types/dashboard';
 
 const RANGE_STORAGE_KEY = 'dashboard-range';
 const FILTERS_STORAGE_KEY = 'dashboard-filters';
@@ -71,7 +75,7 @@ function urlSpecifies(...keys: readonly string[]): boolean {
     return keys.some((key) => params.has(key));
 }
 
-function applyView(view: DashboardView): void {
+function applyView(view: DashboardView, scope: DashboardScope): void {
     localStorage.setItem(RANGE_STORAGE_KEY, String(view.range));
     localStorage.setItem(FILTERS_STORAGE_KEY, JSON.stringify(view.filters));
 
@@ -92,7 +96,7 @@ function applyView(view: DashboardView): void {
             'projectOptions',
             'roleOptions',
             'personOptions',
-            ...DASHBOARD_SLOTS,
+            ...dashboardSlotsFor(scope),
         ],
         preserveState: true,
         preserveScroll: true,
@@ -124,12 +128,13 @@ function differs(a: DashboardView, b: DashboardView): boolean {
 
 export function useDashboardView(
     server: DashboardView,
+    scope: DashboardScope,
 ): UseDashboardViewReturn {
     const [view, setView] = useState<DashboardView>(() => {
         const initial = computeInitialView(server);
 
         if (differs(initial, server)) {
-            applyView(initial);
+            applyView(initial, scope);
         }
 
         return initial;
@@ -137,7 +142,7 @@ export function useDashboardView(
 
     const update = (next: DashboardView): void => {
         setView(next);
-        applyView(next);
+        applyView(next, scope);
     };
 
     const selectRange = (range: DashboardRange): void => {

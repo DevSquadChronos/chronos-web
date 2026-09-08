@@ -6,6 +6,7 @@ namespace App\Actions\Dashboard;
 
 use App\Builders\ProjectsBuilder;
 use App\DTO\Dashboard\DashboardQueryDTO;
+use App\Enums\DashboardScope;
 use App\Enums\DashboardWidget;
 use App\Models\Organization;
 use App\Models\OrganizationUser;
@@ -15,6 +16,7 @@ use App\Models\Screenshot;
 use App\Models\TimeEntry;
 use App\Support\DefaultOrganizationRoles;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Inertia\Inertia;
@@ -46,20 +48,28 @@ class DashboardWidgets
         ];
     }
 
-    /** @return array{hours: float, contributors: int} */
+    /** @return array{hours: float, contributors?: int} */
     public function totalTracked(DashboardQueryDTO $query): array
     {
-        /** @var object{total_seconds: int|string|null, contributors: int|string}|null $totals */
+        $countsContributors = $query->scope !== DashboardScope::Self;
+
+        /** @var object{total_seconds: int|string|null, contributors?: int|string}|null $totals */
         $totals = $this->entriesInRange($query)
             ->toBase()
             ->selectRaw('COALESCE(SUM(tracked_seconds), 0) as total_seconds')
-            ->selectRaw('COUNT(DISTINCT CASE WHEN tracked_seconds > 0 THEN user_id END) as contributors')
+            ->when(
+                $countsContributors,
+                fn(QueryBuilder $builder) => $builder->selectRaw('COUNT(DISTINCT CASE WHEN tracked_seconds > 0 THEN user_id END) as contributors')
+            )
             ->first();
 
-        return [
-            'hours'        => round(((int) ($totals->total_seconds ?? 0)) / 3600, 1),
-            'contributors' => (int) ($totals->contributors ?? 0),
-        ];
+        $hours = round(((int) ($totals->total_seconds ?? 0)) / 3600, 1);
+
+        if (!$countsContributors) {
+            return ['hours' => $hours];
+        }
+
+        return ['hours' => $hours, 'contributors' => (int) ($totals->contributors ?? 0)];
     }
 
     /** @return array{hours: float} */

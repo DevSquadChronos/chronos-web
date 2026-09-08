@@ -20,7 +20,11 @@ export default function TotalTrackedValue() {
     return (
         <StatValue
             value={formatHours(totalTracked.hours)}
-            caption={formatContributors(totalTracked.contributors)}
+            caption={
+                totalTracked.contributors === undefined
+                    ? undefined
+                    : formatContributors(totalTracked.contributors)
+            }
         />
     );
 }
