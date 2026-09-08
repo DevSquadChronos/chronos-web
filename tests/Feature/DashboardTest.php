@@ -9,6 +9,7 @@ use App\Enums\DashboardWidget;
 use App\Models\Organization;
 use App\Models\OrganizationInvitation;
 use App\Models\Project;
+use App\Models\Role;
 use App\Models\Task;
 use App\Models\TimeEntry;
 use App\Models\User;
@@ -302,7 +303,11 @@ test('the dashboard exposes project, role and person options shaped for the filt
             ->has('projectOptions', 1)
             ->where('projectOptions.0.label', 'Website Redesign')
             ->has('roleOptions', 4)
-            ->where('roleOptions', fn($roles) => collect($roles)->pluck('value')->all() === DefaultOrganizationRoles::builtIn())
+            ->where(
+                'roleOptions',
+                fn($roles) => collect($roles)->pluck('value')->sort()->values()->all()
+                    === collect(DefaultOrganizationRoles::builtIn())->sort()->values()->all()
+            )
             ->where(
                 'personOptions.active',
                 fn($active) => collect($active)->pluck('label')->contains('Active Person')
@@ -312,6 +317,25 @@ test('the dashboard exposes project, role and person options shaped for the filt
                 'personOptions.deactivated',
                 fn($deactivated) => collect($deactivated)->pluck('label')->contains('Deactivated Person')
                     && !collect($deactivated)->pluck('label')->contains('Active Person')
+            ));
+});
+
+test('roleOptions includes an organization-defined custom role', function () {
+    $user         = User::factory()->withOrganization()->create();
+    $organization = $user->currentOrganization;
+
+    $organization->run(
+        fn() => Role::factory()->create(['name' => 'Data Analyst', 'slug' => 'data-analyst-ab12'])
+    );
+
+    actingAs($user)
+        ->get(route('dashboard.index', ['organization' => $organization->slug]))
+        ->assertInertia(fn(Assert $page) => $page
+            ->has('roleOptions', 5)
+            ->where(
+                'roleOptions',
+                fn($roles) => collect($roles)->pluck('value')->contains('data-analyst-ab12')
+                    && collect($roles)->pluck('label')->contains('Data Analyst')
             ));
 });
 

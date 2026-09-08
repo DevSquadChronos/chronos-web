@@ -6,6 +6,7 @@ namespace App\Actions\Dashboard;
 
 use App\Models\Organization;
 use App\Models\Project;
+use App\Models\Role;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Illuminate\Support\Collection;
@@ -70,12 +71,13 @@ class BuildDashboardFilterOptions
     /** @return array<int, array{value: string, label: string}> */
     private function roleOptions(): array
     {
-        $definitions = DefaultOrganizationRoles::definitions();
-
-        return collect(DefaultOrganizationRoles::builtIn())
-            ->map(fn(string $slug) => [
-                'value' => $slug,
-                'label' => $definitions[$slug]['name'],
+        return Role::query()
+            ->whereNot('slug', DefaultOrganizationRoles::CUSTOM)
+            ->orderBy('name')
+            ->get()
+            ->map(fn(Role $role) => [
+                'value' => $role->slug,
+                'label' => $role->name,
             ])
             ->all();
     }
