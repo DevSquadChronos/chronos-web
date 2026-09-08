@@ -19,7 +19,6 @@ import {
     SidebarMenuSubItem,
 } from '@/components/ui/sidebar';
 import { useCurrentUrl } from '@/hooks/use-current-url';
-import { cn } from '@/lib/utils';
 
 export function NavMain({
     items,
@@ -90,12 +89,8 @@ export function NavMain({
                         <SidebarMenuItem key={item.title}>
                             <SidebarMenuButton
                                 asChild
-                                className={cn(
-                                    'h-10 text-slate-600 dark:text-slate-300',
-                                    isActive
-                                        ? 'border border-indigo-100 shadow-xs dark:border-indigo-900'
-                                        : 'hover:bg-indigo-400/5! hover:text-slate-900! dark:hover:text-slate-50!',
-                                )}
+                                variant="nav"
+                                className="h-10"
                                 tooltip={item.title}
                                 isActive={isActive}
                             >

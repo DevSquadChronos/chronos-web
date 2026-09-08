@@ -17,7 +17,6 @@ import {
     useSidebar,
 } from '@/components/ui/sidebar';
 import UserAvatar from '@/components/user-avatar';
-import { cn } from '@/lib/utils';
 import { logout } from '@/routes';
 import { edit } from '@/routes/profile';
 
@@ -40,12 +39,8 @@ export function NavUser({ role }: Readonly<{ role?: string }>) {
                     <DropdownMenuTrigger asChild>
                         <SidebarMenuButton
                             size="lg"
-                            className={cn(
-                                'group h-auto min-h-12 items-start border border-slate-200 py-2 text-slate-600 dark:border-slate-700 dark:text-slate-300',
-                                'hover:border-transparent! hover:bg-slate-100! hover:text-slate-900! dark:hover:bg-slate-700! dark:hover:text-slate-50!',
-                                'data-[state=open]:border-transparent! data-[state=open]:bg-indigo-400/5! data-[state=open]:text-indigo-500! dark:data-[state=open]:text-indigo-400!',
-                                'group-data-[collapsible=icon]:min-h-8 group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:border-transparent! group-data-[collapsible=icon]:p-0!',
-                            )}
+                            variant="card"
+                            className="group h-auto min-h-12 items-start py-2 group-data-[collapsible=icon]:min-h-8 group-data-[collapsible=icon]:items-center"
                         >
                             <UserAvatar
                                 user={auth.user}
