@@ -9,7 +9,7 @@ export type DashboardRange = 7 | 14 | 30;
 
 export type DashboardFilters = {
     project: string | null;
-    role: string | null;
+    role: string[];
     person: string | null;
 };
 
