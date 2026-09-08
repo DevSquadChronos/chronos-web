@@ -90,10 +90,9 @@ function urlSpecifies(...keys: readonly string[]): boolean {
     );
 }
 
-function applyView(view: DashboardView, scope: DashboardScope): void {
-    localStorage.setItem(RANGE_STORAGE_KEY, String(view.range));
-    localStorage.setItem(FILTERS_STORAGE_KEY, JSON.stringify(view.filters));
-
+function buildQueryData(
+    view: DashboardView,
+): Record<string, string | number | string[]> {
     const data: Record<string, string | number | string[]> = {
         range: view.range,
     };
@@ -109,6 +108,41 @@ function applyView(view: DashboardView, scope: DashboardScope): void {
     if (view.filters.person !== null) {
         data.person = view.filters.person;
     }
+
+    return data;
+}
+
+function buildQueryString(
+    data: Record<string, string | number | string[]>,
+): string {
+    const params = new URLSearchParams();
+
+    for (const [key, value] of Object.entries(data)) {
+        if (Array.isArray(value)) {
+            for (const entry of value) {
+                params.append(`${key}[]`, entry);
+            }
+        } else {
+            params.append(key, String(value));
+        }
+    }
+
+    return params.toString();
+}
+
+function applyView(view: DashboardView, scope: DashboardScope): void {
+    router.cancelAll({ sync: false, prefetch: false });
+
+    localStorage.setItem(RANGE_STORAGE_KEY, String(view.range));
+    localStorage.setItem(FILTERS_STORAGE_KEY, JSON.stringify(view.filters));
+
+    const data = buildQueryData(view);
+
+    window.history.replaceState(
+        window.history.state,
+        '',
+        `${window.location.pathname}?${buildQueryString(data)}`,
+    );
 
     router.get(window.location.pathname, data, {
         only: [
