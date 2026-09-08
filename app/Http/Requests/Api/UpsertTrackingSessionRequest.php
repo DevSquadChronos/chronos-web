@@ -54,7 +54,7 @@ class UpsertTrackingSessionRequest extends FormRequest
                 return;
             }
 
-            $this->validateTaskIsAssignedToCaller($validator);
+            $this->validateTaskIsInCallerProjects($validator);
             $this->validatePeriods($validator);
         });
     }
@@ -105,15 +105,15 @@ class UpsertTrackingSessionRequest extends FormRequest
         ], $periods);
     }
 
-    private function validateTaskIsAssignedToCaller(Validator $validator): void
+    private function validateTaskIsInCallerProjects(Validator $validator): void
     {
-        $isAssigned = $this->organization()->run(fn(): bool => Task::query()
+        $isReachable = $this->organization()->run(fn(): bool => Task::query()
             ->whereKey($this->integer('task_id'))
-            ->where('assigned_user_id', $this->user()->id)
+            ->inProjectsForMember($this->user()->id)
             ->exists());
 
-        if (!$isAssigned) {
-            $validator->errors()->add('task_id', 'The selected task is not assigned to you in this organization.');
+        if (!$isReachable) {
+            $validator->errors()->add('task_id', 'The selected task is not available in this organization.');
         }
     }
 

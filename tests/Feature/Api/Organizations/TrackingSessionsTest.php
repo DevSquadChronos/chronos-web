@@ -12,6 +12,7 @@ use App\Models\TrackingSession;
 use App\Models\TrackingSessionPeriod;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 function trackingSessionsUrl(Organization | string $organization): string
@@ -35,7 +36,23 @@ function trackingMemberOf(Organization $organization, string $role = DefaultOrga
     return $user;
 }
 
-function taskAssignedTo(Organization $organization, User $member): int
+function trackingTaskFor(Organization $organization, User $member, ?User $assignee = null): int
+{
+    return $organization->run(function () use ($member, $assignee): int {
+        $project = Project::factory()->create();
+
+        DB::table('project_user')->insert([
+            'project_id' => $project->id,
+            'user_id'    => $member->id,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return Task::factory()->assignedTo($assignee ?? $member)->create(['project_id' => $project->id])->id;
+    });
+}
+
+function trackingTaskOutsideProjectsOf(Organization $organization, User $member): int
 {
     return $organization->run(function () use ($member): int {
         $project = Project::factory()->create();
@@ -63,7 +80,7 @@ function trackingPayload(int $taskId, string $status, array $periods, ?string $e
 test('a repeated upsert of the same client session converges on one row', function () {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
-    $taskId       = taskAssignedTo($organization, $member);
+    $taskId       = trackingTaskFor($organization, $member);
     $clientId     = Str::uuid()->toString();
 
     $running = trackingPayload($taskId, 'running', [
@@ -93,7 +110,7 @@ test('a repeated upsert of the same client session converges on one row', functi
 test('the duration excludes the pauses across several cycles', function () {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
-    $taskId       = taskAssignedTo($organization, $member);
+    $taskId       = trackingTaskFor($organization, $member);
 
     $payload = trackingPayload($taskId, 'stopped', [
         ['2026-09-04T13:00:00Z', '2026-09-04T13:25:00Z'],
@@ -110,7 +127,7 @@ test('the duration excludes the pauses across several cycles', function () {
 test('the open period of a running session does not count towards the duration', function () {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
-    $taskId       = taskAssignedTo($organization, $member);
+    $taskId       = trackingTaskFor($organization, $member);
 
     $payload = trackingPayload($taskId, 'running', [
         ['2026-09-04T13:00:00Z', '2026-09-04T13:25:00Z'],
@@ -126,7 +143,7 @@ test('the open period of a running session does not count towards the duration',
 test('a stopped session rejects any further upsert', function () {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
-    $taskId       = taskAssignedTo($organization, $member);
+    $taskId       = trackingTaskFor($organization, $member);
     $clientId     = Str::uuid()->toString();
 
     $stopped = trackingPayload($taskId, 'stopped', [
@@ -160,7 +177,7 @@ test('a task that belongs to another tenant is rejected', function () {
     $member       = trackingMemberOf($organization);
     trackingMemberOf($other, DefaultOrganizationRoles::MEMBER);
 
-    $foreignTaskId = taskAssignedTo($other, $member);
+    $foreignTaskId = trackingTaskFor($other, $member);
 
     $organization->run(function () {
         Project::factory()->create();
@@ -174,19 +191,60 @@ test('a task that belongs to another tenant is rejected', function () {
     $response->assertJsonValidationErrors('task_id');
 });
 
-test('a task not assigned to the caller is rejected', function () {
+test('a task in a project the caller does not belong to is rejected, even when assigned to them', function () {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
-    $colleague    = trackingMemberOf($organization);
 
-    $colleagueTaskId = taskAssignedTo($organization, $colleague);
+    $outsideTaskId = trackingTaskOutsideProjectsOf($organization, $member);
 
-    $payload = trackingPayload($colleagueTaskId, 'running', [['2026-09-04T13:00:00Z', null]]);
+    $payload = trackingPayload($outsideTaskId, 'running', [['2026-09-04T13:00:00Z', null]]);
 
     $response = $this->withHeaders(tokenHeaderFor($member))->postJson(trackingSessionsUrl($organization), $payload);
 
     $response->assertStatus(422);
     $response->assertJsonValidationErrors('task_id');
+});
+
+test('a session on a task whose project was archived can still be stopped', function () {
+    $organization = Organization::factory()->create();
+    $member       = trackingMemberOf($organization);
+    $taskId       = trackingTaskFor($organization, $member);
+    $clientId     = Str::uuid()->toString();
+
+    $running = trackingPayload($taskId, 'running', [['2026-09-04T13:00:00Z', null]], clientSessionId: $clientId);
+
+    $this->withHeaders(tokenHeaderFor($member))
+        ->postJson(trackingSessionsUrl($organization), $running)
+        ->assertCreated();
+
+    $organization->run(function () use ($taskId) {
+        Project::query()->whereKey(Task::query()->whereKey($taskId)->value('project_id'))->first()?->archive();
+    });
+
+    $stopped = trackingPayload($taskId, 'stopped', [
+        ['2026-09-04T13:00:00Z', '2026-09-04T13:25:00Z'],
+    ], endedAt: '2026-09-04T13:25:00Z', clientSessionId: $clientId);
+
+    $response = $this->withHeaders(tokenHeaderFor($member))->postJson(trackingSessionsUrl($organization), $stopped);
+
+    $response->assertOk();
+    $response->assertJsonPath('session.status', 'stopped');
+    $response->assertJsonPath('session.duration_seconds', 25 * 60);
+});
+
+test('a task assigned to a colleague is accepted when the caller shares the project', function () {
+    $organization = Organization::factory()->create();
+    $member       = trackingMemberOf($organization);
+    $colleague    = trackingMemberOf($organization);
+
+    $colleagueTaskId = trackingTaskFor($organization, $member, $colleague);
+
+    $payload = trackingPayload($colleagueTaskId, 'running', [['2026-09-04T13:00:00Z', null]]);
+
+    $response = $this->withHeaders(tokenHeaderFor($member))->postJson(trackingSessionsUrl($organization), $payload);
+
+    $response->assertStatus(201);
+    $response->assertJsonPath('session.task_id', $colleagueTaskId);
 });
 
 test('a non-member is refused', function () {
@@ -207,7 +265,7 @@ test('a non-member is refused', function () {
 test('a deactivated member is refused', function () {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
-    $taskId       = taskAssignedTo($organization, $member);
+    $taskId       = trackingTaskFor($organization, $member);
 
     $organization->users()->updateExistingPivot($member->id, ['deactivated_at' => now()]);
 
@@ -246,8 +304,8 @@ test('a session belonging to another member is refused with a not found', functi
     $owner        = trackingMemberOf($organization);
     $intruder     = trackingMemberOf($organization);
 
-    $ownerTaskId    = taskAssignedTo($organization, $owner);
-    $intruderTaskId = taskAssignedTo($organization, $intruder);
+    $ownerTaskId    = trackingTaskFor($organization, $owner);
+    $intruderTaskId = trackingTaskFor($organization, $intruder);
     $clientId       = Str::uuid()->toString();
 
     $this->withHeaders(tokenHeaderFor($owner))
@@ -278,7 +336,7 @@ test('a user id sent in the payload is ignored in favour of the token', function
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
     $colleague    = trackingMemberOf($organization);
-    $taskId       = taskAssignedTo($organization, $member);
+    $taskId       = trackingTaskFor($organization, $member);
 
     $payload = trackingPayload($taskId, 'running', [['2026-09-04T13:00:00Z', null]]);
 
@@ -295,7 +353,7 @@ test('a user id sent in the payload is ignored in favour of the token', function
 test('the response exposes nothing beyond the session summary', function () {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
-    $taskId       = taskAssignedTo($organization, $member);
+    $taskId       = trackingTaskFor($organization, $member);
     $clientId     = Str::uuid()->toString();
 
     $payload = trackingPayload($taskId, 'paused', [
@@ -314,7 +372,7 @@ test('the response exposes nothing beyond the session summary', function () {
 test('overlapping periods are rejected', function () {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
-    $taskId       = taskAssignedTo($organization, $member);
+    $taskId       = trackingTaskFor($organization, $member);
 
     $payload = trackingPayload($taskId, 'stopped', [
         ['2026-09-04T13:00:00Z', '2026-09-04T13:30:00Z'],
@@ -330,7 +388,7 @@ test('overlapping periods are rejected', function () {
 test('periods out of chronological order are rejected', function () {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
-    $taskId       = taskAssignedTo($organization, $member);
+    $taskId       = trackingTaskFor($organization, $member);
 
     $payload = [
         ...trackingPayload($taskId, 'stopped', [
@@ -349,7 +407,7 @@ test('periods out of chronological order are rejected', function () {
 test('a period outside the session window is rejected', function () {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
-    $taskId       = taskAssignedTo($organization, $member);
+    $taskId       = trackingTaskFor($organization, $member);
 
     $payload = [
         ...trackingPayload($taskId, 'stopped', [
@@ -367,7 +425,7 @@ test('a period outside the session window is rejected', function () {
 test('a period that ends before it starts is rejected', function () {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
-    $taskId       = taskAssignedTo($organization, $member);
+    $taskId       = trackingTaskFor($organization, $member);
 
     $payload = trackingPayload($taskId, 'stopped', [
         ['2026-09-04T13:30:00Z', '2026-09-04T13:00:00Z'],
@@ -382,7 +440,7 @@ test('a period that ends before it starts is rejected', function () {
 test('an open period that is not the last one is rejected', function () {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
-    $taskId       = taskAssignedTo($organization, $member);
+    $taskId       = trackingTaskFor($organization, $member);
 
     $payload = trackingPayload($taskId, 'running', [
         ['2026-09-04T13:00:00Z', null],
@@ -398,7 +456,7 @@ test('an open period that is not the last one is rejected', function () {
 test('a running session without an open period is rejected', function () {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
-    $taskId       = taskAssignedTo($organization, $member);
+    $taskId       = trackingTaskFor($organization, $member);
 
     $payload = trackingPayload($taskId, 'running', [
         ['2026-09-04T13:00:00Z', '2026-09-04T13:30:00Z'],
@@ -413,7 +471,7 @@ test('a running session without an open period is rejected', function () {
 test('a paused session with an open period is rejected', function () {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
-    $taskId       = taskAssignedTo($organization, $member);
+    $taskId       = trackingTaskFor($organization, $member);
 
     $payload = trackingPayload($taskId, 'paused', [
         ['2026-09-04T13:00:00Z', null],
@@ -428,7 +486,7 @@ test('a paused session with an open period is rejected', function () {
 test('a stopped session must report when it ended', function () {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
-    $taskId       = taskAssignedTo($organization, $member);
+    $taskId       = trackingTaskFor($organization, $member);
 
     $payload = trackingPayload($taskId, 'stopped', [
         ['2026-09-04T13:00:00Z', '2026-09-04T13:30:00Z'],
@@ -443,7 +501,7 @@ test('a stopped session must report when it ended', function () {
 test('an unstopped session must not report when it ended', function () {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
-    $taskId       = taskAssignedTo($organization, $member);
+    $taskId       = trackingTaskFor($organization, $member);
 
     $payload = trackingPayload($taskId, 'paused', [
         ['2026-09-04T13:00:00Z', '2026-09-04T13:30:00Z'],
@@ -458,7 +516,7 @@ test('an unstopped session must not report when it ended', function () {
 test('a session longer than twenty four hours is rejected', function () {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
-    $taskId       = taskAssignedTo($organization, $member);
+    $taskId       = trackingTaskFor($organization, $member);
 
     $payload = trackingPayload($taskId, 'stopped', [
         ['2026-09-04T00:00:00Z', '2026-09-05T00:00:01Z'],
@@ -473,7 +531,7 @@ test('a session longer than twenty four hours is rejected', function () {
 test('a malformed timestamp is rejected', function () {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
-    $taskId       = taskAssignedTo($organization, $member);
+    $taskId       = trackingTaskFor($organization, $member);
 
     $payload = trackingPayload($taskId, 'running', [['next tuesday', null]]);
 
@@ -486,7 +544,7 @@ test('a malformed timestamp is rejected', function () {
 test('a client session id that is not a uuid is rejected', function () {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
-    $taskId       = taskAssignedTo($organization, $member);
+    $taskId       = trackingTaskFor($organization, $member);
 
     $payload = trackingPayload($taskId, 'running', [['2026-09-04T13:00:00Z', null]], clientSessionId: 'not-a-uuid');
 
@@ -499,7 +557,7 @@ test('a client session id that is not a uuid is rejected', function () {
 test('an unknown status is rejected', function () {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
-    $taskId       = taskAssignedTo($organization, $member);
+    $taskId       = trackingTaskFor($organization, $member);
 
     $payload = trackingPayload($taskId, 'sleeping', [['2026-09-04T13:00:00Z', null]]);
 
@@ -512,7 +570,7 @@ test('an unknown status is rejected', function () {
 test('the active endpoint returns null when nothing is open', function () {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
-    $taskId       = taskAssignedTo($organization, $member);
+    $taskId       = trackingTaskFor($organization, $member);
 
     $this->withHeaders(tokenHeaderFor($member))
         ->postJson(trackingSessionsUrl($organization), trackingPayload($taskId, 'stopped', [
@@ -529,7 +587,7 @@ test('the active endpoint returns null when nothing is open', function () {
 test('the active endpoint returns the running session of the caller', function () {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
-    $taskId       = taskAssignedTo($organization, $member);
+    $taskId       = trackingTaskFor($organization, $member);
     $clientId     = Str::uuid()->toString();
 
     $this->withHeaders(tokenHeaderFor($member))
@@ -552,7 +610,7 @@ test('the active endpoint never returns another member session', function () {
     $organization    = Organization::factory()->create();
     $member          = trackingMemberOf($organization);
     $colleague       = trackingMemberOf($organization);
-    $colleagueTaskId = taskAssignedTo($organization, $colleague);
+    $colleagueTaskId = trackingTaskFor($organization, $colleague);
 
     $this->withHeaders(tokenHeaderFor($colleague))
         ->postJson(trackingSessionsUrl($organization), trackingPayload(
@@ -574,6 +632,13 @@ test('a closed period is mirrored into a time entry the dashboard can aggregate'
 
     [$taskId, $projectId] = $organization->run(function () use ($member): array {
         $project = Project::factory()->create();
+
+        DB::table('project_user')->insert([
+            'project_id' => $project->id,
+            'user_id'    => $member->id,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
 
         return [Task::factory()->assignedTo($member)->create(['project_id' => $project->id])->id, $project->id];
     });
@@ -602,7 +667,7 @@ test('a closed period is mirrored into a time entry the dashboard can aggregate'
 test('an open period projects no time entry until it closes', function () {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
-    $taskId       = taskAssignedTo($organization, $member);
+    $taskId       = trackingTaskFor($organization, $member);
     $clientId     = Str::uuid()->toString();
 
     $this->withHeaders(tokenHeaderFor($member))
@@ -636,7 +701,7 @@ test('an open period projects no time entry until it closes', function () {
 test('the tracked total on the time entries matches the session duration', function () {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
-    $taskId       = taskAssignedTo($organization, $member);
+    $taskId       = trackingTaskFor($organization, $member);
 
     $response = $this->withHeaders(tokenHeaderFor($member))
         ->postJson(trackingSessionsUrl($organization), trackingPayload($taskId, 'stopped', [
@@ -655,7 +720,7 @@ test('the tracked total on the time entries matches the session duration', funct
 test('a repeated upsert reuses the same time entries instead of duplicating them', function () {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
-    $taskId       = taskAssignedTo($organization, $member);
+    $taskId       = trackingTaskFor($organization, $member);
     $clientId     = Str::uuid()->toString();
 
     $payload = trackingPayload($taskId, 'paused', [
@@ -681,7 +746,7 @@ test('a repeated upsert reuses the same time entries instead of duplicating them
 test('screenshots attached to a projected entry survive the next upsert', function () {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
-    $taskId       = taskAssignedTo($organization, $member);
+    $taskId       = trackingTaskFor($organization, $member);
     $clientId     = Str::uuid()->toString();
 
     $this->withHeaders(tokenHeaderFor($member))
@@ -710,7 +775,7 @@ test('screenshots attached to a projected entry survive the next upsert', functi
 test('a period dropped from the payload takes its time entry with it', function () {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
-    $taskId       = taskAssignedTo($organization, $member);
+    $taskId       = trackingTaskFor($organization, $member);
     $clientId     = Str::uuid()->toString();
 
     $this->withHeaders(tokenHeaderFor($member))

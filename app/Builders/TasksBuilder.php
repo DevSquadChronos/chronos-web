@@ -13,12 +13,18 @@ use Illuminate\Database\Eloquent\Builder;
  */
 class TasksBuilder extends Builder
 {
-    public function inLiveProjectsForMember(int $userId): self
+    public function inProjectsForMember(int $userId): self
     {
         return $this
             ->join('projects', 'projects.id', '=', 'tasks.project_id')
             ->join('project_user', 'project_user.project_id', '=', 'projects.id')
-            ->where('project_user.user_id', $userId)
+            ->where('project_user.user_id', $userId);
+    }
+
+    public function inLiveProjectsForMember(int $userId): self
+    {
+        return $this
+            ->inProjectsForMember($userId)
             ->whereNull('projects.archived_at')
             ->orderBy('projects.name')
             ->orderBy('tasks.title')
