@@ -77,8 +77,13 @@ function readStoredFilters(): DashboardFilters | null {
 
 function urlSpecifies(...keys: readonly string[]): boolean {
     const params = new URLSearchParams(window.location.search);
+    const paramKeys = Array.from(params.keys());
 
-    return keys.some((key) => params.has(key) || params.has(`${key}[]`));
+    return keys.some(
+        (key) =>
+            params.has(key) ||
+            paramKeys.some((paramKey) => paramKey.startsWith(`${key}[`)),
+    );
 }
 
 function applyView(view: DashboardView, scope: DashboardScope): void {
