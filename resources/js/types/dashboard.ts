@@ -49,11 +49,17 @@ export type ScreenshotsPayload = {
     count: number;
 };
 
-export type TimeByRoleRow = {
-    slug: string;
-    name: string;
-    hours: number;
-    share: number;
+export type TeamMembersPayload = {
+    count: number;
+    online: number;
 };
 
-export type TimeByRolePayload = TimeByRoleRow[];
+export type TeamActivityRow = {
+    userId: number;
+    name: string;
+    avatar: string | null;
+    role: string;
+    hours: number;
+};
+
+export type TeamActivityPayload = TeamActivityRow[];

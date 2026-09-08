@@ -662,7 +662,11 @@ test('a developer never receives the widgets that describe other people', functi
         ->assertOk()
         ->viewData('page');
 
-    $withheld = [DashboardWidget::ActiveProjects->value, DashboardWidget::TimeByRole->value];
+    $withheld = [
+        DashboardWidget::ActiveProjects->value,
+        DashboardWidget::TeamMembers->value,
+        DashboardWidget::TeamActivity->value,
+    ];
 
     foreach ($withheld as $slot) {
         expect($page['props'])->not->toHaveKey($slot)
@@ -956,7 +960,8 @@ test('naming a slot self scope is denied does not produce it', function (string 
         ->and($page['deferredProps'] ?? [])->not->toHaveKey($slot);
 })->with([
     DashboardWidget::ActiveProjects->value,
-    DashboardWidget::TimeByRole->value,
+    DashboardWidget::TeamMembers->value,
+    DashboardWidget::TeamActivity->value,
 ]);
 
 test('the get started checklist reflects an organization with nothing set up yet', function () {
@@ -1021,6 +1026,17 @@ test('the get started checklist is hidden from members who are not the organizat
     $organization->users()->attach($admin, ['role' => DefaultOrganizationRoles::ADMIN]);
 
     actingAs($admin)
+        ->get(route('dashboard.index', ['organization' => $organization->slug]))
+        ->assertInertia(fn(Assert $page) => $page->where('getStarted', null));
+});
+
+test('the get started checklist stays hidden once the organization has dismissed it', function () {
+    $owner                                         = User::factory()->withOrganization()->create();
+    $organization                                  = $owner->currentOrganization;
+    $organization->dashboard_get_started_dismissed = true;
+    $organization->save();
+
+    actingAs($owner)
         ->get(route('dashboard.index', ['organization' => $organization->slug]))
         ->assertInertia(fn(Assert $page) => $page->where('getStarted', null));
 });

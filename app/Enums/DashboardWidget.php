@@ -10,9 +10,10 @@ enum DashboardWidget: string
     case DailyAverage   = 'dailyAverage';
     case ActiveProjects = 'activeProjects';
     case Screenshots    = 'screenshots';
+    case TeamMembers    = 'teamMembers';
     case HoursPerDay    = 'hoursPerDay';
     case TimeByProject  = 'timeByProject';
-    case TimeByRole     = 'timeByRole';
+    case TeamActivity   = 'teamActivity';
 
     /** @return array<int, string> */
     public static function slots(): array
@@ -32,7 +33,7 @@ enum DashboardWidget: string
     public function availableIn(DashboardScope $scope): bool
     {
         return match ($this) {
-            self::ActiveProjects, self::TimeByRole                                                            => $scope !== DashboardScope::Self,
+            self::ActiveProjects, self::TeamMembers, self::TeamActivity                                       => $scope !== DashboardScope::Self,
             self::TotalTracked, self::DailyAverage, self::Screenshots, self::HoursPerDay, self::TimeByProject => true,
         };
     }

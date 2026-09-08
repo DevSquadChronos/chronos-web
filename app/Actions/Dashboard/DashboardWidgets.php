@@ -14,6 +14,7 @@ use App\Models\Project;
 use App\Models\Role;
 use App\Models\Screenshot;
 use App\Models\TimeEntry;
+use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -24,6 +25,14 @@ use Inertia\OptionalProp;
 
 class DashboardWidgets
 {
+    /**
+     * A member counts as "online now" if their most recent tracked session ended within this
+     * window. There is no real-time presence channel in this app (time entries are only written
+     * once a tracking session completes), so this is a recent-activity proxy rather than true
+     * live presence — see spec Clarifications, 2026-09-08.
+     */
+    private const int ONLINE_WINDOW_MINUTES = 15;
+
     /** @return array<array-key, mixed> */
     public function resolve(DashboardWidget $widget, DashboardQueryDTO $query): array
     {
@@ -32,9 +41,10 @@ class DashboardWidgets
             DashboardWidget::DailyAverage   => $this->dailyAverage($query),
             DashboardWidget::ActiveProjects => $this->activeProjects($query),
             DashboardWidget::Screenshots    => $this->screenshots($query),
+            DashboardWidget::TeamMembers    => $this->teamMembers($query),
             DashboardWidget::HoursPerDay    => $this->hoursPerDay($query),
             DashboardWidget::TimeByProject  => $this->timeByProject($query),
-            DashboardWidget::TimeByRole     => $this->timeByRole($query),
+            DashboardWidget::TeamActivity   => $this->teamActivity($query),
         };
     }
 
@@ -124,6 +134,29 @@ class DashboardWidgets
         ];
     }
 
+    /** @return array{count: int, online: int} */
+    public function teamMembers(DashboardQueryDTO $query): array
+    {
+        /** @var Organization $organization */
+        $organization = tenant();
+
+        $count = $query->visibleUserIds !== null
+            ? count($query->visibleUserIds)
+            : $organization->users()->wherePivotNull('deactivated_at')->count();
+
+        $online = TimeEntry::query()
+            ->toBase()
+            ->when(
+                $query->visibleUserIds !== null,
+                fn(QueryBuilder $entries) => $entries->whereIn('user_id', $query->visibleUserIds ?? [])
+            )
+            ->where('ended_at', '>=', Carbon::now()->subMinutes(self::ONLINE_WINDOW_MINUTES))
+            ->distinct()
+            ->count('user_id');
+
+        return ['count' => $count, 'online' => $online];
+    }
+
     /** @return array<int, array{date: string, hours: float}> */
     public function hoursPerDay(DashboardQueryDTO $query): array
     {
@@ -197,12 +230,31 @@ class DashboardWidgets
             ->all();
     }
 
-    /** @return array<int, array{slug: string, name: string, hours: float, share: int}> */
-    public function timeByRole(DashboardQueryDTO $query): array
+    /** @return array<int, array{userId: int, name: string, avatar: ?string, role: string, hours: float}> */
+    public function teamActivity(DashboardQueryDTO $query): array
     {
-        $roles          = $this->distributionRoles($query->roleSlug);
+        /** @var Organization $organization */
+        $organization = tenant();
+
+        $roleNames      = $this->distributionRoles(null);
         $roleSlugByUser = $this->roleSlugByUserId();
-        $secondsByRole  = array_fill_keys(array_keys($roles), 0);
+
+        /** @var Collection<int, User> $members */
+        $members = $organization->users()
+            ->wherePivotNull('deactivated_at')
+            ->when(
+                $query->visibleUserIds !== null,
+                fn(Builder $users) => $users->whereIn('users.id', $query->visibleUserIds ?? [])
+            )
+            ->when(
+                $query->roleSlug,
+                fn(Builder $users, string $slug) => $users->whereIn('users.id', $this->memberIdsForRole($slug))
+            )
+            ->when(
+                $query->userId,
+                fn(Builder $users, int $userId) => $users->where('users.id', $userId)
+            )
+            ->get(['users.id', 'users.name', 'users.avatar']);
 
         $secondsByUser = $this->entriesInRange($query)
             ->toBase()
@@ -210,31 +262,17 @@ class DashboardWidgets
             ->groupBy('user_id')
             ->pluck('total_seconds', 'user_id');
 
-        foreach ($secondsByUser as $userId => $seconds) {
-            $slug = $roleSlugByUser[(int) $userId] ?? null;
-
-            if ($slug === null || !array_key_exists($slug, $secondsByRole)) {
-                continue;
-            }
-
-            $secondsByRole[$slug] += (int) $seconds;
-        }
-
-        $total = array_sum($secondsByRole);
-
-        /** @var array<int, array{slug: string, name: string, hours: float, share: int}> $rows */
-        $rows = collect($secondsByRole)
-            ->map(fn(int $seconds, string $slug) => [
-                'slug'  => $slug,
-                'name'  => $roles[$slug],
-                'hours' => round($seconds / 3600, 1),
-                'share' => $total > 0 ? (int) round($seconds / $total * 100) : 0,
+        return $members
+            ->map(fn(User $member) => [
+                'userId' => $member->id,
+                'name'   => $member->name,
+                'avatar' => $member->avatar,
+                'role'   => $roleNames[$roleSlugByUser[$member->id] ?? ''] ?? '',
+                'hours'  => round(((int) ($secondsByUser[$member->id] ?? 0)) / 3600, 1),
             ])
             ->sortBy([['hours', 'desc'], ['name', 'asc']])
             ->values()
             ->all();
-
-        return $rows;
     }
 
     /** @return array<string, string> */
