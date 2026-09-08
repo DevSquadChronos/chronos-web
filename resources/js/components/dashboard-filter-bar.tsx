@@ -65,8 +65,8 @@ export default function DashboardFilterBar({
 
     return (
         <Card>
-            <CardContent className="flex flex-col items-stretch gap-4 @min-[640px]:flex-row @min-[640px]:items-center @min-[640px]:justify-between">
-                <div className="flex flex-col items-stretch gap-4 @min-[640px]:flex-row @min-[640px]:items-center">
+            <CardContent className="flex flex-col items-stretch gap-4 @min-[640px]:flex-row @min-[640px]:items-start @min-[640px]:justify-between">
+                <div className="flex flex-col items-stretch gap-4 @min-[640px]:flex-row @min-[640px]:flex-wrap @min-[640px]:items-center">
                     <Combobox
                         label="Project"
                         allLabel="All projects"
