@@ -37,6 +37,10 @@ return [
         'app_redirect'  => env('GOOGLE_APP_REDIRECT_URI'),
     ],
 
+    'dtt_app' => [
+        'callback_uri' => env('DTT_APP_CALLBACK_URI', 'dtt-app://auth/callback'),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

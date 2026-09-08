@@ -61,6 +61,25 @@ function memberHoldingRole(User $owner, string $role): User
     return $member;
 }
 
+/** @return array{slots: array<int, string>, hours: float} */
+function roleWidgetSurfaceFor(User $user): array
+{
+    $url = route('dashboard.index', ['organization' => $user->currentOrganization->slug]);
+
+    actingAs($user);
+
+    $page = get($url)->viewData('page');
+
+    /** @var array{hours: float} $total */
+    $total = get($url, [
+        'X-Inertia-Version'           => $page['version'],
+        'X-Inertia-Partial-Component' => 'dashboard',
+        'X-Inertia-Partial-Data'      => 'totalTracked',
+    ])->viewData('page')['props']['totalTracked'];
+
+    return ['slots' => array_keys($page['deferredProps']), 'hours' => $total['hours']];
+}
+
 test('each role carries the tracked time of the members who hold it', function () {
     $owner     = User::factory()->withOrganization()->create();
     $developer = memberHoldingRole($owner, DefaultOrganizationRoles::MEMBER);
@@ -341,7 +360,7 @@ test('a product manager sees the distribution of their projects only', function 
     expect(roleRow(timeByRolePayload($manager), DefaultOrganizationRoles::MEMBER)['hours'])->toBe(3.0);
 });
 
-test('a developer sees a distribution built from their own time alone', function () {
+test('a developer is denied the role distribution and keeps only their own hours', function () {
     $developer = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create();
     $teammate  = memberHoldingRole($developer, DefaultOrganizationRoles::MEMBER);
 
@@ -359,6 +378,8 @@ test('a developer sees a distribution built from their own time alone', function
             ->lasting(9 * 3600)->onDay(Carbon::today())->create();
     });
 
-    expect(roleRow(timeByRolePayload($developer), DefaultOrganizationRoles::MEMBER))
-        ->toBe(['slug' => 'member', 'name' => 'Developer', 'hours' => 2.0, 'share' => 100]);
+    $surface = roleWidgetSurfaceFor($developer);
+
+    expect($surface['slots'])->not->toContain('timeByRole')
+        ->and($surface['hours'])->toBe(2.0);
 });
