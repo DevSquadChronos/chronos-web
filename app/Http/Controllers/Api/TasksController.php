@@ -17,7 +17,7 @@ class TasksController
         abort_unless($request->user()->can('view', $organization), 404);
 
         $tasks = $organization->run(
-            fn() => Task::query()->assignedToInLiveProjects($request->user()->id)->get()
+            fn() => Task::query()->inLiveProjectsForMember($request->user()->id)->get()
         );
 
         return response()->json([
