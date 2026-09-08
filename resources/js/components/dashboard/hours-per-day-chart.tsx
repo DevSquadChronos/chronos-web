@@ -4,6 +4,11 @@ import type { RefObject } from 'react';
 import DashboardWidget from '@/components/dashboard-widget';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipTrigger,
+} from '@/components/ui/tooltip';
 import { formatRangeLabel, resolveDateRange } from '@/lib/resolve-date-range';
 import { cn } from '@/lib/utils';
 import type {
@@ -155,25 +160,31 @@ function HoursPerDayBars() {
                 className="flex min-h-0 flex-1 items-end gap-2"
             >
                 {hoursPerDay.map((point) => (
-                    <div
-                        key={point.date}
-                        title={`${formatHours(point.hours)} — ${formatFullLabel(parseIsoDate(point.date))}`}
-                        style={{
-                            height: barHeight(
-                                point.hours,
-                                maxHours,
-                                barAreaHeight,
-                            ),
-                        }}
-                        className={cn(
-                            'min-h-[3px] w-full flex-1 rounded-t-md',
-                            point.hours > 0
-                                ? // bg-indigo-700 is the Chronos "brand-solid" token, the same
-                                  // hex in light and dark mode — no dark: variant needed here.
-                                  'bg-indigo-700'
-                                : 'bg-slate-200 dark:bg-slate-600',
-                        )}
-                    />
+                    <Tooltip key={point.date}>
+                        <TooltipTrigger asChild>
+                            <div
+                                style={{
+                                    height: barHeight(
+                                        point.hours,
+                                        maxHours,
+                                        barAreaHeight,
+                                    ),
+                                }}
+                                className={cn(
+                                    'min-h-[3px] w-full flex-1 rounded-t-md',
+                                    point.hours > 0
+                                        ? // bg-indigo-700 is the Chronos "brand-solid" token, the same
+                                          // hex in light and dark mode — no dark: variant needed here.
+                                          'bg-indigo-700'
+                                        : 'bg-slate-200 dark:bg-slate-600',
+                                )}
+                            />
+                        </TooltipTrigger>
+                        <TooltipContent>
+                            {formatHours(point.hours)} —{' '}
+                            {formatFullLabel(parseIsoDate(point.date))}
+                        </TooltipContent>
+                    </Tooltip>
                 ))}
             </div>
 
