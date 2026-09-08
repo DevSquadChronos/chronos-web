@@ -203,6 +203,18 @@ test('the dashboard role filter accepts a built-in role slug', function (string 
     DefaultOrganizationRoles::MEMBER,
 ]);
 
+test('the dashboard role filter accepts a legacy scalar role param', function () {
+    $user = User::factory()->withOrganization()->create();
+
+    actingAs($user)
+        ->get(route('dashboard.index', [
+            'organization' => $user->currentOrganization->slug,
+            'role'         => DefaultOrganizationRoles::MEMBER,
+        ]))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page->where('filters.role', [DefaultOrganizationRoles::MEMBER]));
+});
+
 test('the dashboard role filter drops the custom-role sentinel and unknown slugs', function (string $role) {
     $user = User::factory()->withOrganization()->create();
 

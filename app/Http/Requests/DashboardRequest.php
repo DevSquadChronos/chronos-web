@@ -25,7 +25,7 @@ class DashboardRequest extends FormRequest
         return [
             'range'   => ['nullable'],
             'project' => ['nullable'],
-            'role'    => ['nullable', 'array'],
+            'role'    => ['nullable'],
             'role.*'  => ['string'],
             'person'  => ['nullable'],
         ];
@@ -70,6 +70,10 @@ class DashboardRequest extends FormRequest
         }
 
         $roles = $this->validated('role');
+
+        if (is_string($roles)) {
+            $roles = [$roles];
+        }
 
         if (!is_array($roles)) {
             return null;
