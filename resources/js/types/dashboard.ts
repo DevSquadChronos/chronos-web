@@ -8,7 +8,7 @@ export type PersonOptionGroups = {
 export type DashboardRange = 7 | 14 | 30;
 
 export type DashboardFilters = {
-    project: string | null;
+    project: string[];
     role: string[];
     person: string | null;
 };

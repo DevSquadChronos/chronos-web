@@ -11,8 +11,9 @@ const RANGE_STORAGE_KEY = 'dashboard-range';
 const FILTERS_STORAGE_KEY = 'dashboard-filters';
 const VALID_RANGES: readonly DashboardRange[] = [7, 14, 30];
 const FILTER_KEYS = ['project', 'role', 'person'] as const;
+const ARRAY_FILTER_KEYS = ['project', 'role'] as const;
 const EMPTY_FILTERS: DashboardFilters = {
-    project: null,
+    project: [],
     role: [],
     person: null,
 };
@@ -42,15 +43,18 @@ function isValidFilters(value: unknown): value is DashboardFilters {
 
     const candidate = value as Record<string, unknown>;
 
-    const scalarKeysValid = (['project', 'person'] as const).every(
-        (key) => candidate[key] === null || typeof candidate[key] === 'string',
+    const personValid =
+        candidate.person === null || typeof candidate.person === 'string';
+
+    const arrayKeysValid = ARRAY_FILTER_KEYS.every(
+        (key) =>
+            Array.isArray(candidate[key]) &&
+            (candidate[key] as unknown[]).every(
+                (entry) => typeof entry === 'string',
+            ),
     );
 
-    const roleValid =
-        Array.isArray(candidate.role) &&
-        candidate.role.every((role) => typeof role === 'string');
-
-    return scalarKeysValid && roleValid;
+    return personValid && arrayKeysValid;
 }
 
 function readStoredRange(): DashboardRange | null {
@@ -94,7 +98,7 @@ function applyView(view: DashboardView, scope: DashboardScope): void {
         range: view.range,
     };
 
-    if (view.filters.project !== null) {
+    if (view.filters.project.length > 0) {
         data.project = view.filters.project;
     }
 
@@ -136,16 +140,16 @@ function computeInitialView(server: DashboardView): DashboardView {
     };
 }
 
-function sameRoles(a: readonly string[], b: readonly string[]): boolean {
-    return a.length === b.length && a.every((role) => b.includes(role));
+function sameArray(a: readonly string[], b: readonly string[]): boolean {
+    return a.length === b.length && a.every((value) => b.includes(value));
 }
 
 function differs(a: DashboardView, b: DashboardView): boolean {
     return (
         a.range !== b.range ||
-        a.filters.project !== b.filters.project ||
         a.filters.person !== b.filters.person ||
-        !sameRoles(a.filters.role, b.filters.role)
+        !sameArray(a.filters.project, b.filters.project) ||
+        !sameArray(a.filters.role, b.filters.role)
     );
 }
 
