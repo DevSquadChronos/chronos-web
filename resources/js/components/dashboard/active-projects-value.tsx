@@ -13,6 +13,7 @@ export default function ActiveProjectsValue() {
         <StatValue
             value={String(activeProjects.active)}
             caption={`${activeProjects.total} total in org`}
+            tone="inverted"
         />
     );
 }

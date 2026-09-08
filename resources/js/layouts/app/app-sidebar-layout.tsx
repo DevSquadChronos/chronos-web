@@ -11,7 +11,7 @@ export default function AppSidebarLayout({
             <AppSidebar />
             <SidebarInset>
                 <Navbar />
-                <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-4 p-4">
+                <div className="@container mx-auto flex w-full max-w-7xl flex-1 flex-col gap-4 p-4">
                     {children}
                 </div>
             </SidebarInset>

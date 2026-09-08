@@ -1,16 +1,17 @@
 import { Head, usePage } from '@inertiajs/react';
-import { Camera, Clock, FolderKanban, TrendingUp } from 'lucide-react';
+import { Camera, Clock, FolderKanban, TrendingUp, Users } from 'lucide-react';
 import ActiveProjectsValue from '@/components/dashboard/active-projects-value';
 import DailyAverageValue from '@/components/dashboard/daily-average-value';
 import HoursPerDayChart from '@/components/dashboard/hours-per-day-chart';
 import ScreenshotsValue from '@/components/dashboard/screenshots-value';
+import TeamActivityList from '@/components/dashboard/team-activity-list';
+import TeamMembersValue from '@/components/dashboard/team-members-value';
 import TimeByProjectChart from '@/components/dashboard/time-by-project-chart';
-import TimeByRoleList from '@/components/dashboard/time-by-role-list';
 import TotalTrackedValue from '@/components/dashboard/total-tracked-value';
 import DashboardFilterBar from '@/components/dashboard-filter-bar';
+import DashboardRangeTabs from '@/components/dashboard-range-tabs';
 import DashboardStatCard from '@/components/dashboard-stat-card';
 import GetStartedCard from '@/components/get-started-card';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useDashboardView } from '@/hooks/use-dashboard-view';
 import { resolveDateRange } from '@/lib/resolve-date-range';
 import { cn } from '@/lib/utils';
@@ -71,7 +72,7 @@ export default function Dashboard() {
         <>
             <Head title="Dashboard" />
 
-            <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+            <div className="flex flex-col gap-6 @min-[1024px]:flex-row @min-[1024px]:items-end @min-[1024px]:justify-between">
                 <div>
                     <h1 className="text-2xl font-bold">
                         {currentOrganization?.name}
@@ -81,18 +82,11 @@ export default function Dashboard() {
                     </p>
                 </div>
 
-                <Tabs
-                    value={String(range)}
-                    onValueChange={(value) =>
-                        selectRange(Number(value) as DashboardRange)
-                    }
-                >
-                    <TabsList className="w-full lg:w-fit">
-                        <TabsTrigger value="7">7 days</TabsTrigger>
-                        <TabsTrigger value="14">14 days</TabsTrigger>
-                        <TabsTrigger value="30">30 days</TabsTrigger>
-                    </TabsList>
-                </Tabs>
+                <DashboardRangeTabs
+                    range={range}
+                    onRangeChange={selectRange}
+                    className="w-full @min-[1024px]:w-fit"
+                />
             </div>
 
             <GetStartedCard />
@@ -112,7 +106,9 @@ export default function Dashboard() {
             <div
                 className={cn(
                     'grid grid-cols-2 gap-4',
-                    showsOtherPeople ? 'lg:grid-cols-4' : 'lg:grid-cols-3',
+                    showsOtherPeople
+                        ? '@min-[1024px]:grid-cols-5'
+                        : '@min-[1024px]:grid-cols-3',
                 )}
             >
                 <DashboardStatCard
@@ -134,6 +130,7 @@ export default function Dashboard() {
                         slot="activeProjects"
                         icon={FolderKanban}
                         label="Active projects"
+                        highlighted
                     >
                         <ActiveProjectsValue />
                     </DashboardStatCard>
@@ -145,14 +142,25 @@ export default function Dashboard() {
                 >
                     <ScreenshotsValue />
                 </DashboardStatCard>
+                {showsOtherPeople ? (
+                    <DashboardStatCard
+                        slot="teamMembers"
+                        icon={Users}
+                        label="Team members"
+                    >
+                        <TeamMembersValue />
+                    </DashboardStatCard>
+                ) : null}
             </div>
 
-            <div className="grid gap-4 lg:grid-cols-2">
+            <div className="grid gap-4 @min-[1024px]:grid-cols-2">
                 <HoursPerDayChart title="Hours per day" />
                 <TimeByProjectChart title="By project" />
             </div>
 
-            {showsOtherPeople ? <TimeByRoleList title="Time by role" /> : null}
+            {showsOtherPeople ? (
+                <TeamActivityList title="Team activity" />
+            ) : null}
         </>
     );
 }
