@@ -1,0 +1,105 @@
+<?php
+
+declare(strict_types = 1);
+
+namespace App\Actions\Dashboard;
+
+use App\Models\Organization;
+use App\Models\Project;
+use App\Models\User;
+use App\Support\DefaultOrganizationRoles;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+
+class BuildDashboardFilterOptions
+{
+    /**
+     * @param ?array<int, int> $visibleUserIds
+     * @return ?array<int, int>
+     */
+    public function personVisibleIds(?array $visibleUserIds, ?int $selectedProjectId): ?array
+    {
+        if ($selectedProjectId === null) {
+            return $visibleUserIds;
+        }
+
+        $projectMemberIds = DB::table('project_user')->where('project_id', $selectedProjectId)->pluck('user_id')->all();
+
+        if ($visibleUserIds === null) {
+            return $projectMemberIds;
+        }
+
+        return array_values(array_intersect($visibleUserIds, $projectMemberIds));
+    }
+
+    /**
+     * @param ?array<int, int> $visibleProjectIds
+     * @param ?array<int, int> $personVisibleIds
+     * @return array{
+     *     projectOptions: array<int, array{value: string, label: string}>,
+     *     roleOptions: array<int, array{value: string, label: string}>,
+     *     personOptions: array{active: array<int, array{value: string, label: string, avatar: ?string}>, deactivated: array<int, array{value: string, label: string, avatar: ?string}>},
+     * }
+     */
+    public function handle(Organization $organization, ?array $visibleProjectIds, ?array $personVisibleIds): array
+    {
+        return [
+            'projectOptions' => $this->projectOptions($visibleProjectIds),
+            'roleOptions'    => $this->roleOptions(),
+            'personOptions'  => $this->personOptions($organization, $personVisibleIds),
+        ];
+    }
+
+    /**
+     * @param ?array<int, int> $visibleProjectIds
+     * @return array<int, array{value: string, label: string}>
+     */
+    private function projectOptions(?array $visibleProjectIds): array
+    {
+        return Project::query()
+            ->when($visibleProjectIds !== null, fn($query) => $query->whereIn('id', $visibleProjectIds))
+            ->orderBy('name')
+            ->get()
+            ->map(fn(Project $project) => [
+                'value' => (string) $project->id,
+                'label' => $project->name,
+            ])
+            ->all();
+    }
+
+    /** @return array<int, array{value: string, label: string}> */
+    private function roleOptions(): array
+    {
+        $definitions = DefaultOrganizationRoles::definitions();
+
+        return collect(DefaultOrganizationRoles::builtIn())
+            ->map(fn(string $slug) => [
+                'value' => $slug,
+                'label' => $definitions[$slug]['name'],
+            ])
+            ->all();
+    }
+
+    /**
+     * @param ?array<int, int> $visibleUserIds
+     * @return array{active: array<int, array{value: string, label: string, avatar: ?string}>, deactivated: array<int, array{value: string, label: string, avatar: ?string}>}
+     */
+    private function personOptions(Organization $organization, ?array $visibleUserIds): array
+    {
+        $toOptions = fn(Collection $users) => $users
+            ->map(fn(User $user) => [
+                'value'  => (string) $user->id,
+                'label'  => $user->name,
+                'avatar' => $user->avatar,
+            ])
+            ->all();
+
+        $scoped = fn() => $organization->users()
+            ->when($visibleUserIds !== null, fn($query) => $query->whereIn('users.id', $visibleUserIds));
+
+        return [
+            'active'      => $toOptions($scoped()->wherePivotNull('deactivated_at')->orderBy('name')->get()),
+            'deactivated' => $toOptions($scoped()->wherePivotNotNull('deactivated_at')->orderBy('name')->get()),
+        ];
+    }
+}

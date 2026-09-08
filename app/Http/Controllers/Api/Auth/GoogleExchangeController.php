@@ -19,8 +19,6 @@ use Throwable;
 
 class GoogleExchangeController
 {
-    private const string CALLBACK_URI = 'dtt-app://auth/callback';
-
     public function __construct(private readonly ResolveGoogleUser $resolveGoogleUser) {}
 
     public function redirect(Request $request): RedirectResponse
@@ -73,7 +71,7 @@ class GoogleExchangeController
 
         Cache::put($code, ['user_id' => $user->id, 'state' => $state], now()->addMinutes(2));
 
-        return redirect()->away(self::CALLBACK_URI . '?' . http_build_query([
+        return redirect()->away(config('services.dtt_app.callback_uri') . '?' . http_build_query([
             'code'  => $code,
             'state' => $state,
         ]));
@@ -104,7 +102,7 @@ class GoogleExchangeController
 
     private function redirectWithError(string $error, mixed $state): RedirectResponse
     {
-        return redirect()->away(self::CALLBACK_URI . '?' . http_build_query([
+        return redirect()->away(config('services.dtt_app.callback_uri') . '?' . http_build_query([
             'error' => $error,
             'state' => $state,
         ]));
