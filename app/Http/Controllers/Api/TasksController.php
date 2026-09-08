@@ -4,13 +4,13 @@ declare(strict_types = 1);
 
 namespace App\Http\Controllers\Api;
 
-use App\Http\Resources\Api\AssignedTaskResource;
+use App\Http\Resources\Api\TaskResource;
 use App\Models\Organization;
 use App\Models\Task;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
-class AssignedTasksController
+class TasksController
 {
     public function __invoke(Request $request, Organization $organization): JsonResponse
     {
@@ -21,7 +21,7 @@ class AssignedTasksController
         );
 
         return response()->json([
-            'tasks' => AssignedTaskResource::collection($tasks),
+            'tasks' => TaskResource::collection($tasks),
         ]);
     }
 }

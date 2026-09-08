@@ -2,12 +2,12 @@
 
 declare(strict_types = 1);
 
-use App\Http\Controllers\Api\AssignedTasksController;
 use App\Http\Controllers\Api\Auth\GoogleExchangeController;
 use App\Http\Controllers\Api\Auth\LoginController;
 use App\Http\Controllers\Api\Auth\LogoutController;
 use App\Http\Controllers\Api\Auth\MeController;
 use App\Http\Controllers\Api\OrganizationsController;
+use App\Http\Controllers\Api\TasksController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('auth/login', LoginController::class)
@@ -27,8 +27,8 @@ Route::middleware('auth:sanctum')->group(function (): void {
         Route::get('organizations', OrganizationsController::class)
             ->name('api.organizations.index');
 
-        Route::get('organizations/{organization:slug}/tasks/assigned', AssignedTasksController::class)
+        Route::get('organizations/{organization:slug}/tasks', TasksController::class)
             ->missing(fn() => abort(404))
-            ->name('api.organizations.tasks.assigned');
+            ->name('api.organizations.tasks.index');
     });
 });

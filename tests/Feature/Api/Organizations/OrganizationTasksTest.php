@@ -8,11 +8,11 @@ use App\Models\Task;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 
-function assignedTasksUrl(Organization | string $organization): string
+function organizationTasksUrl(Organization | string $organization): string
 {
     $slug = $organization instanceof Organization ? $organization->slug : $organization;
 
-    return "/api/organizations/{$slug}/tasks/assigned";
+    return "/api/organizations/{$slug}/tasks";
 }
 
 function activeMemberOf(Organization $organization, string $role = DefaultOrganizationRoles::MEMBER): User
@@ -37,7 +37,7 @@ test('only the tasks assigned to the caller are returned', function () {
         Task::factory()->create(['project_id' => $project->id, 'title' => 'Unassigned work']);
     });
 
-    $response = $this->withHeaders(tokenHeaderFor($member))->getJson(assignedTasksUrl($organization));
+    $response = $this->withHeaders(tokenHeaderFor($member))->getJson(organizationTasksUrl($organization));
 
     $response->assertOk();
     $response->assertJsonCount(1, 'tasks');
@@ -57,7 +57,7 @@ test('tasks in an archived project are excluded', function () {
         Task::factory()->assignedTo($member)->create(['project_id' => $archived->id, 'title' => 'Decommission']);
     });
 
-    $response = $this->withHeaders(tokenHeaderFor($member))->getJson(assignedTasksUrl($organization));
+    $response = $this->withHeaders(tokenHeaderFor($member))->getJson(organizationTasksUrl($organization));
 
     $response->assertOk();
     $response->assertJsonCount(1, 'tasks');
@@ -77,7 +77,7 @@ test('tasks are ordered by project name then task title', function () {
         Task::factory()->assignedTo($member)->create(['project_id' => $atlas->id, 'title' => 'Token refresh']);
     });
 
-    $response = $this->withHeaders(tokenHeaderFor($member))->getJson(assignedTasksUrl($organization));
+    $response = $this->withHeaders(tokenHeaderFor($member))->getJson(organizationTasksUrl($organization));
 
     $response->assertOk();
     expect($response->json('tasks.*.title'))->toBe(['Token refresh', 'Offline sync', 'Retry queue']);
@@ -102,7 +102,7 @@ test('a task exposes only its id, title and project', function () {
         return [$task->id, $project->id];
     });
 
-    $response = $this->withHeaders(tokenHeaderFor($member))->getJson(assignedTasksUrl($organization));
+    $response = $this->withHeaders(tokenHeaderFor($member))->getJson(organizationTasksUrl($organization));
 
     $response->assertOk();
     $response->assertExactJson([
@@ -124,7 +124,7 @@ test('a member with no assignments receives an empty list', function () {
         Project::factory()->create(['name' => 'Mobile App']);
     });
 
-    $response = $this->withHeaders(tokenHeaderFor($member))->getJson(assignedTasksUrl($organization));
+    $response = $this->withHeaders(tokenHeaderFor($member))->getJson(organizationTasksUrl($organization));
 
     $response->assertOk();
     $response->assertExactJson(['tasks' => []]);
@@ -140,7 +140,7 @@ test('a member of another organization is refused', function () {
         Task::factory()->assignedTo($outsider)->create(['project_id' => $project->id]);
     });
 
-    $response = $this->withHeaders(tokenHeaderFor($outsider))->getJson(assignedTasksUrl($organization));
+    $response = $this->withHeaders(tokenHeaderFor($outsider))->getJson(organizationTasksUrl($organization));
 
     $response->assertStatus(404);
 });
@@ -151,7 +151,7 @@ test('a deactivated member is refused', function () {
 
     $organization->users()->updateExistingPivot($member->id, ['deactivated_at' => now()]);
 
-    $response = $this->withHeaders(tokenHeaderFor($member))->getJson(assignedTasksUrl($organization));
+    $response = $this->withHeaders(tokenHeaderFor($member))->getJson(organizationTasksUrl($organization));
 
     $response->assertStatus(404);
 });
@@ -159,7 +159,7 @@ test('a deactivated member is refused', function () {
 test('an unknown organization slug is refused', function () {
     $member = activeMemberOf(Organization::factory()->create());
 
-    $response = $this->withHeaders(tokenHeaderFor($member))->getJson(assignedTasksUrl('not-a-real-slug'));
+    $response = $this->withHeaders(tokenHeaderFor($member))->getJson(organizationTasksUrl('not-a-real-slug'));
 
     $response->assertStatus(404);
 });
@@ -167,7 +167,7 @@ test('an unknown organization slug is refused', function () {
 test('an unauthenticated request is refused before the organization is resolved', function () {
     $organization = Organization::factory()->create();
 
-    $response = $this->getJson(assignedTasksUrl($organization));
+    $response = $this->getJson(organizationTasksUrl($organization));
 
     $response->assertStatus(401);
 });
@@ -176,8 +176,8 @@ test('a non-member and an unknown slug are indistinguishable', function () {
     $organization = Organization::factory()->create();
     $outsider     = activeMemberOf(Organization::factory()->create());
 
-    $nonMember = $this->withHeaders(tokenHeaderFor($outsider))->getJson(assignedTasksUrl($organization));
-    $unknown   = $this->withHeaders(tokenHeaderFor($outsider))->getJson(assignedTasksUrl('not-a-real-slug'));
+    $nonMember = $this->withHeaders(tokenHeaderFor($outsider))->getJson(organizationTasksUrl($organization));
+    $unknown   = $this->withHeaders(tokenHeaderFor($outsider))->getJson(organizationTasksUrl('not-a-real-slug'));
 
     expect($nonMember->status())->toBe($unknown->status());
     expect($nonMember->json('message'))->toBe($unknown->json('message'));
@@ -197,7 +197,7 @@ test('a refused request never queries the tenant tasks table', function () {
 
     $queries = capturedQueries(function () use ($outsider, $organization) {
         $this->withHeaders(tokenHeaderFor($outsider))
-            ->getJson(assignedTasksUrl($organization))
+            ->getJson(organizationTasksUrl($organization))
             ->assertStatus(404);
     });
 
