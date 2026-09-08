@@ -72,6 +72,9 @@ class TimeEntry extends Model
     #[Scope]
     protected function startedBetween(Builder $query, Carbon $from, Carbon $to): void
     {
-        $query->whereBetween('started_at', [$from, $to]);
+        $query->whereBetween('started_at', [
+            $from->format($this->getDateFormat()),
+            $to->format($this->getDateFormat()),
+        ]);
     }
 }
