@@ -11,7 +11,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 /**
  * @mixin Task
  */
-class AssignedTaskResource extends JsonResource
+class TaskResource extends JsonResource
 {
     /**
      * @return array<string, mixed>
