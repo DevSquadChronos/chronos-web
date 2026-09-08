@@ -105,7 +105,7 @@ export default function Dashboard() {
 
             <div
                 className={cn(
-                    'grid grid-cols-1 gap-4 @min-[500px]:grid-cols-2',
+                    'grid grid-cols-1 gap-4 @min-[480px]:grid-cols-2',
                     showsOtherPeople
                         ? '@min-[1024px]:grid-cols-5'
                         : '@min-[1024px]:grid-cols-3',
