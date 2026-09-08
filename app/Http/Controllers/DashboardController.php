@@ -33,17 +33,18 @@ class DashboardController
 
         $visibility = $resolveDashboardVisibility->handle($organization, auth()->user());
 
-        $range            = $request->range();
-        $project          = $request->project($visibility->projectIds);
-        $personVisibleIds = $buildDashboardFilterOptions->personVisibleIds($visibility->userIds, $project);
-        $person           = $request->person($personVisibleIds);
-        $role             = $request->role($visibility->canFilterByRole);
+        $range             = $request->range();
+        $project           = $request->project($visibility->projectIds);
+        $projectVisibleIds = $buildDashboardFilterOptions->personVisibleIds($visibility->userIds, $project);
+        $roles             = $request->roles($visibility->canFilterByRole);
+        $personVisibleIds  = $buildDashboardFilterOptions->roleVisibleIds($organization, $projectVisibleIds, $roles);
+        $person            = $request->person($personVisibleIds);
 
         $query = new DashboardQueryDTO(
             scope: $visibility->scope,
             range: $range,
             projectId: $project,
-            roleSlug: $role,
+            roleSlugs: $roles,
             userId: $person,
             visibleProjectIds: $visibility->projectIds,
             visibleUserIds: $visibility->userIds,
@@ -54,7 +55,7 @@ class DashboardController
             'scope'   => $visibility->scope,
             'filters' => [
                 'project' => $project !== null ? (string) $project : null,
-                'role'    => $role,
+                'role'    => $roles ?? [],
                 'person'  => $person !== null ? (string) $person : null,
             ],
             ...$buildDashboardFilterOptions->handle($organization, $visibility->projectIds, $personVisibleIds),

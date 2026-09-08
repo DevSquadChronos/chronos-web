@@ -172,7 +172,7 @@ test('the role filter narrows totals to members holding that role', function () 
         TimeEntry::factory()->forUser($developer->id)->lasting(1800)->create();
     });
 
-    $payload = timeByProjectPayload($user, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $payload = timeByProjectPayload($user, ['role' => [DefaultOrganizationRoles::MEMBER]]);
 
     expect($payload)->toHaveCount(1)
         ->and($payload[0]['hours'])->toBe(0.5);

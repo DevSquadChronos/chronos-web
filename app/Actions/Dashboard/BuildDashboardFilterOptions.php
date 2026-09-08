@@ -34,6 +34,26 @@ class BuildDashboardFilterOptions
     }
 
     /**
+     * @param ?array<int, int> $visibleUserIds
+     * @param ?array<int, string> $selectedRoleSlugs
+     * @return ?array<int, int>
+     */
+    public function roleVisibleIds(Organization $organization, ?array $visibleUserIds, ?array $selectedRoleSlugs): ?array
+    {
+        if ($selectedRoleSlugs === null || $selectedRoleSlugs === []) {
+            return $visibleUserIds;
+        }
+
+        $roleMemberIds = $organization->users()->wherePivotIn('role', $selectedRoleSlugs)->pluck('users.id')->all();
+
+        if ($visibleUserIds === null) {
+            return $roleMemberIds;
+        }
+
+        return array_values(array_intersect($visibleUserIds, $roleMemberIds));
+    }
+
+    /**
      * @param ?array<int, int> $visibleProjectIds
      * @param ?array<int, int> $personVisibleIds
      * @return array{

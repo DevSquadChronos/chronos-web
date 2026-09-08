@@ -6,6 +6,7 @@ namespace App\Http\Requests;
 
 use App\Models\Organization;
 use App\Models\Project;
+use App\Models\Role;
 use App\Support\DefaultOrganizationRoles;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -24,7 +25,8 @@ class DashboardRequest extends FormRequest
         return [
             'range'   => ['nullable'],
             'project' => ['nullable'],
-            'role'    => ['nullable'],
+            'role'    => ['nullable', 'array'],
+            'role.*'  => ['string'],
             'person'  => ['nullable'],
         ];
     }
@@ -60,19 +62,31 @@ class DashboardRequest extends FormRequest
         return Project::query()->whereKey($project)->exists() ? $project : null;
     }
 
-    public function role(bool $canFilterByRole): ?string
+    /** @return ?array<int, string> */
+    public function roles(bool $canFilterByRole): ?array
     {
         if (!$canFilterByRole) {
             return null;
         }
 
-        $role = $this->validated('role');
+        $roles = $this->validated('role');
 
-        if (!is_string($role)) {
+        if (!is_array($roles)) {
             return null;
         }
 
-        return in_array($role, DefaultOrganizationRoles::builtIn(), true) ? $role : null;
+        $validSlugs = Role::query()
+            ->whereNot('slug', DefaultOrganizationRoles::CUSTOM)
+            ->pluck('slug')
+            ->all();
+
+        $roles = collect($roles)
+            ->filter(fn($role) => is_string($role) && in_array($role, $validSlugs, true))
+            ->unique()
+            ->values()
+            ->all();
+
+        return $roles === [] ? null : $roles;
     }
 
     /** @param ?array<int, int> $visibleUserIds */

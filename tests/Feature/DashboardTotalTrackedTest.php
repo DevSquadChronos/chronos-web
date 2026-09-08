@@ -139,8 +139,8 @@ test('the role filter narrows the total to members holding that role', function 
         TimeEntry::factory()->forUser($developer->id)->lasting(1800)->onDay(Carbon::today())->create();
     });
 
-    expect(totalTrackedPayload($user, ['role' => DefaultOrganizationRoles::MEMBER])['hours'])->toBe(0.5)
-        ->and(totalTrackedPayload($user, ['role' => DefaultOrganizationRoles::OWNER])['hours'])->toBe(1.0);
+    expect(totalTrackedPayload($user, ['role' => [DefaultOrganizationRoles::MEMBER]])['hours'])->toBe(0.5)
+        ->and(totalTrackedPayload($user, ['role' => [DefaultOrganizationRoles::OWNER]])['hours'])->toBe(1.0);
 });
 
 test('filters combine so that only time matching all of them is counted', function () {
@@ -393,7 +393,7 @@ test('filters that match nothing read zero rather than the unfiltered total', fu
         TimeEntry::factory()->forUser($user->id)->lasting(3600)->onDay(Carbon::today())->create();
     });
 
-    expect(totalTrackedPayload($user, ['role' => DefaultOrganizationRoles::ADMIN]))
+    expect(totalTrackedPayload($user, ['role' => [DefaultOrganizationRoles::ADMIN]]))
         ->toBe(['hours' => 0.0, 'contributors' => 0]);
 });
 
