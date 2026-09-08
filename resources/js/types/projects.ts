@@ -36,3 +36,8 @@ export type AvailableMember = {
     email: string;
     avatar: string | null;
 };
+
+export type ProjectOption = {
+    value: string;
+    label: string;
+};
