@@ -20,7 +20,9 @@ class CreateProjectTask
             'project_id' => $project->id,
         ]);
 
-        $task->syncAssignees($assigneeIds);
+        if ($assigneeIds !== []) {
+            $task->syncAssignees($assigneeIds);
+        }
 
         return $task;
     }
