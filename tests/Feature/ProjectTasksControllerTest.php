@@ -666,11 +666,11 @@ test('a task already assigned to a deactivated member still shows that assignee'
             'updated_at' => now(),
         ]);
 
-        Task::factory()->create([
-            'project_id'       => $project->id,
-            'title'            => 'Half finished work',
-            'assigned_user_id' => $gone->id,
+        $task = Task::factory()->create([
+            'project_id' => $project->id,
+            'title'      => 'Half finished work',
         ]);
+        $task->syncAssignees([$gone->id]);
 
         return $project;
     });
@@ -683,7 +683,7 @@ test('a task already assigned to a deactivated member still shows that assignee'
         ->assertInertia(
             fn($page) => $page
                 ->where('tasks.data.0.title', 'Half finished work')
-                ->where('tasks.data.0.assignee.name', 'Gone Person')
+                ->where('tasks.data.0.assignees.0.name', 'Gone Person')
                 ->has('members', 0)
         );
 });
