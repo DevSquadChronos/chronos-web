@@ -215,7 +215,7 @@ test('a task assigned to a colleague is accepted when the caller shares the proj
     $response->assertJsonPath('session.task_id', $colleagueTaskId);
 });
 
-test('a non-member is refused', function () {
+test('a non-member is forbidden', function () {
     $organization = Organization::factory()->create();
     $outsider     = trackingMemberOf(Organization::factory()->create());
 
@@ -223,14 +223,14 @@ test('a non-member is refused', function () {
 
     $this->withHeaders(tokenHeaderFor($outsider))
         ->postJson(trackingSessionsUrl($organization), $payload)
-        ->assertStatus(404);
+        ->assertStatus(403);
 
     $this->withHeaders(tokenHeaderFor($outsider))
         ->getJson(activeTrackingSessionUrl($organization))
-        ->assertStatus(404);
+        ->assertStatus(403);
 });
 
-test('a deactivated member is refused', function () {
+test('a deactivated member is forbidden', function () {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
     $taskId       = trackingTaskFor($organization, $member);
@@ -241,7 +241,7 @@ test('a deactivated member is refused', function () {
 
     $this->withHeaders(tokenHeaderFor($member))
         ->postJson(trackingSessionsUrl($organization), $payload)
-        ->assertStatus(404);
+        ->assertStatus(403);
 });
 
 test('an unknown organization slug is refused', function () {
