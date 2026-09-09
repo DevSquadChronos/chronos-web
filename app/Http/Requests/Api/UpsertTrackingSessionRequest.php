@@ -7,6 +7,7 @@ namespace App\Http\Requests\Api;
 use App\Enums\TrackingSessionStatus;
 use App\Models\Organization;
 use App\Models\Task;
+use App\Support\Iso8601;
 use App\Support\Tracking\TrackedDuration;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
@@ -15,13 +16,6 @@ use Illuminate\Validation\Validator;
 
 class UpsertTrackingSessionRequest extends FormRequest
 {
-    private const array ISO_8601_FORMATS = [
-        'Y-m-d\TH:i:sP',
-        'Y-m-d\TH:i:s.vP',
-        'Y-m-d\TH:i:s\Z',
-        'Y-m-d\TH:i:s.v\Z',
-    ];
-
     private const int MAX_DURATION_SECONDS = 86400;
 
     public function authorize(): bool
@@ -34,7 +28,7 @@ class UpsertTrackingSessionRequest extends FormRequest
     /** @return array<string, array<int, mixed>> */
     public function rules(): array
     {
-        $timestamp = 'date_format:' . implode(',', self::ISO_8601_FORMATS);
+        $timestamp = Iso8601::instantRule();
 
         return [
             'client_session_id'    => ['required', 'uuid:4'],
