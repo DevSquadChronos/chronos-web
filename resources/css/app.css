@@ -7,10 +7,6 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/*
- * Chronos Design System "Indigo" ramp (Figma node 18:11712) overrides
- * Tailwind's default indigo-* palette, which does not match these hues.
- */
 @theme {
     --color-indigo-50: #f4f3f9;
     --color-indigo-100: #e6e4f4;
