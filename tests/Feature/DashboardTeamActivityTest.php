@@ -17,9 +17,9 @@ use function Pest\Laravel\get;
 /**
  * @param array<string, mixed> $query
  *
- * @return array<int, array{userId: int, name: string, avatar: ?string, role: string, hours: float}>
+ * @return array{data: array<int, array{userId: int, name: string, avatar: ?string, role: string, hours: float}>, current_page: int, last_page: int, total: int}
  */
-function teamActivityPayload(User $user, array $query = []): array
+function teamActivityResponse(User $user, array $query = []): array
 {
     $url = route('dashboard.index', [
         'organization' => $user->currentOrganization->slug,
@@ -30,14 +30,24 @@ function teamActivityPayload(User $user, array $query = []): array
 
     $page = get($url)->viewData('page');
 
-    /** @var array<int, array{userId: int, name: string, avatar: ?string, role: string, hours: float}> $payload */
-    $payload = get($url, [
+    /** @var array{data: array<int, array{userId: int, name: string, avatar: ?string, role: string, hours: float}>, current_page: int, last_page: int, total: int} $response */
+    $response = get($url, [
         'X-Inertia-Version'           => $page['version'],
         'X-Inertia-Partial-Component' => 'dashboard',
         'X-Inertia-Partial-Data'      => 'teamActivity',
     ])->viewData('page')['props']['teamActivity'];
 
-    return $payload;
+    return $response;
+}
+
+/**
+ * @param array<string, mixed> $query
+ *
+ * @return array<int, array{userId: int, name: string, avatar: ?string, role: string, hours: float}>
+ */
+function teamActivityPayload(User $user, array $query = []): array
+{
+    return teamActivityResponse($user, $query)['data'];
 }
 
 /**
@@ -288,4 +298,39 @@ test('another organization members and tracked time never reach the roster', fun
     });
 
     expect(teamActivityPayload($owner))->toHaveCount(1);
+});
+
+test('the roster defaults to 10 members per page', function () {
+    $owner = User::factory()->withOrganization()->create();
+
+    User::factory()->count(12)->create()->each(
+        fn(User $member) => $owner->currentOrganization->users()
+            ->attach($member, ['role' => DefaultOrganizationRoles::MEMBER])
+    );
+
+    $response = teamActivityResponse($owner);
+
+    expect($response['data'])->toHaveCount(10)
+        ->and($response['total'])->toBe(13)
+        ->and($response['current_page'])->toBe(1)
+        ->and($response['last_page'])->toBe(2);
+});
+
+test('a second page returns the remaining members without repeating the first page', function () {
+    $owner = User::factory()->withOrganization()->create();
+
+    User::factory()->count(12)->create()->each(
+        fn(User $member) => $owner->currentOrganization->users()
+            ->attach($member, ['role' => DefaultOrganizationRoles::MEMBER])
+    );
+
+    $first  = teamActivityResponse($owner);
+    $second = teamActivityResponse($owner, ['teamActivityPage' => 2]);
+
+    $firstIds  = collect($first['data'])->pluck('userId')->all();
+    $secondIds = collect($second['data'])->pluck('userId')->all();
+
+    expect($second['data'])->toHaveCount(3)
+        ->and($second['current_page'])->toBe(2)
+        ->and(array_intersect($firstIds, $secondIds))->toBeEmpty();
 });

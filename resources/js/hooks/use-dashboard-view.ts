@@ -79,7 +79,10 @@ function applyView(view: DashboardView, scope: DashboardScope): void {
     localStorage.setItem(RANGE_STORAGE_KEY, String(view.range));
     localStorage.setItem(FILTERS_STORAGE_KEY, JSON.stringify(view.filters));
 
-    const data: Record<string, string | number> = { range: view.range };
+    const data: Record<string, string | number> = {
+        range: view.range,
+        teamActivityPage: 1,
+    };
 
     for (const key of FILTER_KEYS) {
         const value = view.filters[key];
@@ -98,6 +101,7 @@ function applyView(view: DashboardView, scope: DashboardScope): void {
             'personOptions',
             ...dashboardSlotsFor(scope),
         ],
+        reset: ['teamActivity'],
         preserveState: true,
         preserveScroll: true,
         replace: true,

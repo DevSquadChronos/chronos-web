@@ -16,8 +16,10 @@ use App\Models\Screenshot;
 use App\Models\TimeEntry;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator as LengthAwarePaginatorContract;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Inertia\Inertia;
@@ -33,8 +35,8 @@ class DashboardWidgets
      */
     private const int ONLINE_WINDOW_MINUTES = 15;
 
-    /** @return array<array-key, mixed> */
-    public function resolve(DashboardWidget $widget, DashboardQueryDTO $query): array
+    /** @return array<array-key, mixed>|LengthAwarePaginatorContract<int, array<string, mixed>> */
+    public function resolve(DashboardWidget $widget, DashboardQueryDTO $query): array | LengthAwarePaginatorContract
     {
         return match ($widget) {
             DashboardWidget::TotalTracked   => $this->totalTracked($query),
@@ -230,8 +232,12 @@ class DashboardWidgets
             ->all();
     }
 
-    /** @return array<int, array{userId: int, name: string, avatar: ?string, role: string, hours: float}> */
-    public function teamActivity(DashboardQueryDTO $query): array
+    private const int TEAM_ACTIVITY_PER_PAGE = 10;
+
+    private const string TEAM_ACTIVITY_PAGE_NAME = 'teamActivityPage';
+
+    /** @return LengthAwarePaginatorContract<int, array<string, mixed>> */
+    public function teamActivity(DashboardQueryDTO $query): LengthAwarePaginatorContract
     {
         /** @var Organization $organization */
         $organization = tenant();
@@ -262,17 +268,41 @@ class DashboardWidgets
             ->groupBy('user_id')
             ->pluck('total_seconds', 'user_id');
 
-        return $members
-            ->map(fn(User $member) => [
-                'userId' => $member->id,
-                'name'   => $member->name,
-                'avatar' => $member->avatar,
-                'role'   => $roleNames[$roleSlugByUser[$member->id] ?? ''] ?? '',
-                'hours'  => round(((int) ($secondsByUser[$member->id] ?? 0)) / 3600, 1),
-            ])
+        $rows = $members
+            ->map(fn(User $member) => $this->teamActivityRow($member, $roleNames, $roleSlugByUser, $secondsByUser))
             ->sortBy([['hours', 'desc'], ['name', 'asc']])
-            ->values()
-            ->all();
+            ->values();
+
+        // Sorting depends on hours aggregated separately from the member query above,
+        // so the roster can't be paginated at the database level — it's sliced here
+        // once the full, sorted roster is in memory.
+        $page = LengthAwarePaginator::resolveCurrentPage(self::TEAM_ACTIVITY_PAGE_NAME);
+
+        return new LengthAwarePaginator(
+            $rows->forPage($page, self::TEAM_ACTIVITY_PER_PAGE)->values(),
+            $rows->count(),
+            self::TEAM_ACTIVITY_PER_PAGE,
+            $page,
+            ['pageName' => self::TEAM_ACTIVITY_PAGE_NAME],
+        );
+    }
+
+    /**
+     * @param array<string, string> $roleNames
+     * @param array<int, string> $roleSlugByUser
+     * @param Collection<int, int|string> $secondsByUser
+     *
+     * @return array<string, mixed>
+     */
+    private function teamActivityRow(User $member, array $roleNames, array $roleSlugByUser, Collection $secondsByUser): array
+    {
+        return [
+            'userId' => $member->id,
+            'name'   => $member->name,
+            'avatar' => $member->avatar,
+            'role'   => $roleNames[$roleSlugByUser[$member->id] ?? ''] ?? '',
+            'hours'  => round(((int) ($secondsByUser[$member->id] ?? 0)) / 3600, 1),
+        ];
     }
 
     /** @return array<string, string> */

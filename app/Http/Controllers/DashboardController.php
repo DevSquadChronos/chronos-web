@@ -14,9 +14,11 @@ use App\Models\Organization;
 use App\Models\OrganizationInvitation;
 use App\Models\Project;
 use App\Models\Task;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator as LengthAwarePaginatorContract;
 use Inertia\DeferProp;
 use Inertia\Inertia;
 use Inertia\Response;
+use Inertia\ScrollProp;
 
 class DashboardController
 {
@@ -82,16 +84,19 @@ class DashboardController
         ];
     }
 
-    /** @return array<string, DeferProp> */
+    /** @return array<string, DeferProp|ScrollProp<LengthAwarePaginatorContract<int, array<string, mixed>>>> */
     private function deferredWidgets(DashboardQueryDTO $query): array
     {
         return collect(DashboardWidget::visibleIn($query->scope))
             ->mapWithKeys(fn(DashboardWidget $widget) => [
-                $widget->value => Inertia::defer(
-                    fn() => $this->widgets->resolve($widget, $query),
-                    $widget->value,
-                    true,
-                ),
+                $widget->value => $widget === DashboardWidget::TeamActivity
+                    ? Inertia::scroll(fn() => $this->widgets->teamActivity($query))
+                        ->defer($widget->value)
+                    : Inertia::defer(
+                        fn() => $this->widgets->resolve($widget, $query),
+                        $widget->value,
+                        true,
+                    ),
             ])
             ->all();
     }

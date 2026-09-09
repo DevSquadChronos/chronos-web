@@ -1,4 +1,4 @@
-import { usePage } from '@inertiajs/react';
+import { InfiniteScroll, usePage } from '@inertiajs/react';
 import { ArrowRight } from 'lucide-react';
 import DashboardWidget from '@/components/dashboard-widget';
 import { Button } from '@/components/ui/button';
@@ -15,10 +15,22 @@ type TeamActivityListProps = {
     readonly title: string;
 };
 
+function TeamActivitySkeletonRow() {
+    return (
+        <div className="flex items-center gap-3">
+            <Skeleton className="size-10 shrink-0 rounded-full" />
+            <div className="flex flex-1 flex-col gap-2">
+                <Skeleton className="h-4 w-32" />
+                <Skeleton className="h-3 w-20" />
+            </div>
+        </div>
+    );
+}
+
 function TeamActivityRows() {
     const { teamActivity } = usePage<PageProps>().props;
 
-    if (teamActivity.length === 0) {
+    if (teamActivity.data.length === 0) {
         return (
             <p className="text-sm text-muted-foreground">
                 No tracked time in this period yet.
@@ -27,8 +39,14 @@ function TeamActivityRows() {
     }
 
     return (
-        <div className="flex flex-col gap-5">
-            {teamActivity.map((member) => (
+        <InfiniteScroll
+            data="teamActivity"
+            buffer={200}
+            as="div"
+            className="flex flex-col gap-5"
+            loading={<TeamActivitySkeletonRow />}
+        >
+            {teamActivity.data.map((member) => (
                 <div
                     key={member.userId}
                     className="flex items-center justify-between gap-4"
@@ -50,7 +68,7 @@ function TeamActivityRows() {
                     </span>
                 </div>
             ))}
-        </div>
+        </InfiniteScroll>
     );
 }
 
@@ -66,29 +84,24 @@ export default function TeamActivityList({ title }: TeamActivityListProps) {
             </CardHeader>
 
             <CardContent>
-                <DashboardWidget
-                    slot="teamActivity"
-                    fallback={
-                        <div className="flex flex-col gap-5">
-                            {['first', 'second', 'third', 'fourth'].map(
-                                (row) => (
-                                    <div
-                                        key={`team-activity-${row}`}
-                                        className="flex items-center gap-3"
-                                    >
-                                        <Skeleton className="size-10 shrink-0 rounded-full" />
-                                        <div className="flex flex-1 flex-col gap-2">
-                                            <Skeleton className="h-4 w-32" />
-                                            <Skeleton className="h-3 w-20" />
-                                        </div>
-                                    </div>
-                                ),
-                            )}
-                        </div>
-                    }
-                >
-                    <TeamActivityRows />
-                </DashboardWidget>
+                <div className="max-h-96 overflow-y-auto pr-4">
+                    <DashboardWidget
+                        slot="teamActivity"
+                        fallback={
+                            <div className="flex flex-col gap-5">
+                                {['first', 'second', 'third', 'fourth'].map(
+                                    (row) => (
+                                        <TeamActivitySkeletonRow
+                                            key={`team-activity-${row}`}
+                                        />
+                                    ),
+                                )}
+                            </div>
+                        }
+                    >
+                        <TeamActivityRows />
+                    </DashboardWidget>
+                </div>
             </CardContent>
         </Card>
     );

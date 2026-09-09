@@ -1,4 +1,5 @@
 import type { PersonOption } from '@/types/members';
+import type { Paginator } from '@/types/pagination';
 
 export type PersonOptionGroups = {
     active: PersonOption[];
@@ -62,4 +63,4 @@ export type TeamActivityRow = {
     hours: number;
 };
 
-export type TeamActivityPayload = TeamActivityRow[];
+export type TeamActivityPayload = Paginator<TeamActivityRow>;
