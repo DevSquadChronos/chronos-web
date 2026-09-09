@@ -4,6 +4,7 @@
 @import 'tw-animate-css';
 @import './components/button.css';
 @import './components/input.css';
+@import './components/switch.css';
 
 @custom-variant dark (&:is(.dark *));
 
