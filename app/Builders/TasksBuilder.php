@@ -6,7 +6,9 @@ namespace App\Builders;
 
 use App\Models\Project;
 use App\Models\Task;
+use App\Models\TimeEntry;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
 
 /**
  * @extends Builder<Task>
@@ -29,6 +31,17 @@ class TasksBuilder extends Builder
             ->orderBy('projects.name')
             ->orderBy('tasks.title')
             ->select(['tasks.id', 'tasks.title', 'tasks.project_id', 'projects.name as project_name']);
+    }
+
+    public function withTrackedSecondsForMember(int $userId, Carbon $from, Carbon $to): self
+    {
+        return $this->addSelect([
+            'tracked_seconds_today' => TimeEntry::query()
+                ->selectRaw('coalesce(sum(time_entries.tracked_seconds), 0)')
+                ->whereColumn('time_entries.task_id', 'tasks.id')
+                ->where('time_entries.user_id', $userId)
+                ->startedBetween($from, $to),
+        ]);
     }
 
     public function forProjectTasksListing(Project $project): self
