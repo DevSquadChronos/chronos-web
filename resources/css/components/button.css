@@ -3,7 +3,7 @@
     .btn-neutral,
     .btn-danger,
     .btn-secondary {
-        @apply rounded-xl! [box-shadow:0px_1px_2px_0px_rgba(15,23,42,0.05),inset_0px_1px_0px_1px_rgba(255,255,255,0.15),inset_0px_-1px_0px_1px_rgba(15,23,42,0.05)]!;
+        @apply rounded-sm! [box-shadow:0px_1px_2px_0px_rgba(15,23,42,0.05),inset_0px_1px_0px_1px_rgba(255,255,255,0.15),inset_0px_-1px_0px_1px_rgba(15,23,42,0.05)]!;
     }
 
     .btn-primary,
