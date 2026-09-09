@@ -23,10 +23,10 @@ class StoreTaskRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'title'            => ['required', 'string', 'max:255'],
-            'description'      => ['nullable', 'string', 'max:1000'],
-            'assigned_user_id' => [
-                'nullable',
+            'title'          => ['required', 'string', 'max:255'],
+            'description'    => ['nullable', 'string', 'max:1000'],
+            'assignee_ids'   => ['nullable', 'array'],
+            'assignee_ids.*' => [
                 'integer',
                 Rule::exists('project_user', 'user_id')->where('project_id', $this->project()->id),
             ],
@@ -40,10 +40,12 @@ class StoreTaskRequest extends FormRequest
                 $validator->errors()->add('title', 'Tasks cannot be added to an archived project.');
             }
 
-            $assignedUserId = $this->input('assigned_user_id');
+            foreach ((array) $this->input('assignee_ids', []) as $index => $assigneeId) {
+                if (!is_numeric($assigneeId) || $this->isActiveOrganizationMember((int) $assigneeId)) {
+                    continue;
+                }
 
-            if ($assignedUserId !== null && !$this->isActiveOrganizationMember((int) $assignedUserId)) {
-                $validator->errors()->add('assigned_user_id', 'The selected assignee is not a member of this project.');
+                $validator->errors()->add("assignee_ids.{$index}", 'The selected assignee is not a member of this project.');
             }
         });
     }
@@ -52,7 +54,7 @@ class StoreTaskRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'assigned_user_id.exists' => 'The selected assignee is not a member of this project.',
+            'assignee_ids.*.exists' => 'The selected assignee is not a member of this project.',
         ];
     }
 
