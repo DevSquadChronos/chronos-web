@@ -2,7 +2,9 @@
 
 declare(strict_types = 1);
 
+use App\Models\Organization;
 use App\Models\User;
+use App\Support\DefaultOrganizationRoles;
 use App\Support\Tenancy\TemplateCopyingSqliteDatabaseManager;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -102,6 +104,15 @@ function tokenHeaderFor(User $user): array
     app('auth')->forgetGuards();
 
     return ['Authorization' => 'Bearer ' . $user->createToken('test')->plainTextToken];
+}
+
+function activeMemberOf(Organization $organization, string $role = DefaultOrganizationRoles::MEMBER): User
+{
+    $user = User::factory()->create();
+
+    $organization->users()->attach($user, ['role' => $role]);
+
+    return $user;
 }
 
 function seedPermissions(): void
