@@ -36,14 +36,6 @@ class Task extends Model
     }
 
     /**
-     * IDs of this task's current assignees.
-     *
-     * Deliberately not an Eloquent `belongsToMany` relation: `User` forces the
-     * central DB connection (see `App\Models\Traits\UsesCentralConnection`),
-     * while `Task` lives on the tenant connection, and `BelongsToMany`
-     * resolves pivot queries through the related model's connection. A raw
-     * `task_user` query on `Task`'s own connection avoids that mismatch.
-     *
      * @return array<int, int>
      */
     public function assigneeIds(): array
@@ -55,9 +47,6 @@ class Task extends Model
     }
 
     /**
-     * Replaces this task's full assignee set with the given user ids.
-     * Safe to call with an empty array to clear all assignees.
-     *
      * @param array<int, int> $userIds
      */
     public function syncAssignees(array $userIds): void
