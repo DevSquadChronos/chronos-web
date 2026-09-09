@@ -89,11 +89,13 @@ class ProjectSeeder extends Seeder
                 'project_id' => $project->id,
             ])
             ->each(function (Task $task) use ($projectMemberIds) {
-                if ($projectMemberIds->isEmpty() || random_int(1, 3) === 1) {
+                $memberCount = $projectMemberIds->count();
+
+                if ($memberCount === 0 || random_int(1, 3) === 1) {
                     return;
                 }
 
-                $assigneeCount = random_int(1, min(3, $projectMemberIds->count()));
+                $assigneeCount = random_int(1, min(3, $memberCount));
                 $assigneeIds   = $projectMemberIds->random($assigneeCount);
                 $now           = now();
 
