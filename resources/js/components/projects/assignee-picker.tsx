@@ -22,7 +22,6 @@ type Props = {
     readonly value: number[];
     readonly onChange: (value: number[]) => void;
     readonly error?: string;
-    /** Assignees who have since left the project, shown pinned and labeled even though they're not in `members`. */
     readonly staleAssignees?: StaleAssignee[];
 };
 
