@@ -17,12 +17,16 @@ type TeamActivityListProps = {
 
 function TeamActivitySkeletonRow() {
     return (
-        <div className="flex items-center gap-3">
-            <Skeleton className="size-10 shrink-0 rounded-full" />
-            <div className="flex flex-1 flex-col gap-2">
-                <Skeleton className="h-4 w-32" />
-                <Skeleton className="h-3 w-20" />
+        <div className="flex items-center justify-between gap-4">
+            <div className="flex min-w-0 items-center gap-3">
+                <Skeleton className="size-8 shrink-0 rounded-full" />
+                <div className="flex flex-col gap-2">
+                    <Skeleton className="h-4 w-32" />
+                    <Skeleton className="h-3 w-20" />
+                </div>
             </div>
+
+            <Skeleton className="h-4 w-8 shrink-0" />
         </div>
     );
 }
@@ -44,7 +48,11 @@ function TeamActivityRows() {
             buffer={200}
             as="div"
             className="flex flex-col gap-5"
-            loading={<TeamActivitySkeletonRow />}
+            loading={
+                <div className="mt-5">
+                    <TeamActivitySkeletonRow />
+                </div>
+            }
         >
             {teamActivity.data.map((member) => (
                 <div
