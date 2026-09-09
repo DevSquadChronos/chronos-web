@@ -1,0 +1,218 @@
+<?php
+
+declare(strict_types = 1);
+
+use App\Enums\ScreenshotInterval;
+use App\Models\MonitoringSetting;
+use App\Models\Organization;
+use App\Models\Screenshot;
+use App\Models\TrackingSession;
+use App\Models\TrackingSessionPeriod;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+
+function screenshotUploadUrl(Organization | string $organization, string $clientSessionId): string
+{
+    $slug = $organization instanceof Organization ? $organization->slug : $organization;
+
+    return "/api/organizations/{$slug}/tracking/sessions/{$clientSessionId}/screenshots";
+}
+
+/** @return array{session: TrackingSession, period: TrackingSessionPeriod} */
+function openTrackingPeriodFor(Organization $organization, App\Models\User $member): array
+{
+    return $organization->run(function () use ($member): array {
+        $session = TrackingSession::factory()->startedBy($member)->create();
+        $period  = TrackingSessionPeriod::factory()->open()->create(['tracking_session_id' => $session->id]);
+
+        return ['session' => $session, 'period' => $period];
+    });
+}
+
+test('a successful upload persists the file and creates a screenshot for the open period', function () {
+    Storage::fake('s3');
+
+    $organization                                = Organization::factory()->create();
+    $member                                      = activeMemberOf($organization);
+    ['session' => $session, 'period' => $period] = openTrackingPeriodFor($organization, $member);
+
+    $response = $this->withHeaders(tokenHeaderFor($member))->post(
+        screenshotUploadUrl($organization, $session->client_session_id),
+        [
+            'image'         => UploadedFile::fake()->image('screenshot.png'),
+            'captured_at'   => now()->toIso8601String(),
+            'display_index' => 0,
+        ],
+    );
+
+    $response->assertCreated();
+    $screenshotId = $response->json('screenshot.id');
+
+    $organization->run(function () use ($screenshotId, $period) {
+        $screenshot = Screenshot::query()->findOrFail($screenshotId);
+
+        expect($screenshot->tracking_session_period_id)->toBe($period->id);
+        expect($screenshot->time_entry_id)->toBeNull();
+        expect($screenshot->disk)->toBe('s3');
+        expect($screenshot->display_index)->toBe(0);
+
+        Storage::disk('s3')->assertExists($screenshot->path);
+    });
+});
+
+test('resending the same period, moment and display replaces the stored file instead of duplicating', function () {
+    Storage::fake('s3');
+
+    $organization           = Organization::factory()->create();
+    $member                 = activeMemberOf($organization);
+    ['session' => $session] = openTrackingPeriodFor($organization, $member);
+
+    $capturedAt = now()->toIso8601String();
+
+    $first = $this->withHeaders(tokenHeaderFor($member))->post(
+        screenshotUploadUrl($organization, $session->client_session_id),
+        ['image' => UploadedFile::fake()->image('first.png'), 'captured_at' => $capturedAt, 'display_index' => 0],
+    );
+
+    $first->assertCreated();
+
+    $second = $this->withHeaders(tokenHeaderFor($member))->post(
+        screenshotUploadUrl($organization, $session->client_session_id),
+        ['image' => UploadedFile::fake()->image('second.png'), 'captured_at' => $capturedAt, 'display_index' => 0],
+    );
+
+    $second->assertOk();
+    expect($second->json('screenshot.id'))->toBe($first->json('screenshot.id'));
+
+    $organization->run(function () {
+        expect(Screenshot::query()->count())->toBe(1);
+    });
+});
+
+test('a successful upload response includes the effective monitoring settings', function () {
+    Storage::fake('s3');
+
+    $organization           = Organization::factory()->create();
+    $member                 = activeMemberOf($organization);
+    ['session' => $session] = openTrackingPeriodFor($organization, $member);
+
+    $organization->run(function () {
+        MonitoringSetting::storeForOrganization([
+            'screenshot_interval_minutes' => ScreenshotInterval::FiveMinutes->value,
+            'blur_screenshots'            => false,
+        ]);
+    });
+
+    $response = $this->withHeaders(tokenHeaderFor($member))->post(
+        screenshotUploadUrl($organization, $session->client_session_id),
+        ['image' => UploadedFile::fake()->image('screenshot.png'), 'captured_at' => now()->toIso8601String(), 'display_index' => 0],
+    );
+
+    $response->assertCreated();
+    $response->assertJsonPath('monitoringSettings.screenshotInterval', ScreenshotInterval::FiveMinutes->value);
+    $response->assertJsonPath('monitoringSettings.blurScreenshots', false);
+});
+
+test('a configuration change between two uploads is reflected in the next response', function () {
+    Storage::fake('s3');
+
+    $organization           = Organization::factory()->create();
+    $member                 = activeMemberOf($organization);
+    ['session' => $session] = openTrackingPeriodFor($organization, $member);
+
+    $first = $this->withHeaders(tokenHeaderFor($member))->post(
+        screenshotUploadUrl($organization, $session->client_session_id),
+        ['image' => UploadedFile::fake()->image('first.png'), 'captured_at' => now()->toIso8601String(), 'display_index' => 0],
+    );
+
+    $first->assertCreated();
+    $first->assertJsonPath('monitoringSettings.blurScreenshots', false);
+
+    $organization->run(function () use ($member) {
+        MonitoringSetting::storeForUser($member, ['blur_screenshots' => true]);
+    });
+
+    $second = $this->withHeaders(tokenHeaderFor($member))->post(
+        screenshotUploadUrl($organization, $session->client_session_id),
+        ['image' => UploadedFile::fake()->image('second.png'), 'captured_at' => now()->addMinute()->toIso8601String(), 'display_index' => 0],
+    );
+
+    $second->assertCreated();
+    $second->assertJsonPath('monitoringSettings.blurScreenshots', true);
+});
+
+test('a session belonging to another organization member is refused', function () {
+    Storage::fake('s3');
+
+    $organization           = Organization::factory()->create();
+    $member                 = activeMemberOf($organization);
+    $owner                  = activeMemberOf($organization);
+    ['session' => $session] = openTrackingPeriodFor($organization, $owner);
+
+    $response = $this->withHeaders(tokenHeaderFor($member))->post(
+        screenshotUploadUrl($organization, $session->client_session_id),
+        ['image' => UploadedFile::fake()->image('screenshot.png'), 'captured_at' => now()->toIso8601String(), 'display_index' => 0],
+    );
+
+    $response->assertStatus(404);
+
+    $organization->run(fn() => expect(Screenshot::query()->count())->toBe(0));
+});
+
+test('an unknown client session id is refused', function () {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+
+    $response = $this->withHeaders(tokenHeaderFor($member))->post(
+        screenshotUploadUrl($organization, (string) Str::uuid()),
+        ['image' => UploadedFile::fake()->image('screenshot.png'), 'captured_at' => now()->toIso8601String(), 'display_index' => 0],
+    );
+
+    $response->assertStatus(404);
+});
+
+test('an unauthenticated request is refused', function () {
+    $organization           = Organization::factory()->create();
+    $member                 = activeMemberOf($organization);
+    ['session' => $session] = openTrackingPeriodFor($organization, $member);
+
+    $response = $this->post(
+        screenshotUploadUrl($organization, $session->client_session_id),
+        ['image' => UploadedFile::fake()->image('screenshot.png'), 'captured_at' => now()->toIso8601String(), 'display_index' => 0],
+    );
+
+    $response->assertStatus(401);
+});
+
+test('a file with an unsupported type is rejected', function () {
+    Storage::fake('s3');
+
+    $organization           = Organization::factory()->create();
+    $member                 = activeMemberOf($organization);
+    ['session' => $session] = openTrackingPeriodFor($organization, $member);
+
+    $response = $this->withHeaders(tokenHeaderFor($member))->post(
+        screenshotUploadUrl($organization, $session->client_session_id),
+        ['image' => UploadedFile::fake()->create('screenshot.pdf', 100), 'captured_at' => now()->toIso8601String(), 'display_index' => 0],
+    );
+
+    $response->assertStatus(422);
+    $response->assertJsonValidationErrors('image');
+});
+
+test('a file larger than the allowed size is rejected', function () {
+    Storage::fake('s3');
+
+    $organization           = Organization::factory()->create();
+    $member                 = activeMemberOf($organization);
+    ['session' => $session] = openTrackingPeriodFor($organization, $member);
+
+    $response = $this->withHeaders(tokenHeaderFor($member))->post(
+        screenshotUploadUrl($organization, $session->client_session_id),
+        ['image' => UploadedFile::fake()->image('screenshot.png')->size(10241), 'captured_at' => now()->toIso8601String(), 'display_index' => 0],
+    );
+
+    $response->assertStatus(422);
+    $response->assertJsonValidationErrors('image');
+});

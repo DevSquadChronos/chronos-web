@@ -1,0 +1,69 @@
+<?php
+
+declare(strict_types = 1);
+
+namespace App\Actions\Tracking;
+
+use App\Actions\Monitoring\ResolveMonitoringSettings;
+use App\Enums\IdleReminder;
+use App\Enums\ScreenshotInterval;
+use App\Models\Organization;
+use App\Models\Role;
+use App\Models\Screenshot;
+use App\Models\TrackingSessionPeriod;
+use App\Models\User;
+use Carbon\CarbonImmutable;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+
+class UploadScreenshot
+{
+    public function __construct(private readonly ResolveMonitoringSettings $resolveMonitoringSettings) {}
+
+    /**
+     * @return array{0: Screenshot, 1: bool, 2: array{screenshotCapture: bool, blurScreenshots: bool, screenshotInterval: ScreenshotInterval, idleReminder: IdleReminder, membersCanDeleteScreenshots: bool}}
+     *         screenshot, whether it already existed, and the effective monitoring settings used
+     */
+    public function handle(
+        Organization $organization,
+        TrackingSessionPeriod $period,
+        User $user,
+        ?Role $role,
+        UploadedFile $file,
+        CarbonImmutable $capturedAt,
+        int $displayIndex,
+    ): array {
+        $existing = Screenshot::query()
+            ->where('tracking_session_period_id', $period->id)
+            ->where('captured_at', $capturedAt)
+            ->where('display_index', $displayIndex)
+            ->first();
+
+        $path = $existing?->path ?? sprintf(
+            'organizations/%d/screenshots/%s.%s',
+            $organization->id,
+            Str::uuid()->toString(),
+            $file->extension(),
+        );
+
+        Storage::disk('s3')->put($path, file_get_contents($file->getRealPath()));
+
+        $settings = $this->resolveMonitoringSettings->handle($role, $user);
+
+        $screenshot = Screenshot::query()->updateOrCreate(
+            [
+                'tracking_session_period_id' => $period->id,
+                'captured_at'                => $capturedAt,
+                'display_index'              => $displayIndex,
+            ],
+            [
+                'disk'             => 's3',
+                'path'             => $path,
+                'duration_seconds' => $settings['screenshotInterval']->value * 60,
+            ]
+        );
+
+        return [$screenshot, $existing instanceof Screenshot, $settings];
+    }
+}

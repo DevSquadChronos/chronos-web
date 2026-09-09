@@ -6,6 +6,7 @@ namespace Database\Factories;
 
 use App\Models\Screenshot;
 use App\Models\TimeEntry;
+use App\Models\TrackingSessionPeriod;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /** @extends Factory<Screenshot> */
@@ -17,10 +18,11 @@ class ScreenshotFactory extends Factory
     public function definition(): array
     {
         return [
-            'time_entry_id'    => TimeEntry::factory(),
-            'captured_at'      => now(),
-            'duration_seconds' => 600,
-            'activity_percent' => fake()->numberBetween(0, 100),
+            'tracking_session_period_id' => TrackingSessionPeriod::factory(),
+            'time_entry_id'              => TimeEntry::factory(),
+            'captured_at'                => now(),
+            'duration_seconds'           => 600,
+            'activity_percent'           => fake()->numberBetween(0, 100),
         ];
     }
 

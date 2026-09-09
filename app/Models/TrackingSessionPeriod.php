@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
@@ -39,6 +40,12 @@ class TrackingSessionPeriod extends Model
     public function timeEntry(): BelongsTo
     {
         return $this->belongsTo(TimeEntry::class);
+    }
+
+    /** @return HasMany<Screenshot, $this> */
+    public function screenshots(): HasMany
+    {
+        return $this->hasMany(Screenshot::class);
     }
 
     /** @return array<string, mixed> */

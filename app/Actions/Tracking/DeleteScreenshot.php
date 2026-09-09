@@ -18,8 +18,10 @@ class DeleteScreenshot
         DB::transaction(function () use ($screenshot) {
             $entry = $screenshot->timeEntry;
 
-            $entry->tracked_seconds = max(0, $entry->tracked_seconds - $screenshot->duration_seconds);
-            $entry->save();
+            if ($entry !== null) {
+                $entry->tracked_seconds = max(0, $entry->tracked_seconds - $screenshot->duration_seconds);
+                $entry->save();
+            }
 
             $screenshot->delete();
         });
