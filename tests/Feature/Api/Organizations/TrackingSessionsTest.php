@@ -2,7 +2,6 @@
 
 declare(strict_types = 1);
 
-use App\Enums\TrackingSessionStatus;
 use App\Models\Organization;
 use App\Models\Project;
 use App\Models\Screenshot;
@@ -63,13 +62,12 @@ function trackingTaskOutsideProjectsOf(Organization $organization, User $member)
 }
 
 /** @param array<int, array{0: string, 1: ?string}> $periods */
-function trackingPayload(int $taskId, string $status, array $periods, ?string $endedAt = null, ?string $clientSessionId = null): array
+function trackingPayload(int $taskId, string $status, array $periods, ?string $clientSessionId = null): array
 {
     return [
         'client_session_id' => $clientSessionId ?? Str::uuid()->toString(),
         'task_id'           => $taskId,
         'started_at'        => $periods[0][0],
-        'ended_at'          => $endedAt,
         'status'            => $status,
         'periods'           => array_map(
             fn(array $period): array => ['started_at' => $period[0], 'ended_at' => $period[1]],
@@ -113,11 +111,11 @@ test('the duration excludes the pauses across several cycles', function () {
     $member       = trackingMemberOf($organization);
     $taskId       = trackingTaskFor($organization, $member);
 
-    $payload = trackingPayload($taskId, 'stopped', [
+    $payload = trackingPayload($taskId, 'paused', [
         ['2026-09-04T13:00:00Z', '2026-09-04T13:25:00Z'],
         ['2026-09-04T13:40:00Z', '2026-09-04T14:05:00Z'],
         ['2026-09-04T15:00:00Z', '2026-09-04T15:10:00Z'],
-    ], endedAt: '2026-09-04T15:10:00Z');
+    ]);
 
     $response = $this->withHeaders(tokenHeaderFor($member))->postJson(trackingSessionsUrl($organization), $payload);
 
@@ -139,37 +137,6 @@ test('the open period of a running session does not count towards the duration',
 
     $response->assertCreated();
     expect($response->json('session.duration_seconds'))->toBe(25 * 60);
-});
-
-test('a stopped session rejects any further upsert', function () {
-    $organization = Organization::factory()->create();
-    $member       = trackingMemberOf($organization);
-    $taskId       = trackingTaskFor($organization, $member);
-    $clientId     = Str::uuid()->toString();
-
-    $stopped = trackingPayload($taskId, 'stopped', [
-        ['2026-09-04T13:00:00Z', '2026-09-04T13:25:00Z'],
-    ], endedAt: '2026-09-04T13:25:00Z', clientSessionId: $clientId);
-
-    $this->withHeaders(tokenHeaderFor($member))
-        ->postJson(trackingSessionsUrl($organization), $stopped)
-        ->assertCreated();
-
-    $reopened = trackingPayload($taskId, 'running', [
-        ['2026-09-04T13:00:00Z', '2026-09-04T13:25:00Z'],
-        ['2026-09-04T14:00:00Z', null],
-    ], clientSessionId: $clientId);
-
-    $response = $this->withHeaders(tokenHeaderFor($member))->postJson(trackingSessionsUrl($organization), $reopened);
-
-    $response->assertStatus(409);
-
-    $organization->run(function () use ($clientId) {
-        $session = TrackingSession::query()->forClientSession($clientId)->firstOrFail();
-
-        expect($session->status)->toBe(TrackingSessionStatus::Stopped);
-        expect($session->periods()->count())->toBe(1);
-    });
 });
 
 test('a task that belongs to another tenant is rejected', function () {
@@ -206,7 +173,7 @@ test('a task in a project the caller does not belong to is rejected, even when a
     $response->assertJsonValidationErrors('task_id');
 });
 
-test('a session on a task whose project was archived can still be stopped', function () {
+test('a session on a task whose project was archived can still be updated', function () {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
     $taskId       = trackingTaskFor($organization, $member);
@@ -222,14 +189,14 @@ test('a session on a task whose project was archived can still be stopped', func
         Project::query()->whereKey(Task::query()->whereKey($taskId)->value('project_id'))->first()?->archive();
     });
 
-    $stopped = trackingPayload($taskId, 'stopped', [
+    $paused = trackingPayload($taskId, 'paused', [
         ['2026-09-04T13:00:00Z', '2026-09-04T13:25:00Z'],
-    ], endedAt: '2026-09-04T13:25:00Z', clientSessionId: $clientId);
+    ], clientSessionId: $clientId);
 
-    $response = $this->withHeaders(tokenHeaderFor($member))->postJson(trackingSessionsUrl($organization), $stopped);
+    $response = $this->withHeaders(tokenHeaderFor($member))->postJson(trackingSessionsUrl($organization), $paused);
 
     $response->assertOk();
-    $response->assertJsonPath('session.status', 'stopped');
+    $response->assertJsonPath('session.status', 'paused');
     $response->assertJsonPath('session.duration_seconds', 25 * 60);
 });
 
@@ -365,7 +332,7 @@ test('the response exposes nothing beyond the session summary', function () {
 
     $response->assertCreated();
     expect(array_keys($response->json('session')))->toBe([
-        'id', 'client_session_id', 'task_id', 'started_at', 'ended_at', 'status', 'duration_seconds',
+        'id', 'client_session_id', 'task_id', 'started_at', 'status', 'duration_seconds',
     ]);
     expect($response->json('session.client_session_id'))->toBe($clientId);
 });
@@ -375,10 +342,10 @@ test('overlapping periods are rejected', function () {
     $member       = trackingMemberOf($organization);
     $taskId       = trackingTaskFor($organization, $member);
 
-    $payload = trackingPayload($taskId, 'stopped', [
+    $payload = trackingPayload($taskId, 'paused', [
         ['2026-09-04T13:00:00Z', '2026-09-04T13:30:00Z'],
         ['2026-09-04T13:20:00Z', '2026-09-04T13:50:00Z'],
-    ], endedAt: '2026-09-04T13:50:00Z');
+    ]);
 
     $response = $this->withHeaders(tokenHeaderFor($member))->postJson(trackingSessionsUrl($organization), $payload);
 
@@ -392,10 +359,10 @@ test('periods out of chronological order are rejected', function () {
     $taskId       = trackingTaskFor($organization, $member);
 
     $payload = [
-        ...trackingPayload($taskId, 'stopped', [
+        ...trackingPayload($taskId, 'paused', [
             ['2026-09-04T14:00:00Z', '2026-09-04T14:30:00Z'],
             ['2026-09-04T13:00:00Z', '2026-09-04T13:30:00Z'],
-        ], endedAt: '2026-09-04T14:30:00Z'),
+        ]),
         'started_at' => '2026-09-04T13:00:00Z',
     ];
 
@@ -405,22 +372,38 @@ test('periods out of chronological order are rejected', function () {
     $response->assertJsonValidationErrors('periods.1.started_at');
 });
 
-test('a period outside the session window is rejected', function () {
+test('a period that starts before the session is rejected', function () {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
     $taskId       = trackingTaskFor($organization, $member);
 
     $payload = [
-        ...trackingPayload($taskId, 'stopped', [
+        ...trackingPayload($taskId, 'paused', [
             ['2026-09-04T13:00:00Z', '2026-09-04T13:30:00Z'],
-            ['2026-09-04T15:00:00Z', '2026-09-04T15:30:00Z'],
-        ], endedAt: '2026-09-04T14:00:00Z'),
+        ]),
+        'started_at' => '2026-09-04T14:00:00Z',
     ];
 
     $response = $this->withHeaders(tokenHeaderFor($member))->postJson(trackingSessionsUrl($organization), $payload);
 
     $response->assertStatus(422);
-    $response->assertJsonValidationErrors('periods.1.started_at');
+    $response->assertJsonValidationErrors('periods.0.started_at');
+});
+
+test('a period that runs past the present is rejected', function () {
+    $organization = Organization::factory()->create();
+    $member       = trackingMemberOf($organization);
+    $taskId       = trackingTaskFor($organization, $member);
+
+    $startedAt = trackingInstant(CarbonImmutable::now()->addHour());
+    $endedAt   = trackingInstant(CarbonImmutable::now()->addHours(2));
+
+    $payload = trackingPayload($taskId, 'paused', [[$startedAt, $endedAt]]);
+
+    $response = $this->withHeaders(tokenHeaderFor($member))->postJson(trackingSessionsUrl($organization), $payload);
+
+    $response->assertStatus(422);
+    $response->assertJsonValidationErrors('periods.0.started_at');
 });
 
 test('a period that ends before it starts is rejected', function () {
@@ -428,9 +411,9 @@ test('a period that ends before it starts is rejected', function () {
     $member       = trackingMemberOf($organization);
     $taskId       = trackingTaskFor($organization, $member);
 
-    $payload = trackingPayload($taskId, 'stopped', [
+    $payload = trackingPayload($taskId, 'paused', [
         ['2026-09-04T13:30:00Z', '2026-09-04T13:00:00Z'],
-    ], endedAt: '2026-09-04T14:00:00Z');
+    ]);
 
     $response = $this->withHeaders(tokenHeaderFor($member))->postJson(trackingSessionsUrl($organization), $payload);
 
@@ -484,44 +467,14 @@ test('a paused session with an open period is rejected', function () {
     $response->assertJsonValidationErrors('periods');
 });
 
-test('a stopped session must report when it ended', function () {
-    $organization = Organization::factory()->create();
-    $member       = trackingMemberOf($organization);
-    $taskId       = trackingTaskFor($organization, $member);
-
-    $payload = trackingPayload($taskId, 'stopped', [
-        ['2026-09-04T13:00:00Z', '2026-09-04T13:30:00Z'],
-    ]);
-
-    $response = $this->withHeaders(tokenHeaderFor($member))->postJson(trackingSessionsUrl($organization), $payload);
-
-    $response->assertStatus(422);
-    $response->assertJsonValidationErrors('ended_at');
-});
-
-test('an unstopped session must not report when it ended', function () {
-    $organization = Organization::factory()->create();
-    $member       = trackingMemberOf($organization);
-    $taskId       = trackingTaskFor($organization, $member);
-
-    $payload = trackingPayload($taskId, 'paused', [
-        ['2026-09-04T13:00:00Z', '2026-09-04T13:30:00Z'],
-    ], endedAt: '2026-09-04T13:30:00Z');
-
-    $response = $this->withHeaders(tokenHeaderFor($member))->postJson(trackingSessionsUrl($organization), $payload);
-
-    $response->assertStatus(422);
-    $response->assertJsonValidationErrors('ended_at');
-});
-
 test('a session longer than twenty four hours is rejected', function () {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
     $taskId       = trackingTaskFor($organization, $member);
 
-    $payload = trackingPayload($taskId, 'stopped', [
+    $payload = trackingPayload($taskId, 'paused', [
         ['2026-09-04T00:00:00Z', '2026-09-05T00:00:01Z'],
-    ], endedAt: '2026-09-05T00:00:01Z');
+    ]);
 
     $response = $this->withHeaders(tokenHeaderFor($member))->postJson(trackingSessionsUrl($organization), $payload);
 
@@ -568,16 +521,9 @@ test('an unknown status is rejected', function () {
     $response->assertJsonValidationErrors('status');
 });
 
-test('the active endpoint returns null when nothing is open', function () {
+test('the active endpoint returns null when the caller has no session', function () {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
-    $taskId       = trackingTaskFor($organization, $member);
-
-    $this->withHeaders(tokenHeaderFor($member))
-        ->postJson(trackingSessionsUrl($organization), trackingPayload($taskId, 'stopped', [
-            ['2026-09-04T13:00:00Z', '2026-09-04T13:30:00Z'],
-        ], endedAt: '2026-09-04T13:30:00Z'))
-        ->assertCreated();
 
     $response = $this->withHeaders(tokenHeaderFor($member))->getJson(activeTrackingSessionUrl($organization));
 
@@ -705,10 +651,10 @@ test('the tracked total on the time entries matches the session duration', funct
     $taskId       = trackingTaskFor($organization, $member);
 
     $response = $this->withHeaders(tokenHeaderFor($member))
-        ->postJson(trackingSessionsUrl($organization), trackingPayload($taskId, 'stopped', [
+        ->postJson(trackingSessionsUrl($organization), trackingPayload($taskId, 'paused', [
             ['2026-09-04T13:00:00Z', '2026-09-04T13:25:00Z'],
             ['2026-09-04T13:40:00Z', '2026-09-04T14:05:00Z'],
-        ], endedAt: '2026-09-04T14:05:00Z'));
+        ]));
 
     $response->assertCreated();
 
@@ -889,7 +835,7 @@ test('a session with many short pauses does not accumulate drift', function () {
     expectTrackedTotalsToAgree($organization, $clientId, 11);
 });
 
-test('repeated upserts across a start, pause, resume and stop do not inflate the time entries', function () {
+test('repeated upserts across a start, pause and resume do not inflate the time entries', function () {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
     $taskId       = trackingTaskFor($organization, $member);
@@ -898,12 +844,11 @@ test('repeated upserts across a start, pause, resume and stop do not inflate the
 
     [$first, $second] = trackingPeriodsOfMilliseconds([1400, 1400]);
 
-    $upsert = fn(string $status, array $periods, ?string $endedAt = null) => $this->withHeaders($headers)
+    $upsert = fn(string $status, array $periods) => $this->withHeaders($headers)
         ->postJson(trackingSessionsUrl($organization), trackingPayload(
             $taskId,
             $status,
             $periods,
-            endedAt: $endedAt,
             clientSessionId: $clientId
         ));
 
@@ -919,7 +864,7 @@ test('repeated upserts across a start, pause, resume and stop do not inflate the
     $upsert('running', [$first, [$second[0], null]])->assertOk();
     expectTrackedTotalsToAgree($organization, $clientId, 1);
 
-    $upsert('stopped', [$first, $second], endedAt: $second[1])->assertOk();
+    $upsert('paused', [$first, $second])->assertOk();
     expectTrackedTotalsToAgree($organization, $clientId, 3);
 
     expect(trackedSecondsInOrder($organization))->toBe([1, 2]);
@@ -944,9 +889,8 @@ test('the session duration always equals the tracked seconds of its own time ent
     $response = $this->withHeaders(tokenHeaderFor($member))
         ->postJson(trackingSessionsUrl($organization), trackingPayload(
             $taskId,
-            'stopped',
+            'paused',
             $periods,
-            endedAt: $periods[5][1],
             clientSessionId: $clientId
         ));
 

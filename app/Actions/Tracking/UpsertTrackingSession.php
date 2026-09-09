@@ -22,7 +22,6 @@ class UpsertTrackingSession
      *     client_session_id: string,
      *     task_id: int,
      *     started_at: CarbonImmutable,
-     *     ended_at: ?CarbonImmutable,
      *     status: TrackingSessionStatus,
      *     periods: array<int, array{started_at: CarbonImmutable, ended_at: ?CarbonImmutable}>
      * } $state
@@ -39,7 +38,6 @@ class UpsertTrackingSession
                     'user_id'          => $member->id,
                     'task_id'          => $state['task_id'],
                     'started_at'       => $state['started_at'],
-                    'ended_at'         => $state['ended_at'],
                     'status'           => $state['status'],
                     'duration_seconds' => $duration->totalSeconds(),
                 ]

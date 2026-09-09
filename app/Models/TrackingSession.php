@@ -21,12 +21,11 @@ use Illuminate\Support\Carbon;
  * @property int $user_id
  * @property int $task_id
  * @property CarbonImmutable $started_at
- * @property ?CarbonImmutable $ended_at
  * @property int $duration_seconds
  * @property TrackingSessionStatus $status
  * @property ?Carbon $created_at
  */
-#[Fillable(['client_session_id', 'user_id', 'task_id', 'started_at', 'ended_at', 'duration_seconds', 'status'])]
+#[Fillable(['client_session_id', 'user_id', 'task_id', 'started_at', 'duration_seconds', 'status'])]
 class TrackingSession extends Model
 {
     /** @use HasFactory<TrackingSessionFactory> */
@@ -41,11 +40,6 @@ class TrackingSession extends Model
         return $this->hasMany(TrackingSessionPeriod::class);
     }
 
-    public function isStopped(): bool
-    {
-        return $this->status->isStopped();
-    }
-
     /** @param QueryBuilder $query */
     public function newEloquentBuilder($query): TrackingSessionsBuilder
     {
@@ -57,7 +51,6 @@ class TrackingSession extends Model
     {
         return [
             'started_at' => 'datetime',
-            'ended_at'   => 'datetime',
             'status'     => TrackingSessionStatus::class,
         ];
     }

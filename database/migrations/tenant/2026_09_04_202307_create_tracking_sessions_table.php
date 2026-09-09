@@ -15,7 +15,6 @@ return new class extends Migration {
             $table->unsignedBigInteger('user_id');
             $table->foreignId('task_id')->constrained()->cascadeOnDelete();
             $table->timestamp('started_at', 3);
-            $table->timestamp('ended_at', 3)->nullable();
             $table->unsignedInteger('duration_seconds')->default(0);
             $table->string('status');
             $table->timestamps(3);
