@@ -23,12 +23,14 @@ Route::middleware('auth:sanctum')->group(function (): void {
 
     Route::post('auth/logout', LogoutController::class)->name('api.auth.logout');
 
-    Route::middleware('throttle:api')->group(function (): void {
-        Route::get('organizations', OrganizationsController::class)
-            ->name('api.organizations.index');
+    Route::middleware('throttle:api')
+        ->prefix('organizations')
+        ->name('api.organizations.')
+        ->group(function (): void {
+            Route::get('/', OrganizationsController::class)->name('index');
 
-        Route::get('organizations/{organization:slug}/tasks', TasksController::class)
-            ->missing(fn() => abort(404))
-            ->name('api.organizations.tasks.index');
-    });
+            Route::get('{organization:slug}/tasks', TasksController::class)
+                ->missing(fn() => abort(404))
+                ->name('tasks.index');
+        });
 });
