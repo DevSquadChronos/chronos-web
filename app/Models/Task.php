@@ -11,9 +11,9 @@ use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 /**
  * @property int $id
@@ -32,13 +32,57 @@ class Task extends Model
 
     public function isAssigned(): bool
     {
-        return $this->assignees()->exists();
+        return DB::table('task_user')->where('task_id', $this->id)->exists();
     }
 
-    /** @return BelongsToMany<User, $this> */
-    public function assignees(): BelongsToMany
+    /**
+     * IDs of this task's current assignees.
+     *
+     * Deliberately not an Eloquent `belongsToMany` relation: `User` forces the
+     * central DB connection (see `App\Models\Traits\UsesCentralConnection`),
+     * while `Task` lives on the tenant connection, and `BelongsToMany`
+     * resolves pivot queries through the related model's connection. A raw
+     * `task_user` query on `Task`'s own connection avoids that mismatch.
+     *
+     * @return array<int, int>
+     */
+    public function assigneeIds(): array
     {
-        return $this->belongsToMany(User::class, 'task_user')->withTimestamps();
+        /** @var array<int, int> $ids */
+        $ids = DB::table('task_user')->where('task_id', $this->id)->pluck('user_id')->all();
+
+        return $ids;
+    }
+
+    /**
+     * Replaces this task's full assignee set with the given user ids.
+     * Safe to call with an empty array to clear all assignees.
+     *
+     * @param array<int, int> $userIds
+     */
+    public function syncAssignees(array $userIds): void
+    {
+        DB::transaction(function () use ($userIds) {
+            DB::table('task_user')->where('task_id', $this->id)->delete();
+
+            $userIds = array_values(array_unique($userIds));
+
+            if ($userIds === []) {
+                return;
+            }
+
+            $now = now();
+
+            DB::table('task_user')->insert(array_map(
+                fn(int $userId) => [
+                    'task_id'    => $this->id,
+                    'user_id'    => $userId,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ],
+                $userIds,
+            ));
+        });
     }
 
     /** @param QueryBuilder $query */
