@@ -31,15 +31,18 @@ class ImportSprintTasks
                     ->where('jira_issue_id', $issue->id)
                     ->exists();
 
-                Task::query()->updateOrCreate(
+                $task = Task::query()->updateOrCreate(
                     ['project_id' => $project->id, 'jira_issue_id' => $issue->id],
                     [
-                        'jira_issue_key'   => $issue->key,
-                        'title'            => $issue->title,
-                        'description'      => $issue->description,
-                        'assigned_user_id' => $this->resolveAssigneeId($memberIdsByEmail, $issue->assigneeEmail),
+                        'jira_issue_key' => $issue->key,
+                        'title'          => $issue->title,
+                        'description'    => $issue->description,
                     ],
                 );
+
+                $assigneeId = $this->resolveAssigneeId($memberIdsByEmail, $issue->assigneeEmail);
+
+                $task->syncAssignees($assigneeId !== null ? [$assigneeId] : []);
 
                 $existed ? $skipped++ : $imported++;
             }
