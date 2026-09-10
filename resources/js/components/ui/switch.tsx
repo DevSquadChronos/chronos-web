@@ -43,4 +43,4 @@ function Switch({
   )
 }
 
-export { Switch, switchVariants }
+export { Switch }
