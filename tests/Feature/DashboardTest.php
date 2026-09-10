@@ -1031,10 +1031,10 @@ test('the get started checklist is hidden from members who are not the organizat
 });
 
 test('the get started checklist stays hidden once the organization has dismissed it', function () {
-    $owner                                         = User::factory()->withOrganization()->create();
-    $organization                                  = $owner->currentOrganization;
-    $organization->dashboard_get_started_dismissed = true;
-    $organization->save();
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    session()->put("dashboard.get-started-dismissed.{$organization->id}", true);
 
     actingAs($owner)
         ->get(route('dashboard.index', ['organization' => $organization->slug]))

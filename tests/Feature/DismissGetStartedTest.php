@@ -2,6 +2,7 @@
 
 declare(strict_types = 1);
 
+use App\Models\Organization;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -21,13 +22,27 @@ test('an owner can dismiss the checklist and it stops appearing', function () {
         ->assertInertia(fn(Assert $page) => $page->where('getStarted', null));
 });
 
-test('dismissing persists on the organization, not just the request', function () {
+test('dismissing persists in the session, not on the organization', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
     actingAs($owner)->post(route('dashboard.get-started.dismiss', ['organization' => $organization->slug]));
 
-    expect($organization->fresh()->dashboard_get_started_dismissed)->toBeTrue();
+    expect(session()->get("dashboard.get-started-dismissed.{$organization->id}"))->toBeTrue()
+        ->and($organization->fresh()->dashboard_get_started_dismissed)->toBeNull();
+});
+
+test('dismissing one organization does not hide the checklist for another', function () {
+    $owner         = User::factory()->withOrganization()->create();
+    $organization  = $owner->currentOrganization;
+    $organization2 = Organization::factory()->create();
+    $organization2->addOwner($owner);
+
+    actingAs($owner)->post(route('dashboard.get-started.dismiss', ['organization' => $organization->slug]));
+
+    actingAs($owner)
+        ->get(route('dashboard.index', ['organization' => $organization2->slug]))
+        ->assertInertia(fn(Assert $page) => $page->has('getStarted'));
 });
 
 test('an admin cannot dismiss the checklist', function () {
@@ -41,7 +56,7 @@ test('an admin cannot dismiss the checklist', function () {
         ->post(route('dashboard.get-started.dismiss', ['organization' => $organization->slug]))
         ->assertForbidden();
 
-    expect($organization->fresh()->dashboard_get_started_dismissed)->not->toBeTrue();
+    expect(session()->get("dashboard.get-started-dismissed.{$organization->id}"))->not->toBeTrue();
 });
 
 test('a member cannot dismiss the checklist', function () {
