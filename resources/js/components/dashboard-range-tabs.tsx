@@ -41,8 +41,6 @@ export default function DashboardRangeTabs({
                             'hover:bg-muted/60 hover:text-foreground',
                             'focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-1 focus-visible:outline-ring',
                             'dark:text-slate-400',
-                            // bg-indigo-700 is the Chronos "brand-solid" token, the same hex in
-                            // light and dark mode — no dark: variant needed for the active fill.
                             'data-[state=active]:border data-[state=active]:border-slate-900/5 data-[state=active]:bg-indigo-700 data-[state=active]:text-white data-[state=active]:hover:bg-indigo-700 dark:data-[state=active]:border-white/5',
                         )}
                     >

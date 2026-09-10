@@ -43,17 +43,10 @@ const MONTH_ABBREVIATIONS = [
 
 const WEEKDAY_ABBREVIATIONS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-// Fallback bars-row height (px) for the very first paint, before the
-// ResizeObserver below has measured the actual space the card allocates it.
 const FALLBACK_BAR_AREA_HEIGHT = 128;
 const MIN_BAR_HEIGHT = 4;
 const ZERO_BAR_HEIGHT = 3;
-
-// gap-2
 const COLUMN_GAP = 8;
-// Roughly the width "08/30" renders at with the label's text-[10px] styling;
-// once a column has less room than this, tilt the labels instead of letting
-// them collide with their neighbors.
 const MIN_LABEL_COLUMN_WIDTH = 32;
 
 function parseIsoDate(date: string): Date {
@@ -93,18 +86,12 @@ function barHeight(
         return ZERO_BAR_HEIGHT;
     }
 
-    // maxHours is guaranteed > 0 here: it's the max across all points, and
-    // this point's own hours (> 0) is one of them.
     return Math.max(
         MIN_BAR_HEIGHT,
         Math.round((hours / maxHours) * areaHeight),
     );
 }
 
-/** Measures the bars row's actual rendered size so bars can fill whatever
- * space the card ends up with (e.g. stretched to match a taller sibling in a
- * grid row) instead of a hardcoded pixel budget, and so the labels below know
- * how much horizontal room each column actually has. */
 function useBarAreaSize(): [
     RefObject<HTMLDivElement | null>,
     { width: number; height: number },
@@ -173,9 +160,7 @@ function HoursPerDayBars() {
                                 className={cn(
                                     'min-h-[3px] w-full flex-1 rounded-t-md',
                                     point.hours > 0
-                                        ? // bg-indigo-700 is the Chronos "brand-solid" token, the same
-                                          // hex in light and dark mode — no dark: variant needed here.
-                                          'bg-indigo-700'
+                                        ? 'bg-indigo-700'
                                         : 'bg-slate-200 dark:bg-slate-600',
                                 )}
                             />
