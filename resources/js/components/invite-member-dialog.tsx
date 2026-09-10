@@ -135,7 +135,7 @@ export default function InviteMemberDialog({
                                                 {emailRows.length > 1 && (
                                                     <Button
                                                         type="button"
-                                                        variant="destructive-soft"
+                                                        variant="danger"
                                                         size="icon-sm"
                                                         className="text-muted-foreground hover:text-destructive"
                                                         onClick={() =>

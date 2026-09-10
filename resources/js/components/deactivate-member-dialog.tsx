@@ -38,10 +38,7 @@ export default function DeactivateMemberDialog({
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                     <AlertDialogCancel>Close</AlertDialogCancel>
-                    <AlertDialogAction
-                        variant="destructive"
-                        onClick={onConfirm}
-                    >
+                    <AlertDialogAction variant="danger" onClick={onConfirm}>
                         Deactivate member
                     </AlertDialogAction>
                 </AlertDialogFooter>

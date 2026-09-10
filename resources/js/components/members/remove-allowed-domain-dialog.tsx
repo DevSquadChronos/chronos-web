@@ -73,7 +73,7 @@ export default function RemoveAllowedDomainDialog({
                         Cancel
                     </AlertDialogCancel>
                     <AlertDialogAction
-                        variant="destructive"
+                        variant="danger"
                         disabled={processing}
                         onClick={confirmRemove}
                     >

@@ -5,11 +5,13 @@ declare(strict_types = 1);
 use App\Models\User;
 use Illuminate\Support\Facades\RateLimiter;
 use Inertia\Support\SessionKey;
+use Inertia\Testing\AssertableInertia as Assert;
 
 test('login screen can be rendered', function () {
     $response = $this->get(route('login'));
 
     $response->assertOk();
+    $response->assertInertia(fn(Assert $page) => $page->component('auth/login'));
 });
 
 test('users can authenticate using the login screen', function () {
@@ -22,6 +24,18 @@ test('users can authenticate using the login screen', function () {
 
     $this->assertAuthenticated();
     $response->assertRedirect(route('home', absolute: false));
+});
+
+test('login always remembers the user, without a remember checkbox', function () {
+    $user = User::factory()->create();
+
+    $this->post(route('login.store'), [
+        'email'    => $user->email,
+        'password' => 'password',
+    ]);
+
+    $this->assertAuthenticated();
+    expect($user->fresh()->remember_token)->not->toBeNull();
 });
 
 test('users can not authenticate with invalid password', function () {

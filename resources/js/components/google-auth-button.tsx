@@ -8,24 +8,15 @@ type Props = {
 
 export default function GoogleAuthButton({ intent }: Props) {
     return (
-        <div className="grid gap-2">
-            <div className="relative">
-                <div className="absolute inset-0 flex items-center">
-                    <span className="w-full border-t" />
-                </div>
-                <div className="relative flex justify-center text-xs uppercase">
-                    <span className="bg-card px-2 text-muted-foreground">
-                        or
-                    </span>
-                </div>
-            </div>
-
-            <Button variant="outline" className="w-full" asChild>
-                <a href={redirect.url({ query: { intent } })}>
-                    <GoogleIcon className="size-5" />
-                    Continue with Google
-                </a>
-            </Button>
-        </div>
+        <Button
+            variant="outline"
+            className="h-12 w-full border-slate-300 bg-white text-[#1e2230] [box-shadow:0px_1px_2px_0px_rgba(15,23,42,0.05)]! hover:bg-slate-50 hover:text-[#1e2230] dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700 dark:hover:text-slate-100"
+            asChild
+        >
+            <a href={redirect.url({ query: { intent } })}>
+                <GoogleIcon className="size-5" />
+                <span className="hidden sm:inline">Continue with Google</span>
+            </a>
+        </Button>
     );
 }
