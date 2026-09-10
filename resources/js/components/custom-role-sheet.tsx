@@ -26,27 +26,33 @@ type Props = {
     readonly open: boolean;
     readonly onOpenChange: (open: boolean) => void;
     readonly permissions: Permission[];
-    readonly onSave: (permissionKeys: string[], name: string) => void;
+    readonly permissionKeys: string[];
+    readonly name?: string;
+    readonly description?: string;
+    readonly onSave: (permissionKeys: string[], name?: string) => void;
 };
 
-export default function CreateCustomRoleSheet({
+export default function CustomRoleSheet({
     open,
     onOpenChange,
     permissions,
+    permissionKeys,
+    name,
+    description,
     onSave,
 }: Props) {
-    const [draftName, setDraftName] = useState('');
-    const [draftPermissionKeys, setDraftPermissionKeys] = useState<string[]>(
-        [],
-    );
+    const isNamedRole = name !== undefined;
+    const [draftName, setDraftName] = useState(name ?? '');
+    const [draftPermissionKeys, setDraftPermissionKeys] =
+        useState(permissionKeys);
     const [wasOpen, setWasOpen] = useState(open);
 
     if (open !== wasOpen) {
         setWasOpen(open);
 
         if (open) {
-            setDraftName('');
-            setDraftPermissionKeys([]);
+            setDraftName(name ?? '');
+            setDraftPermissionKeys(permissionKeys);
         }
     }
 
@@ -74,39 +80,46 @@ export default function CreateCustomRoleSheet({
     }
 
     function handleSave() {
-        onSave(draftPermissionKeys, draftName);
+        onSave(draftPermissionKeys, isNamedRole ? draftName : undefined);
         onOpenChange(false);
     }
 
     return (
         <Sheet open={open} onOpenChange={onOpenChange}>
-            <SheetContent className="flex w-full flex-col gap-0 p-0 sm:max-w-md">
+            <SheetContent className="flex w-full flex-col gap-0 p-0 sm:max-w-md"
+            >
                 <SheetHeader className="p-6">
-                    <SheetTitle>Create custom role</SheetTitle>
+                    <SheetTitle>
+                        {isNamedRole ? 'Create custom role' : 'Custom permissions'}
+                    </SheetTitle>
                     <SheetDescription>
-                        Give it a name and choose the permissions it grants.
-                        It'll be saved as a reusable role for this organization.
+                        {description ??
+                            (isNamedRole
+                                ? "Give it a name and choose the permissions it grants. It'll be saved as a reusable role for this organization."
+                                : "Choose the permissions this person gets. They apply only to this invite and aren't saved as a reusable role.")}
                     </SheetDescription>
                 </SheetHeader>
 
                 <div className="flex flex-1 flex-col gap-6 overflow-y-auto p-6">
-                    <div className="grid gap-2">
-                        <Label
-                            htmlFor="custom_role_name"
-                            className="text-slate-700 dark:text-neutral-200"
-                        >
-                            Role name
-                        </Label>
-                        <Input
-                            id="custom_role_name"
-                            placeholder="e.g. Manager, Team lead"
-                            value={draftName}
-                            onChange={(event) =>
-                                setDraftName(event.target.value)
-                            }
-                            required
-                        />
-                    </div>
+                    {isNamedRole && (
+                        <div className="grid gap-2">
+                            <Label
+                                htmlFor="custom_role_name"
+                                className="text-slate-700 dark:text-neutral-200"
+                            >
+                                Role name
+                            </Label>
+                            <Input
+                                id="custom_role_name"
+                                placeholder="e.g. Manager, Team lead"
+                                value={draftName}
+                                onChange={(event) =>
+                                    setDraftName(event.target.value)
+                                }
+                                required
+                            />
+                        </div>
+                    )}
 
                     {groupedPermissions.map(
                         ({ group, permissions: groupPermissions }) => {
@@ -212,9 +225,9 @@ export default function CreateCustomRoleSheet({
                         <Button
                             type="button"
                             onClick={handleSave}
-                            disabled={!draftName.trim()}
+                            disabled={isNamedRole && !draftName.trim()}
                         >
-                            Create role
+                            {isNamedRole ? 'Create role' : 'Save'}
                         </Button>
                     </div>
                 </SheetFooter>
