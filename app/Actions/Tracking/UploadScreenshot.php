@@ -14,6 +14,7 @@ use App\Models\TrackingSessionPeriod;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -40,7 +41,7 @@ class UploadScreenshot
             ->where('display_index', $displayIndex)
             ->first();
 
-        $path = $existing?->path ?? sprintf(
+        $path = $existing instanceof Screenshot ? $existing->path : sprintf(
             'organizations/%d/screenshots/%s.%s',
             $organization->id,
             Str::uuid()->toString(),
@@ -49,7 +50,7 @@ class UploadScreenshot
 
         $disk = config('filesystems.default');
 
-        Storage::disk($disk)->put($path, file_get_contents($file->getRealPath()));
+        Storage::disk($disk)->put($path, File::get($file->getRealPath()));
 
         $settings = $this->resolveMonitoringSettings->handle($role, $user);
 

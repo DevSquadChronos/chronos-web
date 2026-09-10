@@ -20,7 +20,7 @@ class ScreenshotResource extends JsonResource
     {
         return [
             'id'           => $this->id,
-            'captured_at'  => $this->captured_at->toFormattedDateString(),
+            'captured_at'  => $this->captured_at->toIso8601String(),
             'displayIndex' => $this->display_index,
         ];
     }
