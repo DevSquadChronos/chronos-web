@@ -70,9 +70,10 @@ class DashboardController
     /** @return ?array{projectCreated: bool, taskAdded: bool, teamInvited: bool} */
     private function getStarted(Organization $organization): ?array
     {
-        $isOwner = auth()->user()?->isOwnerOf($organization) ?? false;
+        $isOwner   = auth()->user()?->isOwnerOf($organization) ?? false;
+        $dismissed = session()->get($this->getStartedSessionKey($organization)) === true;
 
-        if (!$isOwner || $organization->dashboard_get_started_dismissed === true) {
+        if (!$isOwner || $dismissed) {
             return null;
         }
 
@@ -82,6 +83,11 @@ class DashboardController
             'teamInvited'    => $organization->users()->count() > 1
                 || OrganizationInvitation::query()->where('organization_id', $organization->id)->exists(),
         ];
+    }
+
+    private function getStartedSessionKey(Organization $organization): string
+    {
+        return "dashboard.get-started-dismissed.{$organization->id}";
     }
 
     /** @return array<string, DeferProp|ScrollProp<LengthAwarePaginatorContract<int, array<string, mixed>>>> */

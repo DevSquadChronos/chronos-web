@@ -27,12 +27,6 @@ use Inertia\OptionalProp;
 
 class DashboardWidgets
 {
-    /**
-     * A member counts as "online now" if their most recent tracked session ended within this
-     * window. There is no real-time presence channel in this app (time entries are only written
-     * once a tracking session completes), so this is a recent-activity proxy rather than true
-     * live presence — see spec Clarifications, 2026-09-08.
-     */
     private const int ONLINE_WINDOW_MINUTES = 15;
 
     /** @return array<array-key, mixed>|LengthAwarePaginatorContract<int, array<string, mixed>> */
@@ -273,9 +267,6 @@ class DashboardWidgets
             ->sortBy([['hours', 'desc'], ['name', 'asc']])
             ->values();
 
-        // Sorting depends on hours aggregated separately from the member query above,
-        // so the roster can't be paginated at the database level — it's sliced here
-        // once the full, sorted roster is in memory.
         $page = LengthAwarePaginator::resolveCurrentPage(self::TEAM_ACTIVITY_PAGE_NAME);
 
         return new LengthAwarePaginator(

@@ -19,8 +19,7 @@ class DismissGetStartedController
 
         $this->authorize('dismissGetStarted', $organization);
 
-        $organization->dashboard_get_started_dismissed = true;
-        $organization->save();
+        session()->put("dashboard.get-started-dismissed.{$organization->id}", true);
 
         return back();
     }

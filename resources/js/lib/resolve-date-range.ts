@@ -42,7 +42,6 @@ const MONTH_ABBREVIATIONS_TITLECASE = [
 const formatMonthDay = (date: Date): string =>
     `${MONTH_ABBREVIATIONS_TITLECASE[date.getMonth()]} ${date.getDate()}`;
 
-/** "Aug 14 – 20" when the range stays within one month, else "Aug 28 – Sep 3". */
 export function formatRangeLabel(start: Date, end: Date): string {
     if (start.getMonth() === end.getMonth()) {
         return `${formatMonthDay(start)} – ${end.getDate()}`;

@@ -26,8 +26,6 @@ export default function TimeByProjectAllBars({
                         aria-hidden="true"
                     >
                         <div
-                            // bg-indigo-700 is the Chronos "brand-solid" token, the same
-                            // hex in light and dark mode — no dark: variant needed here.
                             className="h-full rounded-full bg-indigo-700"
                             style={{ width: `${slice.percentage}%` }}
                         />

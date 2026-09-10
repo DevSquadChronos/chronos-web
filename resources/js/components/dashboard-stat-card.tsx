@@ -24,10 +24,7 @@ export default function DashboardStatCard({
         <Card
             className={cn(
                 'gap-3 rounded-xl p-5',
-                highlighted &&
-                    // bg-indigo-700 is the Chronos "brand-solid" token, which is the same
-                    // hex in light and dark mode — no dark: variant needed here.
-                    'border-transparent bg-indigo-700 text-white',
+                highlighted && 'border-transparent bg-indigo-700 text-white',
             )}
         >
             <div className="flex w-full items-center justify-between">
@@ -42,12 +39,7 @@ export default function DashboardStatCard({
                 <Icon
                     className={cn(
                         'size-6 shrink-0',
-                        highlighted
-                            ? 'text-white'
-                            : // #816edd (indigo-400) is used as a fixed accent hex elsewhere
-                              // in the Chronos ramp (the bg-brand-tint family) regardless of
-                              // mode — no dark: variant needed here either.
-                              'text-indigo-400',
+                        highlighted ? 'text-white' : 'text-indigo-400',
                     )}
                     strokeWidth={1.5}
                 />
