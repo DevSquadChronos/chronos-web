@@ -2,6 +2,7 @@
 
 declare(strict_types = 1);
 
+use App\Models\Role;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -33,6 +34,32 @@ test('the one-off custom permission placeholder is not listed as a role', functi
                 ->where(
                     'roles',
                     fn($roles) => !collect($roles)->pluck('value')->contains(DefaultOrganizationRoles::CUSTOM)
+                )
+        );
+});
+
+test('roles are ordered owner, admin, manager, member, then custom roles', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $organization->run(
+        fn() => Role::create(['name' => 'Team Lead', 'slug' => 'team-lead'])
+    );
+
+    actingAs($owner)
+        ->get(route('roles.index', ['organization' => $organization->slug]))
+        ->assertInertia(
+            fn(Assert $page) => $page
+                ->has('roles', 5)
+                ->where(
+                    'roles',
+                    fn($roles) => collect($roles)->pluck('value')->all() === [
+                        'owner',
+                        'admin',
+                        'manager',
+                        'member',
+                        'team-lead',
+                    ]
                 )
         );
 });
