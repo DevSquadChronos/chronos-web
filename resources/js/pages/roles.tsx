@@ -135,110 +135,108 @@ export default function Roles({ permissions, roles }: Props) {
                 onSave={createRole}
             />
 
-            <div className="overflow-clip rounded-lg border border-slate-300 bg-white dark:border-neutral-700 dark:bg-neutral-900">
-                <Table>
-                    <TableHeader className="dark:bg-neutral-800 dark:[&_tr]:border-neutral-700 dark:[&_tr]:hover:bg-neutral-800">
-                        <TableRow>
-                            <TableHead className="w-55">Permission</TableHead>
-                            {roles.map((role) =>
-                                editingRoleId === role.id ? (
-                                    <TableHead key={role.value}>
-                                        <Input
-                                            autoFocus
-                                            value={draftName}
-                                            onChange={(event) =>
-                                                setDraftName(event.target.value)
-                                            }
-                                            onBlur={() => {
-                                                renameRole(role.id, draftName);
-                                                setEditingRoleId(null);
-                                            }}
-                                            onKeyDown={(event) => {
-                                                if (event.key === 'Enter') {
-                                                    event.currentTarget.blur();
-                                                }
-
-                                                if (event.key === 'Escape') {
-                                                    setEditingRoleId(null);
-                                                }
-                                            }}
-                                            className="min-w-40"
-                                        />
-                                    </TableHead>
-                                ) : (
-                                    <TableHead
-                                        key={role.value}
-                                        onClick={() => {
-                                            if (
-                                                !can.organization.manageRoles ||
-                                                role.isLocked
-                                            ) {
-                                                return;
-                                            }
-
-                                            setDraftName(role.label);
-                                            setEditingRoleId(role.id);
+            <Table>
+                <TableHeader className="dark:bg-neutral-800 dark:[&_tr]:border-neutral-700 dark:[&_tr]:hover:bg-neutral-800">
+                    <TableRow>
+                        <TableHead className="w-55">Permission</TableHead>
+                        {roles.map((role) =>
+                            editingRoleId === role.id ? (
+                                <TableHead key={role.value}>
+                                    <Input
+                                        autoFocus
+                                        value={draftName}
+                                        onChange={(event) =>
+                                            setDraftName(event.target.value)
+                                        }
+                                        onBlur={() => {
+                                            renameRole(role.id, draftName);
+                                            setEditingRoleId(null);
                                         }}
+                                        onKeyDown={(event) => {
+                                            if (event.key === 'Enter') {
+                                                event.currentTarget.blur();
+                                            }
+
+                                            if (event.key === 'Escape') {
+                                                setEditingRoleId(null);
+                                            }
+                                        }}
+                                        className="min-w-40"
+                                    />
+                                </TableHead>
+                            ) : (
+                                <TableHead
+                                    key={role.value}
+                                    onClick={() => {
+                                        if (
+                                            !can.organization.manageRoles ||
+                                            role.isLocked
+                                        ) {
+                                            return;
+                                        }
+
+                                        setDraftName(role.label);
+                                        setEditingRoleId(role.id);
+                                    }}
+                                >
+                                    <span
+                                        className={
+                                            !role.isLocked &&
+                                            can.organization.manageRoles
+                                                ? 'cursor-pointer underline decoration-slate-400/50 decoration-dotted underline-offset-4'
+                                                : undefined
+                                        }
                                     >
-                                        <span
-                                            className={
-                                                !role.isLocked &&
-                                                can.organization.manageRoles
-                                                    ? 'cursor-pointer underline decoration-slate-400/50 decoration-dotted underline-offset-4'
-                                                    : undefined
-                                            }
-                                        >
-                                            {role.label}
-                                        </span>
-                                    </TableHead>
-                                ),
-                            )}
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {permissions.map((permission) => (
-                            <TableRow key={permission.key}>
-                                <TableCell className="w-55">
-                                    <div className="font-semibold text-slate-900 dark:text-slate-50">
-                                        {permission.label}
-                                    </div>
-                                    <div className="text-xs tracking-[0.3px] text-slate-400">
-                                        {permission.description}
-                                    </div>
-                                </TableCell>
-                                {roles.map((role) => (
-                                    <TableCell key={role.value}>
-                                        <Switch
-                                            checked={
-                                                role.permissions[permission.key]
-                                            }
-                                            disabled={
-                                                !can.organization.manageRoles ||
-                                                role.isLocked
-                                            }
-                                            onCheckedChange={(checked) =>
-                                                togglePermission(
-                                                    role.id,
-                                                    permission.key,
-                                                    checked,
-                                                )
-                                            }
-                                        />
-                                    </TableCell>
-                                ))}
-                            </TableRow>
-                        ))}
-                        <TableRow className="hover:bg-transparent">
-                            <TableCell
-                                colSpan={roles.length + 1}
-                                className="text-xs text-slate-500 dark:text-slate-400"
-                            >
-                                Owners always have every permission.
+                                        {role.label}
+                                    </span>
+                                </TableHead>
+                            ),
+                        )}
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    {permissions.map((permission) => (
+                        <TableRow key={permission.key}>
+                            <TableCell className="w-55">
+                                <div className="font-semibold text-slate-900 dark:text-slate-50">
+                                    {permission.label}
+                                </div>
+                                <div className="text-xs tracking-[0.3px] text-slate-400">
+                                    {permission.description}
+                                </div>
                             </TableCell>
+                            {roles.map((role) => (
+                                <TableCell key={role.value}>
+                                    <Switch
+                                        checked={
+                                            role.permissions[permission.key]
+                                        }
+                                        disabled={
+                                            !can.organization.manageRoles ||
+                                            role.isLocked
+                                        }
+                                        onCheckedChange={(checked) =>
+                                            togglePermission(
+                                                role.id,
+                                                permission.key,
+                                                checked,
+                                            )
+                                        }
+                                    />
+                                </TableCell>
+                            ))}
                         </TableRow>
-                    </TableBody>
-                </Table>
-            </div>
+                    ))}
+                    <TableRow className="hover:bg-transparent">
+                        <TableCell
+                            colSpan={roles.length + 1}
+                            className="text-xs text-slate-500 dark:text-slate-400"
+                        >
+                            Owners always have every permission.
+                        </TableCell>
+                    </TableRow>
+                </TableBody>
+            </Table>
         </>
     );
 }
