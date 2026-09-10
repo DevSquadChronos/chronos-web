@@ -155,7 +155,7 @@ test('a session belonging to another organization member is refused', function (
         ['image' => UploadedFile::fake()->image('screenshot.png'), 'captured_at' => now()->toIso8601String(), 'display_index' => 0],
     );
 
-    $response->assertStatus(404);
+    $response->assertStatus(403);
 
     $organization->run(fn() => expect(Screenshot::query()->count())->toBe(0));
 });
@@ -169,7 +169,7 @@ test('an unknown client session id is refused', function () {
         ['image' => UploadedFile::fake()->image('screenshot.png'), 'captured_at' => now()->toIso8601String(), 'display_index' => 0],
     );
 
-    $response->assertStatus(404);
+    $response->assertStatus(403);
 });
 
 test('an unauthenticated request is refused', function () {

@@ -13,26 +13,23 @@ use Illuminate\Validation\Validator;
 
 class UploadScreenshotRequest extends FormRequest
 {
-    private const array ISO_8601_FORMATS = [
-        'Y-m-d\TH:i:sP',
-        'Y-m-d\TH:i:s.vP',
-        'Y-m-d\TH:i:s\Z',
-        'Y-m-d\TH:i:s.v\Z',
-    ];
-
     private ?TrackingSession $trackingSession = null;
 
     private ?TrackingSessionPeriod $resolvedPeriod = null;
 
     public function authorize(): bool
     {
-        abort_unless($this->user()->can('view', $this->organization()), 404);
+        if (!$this->user()->can('view', $this->organization())) {
+            return false;
+        }
 
         $session = $this->organization()->run(
             fn() => TrackingSession::query()->forClientSession($this->route('clientSessionId'))->first()
         );
 
-        abort_unless($session instanceof TrackingSession && $session->user_id === $this->user()->id, 404);
+        if (!$session instanceof TrackingSession || $session->user_id !== $this->user()->id) {
+            return false;
+        }
 
         $this->trackingSession = $session;
 
@@ -44,7 +41,7 @@ class UploadScreenshotRequest extends FormRequest
     {
         return [
             'image'         => ['required', 'image', 'mimes:png,jpeg,jpg', 'max:10240'],
-            'captured_at'   => ['required', 'date_format:' . implode(',', self::ISO_8601_FORMATS)],
+            'captured_at'   => ['required', 'date_format:Y-m-d\TH:i:sP'],
             'display_index' => ['required', 'integer', 'min:0'],
         ];
     }
