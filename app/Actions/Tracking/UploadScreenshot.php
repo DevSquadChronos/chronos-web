@@ -42,8 +42,10 @@ class UploadScreenshot
             ->first();
 
         $path = $existing instanceof Screenshot ? $existing->path : sprintf(
-            'organizations/%d/screenshots/%s.%s',
-            $organization->id,
+            '%s/screenshot/%d-%s/%s.%s',
+            $organization->slug,
+            $user->id,
+            Str::slug($user->name),
             Str::uuid()->toString(),
             $file->extension(),
         );
