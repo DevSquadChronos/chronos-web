@@ -106,7 +106,7 @@ export default function Roles({ permissions, roles }: Props) {
         <>
             <Head title="Role permissions" />
 
-            <div className="flex items-center justify-between gap-4">
+            <div className="flex flex-col gap-4 @min-[640px]:flex-row @min-[640px]:items-center @min-[640px]:justify-between">
                 <div>
                     <h1 className="text-xl font-semibold tracking-[-0.5px] text-slate-900 dark:text-slate-50">
                         Roles
