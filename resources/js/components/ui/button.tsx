@@ -13,7 +13,7 @@ const buttonVariants = cva(
         neutral: "btn-neutral",
         danger: "btn-danger",
         secondary: "btn-secondary",
-        "outline-neutral": "btn-outline-neutral",
+        "outline-neutral": "btn-neutral btn-outline",
         outline: "btn-primary btn-outline",
         ghost: "btn-primary btn-ghost",
         link: "btn-primary btn-link",
