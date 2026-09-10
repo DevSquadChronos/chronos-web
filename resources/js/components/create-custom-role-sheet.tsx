@@ -84,9 +84,8 @@ export default function CreateCustomRoleSheet({
                 <SheetHeader className="p-6">
                     <SheetTitle>Create custom role</SheetTitle>
                     <SheetDescription>
-                        {
-                            "Give it a name and choose the permissions it grants. It'll be saved as a reusable role for this organization."
-                        }
+                        Give it a name and choose the permissions it grants.
+                        It'll be saved as a reusable role for this organization.
                     </SheetDescription>
                 </SheetHeader>
 
