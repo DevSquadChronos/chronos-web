@@ -47,7 +47,9 @@ class UploadScreenshot
             $file->extension(),
         );
 
-        Storage::disk('s3')->put($path, file_get_contents($file->getRealPath()));
+        $disk = config('filesystems.default');
+
+        Storage::disk($disk)->put($path, file_get_contents($file->getRealPath()));
 
         $settings = $this->resolveMonitoringSettings->handle($role, $user);
 
@@ -58,7 +60,7 @@ class UploadScreenshot
                 'display_index'              => $displayIndex,
             ],
             [
-                'disk'             => 's3',
+                'disk'             => $disk,
                 'path'             => $path,
                 'duration_seconds' => $settings['screenshotInterval']->value * 60,
             ]

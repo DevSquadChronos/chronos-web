@@ -31,7 +31,7 @@ function openTrackingPeriodFor(Organization $organization, App\Models\User $memb
 }
 
 test('a successful upload persists the file and creates a screenshot for the open period', function () {
-    Storage::fake('s3');
+    Storage::fake(config('filesystems.default'));
 
     $organization                                = Organization::factory()->create();
     $member                                      = activeMemberOf($organization);
@@ -54,15 +54,15 @@ test('a successful upload persists the file and creates a screenshot for the ope
 
         expect($screenshot->tracking_session_period_id)->toBe($period->id);
         expect($screenshot->time_entry_id)->toBeNull();
-        expect($screenshot->disk)->toBe('s3');
+        expect($screenshot->disk)->toBe(config('filesystems.default'));
         expect($screenshot->display_index)->toBe(0);
 
-        Storage::disk('s3')->assertExists($screenshot->path);
+        Storage::disk(config('filesystems.default'))->assertExists($screenshot->path);
     });
 });
 
 test('resending the same period, moment and display replaces the stored file instead of duplicating', function () {
-    Storage::fake('s3');
+    Storage::fake(config('filesystems.default'));
 
     $organization           = Organization::factory()->create();
     $member                 = activeMemberOf($organization);
@@ -91,7 +91,7 @@ test('resending the same period, moment and display replaces the stored file ins
 });
 
 test('a successful upload response includes the effective monitoring settings', function () {
-    Storage::fake('s3');
+    Storage::fake(config('filesystems.default'));
 
     $organization           = Organization::factory()->create();
     $member                 = activeMemberOf($organization);
@@ -115,7 +115,7 @@ test('a successful upload response includes the effective monitoring settings', 
 });
 
 test('a configuration change between two uploads is reflected in the next response', function () {
-    Storage::fake('s3');
+    Storage::fake(config('filesystems.default'));
 
     $organization           = Organization::factory()->create();
     $member                 = activeMemberOf($organization);
@@ -143,7 +143,7 @@ test('a configuration change between two uploads is reflected in the next respon
 });
 
 test('a session belonging to another organization member is refused', function () {
-    Storage::fake('s3');
+    Storage::fake(config('filesystems.default'));
 
     $organization           = Organization::factory()->create();
     $member                 = activeMemberOf($organization);
@@ -186,7 +186,7 @@ test('an unauthenticated request is refused', function () {
 });
 
 test('a file with an unsupported type is rejected', function () {
-    Storage::fake('s3');
+    Storage::fake(config('filesystems.default'));
 
     $organization           = Organization::factory()->create();
     $member                 = activeMemberOf($organization);
@@ -202,7 +202,7 @@ test('a file with an unsupported type is rejected', function () {
 });
 
 test('a file larger than the allowed size is rejected', function () {
-    Storage::fake('s3');
+    Storage::fake(config('filesystems.default'));
 
     $organization           = Organization::factory()->create();
     $member                 = activeMemberOf($organization);
