@@ -135,13 +135,13 @@ export default function Roles({ permissions, roles }: Props) {
                 onSave={createRole}
             />
 
-            <Table>
+            <Table className="table-fixed">
                 <TableHeader className="dark:bg-neutral-800 dark:[&_tr]:border-neutral-700 dark:[&_tr]:hover:bg-neutral-800">
                     <TableRow>
-                        <TableHead className="w-55">Permission</TableHead>
+                        <TableHead className="w-62">Permission</TableHead>
                         {roles.map((role) =>
                             editingRoleId === role.id ? (
-                                <TableHead key={role.value}>
+                                <TableHead key={role.value} className="w-40">
                                     <Input
                                         autoFocus
                                         value={draftName}
@@ -161,12 +161,13 @@ export default function Roles({ permissions, roles }: Props) {
                                                 setEditingRoleId(null);
                                             }
                                         }}
-                                        className="min-w-40"
+                                        className="w-[90%]"
                                     />
                                 </TableHead>
                             ) : (
                                 <TableHead
                                     key={role.value}
+                                    className="w-40 break-words whitespace-normal"
                                     onClick={() => {
                                         if (
                                             !can.organization.manageRoles ||
