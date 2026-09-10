@@ -35,6 +35,7 @@ export type ComboboxProps = Readonly<{
     groups: ComboboxGroup[];
     onChange: (value: string | null) => void;
     className?: string;
+    size?: 'default' | 'sm';
 }>;
 
 export function Combobox({
@@ -44,6 +45,7 @@ export function Combobox({
     groups,
     onChange,
     className,
+    size = 'default',
 }: ComboboxProps) {
     const [open, setOpen] = useState(false);
 
@@ -62,13 +64,11 @@ export function Combobox({
             <PopoverTrigger asChild>
                 <Button
                     variant="outline"
+                    size={size}
                     role="combobox"
                     aria-expanded={open}
                     aria-label={label}
-                    className={cn(
-                        'w-full justify-between font-normal sm:w-48',
-                        className,
-                    )}
+                    className={cn('w-full justify-between font-normal', className)}
                 >
                     <span className="flex min-w-0 items-center gap-2">
                         {selectedOption?.icon}

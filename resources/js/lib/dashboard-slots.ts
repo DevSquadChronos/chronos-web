@@ -5,12 +5,17 @@ export const DASHBOARD_SLOTS = [
     'dailyAverage',
     'activeProjects',
     'screenshots',
+    'teamMembers',
     'hoursPerDay',
     'timeByProject',
-    'timeByRole',
+    'teamActivity',
 ] as const;
 
-const WITHHELD_UNDER_SELF: readonly string[] = ['activeProjects', 'timeByRole'];
+const WITHHELD_UNDER_SELF: readonly string[] = [
+    'activeProjects',
+    'teamMembers',
+    'teamActivity',
+];
 
 export function dashboardSlotsFor(scope: DashboardScope): string[] {
     return scope === 'self'

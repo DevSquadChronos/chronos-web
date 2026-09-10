@@ -65,8 +65,8 @@ export default function DashboardFilterBar({
 
     return (
         <Card>
-            <CardContent className="flex flex-col items-stretch gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex flex-col items-stretch gap-4 sm:flex-row sm:items-center">
+            <CardContent className="flex flex-col items-stretch gap-4 @min-[640px]:flex-row @min-[640px]:items-start @min-[640px]:justify-between">
+                <div className="grid grid-cols-1 gap-4 @min-[480px]:grid-cols-2 @min-[640px]:flex @min-[640px]:flex-row @min-[640px]:flex-wrap @min-[640px]:items-center">
                     <Combobox
                         label="Project"
                         allLabel="All projects"
@@ -75,6 +75,8 @@ export default function DashboardFilterBar({
                             { heading: 'Projects', options: projectOptions },
                         ]}
                         onChange={(value) => onFilterChange('project', value)}
+                        size="sm"
+                        className="@min-[640px]:w-48"
                     />
 
                     {canFilterByRole && (
@@ -86,6 +88,8 @@ export default function DashboardFilterBar({
                                 { heading: 'Roles', options: roleOptions },
                             ]}
                             onChange={(value) => onFilterChange('role', value)}
+                            size="sm"
+                            className="@min-[640px]:w-48"
                         />
                     )}
 
@@ -98,6 +102,8 @@ export default function DashboardFilterBar({
                             onChange={(value) =>
                                 onFilterChange('person', value)
                             }
+                            size="sm"
+                            className="@min-[640px]:w-48"
                         />
                     )}
 

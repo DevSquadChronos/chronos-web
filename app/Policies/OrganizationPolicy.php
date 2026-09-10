@@ -42,6 +42,11 @@ class OrganizationPolicy
         return $user->isOwnerOf($organization);
     }
 
+    public function dismissGetStarted(User $user, Organization $organization): bool
+    {
+        return $user->isOwnerOf($organization);
+    }
+
     public function restore(User $user, Organization $organization): bool
     {
         return false;

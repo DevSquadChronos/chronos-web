@@ -14,10 +14,11 @@ use App\Models\Organization;
 use App\Models\OrganizationInvitation;
 use App\Models\Project;
 use App\Models\Task;
-use App\Support\DefaultOrganizationRoles;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator as LengthAwarePaginatorContract;
 use Inertia\DeferProp;
 use Inertia\Inertia;
 use Inertia\Response;
+use Inertia\ScrollProp;
 
 class DashboardController
 {
@@ -69,9 +70,10 @@ class DashboardController
     /** @return ?array{projectCreated: bool, taskAdded: bool, teamInvited: bool} */
     private function getStarted(Organization $organization): ?array
     {
-        $isOwner = auth()->user()?->organizationRole($organization)?->slug === DefaultOrganizationRoles::OWNER;
+        $isOwner   = auth()->user()?->isOwnerOf($organization) ?? false;
+        $dismissed = session()->get($this->getStartedSessionKey($organization)) === true;
 
-        if (!$isOwner) {
+        if (!$isOwner || $dismissed) {
             return null;
         }
 
@@ -83,16 +85,25 @@ class DashboardController
         ];
     }
 
-    /** @return array<string, DeferProp> */
+    private function getStartedSessionKey(Organization $organization): string
+    {
+        return "dashboard.get-started-dismissed.{$organization->id}";
+    }
+
+    /** @return array<string, DeferProp|ScrollProp<LengthAwarePaginatorContract<int, array<string, mixed>>>> */
     private function deferredWidgets(DashboardQueryDTO $query): array
     {
         return collect(DashboardWidget::visibleIn($query->scope))
             ->mapWithKeys(fn(DashboardWidget $widget) => [
-                $widget->value => Inertia::defer(
-                    fn() => $this->widgets->resolve($widget, $query),
-                    $widget->value,
-                    true,
-                ),
+                $widget->value => $widget === DashboardWidget::TeamActivity
+                    ? Inertia::scroll(fn() => $this->widgets->teamActivity($query))
+                        ->matchOn('data.userId')
+                        ->defer($widget->value)
+                    : Inertia::defer(
+                        fn() => $this->widgets->resolve($widget, $query),
+                        $widget->value,
+                        true,
+                    ),
             ])
             ->all();
     }
