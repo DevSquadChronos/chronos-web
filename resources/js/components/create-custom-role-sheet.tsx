@@ -1,0 +1,220 @@
+import { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+    Sheet,
+    SheetContent,
+    SheetDescription,
+    SheetFooter,
+    SheetHeader,
+    SheetTitle,
+} from '@/components/ui/sheet';
+import {
+    getPermissionGroup,
+    PERMISSION_GROUP_ORDER,
+} from '@/lib/role-permission-groups';
+
+type Permission = {
+    key: string;
+    label: string;
+    description: string;
+};
+
+type Props = {
+    readonly open: boolean;
+    readonly onOpenChange: (open: boolean) => void;
+    readonly permissions: Permission[];
+    readonly onSave: (permissionKeys: string[], name: string) => void;
+};
+
+export default function CreateCustomRoleSheet({
+    open,
+    onOpenChange,
+    permissions,
+    onSave,
+}: Props) {
+    const [draftName, setDraftName] = useState('');
+    const [draftPermissionKeys, setDraftPermissionKeys] = useState<string[]>(
+        [],
+    );
+    const [wasOpen, setWasOpen] = useState(open);
+
+    if (open !== wasOpen) {
+        setWasOpen(open);
+
+        if (open) {
+            setDraftName('');
+            setDraftPermissionKeys([]);
+        }
+    }
+
+    const groupedPermissions = PERMISSION_GROUP_ORDER.map((group) => ({
+        group,
+        permissions: permissions.filter(
+            (permission) => getPermissionGroup(permission.key) === group,
+        ),
+    })).filter(({ permissions: groupPermissions }) => groupPermissions.length > 0);
+
+    function togglePermission(key: string, checked: boolean) {
+        setDraftPermissionKeys((keys) =>
+            checked ? [...keys, key] : keys.filter((k) => k !== key),
+        );
+    }
+
+    function toggleGroup(groupKeys: string[], selectAll: boolean) {
+        setDraftPermissionKeys((keys) =>
+            selectAll
+                ? [...keys, ...groupKeys.filter((key) => !keys.includes(key))]
+                : keys.filter((key) => !groupKeys.includes(key)),
+        );
+    }
+
+    function handleSave() {
+        onSave(draftPermissionKeys, draftName);
+        onOpenChange(false);
+    }
+
+    return (
+        <Sheet open={open} onOpenChange={onOpenChange}>
+            <SheetContent className="flex w-full flex-col gap-0 bg-white p-0 text-slate-900 sm:max-w-md dark:bg-neutral-800 dark:text-neutral-50">
+                <SheetHeader className="border-b border-slate-200 p-6 dark:border-neutral-700">
+                    <SheetTitle className="text-slate-900 dark:text-neutral-50">
+                        Create custom role
+                    </SheetTitle>
+                    <SheetDescription className="text-slate-500 dark:text-neutral-400">
+                        {
+                            "Give it a name and choose the permissions it grants. It'll be saved as a reusable role for this organization."
+                        }
+                    </SheetDescription>
+                </SheetHeader>
+
+                <div className="flex flex-1 flex-col gap-6 overflow-y-auto p-6">
+                    <div className="grid gap-2">
+                        <Label
+                            htmlFor="custom_role_name"
+                            className="text-slate-700 dark:text-neutral-200"
+                        >
+                            Role name
+                        </Label>
+                        <Input
+                            id="custom_role_name"
+                            placeholder="e.g. Manager, Team lead"
+                            value={draftName}
+                            onChange={(event) =>
+                                setDraftName(event.target.value)
+                            }
+                            required
+                        />
+                    </div>
+
+                    {groupedPermissions.map(({ group, permissions: groupPermissions }) => {
+                        const isDestructive = group === 'Destructive';
+                        const groupKeys = groupPermissions.map(
+                            (permission) => permission.key,
+                        );
+                        const isGroupFullySelected = groupKeys.every((key) =>
+                            draftPermissionKeys.includes(key),
+                        );
+
+                        return (
+                            <div key={group} className="flex flex-col gap-0.5">
+                                <div
+                                    className={`flex items-baseline justify-between border-b pb-1.5 text-sm ${
+                                        isDestructive
+                                            ? 'border-destructive/30'
+                                            : 'border-slate-200 dark:border-neutral-700'
+                                    }`}
+                                >
+                                    <p
+                                        className={`font-semibold uppercase ${
+                                            isDestructive
+                                                ? 'text-destructive'
+                                                : 'text-slate-400'
+                                        }`}
+                                    >
+                                        {group}
+                                    </p>
+                                    {groupKeys.length > 1 && (
+                                        <Button
+                                            type="button"
+                                            variant="link"
+                                            size="sm"
+                                            className="h-auto p-0 text-sm"
+                                            onClick={() =>
+                                                toggleGroup(
+                                                    groupKeys,
+                                                    !isGroupFullySelected,
+                                                )
+                                            }
+                                        >
+                                            Select all
+                                        </Button>
+                                    )}
+                                </div>
+
+                                {groupPermissions.map((permission) => {
+                                    const checked =
+                                        draftPermissionKeys.includes(
+                                            permission.key,
+                                        );
+
+                                    return (
+                                        <Label
+                                            key={permission.key}
+                                            htmlFor={`custom-role-permission-${permission.key}`}
+                                            className="flex cursor-pointer items-center justify-between gap-4 border-b border-slate-200 py-3 font-normal last:border-b-0 dark:border-neutral-700"
+                                        >
+                                            <span className="flex flex-col gap-0.5">
+                                                <span className="text-sm font-medium text-slate-900 dark:text-neutral-50">
+                                                    {permission.label}
+                                                </span>
+                                                <span className="text-sm text-slate-500 dark:text-neutral-400">
+                                                    {permission.description}
+                                                </span>
+                                            </span>
+                                            <Checkbox
+                                                id={`custom-role-permission-${permission.key}`}
+                                                checked={checked}
+                                                onCheckedChange={(value) =>
+                                                    togglePermission(
+                                                        permission.key,
+                                                        value === true,
+                                                    )
+                                                }
+                                            />
+                                        </Label>
+                                    );
+                                })}
+                            </div>
+                        );
+                    })}
+                </div>
+
+                <SheetFooter className="flex-row items-center justify-end border-t border-slate-200 bg-[#f5f6f7] p-4 sm:justify-between dark:border-neutral-700 dark:bg-neutral-900">
+                    <p className="hidden text-sm text-slate-500 sm:block dark:text-neutral-400">
+                        {draftPermissionKeys.length} permission
+                        {draftPermissionKeys.length === 1 ? '' : 's'} selected
+                    </p>
+                    <div className="flex gap-3">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => onOpenChange(false)}
+                        >
+                            Cancel
+                        </Button>
+                        <Button
+                            type="button"
+                            onClick={handleSave}
+                            disabled={!draftName.trim()}
+                        >
+                            Create role
+                        </Button>
+                    </div>
+                </SheetFooter>
+            </SheetContent>
+        </Sheet>
+    );
+}
