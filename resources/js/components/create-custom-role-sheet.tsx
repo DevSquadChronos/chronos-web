@@ -55,7 +55,9 @@ export default function CreateCustomRoleSheet({
         permissions: permissions.filter(
             (permission) => getPermissionGroup(permission.key) === group,
         ),
-    })).filter(({ permissions: groupPermissions }) => groupPermissions.length > 0);
+    })).filter(
+        ({ permissions: groupPermissions }) => groupPermissions.length > 0,
+    );
 
     function togglePermission(key: string, checked: boolean) {
         setDraftPermissionKeys((keys) =>
@@ -78,12 +80,10 @@ export default function CreateCustomRoleSheet({
 
     return (
         <Sheet open={open} onOpenChange={onOpenChange}>
-            <SheetContent className="flex w-full flex-col gap-0 bg-white p-0 text-slate-900 sm:max-w-md dark:bg-neutral-800 dark:text-neutral-50">
-                <SheetHeader className="border-b border-slate-200 p-6 dark:border-neutral-700">
-                    <SheetTitle className="text-slate-900 dark:text-neutral-50">
-                        Create custom role
-                    </SheetTitle>
-                    <SheetDescription className="text-slate-500 dark:text-neutral-400">
+            <SheetContent className="flex w-full flex-col gap-0 p-0 sm:max-w-md">
+                <SheetHeader className="p-6">
+                    <SheetTitle>Create custom role</SheetTitle>
+                    <SheetDescription>
                         {
                             "Give it a name and choose the permissions it grants. It'll be saved as a reusable role for this organization."
                         }
@@ -109,90 +109,95 @@ export default function CreateCustomRoleSheet({
                         />
                     </div>
 
-                    {groupedPermissions.map(({ group, permissions: groupPermissions }) => {
-                        const isDestructive = group === 'Destructive';
-                        const groupKeys = groupPermissions.map(
-                            (permission) => permission.key,
-                        );
-                        const isGroupFullySelected = groupKeys.every((key) =>
-                            draftPermissionKeys.includes(key),
-                        );
+                    {groupedPermissions.map(
+                        ({ group, permissions: groupPermissions }) => {
+                            const isDestructive = group === 'Destructive';
+                            const groupKeys = groupPermissions.map(
+                                (permission) => permission.key,
+                            );
+                            const isGroupFullySelected = groupKeys.every(
+                                (key) => draftPermissionKeys.includes(key),
+                            );
 
-                        return (
-                            <div key={group} className="flex flex-col gap-0.5">
+                            return (
                                 <div
-                                    className={`flex items-baseline justify-between border-b pb-1.5 text-sm ${
-                                        isDestructive
-                                            ? 'border-destructive/30'
-                                            : 'border-slate-200 dark:border-neutral-700'
-                                    }`}
+                                    key={group}
+                                    className="flex flex-col gap-0.5"
                                 >
-                                    <p
-                                        className={`font-semibold uppercase ${
+                                    <div
+                                        className={`flex items-baseline justify-between border-b pb-1.5 text-sm ${
                                             isDestructive
-                                                ? 'text-destructive'
-                                                : 'text-slate-400'
+                                                ? 'border-destructive/30'
+                                                : 'border-slate-200 dark:border-neutral-700'
                                         }`}
                                     >
-                                        {group}
-                                    </p>
-                                    {groupKeys.length > 1 && (
-                                        <Button
-                                            type="button"
-                                            variant="link"
-                                            size="sm"
-                                            className="h-auto p-0 text-sm"
-                                            onClick={() =>
-                                                toggleGroup(
-                                                    groupKeys,
-                                                    !isGroupFullySelected,
-                                                )
-                                            }
+                                        <p
+                                            className={`font-semibold uppercase ${
+                                                isDestructive
+                                                    ? 'text-destructive'
+                                                    : 'text-slate-400'
+                                            }`}
                                         >
-                                            Select all
-                                        </Button>
-                                    )}
-                                </div>
-
-                                {groupPermissions.map((permission) => {
-                                    const checked =
-                                        draftPermissionKeys.includes(
-                                            permission.key,
-                                        );
-
-                                    return (
-                                        <Label
-                                            key={permission.key}
-                                            htmlFor={`custom-role-permission-${permission.key}`}
-                                            className="flex cursor-pointer items-center justify-between gap-4 border-b border-slate-200 py-3 font-normal last:border-b-0 dark:border-neutral-700"
-                                        >
-                                            <span className="flex flex-col gap-0.5">
-                                                <span className="text-sm font-medium text-slate-900 dark:text-neutral-50">
-                                                    {permission.label}
-                                                </span>
-                                                <span className="text-sm text-slate-500 dark:text-neutral-400">
-                                                    {permission.description}
-                                                </span>
-                                            </span>
-                                            <Checkbox
-                                                id={`custom-role-permission-${permission.key}`}
-                                                checked={checked}
-                                                onCheckedChange={(value) =>
-                                                    togglePermission(
-                                                        permission.key,
-                                                        value === true,
+                                            {group}
+                                        </p>
+                                        {groupKeys.length > 1 && (
+                                            <Button
+                                                type="button"
+                                                variant="link"
+                                                size="sm"
+                                                className="h-auto p-0 text-sm"
+                                                onClick={() =>
+                                                    toggleGroup(
+                                                        groupKeys,
+                                                        !isGroupFullySelected,
                                                     )
                                                 }
-                                            />
-                                        </Label>
-                                    );
-                                })}
-                            </div>
-                        );
-                    })}
+                                            >
+                                                Select all
+                                            </Button>
+                                        )}
+                                    </div>
+
+                                    {groupPermissions.map((permission) => {
+                                        const checked =
+                                            draftPermissionKeys.includes(
+                                                permission.key,
+                                            );
+
+                                        return (
+                                            <Label
+                                                key={permission.key}
+                                                htmlFor={`custom-role-permission-${permission.key}`}
+                                                className="flex cursor-pointer items-center justify-between gap-4 border-b border-slate-200 py-3 font-normal last:border-b-0 dark:border-neutral-700"
+                                            >
+                                                <span className="flex flex-col gap-0.5">
+                                                    <span className="text-sm font-medium text-slate-900 dark:text-neutral-50">
+                                                        {permission.label}
+                                                    </span>
+                                                    <span className="text-sm text-slate-500 dark:text-neutral-400">
+                                                        {permission.description}
+                                                    </span>
+                                                </span>
+                                                <Checkbox
+                                                    id={`custom-role-permission-${permission.key}`}
+                                                    checked={checked}
+                                                    onCheckedChange={(value) =>
+                                                        togglePermission(
+                                                            permission.key,
+                                                            value === true,
+                                                        )
+                                                    }
+                                                />
+                                            </Label>
+                                        );
+                                    })}
+                                </div>
+                            );
+                        },
+                    )}
                 </div>
 
-                <SheetFooter className="flex-row items-center justify-end border-t border-slate-200 bg-[#f5f6f7] p-4 sm:justify-between dark:border-neutral-700 dark:bg-neutral-900">
+                <SheetFooter>
                     <p className="hidden text-sm text-slate-500 sm:block dark:text-neutral-400">
                         {draftPermissionKeys.length} permission
                         {draftPermissionKeys.length === 1 ? '' : 's'} selected
@@ -200,7 +205,7 @@ export default function CreateCustomRoleSheet({
                     <div className="flex gap-3">
                         <Button
                             type="button"
-                            variant="outline"
+                            variant="outline-neutral"
                             onClick={() => onOpenChange(false)}
                         >
                             Cancel
