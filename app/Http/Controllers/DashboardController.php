@@ -97,6 +97,7 @@ class DashboardController
             ->mapWithKeys(fn(DashboardWidget $widget) => [
                 $widget->value => $widget === DashboardWidget::TeamActivity
                     ? Inertia::scroll(fn() => $this->widgets->teamActivity($query))
+                        ->matchOn('data.userId')
                         ->defer($widget->value)
                     : Inertia::defer(
                         fn() => $this->widgets->resolve($widget, $query),

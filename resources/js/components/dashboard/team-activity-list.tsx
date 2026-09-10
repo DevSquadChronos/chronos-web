@@ -45,7 +45,7 @@ function TeamActivityRows() {
     return (
         <InfiniteScroll
             data="teamActivity"
-            buffer={200}
+            buffer={0}
             as="div"
             className="flex flex-col gap-5"
             loading={

@@ -1,5 +1,5 @@
 import { router } from '@inertiajs/react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { dashboardSlotsFor } from '@/lib/dashboard-slots';
 import type {
     DashboardFilters,
@@ -109,10 +109,6 @@ function applyView(view: DashboardView, scope: DashboardScope): void {
 }
 
 function computeInitialView(server: DashboardView): DashboardView {
-    if (typeof globalThis.window === 'undefined') {
-        return server;
-    }
-
     return {
         range: urlSpecifies('range')
             ? server.range
@@ -134,15 +130,17 @@ export function useDashboardView(
     server: DashboardView,
     scope: DashboardScope,
 ): UseDashboardViewReturn {
-    const [view, setView] = useState<DashboardView>(() => {
-        const initial = computeInitialView(server);
+    const [view, setView] = useState<DashboardView>(server);
+    const mountPropsRef = useRef({ server, scope });
 
-        if (differs(initial, server)) {
-            applyView(initial, scope);
+    useEffect(() => {
+        const { server, scope } = mountPropsRef.current;
+        const stored = computeInitialView(server);
+
+        if (differs(stored, server)) {
+            applyView(stored, scope);
         }
-
-        return initial;
-    });
+    }, []);
 
     const update = (next: DashboardView): void => {
         setView(next);
