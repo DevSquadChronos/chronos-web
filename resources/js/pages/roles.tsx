@@ -135,9 +135,9 @@ export default function Roles({ permissions, roles }: Props) {
                 onSave={createRole}
             />
 
-            <div className="overflow-clip rounded-lg border border-slate-300 bg-white dark:border-slate-600 dark:bg-slate-950">
+            <div className="overflow-clip rounded-lg border border-slate-300 bg-white dark:border-neutral-700 dark:bg-neutral-900">
                 <Table>
-                    <TableHeader>
+                    <TableHeader className="dark:bg-neutral-800 dark:[&_tr]:border-neutral-700 dark:[&_tr]:hover:bg-neutral-800">
                         <TableRow>
                             <TableHead className="w-55">Permission</TableHead>
                             {roles.map((role) =>
