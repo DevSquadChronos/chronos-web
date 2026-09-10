@@ -264,7 +264,7 @@ class DashboardWidgets
 
         $rows = $members
             ->map(fn(User $member) => $this->teamActivityRow($member, $roleNames, $roleSlugByUser, $secondsByUser))
-            ->sortBy([['hours', 'desc'], ['name', 'asc']])
+            ->sortBy([['hours', 'desc'], ['name', 'asc'], ['userId', 'asc']])
             ->values();
 
         $page = LengthAwarePaginator::resolveCurrentPage(self::TEAM_ACTIVITY_PAGE_NAME);
