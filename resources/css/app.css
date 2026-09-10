@@ -27,25 +27,26 @@
 }
 
 :root {
-    --background: oklch(0.9851 0 0);
-    --foreground: oklch(0 0 0);
-    --card: oklch(1 0 267.51);
-    --card-foreground: oklch(0.2103 0 267.51);
+    /* Chronos design-system tokens (.ds/memory/design-tokens-dark-mode.md) */
+    --background: oklch(1 0 0);
+    --foreground: oklch(0.208 0.042 265.755);
+    --card: oklch(1 0 0);
+    --card-foreground: oklch(0.208 0.042 265.755);
     --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0 0 0);
-    --primary: oklch(0.623 0.214 259.815);
-    --primary-foreground: oklch(0.97 0.014 254.604);
-    --secondary: oklch(0.94 0 0);
-    --secondary-foreground: oklch(0.25 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.44 0 0);
-    --accent: oklch(0.9214 0.0248 257.65);
-    --accent-foreground: oklch(0.2571 0.1161 272.24);
-    --destructive: oklch(0.58 0.22 27);
-    --destructive-foreground: oklch(0.97 0.014 254.604);
-    --border: oklch(0.92 0 0);
-    --input: oklch(0.94 0 0);
-    --ring: oklch(0.623 0.214 259.815);
+    --popover-foreground: oklch(0.208 0.042 265.755);
+    --primary: oklch(0.3884 0.1752 282.053);
+    --primary-foreground: oklch(1 0 0);
+    --secondary: oklch(0.984 0.003 247.858);
+    --secondary-foreground: oklch(0.208 0.042 265.755);
+    --muted: oklch(0.968 0.007 247.896);
+    --muted-foreground: oklch(0.551 0.027 264.364);
+    --accent: oklch(0.929 0.013 255.508);
+    --accent-foreground: oklch(0.208 0.042 265.755);
+    --destructive: #e03e59;
+    --destructive-foreground: oklch(1 0 0);
+    --border: oklch(0.869 0.022 252.894);
+    --input: oklch(0.869 0.022 252.894);
+    --ring: oklch(0.513 0.2031 284.202);
     --chart-1: oklch(0.86 0.085 230);
     --chart-2: oklch(0.73 0.125 245);
     --chart-3: oklch(0.62 0.155 260);
@@ -100,7 +101,7 @@
     --card-foreground: oklch(0.9461 0 0);
     --popover: oklch(0.2103 0 267.51);
     --popover-foreground: oklch(1 0 0);
-    --primary: oklch(0.623 0.214 259.815);
+    --primary: oklch(0.3884 0.1752 282.053);
     --primary-foreground: oklch(0.97 0.014 254.604);
     --secondary: oklch(0.25 0 0);
     --secondary-foreground: oklch(0.94 0 0);
@@ -112,7 +113,7 @@
     --destructive-foreground: oklch(0.97 0.014 254.604);
     --border: oklch(0.26 0 0);
     --input: oklch(0.32 0 0);
-    --ring: oklch(0.623 0.214 259.815);
+    --ring: oklch(0.3884 0.1752 282.053);
     --chart-1: oklch(0.9214 0.0248 257.65);
     --chart-2: oklch(0.7597 0.0804 267.01);
     --chart-3: oklch(0.6083 0.1247 272.72);
