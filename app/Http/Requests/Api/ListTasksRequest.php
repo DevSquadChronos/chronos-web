@@ -5,7 +5,7 @@ declare(strict_types = 1);
 namespace App\Http\Requests\Api;
 
 use App\Models\Organization;
-use App\Support\Iso8601;
+use App\Rules\Iso8601Instant;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\Validator;
@@ -22,7 +22,7 @@ class ListTasksRequest extends FormRequest
     /** @return array<string, array<int, mixed>> */
     public function rules(): array
     {
-        $instant = Iso8601::instantRule();
+        $instant = new Iso8601Instant();
 
         return [
             'from' => ['nullable', 'required_with:to', $instant],
