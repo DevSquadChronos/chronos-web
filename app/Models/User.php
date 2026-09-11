@@ -25,6 +25,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Support\Stringable;
+use Laravel\Sanctum\HasApiTokens;
 
 /**
  * @property int $id
@@ -43,12 +44,13 @@ use Illuminate\Support\Stringable;
  * @property Carbon|null $updated_at
  * @property-read OrganizationUser $pivot
  */
-#[Fillable(['name', 'email', 'password', 'google_id', 'avatar', 'current_organization_id'])]
+#[Fillable(['name', 'email', 'password', 'google_id', 'avatar', 'current_organization_id', 'email_verified_at'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 class User extends Authenticatable implements MustVerifyEmail
 {
     use HandleOrganizationPermissions;
     use HandlePermissions;
+    use HasApiTokens;
     /** @use HasFactory<UserFactory> */
     use HasFactory;
     use Notifiable;

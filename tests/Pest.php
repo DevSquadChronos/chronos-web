@@ -6,6 +6,9 @@ use App\Support\Tenancy\TemplateCopyingSqliteDatabaseManager;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Laravel\Socialite\Contracts\User as SocialiteUserContract;
+use Laravel\Socialite\Facades\Socialite;
+use Mockery\MockInterface;
 use Tests\TestCase;
 
 /*
@@ -63,6 +66,33 @@ expect()->extend('toBeOne', function () {
 function something()
 {
     // ..
+}
+
+function mockGoogleUser(
+    string $id,
+    string $email,
+    string $name,
+    ?bool $emailVerified = true,
+    ?string $avatar = 'https://lh3.googleusercontent.com/a/avatar-url',
+): void {
+    Socialite::shouldReceive('driver')
+        ->with('google')
+        ->andReturnSelf();
+
+    Socialite::shouldReceive('redirectUrl')->andReturnSelf();
+
+    Socialite::shouldReceive('user')->andReturn(
+        Mockery::mock(SocialiteUserContract::class, function (MockInterface $mock) use ($id, $email, $name, $emailVerified, $avatar) {
+            $mock->shouldReceive('getId')->andReturn($id);
+            $mock->shouldReceive('getEmail')->andReturn($email);
+            $mock->shouldReceive('getName')->andReturn($name);
+            $mock->shouldReceive('getAvatar')->andReturn($avatar);
+
+            if ($emailVerified !== null) {
+                $mock->user = ['email_verified' => $emailVerified];
+            }
+        })
+    );
 }
 
 function seedPermissions(): void

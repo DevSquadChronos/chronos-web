@@ -34,6 +34,11 @@ return [
         'client_id'     => env('GOOGLE_CLIENT_ID'),
         'client_secret' => env('GOOGLE_CLIENT_SECRET'),
         'redirect'      => env('GOOGLE_REDIRECT_URI'),
+        'app_redirect'  => env('GOOGLE_APP_REDIRECT_URI'),
+    ],
+
+    'dtt_app' => [
+        'callback_uri' => env('DTT_APP_CALLBACK_URI', 'dtt-app://auth/callback'),
     ],
 
     'slack' => [

@@ -4,20 +4,21 @@ declare(strict_types = 1);
 
 namespace App\Http\Controllers\Auth;
 
+use App\Actions\Auth\ResolveGoogleUser;
 use App\Actions\Invitations\CompletePendingInvitation;
 use App\Models\User;
 use App\Support\SelfJoinOffer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
-use Laravel\Socialite\Contracts\User as SocialiteUser;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\AbstractProvider;
 use Throwable;
 
 class GoogleAuthController
 {
+    public function __construct(private readonly ResolveGoogleUser $resolveGoogleUser) {}
+
     public function redirect(Request $request): RedirectResponse
     {
         $intent = $request->query('intent') === 'register' ? 'register' : 'login';
@@ -47,7 +48,7 @@ class GoogleAuthController
         }
 
         try {
-            $user = $this->findOrCreateUser($googleUser);
+            $user = $this->resolveGoogleUser->handle($googleUser, createIfMissing: true);
         } catch (Throwable $e) {
             report($e);
 
@@ -69,56 +70,6 @@ class GoogleAuthController
         }
 
         return redirect()->intended(route('home', absolute: false));
-    }
-
-    private function findOrCreateUser(SocialiteUser $googleUser): ?User
-    {
-        if (!$this->isEmailVerified($googleUser)) {
-            return null;
-        }
-
-        $user = User::query()->where('google_id', $googleUser->getId())->first();
-
-        if ($user instanceof User) {
-            $user->avatar = $googleUser->getAvatar();
-            $user->save();
-
-            return $user;
-        }
-
-        $user = User::query()->where('email', $googleUser->getEmail())->first();
-
-        if ($user instanceof User) {
-            if ($user->google_id !== null && $user->google_id !== $googleUser->getId()) {
-                return null;
-            }
-
-            $user->google_id = $googleUser->getId();
-            $user->avatar    = $googleUser->getAvatar();
-            $user->email_verified_at ??= Carbon::now();
-            $user->save();
-
-            return $user;
-        }
-
-        $user = User::create([
-            'name'      => $googleUser->getName(),
-            'email'     => $googleUser->getEmail(),
-            'google_id' => $googleUser->getId(),
-            'avatar'    => $googleUser->getAvatar(),
-        ]);
-
-        $user->email_verified_at = Carbon::now();
-        $user->save();
-
-        return $user;
-    }
-
-    private function isEmailVerified(SocialiteUser $googleUser): bool
-    {
-        $raw = property_exists($googleUser, 'user') ? (array) ($googleUser->user ?? []) : [];
-
-        return ($raw['email_verified'] ?? $raw['verified_email'] ?? false) === true;
     }
 
     private function failed(string $intent): RedirectResponse
