@@ -1,4 +1,7 @@
-export type PermissionGroupName = 'Organization' | 'Projects & Time' | 'Destructive';
+export type PermissionGroupName =
+    | 'Organization'
+    | 'Projects & Time'
+    | 'Destructive';
 
 const PERMISSION_GROUPS: Record<string, PermissionGroupName> = {
     'manage organization': 'Organization',

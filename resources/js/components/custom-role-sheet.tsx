@@ -86,11 +86,12 @@ export default function CustomRoleSheet({
 
     return (
         <Sheet open={open} onOpenChange={onOpenChange}>
-            <SheetContent className="flex w-full flex-col gap-0 p-0 sm:max-w-md"
-            >
+            <SheetContent className="flex w-full flex-col gap-0 p-0 sm:max-w-md">
                 <SheetHeader className="p-6">
                     <SheetTitle>
-                        {isNamedRole ? 'Create custom role' : 'Custom permissions'}
+                        {isNamedRole
+                            ? 'Create custom role'
+                            : 'Custom permissions'}
                     </SheetTitle>
                     <SheetDescription>
                         {description ??
