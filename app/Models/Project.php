@@ -103,4 +103,14 @@ class Project extends Model
                 ->whereAny(['name', 'description'], 'like', '%' . $search . '%')
         );
     }
+
+    /**
+     * @param Builder<Project> $query
+     * @param ?array<int, int> $projectIds
+     */
+    #[Scope]
+    protected function visibleTo(Builder $query, ?array $projectIds): void
+    {
+        $query->when($projectIds !== null, fn(Builder $query) => $query->whereIn('id', $projectIds));
+    }
 }

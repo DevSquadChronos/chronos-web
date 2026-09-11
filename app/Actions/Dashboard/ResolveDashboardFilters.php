@@ -7,7 +7,6 @@ namespace App\Actions\Dashboard;
 use App\Models\Organization;
 use App\Models\Project;
 use App\Models\Role;
-use App\Support\DefaultOrganizationRoles;
 
 class ResolveDashboardFilters
 {
@@ -18,19 +17,15 @@ class ResolveDashboardFilters
      */
     public function projects(array $requestedProjectIds, ?array $visibleProjectIds): ?array
     {
-        $projects = collect($requestedProjectIds)
-            ->filter(fn(int $project) => $visibleProjectIds === null || in_array($project, $visibleProjectIds, true))
-            ->unique()
-            ->values()
-            ->all();
-
-        if ($projects === []) {
+        if ($requestedProjectIds === []) {
             return null;
         }
 
-        $existingIds = Project::query()->whereIn('id', $projects)->pluck('id')->all();
-
-        $projects = array_values(array_intersect($projects, $existingIds));
+        $projects = Project::query()
+            ->whereIn('id', $requestedProjectIds)
+            ->visibleTo($visibleProjectIds)
+            ->pluck('id')
+            ->all();
 
         return $projects === [] ? null : $projects;
     }
@@ -45,15 +40,10 @@ class ResolveDashboardFilters
             return null;
         }
 
-        $validSlugs = Role::query()
-            ->whereNot('slug', DefaultOrganizationRoles::CUSTOM)
+        $roles = Role::query()
+            ->assignable()
+            ->whereIn('slug', $requestedRoleSlugs)
             ->pluck('slug')
-            ->all();
-
-        $roles = collect($requestedRoleSlugs)
-            ->filter(fn(string $role) => in_array($role, $validSlugs, true))
-            ->unique()
-            ->values()
             ->all();
 
         return $roles === [] ? null : $roles;
@@ -66,10 +56,11 @@ class ResolveDashboardFilters
             return null;
         }
 
-        if ($visibleUserIds !== null && !in_array($requestedPersonId, $visibleUserIds, true)) {
-            return null;
-        }
+        $exists = $organization->users()
+            ->wherePivot('user_id', $requestedPersonId)
+            ->when($visibleUserIds !== null, fn($query) => $query->whereIn('users.id', $visibleUserIds))
+            ->exists();
 
-        return $organization->users()->wherePivot('user_id', $requestedPersonId)->exists() ? $requestedPersonId : null;
+        return $exists ? $requestedPersonId : null;
     }
 }
