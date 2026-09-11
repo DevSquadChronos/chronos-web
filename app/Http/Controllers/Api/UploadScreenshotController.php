@@ -30,6 +30,7 @@ class UploadScreenshotController
             $request->file('image'),
             $request->capturedAt(),
             $request->displayIndex(),
+            $request->activityPercent(),
         ));
 
         if ($result === null) {

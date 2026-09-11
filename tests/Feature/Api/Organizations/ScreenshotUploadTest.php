@@ -242,3 +242,178 @@ test('a file larger than the allowed size is rejected', function () {
     $response->assertStatus(422);
     $response->assertJsonValidationErrors('image');
 });
+
+test('an activity percentage sent with the capture is stored on the screenshot', function () {
+    Storage::fake(config('filesystems.default'));
+
+    $organization           = Organization::factory()->create();
+    $member                 = activeMemberOf($organization);
+    ['session' => $session] = openTrackingPeriodFor($organization, $member);
+
+    $response = $this->withHeaders(tokenHeaderFor($member))->post(
+        screenshotUploadUrl($organization, $session->client_session_id),
+        [
+            'image'            => UploadedFile::fake()->image('screenshot.png'),
+            'captured_at'      => now()->toIso8601String(),
+            'display_index'    => 0,
+            'activity_percent' => 87,
+        ],
+    );
+
+    $response->assertCreated();
+    $response->assertJsonPath('screenshot.activityPercent', 87);
+
+    $screenshotId = $response->json('screenshot.id');
+
+    $organization->run(function () use ($screenshotId) {
+        expect(Screenshot::query()->findOrFail($screenshotId)->activity_percent)->toBe(87);
+    });
+});
+
+test('an activity percentage of zero is stored as zero rather than as not measured', function () {
+    Storage::fake(config('filesystems.default'));
+
+    $organization           = Organization::factory()->create();
+    $member                 = activeMemberOf($organization);
+    ['session' => $session] = openTrackingPeriodFor($organization, $member);
+
+    $response = $this->withHeaders(tokenHeaderFor($member))->post(
+        screenshotUploadUrl($organization, $session->client_session_id),
+        [
+            'image'            => UploadedFile::fake()->image('screenshot.png'),
+            'captured_at'      => now()->toIso8601String(),
+            'display_index'    => 0,
+            'activity_percent' => 0,
+        ],
+    );
+
+    $response->assertCreated();
+    $response->assertJsonPath('screenshot.activityPercent', 0);
+
+    $screenshotId = $response->json('screenshot.id');
+
+    $organization->run(function () use ($screenshotId) {
+        expect(Screenshot::query()->findOrFail($screenshotId)->activity_percent)->toBe(0);
+    });
+});
+
+test('an upload without an activity percentage is stored as not measured rather than as zero', function () {
+    Storage::fake(config('filesystems.default'));
+
+    $organization           = Organization::factory()->create();
+    $member                 = activeMemberOf($organization);
+    ['session' => $session] = openTrackingPeriodFor($organization, $member);
+
+    $response = $this->withHeaders(tokenHeaderFor($member))->post(
+        screenshotUploadUrl($organization, $session->client_session_id),
+        [
+            'image'         => UploadedFile::fake()->image('screenshot.png'),
+            'captured_at'   => now()->toIso8601String(),
+            'display_index' => 0,
+        ],
+    );
+
+    $response->assertCreated();
+    $response->assertJsonPath('screenshot.activityPercent', null);
+
+    $screenshotId = $response->json('screenshot.id');
+
+    $organization->run(function () use ($screenshotId) {
+        expect(Screenshot::query()->findOrFail($screenshotId)->activity_percent)->toBeNull();
+    });
+});
+
+test('resending the same capture without an activity percentage keeps the one already stored', function () {
+    Storage::fake(config('filesystems.default'));
+
+    $organization           = Organization::factory()->create();
+    $member                 = activeMemberOf($organization);
+    ['session' => $session] = openTrackingPeriodFor($organization, $member);
+
+    $capturedAt = now()->toIso8601String();
+
+    $first = $this->withHeaders(tokenHeaderFor($member))->post(
+        screenshotUploadUrl($organization, $session->client_session_id),
+        [
+            'image'            => UploadedFile::fake()->image('first.png'),
+            'captured_at'      => $capturedAt,
+            'display_index'    => 0,
+            'activity_percent' => 42,
+        ],
+    );
+
+    $first->assertCreated();
+
+    $second = $this->withHeaders(tokenHeaderFor($member))->post(
+        screenshotUploadUrl($organization, $session->client_session_id),
+        [
+            'image'         => UploadedFile::fake()->image('second.png'),
+            'captured_at'   => $capturedAt,
+            'display_index' => 0,
+        ],
+    );
+
+    $second->assertOk();
+    $second->assertJsonPath('screenshot.activityPercent', 42);
+
+    $organization->run(function () use ($first) {
+        expect(Screenshot::query()->findOrFail($first->json('screenshot.id'))->activity_percent)->toBe(42);
+    });
+});
+
+test('every display of the same capture interval carries the same activity percentage', function () {
+    Storage::fake(config('filesystems.default'));
+
+    $organization           = Organization::factory()->create();
+    $member                 = activeMemberOf($organization);
+    ['session' => $session] = openTrackingPeriodFor($organization, $member);
+
+    $capturedAt = now()->toIso8601String();
+
+    foreach ([0, 1] as $displayIndex) {
+        $response = $this->withHeaders(tokenHeaderFor($member))->post(
+            screenshotUploadUrl($organization, $session->client_session_id),
+            [
+                'image'            => UploadedFile::fake()->image("display-{$displayIndex}.png"),
+                'captured_at'      => $capturedAt,
+                'display_index'    => $displayIndex,
+                'activity_percent' => 63,
+            ],
+        );
+
+        $response->assertCreated();
+    }
+
+    $organization->run(function () {
+        expect(Screenshot::query()->count())->toBe(2);
+        expect(Screenshot::query()->pluck('activity_percent')->all())->toBe([63, 63]);
+    });
+});
+
+test('an activity percentage outside the allowed range or of the wrong type is rejected', function (mixed $activityPercent) {
+    Storage::fake(config('filesystems.default'));
+
+    $organization           = Organization::factory()->create();
+    $member                 = activeMemberOf($organization);
+    ['session' => $session] = openTrackingPeriodFor($organization, $member);
+
+    $response = $this->withHeaders(tokenHeaderFor($member))->post(
+        screenshotUploadUrl($organization, $session->client_session_id),
+        [
+            'image'            => UploadedFile::fake()->image('screenshot.png'),
+            'captured_at'      => now()->toIso8601String(),
+            'display_index'    => 0,
+            'activity_percent' => $activityPercent,
+        ],
+    );
+
+    $response->assertStatus(422);
+    $response->assertJsonValidationErrors('activity_percent');
+
+    $organization->run(fn() => expect(Screenshot::query()->count())->toBe(0));
+})->with([
+    'above the maximum' => 101,
+    'below the minimum' => -1,
+    'fractional'        => 50.5,
+    'not a number'      => 'high',
+]);
