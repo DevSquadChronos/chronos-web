@@ -11,10 +11,10 @@ const RANGE_STORAGE_KEY = 'dashboard-range';
 const FILTERS_STORAGE_KEY = 'dashboard-filters';
 const VALID_RANGES: readonly DashboardRange[] = [7, 14, 30];
 const FILTER_KEYS = ['project', 'role', 'person'] as const;
-const ARRAY_FILTER_KEYS = ['project', 'role'] as const;
+const ARRAY_FILTER_KEYS = ['projects', 'roles'] as const;
 const EMPTY_FILTERS: DashboardFilters = {
-    project: [],
-    role: [],
+    projects: [],
+    roles: [],
     person: null,
 };
 
@@ -97,12 +97,12 @@ function buildQueryData(
         range: view.range,
     };
 
-    if (view.filters.project.length > 0) {
-        data.project = view.filters.project;
+    if (view.filters.projects.length > 0) {
+        data.project = view.filters.projects;
     }
 
-    if (view.filters.role.length > 0) {
-        data.role = view.filters.role;
+    if (view.filters.roles.length > 0) {
+        data.role = view.filters.roles;
     }
 
     if (view.filters.person !== null) {
@@ -182,8 +182,8 @@ function differs(a: DashboardView, b: DashboardView): boolean {
     return (
         a.range !== b.range ||
         a.filters.person !== b.filters.person ||
-        !sameArray(a.filters.project, b.filters.project) ||
-        !sameArray(a.filters.role, b.filters.role)
+        !sameArray(a.filters.projects, b.filters.projects) ||
+        !sameArray(a.filters.roles, b.filters.roles)
     );
 }
 

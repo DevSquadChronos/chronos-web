@@ -54,9 +54,9 @@ class DashboardController
             'range'   => $range,
             'scope'   => $visibility->scope,
             'filters' => [
-                'project' => array_map(fn(int $id) => (string) $id, $projects ?? []),
-                'role'    => $roles ?? [],
-                'person'  => $person !== null ? (string) $person : null,
+                'projects' => array_map(fn(int $id) => (string) $id, $projects ?? []),
+                'roles'    => $roles ?? [],
+                'person'   => $person !== null ? (string) $person : null,
             ],
             ...$buildDashboardFilterOptions->handle($organization, $visibility->projectIds, $personVisibleIds),
             'canFilterByPerson' => $visibility->canFilterByPerson,
