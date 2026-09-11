@@ -18,6 +18,8 @@ class UpsertTrackingSessionRequest extends FormRequest
 {
     private const int MAX_DURATION_SECONDS = 86400;
 
+    private const int CLOCK_SKEW_TOLERANCE_SECONDS = 5;
+
     public function authorize(): bool
     {
         return $this->user()->can('view', $this->organization());
@@ -98,7 +100,7 @@ class UpsertTrackingSessionRequest extends FormRequest
         $periods           = $this->periods();
         $lastIndex         = count($periods) - 1;
         $sessionStart      = $this->sessionStartedAt();
-        $sessionEnd        = CarbonImmutable::now();
+        $sessionEnd        = CarbonImmutable::now()->addSeconds(self::CLOCK_SKEW_TOLERANCE_SECONDS);
         $previousEnd       = null;
         $totalMilliseconds = 0;
 

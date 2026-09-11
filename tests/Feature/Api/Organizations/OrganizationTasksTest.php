@@ -510,3 +510,30 @@ test('an invalid window is refused', function (array $window, string $field) {
     'ending before it starts' => [['from' => '2026-09-09T03:00:00.000Z', 'to' => '2026-09-08T03:00:00.000Z'], 'to'],
     'wider than 48 hours'     => [['from' => '2026-09-01T03:00:00.000Z', 'to' => '2026-09-08T03:00:00.000Z'], 'to'],
 ]);
+
+test('an entry still open contributes nothing until the period that owns it closes', function () {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+
+    $organization->run(function () use ($member) {
+        $project = Project::factory()->create(['name' => 'Mobile App']);
+
+        joinProject($project, $member);
+
+        $task = Task::factory()->create(['project_id' => $project->id, 'title' => 'Offline sync']);
+
+        taskTimeEntry($project, $task, $member, '2026-09-08T12:00:00Z', 900);
+
+        TimeEntry::factory()->forUser($member->id)->open()->create([
+            'project_id' => $project->id,
+            'task_id'    => $task->id,
+            'started_at' => Carbon::parse('2026-09-08T14:00:00Z'),
+        ]);
+    });
+
+    $window   = memberDayWindow(Carbon::parse('2026-09-08 00:00:00'));
+    $response = $this->withHeaders(tokenHeaderFor($member))->getJson(organizationTasksUrl($organization, $window));
+
+    $response->assertOk();
+    $response->assertJsonPath('tasks.0.tracked_seconds_today', 900);
+});
