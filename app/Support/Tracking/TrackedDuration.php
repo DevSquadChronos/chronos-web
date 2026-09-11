@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Support\Tracking;
 
+use App\DTO\Tracking\TrackingPeriodDTO;
 use Carbon\CarbonImmutable;
 
 class TrackedDuration
@@ -11,14 +12,14 @@ class TrackedDuration
     /** @var array<int, int> */
     private array $cumulativeMilliseconds;
 
-    /** @param array<int, array{started_at: CarbonImmutable, ended_at: ?CarbonImmutable}> $periods */
+    /** @param array<int, TrackingPeriodDTO> $periods */
     public function __construct(array $periods)
     {
         $cumulative = 0;
         $totals     = [];
 
         foreach (array_values($periods) as $index => $period) {
-            $cumulative += self::millisecondsBetween($period['started_at'], $period['ended_at']);
+            $cumulative += self::millisecondsBetween($period->startedAt, $period->endedAt);
 
             $totals[$index] = $cumulative;
         }

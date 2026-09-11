@@ -1008,3 +1008,128 @@ test('the session duration always equals the tracked seconds of its own time ent
         expect($period->ended_at?->format('H:i:s.v'))->toBe('13:00:01.450');
     });
 });
+
+/** @param array<int, string> $queries */
+function selectsTouching(array $queries, string $table): int
+{
+    return count(array_filter(
+        $queries,
+        fn(string $sql): bool => str_starts_with($sql, 'select') && str_contains($sql, $table)
+    ));
+}
+
+/** @param array<int, string> $queries */
+function writesTouching(array $queries, string $table): int
+{
+    return count(array_filter(
+        $queries,
+        fn(string $sql): bool => (str_starts_with($sql, 'update') || str_starts_with($sql, 'insert'))
+            && str_contains($sql, $table)
+    ));
+}
+
+test('re-syncing a session reads the time entries in one query however many periods it carries', function (int $periodCount) {
+    $organization = Organization::factory()->create();
+    $member       = trackingMemberOf($organization);
+    $taskId       = trackingTaskFor($organization, $member);
+    $clientId     = Str::uuid()->toString();
+    $headers      = tokenHeaderFor($member);
+
+    $periods = [];
+    $cursor  = CarbonImmutable::parse('2026-09-04T13:00:00Z');
+
+    for ($index = 0; $index < $periodCount; $index++) {
+        $endedAt   = $cursor->addMinutes(10);
+        $periods[] = [trackingInstant($cursor), trackingInstant($endedAt)];
+        $cursor    = $endedAt->addMinutes(5);
+    }
+
+    $payload = trackingPayload($taskId, 'paused', $periods, clientSessionId: $clientId);
+
+    $this->withHeaders($headers)->postJson(trackingSessionsUrl($organization), $payload)->assertCreated();
+
+    $queries = capturedQueries(function () use ($headers, $organization, $payload) {
+        $this->withHeaders($headers)->postJson(trackingSessionsUrl($organization), $payload)->assertOk();
+    });
+
+    expect(selectsTouching($queries, 'time_entries'))->toBe(1);
+    expect(selectsTouching($queries, 'screenshots'))->toBe(1);
+})->with([
+    'two periods'   => 2,
+    'eight periods' => 8,
+]);
+
+test('re-syncing a session that has not changed writes nothing to the time entries', function () {
+    $organization = Organization::factory()->create();
+    $member       = trackingMemberOf($organization);
+    $taskId       = trackingTaskFor($organization, $member);
+    $clientId     = Str::uuid()->toString();
+    $headers      = tokenHeaderFor($member);
+
+    $payload = trackingPayload($taskId, 'paused', [
+        ['2026-09-04T13:00:00Z', '2026-09-04T13:25:00Z'],
+        ['2026-09-04T13:30:00Z', '2026-09-04T13:45:00Z'],
+    ], clientSessionId: $clientId);
+
+    $this->withHeaders($headers)->postJson(trackingSessionsUrl($organization), $payload)->assertCreated();
+
+    $queries = capturedQueries(function () use ($headers, $organization, $payload) {
+        $this->withHeaders($headers)->postJson(trackingSessionsUrl($organization), $payload)->assertOk();
+    });
+
+    expect(writesTouching($queries, 'time_entries'))->toBe(0);
+    expect(writesTouching($queries, 'tracking_session_periods'))->toBe(0);
+});
+
+test('the action never rewrites a session that belongs to another member', function () {
+    $organization = Organization::factory()->create();
+    $owner        = trackingMemberOf($organization);
+    $intruder     = trackingMemberOf($organization);
+    $ownerTaskId  = trackingTaskFor($organization, $owner);
+    $clientId     = Str::uuid()->toString();
+
+    $this->withHeaders(tokenHeaderFor($owner))
+        ->postJson(trackingSessionsUrl($organization), trackingPayload(
+            $ownerTaskId,
+            'running',
+            [['2026-09-04T13:00:00Z', null]],
+            clientSessionId: $clientId
+        ))
+        ->assertCreated();
+
+    $intruderTaskId = trackingTaskFor($organization, $intruder);
+
+    $this->withHeaders(tokenHeaderFor($intruder))
+        ->postJson(trackingSessionsUrl($organization), trackingPayload(
+            $intruderTaskId,
+            'running',
+            [['2026-09-04T13:00:00Z', null]],
+            clientSessionId: $clientId
+        ))
+        ->assertStatus(404);
+
+    $organization->run(function () use ($owner, $ownerTaskId, $clientId) {
+        $session = TrackingSession::query()->forClientSession($clientId)->sole();
+
+        expect($session->user_id)->toBe($owner->id);
+        expect($session->task_id)->toBe($ownerTaskId);
+    });
+});
+
+test('a timestamp without a time zone is rejected', function (string $instant) {
+    $organization = Organization::factory()->create();
+    $member       = trackingMemberOf($organization);
+    $taskId       = trackingTaskFor($organization, $member);
+
+    $payload = trackingPayload($taskId, 'running', [[$instant, null]]);
+
+    $response = $this->withHeaders(tokenHeaderFor($member))->postJson(trackingSessionsUrl($organization), $payload);
+
+    $response->assertStatus(422);
+    $response->assertJsonValidationErrors('periods.0.started_at');
+})->with([
+    'a bare date'          => '2026-09-04',
+    'no zone at all'       => '2026-09-04T13:00:00',
+    'a space separator'    => '2026-09-04 13:00:00Z',
+    'an out of range hour' => '2026-09-04T25:00:00Z',
+]);
