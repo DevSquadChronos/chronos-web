@@ -1,0 +1,96 @@
+<?php
+
+declare(strict_types = 1);
+
+use App\Models\Organization;
+use App\Models\User;
+use App\Support\DefaultOrganizationRoles;
+
+test('the list returns the organizations the member actively belongs to', function () {
+    $user = User::factory()->create();
+
+    $atlas = Organization::factory()->create(['name' => 'Atlas Labs']);
+    $atlas->users()->attach($user, ['role' => DefaultOrganizationRoles::OWNER]);
+
+    $borealis = Organization::factory()->create(['name' => 'Borealis']);
+    $borealis->users()->attach($user, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    $response = $this->withHeaders(tokenHeaderFor($user))->getJson('/api/organizations');
+
+    $response->assertOk();
+    $response->assertJsonCount(2, 'organizations');
+    $response->assertJsonPath('organizations.0.id', $atlas->id);
+    $response->assertJsonPath('organizations.0.slug', $atlas->slug);
+    $response->assertJsonPath('organizations.0.name', 'Atlas Labs');
+    $response->assertJsonPath('organizations.0.role', DefaultOrganizationRoles::OWNER);
+    $response->assertJsonPath('organizations.1.role', DefaultOrganizationRoles::MEMBER);
+});
+
+test('a deactivated membership is excluded from the list', function () {
+    $user = User::factory()->create();
+
+    $active = Organization::factory()->create(['name' => 'Atlas Labs']);
+    $active->users()->attach($user, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    $deactivated = Organization::factory()->create(['name' => 'Borealis']);
+    $deactivated->users()->attach($user, [
+        'role'           => DefaultOrganizationRoles::MEMBER,
+        'deactivated_at' => now(),
+    ]);
+
+    $response = $this->withHeaders(tokenHeaderFor($user))->getJson('/api/organizations');
+
+    $response->assertOk();
+    $response->assertJsonCount(1, 'organizations');
+    $response->assertJsonPath('organizations.0.slug', $active->slug);
+});
+
+test('only the current organization is flagged as current', function () {
+    $user = User::factory()->create();
+
+    $atlas = Organization::factory()->create(['name' => 'Atlas Labs']);
+    $atlas->users()->attach($user, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    $borealis = Organization::factory()->create(['name' => 'Borealis']);
+    $borealis->users()->attach($user, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    $user->update(['current_organization_id' => $borealis->id]);
+
+    $response = $this->withHeaders(tokenHeaderFor($user))->getJson('/api/organizations');
+
+    $response->assertOk();
+    $response->assertJsonPath('organizations.0.is_current', false);
+    $response->assertJsonPath('organizations.1.is_current', true);
+});
+
+test('a member of no organizations receives an empty list', function () {
+    $user = User::factory()->create();
+
+    $response = $this->withHeaders(tokenHeaderFor($user))->getJson('/api/organizations');
+
+    $response->assertOk();
+    $response->assertExactJson(['organizations' => []]);
+});
+
+test('an unauthenticated request is refused', function () {
+    $response = $this->getJson('/api/organizations');
+
+    $response->assertStatus(401);
+});
+
+test('the list is ordered by organization name', function () {
+    $user = User::factory()->create();
+
+    foreach (['Zephyr Systems', 'Atlas Labs', 'Meridian'] as $name) {
+        Organization::factory()
+            ->create(['name' => $name])
+            ->users()
+            ->attach($user, ['role' => DefaultOrganizationRoles::MEMBER]);
+    }
+
+    $response = $this->withHeaders(tokenHeaderFor($user))->getJson('/api/organizations');
+
+    $response->assertOk();
+    expect($response->json('organizations.*.name'))
+        ->toBe(['Atlas Labs', 'Meridian', 'Zephyr Systems']);
+});

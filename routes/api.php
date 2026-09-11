@@ -6,6 +6,8 @@ use App\Http\Controllers\Api\Auth\GoogleExchangeController;
 use App\Http\Controllers\Api\Auth\LoginController;
 use App\Http\Controllers\Api\Auth\LogoutController;
 use App\Http\Controllers\Api\Auth\MeController;
+use App\Http\Controllers\Api\OrganizationsController;
+use App\Http\Controllers\Api\TasksController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('auth/login', LoginController::class)
@@ -20,4 +22,15 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::get('auth/me', MeController::class)->name('api.auth.me');
 
     Route::post('auth/logout', LogoutController::class)->name('api.auth.logout');
+
+    Route::middleware('throttle:api')
+        ->prefix('organizations')
+        ->name('api.organizations.')
+        ->group(function (): void {
+            Route::get('/', OrganizationsController::class)->name('index');
+
+            Route::get('{organization:slug}/tasks', TasksController::class)
+                ->missing(fn() => abort(404))
+                ->name('tasks.index');
+        });
 });

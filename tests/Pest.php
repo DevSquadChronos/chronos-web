@@ -2,6 +2,7 @@
 
 declare(strict_types = 1);
 
+use App\Models\User;
 use App\Support\Tenancy\TemplateCopyingSqliteDatabaseManager;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -93,6 +94,12 @@ function mockGoogleUser(
             }
         })
     );
+}
+
+/** @return array<string, string> */
+function tokenHeaderFor(User $user): array
+{
+    return ['Authorization' => 'Bearer ' . $user->createToken('test')->plainTextToken];
 }
 
 function seedPermissions(): void
