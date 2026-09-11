@@ -23,9 +23,9 @@ class TrackingSessionResource extends JsonResource
             'client_session_id' => $this->client_session_id,
             'task_id'           => $this->task_id,
             'started_at'        => $this->started_at->toIso8601String(),
-            'ended_at'          => $this->ended_at?->toIso8601String(),
             'status'            => $this->status->value,
             'duration_seconds'  => $this->duration_seconds,
+            'time_entry_id'     => $this->openPeriod?->time_entry_id,
         ];
     }
 }

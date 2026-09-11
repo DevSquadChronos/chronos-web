@@ -191,7 +191,7 @@ test('a member who belongs to no project receives an empty list', function () {
     $response->assertExactJson(['tasks' => []]);
 });
 
-test('a member of another organization is refused', function () {
+test('a member of another organization is forbidden', function () {
     $organization = Organization::factory()->create();
     $outsider     = activeMemberOf(Organization::factory()->create());
 
@@ -205,10 +205,10 @@ test('a member of another organization is refused', function () {
 
     $response = $this->withHeaders(tokenHeaderFor($outsider))->getJson(organizationTasksUrl($organization));
 
-    $response->assertStatus(404);
+    $response->assertStatus(403);
 });
 
-test('a deactivated member is refused', function () {
+test('a deactivated member is forbidden', function () {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
 
@@ -216,7 +216,7 @@ test('a deactivated member is refused', function () {
 
     $response = $this->withHeaders(tokenHeaderFor($member))->getJson(organizationTasksUrl($organization));
 
-    $response->assertStatus(404);
+    $response->assertStatus(403);
 });
 
 test('an unknown organization slug is refused', function () {
@@ -235,17 +235,14 @@ test('an unauthenticated request is refused before the organization is resolved'
     $response->assertStatus(401);
 });
 
-test('a non-member and an unknown slug are indistinguishable', function () {
-    $organization = Organization::factory()->create();
-    $outsider     = activeMemberOf(Organization::factory()->create());
+test('an unknown slug leaks neither the slug nor the query that resolved it', function () {
+    $outsider = activeMemberOf(Organization::factory()->create());
 
-    $nonMember = $this->withHeaders(tokenHeaderFor($outsider))->getJson(organizationTasksUrl($organization));
-    $unknown   = $this->withHeaders(tokenHeaderFor($outsider))->getJson(organizationTasksUrl('not-a-real-slug'));
+    $response = $this->withHeaders(tokenHeaderFor($outsider))->getJson(organizationTasksUrl('not-a-real-slug'));
 
-    expect($nonMember->status())->toBe($unknown->status());
-    expect($nonMember->json('message'))->toBe($unknown->json('message'));
-    expect($unknown->getContent())->not->toContain('not-a-real-slug');
-    expect($unknown->getContent())->not->toContain('No query results');
+    $response->assertStatus(404);
+    expect($response->getContent())->not->toContain('not-a-real-slug');
+    expect($response->getContent())->not->toContain('No query results');
 });
 
 test('a refused request never queries the tenant tasks table', function () {
@@ -263,7 +260,7 @@ test('a refused request never queries the tenant tasks table', function () {
     $queries = capturedQueries(function () use ($outsider, $organization) {
         $this->withHeaders(tokenHeaderFor($outsider))
             ->getJson(organizationTasksUrl($organization))
-            ->assertStatus(404);
+            ->assertStatus(403);
     });
 
     expect(queriesTouching($queries, 'tasks'))->toBe(0);

@@ -16,9 +16,7 @@ class ListTasksRequest extends FormRequest
 
     public function authorize(): bool
     {
-        abort_unless($this->user()->can('view', $this->organization()), 404);
-
-        return true;
+        return $this->user()->can('view', $this->organization());
     }
 
     /** @return array<string, array<int, mixed>> */

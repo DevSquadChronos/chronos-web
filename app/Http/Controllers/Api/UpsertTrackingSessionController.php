@@ -28,14 +28,12 @@ class UpsertTrackingSessionController
 
             if ($existing instanceof TrackingSession) {
                 abort_unless($existing->user_id === $member->id, 404);
-                abort_if($existing->isStopped(), Response::HTTP_CONFLICT, 'This tracking session has already been stopped.');
             }
 
             $session = $upsertTrackingSession->handle($member, [
                 'client_session_id' => $request->string('client_session_id')->value(),
                 'task_id'           => $request->integer('task_id'),
                 'started_at'        => $request->sessionStartedAt(),
-                'ended_at'          => $request->sessionEndedAt(),
                 'status'            => $request->status(),
                 'periods'           => $request->periods(),
             ]);

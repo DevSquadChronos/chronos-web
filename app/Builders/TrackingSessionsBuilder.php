@@ -4,7 +4,6 @@ declare(strict_types = 1);
 
 namespace App\Builders;
 
-use App\Enums\TrackingSessionStatus;
 use App\Models\TrackingSession;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -17,7 +16,6 @@ class TrackingSessionsBuilder extends Builder
     {
         return $this
             ->where('user_id', $userId)
-            ->where('status', '!=', TrackingSessionStatus::Stopped)
             ->latest('started_at')
             ->latest('id');
     }

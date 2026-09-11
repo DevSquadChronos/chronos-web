@@ -7,14 +7,17 @@ namespace App\Http\Controllers\Api;
 use App\Http\Resources\Api\TrackingSessionResource;
 use App\Models\Organization;
 use App\Models\TrackingSession;
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class ActiveTrackingSessionController
 {
+    use AuthorizesRequests;
+
     public function __invoke(Request $request, Organization $organization): JsonResponse
     {
-        abort_unless($request->user()->can('view', $organization), 404);
+        $this->authorize('view', $organization);
 
         $session = $organization->run(function () use ($request): ?array {
             $session = TrackingSession::query()->activeFor($request->user()->id)->first();

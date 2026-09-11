@@ -20,9 +20,7 @@ class UpsertTrackingSessionRequest extends FormRequest
 
     public function authorize(): bool
     {
-        abort_unless($this->user()->can('view', $this->organization()), 404);
-
-        return true;
+        return $this->user()->can('view', $this->organization());
     }
 
     /** @return array<string, array<int, mixed>> */
@@ -34,7 +32,6 @@ class UpsertTrackingSessionRequest extends FormRequest
             'client_session_id'    => ['required', 'uuid:4'],
             'task_id'              => ['required', 'integer'],
             'started_at'           => ['required', $timestamp],
-            'ended_at'             => ['nullable', $timestamp, 'required_if:status,stopped', 'prohibited_unless:status,stopped'],
             'status'               => ['required', Rule::enum(TrackingSessionStatus::class)],
             'periods'              => ['required', 'array', 'min:1'],
             'periods.*.started_at' => ['required', $timestamp],
@@ -54,15 +51,6 @@ class UpsertTrackingSessionRequest extends FormRequest
         });
     }
 
-    /** @return array<string, string> */
-    public function messages(): array
-    {
-        return [
-            'ended_at.required_if'       => 'A stopped session must report when it ended.',
-            'ended_at.prohibited_unless' => 'Only a stopped session can report when it ended.',
-        ];
-    }
-
     public function organization(): Organization
     {
         /** @var Organization $organization */
@@ -79,13 +67,6 @@ class UpsertTrackingSessionRequest extends FormRequest
     public function sessionStartedAt(): CarbonImmutable
     {
         return CarbonImmutable::parse($this->string('started_at')->value());
-    }
-
-    public function sessionEndedAt(): ?CarbonImmutable
-    {
-        $endedAt = $this->input('ended_at');
-
-        return $endedAt === null ? null : CarbonImmutable::parse((string) $endedAt);
     }
 
     /** @return array<int, array{started_at: CarbonImmutable, ended_at: ?CarbonImmutable}> */
@@ -117,7 +98,7 @@ class UpsertTrackingSessionRequest extends FormRequest
         $periods           = $this->periods();
         $lastIndex         = count($periods) - 1;
         $sessionStart      = $this->sessionStartedAt();
-        $sessionEnd        = $this->sessionEndedAt() ?? CarbonImmutable::now();
+        $sessionEnd        = CarbonImmutable::now();
         $previousEnd       = null;
         $totalMilliseconds = 0;
 
