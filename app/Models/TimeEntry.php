@@ -20,7 +20,7 @@ use Illuminate\Support\Carbon;
  * @property ?int $task_id
  * @property int $user_id
  * @property Carbon $started_at
- * @property Carbon $ended_at
+ * @property ?Carbon $ended_at
  * @property int $captured_seconds
  * @property int $tracked_seconds
  * @property ?Carbon $created_at
