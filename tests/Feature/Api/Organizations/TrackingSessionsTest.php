@@ -2,6 +2,7 @@
 
 declare(strict_types = 1);
 
+use App\Actions\Tracking\DeleteScreenshot;
 use App\Models\Organization;
 use App\Models\Project;
 use App\Models\Screenshot;
@@ -215,7 +216,7 @@ test('a task assigned to a colleague is accepted when the caller shares the proj
     $response->assertJsonPath('session.task_id', $colleagueTaskId);
 });
 
-test('a non-member is refused', function () {
+test('a non-member is forbidden', function () {
     $organization = Organization::factory()->create();
     $outsider     = trackingMemberOf(Organization::factory()->create());
 
@@ -223,14 +224,14 @@ test('a non-member is refused', function () {
 
     $this->withHeaders(tokenHeaderFor($outsider))
         ->postJson(trackingSessionsUrl($organization), $payload)
-        ->assertStatus(404);
+        ->assertStatus(403);
 
     $this->withHeaders(tokenHeaderFor($outsider))
         ->getJson(activeTrackingSessionUrl($organization))
-        ->assertStatus(404);
+        ->assertStatus(403);
 });
 
-test('a deactivated member is refused', function () {
+test('a deactivated member is forbidden', function () {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
     $taskId       = trackingTaskFor($organization, $member);
@@ -241,7 +242,7 @@ test('a deactivated member is refused', function () {
 
     $this->withHeaders(tokenHeaderFor($member))
         ->postJson(trackingSessionsUrl($organization), $payload)
-        ->assertStatus(404);
+        ->assertStatus(403);
 });
 
 test('an unknown organization slug is refused', function () {
@@ -332,7 +333,7 @@ test('the response exposes nothing beyond the session summary', function () {
 
     $response->assertCreated();
     expect(array_keys($response->json('session')))->toBe([
-        'id', 'client_session_id', 'task_id', 'started_at', 'status', 'duration_seconds',
+        'id', 'client_session_id', 'task_id', 'started_at', 'status', 'duration_seconds', 'time_entry_id',
     ]);
     expect($response->json('session.client_session_id'))->toBe($clientId);
 });
@@ -551,6 +552,10 @@ test('the active endpoint returns the running session of the caller', function (
     $response->assertOk();
     $response->assertJsonPath('session.client_session_id', $clientId);
     $response->assertJsonPath('session.status', 'running');
+
+    $organization->run(function () use ($response) {
+        expect($response->json('session.time_entry_id'))->toBe(TimeEntry::query()->sole()->id);
+    });
 });
 
 test('the active endpoint never returns another member session', function () {
@@ -611,25 +616,78 @@ test('a closed period is mirrored into a time entry the dashboard can aggregate'
     });
 });
 
-test('an open period projects no time entry until it closes', function () {
+test('an open period projects a time entry that stays open until the period closes', function () {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
     $taskId       = trackingTaskFor($organization, $member);
     $clientId     = Str::uuid()->toString();
 
-    $this->withHeaders(tokenHeaderFor($member))
+    $opened = $this->withHeaders(tokenHeaderFor($member))
         ->postJson(trackingSessionsUrl($organization), trackingPayload(
             $taskId,
             'running',
             [['2026-09-04T13:00:00Z', null]],
             clientSessionId: $clientId
-        ))
-        ->assertCreated();
+        ));
 
-    $organization->run(function () {
-        expect(TimeEntry::query()->count())->toBe(0);
-        expect(TrackingSessionPeriod::query()->sole()->time_entry_id)->toBeNull();
+    $opened->assertCreated();
+
+    $entryId = $organization->run(function (): int {
+        $entry = TimeEntry::query()->sole();
+
+        expect($entry->ended_at)->toBeNull();
+        expect($entry->tracked_seconds)->toBe(0);
+        expect($entry->captured_seconds)->toBe(0);
+        expect($entry->started_at->toIso8601String())->toBe('2026-09-04T13:00:00+00:00');
+        expect(TrackingSessionPeriod::query()->sole()->time_entry_id)->toBe($entry->id);
+
+        return $entry->id;
     });
+
+    expect($opened->json('session.time_entry_id'))->toBe($entryId);
+
+    $closed = $this->withHeaders(tokenHeaderFor($member))
+        ->postJson(trackingSessionsUrl($organization), trackingPayload(
+            $taskId,
+            'paused',
+            [['2026-09-04T13:00:00Z', '2026-09-04T13:25:00Z']],
+            clientSessionId: $clientId
+        ));
+
+    $closed->assertOk();
+    expect($closed->json('session.time_entry_id'))->toBeNull();
+
+    $organization->run(function () use ($entryId) {
+        $entry = TimeEntry::query()->sole();
+
+        expect($entry->id)->toBe($entryId);
+        expect($entry->tracked_seconds)->toBe(25 * 60);
+        expect($entry->ended_at?->toIso8601String())->toBe('2026-09-04T13:25:00+00:00');
+    });
+});
+
+test('a screenshot captured during an open period keeps its entry once the period closes', function () {
+    $organization = Organization::factory()->create();
+    $member       = trackingMemberOf($organization);
+    $taskId       = trackingTaskFor($organization, $member);
+    $clientId     = Str::uuid()->toString();
+
+    $opened = $this->withHeaders(tokenHeaderFor($member))
+        ->postJson(trackingSessionsUrl($organization), trackingPayload(
+            $taskId,
+            'running',
+            [['2026-09-04T13:00:00Z', null]],
+            clientSessionId: $clientId
+        ));
+
+    $opened->assertCreated();
+
+    $entryId = $opened->json('session.time_entry_id');
+
+    $screenshotId = $organization->run(fn(): int => Screenshot::factory()->create([
+        'time_entry_id' => $entryId,
+        'captured_at'   => '2026-09-04 13:10:00',
+    ])->id);
 
     $this->withHeaders(tokenHeaderFor($member))
         ->postJson(trackingSessionsUrl($organization), trackingPayload(
@@ -640,8 +698,45 @@ test('an open period projects no time entry until it closes', function () {
         ))
         ->assertOk();
 
+    $organization->run(function () use ($entryId, $screenshotId) {
+        expect(Screenshot::query()->whereKey($screenshotId)->value('time_entry_id'))->toBe($entryId);
+        expect(TimeEntry::query()->sole()->id)->toBe($entryId);
+    });
+});
+
+test('a later upsert does not restore the seconds a discarded screenshot took away', function () {
+    $organization = Organization::factory()->create();
+    $member       = trackingMemberOf($organization);
+    $taskId       = trackingTaskFor($organization, $member);
+    $clientId     = Str::uuid()->toString();
+
+    $this->withHeaders(tokenHeaderFor($member))
+        ->postJson(trackingSessionsUrl($organization), trackingPayload($taskId, 'paused', [
+            ['2026-09-04T13:00:00Z', '2026-09-04T13:25:00Z'],
+        ], clientSessionId: $clientId))
+        ->assertCreated();
+
     $organization->run(function () {
-        expect(TimeEntry::query()->sole()->tracked_seconds)->toBe(25 * 60);
+        $screenshot = Screenshot::factory()->create([
+            'time_entry_id'    => TimeEntry::query()->sole()->id,
+            'duration_seconds' => 10 * 60,
+        ]);
+
+        new DeleteScreenshot()->handle($screenshot);
+    });
+
+    $this->withHeaders(tokenHeaderFor($member))
+        ->postJson(trackingSessionsUrl($organization), trackingPayload($taskId, 'running', [
+            ['2026-09-04T13:00:00Z', '2026-09-04T13:25:00Z'],
+            ['2026-09-04T13:40:00Z', null],
+        ], clientSessionId: $clientId))
+        ->assertOk();
+
+    $organization->run(function () {
+        $entry = TimeEntry::query()->orderBy('id')->firstOrFail();
+
+        expect($entry->captured_seconds)->toBe(25 * 60);
+        expect($entry->tracked_seconds)->toBe(15 * 60);
     });
 });
 
@@ -715,7 +810,8 @@ test('screenshots attached to a projected entry survive the next upsert', functi
 
     $organization->run(function () use ($screenshotId) {
         expect(Screenshot::query()->whereKey($screenshotId)->exists())->toBeTrue();
-        expect(TimeEntry::query()->count())->toBe(1);
+        expect(TimeEntry::query()->count())->toBe(2);
+        expect(TimeEntry::query()->whereNull('ended_at')->count())->toBe(1);
     });
 });
 

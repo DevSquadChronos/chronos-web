@@ -92,12 +92,6 @@ class UpsertTrackingSession
         int $seconds,
         int $projectId,
     ): void {
-        if ($submitted['ended_at'] === null) {
-            $this->discardTimeEntry($period);
-
-            return;
-        }
-
         $entry = $this->timeEntryOf($period) ?? new TimeEntry();
 
         $entry->fill([
@@ -106,14 +100,23 @@ class UpsertTrackingSession
             'user_id'          => $session->user_id,
             'started_at'       => $submitted['started_at'],
             'ended_at'         => $submitted['ended_at'],
-            'tracked_seconds'  => $seconds,
             'captured_seconds' => $seconds,
+            'tracked_seconds'  => max(0, $seconds - $this->discardedSecondsOf($entry)),
         ])->save();
 
         if ($period->time_entry_id !== $entry->id) {
             $period->time_entry_id = $entry->id;
             $period->save();
         }
+    }
+
+    private function discardedSecondsOf(TimeEntry $entry): int
+    {
+        if (!$entry->exists) {
+            return 0;
+        }
+
+        return (int) $entry->screenshots()->onlyTrashed()->sum('duration_seconds');
     }
 
     private function discardTimeEntry(TrackingSessionPeriod $period): void
