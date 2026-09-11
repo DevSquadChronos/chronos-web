@@ -10,9 +10,11 @@ use App\Enums\ScreenshotInterval;
 use App\Models\Organization;
 use App\Models\Role;
 use App\Models\Screenshot;
+use App\Models\TrackingSession;
 use App\Models\TrackingSessionPeriod;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
@@ -23,18 +25,27 @@ class UploadScreenshot
     public function __construct(private readonly ResolveMonitoringSettings $resolveMonitoringSettings) {}
 
     /**
-     * @return array{0: Screenshot, 1: bool, 2: array{screenshotCapture: bool, blurScreenshots: bool, screenshotInterval: ScreenshotInterval, idleReminder: IdleReminder, membersCanDeleteScreenshots: bool}}
      *
+     * @return ?array{0: Screenshot, 1: bool, 2: array{screenshotCapture: bool, blurScreenshots: bool, screenshotInterval: ScreenshotInterval, idleReminder: IdleReminder, membersCanDeleteScreenshots: bool}}
      */
     public function handle(
         Organization $organization,
-        TrackingSessionPeriod $period,
+        TrackingSession $trackingSession,
         User $user,
         ?Role $role,
         UploadedFile $file,
         CarbonImmutable $capturedAt,
         int $displayIndex,
-    ): array {
+    ): ?array {
+        $period = $trackingSession->periods()
+            ->where('started_at', '<=', $capturedAt)
+            ->where(fn(Builder $query) => $query->whereNull('ended_at')->orWhere('ended_at', '>=', $capturedAt))
+            ->first();
+
+        if (!$period instanceof TrackingSessionPeriod) {
+            return null;
+        }
+
         $existing = Screenshot::query()
             ->where('tracking_session_period_id', $period->id)
             ->where('captured_at', $capturedAt)

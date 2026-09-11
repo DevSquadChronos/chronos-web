@@ -18,31 +18,32 @@ class UploadScreenshotController
         UploadScreenshotRequest $request,
         Organization $organization,
         UploadScreenshot $uploadScreenshot,
-    ): JsonResponse {
-        $user   = $request->user();
-        $period = $request->period();
-        $role   = $user->organizationRole($organization);
+    ): Response {
+        $user = $request->user();
+        $role = $user->organizationRole($organization);
 
-        [$screenshot, $existed, $settings] = $organization->run(function () use ($request, $organization, $period, $user, $role, $uploadScreenshot): array {
-            [$screenshot, $existed, $settings] = $uploadScreenshot->handle(
-                $organization,
-                $period,
-                $user,
-                $role,
-                $request->file('image'),
-                $request->capturedAt(),
-                $request->displayIndex(),
-            );
+        $result = $organization->run(fn(): ?array => $uploadScreenshot->handle(
+            $organization,
+            $request->trackingSession(),
+            $user,
+            $role,
+            $request->file('image'),
+            $request->capturedAt(),
+            $request->displayIndex(),
+        ));
 
-            return [new ScreenshotResource($screenshot)->resolve($request), $existed, $settings];
-        });
+        if ($result === null) {
+            return response()->noContent();
+        }
 
-        return response()->json(
+        [$screenshot, $existed, $settings] = $result;
+
+        return $organization->run(fn(): JsonResponse => response()->json(
             [
-                'screenshot'         => $screenshot,
+                'screenshot'         => new ScreenshotResource($screenshot),
                 'monitoringSettings' => new MonitoringSettingsResource($settings),
             ],
             $existed ? Response::HTTP_OK : Response::HTTP_CREATED,
-        );
+        ));
     }
 }

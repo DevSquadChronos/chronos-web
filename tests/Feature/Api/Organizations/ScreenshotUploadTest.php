@@ -147,6 +147,27 @@ test('a configuration change between two uploads is reflected in the next respon
     $second->assertJsonPath('monitoringSettings.blurScreenshots', true);
 });
 
+test('a capture outside every tracking period is discarded without an error', function () {
+    Storage::fake(config('filesystems.default'));
+
+    $organization           = Organization::factory()->create();
+    $member                 = activeMemberOf($organization);
+    ['session' => $session] = openTrackingPeriodFor($organization, $member);
+
+    $response = $this->withHeaders(tokenHeaderFor($member))->post(
+        screenshotUploadUrl($organization, $session->client_session_id),
+        [
+            'image'         => UploadedFile::fake()->image('screenshot.png'),
+            'captured_at'   => now()->subDay()->toIso8601String(),
+            'display_index' => 0,
+        ],
+    );
+
+    $response->assertNoContent();
+
+    $organization->run(fn() => expect(Screenshot::query()->count())->toBe(0));
+});
+
 test('a session belonging to another organization member is refused', function () {
     Storage::fake(config('filesystems.default'));
 
