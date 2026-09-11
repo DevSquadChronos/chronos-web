@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Http\Controllers\Api;
 
+use App\Builders\TasksBuilder;
 use App\Http\Requests\Api\ListTasksRequest;
 use App\Http\Resources\Api\TaskResource;
 use App\Models\Organization;
@@ -19,15 +20,17 @@ class TasksController
         $window = $request->trackedWindow();
 
         /** @var Collection<int, Task> $tasks */
-        $tasks = $organization->run(function () use ($userId, $window): Collection {
-            $tasks = Task::query()->inLiveProjectsForMember($userId);
-
-            if ($window !== null) {
-                $tasks->withTrackedSecondsForMember($userId, $window['from'], $window['to']);
-            }
-
-            return $tasks->get();
-        });
+        $tasks = $organization->run(fn(): Collection => Task::query()
+            ->inLiveProjectsForMember($userId)
+            ->when(
+                $window,
+                fn(TasksBuilder $query): TasksBuilder => $query->withTrackedSecondsForMember(
+                    $userId,
+                    $window['from'],
+                    $window['to'],
+                )
+            )
+            ->get());
 
         return response()->json([
             'tasks' => TaskResource::collection($tasks),

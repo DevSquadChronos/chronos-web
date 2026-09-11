@@ -7,8 +7,8 @@ namespace App\Builders;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\TimeEntry;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Carbon;
 
 /**
  * @extends Builder<Task>
@@ -33,7 +33,7 @@ class TasksBuilder extends Builder
             ->select(['tasks.id', 'tasks.title', 'tasks.project_id', 'projects.name as project_name']);
     }
 
-    public function withTrackedSecondsForMember(int $userId, Carbon $from, Carbon $to): self
+    public function withTrackedSecondsForMember(int $userId, CarbonInterface $from, CarbonInterface $to): self
     {
         return $this->addSelect([
             'tracked_seconds_today' => TimeEntry::query()

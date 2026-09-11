@@ -508,6 +508,7 @@ test('an invalid window is refused', function (array $window, string $field) {
     'not a timestamp'         => [['from' => 'yesterday', 'to' => 'today'], 'from'],
     'a bare date'             => [['from' => '2026-09-08', 'to' => '2026-09-09'], 'from'],
     'ending before it starts' => [['from' => '2026-09-09T03:00:00.000Z', 'to' => '2026-09-08T03:00:00.000Z'], 'to'],
+    'ending where it starts'  => [['from' => '2026-09-08T03:00:00.000Z', 'to' => '2026-09-08T03:00:00.000Z'], 'to'],
     'wider than 48 hours'     => [['from' => '2026-09-01T03:00:00.000Z', 'to' => '2026-09-08T03:00:00.000Z'], 'to'],
 ]);
 
