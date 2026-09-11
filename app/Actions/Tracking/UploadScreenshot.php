@@ -24,7 +24,7 @@ class UploadScreenshot
 
     /**
      * @return array{0: Screenshot, 1: bool, 2: array{screenshotCapture: bool, blurScreenshots: bool, screenshotInterval: ScreenshotInterval, idleReminder: IdleReminder, membersCanDeleteScreenshots: bool}}
-     *         screenshot, whether it already existed, and the effective monitoring settings used
+     *
      */
     public function handle(
         Organization $organization,
@@ -63,6 +63,7 @@ class UploadScreenshot
                 'display_index'              => $displayIndex,
             ],
             [
+                'time_entry_id'    => $period->time_entry_id,
                 'disk'             => $disk,
                 'path'             => $path,
                 'duration_seconds' => $settings['screenshotInterval']->value * 60,

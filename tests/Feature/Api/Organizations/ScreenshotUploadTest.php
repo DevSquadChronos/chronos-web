@@ -6,6 +6,7 @@ use App\Enums\ScreenshotInterval;
 use App\Models\MonitoringSetting;
 use App\Models\Organization;
 use App\Models\Screenshot;
+use App\Models\TimeEntry;
 use App\Models\TrackingSession;
 use App\Models\TrackingSessionPeriod;
 use Illuminate\Http\UploadedFile;
@@ -23,8 +24,12 @@ function screenshotUploadUrl(Organization | string $organization, string $client
 function openTrackingPeriodFor(Organization $organization, App\Models\User $member): array
 {
     return $organization->run(function () use ($member): array {
-        $session = TrackingSession::factory()->startedBy($member)->create();
-        $period  = TrackingSessionPeriod::factory()->open()->create(['tracking_session_id' => $session->id]);
+        $session   = TrackingSession::factory()->startedBy($member)->create();
+        $timeEntry = TimeEntry::factory()->open()->create(['user_id' => $member->id]);
+        $period    = TrackingSessionPeriod::factory()->open()->create([
+            'tracking_session_id' => $session->id,
+            'time_entry_id'       => $timeEntry->id,
+        ]);
 
         return ['session' => $session, 'period' => $period];
     });
@@ -53,7 +58,7 @@ test('a successful upload persists the file and creates a screenshot for the ope
         $screenshot = Screenshot::query()->findOrFail($screenshotId);
 
         expect($screenshot->tracking_session_period_id)->toBe($period->id);
-        expect($screenshot->time_entry_id)->toBeNull();
+        expect($screenshot->time_entry_id)->toBe($period->time_entry_id);
         expect($screenshot->disk)->toBe(config('filesystems.default'));
         expect($screenshot->display_index)->toBe(0);
 

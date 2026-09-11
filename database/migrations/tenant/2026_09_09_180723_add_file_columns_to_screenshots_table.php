@@ -15,18 +15,10 @@ return new class extends Migration {
             $table->string('path')->nullable()->after('disk');
             $table->unsignedTinyInteger('display_index')->nullable()->after('path');
         });
-
-        Schema::table('screenshots', function (Blueprint $table) {
-            $table->foreignId('time_entry_id')->nullable()->change();
-        });
     }
 
     public function down(): void
     {
-        Schema::table('screenshots', function (Blueprint $table) {
-            $table->foreignId('time_entry_id')->nullable(false)->change();
-        });
-
         Schema::table('screenshots', function (Blueprint $table) {
             $table->dropConstrainedForeignId('tracking_session_period_id');
             $table->dropColumn(['disk', 'path', 'display_index']);

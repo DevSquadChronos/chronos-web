@@ -15,7 +15,7 @@ use Illuminate\Support\Carbon;
 /**
  * @property int $id
  * @property int $tracking_session_period_id
- * @property ?int $time_entry_id
+ * @property int $time_entry_id
  * @property Carbon $captured_at
  * @property int $duration_seconds
  * @property ?int $activity_percent
