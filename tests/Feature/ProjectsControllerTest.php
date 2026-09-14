@@ -3,6 +3,7 @@
 declare(strict_types = 1);
 
 use App\Models\Project;
+use App\Models\Task;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 
@@ -23,9 +24,10 @@ test('a user with ManageProjects sees the projects page', function () {
         ->assertInertia(
             fn($page) => $page
                 ->component('projects')
-                ->has('activeProjects.data', 2)
-                ->where('activeProjects.data.0.name', 'Mobile App v2')
-                ->where('activeProjects.data.0.isArchived', false)
+                ->where('filters.tab', 'all')
+                ->has('projects.data', 2)
+                ->where('projects.data.0.name', 'Mobile App v2')
+                ->where('projects.data.0.isArchived', false)
         );
 });
 
@@ -351,10 +353,10 @@ test('the projects list shows how many members each project has', function () {
         ->assertOk()
         ->assertInertia(
             fn($page) => $page
-                ->where('activeProjects.data.0.name', 'Mobile App v2')
-                ->where('activeProjects.data.0.memberCount', 0)
-                ->where('activeProjects.data.1.name', 'Website Redesign')
-                ->where('activeProjects.data.1.memberCount', 2)
+                ->where('projects.data.0.name', 'Mobile App v2')
+                ->where('projects.data.0.memberCount', 0)
+                ->where('projects.data.1.name', 'Website Redesign')
+                ->where('projects.data.1.memberCount', 2)
         );
 });
 
@@ -368,13 +370,13 @@ test('the projects list can be searched', function () {
     });
 
     actingAs($owner)
-        ->get(route('projects.index', ['organization' => $organization->slug, 'activeSearch' => 'Mobile']))
+        ->get(route('projects.index', ['organization' => $organization->slug, 'search' => 'Mobile']))
         ->assertOk()
         ->assertInertia(
             fn($page) => $page
-                ->has('activeProjects.data', 1)
-                ->where('activeProjects.data.0.name', 'Mobile App v2')
-                ->where('activeFilters.search', 'Mobile')
+                ->has('projects.data', 1)
+                ->where('projects.data.0.name', 'Mobile App v2')
+                ->where('filters.search', 'Mobile')
         );
 });
 
@@ -499,15 +501,21 @@ test('a restored project moves back to the active listing', function () {
         ->assertRedirect();
 
     actingAs($owner)
-        ->get(route('projects.index', ['organization' => $organization->slug]))
+        ->get(route('projects.index', ['organization' => $organization->slug, 'tab' => 'active']))
         ->assertInertia(
             fn($page) => $page
-                ->has('activeProjects.data', 1)
-                ->where('activeProjects.data.0.name', 'Legacy Portal')
-                ->where('activeProjects.data.0.isArchived', false)
-                ->where('activeProjects.total', 1)
-                ->has('archivedProjects.data', 0)
-                ->where('archivedProjects.total', 0)
+                ->has('projects.data', 1)
+                ->where('projects.data.0.name', 'Legacy Portal')
+                ->where('projects.data.0.isArchived', false)
+                ->where('projects.total', 1)
+        );
+
+    actingAs($owner)
+        ->get(route('projects.index', ['organization' => $organization->slug, 'tab' => 'archived']))
+        ->assertInertia(
+            fn($page) => $page
+                ->has('projects.data', 0)
+                ->where('projects.total', 0)
         );
 });
 
@@ -551,13 +559,13 @@ test('the active listing excludes archived projects', function () {
     });
 
     actingAs($owner)
-        ->get(route('projects.index', ['organization' => $organization->slug]))
+        ->get(route('projects.index', ['organization' => $organization->slug, 'tab' => 'active']))
         ->assertOk()
         ->assertInertia(
             fn($page) => $page
-                ->has('activeProjects.data', 1)
-                ->where('activeProjects.data.0.name', 'Website Redesign')
-                ->where('activeProjects.data.0.isArchived', false)
+                ->has('projects.data', 1)
+                ->where('projects.data.0.name', 'Website Redesign')
+                ->where('projects.data.0.isArchived', false)
         );
 });
 
@@ -571,17 +579,17 @@ test('the archived listing only holds archived projects', function () {
     });
 
     actingAs($owner)
-        ->get(route('projects.index', ['organization' => $organization->slug]))
+        ->get(route('projects.index', ['organization' => $organization->slug, 'tab' => 'archived']))
         ->assertOk()
         ->assertInertia(
             fn($page) => $page
-                ->has('archivedProjects.data', 1)
-                ->where('archivedProjects.data.0.name', 'Legacy Portal')
-                ->where('archivedProjects.data.0.isArchived', true)
+                ->has('projects.data', 1)
+                ->where('projects.data.0.name', 'Legacy Portal')
+                ->where('projects.data.0.isArchived', true)
         );
 });
 
-test('both listings are returned in a single response so the tabs need no request', function () {
+test('the response includes unfiltered tab counts so the tab switcher needs no separate request for badges', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -595,14 +603,13 @@ test('both listings are returned in a single response so the tabs need no reques
         ->assertOk()
         ->assertInertia(
             fn($page) => $page
-                ->has('activeProjects.data', 1)
-                ->has('archivedProjects.data', 1)
-                ->has('activeFilters')
-                ->has('archivedFilters')
+                ->where('counts.all', 2)
+                ->where('counts.active', 1)
+                ->where('counts.archived', 1)
         );
 });
 
-test('archived projects are excluded from the active listing total', function () {
+test('tab counts stay unfiltered regardless of which tab is selected', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -613,16 +620,18 @@ test('archived projects are excluded from the active listing total', function ()
     });
 
     actingAs($owner)
-        ->get(route('projects.index', ['organization' => $organization->slug]))
+        ->get(route('projects.index', ['organization' => $organization->slug, 'tab' => 'archived']))
         ->assertOk()
         ->assertInertia(
             fn($page) => $page
-                ->where('activeProjects.total', 2)
-                ->where('archivedProjects.total', 1)
+                ->where('counts.all', 3)
+                ->where('counts.active', 2)
+                ->where('counts.archived', 1)
+                ->has('projects.data', 1)
         );
 });
 
-test('each listing keeps its own search', function () {
+test('search stays scoped to the currently selected tab', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -630,22 +639,24 @@ test('each listing keeps its own search', function () {
         Project::factory()->create(['name' => 'Website Redesign']);
         Project::factory()->create(['name' => 'Mobile App v2']);
         Project::factory()->archived()->create(['name' => 'Website Archive']);
-        Project::factory()->archived()->create(['name' => 'Legacy Portal']);
     });
 
     actingAs($owner)
-        ->get(route('projects.index', [
-            'organization'   => $organization->slug,
-            'activeSearch'   => 'Website',
-            'archivedSearch' => 'Legacy',
-        ]))
+        ->get(route('projects.index', ['organization' => $organization->slug, 'tab' => 'active', 'search' => 'Website']))
         ->assertOk()
         ->assertInertia(
             fn($page) => $page
-                ->has('activeProjects.data', 1)
-                ->where('activeProjects.data.0.name', 'Website Redesign')
-                ->has('archivedProjects.data', 1)
-                ->where('archivedProjects.data.0.name', 'Legacy Portal')
+                ->has('projects.data', 1)
+                ->where('projects.data.0.name', 'Website Redesign')
+        );
+
+    actingAs($owner)
+        ->get(route('projects.index', ['organization' => $organization->slug, 'tab' => 'archived', 'search' => 'Website']))
+        ->assertOk()
+        ->assertInertia(
+            fn($page) => $page
+                ->has('projects.data', 1)
+                ->where('projects.data.0.name', 'Website Archive')
         );
 });
 
@@ -654,10 +665,226 @@ test('the projects list rejects an unknown sort direction', function () {
     $organization = $owner->currentOrganization;
 
     actingAs($owner)
-        ->get(route('projects.index', ['organization' => $organization->slug, 'activeSort' => 'sideways']))
-        ->assertSessionHasErrors('activeSort');
+        ->get(route('projects.index', ['organization' => $organization->slug, 'sort' => 'sideways']))
+        ->assertSessionHasErrors('sort');
+});
+
+test('a manager or member id from a different organization is silently ignored', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $otherOwner = User::factory()->withOrganization()->create();
+
+    $organization->run(fn() => Project::factory()->create(['name' => 'Website Redesign']));
 
     actingAs($owner)
-        ->get(route('projects.index', ['organization' => $organization->slug, 'archivedSort' => 'sideways']))
-        ->assertSessionHasErrors('archivedSort');
+        ->get(route('projects.index', [
+            'organization' => $organization->slug,
+            'manager'      => $otherOwner->id,
+            'members'      => [$otherOwner->id],
+        ]))
+        ->assertOk()
+        ->assertInertia(
+            fn($page) => $page
+                ->where('filters.manager', null)
+                ->where('filters.members', [])
+                ->has('projects.data', 1)
+        );
+});
+
+test('the manager filter narrows the list to projects managed by that person', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $alice = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($alice, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    $bob = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($bob, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    $organization->run(function () use ($alice, $bob) {
+        $managedByAlice = Project::factory()->create(['name' => 'Managed by Alice']);
+        $managedByBob   = Project::factory()->create(['name' => 'Managed by Bob']);
+
+        DB::table('project_user')->insert([
+            ['project_id' => $managedByAlice->id, 'user_id' => $alice->id, 'created_at' => now(), 'updated_at' => now()],
+            ['project_id' => $managedByBob->id, 'user_id' => $bob->id, 'created_at' => now(), 'updated_at' => now()],
+        ]);
+    });
+
+    actingAs($owner)
+        ->get(route('projects.index', ['organization' => $organization->slug, 'manager' => $alice->id]))
+        ->assertOk()
+        ->assertInertia(
+            fn($page) => $page
+                ->has('projects.data', 1)
+                ->where('projects.data.0.name', 'Managed by Alice')
+                ->where('projects.data.0.manager.id', $alice->id)
+                ->where('projects.data.0.manager.name', $alice->name)
+        );
+});
+
+test('the members filter matches a project if it includes any of the selected people', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $alice = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($alice, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    $bob = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($bob, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    $carol = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($carol, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    $organization->run(function () use ($alice, $bob, $carol) {
+        $withAlice = Project::factory()->create(['name' => 'With Alice']);
+        $withBob   = Project::factory()->create(['name' => 'With Bob']);
+        $withCarol = Project::factory()->create(['name' => 'With Carol']);
+
+        DB::table('project_user')->insert([
+            ['project_id' => $withAlice->id, 'user_id' => $alice->id, 'created_at' => now(), 'updated_at' => now()],
+            ['project_id' => $withBob->id, 'user_id' => $bob->id, 'created_at' => now(), 'updated_at' => now()],
+            ['project_id' => $withCarol->id, 'user_id' => $carol->id, 'created_at' => now(), 'updated_at' => now()],
+        ]);
+    });
+
+    actingAs($owner)
+        ->get(route('projects.index', ['organization' => $organization->slug, 'members' => [$alice->id, $bob->id]]))
+        ->assertOk()
+        ->assertInertia(
+            fn($page) => $page
+                ->has('projects.data', 2)
+                ->where('projects.data.0.name', 'With Alice')
+                ->where('projects.data.1.name', 'With Bob')
+        );
+});
+
+test('manager, members, and search filters combine', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $alice = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($alice, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    $organization->run(function () use ($alice) {
+        $match = Project::factory()->create(['name' => 'Website Redesign']);
+        DB::table('project_user')->insert([
+            ['project_id' => $match->id, 'user_id' => $alice->id, 'created_at' => now(), 'updated_at' => now()],
+        ]);
+
+        // Same manager, but the search term won't match this one.
+        $sameManagerDifferentName = Project::factory()->create(['name' => 'Mobile App v2']);
+        DB::table('project_user')->insert([
+            ['project_id' => $sameManagerDifferentName->id, 'user_id' => $alice->id, 'created_at' => now(), 'updated_at' => now()],
+        ]);
+    });
+
+    actingAs($owner)
+        ->get(route('projects.index', [
+            'organization' => $organization->slug,
+            'manager'      => $alice->id,
+            'members'      => [$alice->id],
+            'search'       => 'Website',
+        ]))
+        ->assertOk()
+        ->assertInertia(
+            fn($page) => $page
+                ->has('projects.data', 1)
+                ->where('projects.data.0.name', 'Website Redesign')
+        );
+});
+
+test('a project with no members has a null manager', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $organization->run(fn() => Project::factory()->create(['name' => 'Website Redesign']));
+
+    actingAs($owner)
+        ->get(route('projects.index', ['organization' => $organization->slug]))
+        ->assertOk()
+        ->assertInertia(
+            fn($page) => $page
+                ->where('projects.data.0.manager', null)
+                ->where('projects.data.0.status', 'active')
+                ->where('projects.data.0.progress.completed', 0)
+                ->where('projects.data.0.progress.total', 0)
+        );
+});
+
+test('progress reflects the project task count with completed always zero this release', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $organization->run(function () {
+        $project = Project::factory()->create(['name' => 'Website Redesign']);
+        Task::factory()->count(3)->create(['project_id' => $project->id]);
+    });
+
+    actingAs($owner)
+        ->get(route('projects.index', ['organization' => $organization->slug]))
+        ->assertOk()
+        ->assertInertia(
+            fn($page) => $page
+                ->where('projects.data.0.progress.completed', 0)
+                ->where('projects.data.0.progress.total', 3)
+        );
+});
+
+test('the members preview lists up to five members and caps overflow via memberCount', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $members = User::factory()->count(7)->create(['current_organization_id' => $organization->id]);
+    $members->each(fn(User $member) => $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]));
+
+    $organization->run(function () use ($members) {
+        $project = Project::factory()->create(['name' => 'Website Redesign']);
+
+        DB::table('project_user')->insert(
+            $members->map(fn(User $member) => [
+                'project_id' => $project->id,
+                'user_id'    => $member->id,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ])->all()
+        );
+    });
+
+    actingAs($owner)
+        ->get(route('projects.index', ['organization' => $organization->slug]))
+        ->assertOk()
+        ->assertInertia(
+            fn($page) => $page
+                ->where('projects.data.0.memberCount', 7)
+                ->has('projects.data.0.members', 5)
+        );
+});
+
+test('an archived project reports status archived', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $organization->run(fn() => Project::factory()->archived()->create(['name' => 'Legacy Portal']));
+
+    actingAs($owner)
+        ->get(route('projects.index', ['organization' => $organization->slug]))
+        ->assertOk()
+        ->assertInertia(fn($page) => $page->where('projects.data.0.status', 'archived'));
+});
+
+test('clearing filters returns the current tab to its full list', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $organization->run(function () {
+        Project::factory()->create(['name' => 'Website Redesign']);
+        Project::factory()->create(['name' => 'Mobile App v2']);
+    });
+
+    actingAs($owner)
+        ->get(route('projects.index', ['organization' => $organization->slug]))
+        ->assertOk()
+        ->assertInertia(fn($page) => $page->has('projects.data', 2));
 });

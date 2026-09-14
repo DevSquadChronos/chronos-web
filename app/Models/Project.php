@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -24,6 +25,10 @@ use Illuminate\Support\Stringable;
  * @property ?CarbonImmutable $archived_at
  * @property ?Carbon $created_at
  * @property-read int|null $memberCount
+ * @property-read int|null $tasks_count
+ * @property-read int|null $manager_id
+ * @property-read string|null $manager_name
+ * @property-read string|null $manager_avatar
  */
 #[Fillable(['name', 'description'])]
 class Project extends Model
@@ -34,6 +39,12 @@ class Project extends Model
     public function isArchived(): bool
     {
         return $this->archived_at !== null;
+    }
+
+    /** @return HasMany<Task, $this> */
+    public function tasks(): HasMany
+    {
+        return $this->hasMany(Task::class);
     }
 
     /** @return Collection<int, string> */

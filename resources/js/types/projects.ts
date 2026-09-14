@@ -1,23 +1,47 @@
 import type { SortDirection } from '@/lib/query-string';
 
-export type ProjectStatus = 'active' | 'archived' | 'all';
+export type ProjectTab = 'all' | 'active' | 'archived';
+
+export type ProjectManager = {
+    id: number;
+    name: string;
+    avatar: string | null;
+};
+
+export type ProjectProgress = {
+    completed: number;
+    total: number;
+};
+
+export type ProjectMemberPreview = {
+    id: number;
+    name: string;
+    avatar: string | null;
+};
 
 export type Project = {
     id: number;
     name: string;
     description: string | null;
     isArchived: boolean;
+    status: 'active' | 'archived';
     createdAt: string | null;
     memberCount: number;
+    manager: ProjectManager | null;
+    members: ProjectMemberPreview[];
+    progress: ProjectProgress;
 };
 
 export type ProjectsFilters = {
+    tab: ProjectTab;
     search: string | null;
     sort: SortDirection;
-    status: ProjectStatus;
+    manager: string | null;
+    members: string[];
 };
 
 export type ProjectCounts = {
+    all: number;
     active: number;
     archived: number;
 };
