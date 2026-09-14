@@ -136,7 +136,7 @@ export default function Roles({ permissions, roles }: Props) {
             />
 
             <Table className="table-fixed">
-                <TableHeader className="dark:bg-neutral-800 dark:[&_tr]:border-neutral-700 dark:[&_tr]:hover:bg-neutral-800">
+                <TableHeader>
                     <TableRow>
                         <TableHead className="w-62">Permission</TableHead>
                         {roles.map((role) =>
