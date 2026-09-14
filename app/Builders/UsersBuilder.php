@@ -22,9 +22,12 @@ class UsersBuilder extends Builder
             ->when($search, fn(self $query, string $search) => $query->search($search))
             ->when($role, fn(self $query, string $role) => $query->where('organization_user.role', $role))
             ->when(
-                $status === 'deactivated',
-                fn(self $query) => $query->whereNotNull('organization_user.deactivated_at'),
-                fn(self $query) => $query->whereNull('organization_user.deactivated_at')
+                $status !== 'all',
+                fn(self $query) => $query->when(
+                    $status === 'deactivated',
+                    fn(self $query) => $query->whereNotNull('organization_user.deactivated_at'),
+                    fn(self $query) => $query->whereNull('organization_user.deactivated_at')
+                )
             )
             ->when(
                 $sortDirection,

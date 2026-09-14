@@ -78,7 +78,6 @@ class MembersController
                     $organization,
                     $pendingFilters['search'],
                     $pendingFilters['role'],
-                    $pendingFilters['invitedBy'],
                     $pendingFilters['status'],
                     $pendingFilters['sort'],
                 )
