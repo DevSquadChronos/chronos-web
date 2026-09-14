@@ -53,14 +53,13 @@ export type Permission = {
 export type MembersFilters = {
     search: string | null;
     role: string | null;
-    status: 'active' | 'deactivated';
+    status: 'all' | 'active' | 'deactivated';
     sort: SortDirection;
 };
 
 export type PendingFilters = {
     search: string | null;
     role: string | null;
-    invitedBy: string | null;
     status: 'pending' | 'expired' | null;
     sort: SortDirection;
 };

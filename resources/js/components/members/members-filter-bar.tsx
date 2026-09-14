@@ -1,3 +1,4 @@
+import { Search } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import {
     Select,
@@ -6,6 +7,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { cn } from '@/lib/utils';
 import type { RoleOption } from '@/types/members';
 
 type Props = {
@@ -15,8 +17,6 @@ type Props = {
     readonly roleValue: string | null;
     readonly onRoleChange: (role: string) => void;
     readonly roles: RoleOption[];
-    readonly invitedByValue?: string;
-    readonly onInvitedByChange?: (value: string) => void;
     readonly statusValue?: string | null;
     readonly onStatusChange?: (status: string) => void;
     readonly statusOptions?: readonly { value: string; label: string }[];
@@ -31,8 +31,6 @@ export default function MembersFilterBar({
     roleValue,
     onRoleChange,
     roles,
-    invitedByValue,
-    onInvitedByChange,
     statusValue,
     onStatusChange,
     statusOptions = [
@@ -43,15 +41,15 @@ export default function MembersFilterBar({
     statusIncludesAll = true,
 }: Props) {
     return (
-        <div className="mb-4 flex flex-wrap items-center gap-2">
-            <Input
-                placeholder={searchPlaceholder}
-                value={searchValue}
-                onChange={(event) => onSearchChange(event.target.value)}
-                className="max-w-xs"
-            />
+        <div className="flex w-full flex-col gap-2 @min-[640px]:w-auto @min-[640px]:flex-row @min-[640px]:flex-wrap @min-[640px]:items-center">
             <Select value={roleValue ?? 'all'} onValueChange={onRoleChange}>
-                <SelectTrigger className="w-44">
+                <SelectTrigger
+                    size="sm"
+                    className={cn(
+                        'w-full @min-[640px]:w-44 @min-[640px]:shrink-0',
+                        (roleValue ?? 'all') === 'all' && 'text-slate-400',
+                    )}
+                >
                     <SelectValue placeholder="All roles" />
                 </SelectTrigger>
                 <SelectContent>
@@ -63,20 +61,19 @@ export default function MembersFilterBar({
                     ))}
                 </SelectContent>
             </Select>
-            {onInvitedByChange && (
-                <Input
-                    placeholder="Invited by"
-                    value={invitedByValue ?? ''}
-                    onChange={(event) => onInvitedByChange(event.target.value)}
-                    className="max-w-xs"
-                />
-            )}
             {onStatusChange && (
                 <Select
                     value={statusValue ?? 'all'}
                     onValueChange={onStatusChange}
                 >
-                    <SelectTrigger className="w-44">
+                    <SelectTrigger
+                        size="sm"
+                        className={cn(
+                            'w-full @min-[640px]:w-44 @min-[640px]:shrink-0',
+                            (statusValue ?? 'all') === 'all' &&
+                                'text-slate-400',
+                        )}
+                    >
                         <SelectValue placeholder={statusAllLabel} />
                     </SelectTrigger>
                     <SelectContent>
@@ -93,6 +90,14 @@ export default function MembersFilterBar({
                     </SelectContent>
                 </Select>
             )}
+            <Input
+                size="sm"
+                icon={<Search />}
+                placeholder={searchPlaceholder}
+                value={searchValue}
+                onChange={(event) => onSearchChange(event.target.value)}
+                className="w-full @min-[640px]:w-64 @min-[640px]:shrink-0"
+            />
         </div>
     );
 }
