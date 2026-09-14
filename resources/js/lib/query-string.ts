@@ -9,12 +9,19 @@ export function updateQuery(
     resetPageKey: string | null,
     only: string[],
 ) {
-    const params = new URLSearchParams(window.location.search);
+    const params = new URLSearchParams();
+
+    for (const [key, item] of new URLSearchParams(window.location.search)) {
+        params.append(key.replace(/\[\d*\]$/, ''), item);
+    }
+
+    const arrayKeys = new Set<string>();
 
     Object.entries(updates).forEach(([key, value]) => {
         params.delete(key);
 
         if (Array.isArray(value)) {
+            arrayKeys.add(key);
             value.forEach((item) => params.append(key, item));
         } else if (value) {
             params.set(key, value);
@@ -29,7 +36,7 @@ export function updateQuery(
 
     for (const key of new Set(params.keys())) {
         const all = params.getAll(key);
-        query[key] = all.length > 1 ? all : all[0];
+        query[key] = all.length > 1 || arrayKeys.has(key) ? all : all[0];
     }
 
     router.get(window.location.pathname, query, {
