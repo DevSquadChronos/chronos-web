@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Http\Controllers;
 
+use App\Actions\Projects\AttachProjectMemberPreviews;
 use App\Actions\Projects\ListProjectMembers;
 use App\Actions\Projects\ListProjectTasks;
 use App\Http\Requests\Projects\IndexRequest;
@@ -17,8 +18,6 @@ use App\Models\Project;
 use App\Models\User;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -26,7 +25,7 @@ class ProjectsController
 {
     use AuthorizesRequests;
 
-    public function index(IndexRequest $request): Response
+    public function index(IndexRequest $request, AttachProjectMemberPreviews $attachProjectMemberPreviews): Response
     {
         $this->authorize('viewAny', Project::class);
 
@@ -41,7 +40,7 @@ class ProjectsController
             ->onEachSide(1)
             ->withQueryString();
 
-        $this->attachMemberPreviews($projects->items());
+        $attachProjectMemberPreviews->handle($projects->items());
 
         return Inertia::render('projects', [
             'projects'      => $projects->through(fn(Project $project) => new ProjectResource($project)->resolve()),
@@ -79,57 +78,6 @@ class ProjectsController
                 'avatar' => $user->avatar,
             ])
             ->all();
-    }
-
-    /**
-     * Each project's first few members need `users` rows — the central
-     * connection's table, never joinable from the tenant-scoped
-     * `project_user` query (Constitution Principle IV). Hydrated here in one
-     * batched central-connection query instead of N+1 lookups.
-     *
-     * @param array<int, Project> $projects
-     */
-    private function attachMemberPreviews(array $projects, int $previewLimit = 5): void
-    {
-        $projectIds = collect($projects)->pluck('id')->all();
-
-        if ($projectIds === []) {
-            return;
-        }
-
-        /** @var Collection<int, Collection<int, object{project_id: int, user_id: int}>> $membersByProject */
-        $membersByProject = DB::table('project_user')
-            ->whereIn('project_id', $projectIds)
-            ->orderBy('created_at')
-            ->orderBy('id')
-            ->get(['project_id', 'user_id'])
-            ->groupBy('project_id');
-
-        $previewUserIds = $membersByProject
-            ->flatMap(fn(Collection $rows) => $rows->take($previewLimit)->pluck('user_id'))
-            ->unique()
-            ->values()
-            ->all();
-
-        if ($previewUserIds === []) {
-            return;
-        }
-
-        $users = User::query()->whereIn('id', $previewUserIds)->get(['id', 'name', 'avatar'])->keyBy('id');
-
-        foreach ($projects as $project) {
-            /** @var Collection<int, object{project_id: int, user_id: int}> $rows */
-            $rows = $membersByProject->get($project->id, collect());
-
-            $project->setAttribute(
-                'members_preview',
-                $rows->take($previewLimit)
-                    ->map(fn(object $row) => $users->get($row->user_id))
-                    ->filter()
-                    ->values()
-                    ->all()
-            );
-        }
     }
 
     public function show(
