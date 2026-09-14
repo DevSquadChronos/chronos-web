@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Actions\Projects\AttachProjectMemberPreviews;
 use App\Actions\Projects\ListProjectMembers;
 use App\Actions\Projects\ListProjectTasks;
+use App\Enums\ProjectStatus;
 use App\Http\Requests\Projects\IndexRequest;
 use App\Http\Requests\Projects\ShowRequest;
 use App\Http\Requests\StoreProjectRequest;
@@ -29,13 +30,26 @@ class ProjectsController
     {
         $this->authorize('viewAny', Project::class);
 
-        $filters = $request->filters();
-
         /** @var Organization $organization */
         $organization = tenant();
 
+        $tab = match ($request->validated('tab')) {
+            'active'   => ProjectStatus::Active,
+            'archived' => ProjectStatus::Archived,
+            default    => null,
+        };
+
+        $members = $this->validMemberIds($organization, $request->validated('members'));
+
+        $filters = [
+            'tab'     => $request->validated('tab') ?? 'all',
+            'search'  => $request->validated('search'),
+            'sort'    => $request->validated('sort'),
+            'members' => array_map(strval(...), $members),
+        ];
+
         $projects = Project::query()
-            ->forProjectsListing($request->tab(), $filters['search'], $filters['sort'], $request->members())
+            ->forProjectsListing($tab, $filters['search'], $filters['sort'], $members)
             ->paginate(15)
             ->onEachSide(1)
             ->withQueryString();
@@ -77,6 +91,24 @@ class ProjectsController
                 'label'  => $user->name,
                 'avatar' => $user->avatar,
             ])
+            ->all();
+    }
+
+    /** @return array<int, int> */
+    private function validMemberIds(Organization $organization, mixed $members): array
+    {
+        if (!is_array($members)) {
+            return [];
+        }
+
+        $organizationMemberIds = $organization->users()->pluck('users.id')->all();
+
+        return collect($members)
+            ->filter(fn($member) => is_numeric($member))
+            ->map(fn($member) => (int) $member)
+            ->filter(fn(int $member) => in_array($member, $organizationMemberIds, true))
+            ->unique()
+            ->values()
             ->all();
     }
 
