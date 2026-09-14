@@ -4,7 +4,9 @@ import Divider from '@/components/divider';
 import GoogleAuthButton from '@/components/google-auth-button';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
-import { isPasswordPolicySatisfied } from '@/components/password-requirements';
+import PasswordRequirements, {
+    isPasswordPolicySatisfied,
+} from '@/components/password-requirements';
 import type { PasswordPolicy } from '@/components/password-requirements';
 import TextLink from '@/components/text-link';
 import { Button } from '@/components/ui/button';
@@ -88,6 +90,10 @@ export default function Register({
                                     }
                                 />
                                 <InputError message={errors.password} />
+                                <PasswordRequirements
+                                    policy={passwordPolicy}
+                                    password={password}
+                                />
                             </div>
 
                             <div className="grid gap-2">
