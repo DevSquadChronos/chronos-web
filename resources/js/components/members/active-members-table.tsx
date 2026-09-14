@@ -129,7 +129,7 @@ export default function ActiveMembersTable({
                                             {member.name}
                                         </span>
                                         {member.deactivatedAt && (
-                                            <Badge variant="secondary">
+                                            <Badge variant="neutral">
                                                 Deactivated
                                             </Badge>
                                         )}

@@ -88,11 +88,11 @@ export default function ProjectShow({
 
                     <div className="mt-2">
                         {project.isArchived ? (
-                            <Badge className="text-sm" variant="secondary">
+                            <Badge className="text-sm" variant="neutral">
                                 Archived
                             </Badge>
                         ) : (
-                            <Badge className="text-sm" variant="primary-soft">
+                            <Badge className="text-sm" variant="primary">
                                 Active
                             </Badge>
                         )}

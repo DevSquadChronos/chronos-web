@@ -31,7 +31,7 @@ export default function JiraConnectionCard({
                     Jira
                 </CardTitle>
 
-                <Badge variant={isConnected ? 'primary-soft' : 'secondary'}>
+                <Badge variant={isConnected ? 'primary' : 'neutral'}>
                     {isConnected ? 'Connected' : 'Not connected'}
                 </Badge>
             </CardHeader>

@@ -140,7 +140,7 @@ export default function PendingInvitationsTable({
                                     {invitation.status === 'pending' ? (
                                         <Tooltip>
                                             <TooltipTrigger asChild>
-                                                <Badge variant="primary-soft">
+                                                <Badge variant="primary">
                                                     Pending
                                                 </Badge>
                                             </TooltipTrigger>
@@ -149,9 +149,7 @@ export default function PendingInvitationsTable({
                                             </TooltipContent>
                                         </Tooltip>
                                     ) : (
-                                        <Badge variant="secondary">
-                                            Expired
-                                        </Badge>
+                                        <Badge variant="neutral">Expired</Badge>
                                     )}
                                 </TableCell>
                                 <TableCell className="text-right">
