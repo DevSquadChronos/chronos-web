@@ -92,6 +92,26 @@ function TableCell({ className, ...props }: React.ComponentProps<"td">) {
   )
 }
 
+function TableEmpty({
+  colSpan,
+  className,
+  ...props
+}: React.ComponentProps<"td"> & { colSpan: number }) {
+  return (
+    <tr data-slot="table-empty-row" className="hover:bg-transparent">
+      <td
+        colSpan={colSpan}
+        data-slot="table-empty-cell"
+        className={cn(
+          "h-24 px-2 text-center align-middle text-sm text-muted-foreground",
+          className
+        )}
+        {...props}
+      />
+    </tr>
+  )
+}
+
 function TableCaption({
   className,
   ...props
@@ -113,5 +133,6 @@ export {
   TableHead,
   TableRow,
   TableCell,
+  TableEmpty,
   TableCaption,
 }
