@@ -36,11 +36,15 @@ class AttachProjectMemberPreviews
             ->get()
             ->groupBy('project_id');
 
-        $users = User::query()
-            ->select(['id', 'name', 'avatar'])
-            ->whereIn('id', $membersByProject->flatMap(fn(Collection $rows) => $rows->pluck('user_id')))
-            ->get()
-            ->keyBy('id');
+        $users = collect();
+
+        if ($membersByProject->isNotEmpty()) {
+            $users = User::query()
+                ->select(['id', 'name', 'avatar'])
+                ->whereIn('id', $membersByProject->flatMap(fn(Collection $rows) => $rows->pluck('user_id')))
+                ->get()
+                ->keyBy('id');
+        }
 
         foreach ($projects as $project) {
             /** @var Collection<int, object{project_id: int, user_id: int}> $rows */
