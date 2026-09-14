@@ -36,6 +36,7 @@ class UploadScreenshot
         UploadedFile $file,
         CarbonImmutable $capturedAt,
         int $displayIndex,
+        ?int $activityPercent,
     ): ?array {
         $period = $trackingSession->periods()
             ->where('started_at', '<=', $capturedAt)
@@ -67,18 +68,24 @@ class UploadScreenshot
 
         $settings = $this->resolveMonitoringSettings->handle($role, $user);
 
+        $values = [
+            'time_entry_id'    => $period->time_entry_id,
+            'disk'             => $disk,
+            'path'             => $path,
+            'duration_seconds' => $settings['screenshotInterval']->value * 60,
+        ];
+
+        if ($activityPercent !== null) {
+            $values['activity_percent'] = $activityPercent;
+        }
+
         $screenshot = Screenshot::query()->updateOrCreate(
             [
                 'tracking_session_period_id' => $period->id,
                 'captured_at'                => $capturedAt,
                 'display_index'              => $displayIndex,
             ],
-            [
-                'time_entry_id'    => $period->time_entry_id,
-                'disk'             => $disk,
-                'path'             => $path,
-                'duration_seconds' => $settings['screenshotInterval']->value * 60,
-            ]
+            $values
         );
 
         return [$screenshot, $existing instanceof Screenshot, $settings];
