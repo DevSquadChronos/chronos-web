@@ -19,7 +19,6 @@ class IndexRequest extends FormRequest
             'tab'       => ['nullable', Rule::in(['all', 'active', 'archived'])],
             'search'    => ['nullable', 'string'],
             'sort'      => ['nullable', Rule::enum(SortDirection::class)],
-            'manager'   => ['nullable'],
             'members'   => ['nullable', 'array'],
             'members.*' => ['nullable'],
         ];
@@ -34,32 +33,15 @@ class IndexRequest extends FormRequest
         };
     }
 
-    /** @return array{tab: ?string, search: ?string, sort: ?string, manager: ?string, members: array<int, string>} */
+    /** @return array{tab: ?string, search: ?string, sort: ?string, members: array<int, string>} */
     public function filters(): array
     {
         return [
             'tab'     => $this->validated('tab') ?? 'all',
             'search'  => $this->validated('search'),
             'sort'    => $this->validated('sort'),
-            'manager' => $this->manager() !== null ? (string) $this->manager() : null,
             'members' => array_map(strval(...), $this->members()),
         ];
-    }
-
-    public function manager(): ?int
-    {
-        $manager = $this->validated('manager');
-
-        if (!is_numeric($manager)) {
-            return null;
-        }
-
-        $manager = (int) $manager;
-
-        /** @var Organization $organization */
-        $organization = tenant();
-
-        return $organization->users()->wherePivot('user_id', $manager)->exists() ? $manager : null;
     }
 
     /** @return array<int, int> */

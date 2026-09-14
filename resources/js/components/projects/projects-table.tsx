@@ -8,7 +8,6 @@ import {
 } from 'lucide-react';
 import PaginationFooter from '@/components/pagination-footer';
 import SortableDateHeader from '@/components/sortable-date-header';
-import { AvatarLabelGroup } from '@/components/ui/avatars';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -34,7 +33,7 @@ import type { Paginator } from '@/types/pagination';
 import type { Project, ProjectsFilters } from '@/types/projects';
 
 const RELOAD_ONLY = ['projects', 'filters', 'counts'];
-const COLUMN_COUNT = 7;
+const COLUMN_COUNT = 5;
 
 type Props = {
     readonly projects: Paginator<Project>;
@@ -62,7 +61,7 @@ export default function ProjectsTable({
     }
 
     function emptyMessage() {
-        if (filters.search || filters.manager || filters.members.length > 0) {
+        if (filters.search || filters.members.length > 0) {
             return 'No projects match this search.';
         }
 
@@ -79,8 +78,6 @@ export default function ProjectsTable({
                 <TableHeader>
                     <TableRow>
                         <TableHead>Project</TableHead>
-                        <TableHead>Manager</TableHead>
-                        <TableHead>Progress</TableHead>
                         <TableHead>Members</TableHead>
                         <TableHead>Status</TableHead>
                         <SortableDateHeader
@@ -112,35 +109,6 @@ export default function ProjectsTable({
                                     >
                                         {project.description ?? '—'}
                                     </span>
-                                </TableCell>
-                                <TableCell className="text-muted-foreground">
-                                    {project.manager ? (
-                                        <AvatarLabelGroup
-                                            user={project.manager}
-                                        />
-                                    ) : (
-                                        'Unassigned'
-                                    )}
-                                </TableCell>
-                                <TableCell>
-                                    <div className="flex flex-col gap-1">
-                                        <span className="text-xs text-muted-foreground">
-                                            {project.progress.completed}/
-                                            {project.progress.total} done
-                                        </span>
-                                        <div className="h-1.5 w-20 overflow-hidden rounded-full bg-muted">
-                                            <div
-                                                className="h-full rounded-full bg-indigo-700 dark:bg-indigo-400"
-                                                style={{
-                                                    width:
-                                                        project.progress.total >
-                                                        0
-                                                            ? `${Math.round((project.progress.completed / project.progress.total) * 100)}%`
-                                                            : '0%',
-                                                }}
-                                            />
-                                        </div>
-                                    </div>
                                 </TableCell>
                                 <TableCell>
                                     <UserCoins

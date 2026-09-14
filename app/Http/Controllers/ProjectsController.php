@@ -4,7 +4,6 @@ declare(strict_types = 1);
 
 namespace App\Http\Controllers;
 
-use App\Actions\Projects\BuildProjectFilterOptions;
 use App\Actions\Projects\ListProjectMembers;
 use App\Actions\Projects\ListProjectTasks;
 use App\Http\Requests\Projects\IndexRequest;
@@ -27,7 +26,7 @@ class ProjectsController
 {
     use AuthorizesRequests;
 
-    public function index(IndexRequest $request, BuildProjectFilterOptions $buildProjectFilterOptions): Response
+    public function index(IndexRequest $request): Response
     {
         $this->authorize('viewAny', Project::class);
 
@@ -37,18 +36,18 @@ class ProjectsController
         $organization = tenant();
 
         $projects = Project::query()
-            ->forProjectsListing($request->tab(), $filters['search'], $filters['sort'], $request->manager(), $request->members())
+            ->forProjectsListing($request->tab(), $filters['search'], $filters['sort'], $request->members())
             ->paginate(15)
             ->onEachSide(1)
             ->withQueryString();
 
-        $this->hydrateMemberDetails($projects->items());
+        $this->attachMemberPreviews($projects->items());
 
         return Inertia::render('projects', [
-            'projects' => $projects->through(fn(Project $project) => new ProjectResource($project)->resolve()),
-            'filters'  => $filters,
-            'counts'   => $this->statusCounts(),
-            ...$buildProjectFilterOptions->handle($organization),
+            'projects'      => $projects->through(fn(Project $project) => new ProjectResource($project)->resolve()),
+            'filters'       => $filters,
+            'counts'        => $this->statusCounts(),
+            'memberOptions' => $this->memberOptions($organization),
         ]);
     }
 
@@ -67,16 +66,30 @@ class ProjectsController
         return ['all' => $total, 'active' => $active, 'archived' => $total - $active];
     }
 
+    /** @return array<int, array{value: string, label: string, avatar: ?string}> */
+    private function memberOptions(Organization $organization): array
+    {
+        return $organization->users()
+            ->wherePivotNull('deactivated_at')
+            ->orderBy('name')
+            ->get()
+            ->map(fn(User $user) => [
+                'value'  => (string) $user->id,
+                'label'  => $user->name,
+                'avatar' => $user->avatar,
+            ])
+            ->all();
+    }
+
     /**
-     * `manager_id` (already resolved per-project by the query) and each
-     * project's first few members both need `users` rows — the central
+     * Each project's first few members need `users` rows — the central
      * connection's table, never joinable from the tenant-scoped
-     * `project_user` query (Constitution Principle IV). Both are hydrated
-     * here in two batched central-connection queries instead of N+1 lookups.
+     * `project_user` query (Constitution Principle IV). Hydrated here in one
+     * batched central-connection query instead of N+1 lookups.
      *
      * @param array<int, Project> $projects
      */
-    private function hydrateMemberDetails(array $projects, int $previewLimit = 5): void
+    private function attachMemberPreviews(array $projects, int $previewLimit = 5): void
     {
         $projectIds = collect($projects)->pluck('id')->all();
 
@@ -106,13 +119,7 @@ class ProjectsController
 
         foreach ($projects as $project) {
             /** @var Collection<int, object{project_id: int, user_id: int}> $rows */
-            $rows    = $membersByProject->get($project->id, collect());
-            $manager = $project->manager_id !== null ? $users->get($project->manager_id) : null;
-
-            if ($manager !== null) {
-                $project->setAttribute('manager_name', $manager->name);
-                $project->setAttribute('manager_avatar', $manager->avatar);
-            }
+            $rows = $membersByProject->get($project->id, collect());
 
             $project->setAttribute(
                 'members_preview',

@@ -26,7 +26,6 @@ type Props = {
     readonly projects: Paginator<Project>;
     readonly filters: ProjectsFilters;
     readonly counts: ProjectCounts;
-    readonly managerOptions: PersonOption[];
     readonly memberOptions: PersonOption[];
 };
 
@@ -39,7 +38,6 @@ export default function Projects({
     projects,
     filters,
     counts,
-    managerOptions,
     memberOptions,
 }: Props) {
     const [createOpen, setCreateOpen] = useState(false);
@@ -70,14 +68,13 @@ export default function Projects({
     }
 
     function updateFilter(
-        key: 'search' | 'manager' | 'members' | 'tab',
+        key: 'search' | 'members' | 'tab',
         value: string | string[] | null,
     ) {
         updateQuery({ [key]: value }, 'page', [
             'projects',
             'filters',
             'counts',
-            'managerOptions',
             'memberOptions',
         ]);
     }
@@ -134,7 +131,6 @@ export default function Projects({
 
                             <ProjectsFilterBar
                                 filters={filters}
-                                managerOptions={managerOptions}
                                 memberOptions={memberOptions}
                                 onFilterChange={updateFilter}
                             />
