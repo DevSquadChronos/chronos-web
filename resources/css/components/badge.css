@@ -4,7 +4,7 @@
     }
 
     .badge-primary {
-        @apply bg-primary/10 text-primary dark:bg-primary/10 dark:text-primary;
+        @apply bg-primary/10 text-primary dark:bg-indigo-950 dark:text-indigo-300;
     }
     .badge-neutral {
         @apply bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-200;
