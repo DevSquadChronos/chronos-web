@@ -1,6 +1,6 @@
 import { CheckIcon, ChevronsUpDownIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
     Command,
@@ -115,7 +115,8 @@ export function Combobox({
                                     <CommandItem
                                         className="flex items-center justify-between gap-2"
                                         key={option.value}
-                                        value={option.label}
+                                        value={option.value}
+                                        keywords={[option.label]}
                                         onSelect={() => {
                                             onChange(option.value);
                                             setOpen(false);
@@ -167,18 +168,40 @@ export function MultiCombobox({
     size = 'default',
 }: MultiComboboxProps) {
     const [open, setOpen] = useState(false);
+    const [localValue, setLocalValue] = useState(value);
+    const onChangeRef = useRef(onChange);
+    const commitTimeout = useRef<ReturnType<typeof setTimeout> | undefined>(
+        undefined,
+    );
+
+    useEffect(() => {
+        onChangeRef.current = onChange;
+    }, [onChange]);
+
+    useEffect(() => {
+        setLocalValue(value);
+    }, [value]);
+
+    useEffect(() => () => clearTimeout(commitTimeout.current), []);
 
     const selectedOptions = useMemo(
-        () => options.filter((option) => value.includes(option.value)),
-        [options, value],
+        () => options.filter((option) => localValue.includes(option.value)),
+        [options, localValue],
     );
 
     function toggle(optionValue: string) {
-        onChange(
-            value.includes(optionValue)
-                ? value.filter((selected) => selected !== optionValue)
-                : [...value, optionValue],
-        );
+        setLocalValue((current) => {
+            const next = current.includes(optionValue)
+                ? current.filter((selected) => selected !== optionValue)
+                : [...current, optionValue];
+
+            clearTimeout(commitTimeout.current);
+            commitTimeout.current = setTimeout(() => {
+                onChangeRef.current(next);
+            }, 400);
+
+            return next;
+        });
     }
 
     const triggerLabel =
@@ -220,11 +243,14 @@ export function MultiCombobox({
                                 <CommandItem
                                     className="flex items-center gap-2"
                                     key={option.value}
-                                    value={option.label}
+                                    value={option.value}
+                                    keywords={[option.label]}
                                     onSelect={() => toggle(option.value)}
                                 >
                                     <Checkbox
-                                        checked={value.includes(option.value)}
+                                        checked={localValue.includes(
+                                            option.value,
+                                        )}
                                         className="pointer-events-none"
                                     />
                                     {option.icon}
