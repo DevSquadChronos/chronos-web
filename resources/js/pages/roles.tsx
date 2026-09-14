@@ -106,7 +106,7 @@ export default function Roles({ permissions, roles }: Props) {
         <>
             <Head title="Role permissions" />
 
-            <div className="flex items-center justify-between gap-4">
+            <div className="flex flex-col gap-4 @min-[640px]:flex-row @min-[640px]:items-center @min-[640px]:justify-between">
                 <div>
                     <h1 className="text-xl font-semibold tracking-[-0.5px] text-slate-900 dark:text-slate-50">
                         Roles
@@ -136,7 +136,7 @@ export default function Roles({ permissions, roles }: Props) {
             />
 
             <Table className="table-fixed">
-                <TableHeader className="dark:bg-neutral-800 dark:[&_tr]:border-neutral-700 dark:[&_tr]:hover:bg-neutral-800">
+                <TableHeader>
                     <TableRow>
                         <TableHead className="w-62">Permission</TableHead>
                         {roles.map((role) =>
