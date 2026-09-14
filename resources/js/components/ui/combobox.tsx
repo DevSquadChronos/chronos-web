@@ -1,7 +1,7 @@
 import { CheckIcon, ChevronsUpDownIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useMemo, useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
     Command,
     CommandEmpty,
@@ -62,13 +62,20 @@ export function Combobox({
     return (
         <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger asChild>
-                <Button
-                    variant="outline"
-                    size={size}
+                <button
+                    type="button"
+                    data-slot="select-trigger"
+                    data-size={size}
                     role="combobox"
                     aria-expanded={open}
                     aria-label={label}
-                    className={cn('w-full justify-between font-normal', className)}
+                    className={cn(
+                        'select',
+                        size === 'sm' && 'select-sm',
+                        'justify-between font-normal',
+                        selectedOption === null && 'text-slate-400',
+                        className,
+                    )}
                 >
                     <span className="flex min-w-0 items-center gap-2">
                         {selectedOption?.icon}
@@ -77,7 +84,7 @@ export function Combobox({
                         </span>
                     </span>
                     <ChevronsUpDownIcon className="ml-2 size-4 shrink-0 opacity-50" />
-                </Button>
+                </button>
             </PopoverTrigger>
             <PopoverContent className="w-56 p-0" align="start">
                 <Command>
@@ -133,6 +140,98 @@ export function Combobox({
                                 ))}
                             </CommandGroup>
                         ))}
+                    </CommandList>
+                </Command>
+            </PopoverContent>
+        </Popover>
+    );
+}
+
+export type MultiComboboxProps = Readonly<{
+    label: string;
+    placeholder: string;
+    value: string[];
+    options: ComboboxOption[];
+    onChange: (value: string[]) => void;
+    className?: string;
+    size?: 'default' | 'sm';
+}>;
+
+export function MultiCombobox({
+    label,
+    placeholder,
+    value,
+    options,
+    onChange,
+    className,
+    size = 'default',
+}: MultiComboboxProps) {
+    const [open, setOpen] = useState(false);
+
+    const selectedOptions = useMemo(
+        () => options.filter((option) => value.includes(option.value)),
+        [options, value],
+    );
+
+    function toggle(optionValue: string) {
+        onChange(
+            value.includes(optionValue)
+                ? value.filter((selected) => selected !== optionValue)
+                : [...value, optionValue],
+        );
+    }
+
+    const triggerLabel =
+        selectedOptions.length === 0
+            ? placeholder
+            : selectedOptions.length === 1
+              ? selectedOptions[0].label
+              : `${selectedOptions.length} selected`;
+
+    return (
+        <Popover open={open} onOpenChange={setOpen}>
+            <PopoverTrigger asChild>
+                <button
+                    type="button"
+                    data-slot="select-trigger"
+                    data-size={size}
+                    role="combobox"
+                    aria-expanded={open}
+                    aria-label={label}
+                    className={cn(
+                        'select',
+                        size === 'sm' && 'select-sm',
+                        'justify-between font-normal',
+                        selectedOptions.length === 0 && 'text-slate-400',
+                        className,
+                    )}
+                >
+                    <span className="truncate">{triggerLabel}</span>
+                    <ChevronsUpDownIcon className="ml-2 size-4 shrink-0 opacity-50" />
+                </button>
+            </PopoverTrigger>
+            <PopoverContent className="w-56 p-0" align="start">
+                <Command>
+                    <CommandInput placeholder={`Search ${label.toLowerCase()}...`} />
+                    <CommandList>
+                        <CommandEmpty>No results found.</CommandEmpty>
+                        <CommandGroup>
+                            {options.map((option) => (
+                                <CommandItem
+                                    className="flex items-center gap-2"
+                                    key={option.value}
+                                    value={option.label}
+                                    onSelect={() => toggle(option.value)}
+                                >
+                                    <Checkbox
+                                        checked={value.includes(option.value)}
+                                        className="pointer-events-none"
+                                    />
+                                    {option.icon}
+                                    <span className="truncate">{option.label}</span>
+                                </CommandItem>
+                            ))}
+                        </CommandGroup>
                     </CommandList>
                 </Command>
             </PopoverContent>
