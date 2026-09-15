@@ -6,7 +6,6 @@ use App\Models\Organization;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
-use App\Support\DefaultOrganizationRoles;
 use Illuminate\Support\Facades\DB;
 
 function organizationTasksUrl(Organization | string $organization): string
@@ -14,15 +13,6 @@ function organizationTasksUrl(Organization | string $organization): string
     $slug = $organization instanceof Organization ? $organization->slug : $organization;
 
     return "/api/organizations/{$slug}/tasks";
-}
-
-function activeMemberOf(Organization $organization, string $role = DefaultOrganizationRoles::MEMBER): User
-{
-    $user = User::factory()->create();
-
-    $organization->users()->attach($user, ['role' => $role]);
-
-    return $user;
 }
 
 function joinProject(Project $project, User $user): void

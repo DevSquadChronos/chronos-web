@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\Auth\GoogleExchangeController;
 use App\Http\Controllers\Api\Auth\LoginController;
 use App\Http\Controllers\Api\Auth\LogoutController;
 use App\Http\Controllers\Api\Auth\MeController;
+use App\Http\Controllers\Api\MonitoringSettingsController;
 use App\Http\Controllers\Api\OrganizationsController;
 use App\Http\Controllers\Api\TasksController;
 use App\Http\Controllers\Api\UpsertTrackingSessionController;
@@ -42,5 +43,9 @@ Route::middleware('auth:sanctum')->group(function (): void {
             Route::get('{organization:slug}/tracking/sessions/active', ActiveTrackingSessionController::class)
                 ->missing(fn() => abort(404))
                 ->name('tracking.sessions.active');
+
+            Route::get('{organization:slug}/monitoring-settings', MonitoringSettingsController::class)
+                ->missing(fn() => abort(404))
+                ->name('monitoring-settings.show');
         });
 });
