@@ -1,7 +1,7 @@
 import { Head, usePage } from '@inertiajs/react';
 import { UserRoundPlus } from 'lucide-react';
 import { useState } from 'react';
-import InviteMemberDialog from '@/components/invite-member-dialog';
+import InviteMemberSheet from '@/components/invite-member-sheet';
 import ActiveMembersTable from '@/components/members/active-members-table';
 import AllowedDomainsTab from '@/components/members/allowed-domains-tab';
 import MembersFilterBar from '@/components/members/members-filter-bar';
@@ -228,7 +228,7 @@ export default function Members({
             </Tabs>
 
             {currentOrganization && (
-                <InviteMemberDialog
+                <InviteMemberSheet
                     open={inviteOpen}
                     onOpenChange={setInviteOpen}
                     organization={{ slug: currentOrganization.slug }}
