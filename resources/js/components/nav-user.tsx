@@ -56,10 +56,7 @@ export function NavUser({ role }: Readonly<{ role?: string }>) {
                                     {auth.user.email}
                                 </span>
                                 {role && (
-                                    <Badge
-                                        variant="outline"
-                                        className="w-fit border-indigo-500/85 bg-indigo-50 tracking-[0.3px] text-indigo-700 capitalize dark:border-indigo-400/85 dark:bg-indigo-950 dark:text-indigo-300"
-                                    >
+                                    <Badge className="w-fit border-indigo-500/85 bg-indigo-50 tracking-[0.3px] text-indigo-700 capitalize dark:border-indigo-400/85 dark:bg-indigo-950 dark:text-indigo-300">
                                         {role}
                                     </Badge>
                                 )}

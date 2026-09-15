@@ -120,7 +120,7 @@ export default function DashboardFilterBar({
 
                 <Badge
                     className="rounded-md text-sm font-normal text-muted-foreground"
-                    variant="secondary"
+                    variant="neutral"
                 >
                     {daysLabel}
                 </Badge>

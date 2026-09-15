@@ -375,7 +375,7 @@ export default function Monitoring({
                                                             {role.name}
                                                         </span>
                                                         {isOverriding && (
-                                                            <Badge variant="secondary">
+                                                            <Badge variant="neutral">
                                                                 Overridden
                                                             </Badge>
                                                         )}
@@ -510,14 +510,14 @@ export default function Monitoring({
                                                                     }
                                                                 </span>
                                                                 {member.roleName && (
-                                                                    <Badge variant="outline">
+                                                                    <Badge>
                                                                         {
                                                                             member.roleName
                                                                         }
                                                                     </Badge>
                                                                 )}
                                                                 {isOverriding && (
-                                                                    <Badge variant="secondary">
+                                                                    <Badge variant="neutral">
                                                                         Overridden
                                                                     </Badge>
                                                                 )}
