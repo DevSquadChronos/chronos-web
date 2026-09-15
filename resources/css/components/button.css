@@ -122,4 +122,11 @@
     .btn-primary.btn-link:disabled {
         @apply border-0 bg-transparent text-slate-300 opacity-80! dark:text-slate-500;
     }
+
+    .btn-join-l {
+        @apply rounded-l-none!;
+    }
+    .btn-join-r {
+        @apply rounded-r-none!;
+    }
 }
