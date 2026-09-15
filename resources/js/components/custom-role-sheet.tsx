@@ -210,7 +210,7 @@ export default function CustomRoleSheet({
                     )}
                 </div>
 
-                <SheetFooter>
+                <SheetFooter className="sm:justify-between">
                     <p className="hidden text-sm text-slate-500 sm:block dark:text-neutral-400">
                         {draftPermissionKeys.length} permission
                         {draftPermissionKeys.length === 1 ? '' : 's'} selected

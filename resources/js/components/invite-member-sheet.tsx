@@ -391,7 +391,7 @@ export default function InviteMemberSheet({
                                 />
                             </div>
 
-                            <SheetFooter>
+                            <SheetFooter className="sm:justify-between">
                                 <p className="hidden text-sm text-slate-500 sm:block dark:text-neutral-400">
                                     {emailChips.length} email
                                     {emailChips.length === 1 ? '' : 's'} added
