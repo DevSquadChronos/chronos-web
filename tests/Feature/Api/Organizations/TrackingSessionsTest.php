@@ -1009,6 +1009,129 @@ test('the session duration always equals the tracked seconds of its own time ent
     });
 });
 
+test('switching task closes the entry left behind and opens one for the session taking over', function () {
+    $organization = Organization::factory()->create();
+    $member       = trackingMemberOf($organization);
+    $leftTaskId   = trackingTaskFor($organization, $member);
+    $takenTaskId  = trackingTaskFor($organization, $member);
+    $leftId       = Str::uuid()->toString();
+    $takenId      = Str::uuid()->toString();
+    $headers      = tokenHeaderFor($member);
+
+    $this->withHeaders($headers)
+        ->postJson(trackingSessionsUrl($organization), trackingPayload(
+            $leftTaskId,
+            'running',
+            [['2026-09-04T13:00:00Z', null]],
+            clientSessionId: $leftId
+        ))
+        ->assertCreated();
+
+    $closed = $this->withHeaders($headers)
+        ->postJson(trackingSessionsUrl($organization), trackingPayload(
+            $leftTaskId,
+            'paused',
+            [['2026-09-04T13:00:00Z', '2026-09-04T13:25:00Z']],
+            clientSessionId: $leftId
+        ));
+
+    $closed->assertOk();
+    expect($closed->json('session.time_entry_id'))->toBeNull();
+
+    $opened = $this->withHeaders($headers)
+        ->postJson(trackingSessionsUrl($organization), trackingPayload(
+            $takenTaskId,
+            'running',
+            [['2026-09-04T13:25:00Z', null]],
+            clientSessionId: $takenId
+        ));
+
+    $opened->assertCreated();
+
+    $openEntryId = $opened->json('session.time_entry_id');
+
+    $organization->run(function () use ($member, $leftTaskId, $takenTaskId, $openEntryId) {
+        $left = TimeEntry::query()->where('task_id', $leftTaskId)->sole();
+
+        expect($left->ended_at?->toIso8601String())->toBe('2026-09-04T13:25:00+00:00');
+        expect($left->captured_seconds)->toBe(25 * 60);
+        expect($left->tracked_seconds)->toBe(25 * 60);
+
+        $taken = TimeEntry::query()->where('task_id', $takenTaskId)->sole();
+
+        expect($taken->id)->toBe($openEntryId);
+        expect($taken->ended_at)->toBeNull();
+        expect($taken->captured_seconds)->toBe(0);
+        expect($taken->tracked_seconds)->toBe(0);
+        expect($taken->started_at->toIso8601String())->toBe($left->ended_at->toIso8601String());
+
+        expect(TimeEntry::query()->where('user_id', $member->id)->whereNull('ended_at')->count())->toBe(1);
+    });
+
+    $active = $this->withHeaders($headers)->getJson(activeTrackingSessionUrl($organization));
+
+    $active->assertOk();
+    $active->assertJsonPath('session.client_session_id', $takenId);
+    $active->assertJsonPath('session.task_id', $takenTaskId);
+    $active->assertJsonPath('session.time_entry_id', $openEntryId);
+});
+
+test('a period that opens a moment ahead of the server clock is accepted', function () {
+    $organization = Organization::factory()->create();
+    $member       = trackingMemberOf($organization);
+    $taskId       = trackingTaskFor($organization, $member);
+
+    $startedAt = trackingInstant(CarbonImmutable::now()->addSeconds(2));
+
+    $response = $this->withHeaders(tokenHeaderFor($member))
+        ->postJson(trackingSessionsUrl($organization), trackingPayload($taskId, 'running', [[$startedAt, null]]));
+
+    $response->assertCreated();
+});
+
+test('a period that closes a moment ahead of the server clock is accepted', function () {
+    $organization = Organization::factory()->create();
+    $member       = trackingMemberOf($organization);
+    $taskId       = trackingTaskFor($organization, $member);
+
+    $startedAt = trackingInstant(CarbonImmutable::now()->subSeconds(3));
+    $endedAt   = trackingInstant(CarbonImmutable::now()->addSeconds(2));
+
+    $response = $this->withHeaders(tokenHeaderFor($member))
+        ->postJson(trackingSessionsUrl($organization), trackingPayload($taskId, 'paused', [[$startedAt, $endedAt]]));
+
+    $response->assertCreated();
+});
+
+test('a period that opens further ahead than the clock skew allowance is rejected', function () {
+    $organization = Organization::factory()->create();
+    $member       = trackingMemberOf($organization);
+    $taskId       = trackingTaskFor($organization, $member);
+
+    $startedAt = trackingInstant(CarbonImmutable::now()->addSeconds(30));
+
+    $response = $this->withHeaders(tokenHeaderFor($member))
+        ->postJson(trackingSessionsUrl($organization), trackingPayload($taskId, 'running', [[$startedAt, null]]));
+
+    $response->assertStatus(422);
+    $response->assertJsonValidationErrors('periods.0.started_at');
+});
+
+test('a period that closes further ahead than the clock skew allowance is rejected', function () {
+    $organization = Organization::factory()->create();
+    $member       = trackingMemberOf($organization);
+    $taskId       = trackingTaskFor($organization, $member);
+
+    $startedAt = trackingInstant(CarbonImmutable::now()->subSeconds(3));
+    $endedAt   = trackingInstant(CarbonImmutable::now()->addSeconds(30));
+
+    $response = $this->withHeaders(tokenHeaderFor($member))
+        ->postJson(trackingSessionsUrl($organization), trackingPayload($taskId, 'paused', [[$startedAt, $endedAt]]));
+
+    $response->assertStatus(422);
+    $response->assertJsonValidationErrors('periods.0.ended_at');
+});
+
 /** @param array<int, string> $queries */
 function selectsTouching(array $queries, string $table): int
 {
