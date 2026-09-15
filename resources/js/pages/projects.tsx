@@ -2,8 +2,8 @@ import { Head, usePage } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import ArchiveProjectDialog from '@/components/projects/archive-project-dialog';
-import CreateProjectDialog from '@/components/projects/create-project-dialog';
-import EditProjectDialog from '@/components/projects/edit-project-dialog';
+import CreateProjectSheet from '@/components/projects/create-project-sheet';
+import EditProjectSheet from '@/components/projects/edit-project-sheet';
 import ProjectsEmptyState from '@/components/projects/projects-empty-state';
 import ProjectsFilterBar from '@/components/projects/projects-filter-bar';
 import ProjectsTable from '@/components/projects/projects-table';
@@ -153,7 +153,7 @@ export default function Projects({
             )}
 
             {currentOrganization && (
-                <CreateProjectDialog
+                <CreateProjectSheet
                     open={createOpen}
                     onOpenChange={setCreateOpen}
                     organization={{ slug: currentOrganization.slug }}
@@ -161,7 +161,7 @@ export default function Projects({
             )}
 
             {currentOrganization && editing && (
-                <EditProjectDialog
+                <EditProjectSheet
                     open={editOpen}
                     onOpenChange={setEditOpen}
                     organization={{ slug: currentOrganization.slug }}
