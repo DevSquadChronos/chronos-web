@@ -1,7 +1,7 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
-import CustomRoleDialog from '@/components/custom-role-dialog';
+import CustomRoleSheet from '@/components/custom-role-sheet';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
@@ -126,7 +126,7 @@ export default function Roles({ permissions, roles }: Props) {
                 )}
             </div>
 
-            <CustomRoleDialog
+            <CustomRoleSheet
                 open={createRoleDialogOpen}
                 onOpenChange={setCreateRoleDialogOpen}
                 permissions={permissions}

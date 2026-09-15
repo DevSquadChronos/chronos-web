@@ -1,7 +1,7 @@
 import { Form } from '@inertiajs/react';
 import { Pencil, Plus, ShieldCheck, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import CustomRoleDialog from '@/components/custom-role-dialog';
+import CustomRoleSheet from '@/components/custom-role-sheet';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import {
@@ -279,7 +279,7 @@ export default function InviteMemberDialog({
                                 </div>
                             )}
 
-                            <CustomRoleDialog
+                            <CustomRoleSheet
                                 open={customRoleDialogOpen}
                                 onOpenChange={setCustomRoleDialogOpen}
                                 permissions={permissions}
