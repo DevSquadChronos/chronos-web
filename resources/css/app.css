@@ -25,8 +25,7 @@
 }
 
 :root {
-    /* Chronos design-system tokens (.ds/memory/design-tokens-dark-mode.md) */
-    --background: oklch(1 0 0);
+    --background: oklch(0.967 0.008 297);
     --foreground: oklch(0.208 0.042 265.755);
     --card: oklch(1 0 0);
     --card-foreground: oklch(0.208 0.042 265.755);
@@ -40,7 +39,7 @@
     --muted-foreground: oklch(0.551 0.027 264.364);
     --accent: oklch(0.929 0.013 255.508);
     --accent-foreground: oklch(0.208 0.042 265.755);
-    --destructive: #e03e59;
+    --destructive: oklch(0.61 0.198 16.1);
     --destructive-foreground: oklch(1 0 0);
     --border: oklch(0.869 0.022 252.894);
     --input: oklch(0.869 0.022 252.894);
