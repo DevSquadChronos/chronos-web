@@ -5,20 +5,28 @@ import ArchiveProjectDialog from '@/components/projects/archive-project-dialog';
 import CreateProjectDialog from '@/components/projects/create-project-dialog';
 import EditProjectDialog from '@/components/projects/edit-project-dialog';
 import ProjectsEmptyState from '@/components/projects/projects-empty-state';
+import ProjectsFilterBar from '@/components/projects/projects-filter-bar';
 import ProjectsTable from '@/components/projects/projects-table';
 import RestoreProjectDialog from '@/components/projects/restore-project-dialog';
 import TabCount from '@/components/tab-count';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { updateQuery } from '@/lib/query-string';
 import type { Organization } from '@/types';
+import type { PersonOption } from '@/types/members';
 import type { Paginator } from '@/types/pagination';
-import type { Project, ProjectsFilters } from '@/types/projects';
+import type {
+    Project,
+    ProjectCounts,
+    ProjectsFilters,
+    ProjectTab,
+} from '@/types/projects';
 
 type Props = {
-    readonly activeProjects: Paginator<Project>;
-    readonly activeFilters: ProjectsFilters;
-    readonly archivedProjects: Paginator<Project>;
-    readonly archivedFilters: ProjectsFilters;
+    readonly projects: Paginator<Project>;
+    readonly filters: ProjectsFilters;
+    readonly counts: ProjectCounts;
+    readonly memberOptions: PersonOption[];
 };
 
 type PageProps = {
@@ -27,10 +35,10 @@ type PageProps = {
 };
 
 export default function Projects({
-    activeProjects,
-    activeFilters,
-    archivedProjects,
-    archivedFilters,
+    projects,
+    filters,
+    counts,
+    memberOptions,
 }: Props) {
     const [createOpen, setCreateOpen] = useState(false);
     const [editOpen, setEditOpen] = useState(false);
@@ -59,24 +67,36 @@ export default function Projects({
         setRestoreOpen(true);
     }
 
-    const isEmptyOrganization =
-        activeProjects.total + archivedProjects.total === 0 &&
-        !activeFilters.search &&
-        !archivedFilters.search;
+    function updateFilter(
+        key: 'search' | 'members' | 'tab',
+        value: string | string[] | null,
+    ) {
+        updateQuery({ [key]: value }, 'page', [
+            'projects',
+            'filters',
+            'counts',
+            'memberOptions',
+        ]);
+    }
+
+    const isEmptyOrganization = counts.all === 0;
 
     return (
         <>
             <Head title="Projects" />
 
-            <div className="flex items-center justify-between">
+            <div className="flex flex-col gap-3 @min-[1024px]:flex-row @min-[1024px]:items-center @min-[1024px]:justify-between">
                 <div>
                     <h1 className="text-2xl font-bold">Projects</h1>
                     <p className="mt-2 text-muted-foreground">
-                        Everything your organization tracks time against.
+                        {counts.active} active · {counts.archived} archived
                     </p>
                 </div>
 
-                <Button onClick={() => setCreateOpen(true)}>
+                <Button
+                    onClick={() => setCreateOpen(true)}
+                    className="w-full @min-[1024px]:w-fit"
+                >
                     <Plus />
                     New project
                 </Button>
@@ -86,37 +106,40 @@ export default function Projects({
                 <ProjectsEmptyState onCreate={() => setCreateOpen(true)} />
             ) : (
                 currentOrganization && (
-                    <Tabs defaultValue="active">
-                        <TabsList>
-                            <TabsTrigger value="active">
-                                Active
-                                <TabCount count={activeProjects.total} />
-                            </TabsTrigger>
-                            <TabsTrigger value="archived">
-                                Archived
-                                <TabCount count={archivedProjects.total} />
-                            </TabsTrigger>
-                        </TabsList>
+                    <Tabs
+                        value={filters.tab}
+                        onValueChange={(value) =>
+                            updateFilter('tab', value as ProjectTab)
+                        }
+                        className="gap-[18px]"
+                    >
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                            <TabsList>
+                                <TabsTrigger value="all">
+                                    All
+                                    <TabCount count={counts.all} />
+                                </TabsTrigger>
+                                <TabsTrigger value="active">
+                                    Active
+                                    <TabCount count={counts.active} />
+                                </TabsTrigger>
+                                <TabsTrigger value="archived">
+                                    Archived
+                                    <TabCount count={counts.archived} />
+                                </TabsTrigger>
+                            </TabsList>
 
-                        <TabsContent value="active">
-                            <ProjectsTable
-                                projects={activeProjects}
-                                filters={activeFilters}
-                                status="active"
-                                organization={{
-                                    slug: currentOrganization.slug,
-                                }}
-                                onEdit={editProject}
-                                onArchive={archiveProject}
-                                onRestore={restoreProject}
+                            <ProjectsFilterBar
+                                filters={filters}
+                                memberOptions={memberOptions}
+                                onFilterChange={updateFilter}
                             />
-                        </TabsContent>
+                        </div>
 
-                        <TabsContent value="archived">
+                        <TabsContent value={filters.tab}>
                             <ProjectsTable
-                                projects={archivedProjects}
-                                filters={archivedFilters}
-                                status="archived"
+                                projects={projects}
+                                filters={filters}
                                 organization={{
                                     slug: currentOrganization.slug,
                                 }}
