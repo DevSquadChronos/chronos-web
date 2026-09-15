@@ -20,7 +20,7 @@ use Illuminate\Support\Carbon;
  * @property ?int $task_id
  * @property int $user_id
  * @property Carbon $started_at
- * @property Carbon $ended_at
+ * @property ?Carbon $ended_at
  * @property int $captured_seconds
  * @property int $tracked_seconds
  * @property ?Carbon $created_at
@@ -38,6 +38,9 @@ class TimeEntry extends Model
 {
     /** @use HasFactory<TimeEntryFactory> */
     use HasFactory;
+
+    #[\Override]
+    protected $dateFormat = 'Y-m-d H:i:s.v';
 
     /** @return BelongsTo<Project, $this> */
     public function project(): BelongsTo
@@ -69,6 +72,9 @@ class TimeEntry extends Model
     #[Scope]
     protected function startedBetween(Builder $query, Carbon $from, Carbon $to): void
     {
-        $query->whereBetween('started_at', [$from, $to]);
+        $query->whereBetween('started_at', [
+            $from->format($this->getDateFormat()),
+            $to->format($this->getDateFormat()),
+        ]);
     }
 }

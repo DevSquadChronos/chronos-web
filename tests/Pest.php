@@ -99,6 +99,8 @@ function mockGoogleUser(
 /** @return array<string, string> */
 function tokenHeaderFor(User $user): array
 {
+    app('auth')->forgetGuards();
+
     return ['Authorization' => 'Bearer ' . $user->createToken('test')->plainTextToken];
 }
 
