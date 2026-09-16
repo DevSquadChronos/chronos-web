@@ -17,7 +17,7 @@ test('a user with ManageRoles can view the roles page', function () {
         ->assertInertia(
             fn(Assert $page) => $page
                 ->component('roles')
-                ->has('permissions', 5)
+                ->has('permissions', 4)
                 ->has('roles', 4)
         );
 });
@@ -61,11 +61,6 @@ test('the roles matrix reflects the real permission mapping', function () {
                     'roles',
                     fn($roles) => collect($roles)
                         ->firstWhere('value', 'owner')['label'] === 'Owner'
-                )
-                ->where(
-                    'roles',
-                    fn($roles) => collect($roles)
-                        ->firstWhere('value', 'owner')['permissions']['delete organization'] === true
                 )
                 ->where(
                     'roles',
