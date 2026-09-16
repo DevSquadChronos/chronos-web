@@ -20,15 +20,13 @@ test('a newly created organization has the default roles seeded in its tenant da
             DefaultOrganizationRoles::MEMBER,
             DefaultOrganizationRoles::CUSTOM,
         ]))->toBeTrue()
-        ->and($roles[DefaultOrganizationRoles::OWNER]->hasPermission(OrganizationPermission::DeleteOrganization))->toBeTrue()
+        ->and($roles[DefaultOrganizationRoles::OWNER]->rolePermissions)->toHaveCount(count(OrganizationPermission::cases()))
         ->and($roles[DefaultOrganizationRoles::ADMIN]->hasPermission(OrganizationPermission::ManageOrganization))->toBeTrue()
         ->and($roles[DefaultOrganizationRoles::ADMIN]->hasPermission(OrganizationPermission::ManageMembers))->toBeTrue()
         ->and($roles[DefaultOrganizationRoles::ADMIN]->hasPermission(OrganizationPermission::ManageRoles))->toBeTrue()
-        ->and($roles[DefaultOrganizationRoles::ADMIN]->hasPermission(OrganizationPermission::DeleteOrganization))->toBeFalse()
         ->and($roles[DefaultOrganizationRoles::MANAGER]->hasPermission(OrganizationPermission::ManageMembers))->toBeTrue()
         ->and($roles[DefaultOrganizationRoles::MANAGER]->hasPermission(OrganizationPermission::ManageOrganization))->toBeFalse()
-        ->and($roles[DefaultOrganizationRoles::MANAGER]->hasPermission(OrganizationPermission::ManageRoles))->toBeFalse()
-        ->and($roles[DefaultOrganizationRoles::MANAGER]->hasPermission(OrganizationPermission::DeleteOrganization))->toBeFalse();
+        ->and($roles[DefaultOrganizationRoles::MANAGER]->hasPermission(OrganizationPermission::ManageRoles))->toBeFalse();
 
     foreach (OrganizationPermission::cases() as $permission) {
         expect($roles[DefaultOrganizationRoles::MEMBER]->hasPermission($permission))->toBeFalse();
