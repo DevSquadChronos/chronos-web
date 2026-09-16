@@ -147,8 +147,8 @@ test('the dashboard filters default to null when no query params are given', fun
     actingAs($user)
         ->get(route('dashboard.index', ['organization' => $user->currentOrganization->slug]))
         ->assertInertia(fn(Assert $page) => $page
-            ->where('filters.project', [])
-            ->where('filters.role', [])
+            ->where('filters.projects', [])
+            ->where('filters.roles', [])
             ->where('filters.person', null));
 });
 
@@ -163,7 +163,7 @@ test('the dashboard project filter accepts a project belonging to the current or
             'organization' => $organization->slug,
             'project'      => $project->id,
         ]))
-        ->assertInertia(fn(Assert $page) => $page->where('filters.project', [(string) $project->id]));
+        ->assertInertia(fn(Assert $page) => $page->where('filters.projects', [(string) $project->id]));
 });
 
 test('the dashboard project filter accepts a legacy scalar project param', function () {
@@ -178,7 +178,7 @@ test('the dashboard project filter accepts a legacy scalar project param', funct
             'project'      => $project->id,
         ]))
         ->assertOk()
-        ->assertInertia(fn(Assert $page) => $page->where('filters.project', [(string) $project->id]));
+        ->assertInertia(fn(Assert $page) => $page->where('filters.projects', [(string) $project->id]));
 });
 
 test('the dashboard project filter falls back to null for a nonexistent or cross-organization project', function () {
@@ -192,14 +192,14 @@ test('the dashboard project filter falls back to null for a nonexistent or cross
             'organization' => $organization->slug,
             'project'      => $foreignProject->id,
         ]))
-        ->assertInertia(fn(Assert $page) => $page->where('filters.project', []));
+        ->assertInertia(fn(Assert $page) => $page->where('filters.projects', []));
 
     actingAs($user)
         ->get(route('dashboard.index', [
             'organization' => $organization->slug,
             'project'      => 999999,
         ]))
-        ->assertInertia(fn(Assert $page) => $page->where('filters.project', []));
+        ->assertInertia(fn(Assert $page) => $page->where('filters.projects', []));
 });
 
 test('selecting multiple projects narrows the person options to members of any of them', function () {
@@ -244,7 +244,7 @@ test('the dashboard role filter accepts a built-in role slug', function (string 
             'organization' => $user->currentOrganization->slug,
             'role'         => [$role],
         ]))
-        ->assertInertia(fn(Assert $page) => $page->where('filters.role', [$role]));
+        ->assertInertia(fn(Assert $page) => $page->where('filters.roles', [$role]));
 })->with([
     DefaultOrganizationRoles::OWNER,
     DefaultOrganizationRoles::ADMIN,
@@ -261,7 +261,7 @@ test('the dashboard role filter accepts a legacy scalar role param', function ()
             'role'         => DefaultOrganizationRoles::MEMBER,
         ]))
         ->assertOk()
-        ->assertInertia(fn(Assert $page) => $page->where('filters.role', [DefaultOrganizationRoles::MEMBER]));
+        ->assertInertia(fn(Assert $page) => $page->where('filters.roles', [DefaultOrganizationRoles::MEMBER]));
 });
 
 test('the dashboard role filter drops the custom-role sentinel and unknown slugs', function (string $role) {
@@ -272,7 +272,7 @@ test('the dashboard role filter drops the custom-role sentinel and unknown slugs
             'organization' => $user->currentOrganization->slug,
             'role'         => [$role],
         ]))
-        ->assertInertia(fn(Assert $page) => $page->where('filters.role', []));
+        ->assertInertia(fn(Assert $page) => $page->where('filters.roles', []));
 })->with([DefaultOrganizationRoles::CUSTOM, 'not-a-role']);
 
 test('the dashboard role filter accepts an organization-defined custom role', function () {
@@ -292,7 +292,7 @@ test('the dashboard role filter accepts an organization-defined custom role', fu
             'role'         => [$slug],
         ]))
         ->assertInertia(fn(Assert $page) => $page
-            ->where('filters.role', [$slug])
+            ->where('filters.roles', [$slug])
             ->where(
                 'personOptions.active',
                 fn($active) => collect($active)->pluck('label')->all() === ['Data Analyst Person']
@@ -307,7 +307,7 @@ test('the dashboard role filter drops invalid slugs and deduplicates valid ones'
             'organization' => $user->currentOrganization->slug,
             'role'         => [DefaultOrganizationRoles::MEMBER, DefaultOrganizationRoles::MEMBER, 'not-a-role'],
         ]))
-        ->assertInertia(fn(Assert $page) => $page->where('filters.role', [DefaultOrganizationRoles::MEMBER]));
+        ->assertInertia(fn(Assert $page) => $page->where('filters.roles', [DefaultOrganizationRoles::MEMBER]));
 });
 
 test('selecting multiple roles narrows the person options to members holding any of them', function () {
@@ -429,8 +429,8 @@ test('the dashboard combines project, role and person filters simultaneously', f
         ]))
         ->assertOk()
         ->assertInertia(fn(Assert $page) => $page
-            ->where('filters.project', [(string) $project->id])
-            ->where('filters.role', [DefaultOrganizationRoles::MEMBER])
+            ->where('filters.projects', [(string) $project->id])
+            ->where('filters.roles', [DefaultOrganizationRoles::MEMBER])
             ->where('filters.person', (string) $member->id));
 });
 
@@ -639,7 +639,7 @@ test('developers cannot select a project or person outside their own scope via q
             'person'       => $colleague->id,
         ]))
         ->assertInertia(fn(Assert $page) => $page
-            ->where('filters.project', [])
+            ->where('filters.projects', [])
             ->where('filters.person', null));
 });
 
@@ -664,7 +664,7 @@ test('product managers cannot select a project or person outside their own proje
             'person'       => $stranger->id,
         ]))
         ->assertInertia(fn(Assert $page) => $page
-            ->where('filters.project', [])
+            ->where('filters.projects', [])
             ->where('filters.person', null));
 });
 
@@ -677,7 +677,7 @@ test('only owners and workspace admins can select a role via query params', func
             'role'         => [DefaultOrganizationRoles::MEMBER],
         ]))
         ->assertInertia(fn(Assert $page) => $page->where(
-            'filters.role',
+            'filters.roles',
             $expectRoleApplied ? [DefaultOrganizationRoles::MEMBER] : []
         ));
 })->with([
@@ -966,7 +966,7 @@ test('every widget resolves against the same range and filters the page reports'
         ->and($captured->range)->toBe(30)
         ->and($captured->projectIds)->toBe([$project->id])
         ->and($page['props']['range'])->toBe(30)
-        ->and($page['props']['filters']['project'])->toBe([(string) $project->id]);
+        ->and($page['props']['filters']['projects'])->toBe([(string) $project->id]);
 });
 
 test('the widgets resolve against the filters visibility allowed, not the ones the url asked for', function () {

@@ -37,8 +37,8 @@ export default function DashboardFilterBar({
     daysLabel,
 }: DashboardFilterBarProps) {
     const hasActiveFilters =
-        filters.project.length > 0 ||
-        (canFilterByRole && filters.role.length > 0) ||
+        filters.projects.length > 0 ||
+        (canFilterByRole && filters.roles.length > 0) ||
         (canFilterByPerson && filters.person !== null);
 
     const toComboboxOption = (person: PersonOption): ComboboxOption => ({
@@ -74,23 +74,25 @@ export default function DashboardFilterBar({
                     <MultiCombobox
                         label="Project"
                         allLabel="All projects"
-                        value={filters.project}
+                        value={filters.projects}
                         groups={[
                             { heading: 'Projects', options: projectOptions },
                         ]}
-                        onChange={(values) => onFilterChange('project', values)}
+                        onChange={(values) =>
+                            onFilterChange('projects', values)
+                        }
                     />
 
                     {canFilterByRole && (
                         <MultiCombobox
                             label="Role"
                             allLabel="All roles"
-                            value={filters.role}
+                            value={filters.roles}
                             groups={[
                                 { heading: 'Roles', options: roleOptions },
                             ]}
                             onChange={(values) =>
-                                onFilterChange('role', values)
+                                onFilterChange('roles', values)
                             }
                         />
                     )}

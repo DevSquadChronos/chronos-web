@@ -8,7 +8,6 @@ use App\Models\Organization;
 use App\Models\Project;
 use App\Models\Role;
 use App\Models\User;
-use App\Support\DefaultOrganizationRoles;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -79,7 +78,7 @@ class BuildDashboardFilterOptions
     private function projectOptions(?array $visibleProjectIds): array
     {
         return Project::query()
-            ->when($visibleProjectIds !== null, fn($query) => $query->whereIn('id', $visibleProjectIds))
+            ->visibleTo($visibleProjectIds)
             ->orderBy('name')
             ->get()
             ->map(fn(Project $project) => [
@@ -93,7 +92,7 @@ class BuildDashboardFilterOptions
     private function roleOptions(): array
     {
         return Role::query()
-            ->whereNot('slug', DefaultOrganizationRoles::CUSTOM)
+            ->assignable()
             ->orderBy('name')
             ->get()
             ->map(fn(Role $role) => [

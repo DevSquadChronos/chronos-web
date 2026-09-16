@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Actions\Dashboard\BuildDashboardFilterOptions;
 use App\Actions\Dashboard\DashboardWidgets;
+use App\Actions\Dashboard\ResolveDashboardFilters;
 use App\Actions\Dashboard\ResolveDashboardVisibility;
 use App\DTO\Dashboard\DashboardQueryDTO;
 use App\Enums\DashboardWidget;
@@ -26,6 +27,7 @@ class DashboardController
     public function __invoke(
         DashboardRequest $request,
         ResolveDashboardVisibility $resolveDashboardVisibility,
+        ResolveDashboardFilters $resolveDashboardFilters,
         BuildDashboardFilterOptions $buildDashboardFilterOptions,
     ): Response {
         /** @var Organization $organization */
@@ -34,11 +36,11 @@ class DashboardController
         $visibility = $resolveDashboardVisibility->handle($organization, auth()->user());
 
         $range             = $request->range();
-        $projects          = $request->projects($visibility->projectIds);
+        $projects          = $resolveDashboardFilters->projects($request->projectIds(), $visibility->projectIds);
         $projectVisibleIds = $buildDashboardFilterOptions->personVisibleIds($visibility->userIds, $projects);
-        $roles             = $request->roles($visibility->canFilterByRole);
+        $roles             = $resolveDashboardFilters->roles($request->roleSlugs(), $visibility->canFilterByRole);
         $personVisibleIds  = $buildDashboardFilterOptions->roleVisibleIds($organization, $projectVisibleIds, $roles);
-        $person            = $request->person($personVisibleIds);
+        $person            = $resolveDashboardFilters->person($request->personId(), $personVisibleIds, $organization);
 
         $query = new DashboardQueryDTO(
             scope: $visibility->scope,
@@ -54,9 +56,9 @@ class DashboardController
             'range'   => $range,
             'scope'   => $visibility->scope,
             'filters' => [
-                'project' => array_map(fn(int $id) => (string) $id, $projects ?? []),
-                'role'    => $roles ?? [],
-                'person'  => $person !== null ? (string) $person : null,
+                'projects' => array_map(fn(int $id) => (string) $id, $projects ?? []),
+                'roles'    => $roles ?? [],
+                'person'   => $person !== null ? (string) $person : null,
             ],
             ...$buildDashboardFilterOptions->handle($organization, $visibility->projectIds, $personVisibleIds),
             'canFilterByPerson' => $visibility->canFilterByPerson,
