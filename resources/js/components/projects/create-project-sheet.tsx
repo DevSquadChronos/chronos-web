@@ -1,0 +1,106 @@
+import { Form } from '@inertiajs/react';
+import InputError from '@/components/input-error';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+    Sheet,
+    SheetContent,
+    SheetDescription,
+    SheetFooter,
+    SheetHeader,
+    SheetTitle,
+} from '@/components/ui/sheet';
+import { Spinner } from '@/components/ui/spinner';
+import { Textarea } from '@/components/ui/textarea';
+import { store } from '@/routes/projects';
+
+type Props = {
+    readonly open: boolean;
+    readonly onOpenChange: (open: boolean) => void;
+    readonly organization: { slug: string };
+};
+
+export default function CreateProjectSheet({
+    open,
+    onOpenChange,
+    organization,
+}: Props) {
+    return (
+        <Sheet open={open} onOpenChange={onOpenChange}>
+            <SheetContent className="flex w-full flex-col gap-0 p-0 sm:max-w-md">
+                <SheetHeader className="p-6">
+                    <SheetTitle>New project</SheetTitle>
+                    <SheetDescription>
+                        Name it something your team will recognize. You can add
+                        members and tasks after.
+                    </SheetDescription>
+                </SheetHeader>
+
+                <Form
+                    {...store.form({ organization: organization.slug })}
+                    resetOnSuccess
+                    disableWhileProcessing
+                    onSuccess={() => onOpenChange(false)}
+                    className="flex flex-1 flex-col"
+                >
+                    {({ processing, errors }) => (
+                        <>
+                            <div className="flex flex-1 flex-col gap-6 overflow-y-auto p-6">
+                                <div className="grid gap-2">
+                                    <Label htmlFor="create-project-name">
+                                        Project name
+                                    </Label>
+                                    <Input
+                                        id="create-project-name"
+                                        type="text"
+                                        required
+                                        autoFocus
+                                        name="name"
+                                        placeholder="Project..."
+                                        aria-invalid={Boolean(errors.name)}
+                                    />
+                                    <InputError message={errors.name} />
+                                </div>
+
+                                <div className="grid gap-2">
+                                    <Label htmlFor="create-project-description">
+                                        Description
+                                        <span className="font-normal text-muted-foreground">
+                                            Optional
+                                        </span>
+                                    </Label>
+                                    <Textarea
+                                        id="create-project-description"
+                                        name="description"
+                                        rows={5}
+                                        className="field-sizing-fixed h-32 resize-none"
+                                        placeholder="What is this project for?"
+                                        aria-invalid={Boolean(
+                                            errors.description,
+                                        )}
+                                    />
+                                    <InputError message={errors.description} />
+                                </div>
+                            </div>
+
+                            <SheetFooter>
+                                <Button
+                                    type="button"
+                                    variant="outline-neutral"
+                                    onClick={() => onOpenChange(false)}
+                                >
+                                    Cancel
+                                </Button>
+                                <Button type="submit">
+                                    {processing && <Spinner />}
+                                    Create project
+                                </Button>
+                            </SheetFooter>
+                        </>
+                    )}
+                </Form>
+            </SheetContent>
+        </Sheet>
+    );
+}
