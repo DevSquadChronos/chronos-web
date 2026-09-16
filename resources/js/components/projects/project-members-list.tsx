@@ -45,7 +45,7 @@ export default function ProjectMembersList({
                                     className="shrink-0"
                                     onClick={() => onRemove(member)}
                                 >
-                                    <Trash2 />
+                                    <Trash2 className="text-slate-400" />
                                     <span className="sr-only">
                                         {`Remove ${member.name}`}
                                     </span>
