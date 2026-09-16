@@ -20,23 +20,16 @@ class UpsertTrackingSessionController
         UpsertTrackingSession $upsertTrackingSession,
     ): JsonResponse {
         $member = $request->user();
+        $sync   = $request->toDTO();
 
-        [$session, $existed] = $organization->run(function () use ($request, $member, $upsertTrackingSession): array {
-            $existing = TrackingSession::query()
-                ->forClientSession($request->string('client_session_id')->value())
-                ->first();
+        [$session, $existed] = $organization->run(function () use ($request, $member, $sync, $upsertTrackingSession): array {
+            $existing = TrackingSession::query()->forClientSession($sync->clientSessionId)->first();
 
             if ($existing instanceof TrackingSession) {
-                abort_unless($existing->user_id === $member->id, 404);
+                abort_unless($member->can('update', $existing), 404);
             }
 
-            $session = $upsertTrackingSession->handle($member, [
-                'client_session_id' => $request->string('client_session_id')->value(),
-                'task_id'           => $request->integer('task_id'),
-                'started_at'        => $request->sessionStartedAt(),
-                'status'            => $request->status(),
-                'periods'           => $request->periods(),
-            ]);
+            $session = $upsertTrackingSession->handle($member, $sync);
 
             return [
                 new TrackingSessionResource($session)->resolve($request),

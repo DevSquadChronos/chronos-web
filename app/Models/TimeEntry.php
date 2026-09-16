@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Models;
 
+use Carbon\CarbonInterface;
 use Database\Factories\TimeEntryFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -70,7 +71,7 @@ class TimeEntry extends Model
 
     /** @param Builder<TimeEntry> $query */
     #[Scope]
-    protected function startedBetween(Builder $query, Carbon $from, Carbon $to): void
+    protected function startedBetween(Builder $query, CarbonInterface $from, CarbonInterface $to): void
     {
         $query->whereBetween('started_at', [
             $from->format($this->getDateFormat()),
