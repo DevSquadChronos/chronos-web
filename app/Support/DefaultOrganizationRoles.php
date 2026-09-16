@@ -18,6 +18,12 @@ class DefaultOrganizationRoles
 
     public const string CUSTOM = 'custom-role';
 
+    /** @return array<int, string> */
+    public static function builtIn(): array
+    {
+        return [self::OWNER, self::ADMIN, self::MANAGER, self::MEMBER];
+    }
+
     /**
      * @return array<string, array{name: string, permissions: array<int, OrganizationPermission>}>
      */

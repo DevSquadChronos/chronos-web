@@ -1,0 +1,74 @@
+<?php
+
+declare(strict_types = 1);
+
+namespace App\Models;
+
+use Database\Factories\TimeEntryFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
+
+/**
+ * @property int $id
+ * @property int $project_id
+ * @property ?int $task_id
+ * @property int $user_id
+ * @property Carbon $started_at
+ * @property Carbon $ended_at
+ * @property int $captured_seconds
+ * @property int $tracked_seconds
+ * @property ?Carbon $created_at
+ */
+#[Fillable([
+    'project_id',
+    'task_id',
+    'user_id',
+    'started_at',
+    'ended_at',
+    'captured_seconds',
+    'tracked_seconds',
+])]
+class TimeEntry extends Model
+{
+    /** @use HasFactory<TimeEntryFactory> */
+    use HasFactory;
+
+    /** @return BelongsTo<Project, $this> */
+    public function project(): BelongsTo
+    {
+        return $this->belongsTo(Project::class);
+    }
+
+    /** @return BelongsTo<Task, $this> */
+    public function task(): BelongsTo
+    {
+        return $this->belongsTo(Task::class);
+    }
+
+    /** @return HasMany<Screenshot, $this> */
+    public function screenshots(): HasMany
+    {
+        return $this->hasMany(Screenshot::class);
+    }
+
+    protected function casts(): array
+    {
+        return [
+            'started_at' => 'datetime',
+            'ended_at'   => 'datetime',
+        ];
+    }
+
+    /** @param Builder<TimeEntry> $query */
+    #[Scope]
+    protected function startedBetween(Builder $query, Carbon $from, Carbon $to): void
+    {
+        $query->whereBetween('started_at', [$from, $to]);
+    }
+}

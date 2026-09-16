@@ -4,27 +4,69 @@ declare(strict_types = 1);
 
 namespace App\Http\Controllers;
 
+use App\Actions\Dashboard\BuildDashboardFilterOptions;
+use App\Actions\Dashboard\DashboardWidgets;
+use App\Actions\Dashboard\ResolveDashboardVisibility;
 use App\Actions\Dashboard\ResolveGetStartedChecklist;
+use App\DTO\Dashboard\DashboardQueryDTO;
+use App\Enums\DashboardWidget;
 use App\Http\Requests\Dashboard\DismissGetStartedRequest;
+use App\Http\Requests\DashboardRequest;
 use App\Models\Organization;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Facades\Auth;
+use Inertia\DeferProp;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class DashboardController
 {
-    public function __invoke(ResolveGetStartedChecklist $checklist): Response
-    {
+    public function __construct(private readonly DashboardWidgets $widgets) {}
+
+    public function __invoke(
+        DashboardRequest $request,
+        ResolveDashboardVisibility $resolveDashboardVisibility,
+        BuildDashboardFilterOptions $buildDashboardFilterOptions,
+        ResolveGetStartedChecklist $checklist,
+    ): Response {
         /** @var Organization $organization */
         $organization = tenant();
 
         /** @var User $user */
-        $user = Auth::user();
+        $user = auth()->user();
+
+        $visibility = $resolveDashboardVisibility->handle($organization, $user);
+
+        $range            = $request->range();
+        $project          = $request->project($visibility->projectIds);
+        $personVisibleIds = $buildDashboardFilterOptions->personVisibleIds($visibility->userIds, $project);
+        $person           = $request->person($personVisibleIds);
+        $role             = $request->role($visibility->canFilterByRole);
+
+        $query = new DashboardQueryDTO(
+            scope: $visibility->scope,
+            range: $range,
+            projectId: $project,
+            roleSlug: $role,
+            userId: $person,
+            visibleProjectIds: $visibility->projectIds,
+            visibleUserIds: $visibility->userIds,
+        );
 
         return Inertia::render('dashboard', [
-            'getStarted' => $checklist->handle($user, $organization),
+            'range'   => $range,
+            'scope'   => $visibility->scope,
+            'filters' => [
+                'project' => $project !== null ? (string) $project : null,
+                'role'    => $role,
+                'person'  => $person !== null ? (string) $person : null,
+            ],
+            ...$buildDashboardFilterOptions->handle($organization, $visibility->projectIds, $personVisibleIds),
+            'canFilterByPerson' => $visibility->canFilterByPerson,
+            'canFilterByRole'   => $visibility->canFilterByRole,
+            'getStarted'        => $checklist->handle($user, $organization),
+            ...$this->deferredWidgets($query),
+            ...$this->widgets->onDemand($query),
         ]);
     }
 
@@ -43,5 +85,19 @@ class DashboardController
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Checklist dismissed.')]);
 
         return back();
+    }
+
+    /** @return array<string, DeferProp> */
+    private function deferredWidgets(DashboardQueryDTO $query): array
+    {
+        return collect(DashboardWidget::visibleIn($query->scope))
+            ->mapWithKeys(fn(DashboardWidget $widget) => [
+                $widget->value => Inertia::defer(
+                    fn() => $this->widgets->resolve($widget, $query),
+                    $widget->value,
+                    true,
+                ),
+            ])
+            ->all();
     }
 }

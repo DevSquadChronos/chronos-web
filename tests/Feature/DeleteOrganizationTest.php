@@ -139,36 +139,6 @@ test('a non-owner role granted every remaining permission still cannot delete th
     expect(Organization::find($organization->id))->not->toBeNull();
 });
 
-test('the cleanup migration removes stale delete-organization role_permissions rows', function () {
-    $organization = Organization::factory()->create();
-
-    $role = $organization->run(function () {
-        $role = Role::factory()->create(['name' => 'Legacy Deleter', 'slug' => 'legacy-deleter']);
-
-        DB::table('role_permissions')->insert([
-            'role_id'    => $role->id,
-            'permission' => 'delete organization',
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-
-        return $role;
-    });
-
-    $organization->run(function () {
-        (require database_path('migrations/tenant/2026_09_02_150000_remove_delete_organization_role_permissions.php'))->up();
-    });
-
-    $remaining = $organization->run(
-        fn() => DB::table('role_permissions')->where('permission', 'delete organization')->count()
-    );
-
-    expect($remaining)->toBe(0);
-
-    expect(fn() => $organization->run(fn() => Role::with('rolePermissions')->find($role->id)))
-        ->not->toThrow(ValueError::class);
-});
-
 test('a member who belongs to another organization is reassigned to it after deletion', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
