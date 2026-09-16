@@ -19,7 +19,7 @@ test('a tenant role reports the permissions it was given', function () {
 
     expect($role->label())->toBe('Editor');
     expect($role->hasPermission(OrganizationPermission::ManageMembers))->toBeTrue();
-    expect($role->hasPermission(OrganizationPermission::DeleteOrganization))->toBeFalse();
+    expect($role->hasPermission(OrganizationPermission::ManageRoles))->toBeFalse();
 });
 
 test('a role with no permissions has none', function () {

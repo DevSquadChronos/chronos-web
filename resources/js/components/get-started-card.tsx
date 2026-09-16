@@ -1,4 +1,4 @@
-import { Link, usePage } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import { Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -8,6 +8,7 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
+import { destroy as dismissGetStarted } from '@/routes/dashboard/getStarted';
 import { index as membersIndex } from '@/routes/members';
 import { index as projectsIndex } from '@/routes/projects';
 import type { Organization } from '@/types';
@@ -16,6 +17,7 @@ type GetStarted = {
     projectCreated: boolean;
     taskAdded: boolean;
     teamInvited: boolean;
+    dismissible: boolean;
 };
 
 type PageProps = {
@@ -120,6 +122,24 @@ export default function GetStartedCard() {
                         </div>
                     ))}
                 </div>
+
+                {getStarted.dismissible && (
+                    <div className="flex justify-end pt-4">
+                        <Button
+                            variant="outline"
+                            onClick={() =>
+                                router.delete(
+                                    dismissGetStarted.url({
+                                        organization: currentOrganization.slug,
+                                    }),
+                                    { preserveScroll: true },
+                                )
+                            }
+                        >
+                            Dismiss
+                        </Button>
+                    </div>
+                )}
             </CardContent>
         </Card>
     );

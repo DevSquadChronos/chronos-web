@@ -61,7 +61,7 @@ test('a user with ManageMembers sees active members and pending invitations', fu
                     fn($roles) => !collect($roles)->pluck('value')->contains(DefaultOrganizationRoles::CUSTOM)
                         && !collect($roles)->pluck('value')->contains(DefaultOrganizationRoles::OWNER)
                 )
-                ->has('permissions', 5)
+                ->has('permissions', 4)
                 ->where('canCreateRole', true)
                 ->where(
                     'members.data',
@@ -320,8 +320,8 @@ test('the member detail page shows role, assignable roles, and permission source
                 )
                 ->where(
                     'permissions',
-                    fn($permissions) => collect($permissions)->firstWhere('key', 'delete organization')['granted'] === false
-                        && collect($permissions)->firstWhere('key', 'delete organization')['overridden'] === false
+                    fn($permissions) => collect($permissions)->firstWhere('key', 'manage roles')['granted'] === false
+                        && collect($permissions)->firstWhere('key', 'manage roles')['overridden'] === false
                 )
         );
 });

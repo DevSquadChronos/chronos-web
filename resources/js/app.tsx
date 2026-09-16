@@ -30,6 +30,8 @@ createInertiaApp({
             case name.startsWith('auth/'):
             case name.startsWith('onboarding/'):
                 return AuthLayout;
+            case name.startsWith('invitations/'):
+                return [];
             case name.startsWith('organization-settings/'):
                 return [AppLayout, OrganizationSettingsLayout];
             case name.startsWith('settings/'):
