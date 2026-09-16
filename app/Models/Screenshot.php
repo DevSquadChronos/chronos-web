@@ -14,18 +14,37 @@ use Illuminate\Support\Carbon;
 
 /**
  * @property int $id
+ * @property int $tracking_session_period_id
  * @property int $time_entry_id
  * @property Carbon $captured_at
  * @property int $duration_seconds
  * @property ?int $activity_percent
+ * @property ?string $disk
+ * @property ?string $path
+ * @property ?int $display_index
  * @property ?Carbon $deleted_at
  */
-#[Fillable(['time_entry_id', 'captured_at', 'duration_seconds', 'activity_percent'])]
+#[Fillable([
+    'tracking_session_period_id',
+    'time_entry_id',
+    'captured_at',
+    'duration_seconds',
+    'activity_percent',
+    'disk',
+    'path',
+    'display_index',
+])]
 class Screenshot extends Model
 {
     /** @use HasFactory<ScreenshotFactory> */
     use HasFactory;
     use SoftDeletes;
+
+    /** @return BelongsTo<TrackingSessionPeriod, $this> */
+    public function trackingSessionPeriod(): BelongsTo
+    {
+        return $this->belongsTo(TrackingSessionPeriod::class);
+    }
 
     /** @return BelongsTo<TimeEntry, $this> */
     public function timeEntry(): BelongsTo

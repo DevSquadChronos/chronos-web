@@ -7,7 +7,6 @@ use App\Models\Project;
 use App\Models\Task;
 use App\Models\TimeEntry;
 use App\Models\User;
-use App\Support\DefaultOrganizationRoles;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -29,15 +28,6 @@ function memberDayWindow(Carbon $localMidnight, string $timezone = 'America/Sao_
         'from' => $from->copy()->utc()->format('Y-m-d\TH:i:s.v\Z'),
         'to'   => $from->copy()->addDay()->subMillisecond()->utc()->format('Y-m-d\TH:i:s.v\Z'),
     ];
-}
-
-function activeMemberOf(Organization $organization, string $role = DefaultOrganizationRoles::MEMBER): User
-{
-    $user = User::factory()->create();
-
-    $organization->users()->attach($user, ['role' => $role]);
-
-    return $user;
 }
 
 function joinProject(Project $project, User $user): void
