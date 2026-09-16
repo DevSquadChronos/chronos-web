@@ -2,6 +2,8 @@
 
 declare(strict_types = 1);
 
+use App\Enums\OrganizationPermission;
+use App\Models\Role;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 
@@ -64,6 +66,31 @@ test('a non-member has no organization permissions', function () {
         ->and($stranger->can('delete', $organization))->toBeFalse()
         ->and($stranger->can('inviteMember', $organization))->toBeFalse()
         ->and($stranger->can('removeMember', $organization))->toBeFalse();
+});
+
+test('a non-owner role granted every remaining permission still cannot delete the organization', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $role = $organization->run(function () {
+        $role = Role::factory()->create(['name' => 'Super Manager', 'slug' => 'super-manager']);
+
+        foreach ([
+            OrganizationPermission::ManageOrganization,
+            OrganizationPermission::ManageMembers,
+            OrganizationPermission::ManageRoles,
+            OrganizationPermission::ManageProjects,
+        ] as $permission) {
+            $role->rolePermissions()->create(['permission' => $permission->value]);
+        }
+
+        return $role;
+    });
+
+    $member = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($member, ['role' => $role->slug]);
+
+    expect($member->can('delete', $organization))->toBeFalse();
 });
 
 test('an owner can update the role of a non-owner member', function () {

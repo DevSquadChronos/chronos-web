@@ -93,7 +93,7 @@ test('a permission override cannot target the Owner', function () {
 
     actingAs($admin)
         ->patch(route('members.permissions.update', ['organization' => $organization->slug, 'user' => $owner->id]), [
-            'permission' => OrganizationPermission::DeleteOrganization->value,
+            'permission' => OrganizationPermission::ManageMembers->value,
             'granted'    => false,
         ])
         ->assertForbidden();
@@ -101,7 +101,7 @@ test('a permission override cannot target the Owner', function () {
     $override = OrganizationUserPermissionOverride::query()
         ->where('organization_id', $organization->id)
         ->where('user_id', $owner->id)
-        ->where('permission', OrganizationPermission::DeleteOrganization)
+        ->where('permission', OrganizationPermission::ManageMembers)
         ->first();
 
     expect($override)->toBeNull();

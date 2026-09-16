@@ -32,6 +32,10 @@ export function NavUser({ role }: Readonly<{ role?: string }>) {
         return null;
     }
 
+    if (!auth.user) {
+        return null;
+    }
+
     return (
         <SidebarMenu>
             <SidebarMenuItem>
