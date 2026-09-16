@@ -1,5 +1,5 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import { ArrowLeft, Pencil, SquareCheckBig } from 'lucide-react';
+import { ArrowLeft, Pencil } from 'lucide-react';
 import { useState } from 'react';
 import EditTaskTemplateDialog from '@/components/task-templates/edit-task-template-dialog';
 import TaskTemplateTasksList from '@/components/task-templates/task-template-tasks-list';
@@ -42,9 +42,11 @@ export default function TaskTemplateShow({ taskTemplate, tasks }: Props) {
                 </Link>
             )}
 
-            <div className="flex items-start justify-between">
-                <div>
-                    <h1 className="text-2xl font-bold">{taskTemplate.name}</h1>
+            <div className="flex items-start justify-between gap-4">
+                <div className="min-w-0">
+                    <h1 className="text-2xl font-bold break-words">
+                        {taskTemplate.name}
+                    </h1>
                     <p className="mt-0.5 text-muted-foreground">
                         {taskTemplate.description ?? 'No description.'}
                     </p>
@@ -53,21 +55,23 @@ export default function TaskTemplateShow({ taskTemplate, tasks }: Props) {
                     </p>
                 </div>
 
-                <Button onClick={() => setEditOpen(true)}>
+                <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setEditOpen(true)}
+                >
                     <Pencil />
                     Edit
                 </Button>
             </div>
 
-            <Card>
-                <CardHeader className="flex items-center gap-2">
-                    <CardTitle className="flex items-center gap-2">
-                        <SquareCheckBig className="size-4" />
-                        Tasks
-                    </CardTitle>
+            <Card className="max-h-[32rem] gap-4">
+                <CardHeader className="flex shrink-0 items-center gap-2">
+                    <CardTitle className="text-lg">Tasks</CardTitle>
                 </CardHeader>
 
-                <CardContent>
+                <CardContent className="min-h-0 flex-1 overflow-y-auto px-4">
                     <TaskTemplateTasksList tasks={tasks} />
                 </CardContent>
             </Card>
