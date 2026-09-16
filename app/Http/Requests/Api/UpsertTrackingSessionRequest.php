@@ -4,9 +4,11 @@ declare(strict_types = 1);
 
 namespace App\Http\Requests\Api;
 
+use App\DTO\Tracking\TrackingSessionSyncDTO;
 use App\Enums\TrackingSessionStatus;
 use App\Models\Organization;
 use App\Models\Task;
+use App\Rules\Iso8601Instant;
 use App\Support\Tracking\TrackedDuration;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
@@ -15,14 +17,9 @@ use Illuminate\Validation\Validator;
 
 class UpsertTrackingSessionRequest extends FormRequest
 {
-    private const array ISO_8601_FORMATS = [
-        'Y-m-d\TH:i:sP',
-        'Y-m-d\TH:i:s.vP',
-        'Y-m-d\TH:i:s\Z',
-        'Y-m-d\TH:i:s.v\Z',
-    ];
-
     private const int MAX_DURATION_SECONDS = 86400;
+
+    private const int CLOCK_SKEW_TOLERANCE_SECONDS = 5;
 
     public function authorize(): bool
     {
@@ -32,16 +29,16 @@ class UpsertTrackingSessionRequest extends FormRequest
     /** @return array<string, array<int, mixed>> */
     public function rules(): array
     {
-        $timestamp = 'date_format:' . implode(',', self::ISO_8601_FORMATS);
+        $instant = new Iso8601Instant();
 
         return [
             'client_session_id'    => ['required', 'uuid:4'],
             'task_id'              => ['required', 'integer'],
-            'started_at'           => ['required', $timestamp],
+            'started_at'           => ['required', $instant],
             'status'               => ['required', Rule::enum(TrackingSessionStatus::class)],
             'periods'              => ['required', 'array', 'min:1'],
-            'periods.*.started_at' => ['required', $timestamp],
-            'periods.*.ended_at'   => ['nullable', $timestamp],
+            'periods.*.started_at' => ['required', $instant],
+            'periods.*.ended_at'   => ['nullable', $instant],
         ];
     }
 
@@ -53,7 +50,7 @@ class UpsertTrackingSessionRequest extends FormRequest
             }
 
             $this->validateTaskIsInCallerProjects($validator);
-            $this->validatePeriods($validator);
+            $this->validatePeriods($validator, $this->toDTO());
         });
     }
 
@@ -65,26 +62,12 @@ class UpsertTrackingSessionRequest extends FormRequest
         return $organization;
     }
 
-    public function status(): TrackingSessionStatus
+    public function toDTO(): TrackingSessionSyncDTO
     {
-        return TrackingSessionStatus::from($this->string('status')->value());
-    }
+        /** @var array{client_session_id: string, task_id: int|string, started_at: string, status: string, periods: array<int, array{started_at: string, ended_at?: ?string}>} $payload */
+        $payload = $this->only(['client_session_id', 'task_id', 'started_at', 'status', 'periods']);
 
-    public function sessionStartedAt(): CarbonImmutable
-    {
-        return CarbonImmutable::parse($this->string('started_at')->value());
-    }
-
-    /** @return array<int, array{started_at: CarbonImmutable, ended_at: ?CarbonImmutable}> */
-    public function periods(): array
-    {
-        /** @var array<int, array{started_at: string, ended_at?: string|null}> $periods */
-        $periods = $this->input('periods', []);
-
-        return array_map(fn(array $period): array => [
-            'started_at' => CarbonImmutable::parse($period['started_at']),
-            'ended_at'   => isset($period['ended_at']) ? CarbonImmutable::parse($period['ended_at']) : null,
-        ], $periods);
+        return TrackingSessionSyncDTO::fromArray($payload);
     }
 
     private function validateTaskIsInCallerProjects(Validator $validator): void
@@ -99,66 +82,67 @@ class UpsertTrackingSessionRequest extends FormRequest
         }
     }
 
-    private function validatePeriods(Validator $validator): void
+    private function validatePeriods(Validator $validator, TrackingSessionSyncDTO $sync): void
     {
-        $periods           = $this->periods();
-        $lastIndex         = count($periods) - 1;
-        $sessionStart      = $this->sessionStartedAt();
-        $sessionEnd        = CarbonImmutable::now();
+        $lastIndex         = count($sync->periods) - 1;
+        $sessionStart      = $sync->startedAt;
+        $sessionEnd        = CarbonImmutable::now()->addSeconds(self::CLOCK_SKEW_TOLERANCE_SECONDS);
         $previousEnd       = null;
         $totalMilliseconds = 0;
 
-        foreach ($periods as $index => $period) {
+        foreach ($sync->periods as $index => $period) {
             $key = "periods.{$index}";
 
-            if ($period['ended_at'] instanceof CarbonImmutable && $period['ended_at']->lessThan($period['started_at'])) {
+            if ($period->endedAt instanceof CarbonImmutable && $period->endedAt->lessThan($period->startedAt)) {
                 $validator->errors()->add("{$key}.ended_at", 'A period cannot end before it started.');
 
                 continue;
             }
 
-            if ($period['ended_at'] === null && $index !== $lastIndex) {
+            if ($period->isOpen() && $index !== $lastIndex) {
                 $validator->errors()->add("{$key}.ended_at", 'Only the last period may still be open.');
 
                 continue;
             }
 
-            if ($previousEnd instanceof CarbonImmutable && $period['started_at']->lessThan($previousEnd)) {
+            if ($previousEnd instanceof CarbonImmutable && $period->startedAt->lessThan($previousEnd)) {
                 $validator->errors()->add("{$key}.started_at", 'Periods must be ordered chronologically and must not overlap.');
 
                 continue;
             }
 
-            if ($period['started_at']->lessThan($sessionStart) || $period['started_at']->greaterThan($sessionEnd)) {
+            if ($period->startedAt->lessThan($sessionStart) || $period->startedAt->greaterThan($sessionEnd)) {
                 $validator->errors()->add("{$key}.started_at", 'A period must fall within the session window.');
 
                 continue;
             }
 
-            if ($period['ended_at'] instanceof CarbonImmutable && $period['ended_at']->greaterThan($sessionEnd)) {
+            if ($period->endedAt instanceof CarbonImmutable && $period->endedAt->greaterThan($sessionEnd)) {
                 $validator->errors()->add("{$key}.ended_at", 'A period must fall within the session window.');
 
                 continue;
             }
 
-            $previousEnd = $period['ended_at'];
-            $totalMilliseconds += TrackedDuration::millisecondsBetween($period['started_at'], $period['ended_at']);
+            $previousEnd = $period->endedAt;
+            $totalMilliseconds += TrackedDuration::millisecondsBetween($period->startedAt, $period->endedAt);
         }
 
-        $this->validateOpenPeriodMatchesStatus($validator, $periods[$lastIndex]['ended_at'] === null);
+        $this->validateOpenPeriodMatchesStatus($validator, $sync);
 
         if (TrackedDuration::secondsFromMilliseconds($totalMilliseconds) > self::MAX_DURATION_SECONDS) {
             $validator->errors()->add('periods', 'A tracking session cannot exceed 24 hours.');
         }
     }
 
-    private function validateOpenPeriodMatchesStatus(Validator $validator, bool $hasOpenPeriod): void
+    private function validateOpenPeriodMatchesStatus(Validator $validator, TrackingSessionSyncDTO $sync): void
     {
-        if ($hasOpenPeriod && !$this->status()->isRunning()) {
+        $hasOpenPeriod = $sync->lastPeriod()->isOpen();
+
+        if ($hasOpenPeriod && !$sync->status->isRunning()) {
             $validator->errors()->add('periods', 'Only a running session may have an open period.');
         }
 
-        if (!$hasOpenPeriod && $this->status()->isRunning()) {
+        if (!$hasOpenPeriod && $sync->status->isRunning()) {
             $validator->errors()->add('periods', 'A running session must have an open period.');
         }
     }

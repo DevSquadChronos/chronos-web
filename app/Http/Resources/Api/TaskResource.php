@@ -25,6 +25,7 @@ class TaskResource extends JsonResource
                 'id'   => $this->project_id,
                 'name' => $this->getAttribute('project_name'),
             ],
+            'tracked_seconds_today' => (int) $this->getAttribute('tracked_seconds_today'),
         ];
     }
 }
