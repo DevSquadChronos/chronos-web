@@ -2,6 +2,8 @@
 
 declare(strict_types = 1);
 
+use App\Enums\OrganizationPermission;
+use App\Models\Role;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -52,6 +54,30 @@ test('organizations prop exposes the role display name instead of the raw slug',
         ->assertInertia(
             fn(Assert $page) => $page
                 ->where('organizations.0.role', DefaultOrganizationRoles::definitions()[DefaultOrganizationRoles::MEMBER]['name'])
+        );
+});
+
+test('can.organization.updateMonitoring is true for a non-owner member holding only ManageOrganization', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $role = $organization->run(function () {
+        $role = Role::factory()->create(['name' => 'Settings Manager', 'slug' => 'settings-manager']);
+        $role->rolePermissions()->create(['permission' => OrganizationPermission::ManageOrganization->value]);
+
+        return $role;
+    });
+
+    $member = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($member, ['role' => $role->slug]);
+
+    actingAs($member)
+        ->get(route('dashboard.index', ['organization' => $organization->slug]))
+        ->assertInertia(
+            fn(Assert $page) => $page
+                ->where('can.organization.manageOrganization', true)
+                ->where('can.organization.updateMonitoring', true)
+                ->where('can.organization.deleteOrganization', false)
         );
 });
 

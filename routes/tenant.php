@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('dashboard')->as('dashboard.')->group(function () {
     Route::get('/', DashboardController::class)->name('index');
+    Route::delete('/get-started', [DashboardController::class, 'destroyGetStarted'])->name('getStarted.destroy');
 });
 
 Route::prefix('settings')->as('organization.')->group(function () {

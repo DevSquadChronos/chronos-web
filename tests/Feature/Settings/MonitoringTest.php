@@ -243,12 +243,11 @@ test('a member who is not the owner cannot view or change monitoring settings', 
 
     expect($organization->run(fn() => MonitoringSetting::query()->count()))->toBe(0);
 })->with([
-    'workspace admin' => DefaultOrganizationRoles::ADMIN,
     'product manager' => DefaultOrganizationRoles::MANAGER,
     'developer'       => DefaultOrganizationRoles::MEMBER,
 ]);
 
-test('holding ManageOrganization is not enough to reach monitoring settings', function () {
+test('holding ManageOrganization is enough to reach monitoring settings', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -256,8 +255,31 @@ test('holding ManageOrganization is not enough to reach monitoring settings', fu
     $organization->users()->attach($admin, ['role' => DefaultOrganizationRoles::ADMIN]);
 
     expect($admin->hasOrganizationPermission($organization, OrganizationPermission::ManageOrganization))->toBeTrue()
-        ->and($admin->can('updateMonitoring', $organization))->toBeFalse()
+        ->and($admin->can('updateMonitoring', $organization))->toBeTrue()
         ->and($owner->can('updateMonitoring', $organization))->toBeTrue();
+});
+
+test('a member holding only ManageOrganization can view and update monitoring settings', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $role = $organization->run(function () {
+        $role = Role::factory()->create(['name' => 'Settings Manager', 'slug' => 'settings-manager']);
+        $role->rolePermissions()->create(['permission' => OrganizationPermission::ManageOrganization->value]);
+
+        return $role;
+    });
+
+    $member = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($member, ['role' => $role->slug]);
+
+    actingAs($member)
+        ->get(route('monitoring.edit', ['organization' => $organization->slug]))
+        ->assertOk();
+
+    actingAs($member)
+        ->put(route('monitoring.update', ['organization' => $organization->slug]), monitoringPayload())
+        ->assertSessionHasNoErrors();
 });
 
 /**
@@ -493,7 +515,6 @@ test('a member who is not the owner cannot override a role', function (string $r
 
     $organization->run(fn() => expect(MonitoringSetting::query()->count())->toBe(0));
 })->with([
-    'workspace admin' => DefaultOrganizationRoles::ADMIN,
     'product manager' => DefaultOrganizationRoles::MANAGER,
     'developer'       => DefaultOrganizationRoles::MEMBER,
 ]);
@@ -798,7 +819,6 @@ test('a member who is not the owner cannot override another member', function (s
 
     $organization->run(fn() => expect(MonitoringSetting::query()->count())->toBe(0));
 })->with([
-    'workspace admin' => DefaultOrganizationRoles::ADMIN,
     'product manager' => DefaultOrganizationRoles::MANAGER,
     'developer'       => DefaultOrganizationRoles::MEMBER,
 ]);
@@ -1189,7 +1209,6 @@ test('clearing overrides on both layers is refused for anyone but the owner', fu
         ->delete(route('monitoring.members.destroy', ['organization' => $organization->slug, 'user' => $member->id]))
         ->assertForbidden();
 })->with([
-    'workspace admin' => DefaultOrganizationRoles::ADMIN,
     'product manager' => DefaultOrganizationRoles::MANAGER,
     'developer'       => DefaultOrganizationRoles::MEMBER,
 ]);
