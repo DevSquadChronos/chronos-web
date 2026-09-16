@@ -27,8 +27,8 @@ export default function ProjectMembersList({
                 >
                     <div className="flex min-w-0 flex-1 items-start gap-3">
                         <UserAvatar user={member} />
-                        <div className="flex w-full items-center justify-between gap-4">
-                            <div>
+                        <div className="flex w-full min-w-0 items-center justify-between gap-4">
+                            <div className="min-w-0">
                                 <p className="truncate text-sm font-medium">
                                     {member.name}
                                 </p>
@@ -42,6 +42,7 @@ export default function ProjectMembersList({
                                     type="button"
                                     variant="ghost"
                                     size="icon"
+                                    className="shrink-0"
                                     onClick={() => onRemove(member)}
                                 >
                                     <Trash2 />

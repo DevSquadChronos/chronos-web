@@ -74,9 +74,11 @@ export default function ProjectShow({
             )}
 
             <div className="flex items-start justify-between gap-4">
-                <div>
-                    <div className="flex items-center gap-2">
-                        <h1 className="text-2xl font-bold">{project.name}</h1>
+                <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                        <h1 className="text-2xl font-bold break-words">
+                            {project.name}
+                        </h1>
                         {project.isArchived ? (
                             <Badge className="text-sm" variant="neutral">
                                 Archived
@@ -107,7 +109,7 @@ export default function ProjectShow({
                 )}
             </div>
 
-            <div className="grid items-start gap-6 @min-[1024px]:grid-cols-8">
+            <div className="grid grid-cols-1 items-start gap-6 @min-[1024px]:grid-cols-8">
                 <Card className="max-h-[32rem] gap-4 @min-[1024px]:col-span-5">
                     <CardHeader className="flex shrink-0 items-center justify-between gap-2">
                         <CardTitle className="text-lg">Tasks</CardTitle>
