@@ -184,7 +184,7 @@ test('the role filter narrows the active count to the projects that role touched
     });
 
     expect(activeProjectsPayload($user)['active'])->toBe(2)
-        ->and(activeProjectsPayload($user, ['role' => DefaultOrganizationRoles::MEMBER])['active'])->toBe(1);
+        ->and(activeProjectsPayload($user, ['role' => [DefaultOrganizationRoles::MEMBER]])['active'])->toBe(1);
 });
 
 test('the person filter narrows the active count to that person projects', function () {
@@ -213,7 +213,7 @@ test('a filter matching nobody reads zero active rather than the unfiltered coun
             ->lasting(3600)->onDay(Carbon::today())->create();
     });
 
-    expect(activeProjectsPayload($user, ['role' => DefaultOrganizationRoles::ADMIN])['active'])->toBe(0);
+    expect(activeProjectsPayload($user, ['role' => [DefaultOrganizationRoles::ADMIN]])['active'])->toBe(0);
 });
 
 test('selecting a project reads one when it has tracked time in range and zero when it does not', function () {
@@ -254,8 +254,8 @@ test('the organization total is the same under every filter', function () {
         ['range'   => 30],
         ['project' => $projectId],
         ['person'  => $colleague->id],
-        ['role'    => DefaultOrganizationRoles::MEMBER],
-        ['role'    => DefaultOrganizationRoles::ADMIN],
+        ['role'    => [DefaultOrganizationRoles::MEMBER]],
+        ['role'    => [DefaultOrganizationRoles::ADMIN]],
         ['project' => $projectId, 'person' => $colleague->id],
     ];
 

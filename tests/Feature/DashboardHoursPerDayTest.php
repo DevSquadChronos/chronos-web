@@ -149,9 +149,9 @@ test('the role filter narrows the total to members holding that role', function 
         TimeEntry::factory()->forUser($developer->id)->lasting(1800)->onDay(Carbon::today())->create();
     });
 
-    expect(hoursOnDay(hoursPerDayPayload($user, ['role' => DefaultOrganizationRoles::MEMBER]), Carbon::today()))
+    expect(hoursOnDay(hoursPerDayPayload($user, ['role' => [DefaultOrganizationRoles::MEMBER]]), Carbon::today()))
         ->toBe(0.5)
-        ->and(hoursOnDay(hoursPerDayPayload($user, ['role' => DefaultOrganizationRoles::OWNER]), Carbon::today()))
+        ->and(hoursOnDay(hoursPerDayPayload($user, ['role' => [DefaultOrganizationRoles::OWNER]]), Carbon::today()))
         ->toBe(1.0);
 });
 
@@ -162,7 +162,7 @@ test('filters that match nothing read all-zero rather than the unfiltered totals
         TimeEntry::factory()->forUser($user->id)->lasting(3600)->onDay(Carbon::today())->create();
     });
 
-    $payload = hoursPerDayPayload($user, ['role' => DefaultOrganizationRoles::ADMIN]);
+    $payload = hoursPerDayPayload($user, ['role' => [DefaultOrganizationRoles::ADMIN]]);
 
     expect(collect($payload)->pluck('hours')->unique()->all())->toBe([0.0]);
 });

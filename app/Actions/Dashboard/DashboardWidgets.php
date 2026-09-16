@@ -236,7 +236,7 @@ class DashboardWidgets
         /** @var Organization $organization */
         $organization = tenant();
 
-        $roleNames      = $this->distributionRoles(null);
+        $roles          = $this->distributionRoles($query->roleSlugs);
         $roleSlugByUser = $this->roleSlugByUserId();
 
         /** @var Collection<int, User> $members */
@@ -247,8 +247,8 @@ class DashboardWidgets
                 fn(Builder $users) => $users->whereIn('users.id', $query->visibleUserIds ?? [])
             )
             ->when(
-                $query->roleSlug,
-                fn(Builder $users, string $slug) => $users->whereIn('users.id', $this->memberIdsForRole($slug))
+                $query->roleSlugs,
+                fn(Builder $users, array $roleSlugs) => $users->whereIn('users.id', $this->memberIdsForRoles($roleSlugs))
             )
             ->when(
                 $query->userId,
@@ -263,7 +263,7 @@ class DashboardWidgets
             ->pluck('total_seconds', 'user_id');
 
         $rows = $members
-            ->map(fn(User $member) => $this->teamActivityRow($member, $roleNames, $roleSlugByUser, $secondsByUser))
+            ->map(fn(User $member) => $this->teamActivityRow($member, $roles, $roleSlugByUser, $secondsByUser))
             ->sortBy([['hours', 'desc'], ['name', 'asc'], ['userId', 'asc']])
             ->values();
 
@@ -296,13 +296,16 @@ class DashboardWidgets
         ];
     }
 
-    /** @return array<string, string> */
-    private function distributionRoles(?string $roleSlug): array
+    /**
+     * @param ?array<int, string> $roleSlugs
+     * @return array<string, string>
+     */
+    private function distributionRoles(?array $roleSlugs): array
     {
         /** @var array<string, string> $roles */
         $roles = Role::query()
             ->whereNot('slug', DefaultOrganizationRoles::CUSTOM)
-            ->when($roleSlug, fn(Builder $query, string $slug) => $query->where('slug', $slug))
+            ->when($roleSlugs, fn(Builder $query, array $slugs) => $query->whereIn('slug', $slugs))
             ->pluck('name', 'slug')
             ->all();
 
@@ -384,27 +387,30 @@ class DashboardWidgets
                 fn(Builder $entries) => $entries->whereIn('user_id', $query->visibleUserIds ?? [])
             )
             ->when(
-                $query->projectId,
-                fn(Builder $entries, int $projectId) => $entries->where('project_id', $projectId)
+                $query->projectIds,
+                fn(Builder $entries, array $projectIds) => $entries->whereIn('project_id', $projectIds)
             )
             ->when(
                 $query->userId,
                 fn(Builder $entries, int $userId) => $entries->where('user_id', $userId)
             )
             ->when(
-                $query->roleSlug,
-                fn(Builder $entries, string $roleSlug) => $entries->whereIn('user_id', $this->memberIdsForRole($roleSlug))
+                $query->roleSlugs,
+                fn(Builder $entries, array $roleSlugs) => $entries->whereIn('user_id', $this->memberIdsForRoles($roleSlugs))
             );
     }
 
-    /** @return array<int, int> */
-    private function memberIdsForRole(string $roleSlug): array
+    /**
+     * @param array<int, string> $roleSlugs
+     * @return array<int, int>
+     */
+    private function memberIdsForRoles(array $roleSlugs): array
     {
         /** @var Organization $organization */
         $organization = tenant();
 
         /** @var array<int, int> $ids */
-        $ids = $organization->users()->wherePivot('role', $roleSlug)->pluck('users.id')->all();
+        $ids = $organization->users()->wherePivotIn('role', $roleSlugs)->pluck('users.id')->all();
 
         return $ids;
     }
