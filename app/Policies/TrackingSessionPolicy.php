@@ -14,4 +14,14 @@ class TrackingSessionPolicy
     {
         return $user->isMemberOf($organization) && $trackingSession->user_id === $user->id;
     }
+
+    public function view(User $user, TrackingSession $trackingSession): bool
+    {
+        return $trackingSession->user_id === $user->id;
+    }
+
+    public function update(User $user, TrackingSession $trackingSession): bool
+    {
+        return $trackingSession->user_id === $user->id;
+    }
 }
