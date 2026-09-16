@@ -3,15 +3,15 @@ import { useState } from 'react';
 import InputError from '@/components/input-error';
 import AssigneePicker from '@/components/projects/assignee-picker';
 import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogContent,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import {
+    Sheet,
+    SheetContent,
+    SheetFooter,
+    SheetHeader,
+    SheetTitle,
+} from '@/components/ui/sheet';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { update } from '@/routes/projects/tasks';
@@ -29,7 +29,7 @@ type Props = {
 
 type Errors = Record<string, string>;
 
-export default function EditTaskDialog({
+export default function EditTaskSheet({
     open,
     onOpenChange,
     organization,
@@ -91,13 +91,13 @@ export default function EditTaskDialog({
     }
 
     return (
-        <Dialog open={open} onOpenChange={handleOpenChange}>
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle>Edit task</DialogTitle>
-                </DialogHeader>
+        <Sheet open={open} onOpenChange={handleOpenChange}>
+            <SheetContent className="flex w-full flex-col gap-0 p-0 sm:max-w-md">
+                <SheetHeader className="p-6">
+                    <SheetTitle>Edit task</SheetTitle>
+                </SheetHeader>
 
-                <div className="grid gap-6">
+                <div className="flex flex-1 flex-col gap-6 overflow-y-auto p-6">
                     <div className="grid gap-2">
                         <Label htmlFor="edit-task-title">Title</Label>
                         <Input
@@ -133,7 +133,6 @@ export default function EditTaskDialog({
                     </div>
 
                     <AssigneePicker
-                        id="edit-task-assignee"
                         members={members}
                         value={assigneeId}
                         onChange={setAssigneeId}
@@ -142,10 +141,10 @@ export default function EditTaskDialog({
                     />
                 </div>
 
-                <DialogFooter>
+                <SheetFooter>
                     <Button
                         type="button"
-                        variant="outline"
+                        variant="outline-neutral"
                         disabled={processing}
                         onClick={() => handleOpenChange(false)}
                     >
@@ -159,8 +158,8 @@ export default function EditTaskDialog({
                         {processing && <Spinner />}
                         Save changes
                     </Button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
+                </SheetFooter>
+            </SheetContent>
+        </Sheet>
     );
 }

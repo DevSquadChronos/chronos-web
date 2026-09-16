@@ -1,4 +1,4 @@
-import { X } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import UserAvatar from '@/components/user-avatar';
 import type { ProjectMember } from '@/types/projects';
@@ -19,7 +19,7 @@ export default function ProjectMembersList({
     }
 
     return (
-        <ul className="divide-y divide-border rounded-lg border border-border">
+        <ul>
             {members.map((member) => (
                 <li
                     key={member.id}
@@ -33,10 +33,7 @@ export default function ProjectMembersList({
                                     {member.name}
                                 </p>
                                 <p className="truncate text-sm text-muted-foreground">
-                                    {member.email}
-                                </p>
-                                <p className="text-xs whitespace-nowrap text-muted-foreground">
-                                    {member.joinedAt ?? '—'}
+                                    {member.role}
                                 </p>
                             </div>
 
@@ -47,7 +44,7 @@ export default function ProjectMembersList({
                                     size="icon"
                                     onClick={() => onRemove(member)}
                                 >
-                                    <X />
+                                    <Trash2 />
                                     <span className="sr-only">
                                         {`Remove ${member.name}`}
                                     </span>
