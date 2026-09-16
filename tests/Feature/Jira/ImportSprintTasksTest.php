@@ -9,7 +9,7 @@ use App\Models\User;
 use App\Services\Jira\Data\JiraIssue;
 use Illuminate\Support\Facades\DB;
 
-/** @param array{id?: string, key?: string, title?: string, description?: ?string, assigneeEmail?: ?string} $overrides */
+/** @param array{id?: string, key?: string, title?: string, description?: ?string, assigneeEmail?: ?string, reporterEmail?: ?string} $overrides */
 function sprintIssue(array $overrides = []): JiraIssue
 {
     return new JiraIssue(
@@ -18,6 +18,7 @@ function sprintIssue(array $overrides = []): JiraIssue
         title: $overrides['title'] ?? 'Fix the login bug',
         description: $overrides['description'] ?? 'Users cannot log in.',
         assigneeEmail: $overrides['assigneeEmail'] ?? null,
+        reporterEmail: $overrides['reporterEmail'] ?? null,
     );
 }
 
@@ -74,6 +75,45 @@ test('it maps the assignee by case-insensitive e-mail match', function () {
         new ImportSprintTasks()->handle($project, [sprintIssue(['assigneeEmail' => 'ada@acme.com'])]);
 
         expect(Task::query()->where('project_id', $project->id)->sole()->assigned_user_id)->toBe($user->id);
+    });
+});
+
+test('it maps the reporter by case-insensitive e-mail match', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $organization->run(function () {
+        $project = Project::factory()->create();
+        $user    = User::factory()->create(['email' => 'Ada@Acme.com']);
+
+        DB::table('project_user')->insert([
+            'project_id' => $project->id,
+            'user_id'    => $user->id,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        new ImportSprintTasks()->handle($project, [sprintIssue(['reporterEmail' => 'ada@acme.com'])]);
+
+        expect(Task::query()->where('project_id', $project->id)->sole()->requested_by_user_id)->toBe($user->id);
+    });
+});
+
+test('an issue reported by a user who is not a project member imports without a requester', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $outsider = User::factory()->create(['email' => 'outsider@other-org.com']);
+
+    $organization->run(function () use ($outsider) {
+        $project = Project::factory()->create();
+
+        new ImportSprintTasks()->handle($project, [sprintIssue(['reporterEmail' => 'outsider@other-org.com'])]);
+
+        $task = Task::query()->where('project_id', $project->id)->sole();
+
+        expect($task->requested_by_user_id)->toBeNull()
+            ->and($task->requested_by_user_id)->not->toBe($outsider->id);
     });
 });
 

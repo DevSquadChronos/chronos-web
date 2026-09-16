@@ -12,6 +12,7 @@ readonly class JiraIssue
         public string $title,
         public ?string $description,
         public ?string $assigneeEmail,
+        public ?string $reporterEmail,
     ) {}
 
     /** @param array<string, mixed> $issue */
@@ -19,6 +20,7 @@ readonly class JiraIssue
     {
         $fields   = is_array($issue['fields'] ?? null) ? $issue['fields'] : [];
         $assignee = is_array($fields['assignee'] ?? null) ? $fields['assignee'] : null;
+        $reporter = is_array($fields['reporter'] ?? null) ? $fields['reporter'] : null;
 
         return new self(
             id: (string) $issue['id'],
@@ -26,6 +28,7 @@ readonly class JiraIssue
             title: (string) ($fields['summary'] ?? ''),
             description: self::plainTextDescription($fields['description'] ?? null),
             assigneeEmail: is_string($assignee['emailAddress'] ?? null) ? $assignee['emailAddress'] : null,
+            reporterEmail: is_string($reporter['emailAddress'] ?? null) ? $reporter['emailAddress'] : null,
         );
     }
 
