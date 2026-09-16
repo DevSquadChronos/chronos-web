@@ -58,6 +58,7 @@ export default function AddProjectMembersSheet({
                     reset: ['availableMembers'],
                     preserveState: true,
                     preserveScroll: true,
+                    preserveUrl: true,
                     replace: true,
                 },
             );
