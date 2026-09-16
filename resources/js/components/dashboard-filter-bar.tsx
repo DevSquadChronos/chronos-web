@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Combobox } from '@/components/ui/combobox';
 import type { ComboboxGroup, ComboboxOption } from '@/components/ui/combobox';
+import { MultiCombobox } from '@/components/ui/multi-combobox';
 import UserAvatar from '@/components/user-avatar';
 import type { DashboardFilters, PersonOptionGroups } from '@/types/dashboard';
 import type { PersonOption, RoleOption } from '@/types/members';
@@ -16,7 +17,10 @@ type DashboardFilterBarProps = Readonly<{
     personOptions: PersonOptionGroups;
     canFilterByPerson: boolean;
     canFilterByRole: boolean;
-    onFilterChange: (key: keyof DashboardFilters, value: string | null) => void;
+    onFilterChange: (
+        key: keyof DashboardFilters,
+        value: string | string[] | null,
+    ) => void;
     onClearFilters: () => void;
     daysLabel: string;
 }>;
@@ -33,8 +37,8 @@ export default function DashboardFilterBar({
     daysLabel,
 }: DashboardFilterBarProps) {
     const hasActiveFilters =
-        filters.project !== null ||
-        (canFilterByRole && filters.role !== null) ||
+        filters.projects.length > 0 ||
+        (canFilterByRole && filters.roles.length > 0) ||
         (canFilterByPerson && filters.person !== null);
 
     const toComboboxOption = (person: PersonOption): ComboboxOption => ({
@@ -67,25 +71,29 @@ export default function DashboardFilterBar({
         <Card>
             <CardContent className="flex items-center justify-between gap-4">
                 <div className="flex items-center gap-4">
-                    <Combobox
+                    <MultiCombobox
                         label="Project"
                         allLabel="All projects"
-                        value={filters.project}
+                        value={filters.projects}
                         groups={[
                             { heading: 'Projects', options: projectOptions },
                         ]}
-                        onChange={(value) => onFilterChange('project', value)}
+                        onChange={(values) =>
+                            onFilterChange('projects', values)
+                        }
                     />
 
                     {canFilterByRole && (
-                        <Combobox
+                        <MultiCombobox
                             label="Role"
                             allLabel="All roles"
-                            value={filters.role}
+                            value={filters.roles}
                             groups={[
                                 { heading: 'Roles', options: roleOptions },
                             ]}
-                            onChange={(value) => onFilterChange('role', value)}
+                            onChange={(values) =>
+                                onFilterChange('roles', values)
+                            }
                         />
                     )}
 

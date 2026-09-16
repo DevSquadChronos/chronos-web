@@ -9,6 +9,7 @@ use App\Enums\DashboardWidget;
 use App\Models\Organization;
 use App\Models\OrganizationInvitation;
 use App\Models\Project;
+use App\Models\Role;
 use App\Models\Task;
 use App\Models\TimeEntry;
 use App\Models\User;
@@ -146,8 +147,8 @@ test('the dashboard filters default to null when no query params are given', fun
     actingAs($user)
         ->get(route('dashboard.index', ['organization' => $user->currentOrganization->slug]))
         ->assertInertia(fn(Assert $page) => $page
-            ->where('filters.project', null)
-            ->where('filters.role', null)
+            ->where('filters.projects', [])
+            ->where('filters.roles', [])
             ->where('filters.person', null));
 });
 
@@ -162,7 +163,22 @@ test('the dashboard project filter accepts a project belonging to the current or
             'organization' => $organization->slug,
             'project'      => $project->id,
         ]))
-        ->assertInertia(fn(Assert $page) => $page->where('filters.project', (string) $project->id));
+        ->assertInertia(fn(Assert $page) => $page->where('filters.projects', [(string) $project->id]));
+});
+
+test('the dashboard project filter accepts a legacy scalar project param', function () {
+    $user         = User::factory()->withOrganization()->create();
+    $organization = $user->currentOrganization;
+
+    $project = $organization->run(fn() => Project::factory()->create());
+
+    actingAs($user)
+        ->get(route('dashboard.index', [
+            'organization' => $organization->slug,
+            'project'      => $project->id,
+        ]))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page->where('filters.projects', [(string) $project->id]));
 });
 
 test('the dashboard project filter falls back to null for a nonexistent or cross-organization project', function () {
@@ -176,14 +192,48 @@ test('the dashboard project filter falls back to null for a nonexistent or cross
             'organization' => $organization->slug,
             'project'      => $foreignProject->id,
         ]))
-        ->assertInertia(fn(Assert $page) => $page->where('filters.project', null));
+        ->assertInertia(fn(Assert $page) => $page->where('filters.projects', []));
 
     actingAs($user)
         ->get(route('dashboard.index', [
             'organization' => $organization->slug,
             'project'      => 999999,
         ]))
-        ->assertInertia(fn(Assert $page) => $page->where('filters.project', null));
+        ->assertInertia(fn(Assert $page) => $page->where('filters.projects', []));
+});
+
+test('selecting multiple projects narrows the person options to members of any of them', function () {
+    $user         = User::factory()->withOrganization()->create();
+    $organization = $user->currentOrganization;
+
+    $projectA = $organization->run(fn() => Project::factory()->create());
+    $projectB = $organization->run(fn() => Project::factory()->create());
+    $projectC = $organization->run(fn() => Project::factory()->create());
+
+    $memberOnA = User::factory()->create(['name' => 'Member On A']);
+    $memberOnB = User::factory()->create(['name' => 'Member On B']);
+    $memberOnC = User::factory()->create(['name' => 'Member On C']);
+    $organization->users()->attach($memberOnA, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($memberOnB, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($memberOnC, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    $organization->run(fn() => DB::table('project_user')->insert([
+        ['project_id' => $projectA->id, 'user_id' => $memberOnA->id, 'created_at' => now(), 'updated_at' => now()],
+        ['project_id' => $projectB->id, 'user_id' => $memberOnB->id, 'created_at' => now(), 'updated_at' => now()],
+        ['project_id' => $projectC->id, 'user_id' => $memberOnC->id, 'created_at' => now(), 'updated_at' => now()],
+    ]));
+
+    actingAs($user)
+        ->get(route('dashboard.index', [
+            'organization' => $organization->slug,
+            'project'      => [$projectA->id, $projectB->id],
+        ]))
+        ->assertInertia(fn(Assert $page) => $page->where(
+            'personOptions.active',
+            fn($active) => collect($active)->pluck('label')->contains('Member On A')
+                && collect($active)->pluck('label')->contains('Member On B')
+                && !collect($active)->pluck('label')->contains('Member On C')
+        ));
 });
 
 test('the dashboard role filter accepts a built-in role slug', function (string $role) {
@@ -192,9 +242,9 @@ test('the dashboard role filter accepts a built-in role slug', function (string 
     actingAs($user)
         ->get(route('dashboard.index', [
             'organization' => $user->currentOrganization->slug,
-            'role'         => $role,
+            'role'         => [$role],
         ]))
-        ->assertInertia(fn(Assert $page) => $page->where('filters.role', $role));
+        ->assertInertia(fn(Assert $page) => $page->where('filters.roles', [$role]));
 })->with([
     DefaultOrganizationRoles::OWNER,
     DefaultOrganizationRoles::ADMIN,
@@ -202,16 +252,117 @@ test('the dashboard role filter accepts a built-in role slug', function (string 
     DefaultOrganizationRoles::MEMBER,
 ]);
 
-test('the dashboard role filter falls back to null for a custom or unknown role slug', function (string $role) {
+test('the dashboard role filter accepts a legacy scalar role param', function () {
     $user = User::factory()->withOrganization()->create();
 
     actingAs($user)
         ->get(route('dashboard.index', [
             'organization' => $user->currentOrganization->slug,
-            'role'         => $role,
+            'role'         => DefaultOrganizationRoles::MEMBER,
         ]))
-        ->assertInertia(fn(Assert $page) => $page->where('filters.role', null));
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page->where('filters.roles', [DefaultOrganizationRoles::MEMBER]));
+});
+
+test('the dashboard role filter drops the custom-role sentinel and unknown slugs', function (string $role) {
+    $user = User::factory()->withOrganization()->create();
+
+    actingAs($user)
+        ->get(route('dashboard.index', [
+            'organization' => $user->currentOrganization->slug,
+            'role'         => [$role],
+        ]))
+        ->assertInertia(fn(Assert $page) => $page->where('filters.roles', []));
 })->with([DefaultOrganizationRoles::CUSTOM, 'not-a-role']);
+
+test('the dashboard role filter accepts an organization-defined custom role', function () {
+    $user         = User::factory()->withOrganization()->create();
+    $organization = $user->currentOrganization;
+
+    $slug = $organization->run(
+        fn() => Role::factory()->create(['name' => 'Data Analyst', 'slug' => 'data-analyst-ab12'])->slug
+    );
+
+    $analyst = User::factory()->create(['name' => 'Data Analyst Person']);
+    $organization->users()->attach($analyst, ['role' => $slug]);
+
+    actingAs($user)
+        ->get(route('dashboard.index', [
+            'organization' => $organization->slug,
+            'role'         => [$slug],
+        ]))
+        ->assertInertia(fn(Assert $page) => $page
+            ->where('filters.roles', [$slug])
+            ->where(
+                'personOptions.active',
+                fn($active) => collect($active)->pluck('label')->all() === ['Data Analyst Person']
+            ));
+});
+
+test('the dashboard role filter drops invalid slugs and deduplicates valid ones', function () {
+    $user = User::factory()->withOrganization()->create();
+
+    actingAs($user)
+        ->get(route('dashboard.index', [
+            'organization' => $user->currentOrganization->slug,
+            'role'         => [DefaultOrganizationRoles::MEMBER, DefaultOrganizationRoles::MEMBER, 'not-a-role'],
+        ]))
+        ->assertInertia(fn(Assert $page) => $page->where('filters.roles', [DefaultOrganizationRoles::MEMBER]));
+});
+
+test('selecting multiple roles narrows the person options to members holding any of them', function () {
+    $user         = User::factory()->withOrganization()->create();
+    $organization = $user->currentOrganization;
+
+    $manager = User::factory()->create(['name' => 'Manager Person']);
+    $member  = User::factory()->create(['name' => 'Member Person']);
+    $admin   = User::factory()->create(['name' => 'Admin Person']);
+    $organization->users()->attach($manager, ['role' => DefaultOrganizationRoles::MANAGER]);
+    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($admin, ['role' => DefaultOrganizationRoles::ADMIN]);
+
+    actingAs($user)
+        ->get(route('dashboard.index', [
+            'organization' => $organization->slug,
+            'role'         => [DefaultOrganizationRoles::MANAGER, DefaultOrganizationRoles::MEMBER],
+        ]))
+        ->assertInertia(fn(Assert $page) => $page->where(
+            'personOptions.active',
+            fn($active) => collect($active)->pluck('label')->contains('Manager Person')
+                && collect($active)->pluck('label')->contains('Member Person')
+                && !collect($active)->pluck('label')->contains('Admin Person')
+        ));
+});
+
+test('combining a project and role filter narrows to members matching both', function () {
+    $user         = User::factory()->withOrganization()->create();
+    $organization = $user->currentOrganization;
+
+    $project = $organization->run(fn() => Project::factory()->create());
+
+    $managerOnProject  = User::factory()->create(['name' => 'Manager On Project']);
+    $managerOffProject = User::factory()->create(['name' => 'Manager Off Project']);
+    $memberOnProject   = User::factory()->create(['name' => 'Member On Project']);
+    $organization->users()->attach($managerOnProject, ['role' => DefaultOrganizationRoles::MANAGER]);
+    $organization->users()->attach($managerOffProject, ['role' => DefaultOrganizationRoles::MANAGER]);
+    $organization->users()->attach($memberOnProject, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    $organization->run(fn() => DB::table('project_user')->insert([
+        ['project_id' => $project->id, 'user_id' => $managerOnProject->id, 'created_at' => now(), 'updated_at' => now()],
+        ['project_id' => $project->id, 'user_id' => $memberOnProject->id, 'created_at' => now(), 'updated_at' => now()],
+    ]));
+
+    actingAs($user)
+        ->get(route('dashboard.index', [
+            'organization' => $organization->slug,
+            'project'      => $project->id,
+            'role'         => [DefaultOrganizationRoles::MANAGER],
+        ]))
+        ->assertInertia(fn(Assert $page) => $page->where(
+            'personOptions.active',
+            fn($active) => collect($active)->pluck('label')->all() === ['Manager On Project']
+        ));
+});
 
 test('the dashboard person filter accepts a member of the current organization, active or deactivated', function () {
     $user         = User::factory()->withOrganization()->create();
@@ -261,7 +412,7 @@ test('the dashboard combines project, role and person filters simultaneously', f
     $organization = $user->currentOrganization;
     $project      = $organization->run(fn() => Project::factory()->create());
     $member       = User::factory()->create();
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MANAGER]);
+    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
     $organization->run(fn() => DB::table('project_user')->insert([
         'project_id' => $project->id,
         'user_id'    => $member->id,
@@ -273,13 +424,13 @@ test('the dashboard combines project, role and person filters simultaneously', f
         ->get(route('dashboard.index', [
             'organization' => $organization->slug,
             'project'      => $project->id,
-            'role'         => DefaultOrganizationRoles::MEMBER,
+            'role'         => [DefaultOrganizationRoles::MEMBER],
             'person'       => $member->id,
         ]))
         ->assertOk()
         ->assertInertia(fn(Assert $page) => $page
-            ->where('filters.project', (string) $project->id)
-            ->where('filters.role', DefaultOrganizationRoles::MEMBER)
+            ->where('filters.projects', [(string) $project->id])
+            ->where('filters.roles', [DefaultOrganizationRoles::MEMBER])
             ->where('filters.person', (string) $member->id));
 });
 
@@ -302,7 +453,11 @@ test('the dashboard exposes project, role and person options shaped for the filt
             ->has('projectOptions', 1)
             ->where('projectOptions.0.label', 'Website Redesign')
             ->has('roleOptions', 4)
-            ->where('roleOptions', fn($roles) => collect($roles)->pluck('value')->all() === DefaultOrganizationRoles::builtIn())
+            ->where(
+                'roleOptions',
+                fn($roles) => collect($roles)->pluck('value')->sort()->values()->all()
+                    === collect(DefaultOrganizationRoles::builtIn())->sort()->values()->all()
+            )
             ->where(
                 'personOptions.active',
                 fn($active) => collect($active)->pluck('label')->contains('Active Person')
@@ -312,6 +467,25 @@ test('the dashboard exposes project, role and person options shaped for the filt
                 'personOptions.deactivated',
                 fn($deactivated) => collect($deactivated)->pluck('label')->contains('Deactivated Person')
                     && !collect($deactivated)->pluck('label')->contains('Active Person')
+            ));
+});
+
+test('roleOptions includes an organization-defined custom role', function () {
+    $user         = User::factory()->withOrganization()->create();
+    $organization = $user->currentOrganization;
+
+    $organization->run(
+        fn() => Role::factory()->create(['name' => 'Data Analyst', 'slug' => 'data-analyst-ab12'])
+    );
+
+    actingAs($user)
+        ->get(route('dashboard.index', ['organization' => $organization->slug]))
+        ->assertInertia(fn(Assert $page) => $page
+            ->has('roleOptions', 5)
+            ->where(
+                'roleOptions',
+                fn($roles) => collect($roles)->pluck('value')->contains('data-analyst-ab12')
+                    && collect($roles)->pluck('label')->contains('Data Analyst')
             ));
 });
 
@@ -465,7 +639,7 @@ test('developers cannot select a project or person outside their own scope via q
             'person'       => $colleague->id,
         ]))
         ->assertInertia(fn(Assert $page) => $page
-            ->where('filters.project', null)
+            ->where('filters.projects', [])
             ->where('filters.person', null));
 });
 
@@ -490,7 +664,7 @@ test('product managers cannot select a project or person outside their own proje
             'person'       => $stranger->id,
         ]))
         ->assertInertia(fn(Assert $page) => $page
-            ->where('filters.project', null)
+            ->where('filters.projects', [])
             ->where('filters.person', null));
 });
 
@@ -500,11 +674,11 @@ test('only owners and workspace admins can select a role via query params', func
     actingAs($user)
         ->get(route('dashboard.index', [
             'organization' => $user->currentOrganization->slug,
-            'role'         => DefaultOrganizationRoles::MEMBER,
+            'role'         => [DefaultOrganizationRoles::MEMBER],
         ]))
         ->assertInertia(fn(Assert $page) => $page->where(
-            'filters.role',
-            $expectRoleApplied ? DefaultOrganizationRoles::MEMBER : null
+            'filters.roles',
+            $expectRoleApplied ? [DefaultOrganizationRoles::MEMBER] : []
         ));
 })->with([
     [DefaultOrganizationRoles::OWNER, true],
@@ -790,9 +964,9 @@ test('every widget resolves against the same range and filters the page reports'
 
     expect($captured)->toBeInstanceOf(DashboardQueryDTO::class)
         ->and($captured->range)->toBe(30)
-        ->and($captured->projectId)->toBe($project->id)
+        ->and($captured->projectIds)->toBe([$project->id])
         ->and($page['props']['range'])->toBe(30)
-        ->and($page['props']['filters']['project'])->toBe((string) $project->id);
+        ->and($page['props']['filters']['projects'])->toBe([(string) $project->id]);
 });
 
 test('the widgets resolve against the filters visibility allowed, not the ones the url asked for', function () {
@@ -806,12 +980,12 @@ test('the widgets resolve against the filters visibility allowed, not the ones t
     $captured = captureDashboardQuery($developer, [
         'project' => $otherProject->id,
         'person'  => $colleague->id,
-        'role'    => DefaultOrganizationRoles::ADMIN,
+        'role'    => [DefaultOrganizationRoles::ADMIN],
     ]);
 
-    expect($captured->projectId)->toBeNull()
+    expect($captured->projectIds)->toBeNull()
         ->and($captured->userId)->toBeNull()
-        ->and($captured->roleSlug)->toBeNull();
+        ->and($captured->roleSlugs)->toBeNull();
 });
 
 /**

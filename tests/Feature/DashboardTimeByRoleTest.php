@@ -199,7 +199,7 @@ test('the role filter reduces the widget to that one row', function () {
         TimeEntry::factory()->forUser($owner->id)->lasting(6 * 3600)->onDay(Carbon::today())->create();
     });
 
-    expect(timeByRolePayload($owner, ['role' => DefaultOrganizationRoles::MEMBER]))
+    expect(timeByRolePayload($owner, ['role' => [DefaultOrganizationRoles::MEMBER]]))
         ->toBe([['slug' => 'member', 'name' => 'Developer', 'hours' => 4.0, 'share' => 100]]);
 });
 
@@ -210,8 +210,26 @@ test('filtering by a role that tracked nothing shows that row alone, at zero', f
         TimeEntry::factory()->forUser($owner->id)->lasting(3600)->onDay(Carbon::today())->create();
     });
 
-    expect(timeByRolePayload($owner, ['role' => DefaultOrganizationRoles::MANAGER]))
+    expect(timeByRolePayload($owner, ['role' => [DefaultOrganizationRoles::MANAGER]]))
         ->toBe([['slug' => 'manager', 'name' => 'Product Manager', 'hours' => 0.0, 'share' => 0]]);
+});
+
+test('filtering by multiple roles shows exactly those rows', function () {
+    $owner     = User::factory()->withOrganization()->create();
+    $developer = memberHoldingRole($owner, DefaultOrganizationRoles::MEMBER);
+    $manager   = memberHoldingRole($owner, DefaultOrganizationRoles::MANAGER);
+
+    $owner->currentOrganization->run(function () use ($developer, $manager) {
+        TimeEntry::factory()->forUser($developer->id)->lasting(4 * 3600)->onDay(Carbon::today())->create();
+        TimeEntry::factory()->forUser($manager->id)->lasting(2 * 3600)->onDay(Carbon::today())->create();
+    });
+
+    $payload = timeByRolePayload($owner, ['role' => [
+        DefaultOrganizationRoles::MEMBER,
+        DefaultOrganizationRoles::MANAGER,
+    ]]);
+
+    expect(collect($payload)->pluck('slug')->sort()->values()->all())->toBe(['manager', 'member']);
 });
 
 test('the rows add up to the total the first card shows', function () {
