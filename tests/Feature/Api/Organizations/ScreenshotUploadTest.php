@@ -393,6 +393,125 @@ test('every display of the same capture interval carries the same activity perce
     });
 });
 
+test('resending the same client_id updates the existing row instead of duplicating it (DTT-103)', function () {
+    Storage::fake(config('filesystems.default'));
+
+    $organization           = Organization::factory()->create();
+    $member                 = activeMemberOf($organization);
+    ['session' => $session] = openTrackingPeriodFor($organization, $member);
+
+    $clientId = (string) Str::uuid();
+
+    $first = $this->withHeaders(tokenHeaderFor($member))->post(
+        screenshotUploadUrl($organization, $session->client_session_id),
+        [
+            'image'         => UploadedFile::fake()->image('first.png'),
+            'captured_at'   => now()->toIso8601String(),
+            'display_index' => 0,
+            'client_id'     => $clientId,
+        ],
+    );
+
+    $first->assertCreated();
+
+    $second = $this->withHeaders(tokenHeaderFor($member))->post(
+        screenshotUploadUrl($organization, $session->client_session_id),
+        [
+            'image'         => UploadedFile::fake()->image('second.png'),
+            'captured_at'   => now()->addMinute()->toIso8601String(),
+            'display_index' => 0,
+            'client_id'     => $clientId,
+        ],
+    );
+
+    $second->assertOk();
+    expect($second->json('screenshot.id'))->toBe($first->json('screenshot.id'));
+
+    $organization->run(function () use ($clientId) {
+        expect(Screenshot::query()->count())->toBe(1);
+        expect(Screenshot::query()->where('client_id', $clientId)->count())->toBe(1);
+    });
+});
+
+test('two uploads with different client_ids create two separate rows, even with identical metadata (DTT-103)', function () {
+    Storage::fake(config('filesystems.default'));
+
+    $organization           = Organization::factory()->create();
+    $member                 = activeMemberOf($organization);
+    ['session' => $session] = openTrackingPeriodFor($organization, $member);
+
+    $capturedAt = now()->toIso8601String();
+
+    foreach ([Str::uuid()->toString(), Str::uuid()->toString()] as $clientId) {
+        $response = $this->withHeaders(tokenHeaderFor($member))->post(
+            screenshotUploadUrl($organization, $session->client_session_id),
+            [
+                'image'         => UploadedFile::fake()->image('screenshot.png'),
+                'captured_at'   => $capturedAt,
+                'display_index' => 0,
+                'client_id'     => $clientId,
+            ],
+        );
+
+        $response->assertCreated();
+    }
+
+    $organization->run(fn() => expect(Screenshot::query()->count())->toBe(2));
+});
+
+test('a malformed client_id is rejected without creating a row (DTT-103)', function () {
+    Storage::fake(config('filesystems.default'));
+
+    $organization           = Organization::factory()->create();
+    $member                 = activeMemberOf($organization);
+    ['session' => $session] = openTrackingPeriodFor($organization, $member);
+
+    $response = $this->withHeaders(tokenHeaderFor($member))->post(
+        screenshotUploadUrl($organization, $session->client_session_id),
+        [
+            'image'         => UploadedFile::fake()->image('screenshot.png'),
+            'captured_at'   => now()->toIso8601String(),
+            'display_index' => 0,
+            'client_id'     => 'not-a-uuid',
+        ],
+    );
+
+    $response->assertStatus(422);
+    $response->assertJsonValidationErrors('client_id');
+
+    $organization->run(fn() => expect(Screenshot::query()->count())->toBe(0));
+});
+
+test('an upload without a client_id keeps working exactly as before (DTT-103)', function () {
+    Storage::fake(config('filesystems.default'));
+
+    $organization           = Organization::factory()->create();
+    $member                 = activeMemberOf($organization);
+    ['session' => $session] = openTrackingPeriodFor($organization, $member);
+
+    $capturedAt = now()->toIso8601String();
+
+    $first = $this->withHeaders(tokenHeaderFor($member))->post(
+        screenshotUploadUrl($organization, $session->client_session_id),
+        ['image' => UploadedFile::fake()->image('first.png'), 'captured_at' => $capturedAt, 'display_index' => 0],
+    );
+
+    $first->assertCreated();
+
+    $second = $this->withHeaders(tokenHeaderFor($member))->post(
+        screenshotUploadUrl($organization, $session->client_session_id),
+        ['image' => UploadedFile::fake()->image('second.png'), 'captured_at' => $capturedAt, 'display_index' => 0],
+    );
+
+    $second->assertOk();
+    expect($second->json('screenshot.id'))->toBe($first->json('screenshot.id'));
+
+    $organization->run(function () {
+        expect(Screenshot::query()->count())->toBe(1);
+        expect(Screenshot::query()->first()->client_id)->toBeNull();
+    });
+});
+
 test('an activity percentage outside the allowed range or of the wrong type is rejected', function (mixed $activityPercent) {
     Storage::fake(config('filesystems.default'));
 

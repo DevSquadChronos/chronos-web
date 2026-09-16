@@ -14,6 +14,7 @@ use Illuminate\Support\Carbon;
 
 /**
  * @property int $id
+ * @property ?string $client_id
  * @property int $tracking_session_period_id
  * @property int $time_entry_id
  * @property Carbon $captured_at
@@ -25,6 +26,7 @@ use Illuminate\Support\Carbon;
  * @property ?Carbon $deleted_at
  */
 #[Fillable([
+    'client_id',
     'tracking_session_period_id',
     'time_entry_id',
     'captured_at',

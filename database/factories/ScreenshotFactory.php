@@ -26,6 +26,11 @@ class ScreenshotFactory extends Factory
         ];
     }
 
+    public function withClientId(string $clientId): static
+    {
+        return $this->state(fn() => ['client_id' => $clientId]);
+    }
+
     public function forEntry(TimeEntry $entry): static
     {
         return $this->state(fn() => [

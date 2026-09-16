@@ -31,6 +31,7 @@ class UploadScreenshotController
             $request->capturedAt(),
             $request->displayIndex(),
             $request->activityPercent(),
+            $request->clientId(),
         ));
 
         if ($result === null) {
