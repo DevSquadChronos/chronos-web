@@ -33,7 +33,7 @@
     }
 
     .btn-danger {
-        @apply border border-solid border-white bg-[#e03e59];
+        @apply bg-[#e03e59];
     }
     .btn-danger:hover {
         @apply bg-[#cc2440];
