@@ -111,7 +111,7 @@
 }
 
 .dark {
-    --bg-primary: oklch(0.1288 0.0406 264.7);
+    --bg-primary: oklch(0.2077 0.0398 265.75);
     --bg-secondary: oklch(0.2077 0.0398 265.75);
     --bg-secondary-alt: oklch(0.2795 0.0368 260.03);
     --bg-tertiary-alt: oklch(0.3717 0.0392 257.29);
