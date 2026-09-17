@@ -1,7 +1,7 @@
 import { Head, usePage } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
-import CreateTaskTemplateDialog from '@/components/task-templates/create-task-template-dialog';
+import CreateTaskTemplateSheet from '@/components/task-templates/create-task-template-sheet';
 import TaskTemplatesTable from '@/components/task-templates/task-templates-table';
 import { Button } from '@/components/ui/button';
 import type { Organization } from '@/types';
@@ -58,7 +58,7 @@ export default function TaskTemplates({ taskTemplates, filters }: Props) {
             )}
 
             {currentOrganization && (
-                <CreateTaskTemplateDialog
+                <CreateTaskTemplateSheet
                     open={createOpen}
                     onOpenChange={setCreateOpen}
                     organization={{ slug: currentOrganization.slug }}
