@@ -1,7 +1,7 @@
 import { Head, Link, usePage } from '@inertiajs/react';
 import { ArrowLeft, Pencil } from 'lucide-react';
 import { useState } from 'react';
-import EditTaskTemplateDialog from '@/components/task-templates/edit-task-template-dialog';
+import EditTaskTemplateSheet from '@/components/task-templates/edit-task-template-sheet';
 import TaskTemplateTasksList from '@/components/task-templates/task-template-tasks-list';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -77,7 +77,7 @@ export default function TaskTemplateShow({ taskTemplate, tasks }: Props) {
             </Card>
 
             {currentOrganization && (
-                <EditTaskTemplateDialog
+                <EditTaskTemplateSheet
                     key={taskTemplate.id}
                     open={editOpen}
                     onOpenChange={setEditOpen}

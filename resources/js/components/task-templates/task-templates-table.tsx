@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import PaginationFooter from '@/components/pagination-footer';
 import SortableDateHeader from '@/components/sortable-date-header';
 import DeleteTaskTemplateDialog from '@/components/task-templates/delete-task-template-dialog';
-import EditTaskTemplateDialog from '@/components/task-templates/edit-task-template-dialog';
+import EditTaskTemplateSheet from '@/components/task-templates/edit-task-template-sheet';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -234,7 +234,7 @@ export default function TaskTemplatesTable({
             />
 
             {editing && (
-                <EditTaskTemplateDialog
+                <EditTaskTemplateSheet
                     key={editing.taskTemplate.id}
                     open
                     onOpenChange={(open) => {
