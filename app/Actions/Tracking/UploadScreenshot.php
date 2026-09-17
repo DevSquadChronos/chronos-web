@@ -37,7 +37,7 @@ class UploadScreenshot
         CarbonImmutable $capturedAt,
         int $displayIndex,
         ?int $activityPercent,
-        ?string $clientId,
+        string $clientId,
     ): ?array {
         $period = $trackingSession->periods()
             ->where('started_at', '<=', $capturedAt)
@@ -48,15 +48,7 @@ class UploadScreenshot
             return null;
         }
 
-        $dedupKey = $clientId !== null
-            ? ['client_id' => $clientId]
-            : [
-                'tracking_session_period_id' => $period->id,
-                'captured_at'                => $capturedAt,
-                'display_index'              => $displayIndex,
-            ];
-
-        $existing = Screenshot::query()->where($dedupKey)->first();
+        $existing = Screenshot::query()->where('client_id', $clientId)->first();
 
         $path = $existing instanceof Screenshot ? $existing->path : sprintf(
             '%s/screenshot/%d-%s/%s.%s',
@@ -88,7 +80,7 @@ class UploadScreenshot
             $values['activity_percent'] = $activityPercent;
         }
 
-        $screenshot = Screenshot::query()->updateOrCreate($dedupKey, $values);
+        $screenshot = Screenshot::query()->updateOrCreate(['client_id' => $clientId], $values);
 
         return [$screenshot, $existing instanceof Screenshot, $settings];
     }

@@ -31,7 +31,7 @@ class UploadScreenshotRequest extends FormRequest
             'captured_at'      => ['required', 'date_format:Y-m-d\TH:i:sP'],
             'display_index'    => ['required', 'integer', 'min:0'],
             'activity_percent' => ['nullable', 'integer', 'min:0', 'max:100'],
-            'client_id'        => ['nullable', 'uuid'],
+            'client_id'        => ['required', 'uuid'],
         ];
     }
 
@@ -65,7 +65,7 @@ class UploadScreenshotRequest extends FormRequest
         return $activityPercent === null ? null : (int) $activityPercent;
     }
 
-    public function clientId(): ?string
+    public function clientId(): string
     {
         return $this->validated('client_id');
     }
