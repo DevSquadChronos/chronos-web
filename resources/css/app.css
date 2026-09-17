@@ -242,6 +242,10 @@
         @apply bg-background text-foreground;
     }
 
+    html {
+        scrollbar-color: var(--border-primary) transparent;
+    }
+
     button:not(:disabled),
     [role='button']:not(:disabled) {
         @apply cursor-pointer;
