@@ -17,6 +17,7 @@ import {
 } from '@/components/ui/select';
 import {
     Sheet,
+    SheetBody,
     SheetContent,
     SheetDescription,
     SheetFooter,
@@ -173,11 +174,11 @@ export default function InviteMemberSheet({
                     onSuccess={() => {
                         handleOpenChange(false);
                     }}
-                    className="flex flex-1 flex-col"
+                    className="flex min-h-0 flex-1 flex-col"
                 >
                     {({ processing, errors, clearErrors }) => (
                         <>
-                            <div className="flex flex-1 flex-col gap-6 overflow-y-auto p-6">
+                            <SheetBody>
                                 <div className="grid gap-2">
                                     <Label htmlFor="email_chip_input">
                                         Email addresses
@@ -389,7 +390,7 @@ export default function InviteMemberSheet({
                                         setCustomPermissionKeys(permissionKeys);
                                     }}
                                 />
-                            </div>
+                            </SheetBody>
 
                             <SheetFooter className="sm:justify-between">
                                 <p className="hidden text-sm text-slate-500 sm:block dark:text-neutral-400">

@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
     Sheet,
+    SheetBody,
     SheetContent,
     SheetFooter,
     SheetHeader,
@@ -97,7 +98,7 @@ export default function EditTaskSheet({
                     <SheetTitle>Edit task</SheetTitle>
                 </SheetHeader>
 
-                <div className="flex flex-1 flex-col gap-6 overflow-y-auto p-6">
+                <SheetBody>
                     <div className="grid gap-2">
                         <Label htmlFor="edit-task-title">Title</Label>
                         <Input
@@ -139,7 +140,7 @@ export default function EditTaskSheet({
                         error={errors.assigned_user_id}
                         staleAssignee={task.assignee}
                     />
-                </div>
+                </SheetBody>
 
                 <SheetFooter>
                     <Button

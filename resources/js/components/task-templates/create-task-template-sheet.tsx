@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
     Sheet,
+    SheetBody,
     SheetContent,
     SheetDescription,
     SheetFooter,
@@ -153,7 +154,7 @@ export default function CreateTaskTemplateSheet({
                     </SheetDescription>
                 </SheetHeader>
 
-                <div className="flex flex-1 flex-col gap-6 overflow-y-auto p-6">
+                <SheetBody>
                     <div className="grid gap-2">
                         <Label htmlFor="create-task-template-name">
                             Template name
@@ -267,7 +268,7 @@ export default function CreateTaskTemplateSheet({
                         </Button>
                         <InputError message={errors.tasks} />
                     </div>
-                </div>
+                </SheetBody>
 
                 <SheetFooter>
                     <Button
