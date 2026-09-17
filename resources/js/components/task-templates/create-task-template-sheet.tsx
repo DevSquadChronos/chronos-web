@@ -197,7 +197,7 @@ export default function CreateTaskTemplateSheet({
                         <Label>Tasks</Label>
                     </div>
 
-                    <div className="grid max-h-80 gap-3 overflow-y-auto">
+                    <div className="grid gap-3">
                         {tasks.map((task, index) => (
                             <div
                                 key={index}
