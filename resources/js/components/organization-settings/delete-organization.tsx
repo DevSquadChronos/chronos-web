@@ -36,10 +36,10 @@ export default function DeleteOrganization({ organization }: Props) {
     }
 
     return (
-        <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex h-[100px] shrink-0 items-center justify-between gap-4 self-stretch">
             <div className="space-y-0.5">
-                <p className="font-medium">Delete this organization</p>
-                <p className="text-sm text-muted-foreground">
+                <p className="text-sm font-medium">Delete this organization</p>
+                <p className="text-sm text-slate-600 dark:text-slate-300">
                     Permanently removes members, projects, tasks, tracked hours
                     and screenshots. This can&apos;t be undone.
                 </p>
