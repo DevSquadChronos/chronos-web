@@ -16,10 +16,12 @@ export default function PaginationFooter({
     paginator,
     only,
     className,
+    preserveUrl = false,
 }: {
     readonly paginator: Paginator<unknown>;
     readonly only: string[];
     readonly className?: string;
+    readonly preserveUrl?: boolean;
 }) {
     if (paginator.last_page <= 1) {
         return null;
@@ -32,7 +34,12 @@ export default function PaginationFooter({
             return;
         }
 
-        router.visit(url, { only, preserveScroll: true, preserveState: true });
+        router.visit(url, {
+            only,
+            preserveScroll: true,
+            preserveState: true,
+            preserveUrl,
+        });
     }
 
     return (

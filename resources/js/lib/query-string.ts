@@ -8,6 +8,7 @@ export function updateQuery(
     updates: Record<string, QueryValue>,
     resetPageKey: string | null,
     only: string[],
+    options?: { preserveUrl?: boolean },
 ) {
     const params = new URLSearchParams();
 
@@ -44,6 +45,7 @@ export function updateQuery(
         preserveState: true,
         preserveScroll: true,
         replace: true,
+        preserveUrl: options?.preserveUrl ?? false,
     });
 }
 
