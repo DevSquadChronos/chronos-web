@@ -1,12 +1,12 @@
 @layer components {
     .textarea {
-        @apply field-sizing-content min-h-16 w-full min-w-0 rounded-[8px] border border-solid border-slate-300 bg-white px-3 py-3 text-base text-slate-700 [box-shadow:0px_1px_2px_0px_rgba(15,23,42,0.05),inset_0px_1px_0px_1px_rgba(255,255,255,0.15),inset_0px_-1px_0px_1px_rgba(15,23,42,0.05)] transition-[color,box-shadow] outline-none selection:bg-indigo-700 selection:text-white placeholder:text-slate-400 md:text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200;
+        @apply field-sizing-content min-h-16 w-full min-w-0 rounded-[8px] border border-solid border-slate-300 bg-white px-3 py-3 text-base text-slate-700 transition-[color,box-shadow] outline-none selection:bg-indigo-700 selection:text-white placeholder:text-slate-400 md:text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200;
     }
     .textarea:focus-visible {
         @apply border-2 border-indigo-500;
     }
     .textarea:disabled {
-        @apply pointer-events-none cursor-not-allowed border-slate-300 bg-slate-50 text-slate-300 [box-shadow:none] dark:border-slate-600 dark:bg-slate-800 dark:text-slate-500;
+        @apply pointer-events-none cursor-not-allowed border-slate-300 bg-slate-50 text-slate-300 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-500;
     }
     .textarea[aria-invalid='true'] {
         @apply border-[#e03e59];
