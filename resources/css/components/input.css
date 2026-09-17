@@ -9,10 +9,10 @@
         @apply pointer-events-none cursor-not-allowed border-slate-300 bg-slate-50 text-slate-300 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-500;
     }
     .input[aria-invalid='true'] {
-        @apply border-[#e03e59];
+        @apply border-danger-400;
     }
     .input[aria-invalid='true']:focus-visible {
-        @apply border-2 border-[#e03e59];
+        @apply border-2 border-danger-400;
     }
     .input-sm {
         @apply h-10 py-2;
@@ -31,10 +31,10 @@
         @apply text-slate-400;
     }
     .select[aria-invalid='true'] {
-        @apply border-[#e03e59];
+        @apply border-danger-400;
     }
     .select[aria-invalid='true']:focus-visible {
-        @apply border-2 border-[#e03e59];
+        @apply border-2 border-danger-400;
     }
     .select-sm {
         @apply h-10;

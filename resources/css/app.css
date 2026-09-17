@@ -23,6 +23,18 @@
     --color-indigo-800: #33247c;
     --color-indigo-900: #2a1f61;
     --color-indigo-950: #1d163e;
+
+    --color-danger-50: #f6e2e5;
+    --color-danger-100: #f0bfc7;
+    --color-danger-200: #ea91a0;
+    --color-danger-300: #e6657b;
+    --color-danger-400: #e03e59;
+    --color-danger-500: #cc2440;
+    --color-danger-600: #a62137;
+    --color-danger-700: #831d2e;
+    --color-danger-800: #661a26;
+    --color-danger-900: #42121a;
+    --color-danger-950: #21090d;
 }
 
 :root {
