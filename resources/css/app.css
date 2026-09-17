@@ -38,7 +38,7 @@
 }
 
 :root {
-    --bg-primary: oklch(0.967 0.008 297);
+    --bg-primary: oklch(0.9746 0.0066 286.28);
     --bg-secondary: oklch(1 0 0);
     --bg-secondary-alt: oklch(1 0 0);
     --bg-tertiary-alt: oklch(0.984 0.003 247.858);
