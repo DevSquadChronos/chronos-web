@@ -10,7 +10,6 @@ enum OrganizationPermission: string
     case ManageMembers      = 'manage members';
     case ManageRoles        = 'manage roles';
     case ManageProjects     = 'manage projects';
-    case DeleteOrganization = 'delete organization';
 
     public function label(): string
     {
@@ -19,7 +18,6 @@ enum OrganizationPermission: string
             self::ManageMembers      => 'Manage members',
             self::ManageRoles        => 'Manage roles',
             self::ManageProjects     => 'Manage projects',
-            self::DeleteOrganization => 'Delete organization',
         };
     }
 
@@ -30,7 +28,6 @@ enum OrganizationPermission: string
             self::ManageMembers      => 'Invite and remove members',
             self::ManageRoles        => "Change a member's role",
             self::ManageProjects     => 'Create and manage projects',
-            self::DeleteOrganization => 'Permanently delete the organization',
         };
     }
 }

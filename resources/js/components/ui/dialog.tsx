@@ -49,15 +49,15 @@ function DialogContent({
   className,
   children,
   showCloseButton = true,
-  showOverlay = true,
+  dimBackground = true,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
-  showOverlay?: boolean
+  dimBackground?: boolean
 }) {
   return (
     <DialogPortal data-slot="dialog-portal">
-      {showOverlay && <DialogOverlay />}
+      <DialogOverlay className={dimBackground ? undefined : "bg-transparent"} />
       <DialogPrimitive.Content
         data-slot="dialog-content"
         className={cn(

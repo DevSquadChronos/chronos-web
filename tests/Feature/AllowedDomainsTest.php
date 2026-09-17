@@ -466,7 +466,7 @@ test('permissions sent alongside a built-in role are ignored', function () {
     storeDomain($owner, $organization, [
         'domain'       => 'acme.com',
         'default_role' => DefaultOrganizationRoles::MEMBER,
-        'permissions'  => [OrganizationPermission::DeleteOrganization->value],
+        'permissions'  => [OrganizationPermission::ManageOrganization->value],
     ])->assertSessionHasNoErrors();
 
     $allowedDomain = $organization->allowedDomains()->first();
@@ -476,7 +476,7 @@ test('permissions sent alongside a built-in role are ignored', function () {
 
     $role = $organization->run(fn() => Role::query()->with('rolePermissions')->where('slug', $allowedDomain->default_role)->first());
 
-    expect($role->permissionKeys())->not->toContain(OrganizationPermission::DeleteOrganization->value);
+    expect($role->permissionKeys())->not->toContain(OrganizationPermission::ManageOrganization->value);
 });
 
 test('a domain longer than a hostname can be is refused', function () {
