@@ -19,7 +19,7 @@ export default function ProjectMembersList({
     }
 
     return (
-        <ul>
+        <ul className="divide-y divide-slate-100 dark:divide-slate-800">
             {members.map((member) => (
                 <li
                     key={member.id}

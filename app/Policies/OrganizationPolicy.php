@@ -34,17 +34,13 @@ class OrganizationPolicy
 
     public function delete(User $user, Organization $organization): bool
     {
-        return $user->hasOrganizationPermission($organization, OrganizationPermission::DeleteOrganization);
+        return $user->isOwnerOf($organization);
     }
 
     public function updateMonitoring(User $user, Organization $organization): bool
     {
-        return $user->isOwnerOf($organization);
-    }
-
-    public function dismissGetStarted(User $user, Organization $organization): bool
-    {
-        return $user->isOwnerOf($organization);
+        return $user->isOwnerOf($organization)
+            || $user->hasOrganizationPermission($organization, OrganizationPermission::ManageOrganization);
     }
 
     public function restore(User $user, Organization $organization): bool

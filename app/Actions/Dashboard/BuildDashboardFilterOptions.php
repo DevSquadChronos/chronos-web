@@ -6,8 +6,8 @@ namespace App\Actions\Dashboard;
 
 use App\Models\Organization;
 use App\Models\Project;
+use App\Models\Role;
 use App\Models\User;
-use App\Support\DefaultOrganizationRoles;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -15,21 +15,42 @@ class BuildDashboardFilterOptions
 {
     /**
      * @param ?array<int, int> $visibleUserIds
+     * @param ?array<int, int> $selectedProjectIds
      * @return ?array<int, int>
      */
-    public function personVisibleIds(?array $visibleUserIds, ?int $selectedProjectId): ?array
+    public function personVisibleIds(?array $visibleUserIds, ?array $selectedProjectIds): ?array
     {
-        if ($selectedProjectId === null) {
+        if ($selectedProjectIds === null || $selectedProjectIds === []) {
             return $visibleUserIds;
         }
 
-        $projectMemberIds = DB::table('project_user')->where('project_id', $selectedProjectId)->pluck('user_id')->all();
+        $projectMemberIds = DB::table('project_user')->whereIn('project_id', $selectedProjectIds)->pluck('user_id')->all();
 
         if ($visibleUserIds === null) {
             return $projectMemberIds;
         }
 
         return array_values(array_intersect($visibleUserIds, $projectMemberIds));
+    }
+
+    /**
+     * @param ?array<int, int> $visibleUserIds
+     * @param ?array<int, string> $selectedRoleSlugs
+     * @return ?array<int, int>
+     */
+    public function roleVisibleIds(Organization $organization, ?array $visibleUserIds, ?array $selectedRoleSlugs): ?array
+    {
+        if ($selectedRoleSlugs === null || $selectedRoleSlugs === []) {
+            return $visibleUserIds;
+        }
+
+        $roleMemberIds = $organization->users()->wherePivotIn('role', $selectedRoleSlugs)->pluck('users.id')->all();
+
+        if ($visibleUserIds === null) {
+            return $roleMemberIds;
+        }
+
+        return array_values(array_intersect($visibleUserIds, $roleMemberIds));
     }
 
     /**
@@ -57,7 +78,7 @@ class BuildDashboardFilterOptions
     private function projectOptions(?array $visibleProjectIds): array
     {
         return Project::query()
-            ->when($visibleProjectIds !== null, fn($query) => $query->whereIn('id', $visibleProjectIds))
+            ->visibleTo($visibleProjectIds)
             ->orderBy('name')
             ->get()
             ->map(fn(Project $project) => [
@@ -70,12 +91,13 @@ class BuildDashboardFilterOptions
     /** @return array<int, array{value: string, label: string}> */
     private function roleOptions(): array
     {
-        $definitions = DefaultOrganizationRoles::definitions();
-
-        return collect(DefaultOrganizationRoles::builtIn())
-            ->map(fn(string $slug) => [
-                'value' => $slug,
-                'label' => $definitions[$slug]['name'],
+        return Role::query()
+            ->assignable()
+            ->orderBy('name')
+            ->get()
+            ->map(fn(Role $role) => [
+                'value' => $role->slug,
+                'label' => $role->name,
             ])
             ->all();
     }

@@ -11,9 +11,10 @@ const RANGE_STORAGE_KEY = 'dashboard-range';
 const FILTERS_STORAGE_KEY = 'dashboard-filters';
 const VALID_RANGES: readonly DashboardRange[] = [7, 14, 30];
 const FILTER_KEYS = ['project', 'role', 'person'] as const;
+const ARRAY_FILTER_KEYS = ['projects', 'roles'] as const;
 const EMPTY_FILTERS: DashboardFilters = {
-    project: null,
-    role: null,
+    projects: [],
+    roles: [],
     person: null,
 };
 
@@ -26,7 +27,7 @@ export type UseDashboardViewReturn = DashboardView & {
     readonly selectRange: (range: DashboardRange) => void;
     readonly setFilter: (
         key: keyof DashboardFilters,
-        value: string | null,
+        value: string | string[] | null,
     ) => void;
     readonly clearFilters: () => void;
 };
@@ -42,9 +43,18 @@ function isValidFilters(value: unknown): value is DashboardFilters {
 
     const candidate = value as Record<string, unknown>;
 
-    return FILTER_KEYS.every(
-        (key) => candidate[key] === null || typeof candidate[key] === 'string',
+    const personValid =
+        candidate.person === null || typeof candidate.person === 'string';
+
+    const arrayKeysValid = ARRAY_FILTER_KEYS.every(
+        (key) =>
+            Array.isArray(candidate[key]) &&
+            (candidate[key] as unknown[]).every(
+                (entry) => typeof entry === 'string',
+            ),
     );
+
+    return personValid && arrayKeysValid;
 }
 
 function readStoredRange(): DashboardRange | null {
@@ -71,26 +81,68 @@ function readStoredFilters(): DashboardFilters | null {
 
 function urlSpecifies(...keys: readonly string[]): boolean {
     const params = new URLSearchParams(window.location.search);
+    const paramKeys = Array.from(params.keys());
 
-    return keys.some((key) => params.has(key));
+    return keys.some(
+        (key) =>
+            params.has(key) ||
+            paramKeys.some((paramKey) => paramKey.startsWith(`${key}[`)),
+    );
+}
+
+function buildQueryData(
+    view: DashboardView,
+): Record<string, string | number | string[]> {
+    const data: Record<string, string | number | string[]> = {
+        range: view.range,
+    };
+
+    if (view.filters.projects.length > 0) {
+        data.project = view.filters.projects;
+    }
+
+    if (view.filters.roles.length > 0) {
+        data.role = view.filters.roles;
+    }
+
+    if (view.filters.person !== null) {
+        data.person = view.filters.person;
+    }
+
+    return data;
+}
+
+function buildQueryString(
+    data: Record<string, string | number | string[]>,
+): string {
+    const params = new URLSearchParams();
+
+    for (const [key, value] of Object.entries(data)) {
+        if (Array.isArray(value)) {
+            for (const entry of value) {
+                params.append(`${key}[]`, entry);
+            }
+        } else {
+            params.append(key, String(value));
+        }
+    }
+
+    return params.toString();
 }
 
 function applyView(view: DashboardView, scope: DashboardScope): void {
+    router.cancelAll({ sync: false, prefetch: false });
+
     localStorage.setItem(RANGE_STORAGE_KEY, String(view.range));
     localStorage.setItem(FILTERS_STORAGE_KEY, JSON.stringify(view.filters));
 
-    const data: Record<string, string | number> = {
-        range: view.range,
-        teamActivityPage: 1,
-    };
+    const data = { ...buildQueryData(view), teamActivityPage: 1 };
 
-    for (const key of FILTER_KEYS) {
-        const value = view.filters[key];
-
-        if (value !== null) {
-            data[key] = value;
-        }
-    }
+    window.history.replaceState(
+        window.history.state,
+        '',
+        `${window.location.pathname}?${buildQueryString(data)}`,
+    );
 
     router.get(window.location.pathname, data, {
         only: [
@@ -119,10 +171,16 @@ function computeInitialView(server: DashboardView): DashboardView {
     };
 }
 
+function sameArray(a: readonly string[], b: readonly string[]): boolean {
+    return a.length === b.length && a.every((value) => b.includes(value));
+}
+
 function differs(a: DashboardView, b: DashboardView): boolean {
     return (
         a.range !== b.range ||
-        FILTER_KEYS.some((key) => a.filters[key] !== b.filters[key])
+        a.filters.person !== b.filters.person ||
+        !sameArray(a.filters.projects, b.filters.projects) ||
+        !sameArray(a.filters.roles, b.filters.roles)
     );
 }
 
@@ -153,7 +211,7 @@ export function useDashboardView(
 
     const setFilter = (
         key: keyof DashboardFilters,
-        value: string | null,
+        value: string | string[] | null,
     ): void => {
         update({ ...view, filters: { ...view.filters, [key]: value } });
     };
