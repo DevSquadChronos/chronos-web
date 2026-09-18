@@ -15,6 +15,7 @@ import {
     PopoverContent,
     PopoverTrigger,
 } from '@/components/ui/popover';
+import { usePortalContainer } from '@/hooks/use-portal-container';
 import { cn } from '@/lib/utils';
 
 export type ComboboxOption = {
@@ -48,6 +49,7 @@ export function Combobox({
     size = 'default',
 }: ComboboxProps) {
     const [open, setOpen] = useState(false);
+    const portalContainer = usePortalContainer();
 
     const selectedOption = useMemo(
         () =>
@@ -86,7 +88,11 @@ export function Combobox({
                     <ChevronsUpDownIcon className="ml-2 size-4 shrink-0 opacity-50" />
                 </button>
             </PopoverTrigger>
-            <PopoverContent className="w-56 p-0" align="start">
+            <PopoverContent
+                className="w-56 p-0"
+                align="start"
+                container={portalContainer}
+            >
                 <Command>
                     <CommandInput placeholder={`Search ${label.toLowerCase()}...`} />
                     <CommandList>
@@ -168,6 +174,7 @@ export function MultiCombobox({
     size = 'default',
 }: MultiComboboxProps) {
     const [open, setOpen] = useState(false);
+    const portalContainer = usePortalContainer();
     const [localValue, setLocalValue] = useState(value);
     const onChangeRef = useRef(onChange);
     const commitTimeout = useRef<ReturnType<typeof setTimeout> | undefined>(
@@ -233,7 +240,11 @@ export function MultiCombobox({
                     <ChevronsUpDownIcon className="ml-2 size-4 shrink-0 opacity-50" />
                 </button>
             </PopoverTrigger>
-            <PopoverContent className="w-56 p-0" align="start">
+            <PopoverContent
+                className="w-56 p-0"
+                align="start"
+                container={portalContainer}
+            >
                 <Command>
                     <CommandInput placeholder={`Search ${label.toLowerCase()}...`} />
                     <CommandList>

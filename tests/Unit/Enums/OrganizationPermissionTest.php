@@ -9,5 +9,8 @@ test('organization permission cases have expected string values', function () {
     expect(OrganizationPermission::ManageMembers->value)->toBe('manage members');
     expect(OrganizationPermission::ManageRoles->value)->toBe('manage roles');
     expect(OrganizationPermission::ManageProjects->value)->toBe('manage projects');
-    expect(OrganizationPermission::DeleteOrganization->value)->toBe('delete organization');
+});
+
+test('delete organization is no longer a valid permission value', function () {
+    expect(OrganizationPermission::tryFrom('delete organization'))->toBeNull();
 });

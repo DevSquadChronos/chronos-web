@@ -414,7 +414,7 @@ test('the role comes from the stored domain, never from the request', function (
         'role'             => DefaultOrganizationRoles::OWNER,
         'default_role'     => DefaultOrganizationRoles::OWNER,
         'custom_role_name' => 'Sneaky',
-        'permissions'      => [OrganizationPermission::DeleteOrganization->value],
+        'permissions'      => [OrganizationPermission::ManageOrganization->value],
     ]);
 
     $membership = OrganizationUser::query()->forMember($organization, $newcomer)->first();

@@ -184,8 +184,8 @@ test('the role filter narrows the count to members holding that role', function 
         )->create();
     });
 
-    expect(screenshotsPayload($user, ['role' => DefaultOrganizationRoles::MEMBER])['count'])->toBe(5)
-        ->and(screenshotsPayload($user, ['role' => DefaultOrganizationRoles::OWNER])['count'])->toBe(2);
+    expect(screenshotsPayload($user, ['role' => [DefaultOrganizationRoles::MEMBER]])['count'])->toBe(5)
+        ->and(screenshotsPayload($user, ['role' => [DefaultOrganizationRoles::OWNER]])['count'])->toBe(2);
 });
 
 test('filters that match nothing read zero rather than the unfiltered count', function () {
@@ -198,7 +198,7 @@ test('filters that match nothing read zero rather than the unfiltered count', fu
         )->create();
     });
 
-    expect(screenshotsPayload($user, ['role' => DefaultOrganizationRoles::ADMIN])['count'])->toBe(0);
+    expect(screenshotsPayload($user, ['role' => [DefaultOrganizationRoles::ADMIN]])['count'])->toBe(0);
 });
 
 test('a developer counts only the captures taken of their own work', function () {

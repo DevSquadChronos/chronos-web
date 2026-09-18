@@ -4,6 +4,7 @@ import * as React from "react"
 import { XIcon } from "lucide-react"
 import { Dialog as SheetPrimitive } from "radix-ui"
 
+import { PortalContainerContext } from "@/hooks/use-portal-container"
 import { cn } from "@/lib/utils"
 
 function Sheet({ ...props }: React.ComponentProps<typeof SheetPrimitive.Root>) {
@@ -54,10 +55,18 @@ function SheetContent({
   side?: "top" | "right" | "bottom" | "left"
   showCloseButton?: boolean
 }) {
+  // Radix's scroll-lock only recognizes elements nested inside the modal dialog's own DOM as
+  // "allowed" to scroll via mouse wheel. Popovers (Combobox/Select dropdowns) portal to
+  // document.body by default, landing outside that boundary as a sibling instead of a
+  // descendant. Exposing this node lets nested popovers portal into the sheet itself so their
+  // own lists keep scrolling with the mouse wheel while the sheet stays modal.
+  const [container, setContainer] = React.useState<HTMLDivElement | null>(null)
+
   return (
     <SheetPortal>
       <SheetOverlay />
       <SheetPrimitive.Content
+        ref={setContainer}
         data-slot="sheet-content"
         className={cn(
           "fixed z-50 flex flex-col gap-4 bg-white text-slate-900 shadow-lg transition ease-in-out data-[state=closed]:animate-out data-[state=closed]:duration-300 data-[state=open]:animate-in data-[state=open]:duration-500 dark:bg-neutral-800 dark:text-neutral-50",
@@ -73,13 +82,15 @@ function SheetContent({
         )}
         {...props}
       >
-        {children}
-        {showCloseButton && (
-          <SheetPrimitive.Close className="absolute top-4 right-4 rounded-xs opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none data-[state=open]:bg-secondary">
-            <XIcon className="size-4" />
-            <span className="sr-only">Close</span>
-          </SheetPrimitive.Close>
-        )}
+        <PortalContainerContext.Provider value={container}>
+          {children}
+          {showCloseButton && (
+            <SheetPrimitive.Close className="absolute top-4 right-4 rounded-xs opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none data-[state=open]:bg-secondary">
+              <XIcon className="size-4" />
+              <span className="sr-only">Close</span>
+            </SheetPrimitive.Close>
+          )}
+        </PortalContainerContext.Provider>
       </SheetPrimitive.Content>
     </SheetPortal>
   )
