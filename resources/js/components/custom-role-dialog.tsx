@@ -66,7 +66,7 @@ export default function CustomRoleDialog({
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent showOverlay={isNamedRole}>
+            <DialogContent dimBackground={isNamedRole}>
                 <DialogHeader>
                     <DialogTitle>
                         {isNamedRole

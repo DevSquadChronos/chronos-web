@@ -26,6 +26,10 @@ export function NavUser() {
         router.post(logout.url());
     }
 
+    if (!auth.user) {
+        return null;
+    }
+
     return (
         <SidebarMenu>
             <SidebarMenuItem>
