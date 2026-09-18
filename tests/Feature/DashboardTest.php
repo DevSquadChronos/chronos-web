@@ -1216,19 +1216,10 @@ function completeGetStartedSteps(Organization $organization): void
 
 function dismissGetStartedUrl(Organization $organization): string
 {
-    return route('dashboard.getStarted.destroy', ['organization' => $organization->slug]);
+    return route('dashboard.get-started.dismiss', ['organization' => $organization->slug]);
 }
 
-test('the get started checklist is not dismissible while a step is outstanding', function () {
-    $owner        = User::factory()->withOrganization()->create();
-    $organization = $owner->currentOrganization;
-
-    actingAs($owner)
-        ->get(route('dashboard.index', ['organization' => $organization->slug]))
-        ->assertInertia(fn(Assert $page) => $page->where('getStarted.dismissible', false));
-});
-
-test('the get started checklist becomes dismissible once every step is done', function () {
+test('the get started checklist hides itself once every step is done', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -1236,16 +1227,14 @@ test('the get started checklist becomes dismissible once every step is done', fu
 
     actingAs($owner)
         ->get(route('dashboard.index', ['organization' => $organization->slug]))
-        ->assertInertia(fn(Assert $page) => $page->where('getStarted.dismissible', true));
+        ->assertInertia(fn(Assert $page) => $page->where('getStarted', null));
 });
 
 test('dismissing the checklist hides it, and it stays hidden on later visits', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
-    completeGetStartedSteps($organization);
-
-    actingAs($owner)->delete(dismissGetStartedUrl($organization))->assertRedirect();
+    actingAs($owner)->post(dismissGetStartedUrl($organization))->assertRedirect();
 
     actingAs($owner)
         ->get(route('dashboard.index', ['organization' => $organization->slug]))
@@ -1259,9 +1248,7 @@ test('dismissing the checklist in one organization leaves another one alone', fu
     $other = Organization::factory()->create();
     $other->addOwner($owner);
 
-    completeGetStartedSteps($organization);
-
-    actingAs($owner)->delete(dismissGetStartedUrl($organization))->assertRedirect();
+    actingAs($owner)->post(dismissGetStartedUrl($organization))->assertRedirect();
 
     actingAs($owner)
         ->get(route('dashboard.index', ['organization' => $organization->slug]))
@@ -1278,7 +1265,7 @@ test('a dismissed checklist stays dismissed even when a finished step becomes un
 
     completeGetStartedSteps($organization);
 
-    actingAs($owner)->delete(dismissGetStartedUrl($organization))->assertRedirect();
+    actingAs($owner)->post(dismissGetStartedUrl($organization))->assertRedirect();
 
     $organization->run(fn() => Project::query()->delete());
 
@@ -1296,41 +1283,35 @@ test('a member who is not the owner cannot dismiss the checklist', function () {
     $admin = User::factory()->create(['current_organization_id' => $organization->id]);
     $organization->users()->attach($admin, ['role' => DefaultOrganizationRoles::ADMIN]);
 
-    actingAs($admin)->delete(dismissGetStartedUrl($organization))->assertForbidden();
+    actingAs($admin)->post(dismissGetStartedUrl($organization))->assertForbidden();
 });
 
-test('an owner cannot dismiss a checklist that still has a step outstanding', function () {
+test('an owner can dismiss the checklist even with a step outstanding', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
-    actingAs($owner)->delete(dismissGetStartedUrl($organization))->assertForbidden();
+    actingAs($owner)->post(dismissGetStartedUrl($organization))->assertRedirect();
 
-    $membership = App\Models\OrganizationUser::query()->forMember($organization, $owner)->first();
-
-    expect($membership->get_started_dismissed_at)->toBeNull();
+    expect(session()->get("dashboard.get-started-dismissed.{$organization->id}"))->toBeTrue();
 });
 
-test('dismissing twice is harmless and records a single moment', function () {
+test('dismissing persists in the session, not on the organization membership', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
-    completeGetStartedSteps($organization);
+    actingAs($owner)->post(dismissGetStartedUrl($organization))->assertRedirect();
 
-    actingAs($owner)->delete(dismissGetStartedUrl($organization))->assertRedirect();
+    expect(session()->get("dashboard.get-started-dismissed.{$organization->id}"))->toBeTrue();
+});
 
-    $firstDismissal = App\Models\OrganizationUser::query()
-        ->forMember($organization, $owner)
-        ->first()
-        ->get_started_dismissed_at;
+test('dismissing twice is harmless', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
 
-    expect($firstDismissal)->not->toBeNull();
+    actingAs($owner)->post(dismissGetStartedUrl($organization))->assertRedirect();
+    actingAs($owner)->post(dismissGetStartedUrl($organization))->assertRedirect();
 
-    actingAs($owner)->delete(dismissGetStartedUrl($organization))->assertRedirect();
-
-    $secondDismissal = App\Models\OrganizationUser::query()
-        ->forMember($organization, $owner)
-        ->first()
-        ->get_started_dismissed_at;
-
-    expect($secondDismissal->equalTo($firstDismissal))->toBeTrue();
+    actingAs($owner)
+        ->get(route('dashboard.index', ['organization' => $organization->slug]))
+        ->assertInertia(fn(Assert $page) => $page->where('getStarted', null));
 });
