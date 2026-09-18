@@ -5,7 +5,7 @@ import AssigneePicker from '@/components/projects/assignee-picker';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { SheetFooter } from '@/components/ui/sheet';
+import { SheetBody, SheetFooter } from '@/components/ui/sheet';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { store } from '@/routes/projects/tasks';
@@ -39,7 +39,7 @@ export default function ManualTaskTab({
         >
             {({ processing, errors }) => (
                 <>
-                    <div className="flex flex-1 flex-col gap-6 overflow-y-auto p-6">
+                    <SheetBody>
                         <p className="text-sm text-muted-foreground">
                             Describe the work your team will track time against.
                             Only project members can be assigned.
@@ -89,7 +89,7 @@ export default function ManualTaskTab({
                             onChange={setAssigneeId}
                             error={errors.assigned_user_id}
                         />
-                    </div>
+                    </SheetBody>
 
                     <SheetFooter>
                         <Button

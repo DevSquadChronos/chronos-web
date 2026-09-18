@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
     Sheet,
+    SheetBody,
     SheetContent,
     SheetDescription,
     SheetFooter,
@@ -42,11 +43,11 @@ export default function CreateProjectSheet({
                     resetOnSuccess
                     disableWhileProcessing
                     onSuccess={() => onOpenChange(false)}
-                    className="flex flex-1 flex-col"
+                    className="flex min-h-0 flex-1 flex-col"
                 >
                     {({ processing, errors }) => (
                         <>
-                            <div className="flex flex-1 flex-col gap-6 overflow-y-auto p-6">
+                            <SheetBody>
                                 <div className="grid gap-2">
                                     <Label htmlFor="create-project-name">
                                         Project name
@@ -82,7 +83,7 @@ export default function CreateProjectSheet({
                                     />
                                     <InputError message={errors.description} />
                                 </div>
-                            </div>
+                            </SheetBody>
 
                             <SheetFooter>
                                 <Button

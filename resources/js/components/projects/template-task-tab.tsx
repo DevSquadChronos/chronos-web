@@ -12,7 +12,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { SheetFooter } from '@/components/ui/sheet';
+import { SheetBody, SheetFooter } from '@/components/ui/sheet';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { storeFromTemplate } from '@/routes/projects/tasks';
@@ -158,7 +158,7 @@ export default function TemplateTaskTab({
 
     return (
         <div className="flex h-full flex-col">
-            <div className="flex flex-1 flex-col gap-6 overflow-y-auto p-6">
+            <SheetBody>
                 <p className="text-sm text-muted-foreground">
                     Pick a template to pre-fill tasks for this project. Edit or
                     remove any before creating them.
@@ -277,7 +277,7 @@ export default function TemplateTaskTab({
                 )}
 
                 <InputError message={errors.tasks} />
-            </div>
+            </SheetBody>
 
             <SheetFooter>
                 <Button

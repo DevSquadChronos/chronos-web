@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
     Sheet,
+    SheetBody,
     SheetContent,
     SheetDescription,
     SheetFooter,
@@ -101,7 +102,7 @@ export default function CustomRoleSheet({
                     </SheetDescription>
                 </SheetHeader>
 
-                <div className="flex flex-1 flex-col gap-6 overflow-y-auto p-6">
+                <SheetBody>
                     {isNamedRole && (
                         <div className="grid gap-2">
                             <Label
@@ -208,7 +209,7 @@ export default function CustomRoleSheet({
                             );
                         },
                     )}
-                </div>
+                </SheetBody>
 
                 <SheetFooter className="sm:justify-between">
                     <p className="hidden text-sm text-slate-500 sm:block dark:text-neutral-400">
