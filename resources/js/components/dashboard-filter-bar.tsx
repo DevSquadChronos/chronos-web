@@ -81,6 +81,7 @@ export default function DashboardFilterBar({
                         onChange={(values) =>
                             onFilterChange('projects', values)
                         }
+                        size="sm"
                         className="@min-[640px]:w-48"
                     />
 
@@ -95,6 +96,7 @@ export default function DashboardFilterBar({
                             onChange={(values) =>
                                 onFilterChange('roles', values)
                             }
+                            size="sm"
                             className="@min-[640px]:w-48"
                         />
                     )}

@@ -1,6 +1,5 @@
 import { CheckIcon, ChevronsUpDownIcon } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { Button } from '@/components/ui/button';
 import type { ComboboxGroup } from '@/components/ui/combobox';
 import {
     Command,
@@ -24,6 +23,7 @@ export type MultiComboboxProps = Readonly<{
     groups: ComboboxGroup[];
     onChange: (values: string[]) => void;
     className?: string;
+    size?: 'default' | 'sm';
 }>;
 
 export function MultiCombobox({
@@ -33,6 +33,7 @@ export function MultiCombobox({
     groups,
     onChange,
     className,
+    size = 'default',
 }: MultiComboboxProps) {
     const [open, setOpen] = useState(false);
 
@@ -67,19 +68,24 @@ export function MultiCombobox({
     return (
         <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger asChild>
-                <Button
-                    variant="outline"
+                <button
+                    type="button"
+                    data-slot="select-trigger"
+                    data-size={size}
                     role="combobox"
                     aria-expanded={open}
                     aria-label={label}
                     className={cn(
+                        'select',
+                        size === 'sm' && 'select-sm',
                         'w-full justify-between font-normal sm:w-48',
+                        value.length === 0 && 'text-slate-400',
                         className,
                     )}
                 >
                     <span className="truncate">{triggerLabel}</span>
                     <ChevronsUpDownIcon className="ml-2 size-4 shrink-0 opacity-50" />
-                </Button>
+                </button>
             </PopoverTrigger>
             <PopoverContent className="w-56 p-0" align="start">
                 <Command>
