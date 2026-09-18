@@ -60,7 +60,7 @@
     }
 
     .btn-outline {
-        @apply bg-transparent shadow-none!;
+        @apply bg-white shadow-none! dark:bg-card;
     }
 
     .btn-primary.btn-outline {
