@@ -28,7 +28,7 @@ export default function ProjectTasksList({
     }
 
     return (
-        <ul className="divide-y divide-border">
+        <ul className="divide-y divide-slate-100 dark:divide-slate-800">
             {tasks.map((task) => (
                 <li
                     key={task.id}
