@@ -4,9 +4,6 @@ declare(strict_types = 1);
 
 namespace App\Http\Requests;
 
-use App\Models\Organization;
-use App\Models\Project;
-use App\Support\DefaultOrganizationRoles;
 use Illuminate\Foundation\Http\FormRequest;
 
 class DashboardRequest extends FormRequest
@@ -18,14 +15,34 @@ class DashboardRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        $this->merge([
+            'project' => $this->normalizeToArray($this->input('project')),
+            'role'    => $this->normalizeToArray($this->input('role')),
+        ]);
+    }
+
+    /** @return array<int, mixed> */
+    private function normalizeToArray(mixed $value): array
+    {
+        if ($value === null) {
+            return [];
+        }
+
+        return is_array($value) ? $value : [$value];
+    }
+
     /** @return array<string, array<int, mixed>> */
     public function rules(): array
     {
         return [
-            'range'   => ['nullable'],
-            'project' => ['nullable'],
-            'role'    => ['nullable'],
-            'person'  => ['nullable'],
+            'range'     => ['nullable'],
+            'project'   => ['array'],
+            'project.*' => ['integer', 'min:1'],
+            'role'      => ['array'],
+            'role.*'    => ['string'],
+            'person'    => ['nullable', 'integer', 'min:1'],
         ];
     }
 
@@ -42,57 +59,26 @@ class DashboardRequest extends FormRequest
         return in_array($range, self::VALID_RANGES, true) ? $range : self::VALID_RANGES[0];
     }
 
-    /** @param ?array<int, int> $visibleProjectIds Restrict to these project ids, or null for unrestricted */
-    public function project(?array $visibleProjectIds = null): ?int
+    /** @return array<int, int> */
+    public function projectIds(): array
     {
-        $project = $this->validated('project');
+        /** @var array<int, int|string> $projects */
+        $projects = $this->validated('project');
 
-        if (!is_numeric($project)) {
-            return null;
-        }
-
-        $project = (int) $project;
-
-        if ($visibleProjectIds !== null && !in_array($project, $visibleProjectIds, true)) {
-            return null;
-        }
-
-        return Project::query()->whereKey($project)->exists() ? $project : null;
+        return array_map(fn($project) => (int) $project, $projects);
     }
 
-    public function role(bool $canFilterByRole): ?string
+    /** @return array<int, string> */
+    public function roleSlugs(): array
     {
-        if (!$canFilterByRole) {
-            return null;
-        }
-
-        $role = $this->validated('role');
-
-        if (!is_string($role)) {
-            return null;
-        }
-
-        return in_array($role, DefaultOrganizationRoles::builtIn(), true) ? $role : null;
+        /** @var array<int, string> */
+        return $this->validated('role');
     }
 
-    /** @param ?array<int, int> $visibleUserIds */
-    public function person(?array $visibleUserIds = null): ?int
+    public function personId(): ?int
     {
         $person = $this->validated('person');
 
-        if (!is_numeric($person)) {
-            return null;
-        }
-
-        $person = (int) $person;
-
-        if ($visibleUserIds !== null && !in_array($person, $visibleUserIds, true)) {
-            return null;
-        }
-
-        /** @var Organization $organization */
-        $organization = tenant();
-
-        return $organization->users()->wherePivot('user_id', $person)->exists() ? $person : null;
+        return $person !== null ? (int) $person : null;
     }
 }

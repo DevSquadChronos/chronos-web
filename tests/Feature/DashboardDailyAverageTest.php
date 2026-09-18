@@ -238,7 +238,7 @@ test('filters that match nothing read zero rather than the unfiltered average', 
         TimeEntry::factory()->forUser($user->id)->lasting(3600)->onDay(Carbon::today())->create();
     });
 
-    expect(dailyAveragePayload($user, ['role' => DefaultOrganizationRoles::ADMIN]))
+    expect(dailyAveragePayload($user, ['role' => [DefaultOrganizationRoles::ADMIN]]))
         ->toBe(['hours' => 0.0]);
 });
 

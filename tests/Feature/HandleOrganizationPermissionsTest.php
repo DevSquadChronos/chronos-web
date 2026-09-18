@@ -46,7 +46,7 @@ test('hasOrganizationPermission checks the mapped permissions for the member rol
     $organization->users()->attach($manager, ['role' => DefaultOrganizationRoles::MANAGER]);
 
     expect($manager->hasOrganizationPermission($organization, OrganizationPermission::ManageMembers))->toBeTrue()
-        ->and($manager->hasOrganizationPermission($organization, OrganizationPermission::DeleteOrganization))->toBeFalse();
+        ->and($manager->hasOrganizationPermission($organization, OrganizationPermission::ManageRoles))->toBeFalse();
 });
 
 test('hasOrganizationPermission is false for a non-member', function () {
