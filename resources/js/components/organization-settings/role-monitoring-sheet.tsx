@@ -78,7 +78,18 @@ export default function RoleMonitoringSheet({
     function handleOpenChange(next: boolean) {
         setOpen(next);
 
-        if (!next) {
+        if (next) {
+            setData({
+                screenshot_capture: toFormValue(
+                    role.overrides.screenshotCapture,
+                ),
+                blur_screenshots: toFormValue(role.overrides.blurScreenshots),
+                screenshot_interval_minutes: toFormValue(
+                    role.overrides.screenshotInterval,
+                ),
+                idle_reminder_minutes: toFormValue(role.overrides.idleReminder),
+            });
+        } else {
             reset();
         }
     }

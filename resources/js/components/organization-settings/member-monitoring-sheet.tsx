@@ -123,7 +123,20 @@ export default function MemberMonitoringSheet({
     function handleOpenChange(next: boolean) {
         setOpen(next);
 
-        if (!next) {
+        if (next) {
+            setData({
+                screenshot_capture: toFormValue(
+                    member.overrides.screenshotCapture,
+                ),
+                blur_screenshots: toFormValue(member.overrides.blurScreenshots),
+                screenshot_interval_minutes: toFormValue(
+                    member.overrides.screenshotInterval,
+                ),
+                idle_reminder_minutes: toFormValue(
+                    member.overrides.idleReminder,
+                ),
+            });
+        } else {
             reset();
         }
     }

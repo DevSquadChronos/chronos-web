@@ -162,6 +162,27 @@ test('the project filter narrows the payload to that project only', function () 
         ->and($payload[0]['percentage'])->toBe(100);
 });
 
+test('selecting multiple projects narrows the payload to the union of those projects', function () {
+    $user = User::factory()->withOrganization()->create();
+
+    [$projectA, $projectB] = $user->currentOrganization->run(function () use ($user) {
+        $projectA = Project::factory()->create();
+        $projectB = Project::factory()->create();
+        $ignored  = Project::factory()->create();
+
+        TimeEntry::factory()->forUser($user->id)->forProject($projectA)->lasting(3600)->create();
+        TimeEntry::factory()->forUser($user->id)->forProject($projectB)->lasting(3600)->create();
+        TimeEntry::factory()->forUser($user->id)->forProject($ignored)->lasting(3600)->create();
+
+        return [$projectA, $projectB];
+    });
+
+    $payload = timeByProjectPayload($user, ['project' => [$projectA->id, $projectB->id]]);
+
+    expect($payload)->toHaveCount(2)
+        ->and(collect($payload)->sum('hours'))->toBe(2.0);
+});
+
 test('the role filter narrows totals to members holding that role', function () {
     $user      = User::factory()->withOrganization()->create();
     $developer = User::factory()->create();
@@ -172,7 +193,7 @@ test('the role filter narrows totals to members holding that role', function () 
         TimeEntry::factory()->forUser($developer->id)->lasting(1800)->create();
     });
 
-    $payload = timeByProjectPayload($user, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $payload = timeByProjectPayload($user, ['role' => [DefaultOrganizationRoles::MEMBER]]);
 
     expect($payload)->toHaveCount(1)
         ->and($payload[0]['hours'])->toBe(0.5);

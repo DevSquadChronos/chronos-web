@@ -91,7 +91,7 @@ test('a user with ManageMembers but without ManageRoles cannot invite with custo
         ->post(route('invitations.store', ['organization' => $organization->slug]), [
             'emails'      => ['accomplice@example.com'],
             'role'        => 'custom',
-            'permissions' => ['delete organization'],
+            'permissions' => ['manage roles'],
         ])
         ->assertForbidden();
 

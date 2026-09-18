@@ -60,7 +60,7 @@
     }
 
     .btn-outline {
-        @apply bg-transparent shadow-none!;
+        @apply bg-white shadow-none! dark:bg-card;
     }
 
     .btn-primary.btn-outline {
@@ -77,7 +77,7 @@
     }
 
     .btn-neutral.btn-outline {
-        @apply border border-slate-200 bg-white text-slate-700 dark:border-slate-700 dark:bg-white/10 dark:text-slate-200;
+        @apply border border-slate-200 text-slate-700 dark:border-slate-700 dark:text-slate-200;
     }
     .btn-neutral.btn-outline:hover {
         @apply border-slate-300 bg-slate-100 dark:border-slate-600 dark:bg-white/20;
