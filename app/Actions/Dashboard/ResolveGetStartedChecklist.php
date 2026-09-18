@@ -15,27 +15,31 @@ use App\Support\DefaultOrganizationRoles;
 class ResolveGetStartedChecklist
 {
     /**
-     * @return array{projectCreated: bool, taskAdded: bool, teamInvited: bool}|null
+     * @return array{projectCreated: bool, taskAdded: bool, teamInvited: bool, dismissible: bool}|null
      */
     public function handle(User $user, Organization $organization): ?array
     {
         $membership = $this->ownerMembership($user, $organization);
-        $dismissed  = session()->get("dashboard.get-started-dismissed.{$organization->id}") === true;
 
-        if (!$membership instanceof OrganizationUser || $dismissed) {
+        if (!$membership instanceof OrganizationUser || $membership->hasDismissedGetStarted()) {
             return null;
         }
 
         $steps = $this->steps($organization);
 
-        if ($this->isComplete($steps)) {
-            return null;
-        }
-
-        return $steps;
+        return [
+            ...$steps,
+            'dismissible' => $this->isComplete($steps),
+        ];
     }
 
-    private function ownerMembership(User $user, Organization $organization): ?OrganizationUser
+    public function isDismissableBy(User $user, Organization $organization): bool
+    {
+        return $this->ownerMembership($user, $organization) instanceof OrganizationUser
+            && $this->isComplete($this->steps($organization));
+    }
+
+    public function ownerMembership(User $user, Organization $organization): ?OrganizationUser
     {
         /** @var OrganizationUser|null $membership */
         $membership = OrganizationUser::query()
