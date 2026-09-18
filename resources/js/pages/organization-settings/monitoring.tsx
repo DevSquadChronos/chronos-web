@@ -14,6 +14,7 @@ import { Separator } from '@/components/ui/separator';
 import { Spinner } from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import UserAvatar from '@/components/user-avatar';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { updateQuery } from '@/lib/query-string';
 import { update } from '@/routes/monitoring';
@@ -493,63 +494,70 @@ export default function Monitoring({
                                                     key={member.id}
                                                     className="flex flex-wrap items-center justify-between gap-3 rounded-md border p-4"
                                                 >
-                                                    <div className="min-w-0 space-y-1">
-                                                        <div className="flex flex-wrap items-center gap-2">
-                                                            <span className="font-medium wrap-anywhere">
-                                                                {member.name}
-                                                            </span>
-                                                            {member.roleName && (
-                                                                <Badge>
+                                                    <div className="flex min-w-0 items-center gap-3">
+                                                        <UserAvatar
+                                                            user={member}
+                                                        />
+                                                        <div className="min-w-0 space-y-1">
+                                                            <div className="flex flex-wrap items-center gap-2">
+                                                                <span className="font-medium wrap-anywhere">
                                                                     {
-                                                                        member.roleName
+                                                                        member.name
                                                                     }
-                                                                </Badge>
-                                                            )}
-                                                            {isOverriding && (
-                                                                <Badge variant="neutral">
-                                                                    Overridden
-                                                                </Badge>
+                                                                </span>
+                                                                {member.roleName && (
+                                                                    <Badge>
+                                                                        {
+                                                                            member.roleName
+                                                                        }
+                                                                    </Badge>
+                                                                )}
+                                                                {isOverriding && (
+                                                                    <Badge variant="neutral">
+                                                                        Overridden
+                                                                    </Badge>
+                                                                )}
+                                                            </div>
+                                                            {isOverriding ? (
+                                                                <p className="text-sm text-muted-foreground">
+                                                                    Capture{' '}
+                                                                    {member
+                                                                        .effective
+                                                                        .screenshotCapture
+                                                                        ? 'on'
+                                                                        : 'off'}
+                                                                    {' · '}
+                                                                    Blur{' '}
+                                                                    {member
+                                                                        .effective
+                                                                        .blurScreenshots
+                                                                        ? 'on'
+                                                                        : 'off'}
+                                                                    {' · '}
+                                                                    Every{' '}
+                                                                    {
+                                                                        member
+                                                                            .effective
+                                                                            .screenshotInterval
+                                                                    }{' '}
+                                                                    min
+                                                                    {' · '}
+                                                                    Idle after{' '}
+                                                                    {
+                                                                        member
+                                                                            .effective
+                                                                            .idleReminder
+                                                                    }{' '}
+                                                                    min
+                                                                </p>
+                                                            ) : (
+                                                                <p className="text-sm text-muted-foreground">
+                                                                    Uses
+                                                                    organization
+                                                                    defaults
+                                                                </p>
                                                             )}
                                                         </div>
-                                                        {isOverriding ? (
-                                                            <p className="text-sm text-muted-foreground">
-                                                                Capture{' '}
-                                                                {member
-                                                                    .effective
-                                                                    .screenshotCapture
-                                                                    ? 'on'
-                                                                    : 'off'}
-                                                                {' · '}
-                                                                Blur{' '}
-                                                                {member
-                                                                    .effective
-                                                                    .blurScreenshots
-                                                                    ? 'on'
-                                                                    : 'off'}
-                                                                {' · '}
-                                                                Every{' '}
-                                                                {
-                                                                    member
-                                                                        .effective
-                                                                        .screenshotInterval
-                                                                }{' '}
-                                                                min
-                                                                {' · '}
-                                                                Idle after{' '}
-                                                                {
-                                                                    member
-                                                                        .effective
-                                                                        .idleReminder
-                                                                }{' '}
-                                                                min
-                                                            </p>
-                                                        ) : (
-                                                            <p className="text-sm text-muted-foreground">
-                                                                Uses
-                                                                organization
-                                                                defaults
-                                                            </p>
-                                                        )}
                                                     </div>
 
                                                     <div className="flex items-center gap-1">
