@@ -32,7 +32,7 @@ export default function TaskTemplates({ taskTemplates, filters }: Props) {
         <>
             <Head title="Task Templates" />
 
-            <div className="flex items-center justify-between">
+            <div className="flex flex-col gap-3 @min-[1024px]:flex-row @min-[1024px]:items-center @min-[1024px]:justify-between">
                 <div>
                     <h1 className="text-2xl font-bold">Task Templates</h1>
                     <p className="mt-2 text-muted-foreground">
@@ -40,7 +40,10 @@ export default function TaskTemplates({ taskTemplates, filters }: Props) {
                     </p>
                 </div>
 
-                <Button onClick={() => setCreateOpen(true)}>
+                <Button
+                    onClick={() => setCreateOpen(true)}
+                    className="w-full @min-[1024px]:w-fit"
+                >
                     <Plus />
                     New template
                 </Button>
