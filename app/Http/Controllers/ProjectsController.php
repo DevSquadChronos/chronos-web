@@ -16,6 +16,7 @@ use App\Http\Resources\AvailableMemberResource;
 use App\Http\Resources\ProjectResource;
 use App\Models\Organization;
 use App\Models\Project;
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
@@ -125,16 +126,19 @@ class ProjectsController
 
         $joinedAtByUserId = $project->memberJoinDates();
         $memberIds        = $joinedAtByUserId->keys()->all();
+        $roles            = $organization->run(fn() => Role::query()->get()->keyBy('slug'));
 
         return Inertia::render('projects/show', [
             'project'          => new ProjectResource($project)->resolve(),
-            'members'          => $listProjectMembers->handle($joinedAtByUserId),
+            'members'          => $listProjectMembers->handle($joinedAtByUserId, $roles),
             'tasks'            => $listProjectTasks->handle($project),
-            'availableMembers' => $organization->users()
-                ->forAvailableProjectMembersListing($memberIds, $request->availableSearch())
-                ->paginate(20, ['*'], 'availablePage')
-                ->withQueryString()
-                ->through(fn(User $user) => AvailableMemberResource::forUser($user)),
+            'availableMembers' => Inertia::scroll(
+                fn() => $organization->users()
+                    ->forAvailableProjectMembersListing($memberIds, $request->availableSearch())
+                    ->paginate(20, ['*'], 'availablePage')
+                    ->withQueryString()
+                    ->through(fn(User $user) => AvailableMemberResource::forUser($user))
+            )->matchOn('data.id'),
             'availableSearch'       => $request->availableSearch(),
             'canAddMembers'         => $request->user()->can('addMembers', $project),
             'canManageTasks'        => $request->user()->can('manageTasks', $project) && !$project->isArchived(),

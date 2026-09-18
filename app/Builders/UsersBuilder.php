@@ -40,7 +40,7 @@ class UsersBuilder extends Builder
     public function forProjectMembersListing(array $memberIds): self
     {
         return $this
-            ->whereIn('id', $memberIds)
+            ->whereIn('users.id', $memberIds)
             ->activeInCurrentOrganization()
             ->orderBy('name');
     }

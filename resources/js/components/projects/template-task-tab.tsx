@@ -3,7 +3,6 @@ import { X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
-import { DialogFooter } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -13,6 +12,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { SheetFooter } from '@/components/ui/sheet';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { storeFromTemplate } from '@/routes/projects/tasks';
@@ -157,126 +157,132 @@ export default function TemplateTaskTab({
     }
 
     return (
-        <div className="grid gap-6">
-            <p className="text-sm text-muted-foreground">
-                Pick a template to pre-fill tasks for this project. Edit or
-                remove any before creating them.
-            </p>
+        <div className="flex h-full flex-col">
+            <div className="flex flex-1 flex-col gap-6 overflow-y-auto p-6">
+                <p className="text-sm text-muted-foreground">
+                    Pick a template to pre-fill tasks for this project. Edit or
+                    remove any before creating them.
+                </p>
 
-            <div className="grid gap-2">
-                <Label htmlFor="apply-template-select">Template</Label>
-                <Select
-                    value={selectedTemplateId}
-                    onValueChange={selectTemplate}
-                    disabled={loadingTemplates}
-                >
-                    <SelectTrigger
-                        id="apply-template-select"
-                        className="w-full"
+                <div className="grid gap-2">
+                    <Label htmlFor="apply-template-select">Template</Label>
+                    <Select
+                        value={selectedTemplateId}
+                        onValueChange={selectTemplate}
+                        disabled={loadingTemplates}
                     >
-                        <SelectValue
-                            placeholder={
-                                loadingTemplates
-                                    ? 'Loading templates…'
-                                    : 'Select a template'
-                            }
-                        />
-                    </SelectTrigger>
-                    <SelectContent>
-                        {templates.map((template) => (
-                            <SelectItem
-                                key={template.id}
-                                value={String(template.id)}
-                            >
-                                {template.name} ({template.taskCount} task
-                                {template.taskCount === 1 ? '' : 's'})
-                            </SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
-            </div>
-
-            <InputError message={loadError ?? undefined} />
-
-            {loadingTasks && (
-                <div className="flex items-center justify-center py-6">
-                    <Spinner />
+                        <SelectTrigger
+                            id="apply-template-select"
+                            className="w-full"
+                        >
+                            <SelectValue
+                                placeholder={
+                                    loadingTemplates
+                                        ? 'Loading templates…'
+                                        : 'Select a template'
+                                }
+                            />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {templates.map((template) => (
+                                <SelectItem
+                                    key={template.id}
+                                    value={String(template.id)}
+                                >
+                                    {template.name} ({template.taskCount} task
+                                    {template.taskCount === 1 ? '' : 's'})
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
                 </div>
-            )}
 
-            {!loadingTasks &&
-                !loadError &&
-                selectedTemplateId &&
-                taskRows.length === 0 && (
-                    <p className="text-sm text-muted-foreground">
-                        This template has no tasks.
-                    </p>
+                <InputError message={loadError ?? undefined} />
+
+                {loadingTasks && (
+                    <div className="flex items-center justify-center py-6">
+                        <Spinner />
+                    </div>
                 )}
 
-            {!loadingTasks && taskRows.length > 0 && (
-                <div className="grid max-h-80 gap-3 overflow-y-auto">
-                    {taskRows.map((task, index) => (
-                        <div
-                            key={index}
-                            className="grid gap-2 rounded-lg border p-3"
-                        >
-                            <div className="flex items-center gap-2">
-                                <Input
-                                    type="text"
-                                    value={task.title}
+                {!loadingTasks &&
+                    !loadError &&
+                    selectedTemplateId &&
+                    taskRows.length === 0 && (
+                        <p className="text-sm text-muted-foreground">
+                            This template has no tasks.
+                        </p>
+                    )}
+
+                {!loadingTasks && taskRows.length > 0 && (
+                    <div className="grid max-h-80 gap-3 overflow-y-auto">
+                        {taskRows.map((task, index) => (
+                            <div
+                                key={index}
+                                className="grid gap-2 rounded-lg border p-3"
+                            >
+                                <div className="flex items-center gap-2">
+                                    <Input
+                                        type="text"
+                                        value={task.title}
+                                        onChange={(event) =>
+                                            updateTask(
+                                                index,
+                                                'title',
+                                                event.target.value,
+                                            )
+                                        }
+                                        placeholder="Task title"
+                                        aria-invalid={Boolean(
+                                            errors[`tasks.${index}.title`],
+                                        )}
+                                        className="flex-1"
+                                    />
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="icon"
+                                        onClick={() => removeTask(index)}
+                                    >
+                                        <X />
+                                        <span className="sr-only">
+                                            Remove task
+                                        </span>
+                                    </Button>
+                                </div>
+                                <Textarea
+                                    rows={2}
+                                    value={task.description}
                                     onChange={(event) =>
                                         updateTask(
                                             index,
-                                            'title',
+                                            'description',
                                             event.target.value,
                                         )
                                     }
-                                    placeholder="Task title"
-                                    aria-invalid={Boolean(
-                                        errors[`tasks.${index}.title`],
-                                    )}
-                                    className="flex-1"
+                                    className="h-18 resize-none"
+                                    placeholder="Task description (optional)"
                                 />
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="icon"
-                                    onClick={() => removeTask(index)}
-                                >
-                                    <X />
-                                    <span className="sr-only">Remove task</span>
-                                </Button>
+                                <InputError
+                                    message={
+                                        errors[`tasks.${index}.description`]
+                                    }
+                                />
+                                <InputError
+                                    message={errors[`tasks.${index}.title`]}
+                                />
                             </div>
-                            <Textarea
-                                rows={2}
-                                value={task.description}
-                                onChange={(event) =>
-                                    updateTask(
-                                        index,
-                                        'description',
-                                        event.target.value,
-                                    )
-                                }
-                                className="h-18 resize-none"
-                                placeholder="Task description (optional)"
-                            />
-                            <InputError
-                                message={errors[`tasks.${index}.description`]}
-                            />
-                            <InputError
-                                message={errors[`tasks.${index}.title`]}
-                            />
-                        </div>
-                    ))}
-                </div>
-            )}
+                        ))}
+                    </div>
+                )}
 
-            <InputError message={errors.tasks} />
+                <InputError message={errors.tasks} />
+            </div>
 
-            <DialogFooter>
+            <SheetFooter>
                 <Button
                     type="button"
-                    variant="outline"
+                    variant="outline-neutral"
                     disabled={processing}
                     onClick={() => onOpenChange(false)}
                 >
@@ -286,7 +292,7 @@ export default function TemplateTaskTab({
                     {processing && <Spinner />}
                     Create tasks
                 </Button>
-            </DialogFooter>
+            </SheetFooter>
         </div>
     );
 }

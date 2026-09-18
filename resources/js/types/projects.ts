@@ -38,6 +38,7 @@ export type ProjectMember = {
     email: string;
     avatar: string | null;
     joinedAt: string | null;
+    role: string;
 };
 
 export type AvailableMember = {

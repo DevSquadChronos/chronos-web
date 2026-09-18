@@ -4,17 +4,20 @@ declare(strict_types = 1);
 
 namespace App\Http\Resources;
 
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 
 /**
  * @mixin User
  */
 class ProjectMemberResource extends JsonResource
 {
-    public function __construct(User $resource, private readonly ?string $joinedAt)
+    /** @param Collection<string, Role> $roles */
+    public function __construct(User $resource, private readonly ?string $joinedAt, private readonly Collection $roles)
     {
         parent::__construct($resource);
     }
@@ -28,12 +31,16 @@ class ProjectMemberResource extends JsonResource
             'email'    => $this->email,
             'avatar'   => $this->avatar,
             'joinedAt' => $this->joinedAt !== null ? Carbon::parse($this->joinedAt)->toFormattedDateString() : null,
+            'role'     => $this->roles->get($this->pivot->role)?->label() ?? $this->pivot->role,
         ];
     }
 
-    /** @return array<string, mixed> */
-    public static function forUser(User $user, ?string $joinedAt): array
+    /**
+     * @param  Collection<string, Role>  $roles
+     * @return array<string, mixed>
+     */
+    public static function forUser(User $user, ?string $joinedAt, Collection $roles): array
     {
-        return new self($user, $joinedAt)->resolve();
+        return new self($user, $joinedAt, $roles)->resolve();
     }
 }

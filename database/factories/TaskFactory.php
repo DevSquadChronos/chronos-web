@@ -19,10 +19,11 @@ class TaskFactory extends Factory
     public function definition(): array
     {
         return [
-            'project_id'       => Project::factory(),
-            'title'            => Str::headline(fake()->slug(3)),
-            'description'      => fake()->sentence(),
-            'assigned_user_id' => null,
+            'project_id'           => Project::factory(),
+            'title'                => Str::headline(fake()->slug(3)),
+            'description'          => fake()->sentence(),
+            'assigned_user_id'     => null,
+            'requested_by_user_id' => null,
         ];
     }
 
@@ -34,5 +35,10 @@ class TaskFactory extends Factory
     public function assignedTo(User $user): static
     {
         return $this->state(fn() => ['assigned_user_id' => $user->id]);
+    }
+
+    public function requestedBy(User $user): static
+    {
+        return $this->state(fn() => ['requested_by_user_id' => $user->id]);
     }
 }

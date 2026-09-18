@@ -1,11 +1,11 @@
 import ManualTaskTab from '@/components/projects/manual-task-tab';
 import TemplateTaskTab from '@/components/projects/template-task-tab';
 import {
-    Dialog,
-    DialogContent,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
+    Sheet,
+    SheetContent,
+    SheetHeader,
+    SheetTitle,
+} from '@/components/ui/sheet';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { ProjectMember } from '@/types/projects';
 
@@ -17,7 +17,7 @@ type Props = {
     readonly members: ProjectMember[];
 };
 
-export default function AddTaskDialog({
+export default function AddTaskSheet({
     open,
     onOpenChange,
     organization,
@@ -25,24 +25,26 @@ export default function AddTaskDialog({
     members,
 }: Props) {
     return (
-        <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle>Add task</DialogTitle>
-                </DialogHeader>
+        <Sheet open={open} onOpenChange={onOpenChange}>
+            <SheetContent className="flex w-full flex-col gap-0 p-0 sm:max-w-md">
+                <SheetHeader className="p-6">
+                    <SheetTitle>Add task</SheetTitle>
+                </SheetHeader>
 
-                <Tabs defaultValue="manual">
-                    <TabsList className="w-full">
-                        <TabsTrigger value="manual">Manual</TabsTrigger>
-                        <TabsTrigger value="template">
-                            From template
-                        </TabsTrigger>
-                    </TabsList>
+                <Tabs defaultValue="manual" className="flex-1 overflow-hidden">
+                    <div className="px-6 pt-6">
+                        <TabsList className="w-full">
+                            <TabsTrigger value="manual">Manual</TabsTrigger>
+                            <TabsTrigger value="template">
+                                From template
+                            </TabsTrigger>
+                        </TabsList>
+                    </div>
 
                     <TabsContent
                         value="manual"
                         forceMount
-                        className="data-[state=inactive]:hidden"
+                        className="flex flex-col overflow-hidden data-[state=inactive]:hidden"
                     >
                         <ManualTaskTab
                             onOpenChange={onOpenChange}
@@ -55,7 +57,7 @@ export default function AddTaskDialog({
                     <TabsContent
                         value="template"
                         forceMount
-                        className="data-[state=inactive]:hidden"
+                        className="flex flex-col overflow-hidden data-[state=inactive]:hidden"
                     >
                         <TemplateTaskTab
                             onOpenChange={onOpenChange}
@@ -64,7 +66,7 @@ export default function AddTaskDialog({
                         />
                     </TabsContent>
                 </Tabs>
-            </DialogContent>
-        </Dialog>
+            </SheetContent>
+        </Sheet>
     );
 }

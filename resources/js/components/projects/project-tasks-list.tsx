@@ -28,7 +28,7 @@ export default function ProjectTasksList({
     }
 
     return (
-        <ul className="divide-y divide-border rounded-lg border border-border">
+        <ul className="divide-y divide-slate-100 dark:divide-slate-800">
             {tasks.map((task) => (
                 <li
                     key={task.id}
@@ -50,16 +50,20 @@ export default function ProjectTasksList({
                     </div>
 
                     {task.assignee ? (
-                        <div className="flex shrink-0 items-center gap-2 pl-2">
+                        <div
+                            className="shrink-0 pl-2"
+                            title={task.assignee.name}
+                        >
                             <UserAvatar user={task.assignee} size="sm" />
-                            <p className="max-w-32 truncate text-sm whitespace-nowrap text-muted-foreground">
+                            <span className="sr-only">
                                 {task.assignee.name}
-                            </p>
+                            </span>
                         </div>
                     ) : (
-                        <p className="shrink-0 pl-2 text-sm whitespace-nowrap text-muted-foreground">
-                            Unassigned
-                        </p>
+                        <div className="shrink-0 pl-2" title="Unassigned">
+                            <div className="size-6" />
+                            <span className="sr-only">Unassigned</span>
+                        </div>
                     )}
 
                     {canManageTasks && (
