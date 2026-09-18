@@ -1,15 +1,15 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import { Circle, CircleCheck } from 'lucide-react';
-import { Button } from '@/components/ui/button';
 import {
     Card,
+    CardAction,
     CardContent,
     CardDescription,
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
-import { destroy as dismissGetStarted } from '@/routes/dashboard/getStarted';
+import { dismiss as dismissGetStarted } from '@/routes/dashboard/get-started';
 import { index as membersIndex } from '@/routes/members';
 import { index as projectsIndex } from '@/routes/projects';
 import type { Organization } from '@/types';
@@ -18,7 +18,6 @@ type GetStarted = {
     projectCreated: boolean;
     taskAdded: boolean;
     teamInvited: boolean;
-    dismissible: boolean;
 };
 
 type PageProps = {
@@ -48,6 +47,14 @@ export default function GetStartedCard() {
     const organizationSlug = currentOrganization.slug;
     const projectsUrl = projectsIndex({ organization: organizationSlug }).url;
     const membersUrl = membersIndex({ organization: organizationSlug }).url;
+
+    function dismiss() {
+        router.post(
+            dismissGetStarted.url({ organization: organizationSlug }),
+            {},
+            { preserveScroll: true },
+        );
+    }
 
     const steps: Step[] = [
         { label: 'Name your organization', done: true },
@@ -86,6 +93,16 @@ export default function GetStartedCard() {
                         ? ` — next up: ${nextStep.label.toLowerCase()}.`
                         : " — you're all set!"}
                 </CardDescription>
+                <CardAction>
+                    <button
+                        type="button"
+                        aria-label="Dismiss get started checklist"
+                        onClick={dismiss}
+                        className="rounded-xs text-lg leading-7 text-slate-400 transition-colors hover:text-slate-500 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-1 focus-visible:outline-ring dark:hover:text-slate-300"
+                    >
+                        ×
+                    </button>
+                </CardAction>
             </CardHeader>
 
             <CardContent className="px-5">
@@ -130,24 +147,6 @@ export default function GetStartedCard() {
                         </div>
                     ))}
                 </div>
-
-                {getStarted.dismissible && (
-                    <div className="flex justify-end pt-4">
-                        <Button
-                            variant="outline"
-                            onClick={() =>
-                                router.delete(
-                                    dismissGetStarted.url({
-                                        organization: currentOrganization.slug,
-                                    }),
-                                    { preserveScroll: true },
-                                )
-                            }
-                        >
-                            Dismiss
-                        </Button>
-                    </div>
-                )}
             </CardContent>
         </Card>
     );
