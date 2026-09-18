@@ -108,9 +108,9 @@ test('project tasks are listed newest first with their assignee', function () {
                 ->has('tasks.data', 2)
                 ->where('tasks.data.0.title', 'Newer task')
                 ->where('tasks.data.0.description', 'Assigned to Ada.')
-                ->where('tasks.data.0.assignee.name', 'Ada Lovelace')
+                ->where('tasks.data.0.assignees.0.name', 'Ada Lovelace')
                 ->where('tasks.data.1.title', 'Older task')
-                ->where('tasks.data.1.assignee', null)
+                ->where('tasks.data.1.assignees', [])
         );
 });
 

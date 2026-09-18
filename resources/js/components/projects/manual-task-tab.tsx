@@ -24,7 +24,7 @@ export default function ManualTaskTab({
     project,
     members,
 }: Props) {
-    const [assigneeId, setAssigneeId] = useState<number | null>(null);
+    const [assigneeIds, setAssigneeIds] = useState<number[]>([]);
 
     return (
         <Form
@@ -76,18 +76,21 @@ export default function ManualTaskTab({
                         <InputError message={errors.description} />
                     </div>
 
-                    <input
-                        type="hidden"
-                        name="assigned_user_id"
-                        value={assigneeId ?? ''}
-                    />
+                    {assigneeIds.map((assigneeId) => (
+                        <input
+                            key={assigneeId}
+                            type="hidden"
+                            name="assignee_ids[]"
+                            value={assigneeId}
+                        />
+                    ))}
 
                     <AssigneePicker
                         id="create-task-assignee"
                         members={members}
-                        value={assigneeId}
-                        onChange={setAssigneeId}
-                        error={errors.assigned_user_id}
+                        value={assigneeIds}
+                        onChange={setAssigneeIds}
+                        error={errors.assignee_ids}
                     />
 
                     <DialogFooter>

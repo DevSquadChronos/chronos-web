@@ -13,18 +13,18 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 /**
  * @property int $id
  * @property int $project_id
  * @property string $title
  * @property ?string $description
- * @property ?int $assigned_user_id
  * @property ?string $jira_issue_id
  * @property ?string $jira_issue_key
  * @property ?Carbon $created_at
  */
-#[Fillable(['project_id', 'title', 'description', 'assigned_user_id', 'jira_issue_id', 'jira_issue_key'])]
+#[Fillable(['project_id', 'title', 'description', 'jira_issue_id', 'jira_issue_key'])]
 class Task extends Model
 {
     /** @use HasFactory<TaskFactory> */
@@ -32,7 +32,46 @@ class Task extends Model
 
     public function isAssigned(): bool
     {
-        return $this->assigned_user_id !== null;
+        return DB::table('task_user')->where('task_id', $this->id)->exists();
+    }
+
+    /**
+     * @return array<int, int>
+     */
+    public function assigneeIds(): array
+    {
+        /** @var array<int, int> $ids */
+        $ids = DB::table('task_user')->where('task_id', $this->id)->pluck('user_id')->all();
+
+        return $ids;
+    }
+
+    /**
+     * @param array<int, int> $userIds
+     */
+    public function syncAssignees(array $userIds): void
+    {
+        DB::transaction(function () use ($userIds) {
+            DB::table('task_user')->where('task_id', $this->id)->delete();
+
+            $userIds = array_values(array_unique($userIds));
+
+            if ($userIds === []) {
+                return;
+            }
+
+            $now = now();
+
+            DB::table('task_user')->insert(array_map(
+                fn(int $userId) => [
+                    'task_id'    => $this->id,
+                    'user_id'    => $userId,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ],
+                $userIds,
+            ));
+        });
     }
 
     /** @param QueryBuilder $query */

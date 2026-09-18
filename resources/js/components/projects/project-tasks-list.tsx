@@ -49,16 +49,24 @@ export default function ProjectTasksList({
                         </p>
                     </div>
 
-                    {task.assignee ? (
-                        <div className="flex shrink-0 items-center gap-2 pl-2">
-                            <UserAvatar user={task.assignee} size="sm" />
-                            <p className="max-w-32 truncate text-sm whitespace-nowrap text-muted-foreground">
-                                {task.assignee.name}
-                            </p>
-                        </div>
-                    ) : (
+                    {task.assignees.length === 0 && (
                         <p className="shrink-0 pl-2 text-sm whitespace-nowrap text-muted-foreground">
                             Unassigned
+                        </p>
+                    )}
+
+                    {task.assignees.length === 1 && (
+                        <div className="flex shrink-0 items-center gap-2 pl-2">
+                            <UserAvatar user={task.assignees[0]} size="sm" />
+                            <p className="max-w-32 truncate text-sm whitespace-nowrap text-muted-foreground">
+                                {task.assignees[0].name}
+                            </p>
+                        </div>
+                    )}
+
+                    {task.assignees.length > 1 && (
+                        <p className="shrink-0 pl-2 text-sm whitespace-nowrap text-muted-foreground">
+                            {`${task.assignees.length} assigned`}
                         </p>
                     )}
 

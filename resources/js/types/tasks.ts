@@ -9,5 +9,5 @@ export type ProjectTask = {
     title: string;
     description: string | null;
     createdAt: string | null;
-    assignee: TaskAssignee | null;
+    assignees: TaskAssignee[];
 };

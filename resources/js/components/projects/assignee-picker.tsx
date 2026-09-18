@@ -19,11 +19,10 @@ type StaleAssignee = {
 type Props = {
     readonly id: string;
     readonly members: ProjectMember[];
-    readonly value: number | null;
-    readonly onChange: (value: number | null) => void;
+    readonly value: number[];
+    readonly onChange: (value: number[]) => void;
     readonly error?: string;
-    /** The task's current assignee, shown pinned and labeled even if they've since left the project. */
-    readonly staleAssignee?: StaleAssignee | null;
+    readonly staleAssignees?: StaleAssignee[];
 };
 
 export default function AssigneePicker({
@@ -32,7 +31,7 @@ export default function AssigneePicker({
     value,
     onChange,
     error,
-    staleAssignee = null,
+    staleAssignees = [],
 }: Props) {
     const [search, setSearch] = useState('');
 
@@ -46,27 +45,36 @@ export default function AssigneePicker({
                       member.email.toLowerCase().includes(query),
               );
 
-    const selectedMember =
-        members.find((member) => member.id === value) ??
-        (staleAssignee && staleAssignee.id === value
-            ? {
-                  id: staleAssignee.id,
-                  name: staleAssignee.name,
-                  email: 'No longer a project member',
-                  avatar: staleAssignee.avatar,
-                  joinedAt: null,
-              }
-            : null);
+    const selectedStaleMembers = staleAssignees
+        .filter((stale) => value.includes(stale.id))
+        .map((stale) => ({
+            id: stale.id,
+            name: stale.name,
+            email: 'No longer a project member',
+            avatar: stale.avatar,
+            joinedAt: null,
+        }));
 
-    const visibleMembers =
-        selectedMember && !matchingMembers.includes(selectedMember)
-            ? [selectedMember, ...matchingMembers]
-            : matchingMembers;
+    const visibleMembers = [
+        ...selectedStaleMembers.filter(
+            (stale) =>
+                !matchingMembers.some((member) => member.id === stale.id),
+        ),
+        ...matchingMembers,
+    ];
+
+    function toggle(memberId: number): void {
+        onChange(
+            value.includes(memberId)
+                ? value.filter((selected) => selected !== memberId)
+                : [...value, memberId],
+        );
+    }
 
     return (
         <div className="grid gap-2">
             <Label htmlFor={id}>
-                Assignee
+                Assignees
                 <span className="font-normal text-muted-foreground">
                     Optional
                 </span>
@@ -82,34 +90,20 @@ export default function AssigneePicker({
             />
 
             <div
-                role="radiogroup"
-                aria-label="Assignee"
+                role="group"
+                aria-label="Assignees"
                 className="max-h-48 space-y-1 overflow-y-auto"
             >
-                <button
-                    type="button"
-                    role="radio"
-                    aria-checked={value === null}
-                    onClick={() => onChange(null)}
-                    className={cn(OPTION_CLASSES, value === null && 'bg-muted')}
-                >
-                    <span className="text-sm font-medium">Unassigned</span>
-
-                    {value === null && (
-                        <Check className="size-4 shrink-0 text-muted-foreground" />
-                    )}
-                </button>
-
                 {visibleMembers.map((member) => (
                     <button
                         key={member.id}
                         type="button"
-                        role="radio"
-                        aria-checked={value === member.id}
-                        onClick={() => onChange(member.id)}
+                        role="checkbox"
+                        aria-checked={value.includes(member.id)}
+                        onClick={() => toggle(member.id)}
                         className={cn(
                             OPTION_CLASSES,
-                            value === member.id && 'bg-muted',
+                            value.includes(member.id) && 'bg-muted',
                         )}
                     >
                         <span className="flex min-w-0 items-center gap-3">
@@ -124,7 +118,7 @@ export default function AssigneePicker({
                             </span>
                         </span>
 
-                        {value === member.id && (
+                        {value.includes(member.id) && (
                             <Check className="size-4 shrink-0 text-muted-foreground" />
                         )}
                     </button>
