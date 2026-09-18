@@ -2,6 +2,7 @@
 
 declare(strict_types = 1);
 
+use App\Enums\IdleReminder;
 use App\Enums\ScreenshotInterval;
 use App\Models\MonitoringSetting;
 use App\Models\Organization;
@@ -106,6 +107,7 @@ test('a successful upload response includes the effective monitoring settings', 
         MonitoringSetting::storeForOrganization([
             'screenshot_interval_minutes' => ScreenshotInterval::FiveMinutes->value,
             'blur_screenshots'            => false,
+            'idle_reminder_minutes'       => IdleReminder::ThreeMinutes->value,
         ]);
     });
 
@@ -117,6 +119,7 @@ test('a successful upload response includes the effective monitoring settings', 
     $response->assertCreated();
     $response->assertJsonPath('monitoringSettings.screenshotInterval', ScreenshotInterval::FiveMinutes->value);
     $response->assertJsonPath('monitoringSettings.blurScreenshots', false);
+    $response->assertJsonPath('monitoringSettings.idleReminder', IdleReminder::ThreeMinutes->value);
 });
 
 test('a configuration change between two uploads is reflected in the next response', function () {
