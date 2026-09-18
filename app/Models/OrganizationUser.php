@@ -15,7 +15,6 @@ use OwenIt\Auditing\Contracts\Auditable as AuditableContract;
 /**
  * @property string $role
  * @property ?CarbonImmutable $deactivated_at
- * @property ?CarbonImmutable $get_started_dismissed_at
  */
 class OrganizationUser extends Pivot implements AuditableContract
 {
@@ -50,26 +49,10 @@ class OrganizationUser extends Pivot implements AuditableContract
         $this->save();
     }
 
-    public function hasDismissedGetStarted(): bool
-    {
-        return $this->get_started_dismissed_at !== null;
-    }
-
-    public function dismissGetStarted(): void
-    {
-        if ($this->hasDismissedGetStarted()) {
-            return;
-        }
-
-        $this->get_started_dismissed_at = now();
-        $this->save();
-    }
-
     protected function casts(): array
     {
         return [
-            'deactivated_at'           => 'datetime',
-            'get_started_dismissed_at' => 'datetime',
+            'deactivated_at' => 'datetime',
         ];
     }
 

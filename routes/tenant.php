@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 use App\Http\Controllers\AllowedDomainsController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DismissGetStartedController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\MemberPermissionController;
 use App\Http\Controllers\MemberRoleController;
@@ -20,7 +21,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('dashboard')->as('dashboard.')->group(function () {
     Route::get('/', DashboardController::class)->name('index');
-    Route::delete('/get-started', [DashboardController::class, 'destroyGetStarted'])->name('getStarted.destroy');
+    Route::post('/get-started/dismiss', DismissGetStartedController::class)->name('get-started.dismiss');
 });
 
 Route::prefix('settings')->as('organization.')->group(function () {
