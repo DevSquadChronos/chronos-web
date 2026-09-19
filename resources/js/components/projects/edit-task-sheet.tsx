@@ -40,8 +40,8 @@ export default function EditTaskSheet({
 }: Props) {
     const [title, setTitle] = useState(task.title);
     const [description, setDescription] = useState(task.description ?? '');
-    const [assigneeId, setAssigneeId] = useState<number | null>(
-        task.assignee?.id ?? null,
+    const [assigneeIds, setAssigneeIds] = useState<number[]>(
+        task.assignees.map((assignee) => assignee.id),
     );
     const [processing, setProcessing] = useState(false);
     const [errors, setErrors] = useState<Errors>({});
@@ -49,7 +49,7 @@ export default function EditTaskSheet({
     function reset() {
         setTitle(task.title);
         setDescription(task.description ?? '');
-        setAssigneeId(task.assignee?.id ?? null);
+        setAssigneeIds(task.assignees.map((assignee) => assignee.id));
         setErrors({});
     }
 
@@ -80,7 +80,7 @@ export default function EditTaskSheet({
             {
                 title,
                 description: description || null,
-                assigned_user_id: assigneeId,
+                assignee_ids: assigneeIds,
             },
             {
                 preserveScroll: true,
@@ -134,11 +134,12 @@ export default function EditTaskSheet({
                     </div>
 
                     <AssigneePicker
+                        id="edit-task-assignee"
                         members={members}
-                        value={assigneeId}
-                        onChange={setAssigneeId}
-                        error={errors.assigned_user_id}
-                        staleAssignee={task.assignee}
+                        value={assigneeIds}
+                        onChange={setAssigneeIds}
+                        error={errors.assignee_ids}
+                        staleAssignees={task.assignees}
                     />
                 </SheetBody>
 
