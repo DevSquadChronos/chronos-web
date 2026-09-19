@@ -107,15 +107,23 @@ test('a Google-only account can delete itself without a password', function () {
     expect($user->fresh())->toBeNull();
 });
 
-test('profile page reports whether the account has a password', function () {
+test('danger zone page is displayed', function () {
+    $user = User::factory()->create();
+
+    actingAs($user)
+        ->get(route('profile.dangerZone'))
+        ->assertOk();
+});
+
+test('danger zone page reports whether the account has a password', function () {
     $withPassword    = User::factory()->create();
     $withoutPassword = User::factory()->create(['password' => null]);
 
     actingAs($withPassword)
-        ->get(route('profile.edit'))
+        ->get(route('profile.dangerZone'))
         ->assertInertia(fn(Assert $page) => $page->where('hasPassword', true));
 
     actingAs($withoutPassword)
-        ->get(route('profile.edit'))
+        ->get(route('profile.dangerZone'))
         ->assertInertia(fn(Assert $page) => $page->where('hasPassword', false));
 });
