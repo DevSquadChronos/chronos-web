@@ -20,7 +20,13 @@ class ProfileController
         return Inertia::render('settings/profile', [
             'mustVerifyEmail' => $request->user() instanceof MustVerifyEmail,
             'status'          => $request->session()->get('status'),
-            'hasPassword'     => $request->user()?->password !== null,
+        ]);
+    }
+
+    public function dangerZone(Request $request): Response
+    {
+        return Inertia::render('settings/danger-zone', [
+            'hasPassword' => $request->user()?->password !== null,
         ]);
     }
 
