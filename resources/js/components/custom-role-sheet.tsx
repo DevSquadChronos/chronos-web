@@ -107,7 +107,7 @@ export default function CustomRoleSheet({
                         <div className="grid gap-2">
                             <Label
                                 htmlFor="custom_role_name"
-                                className="text-slate-700 dark:text-neutral-200"
+                                className="text-slate-700 dark:text-slate-200"
                             >
                                 Role name
                             </Label>
@@ -142,7 +142,7 @@ export default function CustomRoleSheet({
                                         className={`flex items-baseline justify-between border-b pb-1.5 text-sm ${
                                             isDestructive
                                                 ? 'border-destructive/30'
-                                                : 'border-slate-200 dark:border-neutral-700'
+                                                : 'border-slate-200 dark:border-slate-700'
                                         }`}
                                     >
                                         <p
@@ -182,13 +182,13 @@ export default function CustomRoleSheet({
                                             <Label
                                                 key={permission.key}
                                                 htmlFor={`custom-role-permission-${permission.key}`}
-                                                className="flex cursor-pointer items-center justify-between gap-4 border-b border-slate-200 py-3 font-normal last:border-b-0 dark:border-neutral-700"
+                                                className="flex cursor-pointer items-center justify-between gap-4 border-b border-slate-200 py-3 font-normal last:border-b-0 dark:border-slate-700"
                                             >
                                                 <span className="flex flex-col gap-0.5">
-                                                    <span className="text-sm font-medium text-slate-900 dark:text-neutral-50">
+                                                    <span className="text-sm font-medium text-slate-900 dark:text-slate-50">
                                                         {permission.label}
                                                     </span>
-                                                    <span className="text-sm text-slate-500 dark:text-neutral-400">
+                                                    <span className="text-sm text-slate-500 dark:text-slate-400">
                                                         {permission.description}
                                                     </span>
                                                 </span>
@@ -212,7 +212,7 @@ export default function CustomRoleSheet({
                 </SheetBody>
 
                 <SheetFooter className="sm:justify-between">
-                    <p className="hidden text-sm text-slate-500 sm:block dark:text-neutral-400">
+                    <p className="hidden text-sm text-slate-500 sm:block dark:text-slate-400">
                         {draftPermissionKeys.length} permission
                         {draftPermissionKeys.length === 1 ? '' : 's'} selected
                     </p>
