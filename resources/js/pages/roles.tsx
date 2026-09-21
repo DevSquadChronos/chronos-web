@@ -1,7 +1,8 @@
 import { Head, router, usePage } from '@inertiajs/react';
-import { Plus } from 'lucide-react';
+import { Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import CustomRoleSheet from '@/components/custom-role-sheet';
+import DeleteRoleDialog from '@/components/delete-role-dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
@@ -28,6 +29,7 @@ type Role = {
     value: string;
     label: string;
     isLocked: boolean;
+    isDefault: boolean;
     permissions: Record<string, boolean>;
 };
 
@@ -55,6 +57,7 @@ export default function Roles({ permissions, roles }: Props) {
     const [editingRoleId, setEditingRoleId] = useState<number | null>(null);
     const [draftName, setDraftName] = useState('');
     const [createRoleDialogOpen, setCreateRoleDialogOpen] = useState(false);
+    const [deletingRole, setDeletingRole] = useState<Role | null>(null);
 
     function createRole(permissionKeys: string[], name?: string) {
         if (!currentOrganization || !name) {
@@ -68,8 +71,12 @@ export default function Roles({ permissions, roles }: Props) {
         );
     }
 
-    function renameRole(roleId: number, name: string) {
+    function renameRole(roleId: number, name: string, currentName: string) {
         if (!currentOrganization || !name.trim()) {
+            return;
+        }
+
+        if (name.trim() === currentName) {
             return;
         }
 
@@ -135,6 +142,19 @@ export default function Roles({ permissions, roles }: Props) {
                 onSave={createRole}
             />
 
+            {currentOrganization && deletingRole && (
+                <DeleteRoleDialog
+                    open={deletingRole !== null}
+                    onOpenChange={(open) => {
+                        if (!open) {
+                            setDeletingRole(null);
+                        }
+                    }}
+                    organization={{ slug: currentOrganization.slug }}
+                    role={deletingRole}
+                />
+            )}
+
             <Table className="table-fixed">
                 <TableHeader>
                     <TableRow>
@@ -149,7 +169,11 @@ export default function Roles({ permissions, roles }: Props) {
                                             setDraftName(event.target.value)
                                         }
                                         onBlur={() => {
-                                            renameRole(role.id, draftName);
+                                            renameRole(
+                                                role.id,
+                                                draftName,
+                                                role.label,
+                                            );
                                             setEditingRoleId(null);
                                         }}
                                         onKeyDown={(event) => {
@@ -168,17 +192,6 @@ export default function Roles({ permissions, roles }: Props) {
                                 <TableHead
                                     key={role.value}
                                     className="w-40 break-words whitespace-normal"
-                                    onClick={() => {
-                                        if (
-                                            !can.organization.manageRoles ||
-                                            role.isLocked
-                                        ) {
-                                            return;
-                                        }
-
-                                        setDraftName(role.label);
-                                        setEditingRoleId(role.id);
-                                    }}
                                 >
                                     <span
                                         className={
@@ -187,9 +200,34 @@ export default function Roles({ permissions, roles }: Props) {
                                                 ? 'cursor-pointer underline decoration-slate-400/50 decoration-dotted underline-offset-4'
                                                 : undefined
                                         }
+                                        onClick={() => {
+                                            if (
+                                                !can.organization.manageRoles ||
+                                                role.isLocked
+                                            ) {
+                                                return;
+                                            }
+
+                                            setDraftName(role.label);
+                                            setEditingRoleId(role.id);
+                                        }}
                                     >
                                         {role.label}
                                     </span>
+                                    {can.organization.manageRoles &&
+                                        !role.isDefault && (
+                                            <button
+                                                type="button"
+                                                aria-label={`Delete ${role.label}`}
+                                                data-test="delete-role-button"
+                                                className="ml-1.5 inline-flex cursor-pointer align-middle text-slate-400 hover:text-danger-500"
+                                                onClick={() =>
+                                                    setDeletingRole(role)
+                                                }
+                                            >
+                                                <Trash2 className="size-3.5" />
+                                            </button>
+                                        )}
                                 </TableHead>
                             ),
                         )}
