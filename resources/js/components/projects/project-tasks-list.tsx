@@ -7,7 +7,7 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import UserAvatar from '@/components/user-avatar';
+import { UserCoins } from '@/components/ui/user-coins';
 import type { ProjectTask } from '@/types/tasks';
 
 type Props = {
@@ -49,20 +49,13 @@ export default function ProjectTasksList({
                         </p>
                     </div>
 
-                    {task.assignee ? (
-                        <div
-                            className="shrink-0 pl-2"
-                            title={task.assignee.name}
-                        >
-                            <UserAvatar user={task.assignee} size="sm" />
-                            <span className="sr-only">
-                                {task.assignee.name}
-                            </span>
-                        </div>
-                    ) : (
-                        <div className="shrink-0 pl-2" title="Unassigned">
-                            <div className="size-6" />
-                            <span className="sr-only">Unassigned</span>
+                    {task.assignees.length > 0 && (
+                        <div className="shrink-0 pl-2">
+                            <UserCoins
+                                members={task.assignees}
+                                total={task.assignees.length}
+                                max={2}
+                            />
                         </div>
                     )}
 

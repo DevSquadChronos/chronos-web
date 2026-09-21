@@ -1,13 +1,15 @@
 import { Form } from '@inertiajs/react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import InputError from '@/components/input-error';
-import AssigneePicker from '@/components/projects/assignee-picker';
 import { Button } from '@/components/ui/button';
+import type { ComboboxOption } from '@/components/ui/combobox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { MultiCombobox } from '@/components/ui/multi-combobox';
 import { SheetBody, SheetFooter } from '@/components/ui/sheet';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
+import UserAvatar from '@/components/user-avatar';
 import { store } from '@/routes/projects/tasks';
 import type { ProjectMember } from '@/types/projects';
 
@@ -24,7 +26,17 @@ export default function ManualTaskTab({
     project,
     members,
 }: Props) {
-    const [assigneeId, setAssigneeId] = useState<number | null>(null);
+    const [assigneeIds, setAssigneeIds] = useState<number[]>([]);
+
+    const memberOptions: ComboboxOption[] = useMemo(
+        () =>
+            members.map((member) => ({
+                value: String(member.id),
+                label: member.name,
+                icon: <UserAvatar user={member} size="sm" />,
+            })),
+        [members],
+    );
 
     return (
         <Form
@@ -77,18 +89,39 @@ export default function ManualTaskTab({
                             <InputError message={errors.description} />
                         </div>
 
-                        <input
-                            type="hidden"
-                            name="assigned_user_id"
-                            value={assigneeId ?? ''}
-                        />
+                        {assigneeIds.map((assigneeId) => (
+                            <input
+                                key={assigneeId}
+                                type="hidden"
+                                name="assignee_ids[]"
+                                value={assigneeId}
+                            />
+                        ))}
 
-                        <AssigneePicker
-                            members={members}
-                            value={assigneeId}
-                            onChange={setAssigneeId}
-                            error={errors.assigned_user_id}
-                        />
+                        <div className="grid gap-2">
+                            <Label>
+                                Assignees
+                                <span className="font-normal text-muted-foreground">
+                                    Optional
+                                </span>
+                            </Label>
+                            <MultiCombobox
+                                label="Assignees"
+                                allLabel="Unassigned"
+                                value={assigneeIds.map(String)}
+                                groups={[
+                                    {
+                                        heading: 'Project members',
+                                        options: memberOptions,
+                                    },
+                                ]}
+                                onChange={(values) =>
+                                    setAssigneeIds(values.map(Number))
+                                }
+                                className="w-full sm:w-full"
+                            />
+                            <InputError message={errors.assignee_ids} />
+                        </div>
                     </SheetBody>
 
                     <SheetFooter>

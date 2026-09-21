@@ -111,7 +111,7 @@ export default function DashboardFilterBar({
                                 onFilterChange('person', value)
                             }
                             size="sm"
-                            className="@min-[640px]:w-48"
+                            className="w-full @min-[640px]:w-48"
                         />
                     )}
 

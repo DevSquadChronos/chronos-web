@@ -89,12 +89,24 @@ class ProjectSeeder extends Seeder
                 'project_id' => $project->id,
             ])
             ->each(function (Task $task) use ($projectMemberIds) {
-                if ($projectMemberIds->isEmpty() || random_int(1, 3) === 1) {
+                $memberCount = $projectMemberIds->count();
+
+                if ($memberCount === 0 || random_int(1, 3) === 1) {
                     return;
                 }
 
-                $task->assigned_user_id = $projectMemberIds->random();
-                $task->save();
+                $assigneeCount = random_int(1, min(3, $memberCount));
+                $assigneeIds   = $projectMemberIds->random($assigneeCount);
+                $now           = now();
+
+                $task->getConnection()->table('task_user')->insert(
+                    $assigneeIds->map(fn(int $userId) => [
+                        'task_id'    => $task->id,
+                        'user_id'    => $userId,
+                        'created_at' => $now,
+                        'updated_at' => $now,
+                    ])->all()
+                );
             });
     }
 }
