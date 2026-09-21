@@ -9,5 +9,10 @@ type PageProps = {
 export default function ScreenshotsValue() {
     const { screenshots } = usePage<PageProps>().props;
 
-    return <StatValue value={String(screenshots.count)} />;
+    return (
+        <StatValue
+            value={String(screenshots.count)}
+            caption="Captured this period"
+        />
+    );
 }

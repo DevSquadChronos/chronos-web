@@ -1,7 +1,7 @@
 import { useForm } from '@inertiajs/react';
 import { Globe, Pencil, Plus, ShieldCheck, Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import CustomRoleDialog from '@/components/custom-role-dialog';
+import CustomRoleSheet from '@/components/custom-role-sheet';
 import InputError from '@/components/input-error';
 import RemoveAllowedDomainDialog from '@/components/members/remove-allowed-domain-dialog';
 import {
@@ -282,7 +282,7 @@ export default function AllowedDomainsTab({
                 </CardContent>
             </Card>
 
-            <CustomRoleDialog
+            <CustomRoleSheet
                 key={customRoleKey}
                 open={customRoleOpen}
                 onOpenChange={setCustomRoleOpen}

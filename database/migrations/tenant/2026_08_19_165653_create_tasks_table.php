@@ -15,9 +15,11 @@ return new class extends Migration {
             $table->string('title');
             $table->text('description')->nullable();
             $table->unsignedBigInteger('assigned_user_id')->nullable();
+            $table->unsignedBigInteger('requested_by_user_id')->nullable();
             $table->timestamps();
 
             $table->index('assigned_user_id');
+            $table->index('requested_by_user_id');
         });
     }
 

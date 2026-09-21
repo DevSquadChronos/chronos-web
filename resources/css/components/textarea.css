@@ -1,0 +1,17 @@
+@layer components {
+    .textarea {
+        @apply field-sizing-content min-h-16 w-full min-w-0 rounded-[8px] border border-solid border-slate-300 bg-white px-3 py-3 text-base text-slate-700 transition-[color,box-shadow] outline-none selection:bg-indigo-700 selection:text-white placeholder:text-slate-400 md:text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200;
+    }
+    .textarea:focus-visible {
+        @apply border-2 border-indigo-500;
+    }
+    .textarea:disabled {
+        @apply pointer-events-none cursor-not-allowed border-slate-300 bg-slate-50 text-slate-300 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-500;
+    }
+    .textarea[aria-invalid='true'] {
+        @apply border-danger-400;
+    }
+    .textarea[aria-invalid='true']:focus-visible {
+        @apply border-2 border-danger-400;
+    }
+}

@@ -10,7 +10,7 @@ export default function TaskTemplateTasksList({ tasks }: Props) {
     }
 
     return (
-        <ul className="divide-y divide-border rounded-lg border border-border">
+        <ul className="divide-y divide-border">
             {tasks.map((task) => (
                 <li
                     key={task.id}

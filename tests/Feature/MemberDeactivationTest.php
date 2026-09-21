@@ -318,10 +318,10 @@ test('deactivation leaves the task assignments intact', function () {
     $taskId = $organization->run(function () use ($member) {
         $project = Project::factory()->create();
 
-        return Task::factory()->create([
-            'project_id'       => $project->id,
-            'assigned_user_id' => $member->id,
-        ])->id;
+        $task = Task::factory()->create(['project_id' => $project->id]);
+        $task->syncAssignees([$member->id]);
+
+        return $task->id;
     });
 
     actingAs($owner)
@@ -331,7 +331,7 @@ test('deactivation leaves the task assignments intact', function () {
     $task = $organization->run(fn() => Task::query()->find($taskId));
 
     expect($task)->not->toBeNull();
-    expect($task->assigned_user_id)->toBe($member->id);
+    expect($task->assigneeIds())->toBe([$member->id]);
 });
 
 test('deactivation leaves the project participation intact', function () {

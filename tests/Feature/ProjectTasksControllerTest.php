@@ -27,24 +27,24 @@ test('a user with ManageProjects can create a task with only a title', function 
 
     expect($task->title)->toBe('Design the landing page')
         ->and($task->description)->toBeNull()
-        ->and($task->assigned_user_id)->toBeNull();
+        ->and($task->assigneeIds())->toBe([]);
 });
 
-test('a task can be created with a description and an assignee who is a project member', function () {
+test('a task can be created with a description and multiple assignees who are project members', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
-    $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $memberOne = User::factory()->create(['current_organization_id' => $organization->id]);
+    $memberTwo = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($memberOne, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($memberTwo, ['role' => DefaultOrganizationRoles::MEMBER]);
 
-    $project = $organization->run(function () use ($member) {
+    $project = $organization->run(function () use ($memberOne, $memberTwo) {
         $project = Project::factory()->create();
 
         DB::table('project_user')->insert([
-            'project_id' => $project->id,
-            'user_id'    => $member->id,
-            'created_at' => now(),
-            'updated_at' => now(),
+            ['project_id' => $project->id, 'user_id' => $memberOne->id, 'created_at' => now(), 'updated_at' => now()],
+            ['project_id' => $project->id, 'user_id' => $memberTwo->id, 'created_at' => now(), 'updated_at' => now()],
         ]);
 
         return $project;
@@ -52,9 +52,9 @@ test('a task can be created with a description and an assignee who is a project 
 
     actingAs($owner)
         ->post(route('projects.tasks.store', ['organization' => $organization->slug, 'project' => $project->id]), [
-            'title'            => 'Write the release notes',
-            'description'      => 'Cover every shipped change.',
-            'assigned_user_id' => $member->id,
+            'title'        => 'Write the release notes',
+            'description'  => 'Cover every shipped change.',
+            'assignee_ids' => [$memberOne->id, $memberTwo->id],
         ])
         ->assertRedirect()
         ->assertSessionHasNoErrors();
@@ -62,7 +62,8 @@ test('a task can be created with a description and an assignee who is a project 
     $task = $organization->run(fn() => Task::query()->where('project_id', $project->id)->sole());
 
     expect($task->description)->toBe('Cover every shipped change.')
-        ->and($task->assigned_user_id)->toBe($member->id);
+        ->and(collect($task->assigneeIds())->sort()->values()->all())
+        ->toBe([$memberOne->id, $memberTwo->id]);
 });
 
 test('a task requires a title', function () {
@@ -93,10 +94,10 @@ test('a workspace member who is not on the project cannot be assigned', function
 
     actingAs($owner)
         ->post(route('projects.tasks.store', ['organization' => $organization->slug, 'project' => $project->id]), [
-            'title'            => 'Ship the feature',
-            'assigned_user_id' => $outsider->id,
+            'title'        => 'Ship the feature',
+            'assignee_ids' => [$outsider->id],
         ])
-        ->assertSessionHasErrors('assigned_user_id');
+        ->assertSessionHasErrors('assignee_ids.0');
 
     $taskCount = $organization->run(fn() => Task::query()->count());
 
@@ -126,13 +127,13 @@ test('a member of another project cannot be assigned', function () {
 
     actingAs($owner)
         ->post(route('projects.tasks.store', ['organization' => $organization->slug, 'project' => $project->id]), [
-            'title'            => 'Ship the feature',
-            'assigned_user_id' => $otherMember->id,
+            'title'        => 'Ship the feature',
+            'assignee_ids' => [$otherMember->id],
         ])
-        ->assertSessionHasErrors('assigned_user_id');
+        ->assertSessionHasErrors('assignee_ids.0');
 });
 
-test('an empty description and assignee are stored as null', function () {
+test('an empty description and assignee list are stored as empty', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -140,9 +141,9 @@ test('an empty description and assignee are stored as null', function () {
 
     actingAs($owner)
         ->post(route('projects.tasks.store', ['organization' => $organization->slug, 'project' => $project->id]), [
-            'title'            => 'Ship the feature',
-            'description'      => '',
-            'assigned_user_id' => '',
+            'title'        => 'Ship the feature',
+            'description'  => '',
+            'assignee_ids' => [],
         ])
         ->assertRedirect()
         ->assertSessionHasNoErrors();
@@ -150,7 +151,7 @@ test('an empty description and assignee are stored as null', function () {
     $task = $organization->run(fn() => Task::query()->where('project_id', $project->id)->sole());
 
     expect($task->description)->toBeNull()
-        ->and($task->assigned_user_id)->toBeNull();
+        ->and($task->assigneeIds())->toBe([]);
 });
 
 test('a task cannot be added to an archived project', function () {
@@ -347,9 +348,9 @@ test('a user with ManageProjects can update a task', function () {
 
     actingAs($owner)
         ->put(route('projects.tasks.update', ['organization' => $organization->slug, 'project' => $project->id, 'task' => $task->id]), [
-            'title'            => 'Updated title',
-            'description'      => 'Updated description',
-            'assigned_user_id' => $member->id,
+            'title'        => 'Updated title',
+            'description'  => 'Updated description',
+            'assignee_ids' => [$member->id],
         ])
         ->assertRedirect()
         ->assertSessionHasNoErrors();
@@ -358,7 +359,41 @@ test('a user with ManageProjects can update a task', function () {
 
     expect($task->title)->toBe('Updated title')
         ->and($task->description)->toBe('Updated description')
-        ->and($task->assigned_user_id)->toBe($member->id);
+        ->and($task->assigneeIds())->toBe([$member->id]);
+});
+
+test('updating a task replaces the full assignee set', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $memberOne = User::factory()->create(['current_organization_id' => $organization->id]);
+    $memberTwo = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($memberOne, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($memberTwo, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    [$project, $task] = $organization->run(function () use ($memberOne, $memberTwo) {
+        $project = Project::factory()->create();
+
+        DB::table('project_user')->insert([
+            ['project_id' => $project->id, 'user_id' => $memberOne->id, 'created_at' => now(), 'updated_at' => now()],
+            ['project_id' => $project->id, 'user_id' => $memberTwo->id, 'created_at' => now(), 'updated_at' => now()],
+        ]);
+
+        $task = Task::factory()->create(['project_id' => $project->id]);
+        $task->syncAssignees([$memberOne->id]);
+
+        return [$project, $task];
+    });
+
+    actingAs($owner)
+        ->put(route('projects.tasks.update', ['organization' => $organization->slug, 'project' => $project->id, 'task' => $task->id]), [
+            'title'        => $task->title,
+            'assignee_ids' => [$memberTwo->id],
+        ])
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    expect($task->fresh()->assigneeIds())->toBe([$memberTwo->id]);
 });
 
 test('updating a task requires a title', function () {
@@ -395,10 +430,10 @@ test('a task cannot be updated with an assignee who is not a project member', fu
 
     actingAs($owner)
         ->put(route('projects.tasks.update', ['organization' => $organization->slug, 'project' => $project->id, 'task' => $task->id]), [
-            'title'            => 'Ship the feature',
-            'assigned_user_id' => $outsider->id,
+            'title'        => 'Ship the feature',
+            'assignee_ids' => [$outsider->id],
         ])
-        ->assertSessionHasErrors('assigned_user_id');
+        ->assertSessionHasErrors('assignee_ids.0');
 });
 
 test('a task cannot be updated on an archived project', function () {
@@ -477,10 +512,8 @@ test('a task keeps an unchanged assignee even if they are no longer a project me
             'updated_at' => now(),
         ]);
 
-        $task = Task::factory()->create([
-            'project_id'       => $project->id,
-            'assigned_user_id' => $member->id,
-        ]);
+        $task = Task::factory()->create(['project_id' => $project->id]);
+        $task->syncAssignees([$member->id]);
 
         DB::table('project_user')->where('project_id', $project->id)->where('user_id', $member->id)->delete();
 
@@ -489,8 +522,8 @@ test('a task keeps an unchanged assignee even if they are no longer a project me
 
     actingAs($owner)
         ->put(route('projects.tasks.update', ['organization' => $organization->slug, 'project' => $project->id, 'task' => $task->id]), [
-            'title'            => 'Updated title',
-            'assigned_user_id' => $member->id,
+            'title'        => 'Updated title',
+            'assignee_ids' => [$member->id],
         ])
         ->assertRedirect()
         ->assertSessionHasNoErrors();
@@ -498,10 +531,10 @@ test('a task keeps an unchanged assignee even if they are no longer a project me
     $task = $task->fresh();
 
     expect($task->title)->toBe('Updated title')
-        ->and($task->assigned_user_id)->toBe($member->id);
+        ->and($task->assigneeIds())->toBe([$member->id]);
 });
 
-test('a task can be unassigned by setting assigned_user_id to null', function () {
+test('a task can be unassigned by clearing assignee_ids', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -518,21 +551,21 @@ test('a task can be unassigned by setting assigned_user_id to null', function ()
             'updated_at' => now(),
         ]);
 
-        return [$project, Task::factory()->create([
-            'project_id'       => $project->id,
-            'assigned_user_id' => $member->id,
-        ])];
+        $task = Task::factory()->create(['project_id' => $project->id]);
+        $task->syncAssignees([$member->id]);
+
+        return [$project, $task];
     });
 
     actingAs($owner)
         ->put(route('projects.tasks.update', ['organization' => $organization->slug, 'project' => $project->id, 'task' => $task->id]), [
-            'title'            => $task->title,
-            'assigned_user_id' => null,
+            'title'        => $task->title,
+            'assignee_ids' => [],
         ])
         ->assertRedirect()
         ->assertSessionHasNoErrors();
 
-    expect($task->fresh()->assigned_user_id)->toBeNull();
+    expect($task->fresh()->assigneeIds())->toBe([]);
 });
 
 test('a user with ManageProjects can delete a task', function () {
@@ -633,11 +666,11 @@ test('a task already assigned to a deactivated member still shows that assignee'
             'updated_at' => now(),
         ]);
 
-        Task::factory()->create([
-            'project_id'       => $project->id,
-            'title'            => 'Half finished work',
-            'assigned_user_id' => $gone->id,
+        $task = Task::factory()->create([
+            'project_id' => $project->id,
+            'title'      => 'Half finished work',
         ]);
+        $task->syncAssignees([$gone->id]);
 
         return $project;
     });
@@ -649,8 +682,8 @@ test('a task already assigned to a deactivated member still shows that assignee'
         ->assertOk()
         ->assertInertia(
             fn($page) => $page
-                ->where('tasks.data.0.title', 'Half finished work')
-                ->where('tasks.data.0.assignee.name', 'Gone Person')
+                ->where('tasks.0.title', 'Half finished work')
+                ->where('tasks.0.assignees.0.name', 'Gone Person')
                 ->has('members', 0)
         );
 });
@@ -679,10 +712,10 @@ test('a deactivated member cannot be assigned a new task', function () {
 
     actingAs($owner)
         ->post(route('projects.tasks.store', ['organization' => $organization->slug, 'project' => $project->id]), [
-            'title'            => 'New work',
-            'assigned_user_id' => $gone->id,
+            'title'        => 'New work',
+            'assignee_ids' => [$gone->id],
         ])
-        ->assertSessionHasErrors('assigned_user_id');
+        ->assertSessionHasErrors('assignee_ids.0');
 
     $created = $organization->run(fn() => Task::query()->where('title', 'New work')->exists());
 
@@ -713,8 +746,8 @@ test('an existing task cannot be reassigned to a deactivated member', function (
 
     actingAs($owner)
         ->put(route('projects.tasks.update', ['organization' => $organization->slug, 'project' => $project->id, 'task' => $task->id]), [
-            'title'            => 'Work',
-            'assigned_user_id' => $gone->id,
+            'title'        => 'Work',
+            'assignee_ids' => [$gone->id],
         ])
-        ->assertSessionHasErrors('assigned_user_id');
+        ->assertSessionHasErrors('assignee_ids.0');
 });

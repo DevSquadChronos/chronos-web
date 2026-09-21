@@ -3,14 +3,15 @@
 import { usePage } from '@inertiajs/react';
 import {
     ClipboardList,
-    FolderKanban,
-    LayoutGrid,
+    FolderClosed,
+    LayoutDashboard,
     Lock,
     Settings,
-    Users,
+    UsersRound,
 } from 'lucide-react';
 import * as React from 'react';
 
+import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
 import { OrganizationSwitcher } from '@/components/organization-switcher';
@@ -20,6 +21,8 @@ import {
     SidebarFooter,
     SidebarHeader,
     SidebarRail,
+    SidebarSeparator,
+    SidebarTrigger,
 } from '@/components/ui/sidebar';
 import dashboard from '@/routes/dashboard';
 import { index as membersIndex } from '@/routes/members';
@@ -60,7 +63,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                   url: dashboard.index({
                       organization: currentOrganization.slug,
                   }).url,
-                  icon: LayoutGrid,
+                  icon: LayoutDashboard,
               },
               ...(can.organization.manageRoles
                   ? [
@@ -80,7 +83,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                             url: membersIndex({
                                 organization: currentOrganization.slug,
                             }).url,
-                            icon: Users,
+                            icon: UsersRound,
                         },
                     ]
                   : []),
@@ -91,7 +94,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                             url: projectsIndex({
                                 organization: currentOrganization.slug,
                             }).url,
-                            icon: FolderKanban,
+                            icon: FolderClosed,
                         },
                     ]
                   : []),
@@ -106,6 +109,11 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                         },
                     ]
                   : []),
+          ]
+        : [];
+
+    const navSecondary = currentOrganization
+        ? [
               ...(can.organization.manageOrganization ||
               can.organization.deleteOrganization
                   ? [
@@ -127,17 +135,32 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
 
     return (
         <Sidebar collapsible="icon" {...props}>
-            <SidebarHeader>
+            <SidebarHeader className="gap-4 pt-4">
+                <div className="group/logo relative flex items-center justify-between px-2 py-3 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:py-0">
+                    <AppLogo
+                        variant="colored"
+                        size="sm"
+                        className="gap-2 transition-opacity group-data-[collapsible=icon]:gap-0 group-data-[collapsible=icon]:group-hover/logo:opacity-0 dark:hidden group-data-[collapsible=icon]:[&>span]:hidden"
+                    />
+                    <AppLogo
+                        variant="white"
+                        size="sm"
+                        className="hidden gap-2 transition-opacity group-data-[collapsible=icon]:gap-0 group-data-[collapsible=icon]:group-hover/logo:opacity-0 dark:flex group-data-[collapsible=icon]:[&>span]:hidden"
+                    />
+                    <SidebarTrigger className="group-data-[collapsible=icon]:absolute group-data-[collapsible=icon]:inset-0 group-data-[collapsible=icon]:m-auto group-data-[collapsible=icon]:opacity-0 group-data-[collapsible=icon]:transition-opacity group-data-[collapsible=icon]:group-hover/logo:opacity-100" />
+                </div>
                 <OrganizationSwitcher
                     organizations={organizations}
                     currentOrganizationId={currentOrganizationId}
                 />
             </SidebarHeader>
-            <SidebarContent>
+            <SidebarContent className="mt-2">
                 <NavMain items={navMain} />
             </SidebarContent>
-            <SidebarFooter>
-                <NavUser />
+            <SidebarFooter className="gap-4 pb-4">
+                <SidebarSeparator className="mx-0" />
+                <NavMain items={navSecondary} className="p-0" />
+                <NavUser role={currentOrganization?.role} />
             </SidebarFooter>
             <SidebarRail />
         </Sidebar>

@@ -1,5 +1,6 @@
 import { Form, Head } from '@inertiajs/react';
 import { useState } from 'react';
+import Divider from '@/components/divider';
 import GoogleAuthButton from '@/components/google-auth-button';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
@@ -38,11 +39,11 @@ export default function Register({
                 {...store.form()}
                 resetOnSuccess={['password', 'password_confirmation']}
                 disableWhileProcessing
-                className="flex flex-col gap-2"
+                className="flex flex-col gap-5"
             >
                 {({ processing, errors }) => (
                     <>
-                        <div className="grid gap-6">
+                        <div className="grid gap-4">
                             <div className="grid gap-2">
                                 <Label htmlFor="name">Name</Label>
                                 <Input
@@ -111,32 +112,33 @@ export default function Register({
                                     message={errors.password_confirmation}
                                 />
                             </div>
-
-                            <Button
-                                type="submit"
-                                className="mt-2 w-full"
-                                data-test="register-user-button"
-                                disabled={!passwordValid}
-                            >
-                                {processing && <Spinner />}
-                                Create account
-                            </Button>
                         </div>
+
+                        <Button
+                            type="submit"
+                            size="lg"
+                            display="block"
+                            data-test="register-user-button"
+                            disabled={!passwordValid}
+                        >
+                            {processing && <Spinner />}
+                            Create account
+                        </Button>
+
+                        <Divider />
 
                         <GoogleAuthButton intent="register" />
 
-                        <div className="mt-4 text-center text-sm text-muted-foreground">
+                        <p className="text-center text-sm tracking-[0.3px] text-slate-400">
                             Already have an account?{' '}
-                            <TextLink className="text-primary" href={login()}>
-                                Log in
-                            </TextLink>
-                        </div>
+                            <TextLink href={login()}>Log in</TextLink>
+                        </p>
                     </>
                 )}
             </Form>
 
             {status && (
-                <div className="mb-4 text-center text-sm font-medium text-green-600">
+                <div className="mb-4 text-center text-sm font-medium text-green-600 dark:text-green-400">
                     {status}
                 </div>
             )}

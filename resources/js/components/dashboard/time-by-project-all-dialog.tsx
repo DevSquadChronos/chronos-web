@@ -1,6 +1,6 @@
 import { router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
-import TimeByProjectAllChart from '@/components/dashboard/time-by-project-all-chart';
+import TimeByProjectAllBars from '@/components/dashboard/time-by-project-all-bars';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -37,12 +37,12 @@ export default function TimeByProjectAllDialog() {
     return (
         <Dialog open={open} onOpenChange={handleOpenChange}>
             <DialogTrigger asChild>
-                <Button variant="outline" size="sm">
+                <Button variant="link" size="sm">
                     View all
                 </Button>
             </DialogTrigger>
 
-            <DialogContent className="sm:max-w-7xl">
+            <DialogContent className="sm:max-w-2xl">
                 <DialogHeader>
                     <DialogTitle>All projects</DialogTitle>
                     <DialogDescription>
@@ -62,8 +62,8 @@ export default function TimeByProjectAllDialog() {
                         No hours tracked yet.
                     </p>
                 ) : (
-                    <div className="max-h-96 overflow-y-auto">
-                        <TimeByProjectAllChart data={timeByProjectAll} />
+                    <div className="max-h-96 overflow-y-auto pr-4">
+                        <TimeByProjectAllBars data={timeByProjectAll} />
                     </div>
                 )}
             </DialogContent>

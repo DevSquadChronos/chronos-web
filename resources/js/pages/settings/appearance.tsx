@@ -6,7 +6,7 @@ import { edit as editAppearance } from '@/routes/appearance';
 
 export default function Appearance() {
     return (
-        <Card>
+        <Card className="max-w-3xl">
             <CardContent>
                 <Head title="Appearance settings" />
 

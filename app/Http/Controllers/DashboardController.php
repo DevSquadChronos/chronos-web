@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Actions\Dashboard\BuildDashboardFilterOptions;
 use App\Actions\Dashboard\DashboardWidgets;
+use App\Actions\Dashboard\ResolveDashboardFilters;
 use App\Actions\Dashboard\ResolveDashboardVisibility;
 use App\Actions\Dashboard\ResolveGetStartedChecklist;
 use App\DTO\Dashboard\DashboardQueryDTO;
@@ -14,10 +15,12 @@ use App\Http\Requests\Dashboard\DismissGetStartedRequest;
 use App\Http\Requests\DashboardRequest;
 use App\Models\Organization;
 use App\Models\User;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator as LengthAwarePaginatorContract;
 use Illuminate\Http\RedirectResponse;
 use Inertia\DeferProp;
 use Inertia\Inertia;
 use Inertia\Response;
+use Inertia\ScrollProp;
 
 class DashboardController
 {
@@ -26,6 +29,7 @@ class DashboardController
     public function __invoke(
         DashboardRequest $request,
         ResolveDashboardVisibility $resolveDashboardVisibility,
+        ResolveDashboardFilters $resolveDashboardFilters,
         BuildDashboardFilterOptions $buildDashboardFilterOptions,
         ResolveGetStartedChecklist $checklist,
     ): Response {
@@ -37,17 +41,18 @@ class DashboardController
 
         $visibility = $resolveDashboardVisibility->handle($organization, $user);
 
-        $range            = $request->range();
-        $project          = $request->project($visibility->projectIds);
-        $personVisibleIds = $buildDashboardFilterOptions->personVisibleIds($visibility->userIds, $project);
-        $person           = $request->person($personVisibleIds);
-        $role             = $request->role($visibility->canFilterByRole);
+        $range             = $request->range();
+        $projects          = $resolveDashboardFilters->projects($request->projectIds(), $visibility->projectIds);
+        $projectVisibleIds = $buildDashboardFilterOptions->personVisibleIds($visibility->userIds, $projects);
+        $roles             = $resolveDashboardFilters->roles($request->roleSlugs(), $visibility->canFilterByRole);
+        $personVisibleIds  = $buildDashboardFilterOptions->roleVisibleIds($organization, $projectVisibleIds, $roles);
+        $person            = $resolveDashboardFilters->person($request->personId(), $personVisibleIds, $organization);
 
         $query = new DashboardQueryDTO(
             scope: $visibility->scope,
             range: $range,
-            projectId: $project,
-            roleSlug: $role,
+            projectIds: $projects,
+            roleSlugs: $roles,
             userId: $person,
             visibleProjectIds: $visibility->projectIds,
             visibleUserIds: $visibility->userIds,
@@ -57,9 +62,9 @@ class DashboardController
             'range'   => $range,
             'scope'   => $visibility->scope,
             'filters' => [
-                'project' => $project !== null ? (string) $project : null,
-                'role'    => $role,
-                'person'  => $person !== null ? (string) $person : null,
+                'projects' => array_map(fn(int $id) => (string) $id, $projects ?? []),
+                'roles'    => $roles ?? [],
+                'person'   => $person !== null ? (string) $person : null,
             ],
             ...$buildDashboardFilterOptions->handle($organization, $visibility->projectIds, $personVisibleIds),
             'canFilterByPerson' => $visibility->canFilterByPerson,
@@ -87,16 +92,20 @@ class DashboardController
         return back();
     }
 
-    /** @return array<string, DeferProp> */
+    /** @return array<string, DeferProp|ScrollProp<LengthAwarePaginatorContract<int, array<string, mixed>>>> */
     private function deferredWidgets(DashboardQueryDTO $query): array
     {
         return collect(DashboardWidget::visibleIn($query->scope))
             ->mapWithKeys(fn(DashboardWidget $widget) => [
-                $widget->value => Inertia::defer(
-                    fn() => $this->widgets->resolve($widget, $query),
-                    $widget->value,
-                    true,
-                ),
+                $widget->value => $widget === DashboardWidget::TeamActivity
+                    ? Inertia::scroll(fn() => $this->widgets->teamActivity($query))
+                        ->matchOn('data.userId')
+                        ->defer($widget->value)
+                    : Inertia::defer(
+                        fn() => $this->widgets->resolve($widget, $query),
+                        $widget->value,
+                        true,
+                    ),
             ])
             ->all();
     }

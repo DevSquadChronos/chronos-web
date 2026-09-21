@@ -1,4 +1,4 @@
-import { X } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import UserAvatar from '@/components/user-avatar';
 import type { ProjectMember } from '@/types/projects';
@@ -19,7 +19,7 @@ export default function ProjectMembersList({
     }
 
     return (
-        <ul className="divide-y divide-border rounded-lg border border-border">
+        <ul className="divide-y divide-slate-100 dark:divide-slate-800">
             {members.map((member) => (
                 <li
                     key={member.id}
@@ -27,16 +27,13 @@ export default function ProjectMembersList({
                 >
                     <div className="flex min-w-0 flex-1 items-start gap-3">
                         <UserAvatar user={member} />
-                        <div className="flex w-full items-center justify-between gap-4">
-                            <div>
+                        <div className="flex w-full min-w-0 items-center justify-between gap-4">
+                            <div className="min-w-0">
                                 <p className="truncate text-sm font-medium">
                                     {member.name}
                                 </p>
                                 <p className="truncate text-sm text-muted-foreground">
-                                    {member.email}
-                                </p>
-                                <p className="text-xs whitespace-nowrap text-muted-foreground">
-                                    {member.joinedAt ?? '—'}
+                                    {member.role}
                                 </p>
                             </div>
 
@@ -45,9 +42,10 @@ export default function ProjectMembersList({
                                     type="button"
                                     variant="ghost"
                                     size="icon"
+                                    className="shrink-0"
                                     onClick={() => onRemove(member)}
                                 >
-                                    <X />
+                                    <Trash2 className="text-slate-400" />
                                     <span className="sr-only">
                                         {`Remove ${member.name}`}
                                     </span>

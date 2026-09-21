@@ -11,7 +11,6 @@ import {
 } from '@/components/ui/collapsible';
 import {
     SidebarGroup,
-    SidebarGroupLabel,
     SidebarMenu,
     SidebarMenuButton,
     SidebarMenuItem,
@@ -23,6 +22,7 @@ import { useCurrentUrl } from '@/hooks/use-current-url';
 
 export function NavMain({
     items,
+    className,
 }: {
     items: {
         title: string;
@@ -33,12 +33,12 @@ export function NavMain({
             url: string;
         }[];
     }[];
+    className?: string;
 }) {
     const { isCurrentOrParentUrl } = useCurrentUrl();
 
     return (
-        <SidebarGroup>
-            <SidebarGroupLabel>Platform</SidebarGroupLabel>
+        <SidebarGroup className={className}>
             <SidebarMenu>
                 {items.map((item) => {
                     const isActive = isCurrentOrParentUrl(item.url);
@@ -52,7 +52,10 @@ export function NavMain({
                         >
                             <SidebarMenuItem>
                                 <CollapsibleTrigger asChild>
-                                    <SidebarMenuButton tooltip={item.title}>
+                                    <SidebarMenuButton
+                                        className="h-10"
+                                        tooltip={item.title}
+                                    >
                                         {item.icon && <item.icon />}
                                         <span>{item.title}</span>
                                         <ChevronRight className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
@@ -86,6 +89,8 @@ export function NavMain({
                         <SidebarMenuItem key={item.title}>
                             <SidebarMenuButton
                                 asChild
+                                variant="nav"
+                                className="h-10"
                                 tooltip={item.title}
                                 isActive={isActive}
                             >

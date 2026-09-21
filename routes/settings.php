@@ -4,7 +4,6 @@ declare(strict_types = 1);
 
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\SecurityController;
-use App\Http\Middleware\RequirePasswordIfSet;
 use Illuminate\Support\Facades\Route;
 
 $settingsProfilePath = 'settings/profile';
@@ -17,11 +16,10 @@ Route::middleware(['auth'])->group(function () use ($settingsProfilePath) {
 });
 
 Route::middleware(['auth', 'verified'])->group(function () use ($settingsProfilePath) {
+    Route::get('settings/danger-zone', [ProfileController::class, 'dangerZone'])->name('profile.dangerZone');
     Route::delete($settingsProfilePath, [ProfileController::class, 'destroy'])->name('profile.destroy');
 
-    Route::get('settings/security', [SecurityController::class, 'edit'])
-        ->middleware(RequirePasswordIfSet::class)
-        ->name('security.edit');
+    Route::get('settings/security', [SecurityController::class, 'edit'])->name('security.edit');
 
     Route::put('settings/password', [SecurityController::class, 'update'])
         ->middleware('throttle:6,1')

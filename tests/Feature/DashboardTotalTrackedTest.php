@@ -133,6 +133,24 @@ test('the project filter narrows the total', function () {
     expect(totalTrackedPayload($user, ['project' => $projectId])['hours'])->toBe(1.0);
 });
 
+test('selecting multiple projects narrows the total to the union of those projects', function () {
+    $user = User::factory()->withOrganization()->create();
+
+    [$projectA, $projectB] = $user->currentOrganization->run(function () use ($user) {
+        $projectA = Project::factory()->create();
+        $projectB = Project::factory()->create();
+        $ignored  = Project::factory()->create();
+
+        TimeEntry::factory()->forUser($user->id)->forProject($projectA)->lasting(3600)->onDay(Carbon::today())->create();
+        TimeEntry::factory()->forUser($user->id)->forProject($projectB)->lasting(3600)->onDay(Carbon::today())->create();
+        TimeEntry::factory()->forUser($user->id)->forProject($ignored)->lasting(3600)->onDay(Carbon::today())->create();
+
+        return [$projectA, $projectB];
+    });
+
+    expect(totalTrackedPayload($user, ['project' => [$projectA->id, $projectB->id]])['hours'])->toBe(2.0);
+});
+
 test('the person filter narrows the total', function () {
     $user      = User::factory()->withOrganization()->create();
     $colleague = User::factory()->create();
@@ -156,8 +174,8 @@ test('the role filter narrows the total to members holding that role', function 
         TimeEntry::factory()->forUser($developer->id)->lasting(1800)->onDay(Carbon::today())->create();
     });
 
-    expect(totalTrackedPayload($user, ['role' => DefaultOrganizationRoles::MEMBER])['hours'])->toBe(0.5)
-        ->and(totalTrackedPayload($user, ['role' => DefaultOrganizationRoles::OWNER])['hours'])->toBe(1.0);
+    expect(totalTrackedPayload($user, ['role' => [DefaultOrganizationRoles::MEMBER]])['hours'])->toBe(0.5)
+        ->and(totalTrackedPayload($user, ['role' => [DefaultOrganizationRoles::OWNER]])['hours'])->toBe(1.0);
 });
 
 test('filters combine so that only time matching all of them is counted', function () {
@@ -410,7 +428,7 @@ test('filters that match nothing read zero rather than the unfiltered total', fu
         TimeEntry::factory()->forUser($user->id)->lasting(3600)->onDay(Carbon::today())->create();
     });
 
-    expect(totalTrackedPayload($user, ['role' => DefaultOrganizationRoles::ADMIN]))
+    expect(totalTrackedPayload($user, ['role' => [DefaultOrganizationRoles::ADMIN]]))
         ->toBe(['hours' => 0.0, 'contributors' => 0]);
 });
 

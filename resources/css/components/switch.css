@@ -1,0 +1,15 @@
+@layer components {
+    .switch-primary[data-state='checked'] {
+        @apply bg-indigo-700;
+    }
+    .switch-primary[data-state='unchecked'] {
+        @apply bg-slate-200 dark:bg-slate-700;
+    }
+
+    .switch-primary:disabled {
+        @apply opacity-100!;
+    }
+    .switch-primary:disabled[data-state='checked'] {
+        @apply bg-indigo-200 dark:bg-indigo-500/20;
+    }
+}

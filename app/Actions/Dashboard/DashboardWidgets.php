@@ -14,9 +14,12 @@ use App\Models\Project;
 use App\Models\Role;
 use App\Models\Screenshot;
 use App\Models\TimeEntry;
+use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator as LengthAwarePaginatorContract;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Inertia\Inertia;
@@ -24,17 +27,20 @@ use Inertia\OptionalProp;
 
 class DashboardWidgets
 {
-    /** @return array<array-key, mixed> */
-    public function resolve(DashboardWidget $widget, DashboardQueryDTO $query): array
+    private const int ONLINE_WINDOW_MINUTES = 15;
+
+    /** @return array<array-key, mixed>|LengthAwarePaginatorContract<int, array<string, mixed>> */
+    public function resolve(DashboardWidget $widget, DashboardQueryDTO $query): array | LengthAwarePaginatorContract
     {
         return match ($widget) {
             DashboardWidget::TotalTracked   => $this->totalTracked($query),
             DashboardWidget::DailyAverage   => $this->dailyAverage($query),
             DashboardWidget::ActiveProjects => $this->activeProjects($query),
             DashboardWidget::Screenshots    => $this->screenshots($query),
+            DashboardWidget::TeamMembers    => $this->teamMembers($query),
             DashboardWidget::HoursPerDay    => $this->hoursPerDay($query),
             DashboardWidget::TimeByProject  => $this->timeByProject($query),
-            DashboardWidget::TimeByRole     => $this->timeByRole($query),
+            DashboardWidget::TeamActivity   => $this->teamActivity($query),
         };
     }
 
@@ -124,6 +130,29 @@ class DashboardWidgets
         ];
     }
 
+    /** @return array{count: int, online: int} */
+    public function teamMembers(DashboardQueryDTO $query): array
+    {
+        /** @var Organization $organization */
+        $organization = tenant();
+
+        $count = $query->visibleUserIds !== null
+            ? count($query->visibleUserIds)
+            : $organization->users()->wherePivotNull('deactivated_at')->count();
+
+        $online = TimeEntry::query()
+            ->toBase()
+            ->when(
+                $query->visibleUserIds !== null,
+                fn(QueryBuilder $entries) => $entries->whereIn('user_id', $query->visibleUserIds ?? [])
+            )
+            ->where('ended_at', '>=', Carbon::now()->subMinutes(self::ONLINE_WINDOW_MINUTES))
+            ->distinct()
+            ->count('user_id');
+
+        return ['count' => $count, 'online' => $online];
+    }
+
     /** @return array<int, array{date: string, hours: float}> */
     public function hoursPerDay(DashboardQueryDTO $query): array
     {
@@ -197,12 +226,35 @@ class DashboardWidgets
             ->all();
     }
 
-    /** @return array<int, array{slug: string, name: string, hours: float, share: int}> */
-    public function timeByRole(DashboardQueryDTO $query): array
+    private const int TEAM_ACTIVITY_PER_PAGE = 10;
+
+    private const string TEAM_ACTIVITY_PAGE_NAME = 'teamActivityPage';
+
+    /** @return LengthAwarePaginatorContract<int, array<string, mixed>> */
+    public function teamActivity(DashboardQueryDTO $query): LengthAwarePaginatorContract
     {
-        $roles          = $this->distributionRoles($query->roleSlug);
+        /** @var Organization $organization */
+        $organization = tenant();
+
+        $roles          = $this->distributionRoles($query->roleSlugs);
         $roleSlugByUser = $this->roleSlugByUserId();
-        $secondsByRole  = array_fill_keys(array_keys($roles), 0);
+
+        /** @var Collection<int, User> $members */
+        $members = $organization->users()
+            ->wherePivotNull('deactivated_at')
+            ->when(
+                $query->visibleUserIds !== null,
+                fn(Builder $users) => $users->whereIn('users.id', $query->visibleUserIds ?? [])
+            )
+            ->when(
+                $query->roleSlugs,
+                fn(Builder $users, array $roleSlugs) => $users->whereIn('users.id', $this->memberIdsForRoles($roleSlugs))
+            )
+            ->when(
+                $query->userId,
+                fn(Builder $users, int $userId) => $users->where('users.id', $userId)
+            )
+            ->get(['users.id', 'users.name', 'users.avatar']);
 
         $secondsByUser = $this->entriesInRange($query)
             ->toBase()
@@ -210,40 +262,50 @@ class DashboardWidgets
             ->groupBy('user_id')
             ->pluck('total_seconds', 'user_id');
 
-        foreach ($secondsByUser as $userId => $seconds) {
-            $slug = $roleSlugByUser[(int) $userId] ?? null;
+        $rows = $members
+            ->map(fn(User $member) => $this->teamActivityRow($member, $roles, $roleSlugByUser, $secondsByUser))
+            ->sortBy([['hours', 'desc'], ['name', 'asc'], ['userId', 'asc']])
+            ->values();
 
-            if ($slug === null || !array_key_exists($slug, $secondsByRole)) {
-                continue;
-            }
+        $page = LengthAwarePaginator::resolveCurrentPage(self::TEAM_ACTIVITY_PAGE_NAME);
 
-            $secondsByRole[$slug] += (int) $seconds;
-        }
-
-        $total = array_sum($secondsByRole);
-
-        /** @var array<int, array{slug: string, name: string, hours: float, share: int}> $rows */
-        $rows = collect($secondsByRole)
-            ->map(fn(int $seconds, string $slug) => [
-                'slug'  => $slug,
-                'name'  => $roles[$slug],
-                'hours' => round($seconds / 3600, 1),
-                'share' => $total > 0 ? (int) round($seconds / $total * 100) : 0,
-            ])
-            ->sortBy([['hours', 'desc'], ['name', 'asc']])
-            ->values()
-            ->all();
-
-        return $rows;
+        return new LengthAwarePaginator(
+            $rows->forPage($page, self::TEAM_ACTIVITY_PER_PAGE)->values(),
+            $rows->count(),
+            self::TEAM_ACTIVITY_PER_PAGE,
+            $page,
+            ['pageName' => self::TEAM_ACTIVITY_PAGE_NAME],
+        );
     }
 
-    /** @return array<string, string> */
-    private function distributionRoles(?string $roleSlug): array
+    /**
+     * @param array<string, string> $roleNames
+     * @param array<int, string> $roleSlugByUser
+     * @param Collection<int, int|string> $secondsByUser
+     *
+     * @return array<string, mixed>
+     */
+    private function teamActivityRow(User $member, array $roleNames, array $roleSlugByUser, Collection $secondsByUser): array
+    {
+        return [
+            'userId' => $member->id,
+            'name'   => $member->name,
+            'avatar' => $member->avatar,
+            'role'   => $roleNames[$roleSlugByUser[$member->id] ?? ''] ?? '',
+            'hours'  => round(((int) ($secondsByUser[$member->id] ?? 0)) / 3600, 1),
+        ];
+    }
+
+    /**
+     * @param ?array<int, string> $roleSlugs
+     * @return array<string, string>
+     */
+    private function distributionRoles(?array $roleSlugs): array
     {
         /** @var array<string, string> $roles */
         $roles = Role::query()
             ->whereNot('slug', DefaultOrganizationRoles::CUSTOM)
-            ->when($roleSlug, fn(Builder $query, string $slug) => $query->where('slug', $slug))
+            ->when($roleSlugs, fn(Builder $query, array $slugs) => $query->whereIn('slug', $slugs))
             ->pluck('name', 'slug')
             ->all();
 
@@ -325,27 +387,30 @@ class DashboardWidgets
                 fn(Builder $entries) => $entries->whereIn('user_id', $query->visibleUserIds ?? [])
             )
             ->when(
-                $query->projectId,
-                fn(Builder $entries, int $projectId) => $entries->where('project_id', $projectId)
+                $query->projectIds,
+                fn(Builder $entries, array $projectIds) => $entries->whereIn('project_id', $projectIds)
             )
             ->when(
                 $query->userId,
                 fn(Builder $entries, int $userId) => $entries->where('user_id', $userId)
             )
             ->when(
-                $query->roleSlug,
-                fn(Builder $entries, string $roleSlug) => $entries->whereIn('user_id', $this->memberIdsForRole($roleSlug))
+                $query->roleSlugs,
+                fn(Builder $entries, array $roleSlugs) => $entries->whereIn('user_id', $this->memberIdsForRoles($roleSlugs))
             );
     }
 
-    /** @return array<int, int> */
-    private function memberIdsForRole(string $roleSlug): array
+    /**
+     * @param array<int, string> $roleSlugs
+     * @return array<int, int>
+     */
+    private function memberIdsForRoles(array $roleSlugs): array
     {
         /** @var Organization $organization */
         $organization = tenant();
 
         /** @var array<int, int> $ids */
-        $ids = $organization->users()->wherePivot('role', $roleSlug)->pluck('users.id')->all();
+        $ids = $organization->users()->wherePivotIn('role', $roleSlugs)->pluck('users.id')->all();
 
         return $ids;
     }
