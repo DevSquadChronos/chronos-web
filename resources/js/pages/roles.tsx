@@ -1,6 +1,7 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
+import { toast } from 'sonner';
 import CustomRoleSheet from '@/components/custom-role-sheet';
 import DeleteRoleDialog from '@/components/delete-role-dialog';
 import { Button } from '@/components/ui/button';
@@ -57,17 +58,36 @@ export default function Roles({ permissions, roles }: Props) {
     const [editingRoleId, setEditingRoleId] = useState<number | null>(null);
     const [draftName, setDraftName] = useState('');
     const [createRoleDialogOpen, setCreateRoleDialogOpen] = useState(false);
+    const [creatingRole, setCreatingRole] = useState(false);
+    const [createRoleErrors, setCreateRoleErrors] = useState<
+        Partial<Record<string, string>>
+    >({});
     const [deletingRole, setDeletingRole] = useState<Role | null>(null);
+
+    function openCreateRoleDialog() {
+        setCreateRoleErrors({});
+        setCreateRoleDialogOpen(true);
+    }
 
     function createRole(permissionKeys: string[], name?: string) {
         if (!currentOrganization || !name) {
             return;
         }
 
+        setCreatingRole(true);
+
         router.post(
             storeRole.url({ organization: currentOrganization.slug }),
             { name, permissions: permissionKeys },
-            { preserveScroll: true },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    setCreateRoleErrors({});
+                    setCreateRoleDialogOpen(false);
+                },
+                onError: (errors) => setCreateRoleErrors(errors),
+                onFinish: () => setCreatingRole(false),
+            },
         );
     }
 
@@ -86,7 +106,12 @@ export default function Roles({ permissions, roles }: Props) {
                 role: roleId,
             }),
             { name: name.trim() },
-            { preserveScroll: true },
+            {
+                preserveScroll: true,
+                onError: (errors) => {
+                    toast.error(errors.name ?? 'Could not update the role.');
+                },
+            },
         );
     }
 
@@ -123,10 +148,7 @@ export default function Roles({ permissions, roles }: Props) {
                     </p>
                 </div>
                 {can.organization.manageRoles && (
-                    <Button
-                        type="button"
-                        onClick={() => setCreateRoleDialogOpen(true)}
-                    >
+                    <Button type="button" onClick={openCreateRoleDialog}>
                         <Plus />
                         Create Role
                     </Button>
@@ -140,6 +162,8 @@ export default function Roles({ permissions, roles }: Props) {
                 name=""
                 permissionKeys={[]}
                 onSave={createRole}
+                errors={createRoleErrors}
+                processing={creatingRole}
             />
 
             {currentOrganization && deletingRole && (
