@@ -3,12 +3,12 @@ import UserAvatar from '@/components/user-avatar';
 import { cn } from '@/lib/utils';
 
 const COIN_COLORS = [
-    'bg-green-500',
-    'bg-violet-500',
-    'bg-pink-500',
-    'bg-rose-500',
-    'bg-sky-500',
-    'bg-amber-500',
+    'bg-green-500 dark:bg-green-500',
+    'bg-violet-500 dark:bg-violet-500',
+    'bg-pink-500 dark:bg-pink-500',
+    'bg-rose-500 dark:bg-rose-500',
+    'bg-sky-500 dark:bg-sky-500',
+    'bg-amber-500 dark:bg-amber-500',
 ];
 
 function coinColor(userId: number): string {
@@ -47,7 +47,7 @@ export function UserCoins({ members, total, max = 5 }: Props) {
                     user={member}
                     fallbackClassName={cn(
                         coinColor(member.id),
-                        'tracking-[0.3px] text-white',
+                        'tracking-[0.3px] text-white dark:text-white',
                     )}
                 />
             ))}
