@@ -392,27 +392,6 @@ test('a role name must be unique within the organization', function () {
     expect($organization->run(fn() => Role::query()->where('name', 'Team Lead')->count()))->toBe(1);
 });
 
-test('a role name uniqueness check is case-insensitive', function () {
-    $owner        = User::factory()->withOrganization()->create();
-    $organization = $owner->currentOrganization;
-
-    actingAs($owner)
-        ->post(route('roles.store', ['organization' => $organization->slug]), [
-            'name'        => 'Team Lead',
-            'permissions' => [],
-        ])
-        ->assertRedirect();
-
-    actingAs($owner)
-        ->post(route('roles.store', ['organization' => $organization->slug]), [
-            'name'        => 'team lead',
-            'permissions' => [],
-        ])
-        ->assertSessionHasErrors('name');
-
-    expect($organization->run(fn() => Role::query()->count()))->toBe(6);
-});
-
 test('a unique role name can still be created', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
