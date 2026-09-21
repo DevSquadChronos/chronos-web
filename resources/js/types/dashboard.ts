@@ -1,4 +1,5 @@
 import type { PersonOption } from '@/types/members';
+import type { Paginator } from '@/types/pagination';
 
 export type PersonOptionGroups = {
     active: PersonOption[];
@@ -49,11 +50,17 @@ export type ScreenshotsPayload = {
     count: number;
 };
 
-export type TimeByRoleRow = {
-    slug: string;
-    name: string;
-    hours: number;
-    share: number;
+export type TeamMembersPayload = {
+    count: number;
+    online: number;
 };
 
-export type TimeByRolePayload = TimeByRoleRow[];
+export type TeamActivityRow = {
+    userId: number;
+    name: string;
+    avatar: string | null;
+    role: string;
+    hours: number;
+};
+
+export type TeamActivityPayload = Paginator<TeamActivityRow>;

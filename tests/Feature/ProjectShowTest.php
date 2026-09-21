@@ -2,6 +2,7 @@
 
 declare(strict_types = 1);
 
+use App\Models\Organization;
 use App\Models\OrganizationUser;
 use App\Models\Project;
 use App\Models\Task;
@@ -15,7 +16,7 @@ test('a user with ManageProjects can view a project and its members', function (
     $organization = $owner->currentOrganization;
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MANAGER]);
 
     $project = $organization->run(function () use ($member) {
         $project = Project::factory()->create(['name' => 'Website Redesign']);
@@ -39,8 +40,42 @@ test('a user with ManageProjects can view a project and its members', function (
                 ->where('project.name', 'Website Redesign')
                 ->has('members', 1)
                 ->where('members.0.email', $member->email)
+                ->where('members.0.role', 'Product Manager')
                 ->where('canAddMembers', true)
                 ->where('canManageTasks', true)
+        );
+});
+
+test("a project member's role reflects their own organization, not another one they also belong to", function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $otherOrganization = Organization::factory()->create();
+
+    $member = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MANAGER]);
+    $otherOrganization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    $project = $organization->run(function () use ($member) {
+        $project = Project::factory()->create();
+
+        DB::table('project_user')->insert([
+            'project_id' => $project->id,
+            'user_id'    => $member->id,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return $project;
+    });
+
+    actingAs($owner)
+        ->get(route('projects.show', ['organization' => $organization->slug, 'project' => $project->id]))
+        ->assertOk()
+        ->assertInertia(
+            fn($page) => $page
+                ->has('members', 1)
+                ->where('members.0.role', 'Product Manager')
         );
 });
 
@@ -105,12 +140,12 @@ test('project tasks are listed newest first with their assignee', function () {
         ->assertOk()
         ->assertInertia(
             fn($page) => $page
-                ->has('tasks.data', 2)
-                ->where('tasks.data.0.title', 'Newer task')
-                ->where('tasks.data.0.description', 'Assigned to Ada.')
-                ->where('tasks.data.0.assignees.0.name', 'Ada Lovelace')
-                ->where('tasks.data.1.title', 'Older task')
-                ->where('tasks.data.1.assignees', [])
+                ->has('tasks', 2)
+                ->where('tasks.0.title', 'Newer task')
+                ->where('tasks.0.description', 'Assigned to Ada.')
+                ->where('tasks.0.assignees.0.name', 'Ada Lovelace')
+                ->where('tasks.1.title', 'Older task')
+                ->where('tasks.1.assignees', [])
         );
 });
 
@@ -130,10 +165,10 @@ test('tasks of another project are not listed', function () {
     actingAs($owner)
         ->get(route('projects.show', ['organization' => $organization->slug, 'project' => $project->id]))
         ->assertOk()
-        ->assertInertia(fn($page) => $page->has('tasks.data', 0));
+        ->assertInertia(fn($page) => $page->has('tasks', 0));
 });
 
-test('project tasks are paginated', function () {
+test('all project tasks are returned without pagination', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -151,18 +186,11 @@ test('project tasks are paginated', function () {
         ->get($showUrl)
         ->assertInertia(
             fn($page) => $page
-                ->has('tasks.data', 15)
-                ->where('tasks.total', 20)
-                ->where('tasks.current_page', 1)
-                ->where('tasks.last_page', 2)
-        );
-
-    actingAs($owner)
-        ->get($showUrl . '?tasksPage=2')
-        ->assertInertia(
-            fn($page) => $page
-                ->has('tasks.data', 5)
-                ->where('tasks.current_page', 2)
+                ->has('tasks', 20)
+                ->where('tasks', fn($tasks) => collect($tasks)->every(fn($task) => is_int($task['id'])))
+                ->missing('tasks.current_page')
+                ->missing('tasks.last_page')
+                ->missing('tasks.data')
         );
 });
 
@@ -185,8 +213,8 @@ test('a created task appears in the project task list immediately', function () 
         ->get($showUrl)
         ->assertInertia(
             fn($page) => $page
-                ->has('tasks.data', 1)
-                ->where('tasks.data.0.title', 'Design the landing page')
+                ->has('tasks', 1)
+                ->where('tasks.0.title', 'Design the landing page')
         );
 });
 

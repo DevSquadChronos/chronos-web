@@ -7,7 +7,7 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import UserAvatar from '@/components/user-avatar';
+import { UserCoins } from '@/components/ui/user-coins';
 import type { ProjectTask } from '@/types/tasks';
 
 type Props = {
@@ -28,7 +28,7 @@ export default function ProjectTasksList({
     }
 
     return (
-        <ul className="divide-y divide-border rounded-lg border border-border">
+        <ul className="divide-y divide-slate-100 dark:divide-slate-800">
             {tasks.map((task) => (
                 <li
                     key={task.id}
@@ -49,25 +49,14 @@ export default function ProjectTasksList({
                         </p>
                     </div>
 
-                    {task.assignees.length === 0 && (
-                        <p className="shrink-0 pl-2 text-sm whitespace-nowrap text-muted-foreground">
-                            Unassigned
-                        </p>
-                    )}
-
-                    {task.assignees.length === 1 && (
-                        <div className="flex shrink-0 items-center gap-2 pl-2">
-                            <UserAvatar user={task.assignees[0]} size="sm" />
-                            <p className="max-w-32 truncate text-sm whitespace-nowrap text-muted-foreground">
-                                {task.assignees[0].name}
-                            </p>
+                    {task.assignees.length > 0 && (
+                        <div className="shrink-0 pl-2">
+                            <UserCoins
+                                members={task.assignees}
+                                total={task.assignees.length}
+                                max={2}
+                            />
                         </div>
-                    )}
-
-                    {task.assignees.length > 1 && (
-                        <p className="shrink-0 pl-2 text-sm whitespace-nowrap text-muted-foreground">
-                            {`${task.assignees.length} assigned`}
-                        </p>
                     )}
 
                     {canManageTasks && (

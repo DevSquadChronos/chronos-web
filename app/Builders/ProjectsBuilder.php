@@ -14,8 +14,13 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  */
 class ProjectsBuilder extends Builder
 {
-    public function forProjectsListing(ProjectStatus $status, ?string $search, ?string $sortDirection): self
-    {
+    /** @param array<int, int> $memberIds */
+    public function forProjectsListing(
+        ?ProjectStatus $status,
+        ?string $search,
+        ?string $sortDirection,
+        array $memberIds
+    ): self {
         $sortDirection = in_array($sortDirection, ['asc', 'desc'], true) ? $sortDirection : null;
 
         return $this
@@ -28,11 +33,24 @@ class ProjectsBuilder extends Builder
                 'memberCount'
             )
             ->when(
-                $status === ProjectStatus::Archived,
-                fn(self $query) => $query->archived(),
-                fn(self $query) => $query->active()
+                $status instanceof ProjectStatus,
+                fn(self $query) => $query->when(
+                    $status === ProjectStatus::Archived,
+                    fn(self $query) => $query->archived(),
+                    fn(self $query) => $query->active()
+                )
             )
             ->when($search, fn(self $query, string $search) => $query->search($search))
+            ->when(
+                $memberIds !== [],
+                fn(self $query) => $query->whereExists(
+                    fn(QueryBuilder $subQuery) => $subQuery
+                        ->selectRaw('1')
+                        ->from('project_user as pu_members')
+                        ->whereColumn('pu_members.project_id', 'projects.id')
+                        ->whereIn('pu_members.user_id', $memberIds)
+                )
+            )
             ->when(
                 $sortDirection,
                 fn(self $query, string $sortDirection) => $query->orderBy('created_at', $sortDirection)->orderBy('name'),

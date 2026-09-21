@@ -836,7 +836,11 @@ test('a developer never receives the widgets that describe other people', functi
         ->assertOk()
         ->viewData('page');
 
-    $withheld = [DashboardWidget::ActiveProjects->value, DashboardWidget::TimeByRole->value];
+    $withheld = [
+        DashboardWidget::ActiveProjects->value,
+        DashboardWidget::TeamMembers->value,
+        DashboardWidget::TeamActivity->value,
+    ];
 
     foreach ($withheld as $slot) {
         expect($page['props'])->not->toHaveKey($slot)
@@ -1130,7 +1134,8 @@ test('naming a slot self scope is denied does not produce it', function (string 
         ->and($page['deferredProps'] ?? [])->not->toHaveKey($slot);
 })->with([
     DashboardWidget::ActiveProjects->value,
-    DashboardWidget::TimeByRole->value,
+    DashboardWidget::TeamMembers->value,
+    DashboardWidget::TeamActivity->value,
 ]);
 
 test('the get started checklist reflects an organization with nothing set up yet', function () {
@@ -1241,10 +1246,6 @@ test('dismissing the checklist hides it, and it stays hidden on later visits', f
     completeGetStartedSteps($organization);
 
     actingAs($owner)->delete(dismissGetStartedUrl($organization))->assertRedirect();
-
-    actingAs($owner)
-        ->get(route('dashboard.index', ['organization' => $organization->slug]))
-        ->assertInertia(fn(Assert $page) => $page->where('getStarted', null));
 
     actingAs($owner)
         ->get(route('dashboard.index', ['organization' => $organization->slug]))

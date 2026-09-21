@@ -16,8 +16,9 @@ test('self scope is denied the widgets that describe other people', function () 
     $visible = DashboardWidget::visibleIn(DashboardScope::Self);
 
     expect($visible)->not->toContain(DashboardWidget::ActiveProjects)
-        ->and($visible)->not->toContain(DashboardWidget::TimeByRole)
-        ->and($visible)->toHaveCount(count(DashboardWidget::cases()) - 2);
+        ->and($visible)->not->toContain(DashboardWidget::TeamMembers)
+        ->and($visible)->not->toContain(DashboardWidget::TeamActivity)
+        ->and($visible)->toHaveCount(count(DashboardWidget::cases()) - 3);
 });
 
 test('the widgets self scope keeps describe only the caller', function (DashboardWidget $widget) {

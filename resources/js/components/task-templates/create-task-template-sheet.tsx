@@ -3,16 +3,17 @@ import { Plus, X } from 'lucide-react';
 import { useState } from 'react';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import {
+    Sheet,
+    SheetBody,
+    SheetContent,
+    SheetDescription,
+    SheetFooter,
+    SheetHeader,
+    SheetTitle,
+} from '@/components/ui/sheet';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { store } from '@/routes/task-templates';
@@ -59,7 +60,7 @@ function remapTaskErrors(
     return remapped;
 }
 
-export default function CreateTaskTemplateDialog({
+export default function CreateTaskTemplateSheet({
     open,
     onOpenChange,
     organization,
@@ -144,16 +145,16 @@ export default function CreateTaskTemplateDialog({
     }
 
     return (
-        <Dialog open={open} onOpenChange={handleOpenChange}>
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle>Create task template</DialogTitle>
-                    <DialogDescription>
+        <Sheet open={open} onOpenChange={handleOpenChange}>
+            <SheetContent className="flex w-full flex-col gap-0 p-0 sm:max-w-md">
+                <SheetHeader className="p-6">
+                    <SheetTitle>Create task template</SheetTitle>
+                    <SheetDescription>
                         A reusable set of tasks you can use across any project.
-                    </DialogDescription>
-                </DialogHeader>
+                    </SheetDescription>
+                </SheetHeader>
 
-                <div className="grid gap-6">
+                <SheetBody>
                     <div className="grid gap-2">
                         <Label htmlFor="create-task-template-name">
                             Template name
@@ -196,7 +197,7 @@ export default function CreateTaskTemplateDialog({
                         <Label>Tasks</Label>
                     </div>
 
-                    <div className="grid max-h-80 gap-3 overflow-y-auto">
+                    <div className="grid gap-3">
                         {tasks.map((task, index) => (
                             <div
                                 key={index}
@@ -267,12 +268,12 @@ export default function CreateTaskTemplateDialog({
                         </Button>
                         <InputError message={errors.tasks} />
                     </div>
-                </div>
+                </SheetBody>
 
-                <DialogFooter>
+                <SheetFooter>
                     <Button
                         type="button"
-                        variant="outline"
+                        variant="outline-neutral"
                         disabled={processing}
                         onClick={() => handleOpenChange(false)}
                     >
@@ -286,8 +287,8 @@ export default function CreateTaskTemplateDialog({
                         {processing && <Spinner />}
                         Create template
                     </Button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
+                </SheetFooter>
+            </SheetContent>
+        </Sheet>
     );
 }

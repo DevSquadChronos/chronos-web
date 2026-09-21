@@ -59,7 +59,7 @@ export default function RemoveProjectMemberDialog({
                 <AlertDialogFooter>
                     <AlertDialogCancel>Cancel</AlertDialogCancel>
                     <AlertDialogAction
-                        variant="destructive"
+                        variant="danger"
                         disabled={processing}
                         onClick={(event) => {
                             event.preventDefault();

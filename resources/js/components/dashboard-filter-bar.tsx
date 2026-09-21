@@ -69,8 +69,8 @@ export default function DashboardFilterBar({
 
     return (
         <Card>
-            <CardContent className="flex items-center justify-between gap-4">
-                <div className="flex items-center gap-4">
+            <CardContent className="flex flex-col items-stretch gap-4 @min-[640px]:flex-row @min-[640px]:items-start @min-[640px]:justify-between">
+                <div className="grid grid-cols-1 gap-4 @min-[480px]:grid-cols-2 @min-[640px]:flex @min-[640px]:flex-row @min-[640px]:flex-wrap @min-[640px]:items-center">
                     <MultiCombobox
                         label="Project"
                         allLabel="All projects"
@@ -81,6 +81,8 @@ export default function DashboardFilterBar({
                         onChange={(values) =>
                             onFilterChange('projects', values)
                         }
+                        size="sm"
+                        className="@min-[640px]:w-48"
                     />
 
                     {canFilterByRole && (
@@ -94,6 +96,8 @@ export default function DashboardFilterBar({
                             onChange={(values) =>
                                 onFilterChange('roles', values)
                             }
+                            size="sm"
+                            className="@min-[640px]:w-48"
                         />
                     )}
 
@@ -106,6 +110,8 @@ export default function DashboardFilterBar({
                             onChange={(value) =>
                                 onFilterChange('person', value)
                             }
+                            size="sm"
+                            className="w-full @min-[640px]:w-48"
                         />
                     )}
 
@@ -122,7 +128,7 @@ export default function DashboardFilterBar({
 
                 <Badge
                     className="rounded-md text-sm font-normal text-muted-foreground"
-                    variant="secondary"
+                    variant="neutral"
                 >
                     {daysLabel}
                 </Badge>

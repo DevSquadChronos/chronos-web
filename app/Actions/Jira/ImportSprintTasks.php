@@ -34,13 +34,14 @@ class ImportSprintTasks
                 $task = Task::query()->updateOrCreate(
                     ['project_id' => $project->id, 'jira_issue_id' => $issue->id],
                     [
-                        'jira_issue_key' => $issue->key,
-                        'title'          => $issue->title,
-                        'description'    => $issue->description,
+                        'jira_issue_key'       => $issue->key,
+                        'title'                => $issue->title,
+                        'description'          => $issue->description,
+                        'requested_by_user_id' => $this->resolveMemberId($memberIdsByEmail, $issue->reporterEmail),
                     ],
                 );
 
-                $assigneeId = $this->resolveAssigneeId($memberIdsByEmail, $issue->assigneeEmail);
+                $assigneeId = $this->resolveMemberId($memberIdsByEmail, $issue->assigneeEmail);
 
                 $task->syncAssignees($assigneeId !== null ? [$assigneeId] : []);
 
@@ -70,7 +71,7 @@ class ImportSprintTasks
     }
 
     /** @param array<string, int> $memberIdsByEmail */
-    private function resolveAssigneeId(array $memberIdsByEmail, ?string $email): ?int
+    private function resolveMemberId(array $memberIdsByEmail, ?string $email): ?int
     {
         if ($email === null) {
             return null;

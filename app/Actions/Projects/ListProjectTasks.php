@@ -8,23 +8,17 @@ use App\Http\Resources\ProjectTaskResource;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
-use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 class ListProjectTasks
 {
-    private const int PER_PAGE = 15;
-
-    /** @return LengthAwarePaginator<int, array<string, mixed>> */
-    public function handle(Project $project): LengthAwarePaginator
+    /** @return Collection<int, array<string, mixed>> */
+    public function handle(Project $project): Collection
     {
-        $tasks = Task::forProjectTasksListing($project)
-            ->paginate(self::PER_PAGE, ['*'], 'tasksPage')
-            ->onEachSide(1)
-            ->withQueryString();
+        $tasks = Task::forProjectTasksListing($project)->get();
 
-        $taskIds = collect($tasks->items())->pluck('id');
+        $taskIds = $tasks->pluck('id');
 
         /** @var Collection<int, Collection<int, int>> $assigneeIdsByTask */
         $assigneeIdsByTask = DB::table('task_user')
@@ -40,7 +34,7 @@ class ListProjectTasks
             ? collect()
             : User::whereIn('id', $allAssigneeIds)->get()->keyBy('id');
 
-        return $tasks->through(function (Task $task) use ($assigneeIdsByTask, $usersById) {
+        return $tasks->map(function (Task $task) use ($assigneeIdsByTask, $usersById) {
             $assignees = ($assigneeIdsByTask->get($task->id) ?? collect())
                 ->map(fn(int $userId) => $usersById->get($userId))
                 ->filter()

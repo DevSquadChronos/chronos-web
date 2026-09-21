@@ -34,10 +34,7 @@ export default function CancelInvitationDialog({
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                     <AlertDialogCancel>Close</AlertDialogCancel>
-                    <AlertDialogAction
-                        variant="destructive"
-                        onClick={onConfirm}
-                    >
+                    <AlertDialogAction variant="danger" onClick={onConfirm}>
                         Cancel invitation
                     </AlertDialogAction>
                 </AlertDialogFooter>

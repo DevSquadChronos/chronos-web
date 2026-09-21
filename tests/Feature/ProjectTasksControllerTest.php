@@ -682,8 +682,8 @@ test('a task already assigned to a deactivated member still shows that assignee'
         ->assertOk()
         ->assertInertia(
             fn($page) => $page
-                ->where('tasks.data.0.title', 'Half finished work')
-                ->where('tasks.data.0.assignees.0.name', 'Gone Person')
+                ->where('tasks.0.title', 'Half finished work')
+                ->where('tasks.0.assignees.0.name', 'Gone Person')
                 ->has('members', 0)
         );
 });

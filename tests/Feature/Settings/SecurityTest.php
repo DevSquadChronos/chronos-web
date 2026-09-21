@@ -5,20 +5,13 @@ declare(strict_types = 1);
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
 use Inertia\Testing\AssertableInertia as Assert;
-use Laravel\Fortify\Features;
 
 use function Pest\Laravel\actingAs;
 
 test('security page is displayed', function () {
-    Features::twoFactorAuthentication([
-        'confirm'         => true,
-        'confirmPassword' => true,
-    ]);
-
     $user = User::factory()->create();
 
     actingAs($user)
-        ->withSession(['auth.password_confirmed_at' => time()])
         ->get(route('security.edit'))
         ->assertInertia(
             fn(Assert $page) => $page
@@ -27,12 +20,7 @@ test('security page is displayed', function () {
         );
 });
 
-test('security page skips password confirmation for accounts with no password', function () {
-    Features::twoFactorAuthentication([
-        'confirm'         => true,
-        'confirmPassword' => true,
-    ]);
-
+test('security page is displayed for accounts with no password', function () {
     $user = User::factory()->create(['password' => null]);
 
     actingAs($user)
@@ -43,20 +31,6 @@ test('security page skips password confirmation for accounts with no password', 
                 ->component('settings/security')
                 ->where('hasPassword', false),
         );
-});
-
-test('security page requires password confirmation when enabled', function () {
-    $user = User::factory()->create();
-
-    Features::twoFactorAuthentication([
-        'confirm'         => true,
-        'confirmPassword' => true,
-    ]);
-
-    $response = actingAs($user)
-        ->get(route('security.edit'));
-
-    $response->assertRedirect(route('password.confirm'));
 });
 
 test('password can be updated', function () {

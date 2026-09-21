@@ -16,10 +16,12 @@ export default function PaginationFooter({
     paginator,
     only,
     className,
+    preserveUrl = false,
 }: {
     readonly paginator: Paginator<unknown>;
     readonly only: string[];
     readonly className?: string;
+    readonly preserveUrl?: boolean;
 }) {
     if (paginator.last_page <= 1) {
         return null;
@@ -32,18 +34,26 @@ export default function PaginationFooter({
             return;
         }
 
-        router.visit(url, { only, preserveScroll: true, preserveState: true });
+        router.visit(url, {
+            only,
+            preserveScroll: true,
+            preserveState: true,
+            preserveUrl,
+        });
     }
 
     return (
         <div
-            className={cn('mt-4 flex items-center justify-between', className)}
+            className={cn(
+                'mt-4 flex flex-col gap-2 @min-[640px]:flex-row @min-[640px]:items-center @min-[640px]:justify-between',
+                className,
+            )}
         >
-            <p className="text-sm text-muted-foreground">
+            <p className="hidden text-sm text-muted-foreground @min-[640px]:block">
                 Showing {paginator.from ?? 0}–{paginator.to ?? 0} of{' '}
                 {paginator.total}
             </p>
-            <Pagination className="mx-0 w-fit">
+            <Pagination className="mx-auto w-fit @min-[640px]:mx-0">
                 <PaginationContent>
                     {paginator.links.map((link, index) => {
                         if (link.label.includes('Previous')) {

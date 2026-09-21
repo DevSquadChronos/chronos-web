@@ -1,32 +1,56 @@
+import { usePage } from '@inertiajs/react';
 import TimeByProjectAllDialog from '@/components/dashboard/time-by-project-all-dialog';
-import TimeByProjectDonut from '@/components/dashboard/time-by-project-donut';
+import TimeByProjectBars from '@/components/dashboard/time-by-project-bars';
 import DashboardWidget from '@/components/dashboard-widget';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
+import { formatRangeLabel, resolveDateRange } from '@/lib/resolve-date-range';
+import type { DashboardRange } from '@/types/dashboard';
+
+type PageProps = {
+    range: DashboardRange;
+};
 
 type TimeByProjectChartProps = {
     readonly title: string;
 };
 
 export default function TimeByProjectChart({ title }: TimeByProjectChartProps) {
+    const { range } = usePage<PageProps>().props;
+    const { startDate, endDate } = resolveDateRange(range);
+
     return (
-        <Card className="flex-1">
-            <CardHeader className="flex items-center justify-between gap-4">
+        <Card className="flex-1 gap-0 p-5">
+            <CardHeader className="flex items-center justify-between px-0">
                 <CardTitle>{title}</CardTitle>
-                <TimeByProjectAllDialog />
+                <p className="text-sm text-slate-400">
+                    {formatRangeLabel(startDate, endDate)}
+                </p>
             </CardHeader>
 
-            <CardContent className="flex flex-1 flex-col">
+            <CardContent className="flex flex-1 flex-col px-0 pt-5">
                 <DashboardWidget
                     slot="timeByProject"
                     fallback={
-                        <div className="flex flex-1 flex-col items-center gap-3 py-12">
-                            <Skeleton className="size-40 rounded-full" />
+                        <div className="flex flex-1 flex-col gap-3">
+                            {['first', 'second', 'third'].map((row) => (
+                                <div
+                                    key={`time-by-project-${row}`}
+                                    className="flex flex-col gap-2"
+                                >
+                                    <Skeleton className="h-4 w-32" />
+                                    <Skeleton className="h-2 w-full" />
+                                </div>
+                            ))}
                         </div>
                     }
                 >
-                    <TimeByProjectDonut />
+                    <TimeByProjectBars />
                 </DashboardWidget>
+
+                <div className="mt-3 flex justify-end">
+                    <TimeByProjectAllDialog />
+                </div>
             </CardContent>
         </Card>
     );

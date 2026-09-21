@@ -19,9 +19,10 @@ class TaskFactory extends Factory
     public function definition(): array
     {
         return [
-            'project_id'  => Project::factory(),
-            'title'       => Str::headline(fake()->slug(3)),
-            'description' => fake()->sentence(),
+            'project_id'           => Project::factory(),
+            'title'                => Str::headline(fake()->slug(3)),
+            'description'          => fake()->sentence(),
+            'requested_by_user_id' => null,
         ];
     }
 
@@ -40,5 +41,10 @@ class TaskFactory extends Factory
                 'updated_at' => now(),
             ]);
         });
+    }
+
+    public function requestedBy(User $user): static
+    {
+        return $this->state(fn() => ['requested_by_user_id' => $user->id]);
     }
 }

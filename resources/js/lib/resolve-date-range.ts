@@ -24,6 +24,32 @@ const MONTH_ABBREVIATIONS = [
 const formatDay = (date: Date): string =>
     `${MONTH_ABBREVIATIONS[date.getMonth()]} ${date.getDate()}`;
 
+const MONTH_ABBREVIATIONS_TITLECASE = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+];
+
+const formatMonthDay = (date: Date): string =>
+    `${MONTH_ABBREVIATIONS_TITLECASE[date.getMonth()]} ${date.getDate()}`;
+
+export function formatRangeLabel(start: Date, end: Date): string {
+    if (start.getMonth() === end.getMonth()) {
+        return `${formatMonthDay(start)} – ${end.getDate()}`;
+    }
+
+    return `${formatMonthDay(start)} – ${formatMonthDay(end)}`;
+}
+
 export function resolveDateRange(
     range: DashboardRange,
     today: Date = new Date(),

@@ -3,16 +3,17 @@ import { Plus, X } from 'lucide-react';
 import { useState } from 'react';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import {
+    Sheet,
+    SheetBody,
+    SheetContent,
+    SheetDescription,
+    SheetFooter,
+    SheetHeader,
+    SheetTitle,
+} from '@/components/ui/sheet';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { update } from '@/routes/task-templates';
@@ -42,7 +43,7 @@ function toTaskRows(tasks: TaskTemplateTask[]): TaskRow[] {
         : [{ title: '', description: '' }];
 }
 
-export default function EditTaskTemplateDialog({
+export default function EditTaskTemplateSheet({
     open,
     onOpenChange,
     organization,
@@ -123,16 +124,16 @@ export default function EditTaskTemplateDialog({
     }
 
     return (
-        <Dialog open={open} onOpenChange={handleOpenChange}>
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle>Edit task template</DialogTitle>
-                    <DialogDescription>
+        <Sheet open={open} onOpenChange={handleOpenChange}>
+            <SheetContent className="flex w-full flex-col gap-0 p-0 sm:max-w-md">
+                <SheetHeader className="p-6">
+                    <SheetTitle>Edit task template</SheetTitle>
+                    <SheetDescription>
                         Changes only apply to future use of this template.
-                    </DialogDescription>
-                </DialogHeader>
+                    </SheetDescription>
+                </SheetHeader>
 
-                <div className="grid gap-6">
+                <SheetBody>
                     <div className="grid gap-2">
                         <Label htmlFor="edit-task-template-name">
                             Template name
@@ -173,7 +174,7 @@ export default function EditTaskTemplateDialog({
                         <Label>Tasks</Label>
                     </div>
 
-                    <div className="grid max-h-80 gap-3 overflow-y-auto">
+                    <div className="grid gap-3">
                         {taskRows.map((task, index) => (
                             <div
                                 key={index}
@@ -244,12 +245,12 @@ export default function EditTaskTemplateDialog({
                         </Button>
                         <InputError message={errors.tasks} />
                     </div>
-                </div>
+                </SheetBody>
 
-                <DialogFooter>
+                <SheetFooter>
                     <Button
                         type="button"
-                        variant="outline"
+                        variant="outline-neutral"
                         disabled={processing}
                         onClick={() => handleOpenChange(false)}
                     >
@@ -263,8 +264,8 @@ export default function EditTaskTemplateDialog({
                         {processing && <Spinner />}
                         Save changes
                     </Button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
+                </SheetFooter>
+            </SheetContent>
+        </Sheet>
     );
 }

@@ -34,6 +34,21 @@ class RolesController
         $roles = $organization->run(fn() => Role::query()
             ->with('rolePermissions')
             ->where('slug', '!=', DefaultOrganizationRoles::CUSTOM)
+            ->orderByRaw(
+                'CASE slug
+                    WHEN ? THEN 0
+                    WHEN ? THEN 1
+                    WHEN ? THEN 2
+                    WHEN ? THEN 3
+                    ELSE 4
+                END',
+                [
+                    DefaultOrganizationRoles::OWNER,
+                    DefaultOrganizationRoles::ADMIN,
+                    DefaultOrganizationRoles::MANAGER,
+                    DefaultOrganizationRoles::MEMBER,
+                ],
+            )
             ->orderBy('slug')
             ->get());
 
