@@ -48,6 +48,7 @@ const MIN_BAR_HEIGHT = 4;
 const ZERO_BAR_HEIGHT = 3;
 const COLUMN_GAP = 8;
 const MIN_LABEL_COLUMN_WIDTH = 32;
+const MIN_LABEL_SPACING = 24;
 
 function parseIsoDate(date: string): Date {
     const [year, month, day] = date.split('-').map(Number);
@@ -139,12 +140,16 @@ function HoursPerDayBars() {
             : Infinity;
     const rotateLabels =
         barAreaWidth > 0 && columnWidth < MIN_LABEL_COLUMN_WIDTH;
+    const labelStep =
+        columnWidth > 0 && Number.isFinite(columnWidth)
+            ? Math.max(1, Math.ceil(MIN_LABEL_SPACING / columnWidth))
+            : 1;
 
     return (
-        <div className="flex h-full min-h-32 w-full flex-1 flex-col">
+        <div className="flex h-full min-h-32 w-full min-w-0 flex-1 flex-col">
             <div
                 ref={barAreaRef}
-                className="flex min-h-0 flex-1 items-end gap-2"
+                className="flex min-h-0 min-w-0 flex-1 items-end gap-2"
             >
                 {hoursPerDay.map((point) => (
                     <Tooltip key={point.date}>
@@ -173,22 +178,35 @@ function HoursPerDayBars() {
                 ))}
             </div>
 
-            <div className={cn('flex gap-2', rotateLabels ? 'mt-3' : 'mt-1.5')}>
-                {hoursPerDay.map((point) => (
-                    <div
-                        key={point.date}
-                        className="flex min-w-0 flex-1 justify-center"
-                    >
-                        <span
-                            className={cn(
-                                'text-[10px] font-medium tracking-[0.25px] whitespace-nowrap text-slate-400',
-                                rotateLabels && '-rotate-45',
-                            )}
+            <div
+                className={cn(
+                    'flex min-w-0 gap-2',
+                    rotateLabels ? 'mt-3' : 'mt-1.5',
+                )}
+            >
+                {hoursPerDay.map((point, index) => {
+                    const showLabel =
+                        index % labelStep === 0 ||
+                        index === hoursPerDay.length - 1;
+
+                    return (
+                        <div
+                            key={point.date}
+                            className="flex min-w-0 flex-1 justify-center"
                         >
-                            {columnLabel(point, hoursPerDay.length)}
-                        </span>
-                    </div>
-                ))}
+                            {showLabel && (
+                                <span
+                                    className={cn(
+                                        'text-[10px] font-medium tracking-[0.25px] whitespace-nowrap text-slate-400',
+                                        rotateLabels && '-rotate-45',
+                                    )}
+                                >
+                                    {columnLabel(point, hoursPerDay.length)}
+                                </span>
+                            )}
+                        </div>
+                    );
+                })}
             </div>
         </div>
     );
@@ -199,7 +217,7 @@ export default function HoursPerDayChart({ title }: HoursPerDayChartProps) {
     const { startDate, endDate } = resolveDateRange(range);
 
     return (
-        <Card className="flex-1 gap-0 p-5">
+        <Card className="min-w-0 flex-1 gap-0 p-5">
             <CardHeader className="flex items-center justify-between px-0">
                 <CardTitle>{title}</CardTitle>
                 <p className="text-sm text-slate-400">
@@ -207,7 +225,7 @@ export default function HoursPerDayChart({ title }: HoursPerDayChartProps) {
                 </p>
             </CardHeader>
 
-            <CardContent className="flex flex-1 flex-col px-0 pt-5">
+            <CardContent className="flex min-w-0 flex-1 flex-col px-0 pt-5">
                 <DashboardWidget
                     slot="hoursPerDay"
                     fallback={

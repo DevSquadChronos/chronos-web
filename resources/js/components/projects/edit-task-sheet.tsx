@@ -1,10 +1,11 @@
 import { router } from '@inertiajs/react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import InputError from '@/components/input-error';
-import AssigneePicker from '@/components/projects/assignee-picker';
 import { Button } from '@/components/ui/button';
+import type { ComboboxGroup, ComboboxOption } from '@/components/ui/combobox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { MultiCombobox } from '@/components/ui/multi-combobox';
 import {
     Sheet,
     SheetBody,
@@ -15,6 +16,7 @@ import {
 } from '@/components/ui/sheet';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
+import UserAvatar from '@/components/user-avatar';
 import { update } from '@/routes/projects/tasks';
 import type { ProjectMember } from '@/types/projects';
 import type { ProjectTask } from '@/types/tasks';
@@ -40,16 +42,44 @@ export default function EditTaskSheet({
 }: Props) {
     const [title, setTitle] = useState(task.title);
     const [description, setDescription] = useState(task.description ?? '');
-    const [assigneeId, setAssigneeId] = useState<number | null>(
-        task.assignee?.id ?? null,
+    const [assigneeIds, setAssigneeIds] = useState<number[]>(
+        task.assignees.map((assignee) => assignee.id),
     );
     const [processing, setProcessing] = useState(false);
     const [errors, setErrors] = useState<Errors>({});
 
+    const assigneeGroups: ComboboxGroup[] = useMemo(() => {
+        const toOption = (member: {
+            id: number;
+            name: string;
+            avatar: string | null;
+        }): ComboboxOption => ({
+            value: String(member.id),
+            label: member.name,
+            icon: <UserAvatar user={member} size="sm" />,
+        });
+
+        const staleMembers = task.assignees.filter(
+            (assignee) => !members.some((member) => member.id === assignee.id),
+        );
+
+        return [
+            { heading: 'Project members', options: members.map(toOption) },
+            ...(staleMembers.length > 0
+                ? [
+                      {
+                          heading: 'No longer a member',
+                          options: staleMembers.map(toOption),
+                      },
+                  ]
+                : []),
+        ];
+    }, [members, task.assignees]);
+
     function reset() {
         setTitle(task.title);
         setDescription(task.description ?? '');
-        setAssigneeId(task.assignee?.id ?? null);
+        setAssigneeIds(task.assignees.map((assignee) => assignee.id));
         setErrors({});
     }
 
@@ -80,7 +110,7 @@ export default function EditTaskSheet({
             {
                 title,
                 description: description || null,
-                assigned_user_id: assigneeId,
+                assignee_ids: assigneeIds,
             },
             {
                 preserveScroll: true,
@@ -133,13 +163,25 @@ export default function EditTaskSheet({
                         <InputError message={errors.description} />
                     </div>
 
-                    <AssigneePicker
-                        members={members}
-                        value={assigneeId}
-                        onChange={setAssigneeId}
-                        error={errors.assigned_user_id}
-                        staleAssignee={task.assignee}
-                    />
+                    <div className="grid gap-2">
+                        <Label>
+                            Assignees
+                            <span className="font-normal text-muted-foreground">
+                                Optional
+                            </span>
+                        </Label>
+                        <MultiCombobox
+                            label="Assignees"
+                            allLabel="Unassigned"
+                            value={assigneeIds.map(String)}
+                            groups={assigneeGroups}
+                            onChange={(values) =>
+                                setAssigneeIds(values.map(Number))
+                            }
+                            className="w-full sm:w-full"
+                        />
+                        <InputError message={errors.assignee_ids} />
+                    </div>
                 </SheetBody>
 
                 <SheetFooter>

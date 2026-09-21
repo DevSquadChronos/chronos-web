@@ -74,7 +74,7 @@ test('it maps the assignee by case-insensitive e-mail match', function () {
 
         new ImportSprintTasks()->handle($project, [sprintIssue(['assigneeEmail' => 'ada@acme.com'])]);
 
-        expect(Task::query()->where('project_id', $project->id)->sole()->assigned_user_id)->toBe($user->id);
+        expect(Task::query()->where('project_id', $project->id)->sole()->assigneeIds())->toBe([$user->id]);
     });
 });
 
@@ -130,8 +130,7 @@ test('an issue assigned to a user who is not a project member imports without an
 
         $task = Task::query()->where('project_id', $project->id)->sole();
 
-        expect($task->assigned_user_id)->toBeNull()
-            ->and($task->assigned_user_id)->not->toBe($outsider->id);
+        expect($task->assigneeIds())->toBe([]);
     });
 });
 
@@ -144,6 +143,6 @@ test('an issue with no matching local user imports without an assignee', functio
 
         new ImportSprintTasks()->handle($project, [sprintIssue(['assigneeEmail' => 'nobody@acme.com'])]);
 
-        expect(Task::query()->where('project_id', $project->id)->sole()->assigned_user_id)->toBeNull();
+        expect(Task::query()->where('project_id', $project->id)->sole()->assigneeIds())->toBe([]);
     });
 });

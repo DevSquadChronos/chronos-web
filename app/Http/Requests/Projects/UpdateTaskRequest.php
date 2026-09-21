@@ -7,7 +7,6 @@ namespace App\Http\Requests\Projects;
 use App\Http\Requests\Concerns\ChecksActiveMembership;
 use App\Models\Project;
 use App\Models\Task;
-use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Validator;
@@ -26,26 +25,10 @@ class UpdateTaskRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'title'            => ['required', 'string', 'max:255'],
-            'description'      => ['nullable', 'string', 'max:1000'],
-            'assigned_user_id' => [
-                'nullable',
-                'integer',
-                function (string $attribute, mixed $value, Closure $fail): void {
-                    if ($value === null || $value === $this->task()->assigned_user_id) {
-                        return;
-                    }
-
-                    $isMember = DB::table('project_user')
-                        ->where('project_id', $this->project()->id)
-                        ->where('user_id', $value)
-                        ->exists();
-
-                    if (!$isMember || !$this->isActiveOrganizationMember((int) $value)) {
-                        $fail('The selected assignee is not a member of this project.');
-                    }
-                },
-            ],
+            'title'          => ['required', 'string', 'max:255'],
+            'description'    => ['nullable', 'string', 'max:1000'],
+            'assignee_ids'   => ['nullable', 'array'],
+            'assignee_ids.*' => ['integer'],
         ];
     }
 
@@ -54,6 +37,29 @@ class UpdateTaskRequest extends FormRequest
         $validator->after(function (Validator $validator) {
             if ($this->project()->isArchived()) {
                 $validator->errors()->add('title', 'Tasks cannot be edited in an archived project.');
+            }
+
+            $currentAssigneeIds = $this->task()->assigneeIds();
+
+            foreach ((array) $this->input('assignee_ids', []) as $index => $assigneeId) {
+                if (!is_numeric($assigneeId)) {
+                    continue;
+                }
+
+                $assigneeId = (int) $assigneeId;
+
+                if (in_array($assigneeId, $currentAssigneeIds, true)) {
+                    continue;
+                }
+
+                $isMember = DB::table('project_user')
+                    ->where('project_id', $this->project()->id)
+                    ->where('user_id', $assigneeId)
+                    ->exists();
+
+                if (!$isMember || !$this->isActiveOrganizationMember($assigneeId)) {
+                    $validator->errors()->add("assignee_ids.{$index}", 'The selected assignee is not a member of this project.');
+                }
             }
         });
     }
