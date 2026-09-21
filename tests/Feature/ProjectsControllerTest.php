@@ -801,6 +801,113 @@ test('an archived project reports status archived', function () {
         ->assertInertia(fn($page) => $page->where('projects.data.0.status', 'archived'));
 });
 
+test('the members filter combines with the active tab', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $alice = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($alice, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    $organization->run(function () use ($alice) {
+        $activeWithAlice = Project::factory()->create(['name' => 'Active With Alice']);
+        DB::table('project_user')->insert([
+            ['project_id' => $activeWithAlice->id, 'user_id' => $alice->id, 'created_at' => now(), 'updated_at' => now()],
+        ]);
+
+        $archivedWithAlice = Project::factory()->archived()->create(['name' => 'Archived With Alice']);
+        DB::table('project_user')->insert([
+            ['project_id' => $archivedWithAlice->id, 'user_id' => $alice->id, 'created_at' => now(), 'updated_at' => now()],
+        ]);
+    });
+
+    actingAs($owner)
+        ->get(route('projects.index', [
+            'organization' => $organization->slug,
+            'members'      => [$alice->id],
+            'tab'          => 'active',
+        ]))
+        ->assertOk()
+        ->assertInertia(
+            fn($page) => $page
+                ->has('projects.data', 1)
+                ->where('projects.data.0.name', 'Active With Alice')
+        );
+});
+
+test('the members filter combines with the archived tab', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $alice = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($alice, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    $organization->run(function () use ($alice) {
+        $activeWithAlice = Project::factory()->create(['name' => 'Active With Alice']);
+        DB::table('project_user')->insert([
+            ['project_id' => $activeWithAlice->id, 'user_id' => $alice->id, 'created_at' => now(), 'updated_at' => now()],
+        ]);
+
+        $archivedWithAlice = Project::factory()->archived()->create(['name' => 'Archived With Alice']);
+        DB::table('project_user')->insert([
+            ['project_id' => $archivedWithAlice->id, 'user_id' => $alice->id, 'created_at' => now(), 'updated_at' => now()],
+        ]);
+    });
+
+    actingAs($owner)
+        ->get(route('projects.index', [
+            'organization' => $organization->slug,
+            'members'      => [$alice->id],
+            'tab'          => 'archived',
+        ]))
+        ->assertOk()
+        ->assertInertia(
+            fn($page) => $page
+                ->has('projects.data', 1)
+                ->where('projects.data.0.name', 'Archived With Alice')
+        );
+});
+
+test('members, tab, and search filters all combine together', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $alice = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($alice, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    $organization->run(function () use ($alice) {
+        $match = Project::factory()->create(['name' => 'Website Redesign']);
+        DB::table('project_user')->insert([
+            ['project_id' => $match->id, 'user_id' => $alice->id, 'created_at' => now(), 'updated_at' => now()],
+        ]);
+
+        // Same member and matching tab, but the search term won't match this one.
+        $wrongName = Project::factory()->create(['name' => 'Mobile App v2']);
+        DB::table('project_user')->insert([
+            ['project_id' => $wrongName->id, 'user_id' => $alice->id, 'created_at' => now(), 'updated_at' => now()],
+        ]);
+
+        // Matching name and member, but archived — wrong tab.
+        $wrongTab = Project::factory()->archived()->create(['name' => 'Website Archive']);
+        DB::table('project_user')->insert([
+            ['project_id' => $wrongTab->id, 'user_id' => $alice->id, 'created_at' => now(), 'updated_at' => now()],
+        ]);
+    });
+
+    actingAs($owner)
+        ->get(route('projects.index', [
+            'organization' => $organization->slug,
+            'members'      => [$alice->id],
+            'tab'          => 'active',
+            'search'       => 'Website',
+        ]))
+        ->assertOk()
+        ->assertInertia(
+            fn($page) => $page
+                ->has('projects.data', 1)
+                ->where('projects.data.0.name', 'Website Redesign')
+        );
+});
+
 test('clearing filters returns the current tab to its full list', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
