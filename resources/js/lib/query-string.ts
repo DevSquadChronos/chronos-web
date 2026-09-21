@@ -4,22 +4,32 @@ export type SortDirection = 'asc' | 'desc' | null;
 
 export type QueryValue = string | string[] | null;
 
+let lastQuery: {
+    pathname: string;
+    params: URLSearchParams;
+    arrayKeys: Set<string>;
+} | null = null;
+
 export function updateQuery(
     updates: Record<string, QueryValue>,
     resetPageKey: string | null,
     only: string[],
     options?: { preserveUrl?: boolean },
 ) {
+    const sameLocation = lastQuery?.pathname === window.location.pathname;
     const params = new URLSearchParams();
+    const base = sameLocation
+        ? lastQuery!.params
+        : new URLSearchParams(window.location.search);
+    const arrayKeys = new Set<string>(sameLocation ? lastQuery!.arrayKeys : []);
 
-    for (const [key, item] of new URLSearchParams(window.location.search)) {
+    for (const [key, item] of base) {
         params.append(key.replace(/\[\d*\]$/, ''), item);
     }
 
-    const arrayKeys = new Set<string>();
-
     Object.entries(updates).forEach(([key, value]) => {
         params.delete(key);
+        arrayKeys.delete(key);
 
         if (Array.isArray(value)) {
             arrayKeys.add(key);
@@ -33,12 +43,16 @@ export function updateQuery(
         params.delete(resetPageKey);
     }
 
+    lastQuery = { pathname: window.location.pathname, params, arrayKeys };
+
     const query: Record<string, string | string[]> = {};
 
     for (const key of new Set(params.keys())) {
         const all = params.getAll(key);
         query[key] = all.length > 1 || arrayKeys.has(key) ? all : all[0];
     }
+
+    router.cancelAll();
 
     router.get(window.location.pathname, query, {
         only,
