@@ -210,14 +210,14 @@ export default function MemberShow({
                                         className={cn(
                                             'flex items-center gap-3 rounded-lg px-3 py-2.5',
                                             permission.granted &&
-                                                'bg-primary/5',
+                                                'bg-primary/5 dark:bg-indigo-950',
                                         )}
                                     >
                                         <div
                                             className={cn(
                                                 'flex size-9 shrink-0 items-center justify-center rounded-full',
                                                 permission.granted
-                                                    ? 'bg-primary/10 text-primary'
+                                                    ? 'bg-primary/10 text-primary dark:bg-indigo-900 dark:text-indigo-300'
                                                     : 'bg-muted text-muted-foreground',
                                             )}
                                         >
@@ -233,7 +233,7 @@ export default function MemberShow({
                                             >
                                                 {permission.label}
                                                 {permission.overridden && (
-                                                    <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-normal text-primary">
+                                                    <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-normal text-primary dark:bg-indigo-950 dark:text-indigo-300">
                                                         Individually set
                                                     </span>
                                                 )}

@@ -8,13 +8,15 @@ use App\Models\Task;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Collection;
 
 /**
  * @mixin Task
  */
 class ProjectTaskResource extends JsonResource
 {
-    public function __construct(Task $resource, private readonly ?User $assignee)
+    /** @param Collection<int, User> $assignees */
+    public function __construct(Task $resource, private readonly Collection $assignees)
     {
         parent::__construct($resource);
     }
@@ -27,17 +29,20 @@ class ProjectTaskResource extends JsonResource
             'title'       => $this->title,
             'description' => $this->description,
             'createdAt'   => $this->created_at?->toFormattedDateString(),
-            'assignee'    => $this->assignee instanceof User ? [
-                'id'     => $this->assignee->id,
-                'name'   => $this->assignee->name,
-                'avatar' => $this->assignee->avatar,
-            ] : null,
+            'assignees'   => $this->assignees->map(fn(User $assignee) => [
+                'id'     => $assignee->id,
+                'name'   => $assignee->name,
+                'avatar' => $assignee->avatar,
+            ])->values()->all(),
         ];
     }
 
-    /** @return array<string, mixed> */
-    public static function forTask(Task $task, ?User $assignee): array
+    /**
+     * @param Collection<int, User> $assignees
+     * @return array<string, mixed>
+     */
+    public static function forTask(Task $task, Collection $assignees): array
     {
-        return new self($task, $assignee)->resolve();
+        return new self($task, $assignees)->resolve();
     }
 }

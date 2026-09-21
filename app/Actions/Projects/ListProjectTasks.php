@@ -9,6 +9,7 @@ use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 class ListProjectTasks
 {
@@ -17,17 +18,29 @@ class ListProjectTasks
     {
         $tasks = Task::forProjectTasksListing($project)->get();
 
-        /** @var Collection<int, int> $assigneeIds */
-        $assigneeIds = $tasks->pluck('assigned_user_id')->filter()->unique();
+        $taskIds = $tasks->pluck('id');
 
-        /** @var Collection<int, User> $assignees */
-        $assignees = $assigneeIds->isEmpty()
+        /** @var Collection<int, Collection<int, int>> $assigneeIdsByTask */
+        $assigneeIdsByTask = DB::table('task_user')
+            ->whereIn('task_id', $taskIds)
+            ->get(['task_id', 'user_id'])
+            ->groupBy('task_id')
+            ->map(fn($rows) => $rows->pluck('user_id'));
+
+        $allAssigneeIds = $assigneeIdsByTask->flatten()->unique();
+
+        /** @var Collection<int, User> $usersById */
+        $usersById = $allAssigneeIds->isEmpty()
             ? collect()
-            : User::whereIn('id', $assigneeIds)->get()->keyBy('id');
+            : User::whereIn('id', $allAssigneeIds)->get()->keyBy('id');
 
-        return $tasks->map(fn(Task $task) => ProjectTaskResource::forTask(
-            $task,
-            $task->assigned_user_id === null ? null : $assignees->get($task->assigned_user_id)
-        ));
+        return $tasks->map(function (Task $task) use ($assigneeIdsByTask, $usersById) {
+            $assignees = ($assigneeIdsByTask->get($task->id) ?? collect())
+                ->map(fn(int $userId) => $usersById->get($userId))
+                ->filter()
+                ->values();
+
+            return ProjectTaskResource::forTask($task, $assignees);
+        });
     }
 }
