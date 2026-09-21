@@ -156,11 +156,7 @@ class DashboardWidgets
         return ['count' => $count, 'online' => $online];
     }
 
-    /**
-     * Intersects the visibility scope with the Role and Project filters, when set.
-     *
-     * @return ?array<int, int>
-     */
+    /** @return ?array<int, int> */
     private function filteredMemberIds(DashboardQueryDTO $query): ?array
     {
         $ids = $query->visibleUserIds;

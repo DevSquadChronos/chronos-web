@@ -142,11 +142,6 @@ test('a project name must be unique within the organization', function () {
     expect($organization->run(fn() => Project::query()->count()))->toBe(1);
 });
 
-/**
- * Uniqueness is delegated to the database, so casing follows the tenant
- * connection's collation. Tenants run on SQLite under test, where string
- * comparison is case-sensitive.
- */
 test('project name uniqueness follows the database collation', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
@@ -738,7 +733,6 @@ test('members and search filters combine', function () {
             ['project_id' => $match->id, 'user_id' => $alice->id, 'created_at' => now(), 'updated_at' => now()],
         ]);
 
-        // Same member, but the search term won't match this one.
         $sameMemberDifferentName = Project::factory()->create(['name' => 'Mobile App v2']);
         DB::table('project_user')->insert([
             ['project_id' => $sameMemberDifferentName->id, 'user_id' => $alice->id, 'created_at' => now(), 'updated_at' => now()],
@@ -880,13 +874,11 @@ test('members, tab, and search filters all combine together', function () {
             ['project_id' => $match->id, 'user_id' => $alice->id, 'created_at' => now(), 'updated_at' => now()],
         ]);
 
-        // Same member and matching tab, but the search term won't match this one.
         $wrongName = Project::factory()->create(['name' => 'Mobile App v2']);
         DB::table('project_user')->insert([
             ['project_id' => $wrongName->id, 'user_id' => $alice->id, 'created_at' => now(), 'updated_at' => now()],
         ]);
 
-        // Matching name and member, but archived — wrong tab.
         $wrongTab = Project::factory()->archived()->create(['name' => 'Website Archive']);
         DB::table('project_user')->insert([
             ['project_id' => $wrongTab->id, 'user_id' => $alice->id, 'created_at' => now(), 'updated_at' => now()],
