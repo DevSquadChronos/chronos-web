@@ -89,10 +89,6 @@ export default function CustomRoleSheet({
     function handleSave() {
         onSave(draftPermissionKeys, isNamedRole ? draftName : undefined);
 
-        // Named roles are saved to the server and can fail validation (e.g.
-        // a duplicate name) — closing is the caller's job once it succeeds.
-        // The unnamed "custom permissions" case only updates local state, so
-        // it's safe to close immediately.
         if (!isNamedRole) {
             onOpenChange(false);
         }
