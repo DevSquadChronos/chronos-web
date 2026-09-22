@@ -5,6 +5,7 @@ declare(strict_types = 1);
 use App\Actions\Roles\DeleteRole;
 use App\Enums\OrganizationPermission;
 use App\Jobs\RefreshRolePermissionsJob;
+use App\Jobs\RefreshUsersPermissions;
 use App\Models\OrganizationUser;
 use App\Models\Role;
 use App\Models\User;
@@ -327,6 +328,40 @@ test('deleting a role reassigns its members to the default member role', functio
         ->firstOrFail();
 
     expect($membership->role)->toBe(DefaultOrganizationRoles::MEMBER);
+});
+
+test('deleting a role dispatches a job to refresh cached permissions for its previously assigned members', function () {
+    Queue::fake();
+
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $role         = $organization->run(
+        fn() => Role::create(['name' => 'Team Lead', 'slug' => Role::generateUniqueSlug('Team Lead')])
+    );
+
+    $teamLead = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($teamLead, ['role' => $role->slug]);
+
+    $organization->run(fn() => app(DeleteRole::class)->handle($organization, $role));
+
+    Queue::assertPushed(
+        fn(RefreshUsersPermissions $job) => $job->organization->is($organization)
+            && $job->userIds->contains($teamLead->id)
+    );
+});
+
+test('deleting a role with no members does not dispatch a permissions refresh job', function () {
+    Queue::fake();
+
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $role         = $organization->run(
+        fn() => Role::create(['name' => 'Unused Role', 'slug' => Role::generateUniqueSlug('Unused Role')])
+    );
+
+    $organization->run(fn() => app(DeleteRole::class)->handle($organization, $role));
+
+    Queue::assertNotPushed(RefreshUsersPermissions::class);
 });
 
 /**
