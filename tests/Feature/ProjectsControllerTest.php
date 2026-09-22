@@ -720,6 +720,39 @@ test('the members filter matches a project if it includes any of the selected pe
         );
 });
 
+test('the status counts reflect the members filter', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $alice = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($alice, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    $bob = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($bob, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    $organization->run(function () use ($alice, $bob) {
+        $aliceActive   = Project::factory()->create(['name' => 'Alice Active']);
+        $aliceArchived = Project::factory()->archived()->create(['name' => 'Alice Archived']);
+        $bobActive     = Project::factory()->create(['name' => 'Bob Active']);
+
+        DB::table('project_user')->insert([
+            ['project_id' => $aliceActive->id, 'user_id' => $alice->id, 'created_at' => now(), 'updated_at' => now()],
+            ['project_id' => $aliceArchived->id, 'user_id' => $alice->id, 'created_at' => now(), 'updated_at' => now()],
+            ['project_id' => $bobActive->id, 'user_id' => $bob->id, 'created_at' => now(), 'updated_at' => now()],
+        ]);
+    });
+
+    actingAs($owner)
+        ->get(route('projects.index', ['organization' => $organization->slug, 'members' => [$alice->id]]))
+        ->assertOk()
+        ->assertInertia(
+            fn($page) => $page
+                ->where('counts.all', 2)
+                ->where('counts.active', 1)
+                ->where('counts.archived', 1)
+        );
+});
+
 test('members and search filters combine', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
