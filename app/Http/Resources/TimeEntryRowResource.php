@@ -28,8 +28,9 @@ class TimeEntryRowResource extends JsonResource
                 'name' => $this->project->name,
             ],
             'task' => $this->task === null ? null : [
-                'id'    => $this->task->id,
-                'title' => $this->task->title,
+                'id'      => $this->task->id,
+                'title'   => $this->task->title,
+                'isAdHoc' => $this->task->is_ad_hoc,
             ],
             'reason'             => $this->getAttribute('latest_adjustment_reason'),
             'isManuallyAdjusted' => $this->isManuallyAdjusted(),
