@@ -1,0 +1,92 @@
+<?php
+
+declare(strict_types = 1);
+
+namespace App\Http\Requests\TimeEntries;
+
+use App\Models\TimeEntry;
+use Carbon\CarbonImmutable;
+use Illuminate\Foundation\Http\FormRequest;
+
+class ShowDayRequest extends FormRequest
+{
+    public const string SESSION_KEY = 'time_edit_date';
+
+    private ?string $resolvedDate = null;
+
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    /** @return array<string, array<int, mixed>> */
+    public function rules(): array
+    {
+        return [
+            'entry' => ['nullable', 'integer', 'min:1'],
+        ];
+    }
+
+    public function timezone(): string
+    {
+        return 'UTC';
+    }
+
+    public function viewedDate(): string
+    {
+        return $this->resolvedDate ??= $this->resolveDate();
+    }
+
+    public function highlightedEntryId(): ?int
+    {
+        $entry = $this->integer('entry');
+
+        return $entry > 0 ? $entry : null;
+    }
+
+    /** @return array{from: CarbonImmutable, to: CarbonImmutable} */
+    public function window(): array
+    {
+        $from = CarbonImmutable::createFromFormat('Y-m-d H:i:s', $this->viewedDate() . ' 00:00:00', $this->timezone());
+
+        return [
+            'from' => $from->utc(),
+            'to'   => $from->addDay()->utc(),
+        ];
+    }
+
+    private function resolveDate(): string
+    {
+        $today = CarbonImmutable::now($this->timezone())->toDateString();
+
+        $linked = $this->dayOfLinkedEntry();
+
+        if ($linked !== null) {
+            return $linked;
+        }
+
+        $stored = $this->session()->get(self::SESSION_KEY);
+
+        return is_string($stored)
+            && CarbonImmutable::canBeCreatedFromFormat($stored, 'Y-m-d')
+            && $stored <= $today
+                ? $stored
+                : $today;
+    }
+
+    private function dayOfLinkedEntry(): ?string
+    {
+        $id = $this->highlightedEntryId();
+
+        if ($id === null) {
+            return null;
+        }
+
+        $entry = TimeEntry::query()
+            ->where('id', $id)
+            ->where('user_id', $this->user()->id)
+            ->first();
+
+        return $entry?->started_at?->setTimezone($this->timezone())->toDateString();
+    }
+}

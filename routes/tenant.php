@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 use App\Http\Controllers\AllowedDomainsController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\EditTimeController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\MemberPermissionController;
 use App\Http\Controllers\MemberRoleController;
@@ -21,6 +22,11 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('dashboard')->as('dashboard.')->group(function () {
     Route::get('/', DashboardController::class)->name('index');
     Route::delete('/get-started', [DashboardController::class, 'destroyGetStarted'])->name('getStarted.destroy');
+});
+
+Route::prefix('time')->as('time.')->group(function () {
+    Route::get('/edit', [EditTimeController::class, 'index'])->name('edit');
+    Route::put('/day', [EditTimeController::class, 'updateDay'])->name('day.update');
 });
 
 Route::prefix('settings')->as('organization.')->group(function () {

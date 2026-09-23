@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Models;
 
+use App\Builders\TimeEntriesBuilder;
 use Carbon\CarbonInterface;
 use Database\Factories\TimeEntryFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -13,6 +14,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Carbon;
 
 /**
@@ -53,6 +55,17 @@ class TimeEntry extends Model
     public function task(): BelongsTo
     {
         return $this->belongsTo(Task::class);
+    }
+
+    public function isRunning(): bool
+    {
+        return $this->ended_at === null;
+    }
+
+    /** @param QueryBuilder $query */
+    public function newEloquentBuilder($query): TimeEntriesBuilder
+    {
+        return new TimeEntriesBuilder($query);
     }
 
     /** @return HasMany<Screenshot, $this> */

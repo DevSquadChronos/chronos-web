@@ -1,0 +1,349 @@
+<?php
+
+declare(strict_types = 1);
+
+use App\Http\Requests\TimeEntries\ShowDayRequest;
+use App\Models\Organization;
+use App\Models\Task;
+use App\Models\TimeEntry;
+use App\Models\User;
+use App\Support\DefaultOrganizationRoles;
+use Carbon\CarbonImmutable;
+use Inertia\Testing\AssertableInertia as Assert;
+
+use function Pest\Laravel\actingAs;
+use function Pest\Laravel\get;
+
+function editTimeDayUrl(Organization | string $organization): string
+{
+    $slug = $organization instanceof Organization ? $organization->slug : $organization;
+
+    return route('time.day.update', ['organization' => $slug]);
+}
+
+test('guests are redirected to the login page', function () {
+    $organization = Organization::factory()->create();
+
+    get(editTimeUrl($organization))->assertRedirect(route('login'));
+});
+
+test('the page renders the day summary and the member entries ordered by start time', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+
+    editTimeEntryFor($organization, $member, $project, '2026-09-15T12:15:00Z', '2026-09-15T12:45:00Z');
+    editTimeEntryFor($organization, $member, $project, '2026-09-15T10:42:00Z', '2026-09-15T12:00:00Z');
+
+    actingAs($member)
+        ->withSession([ShowDayRequest::SESSION_KEY => '2026-09-15'])
+        ->get(editTimeUrl($organization))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->component('time/edit')
+            ->where('date', '2026-09-15')
+            ->where('timezone', 'UTC')
+            ->where('summary.trackedSeconds', 6480)
+            ->where('summary.startedAt', '2026-09-15T10:42:00.000Z')
+            ->where('summary.finishedAt', '2026-09-15T12:45:00.000Z')
+            ->has('entries', 2)
+            ->where('entries.0.startedAt', '2026-09-15T10:42:00.000Z')
+            ->where('entries.1.startedAt', '2026-09-15T12:15:00.000Z')
+            ->where('entries.0.project.name', 'Notion: DevSquad')
+            ->where('entries.0.isRunning', false));
+});
+
+test('only the signed in member entries are listed', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $colleague    = activeMemberOf($organization);
+    $project      = editTimeProjectFor($organization, $member);
+
+    $mine = editTimeEntryFor($organization, $member, $project, '2026-09-15T09:00:00Z', '2026-09-15T10:00:00Z');
+    editTimeEntryFor($organization, $colleague, $project, '2026-09-15T11:00:00Z', '2026-09-15T12:00:00Z');
+
+    actingAs($member)
+        ->withSession([ShowDayRequest::SESSION_KEY => '2026-09-15'])
+        ->get(editTimeUrl($organization))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->has('entries', 1)
+            ->where('entries.0.id', $mine->id));
+});
+
+test('a day without entries renders an empty day', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+
+    actingAs($member)
+        ->withSession([ShowDayRequest::SESSION_KEY => '2026-09-15'])
+        ->get(editTimeUrl($organization))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->has('entries', 0)
+            ->where('summary.trackedSeconds', 0)
+            ->where('summary.startedAt', null)
+            ->where('summary.finishedAt', null));
+});
+
+test('the day defaults to today', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+
+    $today = CarbonImmutable::now('UTC')->toDateString();
+
+    actingAs($member)
+        ->get(editTimeUrl($organization))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page->where('date', $today));
+});
+
+test('the viewed day never reaches the url', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+
+    $today = CarbonImmutable::now('UTC')->toDateString();
+
+    expect(editTimeUrl($organization))->not->toContain('date');
+
+    actingAs($member)
+        ->get(editTimeUrl($organization) . '?date=2026-09-15')
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page->where('date', $today));
+});
+
+test('choosing a day stores it and the page follows', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+
+    actingAs($member)
+        ->put(editTimeDayUrl($organization), ['date' => '2026-09-15'])
+        ->assertRedirect()
+        ->assertSessionHas(ShowDayRequest::SESSION_KEY, '2026-09-15');
+
+    actingAs($member)
+        ->withSession([ShowDayRequest::SESSION_KEY => '2026-09-15'])
+        ->get(editTimeUrl($organization))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page->where('date', '2026-09-15'));
+});
+
+test('a day that is not a calendar date is refused', function () {
+    $member = User::factory()->withOrganization()->create();
+
+    actingAs($member)
+        ->put(editTimeDayUrl($member->currentOrganization), ['date' => '15-09-2026'])
+        ->assertSessionHasErrors('date');
+
+    actingAs($member)
+        ->put(editTimeDayUrl($member->currentOrganization), ['date' => '2026-13-45'])
+        ->assertSessionHasErrors('date');
+});
+
+test('a day that has not happened yet is refused', function () {
+    $member = User::factory()->withOrganization()->create();
+
+    $tomorrow = CarbonImmutable::now('UTC')->addDay()->toDateString();
+
+    actingAs($member)
+        ->put(editTimeDayUrl($member->currentOrganization), ['date' => $tomorrow])
+        ->assertSessionHasErrors('date');
+});
+
+test('a stored day that is no longer reachable falls back to today', function () {
+    $member = User::factory()->withOrganization()->create();
+
+    $today    = CarbonImmutable::now('UTC')->toDateString();
+    $tomorrow = CarbonImmutable::now('UTC')->addDay()->toDateString();
+
+    actingAs($member)
+        ->withSession([ShowDayRequest::SESSION_KEY => $tomorrow])
+        ->get(editTimeUrl($member->currentOrganization))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page->where('date', $today));
+});
+
+test('a running entry is marked and carries no end time', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+
+    editTimeEntryFor($organization, $member, $project, '2026-09-15T09:00:00Z', null);
+
+    actingAs($member)
+        ->withSession([ShowDayRequest::SESSION_KEY => '2026-09-15'])
+        ->get(editTimeUrl($organization))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->where('entries.0.endedAt', null)
+            ->where('entries.0.isRunning', true));
+});
+
+test('a member of another organization is refused with a not found response', function () {
+    $member   = User::factory()->withOrganization()->create();
+    $outsider = User::factory()->withOrganization()->create();
+
+    actingAs($outsider)
+        ->withSession([ShowDayRequest::SESSION_KEY => '2026-09-15'])
+        ->get(editTimeUrl($member->currentOrganization))
+        ->assertNotFound();
+});
+
+test('a deactivated member is sent away from the page', function () {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization, DefaultOrganizationRoles::MEMBER);
+
+    $organization->users()->updateExistingPivot($member->id, ['deactivated_at' => now()]);
+
+    actingAs($member)
+        ->withSession([ShowDayRequest::SESSION_KEY => '2026-09-15'])
+        ->get(editTimeUrl($organization))
+        ->assertRedirect(route('login'));
+});
+
+test('a deep link highlights the entry it names', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+
+    $entry = editTimeEntryFor($organization, $member, $project, '2026-09-15T09:00:00Z', '2026-09-15T10:00:00Z');
+
+    actingAs($member)
+        ->withSession([ShowDayRequest::SESSION_KEY => '2026-09-15'])
+        ->get(editTimeUrl($organization, ['entry' => $entry->id]))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page->where('highlightedEntryId', $entry->id));
+});
+
+test('a deep link opens the day its entry belongs to', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+
+    $entry = editTimeEntryFor($organization, $member, $project, '2026-09-16T01:30:00Z', '2026-09-16T02:00:00Z');
+
+    actingAs($member)
+        ->withSession([ShowDayRequest::SESSION_KEY => '2026-09-10'])
+        ->get(editTimeUrl($organization, ['entry' => $entry->id]))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->where('date', '2026-09-16')
+            ->where('highlightedEntryId', $entry->id)
+            ->has('entries', 1));
+});
+
+test('a deep link naming another member entry reveals nothing about its day', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $colleague    = activeMemberOf($organization);
+    $project      = editTimeProjectFor($organization, $member);
+
+    $theirs = editTimeEntryFor($organization, $colleague, $project, '2026-09-16T09:00:00Z', '2026-09-16T10:00:00Z');
+
+    actingAs($member)
+        ->withSession([ShowDayRequest::SESSION_KEY => '2026-09-15'])
+        ->get(editTimeUrl($organization, ['entry' => $theirs->id]))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->where('date', '2026-09-15')
+            ->where('highlightedEntryId', null));
+});
+
+test('a deep link without an entry highlights nothing', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+
+    editTimeEntryFor($organization, $member, $project, '2026-09-15T09:00:00Z', '2026-09-15T10:00:00Z');
+
+    actingAs($member)
+        ->withSession([ShowDayRequest::SESSION_KEY => '2026-09-15'])
+        ->get(editTimeUrl($organization))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page->where('highlightedEntryId', null));
+});
+
+test('a deep link naming an unknown entry still renders the day', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+
+    editTimeEntryFor($organization, $member, $project, '2026-09-15T09:00:00Z', '2026-09-15T10:00:00Z');
+
+    actingAs($member)
+        ->withSession([ShowDayRequest::SESSION_KEY => '2026-09-15'])
+        ->get(editTimeUrl($organization, ['entry' => 999999]))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->has('entries', 1)
+            ->where('highlightedEntryId', null));
+});
+
+test('a deep link naming another member entry reveals nothing', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $colleague    = activeMemberOf($organization);
+    $project      = editTimeProjectFor($organization, $member);
+
+    $theirs = editTimeEntryFor($organization, $colleague, $project, '2026-09-15T09:00:00Z', '2026-09-15T10:00:00Z');
+
+    actingAs($member)
+        ->withSession([ShowDayRequest::SESSION_KEY => '2026-09-15'])
+        ->get(editTimeUrl($organization, ['entry' => $theirs->id]))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->has('entries', 0)
+            ->where('highlightedEntryId', null));
+});
+
+test('an entry whose project was removed still renders', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+
+    $entry = editTimeEntryFor($organization, $member, $project, '2026-09-15T09:00:00Z', '2026-09-15T10:00:00Z');
+
+    $organization->run(function () use ($entry, $project) {
+        Task::factory()->create(['project_id' => $project->id]);
+
+        $entry->forceFill(['task_id' => null])->save();
+    });
+
+    actingAs($member)
+        ->withSession([ShowDayRequest::SESSION_KEY => '2026-09-15'])
+        ->get(editTimeUrl($organization))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page->where('entries.0.task', null));
+});
+
+test('the day is read with a flat number of queries however many entries it holds', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+
+    $organization->run(function () use ($project, $member) {
+        foreach (range(0, 9) as $index) {
+            $task = Task::factory()->create(['project_id' => $project->id]);
+
+            TimeEntry::factory()->create([
+                'project_id'       => $project->id,
+                'task_id'          => $task->id,
+                'user_id'          => $member->id,
+                'started_at'       => CarbonImmutable::parse('2026-09-15T08:00:00Z')->addHour($index),
+                'ended_at'         => CarbonImmutable::parse('2026-09-15T08:30:00Z')->addHour($index),
+                'captured_seconds' => 1800,
+                'tracked_seconds'  => 1800,
+            ]);
+        }
+    });
+
+    actingAs($member);
+
+    $queries = capturedQueries(function () use ($organization) {
+        $this->withSession([ShowDayRequest::SESSION_KEY => '2026-09-15'])
+            ->get(editTimeUrl($organization))->assertOk();
+    });
+
+    expect(queriesTouching($queries, 'time_entries'))->toBe(1)
+        ->and(queriesTouching($queries, '"tasks"'))->toBeLessThanOrEqual(2);
+});
