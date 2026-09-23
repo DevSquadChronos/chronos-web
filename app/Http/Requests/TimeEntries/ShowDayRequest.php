@@ -29,7 +29,7 @@ class ShowDayRequest extends FormRequest
 
     public function timezone(): string
     {
-        return 'UTC';
+        return $this->user()->resolvedTimezone();
     }
 
     public function viewedDate(): string

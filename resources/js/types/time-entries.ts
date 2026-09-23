@@ -30,4 +30,5 @@ export type EditTimePageProps = {
     highlightedEntryId: number | null;
     summary: EditTimeSummary;
     entries: TimeEntryRow[];
+    hasStoredTimezone: boolean;
 };
