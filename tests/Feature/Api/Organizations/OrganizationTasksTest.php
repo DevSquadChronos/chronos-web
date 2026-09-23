@@ -129,7 +129,7 @@ test('tasks are ordered by project name then task title', function () {
     expect($response->json('tasks.*.project.name'))->toBe(['Atlas Core', 'Mobile App', 'Mobile App']);
 });
 
-test('a task exposes only its id, title and project', function () {
+test('a task exposes only its id, title, project and requester', function () {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $colleague    = activeMemberOf($organization);
@@ -160,6 +160,7 @@ test('a task exposes only its id, title and project', function () {
                 'title'                 => 'Offline sync',
                 'project'               => ['id' => $projectId, 'name' => 'Mobile App'],
                 'tracked_seconds_today' => 0,
+                'requested_by'          => null,
             ],
         ],
     ]);
@@ -471,6 +472,7 @@ test('the fields the tracker already reads are untouched when a window is given'
                 'title'                 => 'Offline sync',
                 'project'               => ['id' => $projectId, 'name' => 'Mobile App'],
                 'tracked_seconds_today' => 1200,
+                'requested_by'          => null,
             ],
         ],
     ]);
@@ -527,4 +529,101 @@ test('an entry still open contributes nothing until the period that owns it clos
 
     $response->assertOk();
     $response->assertJsonPath('tasks.0.tracked_seconds_today', 900);
+});
+
+test('a task carries the member who requested it', function () {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+    $requester    = activeMemberOf($organization);
+
+    $requester->update(['name' => 'Tracy Black', 'avatar' => 'https://example.test/tracy.png']);
+
+    $organization->run(function () use ($member, $requester) {
+        $project = Project::factory()->create(['name' => 'Mobile App']);
+
+        joinProject($project, $member);
+
+        Task::factory()->create([
+            'project_id'           => $project->id,
+            'title'                => 'Offline sync',
+            'requested_by_user_id' => $requester->id,
+        ]);
+    });
+
+    $response = $this->withHeaders(tokenHeaderFor($member))->getJson(organizationTasksUrl($organization));
+
+    $response->assertOk();
+    $response->assertJsonPath('tasks.0.requested_by.id', $requester->id);
+    $response->assertJsonPath('tasks.0.requested_by.name', 'Tracy Black');
+    $response->assertJsonPath('tasks.0.requested_by.avatar', 'https://example.test/tracy.png');
+});
+
+test('a task nobody requested carries a null requester', function () {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+
+    $organization->run(function () use ($member) {
+        $project = Project::factory()->create();
+
+        joinProject($project, $member);
+
+        Task::factory()->create(['project_id' => $project->id, 'requested_by_user_id' => null]);
+    });
+
+    $response = $this->withHeaders(tokenHeaderFor($member))->getJson(organizationTasksUrl($organization));
+
+    $response->assertOk();
+    expect($response->json('tasks.0'))->toHaveKey('requested_by');
+    expect($response->json('tasks.0.requested_by'))->toBeNull();
+});
+
+test('a requester who no longer exists leaves the task without one', function () {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+    $requester    = activeMemberOf($organization);
+    $requesterId  = $requester->id;
+
+    $organization->run(function () use ($member, $requesterId) {
+        $project = Project::factory()->create();
+
+        joinProject($project, $member);
+
+        Task::factory()->create([
+            'project_id'           => $project->id,
+            'requested_by_user_id' => $requesterId,
+        ]);
+    });
+
+    $requester->forceDelete();
+
+    $response = $this->withHeaders(tokenHeaderFor($member))->getJson(organizationTasksUrl($organization));
+
+    $response->assertOk();
+    expect($response->json('tasks.0'))->toHaveKey('requested_by');
+    expect($response->json('tasks.0.requested_by'))->toBeNull();
+});
+
+test('the requesters of many tasks are resolved without a query per task', function () {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+    $requester    = activeMemberOf($organization);
+
+    $organization->run(function () use ($member, $requester) {
+        $project = Project::factory()->create();
+
+        joinProject($project, $member);
+
+        Task::factory()->count(5)->create([
+            'project_id'           => $project->id,
+            'requested_by_user_id' => $requester->id,
+        ]);
+    });
+
+    $queries = capturedQueries(function () use ($member, $organization) {
+        $this->withHeaders(tokenHeaderFor($member))
+            ->getJson(organizationTasksUrl($organization))
+            ->assertOk();
+    });
+
+    expect(queriesTouching($queries, 'from `users`'))->toBeLessThanOrEqual(2);
 });

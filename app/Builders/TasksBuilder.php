@@ -30,7 +30,13 @@ class TasksBuilder extends Builder
             ->whereNull('projects.archived_at')
             ->orderBy('projects.name')
             ->orderBy('tasks.title')
-            ->select(['tasks.id', 'tasks.title', 'tasks.project_id', 'projects.name as project_name']);
+            ->select([
+                'tasks.id',
+                'tasks.title',
+                'tasks.project_id',
+                'tasks.requested_by_user_id',
+                'projects.name as project_name',
+            ]);
     }
 
     public function withTrackedSecondsForMember(int $userId, CarbonInterface $from, CarbonInterface $to): self
