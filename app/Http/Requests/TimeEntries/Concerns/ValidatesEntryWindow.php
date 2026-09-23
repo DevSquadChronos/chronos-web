@@ -20,12 +20,13 @@ trait ValidatesEntryWindow
         $instant = new Iso8601Instant();
 
         return [
-            'date'       => ['required', 'date_format:Y-m-d'],
-            'started_at' => ['required', $instant],
-            'ended_at'   => ['required', $instant],
-            'project_id' => ['required', 'integer', 'min:1'],
-            'task_id'    => ['nullable', 'integer', 'min:1'],
-            'reason'     => ['required', 'string', 'max:500'],
+            'date'           => ['required', 'date_format:Y-m-d'],
+            'started_at'     => ['required', $instant],
+            'ended_at'       => ['required', $instant],
+            'project_id'     => ['required', 'integer', 'min:1'],
+            'task_id'        => ['nullable', 'integer', 'min:1'],
+            'new_task_title' => ['nullable', 'string', 'max:255', 'prohibits:task_id'],
+            'reason'         => ['required', 'string', 'max:500'],
         ];
     }
 
@@ -33,11 +34,12 @@ trait ValidatesEntryWindow
     public function attributes(): array
     {
         return [
-            'started_at' => __('start time'),
-            'ended_at'   => __('end time'),
-            'project_id' => __('project'),
-            'task_id'    => __('task'),
-            'reason'     => __('reason'),
+            'started_at'     => __('start time'),
+            'ended_at'       => __('end time'),
+            'project_id'     => __('project'),
+            'task_id'        => __('task'),
+            'new_task_title' => __('one-off task name'),
+            'reason'         => __('reason'),
         ];
     }
 
@@ -119,6 +121,7 @@ trait ValidatesEntryWindow
         $taskBelongsToProject = Task::query()
             ->whereKey($taskId)
             ->where('project_id', $projectId)
+            ->where('is_ad_hoc', false)
             ->exists();
 
         if (!$taskBelongsToProject) {

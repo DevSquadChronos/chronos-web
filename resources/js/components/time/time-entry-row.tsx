@@ -1,4 +1,4 @@
-import { CheckIcon, PencilIcon, XIcon } from 'lucide-react';
+import { ArrowUpFromDotIcon, CheckIcon, PencilIcon, XIcon } from 'lucide-react';
 import InputError from '@/components/input-error';
 import EntryCombobox from '@/components/time/entry-combobox';
 import { Input } from '@/components/ui/input';
@@ -16,6 +16,7 @@ export type EntryDraft = {
     endedClock: string;
     projectId: string | null;
     taskId: string | null;
+    newTaskTitle: string | null;
     reason: string;
 };
 
@@ -24,6 +25,7 @@ type ReadProps = {
     readonly timezone: string;
     readonly highlighted: boolean;
     readonly onEdit: () => void;
+    readonly onAddAbove: () => void;
 };
 
 export function TimeEntryReadRow({
@@ -31,6 +33,7 @@ export function TimeEntryReadRow({
     timezone,
     highlighted,
     onEdit,
+    onAddAbove,
 }: ReadProps) {
     const muted = entry.isRunning;
 
@@ -74,6 +77,14 @@ export function TimeEntryReadRow({
                         className="rounded-sm text-slate-500 transition-colors hover:text-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40 dark:text-slate-400 dark:hover:text-indigo-400 dark:focus-visible:ring-indigo-400"
                     >
                         <PencilIcon className="size-5" />
+                    </button>
+                    <button
+                        type="button"
+                        onClick={onAddAbove}
+                        aria-label={`Add an entry before ${formatClock(entry.startedAt, timezone)}`}
+                        className="rounded-sm text-slate-500 transition-colors hover:text-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:outline-none dark:text-slate-400 dark:hover:text-indigo-400 dark:focus-visible:ring-indigo-400"
+                    >
+                        <ArrowUpFromDotIcon className="size-5" />
                     </button>
                 </div>
             </TableCell>
@@ -137,6 +148,22 @@ export function TimeEntryEditRow({
         value: String(task.id),
         label: task.title,
     }));
+
+    const taskValue =
+        draft.newTaskTitle === null
+            ? draft.taskId
+            : `new:${draft.newTaskTitle}`;
+
+    const taskWithDraft =
+        draft.newTaskTitle === null
+            ? taskOptions
+            : [
+                  ...taskOptions,
+                  {
+                      value: `new:${draft.newTaskTitle}`,
+                      label: `${draft.newTaskTitle} (one-off)`,
+                  },
+              ];
 
     return (
         <TableRow className="bg-indigo-50/50 dark:bg-indigo-950/20">
@@ -211,6 +238,7 @@ export function TimeEntryEditRow({
                             ...draft,
                             projectId: value,
                             taskId: null,
+                            newTaskTitle: null,
                         })
                     }
                 />
@@ -224,15 +252,29 @@ export function TimeEntryEditRow({
                 <EntryCombobox
                     ariaLabel="Task"
                     placeholder="Type to search tasks"
-                    options={taskOptions}
-                    value={draft.taskId}
+                    options={taskWithDraft}
+                    value={taskValue}
                     disabled={project === null}
-                    invalid={Boolean(errors.task_id)}
-                    onChange={(value) => onChange({ ...draft, taskId: value })}
+                    invalid={Boolean(errors.task_id ?? errors.new_task_title)}
+                    createLabel={(search) => `Create one-off task "${search}"`}
+                    onCreate={(label) =>
+                        onChange({
+                            ...draft,
+                            taskId: null,
+                            newTaskTitle: label,
+                        })
+                    }
+                    onChange={(value) =>
+                        onChange({
+                            ...draft,
+                            taskId: value?.startsWith('new:') ? null : value,
+                            newTaskTitle: null,
+                        })
+                    }
                 />
                 <InputError
                     id="entry-error-task"
-                    message={errors.task_id}
+                    message={errors.task_id ?? errors.new_task_title}
                     className="max-w-56 pt-1 text-xs whitespace-normal"
                 />
             </TableCell>
