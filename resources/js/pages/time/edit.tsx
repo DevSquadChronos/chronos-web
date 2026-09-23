@@ -1,15 +1,19 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
+import { useEffect } from 'react';
 import DatePicker from '@/components/time/date-picker';
 import DayTimeline from '@/components/time/day-timeline';
 import TimeEntriesTable from '@/components/time/time-entries-table';
+import TimezoneSelect from '@/components/time/timezone-select';
 import {
     formatClock,
     formatDuration,
     shiftDate,
     todayIn,
 } from '@/lib/time-entries';
+import { resolveBrowserTimezone } from '@/lib/timezones';
 import dayRoute from '@/routes/time/day';
+import timezoneRoute from '@/routes/time/timezone';
 import type { Organization } from '@/types';
 import type { EditTimePageProps } from '@/types/time-entries';
 
@@ -26,12 +30,27 @@ export default function EditTime({
     entries,
     notWorking,
     timeline,
+    hasStoredTimezone,
 }: Readonly<EditTimePageProps>) {
     const { organizations, currentOrganizationId } = usePage<PageProps>().props;
 
     const organization = organizations.find(
         (candidate) => candidate.id === currentOrganizationId,
     );
+
+    const browserTimezone = resolveBrowserTimezone();
+
+    useEffect(() => {
+        if (organization === undefined || hasStoredTimezone) {
+            return;
+        }
+
+        router.put(
+            timezoneRoute.update.url({ organization: organization.slug }),
+            { timezone: browserTimezone },
+            { preserveScroll: true },
+        );
+    }, [browserTimezone, hasStoredTimezone, organization]);
 
     if (organization === undefined) {
         return null;
@@ -55,6 +74,11 @@ export default function EditTime({
                 <h1 className="text-2xl font-bold">Edit Time</h1>
 
                 <div className="flex flex-wrap items-center gap-2">
+                    <TimezoneSelect
+                        organization={organization.slug}
+                        timezone={timezone}
+                    />
+
                     <button
                         type="button"
                         onClick={() => goToDay(shiftDate(date, -1))}

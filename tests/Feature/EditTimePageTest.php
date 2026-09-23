@@ -86,11 +86,11 @@ test('a day without entries renders an empty day', function () {
             ->where('summary.finishedAt', null));
 });
 
-test('the day defaults to today', function () {
-    $member       = User::factory()->withOrganization()->create();
+test('the day defaults to today in the member timezone', function () {
+    $member       = User::factory()->withOrganization()->create(['timezone' => 'America/Sao_Paulo']);
     $organization = $member->currentOrganization;
 
-    $today = CarbonImmutable::now('UTC')->toDateString();
+    $today = CarbonImmutable::now('America/Sao_Paulo')->toDateString();
 
     actingAs($member)
         ->get(editTimeUrl($organization))
@@ -676,4 +676,90 @@ test('the day the previous one was changed to is the one that opens', function (
         ->assertInertia(fn(Assert $page) => $page
             ->where('date', '2026-09-15')
             ->where('highlightedEntryId', null));
+});
+
+test('the member stored timezone decides which entries belong to the viewed day', function () {
+    $member       = User::factory()->withOrganization()->create(['timezone' => 'America/Sao_Paulo']);
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+
+    $lateEvening = editTimeEntryFor($organization, $member, $project, '2026-09-16T01:30:00Z', '2026-09-16T02:00:00Z');
+
+    actingAs($member)
+        ->withSession([ShowDayRequest::SESSION_KEY => '2026-09-15'])
+        ->get(editTimeUrl($organization))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->where('timezone', 'America/Sao_Paulo')
+            ->has('entries.data', 1)
+            ->where('entries.data.0.id', $lateEvening->id));
+
+    $member->update(['timezone' => 'UTC']);
+
+    actingAs($member)
+        ->withSession([ShowDayRequest::SESSION_KEY => '2026-09-15'])
+        ->get(editTimeUrl($organization))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page->has('entries.data', 0));
+});
+
+test('a member with no stored timezone falls back to UTC and is told so', function () {
+    $member       = User::factory()->withOrganization()->create(['timezone' => null]);
+    $organization = $member->currentOrganization;
+
+    actingAs($member)
+        ->withSession([ShowDayRequest::SESSION_KEY => '2026-09-15'])
+        ->get(editTimeUrl($organization))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->where('timezone', 'UTC')
+            ->where('hasStoredTimezone', false));
+});
+
+test('an unusable stored timezone falls back to UTC instead of failing', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+
+    $member->forceFill(['timezone' => 'Mars/Olympus_Mons'])->save();
+
+    actingAs($member)
+        ->withSession([ShowDayRequest::SESSION_KEY => '2026-09-15'])
+        ->get(editTimeUrl($organization))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page->where('timezone', 'UTC'));
+});
+
+test('a member picks their timezone and it sticks', function () {
+    $member       = User::factory()->withOrganization()->create(['timezone' => null]);
+    $organization = $member->currentOrganization;
+
+    actingAs($member)
+        ->put(route('time.timezone.update', ['organization' => $organization->slug]), [
+            'timezone' => 'America/Sao_Paulo',
+        ])
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    expect($member->fresh()->timezone)->toBe('America/Sao_Paulo');
+
+    actingAs($member)
+        ->withSession([ShowDayRequest::SESSION_KEY => '2026-09-15'])
+        ->get(editTimeUrl($organization))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->where('timezone', 'America/Sao_Paulo')
+            ->where('hasStoredTimezone', true));
+});
+
+test('an unusable timezone is refused', function () {
+    $member       = User::factory()->withOrganization()->create(['timezone' => 'UTC']);
+    $organization = $member->currentOrganization;
+
+    actingAs($member)
+        ->put(route('time.timezone.update', ['organization' => $organization->slug]), [
+            'timezone' => 'Mars/Olympus_Mons',
+        ])
+        ->assertSessionHasErrors('timezone');
+
+    expect($member->fresh()->timezone)->toBe('UTC');
 });

@@ -30,7 +30,7 @@ class UpdateDayRequest extends FormRequest
                 return;
             }
 
-            $today = CarbonImmutable::now('UTC')->toDateString();
+            $today = CarbonImmutable::now($this->user()->resolvedTimezone())->toDateString();
 
             if ($this->string('date')->toString() > $today) {
                 $validator->errors()->add('date', __('A day that has not happened yet cannot be opened.'));
