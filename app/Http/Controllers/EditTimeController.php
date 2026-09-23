@@ -4,11 +4,16 @@ declare(strict_types = 1);
 
 namespace App\Http\Controllers;
 
+use App\Actions\TimeEntries\UpdateTimeEntry;
 use App\Http\Requests\TimeEntries\ShowDayRequest;
 use App\Http\Requests\TimeEntries\UpdateDayRequest;
+use App\Http\Requests\TimeEntries\UpdateRequest;
 use App\Http\Requests\TimeEntries\UpdateTimezoneRequest;
 use App\Http\Resources\TimeEntryRowResource;
 use App\Models\Organization;
+use App\Models\Project;
+use App\Models\Screenshot;
+use App\Models\Task;
 use App\Models\TimeEntry;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -17,6 +22,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Pagination\Paginator;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -49,8 +55,33 @@ class EditTimeController
             'entries'            => $entries->through(fn(TimeEntry $entry): array => new TimeEntryRowResource($entry)->resolve()),
             'notWorking'         => $notWorking,
             'timeline'           => $this->timeline($day),
+            'projects'           => $this->trackableProjects($member),
             'hasStoredTimezone'  => $member->timezone !== null,
         ]);
+    }
+
+    public function update(UpdateRequest $request, TimeEntry $timeEntry, UpdateTimeEntry $updateTimeEntry): RedirectResponse
+    {
+        $this->abortOnStaleVersion($timeEntry, $request->string('version')->toString());
+
+        /** @var User $member */
+        $member = $request->user();
+
+        $updateTimeEntry->handle($timeEntry, $member, [
+            'started_at' => $request->startedAt(),
+            'ended_at'   => $request->endedAt(),
+            'project_id' => $request->integer('project_id'),
+            'task_id'    => $request->integer('task_id') === 0 ? null : $request->integer('task_id'),
+            'reason'     => $request->string('reason')->toString(),
+        ]);
+
+        $uncovered = $this->screenshotsOutsideRange($timeEntry);
+
+        Inertia::flash('toast', $uncovered === 0
+            ? ['type' => 'success', 'message' => __('Time entry updated.')]
+            : ['type' => 'warning', 'message' => __(':count screenshot(s) now fall outside this entry.', ['count' => $uncovered])]);
+
+        return back();
     }
 
     public function updateTimezone(UpdateTimezoneRequest $request): RedirectResponse
@@ -73,6 +104,58 @@ class EditTimeController
         return to_route('time.edit', ['organization' => $organization->slug]);
     }
 
+    private function abortOnStaleVersion(TimeEntry $entry, string $version): void
+    {
+        abort_unless(
+            $entry->updated_at?->toIso8601ZuluString('millisecond') === $version,
+            409,
+            __('This entry changed somewhere else. Reload the day and try again.'),
+        );
+    }
+
+    /**
+     * @return array<int, array{id: int, name: string, tasks: array<int, array{id: int, title: string}>}>
+     */
+    private function trackableProjects(User $member): array
+    {
+        /** @var Collection<int, Project> $projects */
+        $projects = Project::query()
+            ->select(['id', 'name'])
+            ->whereNull('archived_at')
+            ->whereIn('id', DB::table('project_user')->where('user_id', $member->id)->select('project_id'))
+            ->with(['tasks' => fn($query) => $query->select(['id', 'project_id', 'title'])->orderBy('title')])
+            ->orderBy('name')
+            ->get();
+
+        return $projects
+            ->map(fn(Project $project): array => [
+                'id'    => $project->id,
+                'name'  => $project->name,
+                'tasks' => $project->tasks
+                    ->map(fn(Task $task): array => ['id' => $task->id, 'title' => $task->title])
+                    ->values()
+                    ->all(),
+            ])
+            ->values()
+            ->all();
+    }
+
+    private function screenshotsOutsideRange(TimeEntry $entry): int
+    {
+        if ($entry->ended_at === null) {
+            return 0;
+        }
+
+        return Screenshot::query()
+            ->where('time_entry_id', $entry->id)
+            ->where(function ($query) use ($entry): void {
+                $query
+                    ->where('captured_at', '<', $entry->started_at)
+                    ->orWhere('captured_at', '>', $entry->ended_at);
+            })
+            ->count();
+    }
+
     /**
      * @param  array{from: CarbonImmutable, to: CarbonImmutable} $window
      * @return Collection<int, TimeEntry>
@@ -92,6 +175,7 @@ class EditTimeController
     {
         return TimeEntry::query()
             ->with(['project', 'task'])
+            ->withLatestAdjustmentReason()
             ->forMemberDay($member->id, $window['from'], $window['to'])
             ->paginate(self::ENTRIES_PER_PAGE, ['*'], 'page', $page)
             ->withQueryString();

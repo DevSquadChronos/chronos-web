@@ -67,6 +67,32 @@ export function secondsIntoDay(
 
     return Math.min(SECONDS_IN_DAY, Math.max(0, elapsed));
 }
+export function clockToInstant(
+    clock: string,
+    date: string,
+    timezone: string,
+): string | null {
+    const match = /^(\d{1,2}):(\d{2})$/.exec(clock.trim());
+
+    if (!match) {
+        return null;
+    }
+
+    const hours = Number(match[1]);
+    const minutes = Number(match[2]);
+
+    if (hours > 23 || minutes > 59) {
+        return null;
+    }
+
+    const instant = new Date(
+        dayStart(date, timezone).getTime() +
+            (hours * 3600 + minutes * 60) * 1000,
+    );
+
+    return instant.toISOString().replace(/\.\d{3}Z$/, '.000Z');
+}
+
 function dayStart(date: string, timezone: string): Date {
     const [year, month, day] = date.split('-').map(Number);
     const guess = Date.UTC(year, month - 1, day);

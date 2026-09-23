@@ -4,11 +4,14 @@ declare(strict_types = 1);
 
 use App\Http\Requests\TimeEntries\ShowDayRequest;
 use App\Models\Organization;
+use App\Models\Project;
 use App\Models\Task;
 use App\Models\TimeEntry;
+use App\Models\TimeEntryAdjustment;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
@@ -762,4 +765,58 @@ test('an unusable timezone is refused', function () {
         ->assertSessionHasErrors('timezone');
 
     expect($member->fresh()->timezone)->toBe('UTC');
+});
+
+test('the latest adjustment reason is shown on the row', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+
+    $entry = editTimeEntryFor($organization, $member, $project, '2026-09-15T09:00:00Z', '2026-09-15T10:00:00Z');
+
+    $organization->run(function () use ($entry, $member) {
+        TimeEntryAdjustment::factory()->updated()->forUser($member->id)->create([
+            'time_entry_id' => $entry->id,
+            'reason'        => 'Forgot to stop the tracker',
+        ]);
+
+        TimeEntryAdjustment::factory()->updated()->forUser($member->id)->create([
+            'time_entry_id' => $entry->id,
+            'reason'        => 'Wrong project',
+        ]);
+    });
+
+    actingAs($member)
+        ->withSession([ShowDayRequest::SESSION_KEY => '2026-09-15'])
+        ->get(editTimeUrl($organization))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page->where('entries.0.reason', 'Wrong project'));
+});
+
+test('the page lists the member live projects with their tasks', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+
+    $organization->run(function () use ($project, $member) {
+        Task::factory()->create(['project_id' => $project->id, 'title' => 'Claude Design']);
+
+        $archived = Project::factory()->create(['archived_at' => now()]);
+        DB::table('project_user')->insert([
+            'project_id' => $archived->id,
+            'user_id'    => $member->id,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    });
+
+    actingAs($member)
+        ->withSession([ShowDayRequest::SESSION_KEY => '2026-09-15'])
+        ->get(editTimeUrl($organization))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->has('projects', 1)
+            ->where('projects.0.id', $project->id)
+            ->has('projects.0.tasks', 1)
+            ->where('projects.0.tasks.0.title', 'Claude Design'));
 });

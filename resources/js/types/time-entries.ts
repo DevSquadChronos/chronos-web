@@ -17,7 +17,21 @@ export type TimeEntryRow = {
     trackedSeconds: number;
     project: TimeEntryProject;
     task: TimeEntryTask | null;
+    reason: string | null;
+    isManuallyAdjusted: boolean;
     isRunning: boolean;
+    version: string;
+};
+
+export type EditTimeTaskOption = {
+    id: number;
+    title: string;
+};
+
+export type EditTimeProjectOption = {
+    id: number;
+    name: string;
+    tasks: EditTimeTaskOption[];
 };
 
 export type NotWorkingRow = {
@@ -46,5 +60,6 @@ export type EditTimePageProps = {
     entries: Paginator<TimeEntryRow>;
     notWorking: NotWorkingRow[];
     timeline: TimelineBand[];
+    projects: EditTimeProjectOption[];
     hasStoredTimezone: boolean;
 };

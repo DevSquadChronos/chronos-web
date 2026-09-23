@@ -1256,3 +1256,75 @@ test('a timestamp without a time zone is rejected', function (string $instant) {
     'a space separator'    => '2026-09-04 13:00:00Z',
     'an out of range hour' => '2026-09-04T25:00:00Z',
 ]);
+
+test('a resync does not overwrite an entry the member adjusted by hand', function () {
+    $organization = Organization::factory()->create();
+    $member       = trackingMemberOf($organization);
+    $taskId       = trackingTaskFor($organization, $member);
+    $clientId     = Str::uuid()->toString();
+
+    $this->withHeaders(tokenHeaderFor($member))
+        ->postJson(trackingSessionsUrl($organization), trackingPayload($taskId, 'paused', [
+            ['2026-09-04T13:00:00Z', '2026-09-04T13:30:00Z'],
+        ], clientSessionId: $clientId))
+        ->assertCreated();
+
+    $adjustedEndedAt = CarbonImmutable::parse('2026-09-04T14:00:00Z');
+
+    $organization->run(function () use ($adjustedEndedAt) {
+        $entry = TimeEntry::query()->sole();
+
+        $entry->forceFill([
+            'ended_at'             => $adjustedEndedAt,
+            'tracked_seconds'      => 3600,
+            'captured_seconds'     => 3600,
+            'manually_adjusted_at' => now(),
+        ])->save();
+    });
+
+    $this->withHeaders(tokenHeaderFor($member))
+        ->postJson(trackingSessionsUrl($organization), trackingPayload($taskId, 'paused', [
+            ['2026-09-04T13:00:00Z', '2026-09-04T13:30:00Z'],
+        ], clientSessionId: $clientId))
+        ->assertOk();
+
+    $organization->run(function () use ($adjustedEndedAt) {
+        $entry = TimeEntry::query()->sole();
+
+        expect($entry->ended_at->equalTo($adjustedEndedAt))->toBeTrue();
+        expect($entry->tracked_seconds)->toBe(3600);
+    });
+});
+
+test('a resync does not delete an adjusted entry whose period is no longer submitted', function () {
+    $organization = Organization::factory()->create();
+    $member       = trackingMemberOf($organization);
+    $taskId       = trackingTaskFor($organization, $member);
+    $clientId     = Str::uuid()->toString();
+
+    $this->withHeaders(tokenHeaderFor($member))
+        ->postJson(trackingSessionsUrl($organization), trackingPayload($taskId, 'paused', [
+            ['2026-09-04T13:00:00Z', '2026-09-04T13:30:00Z'],
+            ['2026-09-04T14:00:00Z', '2026-09-04T14:30:00Z'],
+        ], clientSessionId: $clientId))
+        ->assertCreated();
+
+    $organization->run(function () {
+        TimeEntry::query()
+            ->where('started_at', '2026-09-04 14:00:00.000')
+            ->sole()
+            ->forceFill(['manually_adjusted_at' => now()])
+            ->save();
+    });
+
+    $this->withHeaders(tokenHeaderFor($member))
+        ->postJson(trackingSessionsUrl($organization), trackingPayload($taskId, 'paused', [
+            ['2026-09-04T13:00:00Z', '2026-09-04T13:30:00Z'],
+        ], clientSessionId: $clientId))
+        ->assertOk();
+
+    $organization->run(function () {
+        expect(TimeEntry::query()->count())->toBe(2);
+        expect(TimeEntry::query()->whereNotNull('manually_adjusted_at')->exists())->toBeTrue();
+    });
+});

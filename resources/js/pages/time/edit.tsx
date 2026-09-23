@@ -30,6 +30,7 @@ export default function EditTime({
     entries,
     notWorking,
     timeline,
+    projects,
     hasStoredTimezone,
 }: Readonly<EditTimePageProps>) {
     const { organizations, currentOrganizationId } = usePage<PageProps>().props;
@@ -131,6 +132,9 @@ export default function EditTime({
                 <TimeEntriesTable
                     entries={entries}
                     notWorking={notWorking}
+                    projects={projects}
+                    organization={organization.slug}
+                    date={date}
                     timezone={timezone}
                     highlightedEntryId={highlightedEntryId}
                 />
