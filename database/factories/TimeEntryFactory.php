@@ -59,6 +59,11 @@ class TimeEntryFactory extends Factory
         ]);
     }
 
+    public function manuallyAdjusted(): static
+    {
+        return $this->state(fn() => ['manually_adjusted_at' => Carbon::now()]);
+    }
+
     public function open(): static
     {
         return $this->state(fn() => [
