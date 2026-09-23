@@ -30,6 +30,7 @@ Route::prefix('time')->as('time.')->group(function () {
     Route::put('/timezone', [EditTimeController::class, 'updateTimezone'])->name('timezone.update');
     Route::post('/entries', [EditTimeController::class, 'store'])->name('entries.store');
     Route::put('/entries/{timeEntry}', [EditTimeController::class, 'update'])->name('entries.update');
+    Route::delete('/entries/{timeEntry}', [EditTimeController::class, 'destroy'])->name('entries.destroy');
 });
 
 Route::prefix('settings')->as('organization.')->group(function () {

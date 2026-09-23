@@ -1,0 +1,53 @@
+<?php
+
+declare(strict_types = 1);
+
+namespace App\Http\Requests\TimeEntries;
+
+use App\Models\TimeEntry;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Validator;
+
+class DestroyRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return $this->entry()->user_id === $this->user()->id;
+    }
+
+    #[\Override]
+    protected function failedAuthorization(): never
+    {
+        abort(404);
+    }
+
+    /** @return array<string, array<int, mixed>> */
+    public function rules(): array
+    {
+        return [
+            'reason'  => ['required', 'string', 'max:500'],
+            'version' => ['required', 'string'],
+        ];
+    }
+
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $validator): void {
+            if ($validator->errors()->isNotEmpty()) {
+                return;
+            }
+
+            if ($this->entry()->isRunning()) {
+                $validator->errors()->add('reason', __('An entry that is still running cannot be removed.'));
+            }
+        });
+    }
+
+    public function entry(): TimeEntry
+    {
+        /** @var TimeEntry $entry */
+        $entry = $this->route('timeEntry');
+
+        return $entry;
+    }
+}

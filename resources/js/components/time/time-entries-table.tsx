@@ -1,6 +1,8 @@
 import { router } from '@inertiajs/react';
 import { PlusIcon } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { toast } from 'sonner';
+import DeleteTimeEntryDialog from '@/components/time/delete-time-entry-dialog';
 import {
     TimeEntryEditRow,
     TimeEntryReadRow,
@@ -43,6 +45,7 @@ export default function TimeEntriesTable({
     const [draft, setDraft] = useState<EntryDraft | null>(null);
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [processing, setProcessing] = useState(false);
+    const [pendingDelete, setPendingDelete] = useState<EntryRow | null>(null);
     const [adding, setAdding] = useState(false);
     const container = useRef<HTMLDivElement>(null);
 
@@ -203,6 +206,29 @@ export default function TimeEntriesTable({
         [cancelEditing, date, draft, organization, timezone],
     );
 
+    const confirmDelete = useCallback(
+        (entry: EntryRow, reason: string) => {
+            setProcessing(true);
+
+            router.delete(
+                entries.destroy.url({ organization, timeEntry: entry.id }),
+                {
+                    data: { reason, version: entry.version },
+                    preserveScroll: true,
+                    onSuccess: () => setPendingDelete(null),
+                    onError: (received) => {
+                        toast.error(
+                            (received as Record<string, string>).reason ??
+                                'The entry could not be removed.',
+                        );
+                    },
+                    onFinish: () => setProcessing(false),
+                },
+            );
+        },
+        [organization],
+    );
+
     useEffect(() => {
         if (highlightedEntryId === null || container.current === null) {
             return;
@@ -262,6 +288,7 @@ export default function TimeEntriesTable({
                                         entry.id === highlightedEntryId
                                     }
                                     onEdit={() => startEditing(entry)}
+                                    onDelete={() => setPendingDelete(entry)}
                                     onAddAbove={() => startAdding(entry)}
                                 />
                             ),
@@ -292,6 +319,15 @@ export default function TimeEntriesTable({
                     Add entry
                 </Button>
             </div>
+
+            <DeleteTimeEntryDialog
+                key={pendingDelete?.id ?? 'no-pending-delete'}
+                entry={pendingDelete}
+                timezone={timezone}
+                processing={processing}
+                onCancel={() => setPendingDelete(null)}
+                onConfirm={confirmDelete}
+            />
         </>
     );
 }
