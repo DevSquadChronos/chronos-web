@@ -8,6 +8,7 @@ use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
+use Inertia\Testing\AssertableInertia;
 
 use function Pest\Laravel\actingAs;
 
@@ -332,4 +333,26 @@ test('a project member who has been deactivated is no longer listed as a project
     );
 
     expect($stillLinked)->toBeTrue();
+});
+
+test('a one-off task created from the Edit Time page is not listed on the project', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $project = $organization->run(function (): Project {
+        $project = Project::factory()->create();
+
+        Task::factory()->create(['project_id' => $project->id, 'title' => 'Planned work']);
+        Task::factory()->adHoc()->create(['project_id' => $project->id, 'title' => 'One-off work']);
+
+        return $project;
+    });
+
+    actingAs($owner)
+        ->get(route('projects.show', ['organization' => $organization->slug, 'project' => $project->id]))
+        ->assertOk()
+        ->assertInertia(fn(AssertableInertia $page) => $page
+            ->has('tasks', 1)
+            ->where('tasks.0.title', 'Planned work')
+            ->etc());
 });

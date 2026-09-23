@@ -223,3 +223,22 @@ function timeEntryUpdatePayload(Project $project, TimeEntry $entry, array $overr
         ...$overrides,
     ];
 }
+
+function timeEntryStoreUrl(Organization $organization): string
+{
+    return route('time.entries.store', ['organization' => $organization->slug]);
+}
+
+/** @return array<string, mixed> */
+function timeEntryStorePayload(Project $project, array $overrides = []): array
+{
+    return [
+        'date'       => '2026-09-15',
+        'started_at' => '2026-09-15T13:00:00.000Z',
+        'ended_at'   => '2026-09-15T14:30:00.000Z',
+        'project_id' => $project->id,
+        'task_id'    => null,
+        'reason'     => 'Tracker was closed during the client call',
+        ...$overrides,
+    ];
+}

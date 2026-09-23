@@ -528,3 +528,22 @@ test('an entry still open contributes nothing until the period that owns it clos
     $response->assertOk();
     $response->assertJsonPath('tasks.0.tracked_seconds_today', 900);
 });
+
+test('a one-off task created from the Edit Time page is not listed', function () {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+
+    $organization->run(function () use ($member) {
+        $project = Project::factory()->create();
+        joinProject($project, $member);
+
+        Task::factory()->create(['project_id' => $project->id, 'title' => 'Planned work']);
+        Task::factory()->adHoc()->create(['project_id' => $project->id, 'title' => 'One-off work']);
+    });
+
+    $response = $this->withHeaders(tokenHeaderFor($member))->getJson(organizationTasksUrl($organization));
+
+    $response->assertOk();
+    $response->assertJsonCount(1, 'tasks');
+    $response->assertJsonPath('tasks.0.title', 'Planned work');
+});

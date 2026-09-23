@@ -4,8 +4,10 @@ declare(strict_types = 1);
 
 namespace App\Http\Controllers;
 
+use App\Actions\TimeEntries\CreateTimeEntry;
 use App\Actions\TimeEntries\UpdateTimeEntry;
 use App\Http\Requests\TimeEntries\ShowDayRequest;
+use App\Http\Requests\TimeEntries\StoreRequest;
 use App\Http\Requests\TimeEntries\UpdateDayRequest;
 use App\Http\Requests\TimeEntries\UpdateRequest;
 use App\Http\Requests\TimeEntries\UpdateTimezoneRequest;
@@ -54,6 +56,25 @@ class EditTimeController
         ]);
     }
 
+    public function store(StoreRequest $request, CreateTimeEntry $createTimeEntry): RedirectResponse
+    {
+        /** @var User $member */
+        $member = $request->user();
+
+        $createTimeEntry->handle($member, [
+            'started_at'     => $request->startedAt(),
+            'ended_at'       => $request->endedAt(),
+            'project_id'     => $request->integer('project_id'),
+            'task_id'        => $request->integer('task_id'),
+            'new_task_title' => $request->string('new_task_title')->toString(),
+            'reason'         => $request->string('reason')->toString(),
+        ]);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Time entry added.')]);
+
+        return back();
+    }
+
     public function update(UpdateRequest $request, TimeEntry $timeEntry, UpdateTimeEntry $updateTimeEntry): RedirectResponse
     {
         $this->abortOnStaleVersion($timeEntry, $request->string('version')->toString());
@@ -62,11 +83,12 @@ class EditTimeController
         $member = $request->user();
 
         $updateTimeEntry->handle($timeEntry, $member, [
-            'started_at' => $request->startedAt(),
-            'ended_at'   => $request->endedAt(),
-            'project_id' => $request->integer('project_id'),
-            'task_id'    => $request->integer('task_id') === 0 ? null : $request->integer('task_id'),
-            'reason'     => $request->string('reason')->toString(),
+            'started_at'     => $request->startedAt(),
+            'ended_at'       => $request->endedAt(),
+            'project_id'     => $request->integer('project_id'),
+            'task_id'        => $request->integer('task_id'),
+            'new_task_title' => $request->string('new_task_title')->toString(),
+            'reason'         => $request->string('reason')->toString(),
         ]);
 
         $uncovered = $this->screenshotsOutsideRange($timeEntry);
@@ -114,7 +136,7 @@ class EditTimeController
             ->select(['id', 'name'])
             ->whereNull('archived_at')
             ->whereIn('id', DB::table('project_user')->where('user_id', $member->id)->select('project_id'))
-            ->with(['tasks' => fn($query) => $query->select(['id', 'project_id', 'title'])->orderBy('title')])
+            ->with(['tasks' => fn($query) => $query->where('is_ad_hoc', false)->select(['id', 'project_id', 'title'])->orderBy('title')])
             ->orderBy('name')
             ->get();
 

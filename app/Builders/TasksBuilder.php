@@ -20,7 +20,8 @@ class TasksBuilder extends Builder
         return $this
             ->join('projects', 'projects.id', '=', 'tasks.project_id')
             ->join('project_user', 'project_user.project_id', '=', 'projects.id')
-            ->where('project_user.user_id', $userId);
+            ->where('project_user.user_id', $userId)
+            ->where('tasks.is_ad_hoc', false);
     }
 
     public function inLiveProjectsForMember(int $userId): self
@@ -48,6 +49,7 @@ class TasksBuilder extends Builder
     {
         return $this
             ->forProject($project)
+            ->where('is_ad_hoc', false)
             ->orderByDesc('created_at')
             ->orderByDesc('id');
     }
