@@ -15,7 +15,21 @@ export type TimeEntryRow = {
     trackedSeconds: number;
     project: TimeEntryProject;
     task: TimeEntryTask | null;
+    reason: string | null;
+    isManuallyAdjusted: boolean;
     isRunning: boolean;
+    version: string;
+};
+
+export type EditTimeTaskOption = {
+    id: number;
+    title: string;
+};
+
+export type EditTimeProjectOption = {
+    id: number;
+    name: string;
+    tasks: EditTimeTaskOption[];
 };
 
 export type EditTimeSummary = {
@@ -30,5 +44,6 @@ export type EditTimePageProps = {
     highlightedEntryId: number | null;
     summary: EditTimeSummary;
     entries: TimeEntryRow[];
+    projects: EditTimeProjectOption[];
     hasStoredTimezone: boolean;
 };

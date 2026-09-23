@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace App\Builders;
 
 use App\Models\TimeEntry;
+use App\Models\TimeEntryAdjustment;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -21,5 +22,29 @@ class TimeEntriesBuilder extends Builder
             ->where('started_at', '<', $to->format($this->getModel()->getDateFormat()))
             ->orderBy('started_at')
             ->orderBy('id');
+    }
+
+    public function withLatestAdjustmentReason(): self
+    {
+        return $this->select('time_entries.*')->addSelect([
+            'latest_adjustment_reason' => TimeEntryAdjustment::query()
+                ->select('reason')
+                ->whereColumn('time_entry_adjustments.time_entry_id', 'time_entries.id')
+                ->latest('id')
+                ->limit(1),
+        ]);
+    }
+
+    public function overlapping(CarbonInterface $startedAt, CarbonInterface $endedAt): self
+    {
+        $format = $this->getModel()->getDateFormat();
+
+        return $this
+            ->where('started_at', '<', $endedAt->format($format))
+            ->where(function (self $query) use ($startedAt, $format): void {
+                $query
+                    ->whereNull('ended_at')
+                    ->orWhere('ended_at', '>', $startedAt->format($format));
+            });
     }
 }

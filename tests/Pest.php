@@ -200,3 +200,26 @@ function editTimeEntryFor(
         ]);
     });
 }
+
+function timeEntryUpdateUrl(Organization $organization, TimeEntry | int $entry): string
+{
+    return route('time.entries.update', [
+        'organization' => $organization->slug,
+        'timeEntry'    => $entry instanceof TimeEntry ? $entry->id : $entry,
+    ]);
+}
+
+/** @return array<string, mixed> */
+function timeEntryUpdatePayload(Project $project, TimeEntry $entry, array $overrides = []): array
+{
+    return [
+        'date'       => '2026-09-15',
+        'started_at' => '2026-09-15T09:00:00.000Z',
+        'ended_at'   => '2026-09-15T10:00:00.000Z',
+        'project_id' => $project->id,
+        'task_id'    => null,
+        'reason'     => 'The tracker kept running through lunch',
+        'version'    => $entry->updated_at->toIso8601ZuluString('millisecond'),
+        ...$overrides,
+    ];
+}

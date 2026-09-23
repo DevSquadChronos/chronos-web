@@ -17,6 +17,7 @@ type Band = {
     readonly left: number;
     readonly width: number;
     readonly label: string;
+    readonly adjusted: boolean;
 };
 
 const HOUR_TICKS = [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22];
@@ -46,6 +47,7 @@ export default function DayTimeline({ entries, date, timezone }: Props) {
                             ((to - from) / SECONDS_IN_DAY) * 100,
                         ),
                         label: `${formatClock(entry.startedAt, timezone)}–${formatClock(entry.endedAt, timezone)}`,
+                        adjusted: entry.isManuallyAdjusted,
                     };
                 }),
         [date, entries, timezone],
@@ -68,7 +70,11 @@ export default function DayTimeline({ entries, date, timezone }: Props) {
                     <div
                         key={band.id}
                         title={band.label}
-                        className="absolute top-3.5 h-11 rounded-sm border border-white bg-emerald-400 dark:border-slate-900 dark:bg-emerald-500"
+                        className={
+                            band.adjusted
+                                ? 'absolute top-3.5 h-11 rounded-sm border border-white bg-amber-400 dark:border-slate-900 dark:bg-amber-500'
+                                : 'absolute top-3.5 h-11 rounded-sm border border-white bg-emerald-400 dark:border-slate-900 dark:bg-emerald-500'
+                        }
                         style={{
                             left: `${band.left}%`,
                             width: `${band.width}%`,
@@ -93,6 +99,10 @@ export default function DayTimeline({ entries, date, timezone }: Props) {
                 <Swatch
                     className="bg-emerald-400 dark:bg-emerald-500"
                     label="Worked"
+                />
+                <Swatch
+                    className="bg-amber-400 dark:bg-amber-500"
+                    label="Manually adjusted"
                 />
                 <Swatch
                     className="bg-slate-200 dark:bg-slate-700"
