@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\Auth\MeController;
 use App\Http\Controllers\Api\MonitoringSettingsController;
 use App\Http\Controllers\Api\OrganizationsController;
 use App\Http\Controllers\Api\TasksController;
+use App\Http\Controllers\Api\TimeEntriesController;
 use App\Http\Controllers\Api\TimeSummaryController;
 use App\Http\Controllers\Api\UploadScreenshotController;
 use App\Http\Controllers\Api\UpsertTrackingSessionController;
@@ -41,6 +42,10 @@ Route::middleware('auth:sanctum')->group(function (): void {
             Route::get('{organization:slug}/time-summary', TimeSummaryController::class)
                 ->missing(fn() => abort(404))
                 ->name('time-summary.show');
+
+            Route::get('{organization:slug}/time-entries', TimeEntriesController::class)
+                ->missing(fn() => abort(404))
+                ->name('time-entries.index');
 
             Route::post('{organization:slug}/tracking/sessions', UpsertTrackingSessionController::class)
                 ->missing(fn() => abort(404))
