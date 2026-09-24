@@ -11,6 +11,8 @@ type Options = {
 
 const EDIT_BUTTON_SELECTOR = '[data-entry-edit]';
 
+const ROW_SELECTOR = '[data-entry-id]';
+
 export function useTimeEntryShortcuts({
     container,
     editing,
@@ -28,6 +30,17 @@ export function useTimeEntryShortcuts({
             }
 
             if (!root.contains(target)) {
+                if (
+                    editing ||
+                    !isVerticalArrow(event.key) ||
+                    !nothingFocused(target)
+                ) {
+                    return;
+                }
+
+                event.preventDefault();
+                moveFocus(root, target, event.key === 'ArrowDown' ? 1 : -1);
+
                 return;
             }
 
@@ -41,7 +54,7 @@ export function useTimeEntryShortcuts({
                 return;
             }
 
-            if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            if (isVerticalArrow(event.key)) {
                 event.preventDefault();
                 moveFocus(root, target, event.key === 'ArrowDown' ? 1 : -1);
 
@@ -87,6 +100,17 @@ function handleWhileEditing(
     }
 }
 
+function isVerticalArrow(key: string): boolean {
+    return key === 'ArrowDown' || key === 'ArrowUp';
+}
+
+function nothingFocused(target: HTMLElement): boolean {
+    return (
+        target === target.ownerDocument.body ||
+        target === target.ownerDocument.documentElement
+    );
+}
+
 function isTypingSurface(element: HTMLElement): boolean {
     return (
         element instanceof HTMLInputElement ||
@@ -96,7 +120,7 @@ function isTypingSurface(element: HTMLElement): boolean {
 }
 
 function focusedEntryId(element: HTMLElement): number | null {
-    const row = element.closest<HTMLElement>('[data-entry-id]');
+    const row = element.closest<HTMLElement>(ROW_SELECTOR);
     const raw = row?.dataset.entryId;
 
     return raw === undefined ? null : Number(raw);
@@ -105,17 +129,32 @@ function focusedEntryId(element: HTMLElement): number | null {
 function moveFocus(root: HTMLElement, target: HTMLElement, step: number) {
     const buttons = [
         ...root.querySelectorAll<HTMLElement>(EDIT_BUTTON_SELECTOR),
-    ];
+    ].filter(isFocusable);
 
     if (buttons.length === 0) {
         return;
     }
 
-    const current = buttons.indexOf(
-        target.closest<HTMLElement>(EDIT_BUTTON_SELECTOR) ?? target,
-    );
-
-    const next = current === -1 ? 0 : current + step;
+    const current = currentIndex(buttons, target);
+    const next =
+        current === -1 ? (step === 1 ? 0 : buttons.length - 1) : current + step;
 
     buttons[Math.min(buttons.length - 1, Math.max(0, next))]?.focus();
+}
+
+function currentIndex(
+    buttons: readonly HTMLElement[],
+    target: HTMLElement,
+): number {
+    const row = target.closest<HTMLElement>(ROW_SELECTOR);
+
+    if (row === null) {
+        return -1;
+    }
+
+    return buttons.findIndex((button) => button.closest(ROW_SELECTOR) === row);
+}
+
+function isFocusable(element: HTMLElement): boolean {
+    return !(element instanceof HTMLButtonElement && element.disabled);
 }
