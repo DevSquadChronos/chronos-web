@@ -3,7 +3,7 @@ import InputError from '@/components/input-error';
 import EntryCombobox from '@/components/time/entry-combobox';
 import { Input } from '@/components/ui/input';
 import { TableCell, TableRow } from '@/components/ui/table';
-import { formatClock, formatDuration } from '@/lib/time-entries';
+import { formatClock, formatDuration, maskClock } from '@/lib/time-entries';
 import { cn } from '@/lib/utils';
 import type {
     EditTimeProjectOption,
@@ -145,9 +145,14 @@ export function TimeEntryEditRow({
                     autoFocus
                     value={draft.startedClock}
                     onChange={(event) =>
-                        onChange({ ...draft, startedClock: event.target.value })
+                        onChange({
+                            ...draft,
+                            startedClock: maskClock(event.target.value),
+                        })
                     }
                     placeholder="00:00"
+                    inputMode="numeric"
+                    maxLength={5}
                     aria-label="Time started"
                     aria-invalid={Boolean(errors.started_at)}
                     aria-describedby={
@@ -167,9 +172,14 @@ export function TimeEntryEditRow({
                 <Input
                     value={draft.endedClock}
                     onChange={(event) =>
-                        onChange({ ...draft, endedClock: event.target.value })
+                        onChange({
+                            ...draft,
+                            endedClock: maskClock(event.target.value),
+                        })
                     }
                     placeholder="00:00"
+                    inputMode="numeric"
+                    maxLength={5}
                     aria-label="Time ended"
                     aria-invalid={Boolean(errors.ended_at)}
                     aria-describedby={
