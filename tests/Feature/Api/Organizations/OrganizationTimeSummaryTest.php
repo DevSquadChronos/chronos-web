@@ -1,0 +1,243 @@
+<?php
+
+declare(strict_types = 1);
+
+use App\Models\Organization;
+use App\Models\Project;
+use App\Models\Task;
+use App\Models\TimeEntry;
+use App\Models\User;
+use Illuminate\Support\Carbon;
+
+/** @param array<int, array<string, string>> $periods */
+function timeSummaryUrl(Organization | string $organization, array $periods = []): string
+{
+    $slug = $organization instanceof Organization ? $organization->slug : $organization;
+    $url  = "/api/organizations/{$slug}/time-summary";
+
+    return $periods === [] ? $url : $url . '?' . http_build_query(['periods' => $periods]);
+}
+
+/** @return array<string, string> */
+function period(string $key, string $from, string $to): array
+{
+    return [
+        'key'  => $key,
+        'from' => Carbon::parse($from)->utc()->format('Y-m-d\TH:i:s.v\Z'),
+        'to'   => Carbon::parse($to)->utc()->format('Y-m-d\TH:i:s.v\Z'),
+    ];
+}
+
+function summaryTimeEntry(User $user, string $startedAt, int $seconds): void
+{
+    $project = Project::factory()->create();
+    $task    = Task::factory()->create(['project_id' => $project->id]);
+    $start   = Carbon::parse($startedAt);
+
+    TimeEntry::factory()->forUser($user->id)->create([
+        'project_id'       => $project->id,
+        'task_id'          => $task->id,
+        'started_at'       => $start,
+        'ended_at'         => $start->copy()->addSeconds($seconds),
+        'captured_seconds' => $seconds,
+        'tracked_seconds'  => $seconds,
+    ]);
+}
+
+test('the caller gets their own total for each window asked for', function () {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+
+    $organization->run(function () use ($member) {
+        summaryTimeEntry($member, '2026-09-22T12:00:00Z', 900);
+        summaryTimeEntry($member, '2026-09-22T15:30:00Z', 1500);
+        summaryTimeEntry($member, '2026-09-18T09:00:00Z', 3600);
+    });
+
+    $response = $this->withHeaders(tokenHeaderFor($member))->getJson(timeSummaryUrl($organization, [
+        period('today', '2026-09-22T00:00:00Z', '2026-09-23T00:00:00Z'),
+        period('week', '2026-09-21T00:00:00Z', '2026-09-28T00:00:00Z'),
+        period('previous_week', '2026-09-14T00:00:00Z', '2026-09-21T00:00:00Z'),
+    ]));
+
+    $response->assertOk();
+    $response->assertJsonPath('summary.today', 2400);
+    $response->assertJsonPath('summary.week', 2400);
+    $response->assertJsonPath('summary.previous_week', 3600);
+});
+
+test('a window with nothing recorded returns zero rather than a missing key', function () {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+
+    $response = $this->withHeaders(tokenHeaderFor($member))->getJson(timeSummaryUrl($organization, [
+        period('month', '2026-09-01T00:00:00Z', '2026-10-01T00:00:00Z'),
+    ]));
+
+    $response->assertOk();
+    $response->assertJsonPath('summary.month', 0);
+});
+
+test('a window that ends in the future is accepted', function () {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+
+    $this->travelTo(Carbon::parse('2026-09-22T12:00:00Z'));
+
+    $organization->run(function () use ($member) {
+        summaryTimeEntry($member, '2026-09-22T09:00:00Z', 1800);
+    });
+
+    $response = $this->withHeaders(tokenHeaderFor($member))->getJson(timeSummaryUrl($organization, [
+        period('today', '2026-09-22T00:00:00Z', '2026-09-23T00:00:00Z'),
+    ]));
+
+    $response->assertOk();
+    $response->assertJsonPath('summary.today', 1800);
+});
+
+test('the window is half open, so a boundary second is never counted twice', function () {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+
+    $organization->run(function () use ($member) {
+        summaryTimeEntry($member, '2026-09-22T00:00:00Z', 60);
+        summaryTimeEntry($member, '2026-09-23T00:00:00Z', 300);
+    });
+
+    $response = $this->withHeaders(tokenHeaderFor($member))->getJson(timeSummaryUrl($organization, [
+        period('today', '2026-09-22T00:00:00Z', '2026-09-23T00:00:00Z'),
+    ]));
+
+    $response->assertOk();
+    $response->assertJsonPath('summary.today', 60);
+});
+
+test('another member time in the same organization is excluded', function () {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+    $colleague    = activeMemberOf($organization);
+
+    $organization->run(function () use ($member, $colleague) {
+        summaryTimeEntry($member, '2026-09-22T10:00:00Z', 600);
+        summaryTimeEntry($colleague, '2026-09-22T10:00:00Z', 9000);
+    });
+
+    $response = $this->withHeaders(tokenHeaderFor($member))->getJson(timeSummaryUrl($organization, [
+        period('today', '2026-09-22T00:00:00Z', '2026-09-23T00:00:00Z'),
+    ]));
+
+    $response->assertOk();
+    $response->assertJsonPath('summary.today', 600);
+});
+
+test('a non-member is forbidden', function () {
+    $organization = Organization::factory()->create();
+    $outsider     = activeMemberOf(Organization::factory()->create());
+
+    $response = $this->withHeaders(tokenHeaderFor($outsider))->getJson(timeSummaryUrl($organization, [
+        period('today', '2026-09-22T00:00:00Z', '2026-09-23T00:00:00Z'),
+    ]));
+
+    $response->assertStatus(403);
+});
+
+test('an unknown organization slug is refused', function () {
+    $member = activeMemberOf(Organization::factory()->create());
+
+    $response = $this->withHeaders(tokenHeaderFor($member))->getJson(timeSummaryUrl('not-a-real-slug', [
+        period('today', '2026-09-22T00:00:00Z', '2026-09-23T00:00:00Z'),
+    ]));
+
+    $response->assertStatus(404);
+});
+
+test('an unauthenticated request is refused', function () {
+    $organization = Organization::factory()->create();
+
+    $response = $this->getJson(timeSummaryUrl($organization, [
+        period('today', '2026-09-22T00:00:00Z', '2026-09-23T00:00:00Z'),
+    ]));
+
+    $response->assertStatus(401);
+});
+
+test('periods are required', function () {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+
+    $response = $this->withHeaders(tokenHeaderFor($member))->getJson(timeSummaryUrl($organization));
+
+    $response->assertStatus(422);
+});
+
+test('an unknown period key is refused', function () {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+
+    $response = $this->withHeaders(tokenHeaderFor($member))->getJson(timeSummaryUrl($organization, [
+        period('yesterday', '2026-09-21T00:00:00Z', '2026-09-22T00:00:00Z'),
+    ]));
+
+    $response->assertStatus(422);
+});
+
+test('a duplicated period key is refused', function () {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+
+    $response = $this->withHeaders(tokenHeaderFor($member))->getJson(timeSummaryUrl($organization, [
+        period('today', '2026-09-22T00:00:00Z', '2026-09-23T00:00:00Z'),
+        period('today', '2026-09-21T00:00:00Z', '2026-09-22T00:00:00Z'),
+    ]));
+
+    $response->assertStatus(422);
+});
+
+test('a window that ends before it starts is refused', function () {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+
+    $response = $this->withHeaders(tokenHeaderFor($member))->getJson(timeSummaryUrl($organization, [
+        period('today', '2026-09-23T00:00:00Z', '2026-09-22T00:00:00Z'),
+    ]));
+
+    $response->assertStatus(422);
+});
+
+test('a window spanning more than 45 days is refused', function () {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+
+    $response = $this->withHeaders(tokenHeaderFor($member))->getJson(timeSummaryUrl($organization, [
+        period('month', '2026-06-01T00:00:00Z', '2026-09-01T00:00:00Z'),
+    ]));
+
+    $response->assertStatus(422);
+});
+
+test('a timestamp that is not an ISO 8601 instant is refused', function () {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+
+    $response = $this->withHeaders(tokenHeaderFor($member))->getJson(timeSummaryUrl($organization, [
+        ['key' => 'today', 'from' => '2026-09-22', 'to' => '2026-09-23'],
+    ]));
+
+    $response->assertStatus(422);
+});
+
+test('a refused request never queries the tenant time entries table', function () {
+    $organization = Organization::factory()->create();
+    $outsider     = activeMemberOf(Organization::factory()->create());
+
+    $queries = capturedQueries(function () use ($outsider, $organization) {
+        $this->withHeaders(tokenHeaderFor($outsider))
+            ->getJson(timeSummaryUrl($organization, [
+                period('today', '2026-09-22T00:00:00Z', '2026-09-23T00:00:00Z'),
+            ]))
+            ->assertStatus(403);
+    });
+
+    expect(queriesTouching($queries, 'time_entries'))->toBe(0);
+});
