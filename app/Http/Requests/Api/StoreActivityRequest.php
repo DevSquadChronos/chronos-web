@@ -20,7 +20,7 @@ class StoreActivityRequest extends FormRequest
             fn(): TrackingSession => TrackingSession::query()->forClientSession($this->route('clientSessionId'))->firstOrFail()
         );
 
-        return $this->user()->can('storeActivity', [Activity::class, $this->trackingSession, $this->organization()]);
+        return $this->user()->can('store', [Activity::class, $this->trackingSession, $this->organization()]);
     }
 
     /** @return array<string, array<int, mixed>> */
