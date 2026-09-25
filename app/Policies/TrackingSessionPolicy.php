@@ -15,11 +15,6 @@ class TrackingSessionPolicy
         return $user->isMemberOf($organization) && $trackingSession->user_id === $user->id;
     }
 
-    public function storeActivity(User $user, TrackingSession $trackingSession, Organization $organization): bool
-    {
-        return $user->isMemberOf($organization) && $trackingSession->user_id === $user->id;
-    }
-
     public function view(User $user, TrackingSession $trackingSession): bool
     {
         return $trackingSession->user_id === $user->id;

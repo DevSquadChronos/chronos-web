@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Http\Requests\Api;
 
+use App\Models\Activity;
 use App\Models\Organization;
 use App\Models\TrackingSession;
 use Carbon\CarbonImmutable;
@@ -16,14 +17,10 @@ class StoreActivityRequest extends FormRequest
     public function authorize(): bool
     {
         $this->trackingSession = $this->organization()->run(
-            fn(): ?TrackingSession => TrackingSession::query()->forClientSession($this->route('clientSessionId'))->first()
+            fn(): TrackingSession => TrackingSession::query()->forClientSession($this->route('clientSessionId'))->firstOrFail()
         );
 
-        if (!$this->trackingSession instanceof TrackingSession) {
-            abort(404);
-        }
-
-        return $this->user()->can('storeActivity', [$this->trackingSession, $this->organization()]);
+        return $this->user()->can('storeActivity', [Activity::class, $this->trackingSession, $this->organization()]);
     }
 
     /** @return array<string, array<int, mixed>> */
