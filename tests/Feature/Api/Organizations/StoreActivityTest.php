@@ -8,7 +8,7 @@ use App\Models\TrackingSession;
 use App\Models\User;
 use Illuminate\Support\Str;
 
-function activityUploadUrl(Organization | string $organization, string $clientSessionId): string
+function activityStoreUrl(Organization | string $organization, string $clientSessionId): string
 {
     $slug = $organization instanceof Organization ? $organization->slug : $organization;
 
@@ -26,7 +26,7 @@ test('a successful activity report is stored for the tracking session', function
     $session      = trackingSessionFor($organization, $member);
 
     $response = $this->withHeaders(tokenHeaderFor($member))->postJson(
-        activityUploadUrl($organization, $session->client_session_id),
+        activityStoreUrl($organization, $session->client_session_id),
         [
             'activity_percent' => 73,
             'captured_at'      => now()->toIso8601String(),
@@ -48,12 +48,12 @@ test('a duplicate report for the same captured_at is a safe no-op', function () 
     $capturedAt   = now()->toIso8601String();
 
     $this->withHeaders(tokenHeaderFor($member))->postJson(
-        activityUploadUrl($organization, $session->client_session_id),
+        activityStoreUrl($organization, $session->client_session_id),
         ['activity_percent' => 73, 'captured_at' => $capturedAt],
     )->assertCreated();
 
     $response = $this->withHeaders(tokenHeaderFor($member))->postJson(
-        activityUploadUrl($organization, $session->client_session_id),
+        activityStoreUrl($organization, $session->client_session_id),
         ['activity_percent' => 73, 'captured_at' => $capturedAt],
     );
 
@@ -68,7 +68,7 @@ test('an activity percent outside the valid range is rejected', function (int $a
     $session      = trackingSessionFor($organization, $member);
 
     $response = $this->withHeaders(tokenHeaderFor($member))->postJson(
-        activityUploadUrl($organization, $session->client_session_id),
+        activityStoreUrl($organization, $session->client_session_id),
         ['activity_percent' => $activityPercent, 'captured_at' => now()->toIso8601String()],
     );
 
@@ -82,7 +82,7 @@ test('a malformed captured_at is rejected', function () {
     $session      = trackingSessionFor($organization, $member);
 
     $response = $this->withHeaders(tokenHeaderFor($member))->postJson(
-        activityUploadUrl($organization, $session->client_session_id),
+        activityStoreUrl($organization, $session->client_session_id),
         ['activity_percent' => 50, 'captured_at' => now()->utc()->format('Y-m-d\TH:i:s\Z')],
     );
 
@@ -95,7 +95,7 @@ test('an unknown client session id returns 404', function () {
     $member       = activeMemberOf($organization);
 
     $response = $this->withHeaders(tokenHeaderFor($member))->postJson(
-        activityUploadUrl($organization, (string) Str::uuid()),
+        activityStoreUrl($organization, (string) Str::uuid()),
         ['activity_percent' => 50, 'captured_at' => now()->toIso8601String()],
     );
 
@@ -109,7 +109,7 @@ test('a session belonging to another organization member is refused', function (
     $session      = trackingSessionFor($organization, $owner);
 
     $response = $this->withHeaders(tokenHeaderFor($member))->postJson(
-        activityUploadUrl($organization, $session->client_session_id),
+        activityStoreUrl($organization, $session->client_session_id),
         ['activity_percent' => 50, 'captured_at' => now()->toIso8601String()],
     );
 
@@ -124,7 +124,7 @@ test('an unauthenticated request is refused', function () {
     $session      = trackingSessionFor($organization, $member);
 
     $response = $this->postJson(
-        activityUploadUrl($organization, $session->client_session_id),
+        activityStoreUrl($organization, $session->client_session_id),
         ['activity_percent' => 50, 'captured_at' => now()->toIso8601String()],
     );
 
