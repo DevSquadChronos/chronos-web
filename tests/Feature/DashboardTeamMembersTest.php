@@ -172,6 +172,146 @@ test('a developer is denied the team members figure', function () {
     expect(teamMembersSurfaceFor($developer)['slots'])->not->toContain('teamMembers');
 });
 
+test('the count reflects a role filter', function () {
+    $owner = User::factory()->withOrganization()->create();
+
+    $manager   = User::factory()->create();
+    $memberOne = User::factory()->create();
+    $memberTwo = User::factory()->create();
+    $owner->currentOrganization->users()->attach($manager, ['role' => DefaultOrganizationRoles::MANAGER]);
+    $owner->currentOrganization->users()->attach($memberOne, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $owner->currentOrganization->users()->attach($memberTwo, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    $url = route('dashboard.index', [
+        'organization' => $owner->currentOrganization->slug,
+        'role'         => [DefaultOrganizationRoles::MEMBER],
+    ]);
+
+    actingAs($owner);
+    $page = get($url)->viewData('page');
+
+    /** @var array{count: int, online: int} $payload */
+    $payload = get($url, [
+        'X-Inertia-Version'           => $page['version'],
+        'X-Inertia-Partial-Component' => 'dashboard',
+        'X-Inertia-Partial-Data'      => 'teamMembers',
+    ])->viewData('page')['props']['teamMembers'];
+
+    expect($payload['count'])->toBe(2);
+});
+
+test('the count reflects a project filter', function () {
+    $owner = User::factory()->withOrganization()->create();
+
+    $memberOnProject    = User::factory()->create();
+    $memberNotOnProject = User::factory()->create();
+    $owner->currentOrganization->users()->attach($memberOnProject, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $owner->currentOrganization->users()->attach($memberNotOnProject, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    $projectId = $owner->currentOrganization->run(function () use ($memberOnProject) {
+        $project = Project::factory()->create();
+
+        DB::table('project_user')->insert([
+            'project_id' => $project->id,
+            'user_id'    => $memberOnProject->id,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return $project->id;
+    });
+
+    $url = route('dashboard.index', [
+        'organization' => $owner->currentOrganization->slug,
+        'project'      => [$projectId],
+    ]);
+
+    actingAs($owner);
+    $page = get($url)->viewData('page');
+
+    /** @var array{count: int, online: int} $payload */
+    $payload = get($url, [
+        'X-Inertia-Version'           => $page['version'],
+        'X-Inertia-Partial-Component' => 'dashboard',
+        'X-Inertia-Partial-Data'      => 'teamMembers',
+    ])->viewData('page')['props']['teamMembers'];
+
+    expect($payload['count'])->toBe(1);
+});
+
+test('the count reflects a role filter and a project filter combined', function () {
+    $owner = User::factory()->withOrganization()->create();
+
+    $matchesBoth        = User::factory()->create();
+    $matchesRoleOnly    = User::factory()->create();
+    $matchesProjectOnly = User::factory()->create();
+    $owner->currentOrganization->users()->attach($matchesBoth, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $owner->currentOrganization->users()->attach($matchesRoleOnly, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $owner->currentOrganization->users()->attach($matchesProjectOnly, ['role' => DefaultOrganizationRoles::MANAGER]);
+
+    $projectId = $owner->currentOrganization->run(function () use ($matchesBoth, $matchesProjectOnly) {
+        $project = Project::factory()->create();
+
+        DB::table('project_user')->insert([
+            ['project_id' => $project->id, 'user_id' => $matchesBoth->id, 'created_at' => now(), 'updated_at' => now()],
+            ['project_id' => $project->id, 'user_id' => $matchesProjectOnly->id, 'created_at' => now(), 'updated_at' => now()],
+        ]);
+
+        return $project->id;
+    });
+
+    $url = route('dashboard.index', [
+        'organization' => $owner->currentOrganization->slug,
+        'role'         => [DefaultOrganizationRoles::MEMBER],
+        'project'      => [$projectId],
+    ]);
+
+    actingAs($owner);
+    $page = get($url)->viewData('page');
+
+    /** @var array{count: int, online: int} $payload */
+    $payload = get($url, [
+        'X-Inertia-Version'           => $page['version'],
+        'X-Inertia-Partial-Component' => 'dashboard',
+        'X-Inertia-Partial-Data'      => 'teamMembers',
+    ])->viewData('page')['props']['teamMembers'];
+
+    expect($payload['count'])->toBe(1);
+});
+
+test('the count returns to the total when filters are cleared', function () {
+    $owner = User::factory()->withOrganization()->create();
+    User::factory()->count(3)->create()->each(
+        fn(User $member) => $owner->currentOrganization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER])
+    );
+
+    $filteredUrl = route('dashboard.index', [
+        'organization' => $owner->currentOrganization->slug,
+        'role'         => [DefaultOrganizationRoles::MEMBER],
+    ]);
+    $clearedUrl = route('dashboard.index', ['organization' => $owner->currentOrganization->slug]);
+
+    actingAs($owner);
+    $page = get($clearedUrl)->viewData('page');
+
+    /** @var array{count: int, online: int} $filteredPayload */
+    $filteredPayload = get($filteredUrl, [
+        'X-Inertia-Version'           => $page['version'],
+        'X-Inertia-Partial-Component' => 'dashboard',
+        'X-Inertia-Partial-Data'      => 'teamMembers',
+    ])->viewData('page')['props']['teamMembers'];
+
+    /** @var array{count: int, online: int} $clearedPayload */
+    $clearedPayload = get($clearedUrl, [
+        'X-Inertia-Version'           => $page['version'],
+        'X-Inertia-Partial-Component' => 'dashboard',
+        'X-Inertia-Partial-Data'      => 'teamMembers',
+    ])->viewData('page')['props']['teamMembers'];
+
+    expect($filteredPayload['count'])->toBe(3)
+        ->and($clearedPayload['count'])->toBe(4);
+});
+
 test('another organization members never reach the count', function () {
     $owner = User::factory()->withOrganization()->create();
     $other = Organization::factory()->create();
