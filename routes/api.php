@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\OrganizationsController;
 use App\Http\Controllers\Api\TasksController;
 use App\Http\Controllers\Api\TimeEntriesController;
 use App\Http\Controllers\Api\TimeSummaryController;
+use App\Http\Controllers\Api\UploadActivityController;
 use App\Http\Controllers\Api\UploadScreenshotController;
 use App\Http\Controllers\Api\UpsertTrackingSessionController;
 use Illuminate\Support\Facades\Route;
@@ -58,6 +59,10 @@ Route::middleware('auth:sanctum')->group(function (): void {
             Route::post('{organization:slug}/tracking/sessions/{clientSessionId}/screenshots', UploadScreenshotController::class)
                 ->missing(fn() => abort(404))
                 ->name('tracking.sessions.screenshots.store');
+
+            Route::post('{organization:slug}/tracking/sessions/{clientSessionId}/activity', UploadActivityController::class)
+                ->missing(fn() => abort(404))
+                ->name('tracking.sessions.activity.store');
 
             Route::get('{organization:slug}/monitoring-settings', MonitoringSettingsController::class)
                 ->missing(fn() => abort(404))
