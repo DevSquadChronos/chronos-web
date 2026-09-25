@@ -158,3 +158,18 @@ test('validation messages name the fields the way the page labels them', functio
             'reason'     => 'The reason field is required.',
         ]);
 });
+
+test('a store with no member still belongs to whoever created it', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+
+    actingAs($member)
+        ->post(timeEntryStoreUrl($organization), timeEntryStorePayload($project))
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    $organization->run(function () use ($member): void {
+        expect(TimeEntry::query()->where('user_id', $member->id)->count())->toBe(1);
+    });
+});

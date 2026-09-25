@@ -7,6 +7,7 @@ use App\Models\Project;
 use App\Models\TimeEntry;
 use App\Models\TimeEntryAdjustment;
 use App\Models\User;
+use App\Support\DefaultOrganizationRoles;
 use Carbon\CarbonImmutable;
 
 use function Pest\Laravel\actingAs;
@@ -207,4 +208,33 @@ test('a project the member does not belong to is rejected', function () {
             'project_id' => $foreign->id,
         ]))
         ->assertSessionHasErrors('project_id');
+});
+
+test('an update with no member behaves exactly as it does today', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+    $entry        = editTimeEntryFor($organization, $member, $project, '2026-09-15T09:00:00Z', '2026-09-15T10:00:00Z');
+
+    actingAs($member)
+        ->put(timeEntryUpdateUrl($organization, $entry), timeEntryUpdatePayload($project, $entry))
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    $organization->run(function () use ($entry, $member): void {
+        expect(TimeEntry::query()->findOrFail($entry->id)->user_id)->toBe($member->id);
+    });
+});
+
+test('another member entry is still refused when no member is given', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+
+    $colleague = activeMemberOf($organization, DefaultOrganizationRoles::MEMBER);
+    $project   = editTimeProjectFor($organization, $colleague);
+    $entry     = editTimeEntryFor($organization, $colleague, $project, '2026-09-15T09:00:00Z', '2026-09-15T10:00:00Z');
+
+    actingAs($member)
+        ->put(timeEntryUpdateUrl($organization, $entry), timeEntryUpdatePayload($project, $entry))
+        ->assertNotFound();
 });

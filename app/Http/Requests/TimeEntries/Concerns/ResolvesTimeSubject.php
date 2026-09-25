@@ -7,6 +7,7 @@ namespace App\Http\Requests\TimeEntries\Concerns;
 use App\Actions\TimeEntries\ResolveTimeSubject;
 use App\DTO\TimeEntries\TimeSubjectDTO;
 use App\Models\Organization;
+use App\Models\TimeEntry;
 use App\Models\User;
 
 trait ResolvesTimeSubject
@@ -73,5 +74,17 @@ trait ResolvesTimeSubject
     protected function abortUnlessSubjectIsWritable(): void
     {
         abort_unless($this->subject()->canWrite, 404);
+    }
+
+    protected function ownsAndMayWriteEntry(TimeEntry $entry): bool
+    {
+        $subject = $this->subject();
+
+        if (!$subject->canWrite || $entry->user_id !== $subject->member->id) {
+            return false;
+        }
+
+        return $subject->projectIds === null
+            || in_array($entry->project_id, $subject->projectIds, true);
     }
 }

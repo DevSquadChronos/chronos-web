@@ -180,6 +180,7 @@ export default function EditTime({
                     highlightedEntryId={highlightedEntryId}
                     canEdit={canEdit}
                     readOnlyReason={readOnlyReason}
+                    memberId={viewingSelf ? null : selectedMemberId}
                 />
 
                 {canEdit && <ShortcutLegend />}

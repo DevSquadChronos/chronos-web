@@ -34,6 +34,7 @@ type Props = {
     readonly highlightedEntryId: number | null;
     readonly canEdit: boolean;
     readonly readOnlyReason: string | null;
+    readonly memberId: number | null;
 };
 
 export default function TimeEntriesTable({
@@ -45,6 +46,7 @@ export default function TimeEntriesTable({
     highlightedEntryId,
     canEdit,
     readOnlyReason,
+    memberId,
 }: Props) {
     const [editingId, setEditingId] = useState<number | null>(null);
     const [draft, setDraft] = useState<EntryDraft | null>(null);
@@ -144,6 +146,7 @@ export default function TimeEntriesTable({
                 task_id: draft.taskId === null ? null : Number(draft.taskId),
                 new_task_title: draft.newTaskTitle,
                 reason: draft.reason,
+                member: memberId,
             },
             {
                 preserveScroll: true,
@@ -153,7 +156,7 @@ export default function TimeEntriesTable({
                 onFinish: () => setProcessing(false),
             },
         );
-    }, [cancelEditing, date, draft, organization, timezone]);
+    }, [cancelEditing, date, draft, memberId, organization, timezone]);
 
     const confirmEditing = useCallback(
         (entry: EntryRow) => {
@@ -195,6 +198,7 @@ export default function TimeEntriesTable({
                     new_task_title: draft.newTaskTitle,
                     reason: draft.reason,
                     version: entry.version,
+                    member: memberId,
                 },
                 {
                     preserveScroll: true,
@@ -208,7 +212,7 @@ export default function TimeEntriesTable({
                 },
             );
         },
-        [cancelEditing, date, draft, organization, timezone],
+        [cancelEditing, date, draft, memberId, organization, timezone],
     );
 
     const confirmDelete = useCallback(
@@ -218,7 +222,7 @@ export default function TimeEntriesTable({
             router.delete(
                 entries.destroy.url({ organization, timeEntry: entry.id }),
                 {
-                    data: { reason, version: entry.version },
+                    data: { reason, version: entry.version, member: memberId },
                     preserveScroll: true,
                     onSuccess: () => setPendingDelete(null),
                     onError: (received) => {
@@ -231,7 +235,7 @@ export default function TimeEntriesTable({
                 },
             );
         },
-        [organization],
+        [memberId, organization],
     );
 
     useEffect(() => {

@@ -4,15 +4,18 @@ declare(strict_types = 1);
 
 namespace App\Http\Requests\TimeEntries;
 
+use App\Http\Requests\TimeEntries\Concerns\ResolvesTimeSubject;
 use App\Models\TimeEntry;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
 
 class DestroyRequest extends FormRequest
 {
+    use ResolvesTimeSubject;
+
     public function authorize(): bool
     {
-        return $this->entry()->user_id === $this->user()->id;
+        return $this->ownsAndMayWriteEntry($this->entry());
     }
 
     #[\Override]
@@ -27,6 +30,7 @@ class DestroyRequest extends FormRequest
         return [
             'reason'  => ['required', 'string', 'max:500'],
             'version' => ['required', 'string'],
+            'member'  => ['nullable', 'integer', 'min:1'],
         ];
     }
 
