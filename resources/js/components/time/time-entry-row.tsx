@@ -74,6 +74,11 @@ export function TimeEntryReadRow({
             </TableCell>
             <TableCell className={cn(muted && 'text-slate-400')}>
                 {entry.reason ?? '—'}
+                {entry.changedBy !== null && (
+                    <span className="block text-xs text-slate-500 dark:text-slate-400">
+                        Changed by {entry.changedBy.name}
+                    </span>
+                )}
             </TableCell>
             <TableCell>
                 {!canEdit && (

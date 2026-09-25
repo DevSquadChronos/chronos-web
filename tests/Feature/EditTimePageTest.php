@@ -506,3 +506,57 @@ test('a soft deleted entry no longer appears on the day', function () {
         ->assertOk()
         ->assertInertia(fn(Assert $page) => $page->has('entries', 0));
 });
+
+test('an entry changed by somebody else names who changed it, on the owner own page', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $admin  = activeMemberOf($organization, DefaultOrganizationRoles::ADMIN);
+    $member = activeMemberOf($organization, DefaultOrganizationRoles::MEMBER);
+
+    $admin->update(['name' => 'Ada Admin']);
+
+    $project = editTimeProjectFor($organization, $member);
+    $entry   = editTimeEntryFor($organization, $member, $project, '2026-09-15T09:00:00Z', '2026-09-15T10:00:00Z');
+
+    $organization->run(fn() => TimeEntryAdjustment::factory()->create([
+        'time_entry_id' => $entry->id,
+        'user_id'       => $admin->id,
+        'reason'        => 'Corrected after standup',
+    ]));
+
+    actingAs($member)
+        ->withSession([ShowDayRequest::SESSION_KEY => '2026-09-15'])
+        ->get(editTimeUrl($organization))
+        ->assertOk()
+        ->assertInertia(
+            fn(Assert $page) => $page
+                ->where('entries.0.reason', 'Corrected after standup')
+                ->where('entries.0.changedBy.name', 'Ada Admin')
+                ->where('entries.0.changedBy.id', $admin->id)
+        );
+});
+
+test('an entry the owner changed themselves carries no attribution', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+
+    $project = editTimeProjectFor($organization, $member);
+    $entry   = editTimeEntryFor($organization, $member, $project, '2026-09-15T09:00:00Z', '2026-09-15T10:00:00Z');
+
+    $organization->run(fn() => TimeEntryAdjustment::factory()->create([
+        'time_entry_id' => $entry->id,
+        'user_id'       => $member->id,
+        'reason'        => 'Fixed it myself',
+    ]));
+
+    actingAs($member)
+        ->withSession([ShowDayRequest::SESSION_KEY => '2026-09-15'])
+        ->get(editTimeUrl($organization))
+        ->assertOk()
+        ->assertInertia(
+            fn(Assert $page) => $page
+                ->where('entries.0.reason', 'Fixed it myself')
+                ->where('entries.0.changedBy', null)
+        );
+});

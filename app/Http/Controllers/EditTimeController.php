@@ -52,7 +52,7 @@ class EditTimeController
         /** @var Collection<int, TimeEntry> $entries */
         $entries = TimeEntry::query()
             ->with(['project', 'task'])
-            ->withLatestAdjustmentReason()
+            ->withLatestAdjustment()
             ->forMemberDay($member->id, $window['from'], $window['to'])
             ->when(
                 $subject->restrictsProjects(),
@@ -73,7 +73,7 @@ class EditTimeController
             'timezone'           => $request->timezone(),
             'highlightedEntryId' => $this->highlightedEntryId($request, $entries),
             'summary'            => $this->summarize($entries),
-            'entries'            => TimeEntryRowResource::collection($entries)->resolve(),
+            'entries'            => $this->entryRows($entries),
             'projects'           => $this->trackableProjects($member, $subject->projectIds),
             'hasStoredTimezone'  => $actor->timezone !== null,
             'members'            => $this->memberOptions($resolveTimeSubject, $organization, $actor),
@@ -170,6 +170,40 @@ class EditTimeController
             409,
             __('This entry changed somewhere else. Reload the day and try again.'),
         );
+    }
+
+    /**
+     * @param  Collection<int, TimeEntry> $entries
+     * @return array<int, array<string, mixed>>
+     */
+    private function entryRows(Collection $entries): array
+    {
+        $actorIds = $entries
+            ->map(fn(TimeEntry $entry): array => [
+                'actor' => $entry->getAttribute('latest_adjustment_user_id'),
+                'owner' => $entry->user_id,
+            ])
+            ->filter(fn(array $pair): bool => $pair['actor'] !== null && (int) $pair['actor'] !== $pair['owner'])
+            ->pluck('actor')
+            ->unique()
+            ->values();
+
+        $names = $actorIds->isEmpty()
+            ? collect()
+            : User::query()->whereIn('id', $actorIds->all())->pluck('name', 'id');
+
+        $entries->each(function (TimeEntry $entry) use ($names): void {
+            $actorId = $entry->getAttribute('latest_adjustment_user_id');
+
+            $entry->setAttribute(
+                'changed_by',
+                $actorId === null || (int) $actorId === $entry->user_id || !$names->has($actorId)
+                    ? null
+                    : ['id' => (int) $actorId, 'name' => $names->get($actorId)]
+            );
+        });
+
+        return TimeEntryRowResource::collection($entries)->resolve();
     }
 
     /**

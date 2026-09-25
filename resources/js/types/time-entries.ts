@@ -17,6 +17,7 @@ export type TimeEntryRow = {
     project: TimeEntryProject;
     task: TimeEntryTask | null;
     reason: string | null;
+    changedBy: { id: number; name: string } | null;
     isManuallyAdjusted: boolean;
     isRunning: boolean;
     version: string;
