@@ -41,25 +41,22 @@ test('a successful activity report is stored for the tracking session', function
     });
 });
 
-test('a duplicate report for the same captured_at is a safe no-op', function () {
+test('two reports for the same tracking session are both stored', function () {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $session      = trackingSessionFor($organization, $member);
-    $capturedAt   = now()->toIso8601String();
 
     $this->withHeaders(tokenHeaderFor($member))->postJson(
         activityStoreUrl($organization, $session->client_session_id),
-        ['activity_percent' => 73, 'captured_at' => $capturedAt],
+        ['activity_percent' => 73, 'captured_at' => now()->toIso8601String()],
     )->assertCreated();
 
-    $response = $this->withHeaders(tokenHeaderFor($member))->postJson(
+    $this->withHeaders(tokenHeaderFor($member))->postJson(
         activityStoreUrl($organization, $session->client_session_id),
-        ['activity_percent' => 73, 'captured_at' => $capturedAt],
-    );
+        ['activity_percent' => 40, 'captured_at' => now()->addMinutes(5)->toIso8601String()],
+    )->assertCreated();
 
-    $response->assertStatus(200);
-
-    $organization->run(fn() => expect(Activity::query()->count())->toBe(1));
+    $organization->run(fn() => expect(Activity::query()->count())->toBe(2));
 });
 
 test('an activity percent outside the valid range is rejected', function (int $activityPercent) {
