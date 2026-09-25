@@ -8,7 +8,7 @@ use App\Models\Activity;
 use App\Models\TrackingSession;
 use Carbon\CarbonImmutable;
 
-class UploadActivity
+class StoreActivity
 {
     public function handle(TrackingSession $trackingSession, int $activityPercent, CarbonImmutable $capturedAt): bool
     {

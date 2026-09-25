@@ -9,7 +9,7 @@ use App\Models\TrackingSession;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
 
-class UploadActivityRequest extends FormRequest
+class StoreActivityRequest extends FormRequest
 {
     private ?TrackingSession $trackingSession = null;
 
@@ -23,7 +23,7 @@ class UploadActivityRequest extends FormRequest
             abort(404);
         }
 
-        return $this->user()->can('uploadActivity', [$this->trackingSession, $this->organization()]);
+        return $this->user()->can('storeActivity', [$this->trackingSession, $this->organization()]);
     }
 
     /** @return array<string, array<int, mixed>> */
