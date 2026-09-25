@@ -4,13 +4,18 @@ declare(strict_types = 1);
 
 namespace App\Http\Requests\TimeEntries;
 
+use App\Http\Requests\TimeEntries\Concerns\ResolvesTimeSubject;
 use App\Models\TimeEntry;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
 
 class ShowDayRequest extends FormRequest
 {
+    use ResolvesTimeSubject;
+
     public const string SESSION_KEY = 'time_edit_date';
+
+    public const string SESSION_MEMBER_KEY = 'time_edit_member';
 
     private ?string $resolvedDate = null;
 
@@ -23,13 +28,14 @@ class ShowDayRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'entry' => ['nullable', 'integer', 'min:1'],
+            'entry'  => ['nullable', 'integer', 'min:1'],
+            'member' => ['nullable', 'integer', 'min:1'],
         ];
     }
 
     public function timezone(): string
     {
-        return $this->user()->resolvedTimezone();
+        return $this->subjectMember()->resolvedTimezone();
     }
 
     public function viewedDate(): string
@@ -53,6 +59,13 @@ class ShowDayRequest extends FormRequest
             'from' => $from->utc(),
             'to'   => $from->addDay()->utc(),
         ];
+    }
+
+    protected function rememberedMemberId(): ?int
+    {
+        $stored = $this->session()->get(self::SESSION_MEMBER_KEY);
+
+        return is_int($stored) && $stored > 0 ? $stored : null;
     }
 
     private function resolveDate(): string
@@ -84,7 +97,7 @@ class ShowDayRequest extends FormRequest
 
         $entry = TimeEntry::query()
             ->where('id', $id)
-            ->where('user_id', $this->user()->id)
+            ->where('user_id', $this->subjectMember()->id)
             ->first();
 
         return $entry?->started_at?->setTimezone($this->timezone())->toDateString();

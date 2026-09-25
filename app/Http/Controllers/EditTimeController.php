@@ -6,7 +6,9 @@ namespace App\Http\Controllers;
 
 use App\Actions\TimeEntries\CreateTimeEntry;
 use App\Actions\TimeEntries\DeleteTimeEntry;
+use App\Actions\TimeEntries\ResolveTimeSubject;
 use App\Actions\TimeEntries\UpdateTimeEntry;
+use App\Builders\TimeEntriesBuilder;
 use App\Http\Requests\TimeEntries\DestroyRequest;
 use App\Http\Requests\TimeEntries\ShowDayRequest;
 use App\Http\Requests\TimeEntries\StoreRequest;
@@ -14,6 +16,7 @@ use App\Http\Requests\TimeEntries\UpdateDayRequest;
 use App\Http\Requests\TimeEntries\UpdateRequest;
 use App\Http\Requests\TimeEntries\UpdateTimezoneRequest;
 use App\Http\Resources\TimeEntryRowResource;
+use App\Models\Organization;
 use App\Models\Project;
 use App\Models\Screenshot;
 use App\Models\Task;
@@ -29,23 +32,41 @@ class EditTimeController
 {
     private const int MAX_ENTRIES = 500;
 
-    public function index(ShowDayRequest $request): Response
+    public function index(ShowDayRequest $request, ResolveTimeSubject $resolveTimeSubject): Response
     {
-        /** @var User $member */
-        $member = $request->user();
+        $subject = $request->subject();
+        $member  = $subject->member;
+
+        /** @var User $actor */
+        $actor = $request->user();
+
+        /** @var Organization $organization */
+        $organization = tenant();
 
         $date   = $request->viewedDate();
         $window = $request->window();
 
         $request->session()->put(ShowDayRequest::SESSION_KEY, $date);
+        $request->session()->put(ShowDayRequest::SESSION_MEMBER_KEY, $member->id);
 
         /** @var Collection<int, TimeEntry> $entries */
         $entries = TimeEntry::query()
             ->with(['project', 'task'])
             ->withLatestAdjustmentReason()
             ->forMemberDay($member->id, $window['from'], $window['to'])
+            ->when(
+                $subject->restrictsProjects(),
+                fn(TimeEntriesBuilder $query) => $query->whereIn('project_id', $subject->projectIds ?? [])
+            )
             ->limit(self::MAX_ENTRIES)
             ->get();
+
+        if ($subject->fellBack) {
+            Inertia::flash('toast', [
+                'type'    => 'warning',
+                'message' => __('That team member is no longer available to you. Showing your own day instead.'),
+            ]);
+        }
 
         return Inertia::render('time/edit', [
             'date'               => $date,
@@ -53,8 +74,16 @@ class EditTimeController
             'highlightedEntryId' => $this->highlightedEntryId($request, $entries),
             'summary'            => $this->summarize($entries),
             'entries'            => TimeEntryRowResource::collection($entries)->resolve(),
-            'projects'           => $this->trackableProjects($member),
-            'hasStoredTimezone'  => $member->timezone !== null,
+            'projects'           => $this->trackableProjects($member, $subject->projectIds),
+            'hasStoredTimezone'  => $actor->timezone !== null,
+            'members'            => $this->memberOptions($resolveTimeSubject, $organization, $actor),
+            'selectedMemberId'   => $member->id,
+            'viewerId'           => $actor->id,
+            'viewingSelf'        => $subject->isSelf,
+            'canEdit'            => $subject->canWrite,
+            'readOnlyReason'     => $subject->canWrite
+                ? null
+                : __('This member has been deactivated. Their time can only be reviewed.'),
         ]);
     }
 
@@ -129,6 +158,7 @@ class EditTimeController
     public function updateDay(UpdateDayRequest $request): RedirectResponse
     {
         $request->session()->put(ShowDayRequest::SESSION_KEY, $request->string('date')->toString());
+        $request->session()->put(ShowDayRequest::SESSION_MEMBER_KEY, $request->subjectMember()->id);
 
         return back();
     }
@@ -143,15 +173,52 @@ class EditTimeController
     }
 
     /**
+     * @return ?array{
+     *     active: array<int, array{id: int, name: string, avatar: ?string, isDeactivated: bool}>,
+     *     deactivated: array<int, array{id: int, name: string, avatar: ?string, isDeactivated: bool}>,
+     * }
+     */
+    private function memberOptions(ResolveTimeSubject $resolveTimeSubject, Organization $organization, User $actor): ?array
+    {
+        $visible = $resolveTimeSubject->visibleMembers($organization, $actor);
+
+        if (!$visible instanceof Collection) {
+            return null;
+        }
+
+        $toOption = fn(User $member): array => [
+            'id'            => $member->id,
+            'name'          => $member->name,
+            'avatar'        => $member->avatar,
+            'isDeactivated' => $member->pivot->deactivated_at !== null,
+        ];
+
+        return [
+            'active' => $visible
+                ->filter(fn(User $member): bool => $member->pivot->deactivated_at === null)
+                ->map($toOption)
+                ->values()
+                ->all(),
+            'deactivated' => $visible
+                ->filter(fn(User $member): bool => $member->pivot->deactivated_at !== null)
+                ->map($toOption)
+                ->values()
+                ->all(),
+        ];
+    }
+
+    /**
+     * @param  ?array<int, int> $allowedProjectIds
      * @return array<int, array{id: int, name: string, tasks: array<int, array{id: int, title: string}>}>
      */
-    private function trackableProjects(User $member): array
+    private function trackableProjects(User $member, ?array $allowedProjectIds = null): array
     {
         /** @var Collection<int, Project> $projects */
         $projects = Project::query()
             ->select(['id', 'name'])
             ->whereNull('archived_at')
             ->whereIn('id', DB::table('project_user')->where('user_id', $member->id)->select('project_id'))
+            ->when($allowedProjectIds !== null, fn($query) => $query->whereIn('id', $allowedProjectIds ?? []))
             ->with(['tasks' => fn($query) => $query->where('is_ad_hoc', false)->select(['id', 'project_id', 'title'])->orderBy('title')])
             ->orderBy('name')
             ->get();

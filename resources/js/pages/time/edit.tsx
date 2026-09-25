@@ -3,6 +3,7 @@ import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
 import { useEffect } from 'react';
 import DatePicker from '@/components/time/date-picker';
 import DayTimeline from '@/components/time/day-timeline';
+import MemberSelect from '@/components/time/member-select';
 import TimeEntriesTable from '@/components/time/time-entries-table';
 import TimezoneSelect from '@/components/time/timezone-select';
 import {
@@ -30,6 +31,12 @@ export default function EditTime({
     entries,
     projects,
     hasStoredTimezone,
+    members,
+    selectedMemberId,
+    viewerId,
+    viewingSelf,
+    canEdit,
+    readOnlyReason,
 }: Readonly<EditTimePageProps>) {
     const { organizations, currentOrganizationId } = usePage<PageProps>().props;
 
@@ -40,7 +47,7 @@ export default function EditTime({
     const browserTimezone = resolveBrowserTimezone();
 
     useEffect(() => {
-        if (organization === undefined || hasStoredTimezone) {
+        if (organization === undefined || hasStoredTimezone || !viewingSelf) {
             return;
         }
 
@@ -49,7 +56,7 @@ export default function EditTime({
             { timezone: browserTimezone },
             { preserveScroll: true },
         );
-    }, [browserTimezone, hasStoredTimezone, organization]);
+    }, [browserTimezone, hasStoredTimezone, organization, viewingSelf]);
 
     if (organization === undefined) {
         return null;
@@ -58,10 +65,26 @@ export default function EditTime({
     const goToDay = (nextDate: string) => {
         router.put(
             dayRoute.update.url({ organization: organization.slug }),
-            { date: nextDate },
+            viewingSelf
+                ? { date: nextDate }
+                : { date: nextDate, member: selectedMemberId },
             { preserveScroll: true },
         );
     };
+
+    const goToMember = (memberId: number | null) => {
+        router.get(
+            globalThis.location.pathname,
+            { member: memberId ?? viewerId },
+            { preserveScroll: true, preserveState: false },
+        );
+    };
+
+    const selectedMember = members
+        ? [...members.active, ...members.deactivated].find(
+              (candidate) => candidate.id === selectedMemberId,
+          )
+        : undefined;
 
     const isToday = date >= todayIn(timezone);
 
@@ -70,12 +93,33 @@ export default function EditTime({
             <Head title="Edit Time" />
 
             <div className="flex flex-col gap-3 @min-[768px]:flex-row @min-[768px]:items-center @min-[768px]:justify-between">
-                <h1 className="text-2xl font-bold">Edit Time</h1>
+                <div className="flex flex-col gap-1">
+                    <h1 className="text-2xl font-bold">Edit Time</h1>
+
+                    {!viewingSelf && selectedMember !== undefined && (
+                        <p className="text-sm text-slate-500 dark:text-slate-400">
+                            Viewing{' '}
+                            <span className="font-medium text-slate-900 dark:text-slate-100">
+                                {selectedMember.name}
+                            </span>
+                        </p>
+                    )}
+                </div>
 
                 <div className="flex flex-wrap items-center gap-2">
+                    {members !== null && (
+                        <MemberSelect
+                            members={members}
+                            selectedMemberId={selectedMemberId}
+                            viewingSelf={viewingSelf}
+                            onSelect={goToMember}
+                        />
+                    )}
+
                     <TimezoneSelect
                         organization={organization.slug}
                         timezone={timezone}
+                        readOnly={!viewingSelf}
                     />
 
                     <button
@@ -134,9 +178,11 @@ export default function EditTime({
                     date={date}
                     timezone={timezone}
                     highlightedEntryId={highlightedEntryId}
+                    canEdit={canEdit}
+                    readOnlyReason={readOnlyReason}
                 />
 
-                <ShortcutLegend />
+                {canEdit && <ShortcutLegend />}
             </div>
         </>
     );

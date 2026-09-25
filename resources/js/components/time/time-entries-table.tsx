@@ -32,6 +32,8 @@ type Props = {
     readonly date: string;
     readonly timezone: string;
     readonly highlightedEntryId: number | null;
+    readonly canEdit: boolean;
+    readonly readOnlyReason: string | null;
 };
 
 export default function TimeEntriesTable({
@@ -41,6 +43,8 @@ export default function TimeEntriesTable({
     date,
     timezone,
     highlightedEntryId,
+    canEdit,
+    readOnlyReason,
 }: Props) {
     const [editingId, setEditingId] = useState<number | null>(null);
     const [draft, setDraft] = useState<EntryDraft | null>(null);
@@ -314,6 +318,7 @@ export default function TimeEntriesTable({
                                     highlighted={
                                         entry.id === highlightedEntryId
                                     }
+                                    canEdit={canEdit}
                                     onEdit={() => startEditing(entry)}
                                     onDelete={() => setPendingDelete(entry)}
                                     onAddAbove={() => startAdding(entry)}
@@ -337,14 +342,22 @@ export default function TimeEntriesTable({
             </div>
 
             <div className="pt-4">
-                <Button
-                    variant="outline"
-                    onClick={() => startAdding()}
-                    disabled={adding || editingId !== null}
-                >
-                    <PlusIcon />
-                    Add entry
-                </Button>
+                {canEdit ? (
+                    <Button
+                        variant="outline"
+                        onClick={() => startAdding()}
+                        disabled={adding || editingId !== null}
+                    >
+                        <PlusIcon />
+                        Add entry
+                    </Button>
+                ) : (
+                    readOnlyReason !== null && (
+                        <p className="text-sm text-slate-500 dark:text-slate-400">
+                            {readOnlyReason}
+                        </p>
+                    )
+                )}
             </div>
 
             <DeleteTimeEntryDialog
