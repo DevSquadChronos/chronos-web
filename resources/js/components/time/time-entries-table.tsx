@@ -18,11 +18,11 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import { clockToInstant, formatClock } from '@/lib/time-entries';
-import entries from '@/routes/time/entries';
 import type {
     EditTimeProjectOption,
     TimeEntryRow as EntryRow,
 } from '@/types/time-entries';
+import entries from '@/routes/time/entries';
 
 type Props = {
     readonly entries: readonly EntryRow[];

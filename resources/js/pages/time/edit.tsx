@@ -12,10 +12,10 @@ import {
     todayIn,
 } from '@/lib/time-entries';
 import { resolveBrowserTimezone } from '@/lib/timezones';
-import dayRoute from '@/routes/time/day';
-import timezoneRoute from '@/routes/time/timezone';
 import type { Organization } from '@/types';
 import type { EditTimePageProps } from '@/types/time-entries';
+import dayRoute from '@/routes/time/day';
+import timezoneRoute from '@/routes/time/timezone';
 
 type PageProps = {
     organizations: Organization[];
