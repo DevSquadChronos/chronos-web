@@ -1,11 +1,6 @@
 import * as React from 'react';
-import {
-    ChevronLeftIcon,
-    ChevronRightIcon,
-    MoreHorizontalIcon,
-} from 'lucide-react';
 
-import { Button, buttonVariants } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
 function Pagination({ className, ...props }: React.ComponentProps<'nav'>) {
@@ -27,7 +22,7 @@ function PaginationContent({
     return (
         <ul
             data-slot="pagination-content"
-            className={cn('flex flex-row items-center gap-1', className)}
+            className={cn('flex flex-row items-center gap-0.5', className)}
             {...props}
         />
     );
@@ -39,13 +34,11 @@ function PaginationItem({ ...props }: React.ComponentProps<'li'>) {
 
 type PaginationLinkProps = {
     isActive?: boolean;
-} & Pick<React.ComponentProps<typeof Button>, 'size'> &
-    React.ComponentProps<'a'>;
+} & React.ComponentProps<'a'>;
 
 function PaginationLink({
     className,
     isActive,
-    size = 'icon',
     ...props
 }: PaginationLinkProps) {
     return (
@@ -54,10 +47,9 @@ function PaginationLink({
             data-slot="pagination-link"
             data-active={isActive}
             className={cn(
-                buttonVariants({
-                    variant: isActive ? 'outline' : 'ghost',
-                    size,
-                }),
+                'flex size-10 shrink-0 items-center justify-center rounded-[8px] text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700',
+                isActive &&
+                    'border border-indigo-200 bg-indigo-100 text-indigo-700 hover:bg-indigo-100 dark:border-transparent dark:bg-muted-foreground/25 dark:text-foreground dark:hover:bg-muted-foreground/25',
                 className,
             )}
             {...props}
@@ -68,34 +60,40 @@ function PaginationLink({
 function PaginationPrevious({
     className,
     ...props
-}: React.ComponentProps<typeof PaginationLink>) {
+}: React.ComponentProps<'a'>) {
     return (
-        <PaginationLink
+        <a
+            data-slot="pagination-previous"
             aria-label="Go to previous page"
-            size="default"
-            className={cn('gap-1 px-2.5 sm:pl-2.5', className)}
+            className={cn(
+                buttonVariants({ variant: 'outline-neutral', size: 'sm' }),
+                'h-8 rounded-[8px] py-0',
+                className,
+            )}
             {...props}
         >
-            <ChevronLeftIcon />
-            <span className="hidden sm:block">Previous</span>
-        </PaginationLink>
+            Previous
+        </a>
     );
 }
 
 function PaginationNext({
     className,
     ...props
-}: React.ComponentProps<typeof PaginationLink>) {
+}: React.ComponentProps<'a'>) {
     return (
-        <PaginationLink
+        <a
+            data-slot="pagination-next"
             aria-label="Go to next page"
-            size="default"
-            className={cn('gap-1 px-2.5 sm:pr-2.5', className)}
+            className={cn(
+                buttonVariants({ variant: 'outline-neutral', size: 'sm' }),
+                'h-8 rounded-[8px] py-0',
+                className,
+            )}
             {...props}
         >
-            <span className="hidden sm:block">Next</span>
-            <ChevronRightIcon />
-        </PaginationLink>
+            Next
+        </a>
     );
 }
 
@@ -107,11 +105,13 @@ function PaginationEllipsis({
         <span
             aria-hidden
             data-slot="pagination-ellipsis"
-            className={cn('flex size-9 items-center justify-center', className)}
+            className={cn(
+                'flex size-10 shrink-0 items-center justify-center text-sm font-medium text-slate-700 dark:text-slate-300',
+                className,
+            )}
             {...props}
         >
-            <MoreHorizontalIcon className="size-4" />
-            <span className="sr-only">More pages</span>
+            …<span className="sr-only">More pages</span>
         </span>
     );
 }

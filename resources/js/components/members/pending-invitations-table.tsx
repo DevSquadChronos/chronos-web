@@ -98,7 +98,14 @@ export default function PendingInvitationsTable({
 
     return (
         <>
-            <Table>
+            <Table
+                footer={
+                    <PaginationFooter
+                        paginator={pendingInvitations}
+                        only={['pendingInvitations']}
+                    />
+                }
+            >
                 <TableHeader>
                     <TableRow>
                         <TableHead>Email</TableHead>
@@ -193,10 +200,6 @@ export default function PendingInvitationsTable({
                     )}
                 </TableBody>
             </Table>
-            <PaginationFooter
-                paginator={pendingInvitations}
-                only={['pendingInvitations']}
-            />
             {resending && (
                 <ResendInvitationDialog
                     key={resending.id}

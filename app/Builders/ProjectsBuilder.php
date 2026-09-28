@@ -41,20 +41,26 @@ class ProjectsBuilder extends Builder
                 )
             )
             ->when($search, fn(self $query, string $search) => $query->search($search))
-            ->when(
-                $memberIds !== [],
-                fn(self $query) => $query->whereExists(
-                    fn(QueryBuilder $subQuery) => $subQuery
-                        ->selectRaw('1')
-                        ->from('project_user as pu_members')
-                        ->whereColumn('pu_members.project_id', 'projects.id')
-                        ->whereIn('pu_members.user_id', $memberIds)
-                )
-            )
+            ->forMembers($memberIds)
             ->when(
                 $sortDirection,
                 fn(self $query, string $sortDirection) => $query->orderBy('created_at', $sortDirection)->orderBy('name'),
                 fn(self $query)                        => $query->orderBy('name')
             );
+    }
+
+    /** @param array<int, int> $memberIds */
+    public function forMembers(array $memberIds): self
+    {
+        return $this->when(
+            $memberIds !== [],
+            fn(self $query) => $query->whereExists(
+                fn(QueryBuilder $subQuery) => $subQuery
+                    ->selectRaw('1')
+                    ->from('project_user as pu_members')
+                    ->whereColumn('pu_members.project_id', 'projects.id')
+                    ->whereIn('pu_members.user_id', $memberIds)
+            )
+        );
     }
 }
