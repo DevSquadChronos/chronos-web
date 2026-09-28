@@ -4,10 +4,10 @@ import {
     formatClock,
     secondsIntoDay,
 } from '@/lib/time-entries';
-import type { TimeEntryRow } from '@/types/time-entries';
+import type { TimelineBand } from '@/types/time-entries';
 
 type Props = {
-    readonly entries: readonly TimeEntryRow[];
+    readonly entries: readonly TimelineBand[];
     readonly date: string;
     readonly timezone: string;
 };

@@ -1,3 +1,5 @@
+import type { Paginator } from '@/types/pagination';
+
 export type TimeEntryTask = {
     id: number;
     title: string;
@@ -18,6 +20,18 @@ export type TimeEntryRow = {
     isRunning: boolean;
 };
 
+export type NotWorkingRow = {
+    startedAt: string;
+    endedAt: string;
+    seconds: number;
+};
+
+export type TimelineBand = {
+    id: number;
+    startedAt: string;
+    endedAt: string | null;
+};
+
 export type EditTimeSummary = {
     trackedSeconds: number;
     startedAt: string | null;
@@ -29,5 +43,7 @@ export type EditTimePageProps = {
     timezone: string;
     highlightedEntryId: number | null;
     summary: EditTimeSummary;
-    entries: TimeEntryRow[];
+    entries: Paginator<TimeEntryRow>;
+    notWorking: NotWorkingRow[];
+    timeline: TimelineBand[];
 };

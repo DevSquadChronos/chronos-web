@@ -46,11 +46,11 @@ test('the page renders the day summary and the member entries ordered by start t
             ->where('summary.trackedSeconds', 6480)
             ->where('summary.startedAt', '2026-09-15T10:42:00.000Z')
             ->where('summary.finishedAt', '2026-09-15T12:45:00.000Z')
-            ->has('entries', 2)
-            ->where('entries.0.startedAt', '2026-09-15T10:42:00.000Z')
-            ->where('entries.1.startedAt', '2026-09-15T12:15:00.000Z')
-            ->where('entries.0.project.name', 'Notion: DevSquad')
-            ->where('entries.0.isRunning', false));
+            ->has('entries.data', 2)
+            ->where('entries.data.0.startedAt', '2026-09-15T10:42:00.000Z')
+            ->where('entries.data.1.startedAt', '2026-09-15T12:15:00.000Z')
+            ->where('entries.data.0.project.name', 'Notion: DevSquad')
+            ->where('entries.data.0.isRunning', false));
 });
 
 test('only the signed in member entries are listed', function () {
@@ -67,8 +67,8 @@ test('only the signed in member entries are listed', function () {
         ->get(editTimeUrl($organization))
         ->assertOk()
         ->assertInertia(fn(Assert $page) => $page
-            ->has('entries', 1)
-            ->where('entries.0.id', $mine->id));
+            ->has('entries.data', 1)
+            ->where('entries.data.0.id', $mine->id));
 });
 
 test('a day without entries renders an empty day', function () {
@@ -80,7 +80,7 @@ test('a day without entries renders an empty day', function () {
         ->get(editTimeUrl($organization))
         ->assertOk()
         ->assertInertia(fn(Assert $page) => $page
-            ->has('entries', 0)
+            ->has('entries.data', 0)
             ->where('summary.trackedSeconds', 0)
             ->where('summary.startedAt', null)
             ->where('summary.finishedAt', null));
@@ -175,8 +175,8 @@ test('a running entry is marked and carries no end time', function () {
         ->get(editTimeUrl($organization))
         ->assertOk()
         ->assertInertia(fn(Assert $page) => $page
-            ->where('entries.0.endedAt', null)
-            ->where('entries.0.isRunning', true));
+            ->where('entries.data.0.endedAt', null)
+            ->where('entries.data.0.isRunning', true));
 });
 
 test('a member of another organization is refused with a not found response', function () {
@@ -229,7 +229,7 @@ test('a deep link opens the day its entry belongs to', function () {
         ->assertInertia(fn(Assert $page) => $page
             ->where('date', '2026-09-16')
             ->where('highlightedEntryId', $entry->id)
-            ->has('entries', 1));
+            ->has('entries.data', 1));
 });
 
 test('a deep link naming another member entry reveals nothing about its day', function () {
@@ -275,7 +275,7 @@ test('a deep link naming an unknown entry still renders the day', function () {
         ->get(editTimeUrl($organization, ['entry' => 999999]))
         ->assertOk()
         ->assertInertia(fn(Assert $page) => $page
-            ->has('entries', 1)
+            ->has('entries.data', 1)
             ->where('highlightedEntryId', null));
 });
 
@@ -292,7 +292,7 @@ test('a deep link naming another member entry reveals nothing', function () {
         ->get(editTimeUrl($organization, ['entry' => $theirs->id]))
         ->assertOk()
         ->assertInertia(fn(Assert $page) => $page
-            ->has('entries', 0)
+            ->has('entries.data', 0)
             ->where('highlightedEntryId', null));
 });
 
@@ -313,7 +313,7 @@ test('an entry whose project was removed still renders', function () {
         ->withSession([ShowDayRequest::SESSION_KEY => '2026-09-15'])
         ->get(editTimeUrl($organization))
         ->assertOk()
-        ->assertInertia(fn(Assert $page) => $page->where('entries.0.task', null));
+        ->assertInertia(fn(Assert $page) => $page->where('entries.data.0.task', null));
 });
 
 test('the day is read with a flat number of queries however many entries it holds', function () {
@@ -344,6 +344,211 @@ test('the day is read with a flat number of queries however many entries it hold
             ->get(editTimeUrl($organization))->assertOk();
     });
 
-    expect(queriesTouching($queries, 'time_entries'))->toBe(1)
+    expect(queriesTouching($queries, 'time_entries'))->toBe(3)
         ->and(queriesTouching($queries, '"tasks"'))->toBeLessThanOrEqual(2);
+});
+
+test('the entries of a long day are split into pages', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+
+    foreach (range(0, 15) as $index) {
+        $started = CarbonImmutable::parse('2026-09-15T06:00:00Z')->addHours($index);
+
+        editTimeEntryFor(
+            $organization,
+            $member,
+            $project,
+            $started->toIso8601ZuluString(),
+            $started->addMinutes(30)->toIso8601ZuluString(),
+        );
+    }
+
+    actingAs($member)
+        ->withSession([ShowDayRequest::SESSION_KEY => '2026-09-15'])
+        ->get(editTimeUrl($organization))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->has('entries.data', 15)
+            ->where('entries.total', 16)
+            ->where('entries.current_page', 1)
+            ->where('entries.last_page', 2)
+            ->where('entries.data.0.startedAt', '2026-09-15T06:00:00.000Z'));
+
+    actingAs($member)
+        ->withSession([ShowDayRequest::SESSION_KEY => '2026-09-15'])
+        ->get(editTimeUrl($organization, ['page' => 2]))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->has('entries.data', 1)
+            ->where('entries.current_page', 2)
+            ->where('entries.data.0.startedAt', '2026-09-15T21:00:00.000Z'));
+});
+
+test('the summary and the timeline cover the whole day, not only the page it opens on', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+
+    foreach (range(0, 15) as $index) {
+        $started = CarbonImmutable::parse('2026-09-15T06:00:00Z')->addHours($index);
+
+        editTimeEntryFor(
+            $organization,
+            $member,
+            $project,
+            $started->toIso8601ZuluString(),
+            $started->addMinutes(30)->toIso8601ZuluString(),
+        );
+    }
+
+    actingAs($member)
+        ->withSession([ShowDayRequest::SESSION_KEY => '2026-09-15'])
+        ->get(editTimeUrl($organization))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->has('entries.data', 15)
+            ->has('timeline', 16)
+            ->where('summary.trackedSeconds', 16 * 1800)
+            ->where('summary.startedAt', '2026-09-15T06:00:00.000Z')
+            ->where('summary.finishedAt', '2026-09-15T21:30:00.000Z'));
+});
+
+test('a deep link opens the page holding the entry it names', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+
+    $entries = [];
+
+    foreach (range(0, 15) as $index) {
+        $started = CarbonImmutable::parse('2026-09-15T06:00:00Z')->addHours($index);
+
+        $entries[] = editTimeEntryFor(
+            $organization,
+            $member,
+            $project,
+            $started->toIso8601ZuluString(),
+            $started->addMinutes(30)->toIso8601ZuluString(),
+        );
+    }
+
+    $last = end($entries);
+
+    actingAs($member)
+        ->withSession([ShowDayRequest::SESSION_KEY => '2026-09-15'])
+        ->get(editTimeUrl($organization, ['entry' => $last->id]))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->where('highlightedEntryId', $last->id)
+            ->where('entries.current_page', 2)
+            ->where('entries.data.0.id', $last->id));
+});
+
+test('the stretches of the day no entry covers are listed as not working', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+
+    editTimeEntryFor($organization, $member, $project, '2026-09-15T10:00:00Z', '2026-09-15T11:00:00Z');
+    editTimeEntryFor($organization, $member, $project, '2026-09-15T13:00:00Z', '2026-09-15T14:00:00Z');
+
+    actingAs($member)
+        ->withSession([ShowDayRequest::SESSION_KEY => '2026-09-15'])
+        ->get(editTimeUrl($organization))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->has('notWorking', 3)
+            ->where('notWorking.0.startedAt', '2026-09-15T00:00:00.000Z')
+            ->where('notWorking.0.endedAt', '2026-09-15T10:00:00.000Z')
+            ->where('notWorking.0.seconds', 36000)
+            ->where('notWorking.1.startedAt', '2026-09-15T11:00:00.000Z')
+            ->where('notWorking.1.endedAt', '2026-09-15T13:00:00.000Z')
+            ->where('notWorking.1.seconds', 7200)
+            ->where('notWorking.2.startedAt', '2026-09-15T14:00:00.000Z')
+            ->where('notWorking.2.endedAt', '2026-09-16T00:00:00.000Z'));
+});
+
+test('entries that touch each other leave no stretch between them', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+
+    editTimeEntryFor($organization, $member, $project, '2026-09-15T00:00:00Z', '2026-09-15T12:00:00Z');
+    editTimeEntryFor($organization, $member, $project, '2026-09-15T12:00:00Z', '2026-09-16T00:00:00Z');
+
+    actingAs($member)
+        ->withSession([ShowDayRequest::SESSION_KEY => '2026-09-15'])
+        ->get(editTimeUrl($organization))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page->has('notWorking', 0));
+});
+
+test('a day without entries lists no not working stretch', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+
+    actingAs($member)
+        ->withSession([ShowDayRequest::SESSION_KEY => '2026-09-15'])
+        ->get(editTimeUrl($organization))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page->has('notWorking', 0));
+});
+
+test('the not working stretch of today stops at the present moment', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-09-15T12:00:00Z'));
+
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+
+    editTimeEntryFor($organization, $member, $project, '2026-09-15T09:00:00Z', '2026-09-15T10:00:00Z');
+
+    actingAs($member)
+        ->withSession([ShowDayRequest::SESSION_KEY => '2026-09-15'])
+        ->get(editTimeUrl($organization))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->has('notWorking', 2)
+            ->where('notWorking.1.startedAt', '2026-09-15T10:00:00.000Z')
+            ->where('notWorking.1.endedAt', '2026-09-15T12:00:00.000Z')
+            ->where('notWorking.1.seconds', 7200));
+});
+
+test('a not working stretch is listed with the page holding the entry that follows it', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+
+    foreach (range(0, 15) as $index) {
+        $started = CarbonImmutable::parse('2026-09-15T06:00:00Z')->addHours($index);
+
+        editTimeEntryFor(
+            $organization,
+            $member,
+            $project,
+            $started->toIso8601ZuluString(),
+            $started->addMinutes(30)->toIso8601ZuluString(),
+        );
+    }
+
+    actingAs($member)
+        ->withSession([ShowDayRequest::SESSION_KEY => '2026-09-15'])
+        ->get(editTimeUrl($organization))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->has('notWorking', 15)
+            ->where('notWorking.0.startedAt', '2026-09-15T00:00:00.000Z')
+            ->where('notWorking.14.startedAt', '2026-09-15T19:30:00.000Z'));
+
+    actingAs($member)
+        ->withSession([ShowDayRequest::SESSION_KEY => '2026-09-15'])
+        ->get(editTimeUrl($organization, ['page' => 2]))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->has('notWorking', 2)
+            ->where('notWorking.0.startedAt', '2026-09-15T20:30:00.000Z')
+            ->where('notWorking.1.startedAt', '2026-09-15T21:30:00.000Z')
+            ->where('notWorking.1.endedAt', '2026-09-16T00:00:00.000Z'));
 });
