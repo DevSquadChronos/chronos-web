@@ -18,7 +18,12 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
-import { clockToInstant, formatClock } from '@/lib/time-entries';
+import {
+    SECONDS_IN_DAY,
+    clockToInstant,
+    formatClock,
+    secondsIntoDay,
+} from '@/lib/time-entries';
 import entryRoutes from '@/routes/time/entries';
 import type { Paginator } from '@/types/pagination';
 import type {
@@ -61,6 +66,7 @@ export default function TimeEntriesTable({
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [processing, setProcessing] = useState(false);
     const [adding, setAdding] = useState(false);
+    const [addingInGapAt, setAddingInGapAt] = useState<string | null>(null);
     const container = useRef<HTMLDivElement>(null);
 
     const tracked = entries.data;
@@ -91,6 +97,7 @@ export default function TimeEntriesTable({
 
             setEditingId(null);
             setAdding(true);
+            setAddingInGapAt(null);
             setErrors({});
             setDraft({
                 startedClock:
@@ -111,9 +118,32 @@ export default function TimeEntriesTable({
         [timezone, tracked],
     );
 
+    const startAddingInGap = useCallback(
+        (gap: GapRow) => {
+            setEditingId(null);
+            setAdding(true);
+            setAddingInGapAt(gap.startedAt);
+            setErrors({});
+            setDraft({
+                startedClock: formatClock(gap.startedAt, timezone),
+                endedClock:
+                    secondsIntoDay(gap.endedAt, date, timezone) >=
+                    SECONDS_IN_DAY
+                        ? ''
+                        : formatClock(gap.endedAt, timezone),
+                projectId: null,
+                taskId: null,
+                newTaskTitle: null,
+                reason: '',
+            });
+        },
+        [date, timezone],
+    );
+
     const startEditing = useCallback(
         (entry: EntryRow) => {
             setAdding(false);
+            setAddingInGapAt(null);
             setEditingId(entry.id);
             setErrors({});
             setDraft({
@@ -131,6 +161,7 @@ export default function TimeEntriesTable({
     const cancelEditing = useCallback(() => {
         setEditingId(null);
         setAdding(false);
+        setAddingInGapAt(null);
         setDraft(null);
         setErrors({});
     }, []);
@@ -287,11 +318,24 @@ export default function TimeEntriesTable({
 
                         {rows.map((row) => {
                             if (row.kind === 'notWorking') {
-                                return (
+                                return addingInGapAt === row.gap.startedAt &&
+                                    draft !== null ? (
+                                    <TimeEntryEditRow
+                                        key={`gap-${row.gap.startedAt}`}
+                                        draft={draft}
+                                        projects={projects}
+                                        errors={errors}
+                                        processing={processing}
+                                        onChange={changeDraft}
+                                        onCancel={cancelEditing}
+                                        onConfirm={confirmAdding}
+                                    />
+                                ) : (
                                     <NotWorkingReadRow
                                         key={`gap-${row.gap.startedAt}`}
                                         gap={row.gap}
                                         timezone={timezone}
+                                        onAdd={() => startAddingInGap(row.gap)}
                                     />
                                 );
                             }
@@ -323,7 +367,7 @@ export default function TimeEntriesTable({
                             );
                         })}
 
-                        {adding && draft !== null && (
+                        {adding && addingInGapAt === null && draft !== null && (
                             <TimeEntryEditRow
                                 draft={draft}
                                 projects={projects}
