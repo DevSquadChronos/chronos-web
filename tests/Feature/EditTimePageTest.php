@@ -344,7 +344,7 @@ test('the day is read with a flat number of queries however many entries it hold
             ->get(editTimeUrl($organization))->assertOk();
     });
 
-    expect(queriesTouching($queries, 'time_entries'))->toBe(3)
+    expect(queriesTouching($queries, 'time_entries'))->toBe(4)
         ->and(queriesTouching($queries, '"tasks"'))->toBeLessThanOrEqual(2);
 });
 
@@ -551,4 +551,129 @@ test('a not working stretch is listed with the page holding the entry that follo
             ->where('notWorking.0.startedAt', '2026-09-15T20:30:00.000Z')
             ->where('notWorking.1.startedAt', '2026-09-15T21:30:00.000Z')
             ->where('notWorking.1.endedAt', '2026-09-16T00:00:00.000Z'));
+});
+
+test('a running entry keeps the rest of the day from looking untracked', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-09-15T12:00:00Z'));
+
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+
+    editTimeEntryFor($organization, $member, $project, '2026-09-15T09:00:00Z', null);
+
+    actingAs($member)
+        ->withSession([ShowDayRequest::SESSION_KEY => '2026-09-15'])
+        ->get(editTimeUrl($organization))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->has('notWorking', 1)
+            ->where('notWorking.0.startedAt', '2026-09-15T00:00:00.000Z')
+            ->where('notWorking.0.endedAt', '2026-09-15T09:00:00.000Z'));
+});
+
+test('a page beyond the last one opens the last page instead', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+
+    foreach (range(0, 15) as $index) {
+        $started = CarbonImmutable::parse('2026-09-15T06:00:00Z')->addHours($index);
+
+        editTimeEntryFor(
+            $organization,
+            $member,
+            $project,
+            $started->toIso8601ZuluString(),
+            $started->addMinutes(30)->toIso8601ZuluString(),
+        );
+    }
+
+    actingAs($member)
+        ->withSession([ShowDayRequest::SESSION_KEY => '2026-09-15'])
+        ->get(editTimeUrl($organization, ['page' => 99]))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->where('entries.current_page', 2)
+            ->has('entries.data', 1)
+            ->has('notWorking', 2));
+});
+
+test('a page that is not a number does not break the day', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+
+    actingAs($member)
+        ->withSession([ShowDayRequest::SESSION_KEY => '2026-09-15'])
+        ->get(editTimeUrl($organization, ['page' => 'abc']))
+        ->assertOk();
+});
+
+test('an entry running into the day is not mistaken for untracked time', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+
+    editTimeEntryFor($organization, $member, $project, '2026-09-14T23:00:00Z', '2026-09-15T01:00:00Z');
+    editTimeEntryFor($organization, $member, $project, '2026-09-15T09:00:00Z', '2026-09-15T10:00:00Z');
+
+    actingAs($member)
+        ->withSession([ShowDayRequest::SESSION_KEY => '2026-09-15'])
+        ->get(editTimeUrl($organization))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->where('notWorking.0.startedAt', '2026-09-15T01:00:00.000Z'));
+});
+
+test('overlapping entries do not invent a stretch between them', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+
+    editTimeEntryFor($organization, $member, $project, '2026-09-15T09:00:00Z', '2026-09-15T12:00:00Z');
+    editTimeEntryFor($organization, $member, $project, '2026-09-15T10:00:00Z', '2026-09-15T11:00:00Z');
+
+    actingAs($member)
+        ->withSession([ShowDayRequest::SESSION_KEY => '2026-09-15'])
+        ->get(editTimeUrl($organization))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->has('notWorking', 2)
+            ->where('notWorking.0.endedAt', '2026-09-15T09:00:00.000Z')
+            ->where('notWorking.1.startedAt', '2026-09-15T12:00:00.000Z'));
+});
+
+test('changing the day leaves the deep linked entry and the page number behind', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+
+    $entry = editTimeEntryFor($organization, $member, $project, '2026-09-16T09:00:00Z', '2026-09-16T10:00:00Z');
+
+    actingAs($member)
+        ->withSession([ShowDayRequest::SESSION_KEY => '2026-09-16'])
+        ->from(editTimeUrl($organization, ['entry' => $entry->id, 'page' => 2]))
+        ->put(editTimeDayUrl($organization), ['date' => '2026-09-15'])
+        ->assertRedirect(editTimeUrl($organization));
+});
+
+test('the day the previous one was changed to is the one that opens', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+
+    $entry = editTimeEntryFor($organization, $member, $project, '2026-09-16T09:00:00Z', '2026-09-16T10:00:00Z');
+
+    actingAs($member)
+        ->withSession([ShowDayRequest::SESSION_KEY => '2026-09-16'])
+        ->from(editTimeUrl($organization, ['entry' => $entry->id]))
+        ->put(editTimeDayUrl($organization), ['date' => '2026-09-15'])
+        ->assertRedirect(editTimeUrl($organization));
+
+    actingAs($member)
+        ->get(editTimeUrl($organization))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->where('date', '2026-09-15')
+            ->where('highlightedEntryId', null));
 });

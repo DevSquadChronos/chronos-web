@@ -28,7 +28,6 @@ class ShowDayRequest extends FormRequest
     {
         return [
             'entry' => ['nullable', 'integer', 'min:1'],
-            'page'  => ['nullable', 'integer', 'min:1'],
         ];
     }
 

@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\TimeEntries\ShowDayRequest;
 use App\Http\Requests\TimeEntries\UpdateDayRequest;
 use App\Http\Resources\TimeEntryRowResource;
+use App\Models\Organization;
 use App\Models\TimeEntry;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -14,6 +15,7 @@ use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Pagination\Paginator;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -34,9 +36,9 @@ class EditTimeController
         $linked = $request->linkedEntry();
 
         $day        = $this->day($member, $window);
-        $page       = $this->pageHolding($day, $linked?->id);
+        $page       = $this->pageToOpen($day, $linked?->id);
         $entries    = $this->paginateEntries($member, $window, $page);
-        $notWorking = $this->notWorkingRows($day, $window, $entries);
+        $notWorking = $this->notWorkingRows($day, $this->dayOpensAt($member, $window), $window, $entries);
 
         return Inertia::render('time/edit', [
             'date'               => $date,
@@ -53,7 +55,10 @@ class EditTimeController
     {
         $request->session()->put(ShowDayRequest::SESSION_KEY, $request->string('date')->toString());
 
-        return back();
+        /** @var Organization $organization */
+        $organization = tenant();
+
+        return to_route('time.edit', ['organization' => $organization->slug]);
     }
 
     /**
@@ -71,13 +76,23 @@ class EditTimeController
      * @param  array{from: CarbonImmutable, to: CarbonImmutable} $window
      * @return LengthAwarePaginator<int, TimeEntry>
      */
-    private function paginateEntries(User $member, array $window, ?int $page): LengthAwarePaginator
+    private function paginateEntries(User $member, array $window, int $page): LengthAwarePaginator
     {
         return TimeEntry::query()
             ->with(['project', 'task'])
             ->forMemberDay($member->id, $window['from'], $window['to'])
             ->paginate(self::ENTRIES_PER_PAGE, ['*'], 'page', $page)
             ->withQueryString();
+    }
+
+    /**
+     * @param Collection<int, TimeEntry> $day
+     */
+    private function pageToOpen(Collection $day, ?int $entryId): int
+    {
+        $pages = max(1, (int) ceil($day->count() / self::ENTRIES_PER_PAGE));
+
+        return min($this->pageHolding($day, $entryId) ?? Paginator::resolveCurrentPage(), $pages);
     }
 
     /**
@@ -129,19 +144,38 @@ class EditTimeController
     }
 
     /**
+     * @param  array{from: CarbonImmutable, to: CarbonImmutable} $window
+     */
+    private function dayOpensAt(User $member, array $window): CarbonImmutable
+    {
+        $format = new TimeEntry()->getDateFormat();
+
+        $carriedOver = TimeEntry::query()
+            ->where('user_id', $member->id)
+            ->where('started_at', '<', $window['from']->format($format))
+            ->where('ended_at', '>', $window['from']->format($format))
+            ->reorder()
+            ->max('ended_at');
+
+        return $carriedOver === null
+            ? $window['from']
+            : $window['from']->max(CarbonImmutable::parse($carriedOver, 'UTC'));
+    }
+
+    /**
      * @param  Collection<int, TimeEntry>          $day
      * @param  array{from: CarbonImmutable, to: CarbonImmutable} $window
      * @param  LengthAwarePaginator<int, TimeEntry> $entries
      * @return list<array{startedAt: string, endedAt: string, seconds: int}>
      */
-    private function notWorkingRows(Collection $day, array $window, LengthAwarePaginator $entries): array
+    private function notWorkingRows(Collection $day, CarbonImmutable $opensAt, array $window, LengthAwarePaginator $entries): array
     {
         if ($day->isEmpty()) {
             return [];
         }
 
         $closesAt = $window['to']->min(CarbonImmutable::now());
-        $cursor   = $window['from'];
+        $cursor   = $opensAt;
 
         /** @var array<int, array{startedAt: string, endedAt: string, seconds: int}> $before */
         $before = [];
@@ -166,7 +200,7 @@ class EditTimeController
             }
         }
 
-        if ($entries->currentPage() >= $entries->lastPage() && $closesAt->greaterThan($cursor)) {
+        if ($entries->isNotEmpty() && $entries->currentPage() >= $entries->lastPage() && $closesAt->greaterThan($cursor)) {
             $rows[] = $this->notWorkingRow($cursor, $closesAt);
         }
 
