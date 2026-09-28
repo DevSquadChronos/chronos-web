@@ -15,7 +15,7 @@ class UpdateRequest extends FormRequest
 
     public function authorize(): bool
     {
-        return $this->entry()->user_id === $this->user()->id;
+        return $this->user()->can('update', $this->entry());
     }
 
     #[\Override]
