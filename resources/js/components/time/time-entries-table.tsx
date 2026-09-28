@@ -1,5 +1,6 @@
 import { router } from '@inertiajs/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { toast } from 'sonner';
 import PaginationFooter from '@/components/pagination-footer';
 import {
     NotWorkingReadRow,
@@ -147,8 +148,15 @@ export default function TimeEntriesTable({
                 {
                     preserveScroll: true,
                     onSuccess: () => cancelEditing(),
-                    onError: (received) =>
-                        setErrors(received as Record<string, string>),
+                    onError: (received) => {
+                        const failures = received as Record<string, string>;
+
+                        setErrors(failures);
+
+                        if (failures.version !== undefined) {
+                            toast.error(failures.version);
+                        }
+                    },
                     onFinish: () => setProcessing(false),
                 },
             );

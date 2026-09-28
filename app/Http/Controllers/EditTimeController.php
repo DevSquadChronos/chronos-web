@@ -62,8 +62,6 @@ class EditTimeController
 
     public function update(UpdateRequest $request, TimeEntry $timeEntry, UpdateTimeEntry $updateTimeEntry): RedirectResponse
     {
-        $this->abortOnStaleVersion($timeEntry, $request->string('version')->toString());
-
         /** @var User $member */
         $member = $request->user();
 
@@ -102,15 +100,6 @@ class EditTimeController
         $organization = tenant();
 
         return to_route('time.edit', ['organization' => $organization->slug]);
-    }
-
-    private function abortOnStaleVersion(TimeEntry $entry, string $version): void
-    {
-        abort_unless(
-            $entry->updated_at?->toIso8601ZuluString('millisecond') === $version,
-            409,
-            __('This entry changed somewhere else. Reload the day and try again.'),
-        );
     }
 
     /**
