@@ -17,7 +17,7 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import { clockToInstant, formatClock } from '@/lib/time-entries';
-import entries from '@/routes/time/entries';
+import entryRoutes from '@/routes/time/entries';
 import type { Paginator } from '@/types/pagination';
 import type {
     EditTimeProjectOption,
@@ -134,7 +134,7 @@ export default function TimeEntriesTable({
             setProcessing(true);
 
             router.put(
-                entries.update.url({ organization, timeEntry: entry.id }),
+                entryRoutes.update.url({ organization, timeEntry: entry.id }),
                 {
                     date,
                     started_at: startedAt,
@@ -177,63 +177,69 @@ export default function TimeEntriesTable({
     return (
         <div ref={container} className="w-full">
             <div className="overflow-x-auto">
-            <Table>
-                <TableHeader>
-                    <TableRow>
-                        <TableHead className="text-right">
-                            Time Started
-                        </TableHead>
-                        <TableHead className="text-right">Time Ended</TableHead>
-                        <TableHead className="text-right">Total Time</TableHead>
-                        <TableHead>Project</TableHead>
-                        <TableHead>Task</TableHead>
-                        <TableHead>Reason</TableHead>
-                        <TableHead>Action</TableHead>
-                    </TableRow>
-                </TableHeader>
-                <TableBody>
-                    {rows.length === 0 && (
-                        <TableEmpty colSpan={7}>
-                            Nothing was tracked on this day.
-                        </TableEmpty>
-                    )}
+                <Table>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead className="text-right">
+                                Time Started
+                            </TableHead>
+                            <TableHead className="text-right">
+                                Time Ended
+                            </TableHead>
+                            <TableHead className="text-right">
+                                Total Time
+                            </TableHead>
+                            <TableHead>Project</TableHead>
+                            <TableHead>Task</TableHead>
+                            <TableHead>Reason</TableHead>
+                            <TableHead>Action</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {rows.length === 0 && (
+                            <TableEmpty colSpan={7}>
+                                Nothing was tracked on this day.
+                            </TableEmpty>
+                        )}
 
-                    {rows.map((row) => {
-                        if (row.kind === 'notWorking') {
-                            return (
-                                <NotWorkingReadRow
-                                    key={`gap-${row.gap.startedAt}`}
-                                    gap={row.gap}
+                        {rows.map((row) => {
+                            if (row.kind === 'notWorking') {
+                                return (
+                                    <NotWorkingReadRow
+                                        key={`gap-${row.gap.startedAt}`}
+                                        gap={row.gap}
+                                        timezone={timezone}
+                                    />
+                                );
+                            }
+
+                            const entry = row.entry;
+
+                            return entry.id === editingId && draft !== null ? (
+                                <TimeEntryEditRow
+                                    key={entry.id}
+                                    draft={draft}
+                                    projects={projects}
+                                    errors={errors}
+                                    processing={processing}
+                                    onChange={changeDraft}
+                                    onCancel={cancelEditing}
+                                    onConfirm={() => confirmEditing(entry)}
+                                />
+                            ) : (
+                                <TimeEntryReadRow
+                                    key={entry.id}
+                                    entry={entry}
                                     timezone={timezone}
+                                    highlighted={
+                                        entry.id === highlightedEntryId
+                                    }
+                                    onEdit={() => startEditing(entry)}
                                 />
                             );
-                        }
-
-                        const entry = row.entry;
-
-                        return entry.id === editingId && draft !== null ? (
-                            <TimeEntryEditRow
-                                key={entry.id}
-                                draft={draft}
-                                projects={projects}
-                                errors={errors}
-                                processing={processing}
-                                onChange={changeDraft}
-                                onCancel={cancelEditing}
-                                onConfirm={() => confirmEditing(entry)}
-                            />
-                        ) : (
-                            <TimeEntryReadRow
-                                key={entry.id}
-                                entry={entry}
-                                timezone={timezone}
-                                highlighted={entry.id === highlightedEntryId}
-                                onEdit={() => startEditing(entry)}
-                            />
-                        );
-                    })}
-                </TableBody>
-            </Table>
+                        })}
+                    </TableBody>
+                </Table>
             </div>
 
             <PaginationFooter paginator={entries} only={ONLY} />

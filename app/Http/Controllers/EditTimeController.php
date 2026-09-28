@@ -153,7 +153,7 @@ class EditTimeController
     {
         return TimeEntry::query()
             ->forMemberDay($member->id, $window['from'], $window['to'])
-            ->get(['id', 'started_at', 'ended_at', 'tracked_seconds']);
+            ->get(['id', 'started_at', 'ended_at', 'tracked_seconds', 'manually_adjusted_at']);
     }
 
     /**
@@ -211,7 +211,7 @@ class EditTimeController
 
     /**
      * @param  Collection<int, TimeEntry> $day
-     * @return list<array{id: int, startedAt: string, endedAt: ?string}>
+     * @return list<array{id: int, startedAt: string, endedAt: ?string, isManuallyAdjusted: bool}>
      */
     private function timeline(Collection $day): array
     {
@@ -219,9 +219,10 @@ class EditTimeController
 
         foreach ($day as $entry) {
             $bands[] = [
-                'id'        => $entry->id,
-                'startedAt' => $entry->started_at->toIso8601ZuluString('millisecond'),
-                'endedAt'   => $entry->ended_at?->toIso8601ZuluString('millisecond'),
+                'id'                 => $entry->id,
+                'startedAt'          => $entry->started_at->toIso8601ZuluString('millisecond'),
+                'endedAt'            => $entry->ended_at?->toIso8601ZuluString('millisecond'),
+                'isManuallyAdjusted' => $entry->isManuallyAdjusted(),
             ];
         }
 

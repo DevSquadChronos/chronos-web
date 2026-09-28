@@ -790,7 +790,7 @@ test('the latest adjustment reason is shown on the row', function () {
         ->withSession([ShowDayRequest::SESSION_KEY => '2026-09-15'])
         ->get(editTimeUrl($organization))
         ->assertOk()
-        ->assertInertia(fn(Assert $page) => $page->where('entries.0.reason', 'Wrong project'));
+        ->assertInertia(fn(Assert $page) => $page->where('entries.data.0.reason', 'Wrong project'));
 });
 
 test('the page lists the member live projects with their tasks', function () {
