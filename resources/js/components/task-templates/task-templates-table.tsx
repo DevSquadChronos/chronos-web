@@ -115,7 +115,14 @@ export default function TaskTemplatesTable({
                 />
             </div>
 
-            <Table>
+            <Table
+                footer={
+                    <PaginationFooter
+                        paginator={taskTemplates}
+                        only={['taskTemplates']}
+                    />
+                }
+            >
                 <TableHeader>
                     <TableRow>
                         <TableHead>Name</TableHead>
@@ -228,10 +235,6 @@ export default function TaskTemplatesTable({
                     )}
                 </TableBody>
             </Table>
-            <PaginationFooter
-                paginator={taskTemplates}
-                only={['taskTemplates']}
-            />
 
             {editing && (
                 <EditTaskTemplateSheet
