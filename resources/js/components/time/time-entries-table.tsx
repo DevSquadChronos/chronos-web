@@ -1,4 +1,5 @@
 import { router } from '@inertiajs/react';
+import { PlusIcon } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import PaginationFooter from '@/components/pagination-footer';
@@ -8,6 +9,7 @@ import {
     TimeEntryReadRow,
 } from '@/components/time/time-entry-row';
 import type { EntryDraft } from '@/components/time/time-entry-row';
+import { Button } from '@/components/ui/button';
 import {
     Table,
     TableBody,
@@ -16,7 +18,12 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
-import { clockToInstant, formatClock } from '@/lib/time-entries';
+import {
+    SECONDS_IN_DAY,
+    clockToInstant,
+    formatClock,
+    secondsIntoDay,
+} from '@/lib/time-entries';
 import entryRoutes from '@/routes/time/entries';
 import type { Paginator } from '@/types/pagination';
 import type {
@@ -58,12 +65,16 @@ export default function TimeEntriesTable({
     const [draft, setDraft] = useState<EntryDraft | null>(null);
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [processing, setProcessing] = useState(false);
+    const [adding, setAdding] = useState(false);
+    const [addingInGapAt, setAddingInGapAt] = useState<string | null>(null);
     const container = useRef<HTMLDivElement>(null);
+
+    const tracked = entries.data;
 
     const rows = useMemo<Row[]>(() => {
         const merged: Row[] = [
             ...notWorking.map((gap): Row => ({ kind: 'notWorking', gap })),
-            ...entries.data.map((entry): Row => ({ kind: 'worked', entry })),
+            ...tracked.map((entry): Row => ({ kind: 'worked', entry })),
         ];
 
         return merged.sort((left, right) => {
@@ -77,10 +88,62 @@ export default function TimeEntriesTable({
 
             return left.kind === 'notWorking' ? -1 : 1;
         });
-    }, [entries.data, notWorking]);
+    }, [notWorking, tracked]);
+
+    const startAdding = useCallback(
+        (before?: EntryRow) => {
+            const index = before === undefined ? -1 : tracked.indexOf(before);
+            const previous = index > 0 ? tracked[index - 1] : null;
+
+            setEditingId(null);
+            setAdding(true);
+            setAddingInGapAt(null);
+            setErrors({});
+            setDraft({
+                startedClock:
+                    previous?.endedAt == null
+                        ? ''
+                        : formatClock(previous.endedAt, timezone),
+                endedClock:
+                    before === undefined
+                        ? ''
+                        : formatClock(before.startedAt, timezone),
+                projectId:
+                    before === undefined ? null : String(before.project.id),
+                taskId: null,
+                newTaskTitle: null,
+                reason: '',
+            });
+        },
+        [timezone, tracked],
+    );
+
+    const startAddingInGap = useCallback(
+        (gap: GapRow) => {
+            setEditingId(null);
+            setAdding(true);
+            setAddingInGapAt(gap.startedAt);
+            setErrors({});
+            setDraft({
+                startedClock: formatClock(gap.startedAt, timezone),
+                endedClock:
+                    secondsIntoDay(gap.endedAt, date, timezone) >=
+                    SECONDS_IN_DAY
+                        ? ''
+                        : formatClock(gap.endedAt, timezone),
+                projectId: null,
+                taskId: null,
+                newTaskTitle: null,
+                reason: '',
+            });
+        },
+        [date, timezone],
+    );
 
     const startEditing = useCallback(
         (entry: EntryRow) => {
+            setAdding(false);
+            setAddingInGapAt(null);
             setEditingId(entry.id);
             setErrors({});
             setDraft({
@@ -88,6 +151,7 @@ export default function TimeEntriesTable({
                 endedClock: formatClock(entry.endedAt, timezone),
                 projectId: String(entry.project.id),
                 taskId: entry.task === null ? null : String(entry.task.id),
+                newTaskTitle: null,
                 reason: '',
             });
         },
@@ -96,6 +160,8 @@ export default function TimeEntriesTable({
 
     const cancelEditing = useCallback(() => {
         setEditingId(null);
+        setAdding(false);
+        setAddingInGapAt(null);
         setDraft(null);
         setErrors({});
     }, []);
@@ -104,6 +170,51 @@ export default function TimeEntriesTable({
         setDraft(next);
         setErrors({});
     }, []);
+
+    const confirmAdding = useCallback(() => {
+        if (draft === null) {
+            return;
+        }
+
+        const startedAt = clockToInstant(draft.startedClock, date, timezone);
+        const endedAt = clockToInstant(draft.endedClock, date, timezone);
+
+        if (startedAt === null || endedAt === null) {
+            setErrors({
+                ...(startedAt === null
+                    ? { started_at: 'Use the HH:MM format.' }
+                    : {}),
+                ...(endedAt === null
+                    ? { ended_at: 'Use the HH:MM format.' }
+                    : {}),
+            });
+
+            return;
+        }
+
+        setProcessing(true);
+
+        router.post(
+            entryRoutes.store.url({ organization }),
+            {
+                date,
+                started_at: startedAt,
+                ended_at: endedAt,
+                project_id:
+                    draft.projectId === null ? null : Number(draft.projectId),
+                task_id: draft.taskId === null ? null : Number(draft.taskId),
+                new_task_title: draft.newTaskTitle,
+                reason: draft.reason,
+            },
+            {
+                preserveScroll: true,
+                onSuccess: () => cancelEditing(),
+                onError: (received) =>
+                    setErrors(received as Record<string, string>),
+                onFinish: () => setProcessing(false),
+            },
+        );
+    }, [cancelEditing, date, draft, organization, timezone]);
 
     const confirmEditing = useCallback(
         (entry: EntryRow) => {
@@ -142,12 +253,15 @@ export default function TimeEntriesTable({
                     project_id: Number(draft.projectId),
                     task_id:
                         draft.taskId === null ? null : Number(draft.taskId),
+                    new_task_title: draft.newTaskTitle,
                     reason: draft.reason,
                     version: entry.version,
                 },
                 {
                     preserveScroll: true,
-                    onSuccess: () => cancelEditing(),
+                    onSuccess: () => {
+                        cancelEditing();
+                    },
                     onError: (received) => {
                         const failures = received as Record<string, string>;
 
@@ -175,8 +289,8 @@ export default function TimeEntriesTable({
     }, [highlightedEntryId]);
 
     return (
-        <div ref={container} className="w-full">
-            <div className="overflow-x-auto">
+        <>
+            <div ref={container} className="w-full overflow-x-auto">
                 <Table>
                     <TableHeader>
                         <TableRow>
@@ -204,11 +318,24 @@ export default function TimeEntriesTable({
 
                         {rows.map((row) => {
                             if (row.kind === 'notWorking') {
-                                return (
+                                return addingInGapAt === row.gap.startedAt &&
+                                    draft !== null ? (
+                                    <TimeEntryEditRow
+                                        key={`gap-${row.gap.startedAt}`}
+                                        draft={draft}
+                                        projects={projects}
+                                        errors={errors}
+                                        processing={processing}
+                                        onChange={changeDraft}
+                                        onCancel={cancelEditing}
+                                        onConfirm={confirmAdding}
+                                    />
+                                ) : (
                                     <NotWorkingReadRow
                                         key={`gap-${row.gap.startedAt}`}
                                         gap={row.gap}
                                         timezone={timezone}
+                                        onAdd={() => startAddingInGap(row.gap)}
                                     />
                                 );
                             }
@@ -235,14 +362,38 @@ export default function TimeEntriesTable({
                                         entry.id === highlightedEntryId
                                     }
                                     onEdit={() => startEditing(entry)}
+                                    onAddAbove={() => startAdding(entry)}
                                 />
                             );
                         })}
+
+                        {adding && addingInGapAt === null && draft !== null && (
+                            <TimeEntryEditRow
+                                draft={draft}
+                                projects={projects}
+                                errors={errors}
+                                processing={processing}
+                                onChange={changeDraft}
+                                onCancel={cancelEditing}
+                                onConfirm={confirmAdding}
+                            />
+                        )}
                     </TableBody>
                 </Table>
             </div>
 
             <PaginationFooter paginator={entries} only={ONLY} />
-        </div>
+
+            <div className="pt-4">
+                <Button
+                    variant="outline"
+                    onClick={() => startAdding()}
+                    disabled={adding || editingId !== null}
+                >
+                    <PlusIcon />
+                    Add entry
+                </Button>
+            </div>
+        </>
     );
 }

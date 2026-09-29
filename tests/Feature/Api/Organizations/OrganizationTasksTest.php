@@ -627,3 +627,22 @@ test('the requesters of many tasks are resolved without a query per task', funct
 
     expect(queriesTouching($queries, 'from `users`'))->toBeLessThanOrEqual(2);
 });
+
+test('a one-off task created from the Edit Time page is not listed', function () {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+
+    $organization->run(function () use ($member) {
+        $project = Project::factory()->create();
+        joinProject($project, $member);
+
+        Task::factory()->create(['project_id' => $project->id, 'title' => 'Planned work']);
+        Task::factory()->adHoc()->create(['project_id' => $project->id, 'title' => 'One-off work']);
+    });
+
+    $response = $this->withHeaders(tokenHeaderFor($member))->getJson(organizationTasksUrl($organization));
+
+    $response->assertOk();
+    $response->assertJsonCount(1, 'tasks');
+    $response->assertJsonPath('tasks.0.title', 'Planned work');
+});

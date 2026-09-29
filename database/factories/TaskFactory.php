@@ -26,6 +26,11 @@ class TaskFactory extends Factory
         ];
     }
 
+    public function adHoc(): static
+    {
+        return $this->state(fn() => ['is_ad_hoc' => true]);
+    }
+
     public function withoutDescription(): static
     {
         return $this->state(fn() => ['description' => null]);

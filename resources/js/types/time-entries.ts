@@ -3,6 +3,7 @@ import type { Paginator } from '@/types/pagination';
 export type TimeEntryTask = {
     id: number;
     title: string;
+    isAdHoc: boolean;
 };
 
 export type TimeEntryProject = {

@@ -23,9 +23,10 @@ use Illuminate\Support\Facades\DB;
  * @property ?int $requested_by_user_id
  * @property ?string $jira_issue_id
  * @property ?string $jira_issue_key
+ * @property bool $is_ad_hoc
  * @property ?Carbon $created_at
  */
-#[Fillable(['project_id', 'title', 'description', 'requested_by_user_id', 'jira_issue_id', 'jira_issue_key'])]
+#[Fillable(['project_id', 'title', 'description', 'requested_by_user_id', 'jira_issue_id', 'jira_issue_key', 'is_ad_hoc'])]
 class Task extends Model
 {
     /** @use HasFactory<TaskFactory> */
@@ -79,6 +80,12 @@ class Task extends Model
     public function newEloquentBuilder($query): TasksBuilder
     {
         return new TasksBuilder($query);
+    }
+
+    /** @return array<string, mixed> */
+    protected function casts(): array
+    {
+        return ['is_ad_hoc' => 'boolean'];
     }
 
     /** @param Builder<Task> $query */
