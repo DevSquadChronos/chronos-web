@@ -53,6 +53,7 @@ Route::prefix('roles')->as('roles.')->group(function () {
     Route::post('/', [RolesController::class, 'store'])->name('store');
     Route::patch('/{role}', [RolesController::class, 'update'])->name('update');
     Route::patch('/{role}/permissions', [RolesController::class, 'updatePermission'])->name('permissions.update');
+    Route::delete('/{role}', [RolesController::class, 'destroy'])->name('destroy');
 });
 
 Route::prefix('projects')->as('projects.')->group(function () {

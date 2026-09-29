@@ -73,127 +73,125 @@ export default function ProjectsTable({
     }
 
     return (
-        <>
-            <Table>
-                <TableHeader>
-                    <TableRow>
-                        <TableHead>Project</TableHead>
-                        <TableHead>Members</TableHead>
-                        <TableHead>Status</TableHead>
-                        <SortableDateHeader
-                            label="Created"
-                            direction={filters.sort}
-                            onToggle={toggleSort}
-                        />
-                        <TableHead className="w-9" />
-                    </TableRow>
-                </TableHeader>
-                <TableBody>
-                    {projects.data.length === 0 ? (
-                        <TableEmpty colSpan={COLUMN_COUNT}>
-                            {emptyMessage()}
-                        </TableEmpty>
-                    ) : (
-                        projects.data.map((project) => (
-                            <TableRow key={project.id}>
-                                <TableCell className="font-medium">
-                                    <span
-                                        className="block max-w-56 truncate"
-                                        title={project.name}
-                                    >
-                                        {project.name}
-                                    </span>
-                                    <span
-                                        className="block max-w-56 truncate text-xs text-muted-foreground"
-                                        title={project.description ?? undefined}
-                                    >
-                                        {project.description ?? '—'}
-                                    </span>
-                                </TableCell>
-                                <TableCell>
-                                    <UserCoins
-                                        members={project.members}
-                                        total={project.memberCount}
-                                    />
-                                </TableCell>
-                                <TableCell>
-                                    {project.status === 'active' ? (
-                                        <Badge variant="green">Active</Badge>
-                                    ) : (
-                                        <Badge variant="neutral">
-                                            Archived
-                                        </Badge>
-                                    )}
-                                </TableCell>
-                                <TableCell className="text-muted-foreground">
-                                    {project.createdAt}
-                                </TableCell>
-                                <TableCell className="text-right">
-                                    <DropdownMenu>
-                                        <DropdownMenuTrigger asChild>
-                                            <Button
-                                                type="button"
-                                                variant="ghost"
-                                                size="icon-sm"
+        <Table
+            footer={
+                <PaginationFooter paginator={projects} only={RELOAD_ONLY} />
+            }
+        >
+            <TableHeader>
+                <TableRow>
+                    <TableHead>Project</TableHead>
+                    <TableHead>Members</TableHead>
+                    <TableHead>Status</TableHead>
+                    <SortableDateHeader
+                        label="Created"
+                        direction={filters.sort}
+                        onToggle={toggleSort}
+                    />
+                    <TableHead className="w-9" />
+                </TableRow>
+            </TableHeader>
+            <TableBody>
+                {projects.data.length === 0 ? (
+                    <TableEmpty colSpan={COLUMN_COUNT}>
+                        {emptyMessage()}
+                    </TableEmpty>
+                ) : (
+                    projects.data.map((project) => (
+                        <TableRow key={project.id}>
+                            <TableCell className="font-medium">
+                                <span
+                                    className="block max-w-56 truncate"
+                                    title={project.name}
+                                >
+                                    {project.name}
+                                </span>
+                                <span
+                                    className="block max-w-56 truncate text-xs text-muted-foreground"
+                                    title={project.description ?? undefined}
+                                >
+                                    {project.description ?? '—'}
+                                </span>
+                            </TableCell>
+                            <TableCell>
+                                <UserCoins
+                                    members={project.members}
+                                    total={project.memberCount}
+                                />
+                            </TableCell>
+                            <TableCell>
+                                {project.status === 'active' ? (
+                                    <Badge variant="green">Active</Badge>
+                                ) : (
+                                    <Badge variant="neutral">Archived</Badge>
+                                )}
+                            </TableCell>
+                            <TableCell className="text-muted-foreground">
+                                {project.createdAt}
+                            </TableCell>
+                            <TableCell className="text-right">
+                                <DropdownMenu>
+                                    <DropdownMenuTrigger asChild>
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            size="icon-sm"
+                                        >
+                                            <MoreHorizontal />
+                                            <span className="sr-only">
+                                                {`Open actions for ${project.name}`}
+                                            </span>
+                                        </Button>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent align="end">
+                                        <Link
+                                            href={show.url({
+                                                organization: organization.slug,
+                                                project: project.id,
+                                            })}
+                                        >
+                                            <DropdownMenuItem>
+                                                <Eye />
+                                                View project
+                                            </DropdownMenuItem>
+                                        </Link>
+                                        {project.isArchived ? (
+                                            <DropdownMenuItem
+                                                onClick={() =>
+                                                    onRestore(project)
+                                                }
                                             >
-                                                <MoreHorizontal />
-                                                <span className="sr-only">
-                                                    {`Open actions for ${project.name}`}
-                                                </span>
-                                            </Button>
-                                        </DropdownMenuTrigger>
-                                        <DropdownMenuContent align="end">
-                                            <Link
-                                                href={show.url({
-                                                    organization:
-                                                        organization.slug,
-                                                    project: project.id,
-                                                })}
-                                            >
-                                                <DropdownMenuItem>
-                                                    <Eye />
-                                                    View project
-                                                </DropdownMenuItem>
-                                            </Link>
-                                            {project.isArchived ? (
+                                                <ArchiveRestore />
+                                                Restore project
+                                            </DropdownMenuItem>
+                                        ) : (
+                                            <>
                                                 <DropdownMenuItem
                                                     onClick={() =>
-                                                        onRestore(project)
+                                                        onEdit(project)
                                                     }
                                                 >
-                                                    <ArchiveRestore />
-                                                    Restore project
+                                                    <Pencil />
+                                                    Edit project
                                                 </DropdownMenuItem>
-                                            ) : (
-                                                <>
-                                                    <DropdownMenuItem
-                                                        onClick={() =>
-                                                            onEdit(project)
-                                                        }
-                                                    >
-                                                        <Pencil />
-                                                        Edit project
-                                                    </DropdownMenuItem>
-                                                    <DropdownMenuSeparator />
-                                                    <DropdownMenuItem
-                                                        onClick={() =>
-                                                            onArchive(project)
-                                                        }
-                                                    >
-                                                        <Archive />
-                                                        Archive project
-                                                    </DropdownMenuItem>
-                                                </>
-                                            )}
-                                        </DropdownMenuContent>
-                                    </DropdownMenu>
-                                </TableCell>
-                            </TableRow>
-                        ))
-                    )}
-                </TableBody>
-            </Table>
-            <PaginationFooter paginator={projects} only={RELOAD_ONLY} />
-        </>
+                                                <DropdownMenuSeparator />
+                                                <DropdownMenuItem
+                                                    onClick={() =>
+                                                        onArchive(project)
+                                                    }
+                                                >
+                                                    <Archive />
+                                                    Archive project
+                                                </DropdownMenuItem>
+                                            </>
+                                        )}
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
+                            </TableCell>
+                        </TableRow>
+                    ))
+                )}
+            </TableBody>
+        </Table>
     );
 }
