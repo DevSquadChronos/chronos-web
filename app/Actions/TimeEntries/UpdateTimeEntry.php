@@ -15,6 +15,7 @@ class UpdateTimeEntry
 {
     public function __construct(
         private readonly RecordTimeEntryAdjustment $recordAdjustment,
+        private readonly SnapshotTimeEntry $snapshot,
         private readonly ResolveEntryTask $resolveTask,
     ) {}
 
@@ -31,7 +32,7 @@ class UpdateTimeEntry
     public function handle(TimeEntry $entry, User $actor, array $attributes): TimeEntry
     {
         return DB::transaction(function () use ($entry, $actor, $attributes): TimeEntry {
-            $before   = $this->recordAdjustment->snapshot($entry);
+            $before   = $this->snapshot->handle($entry);
             $previous = $entry->task;
 
             $seconds = (int) $attributes['started_at']->diffInSeconds($attributes['ended_at']);
@@ -53,7 +54,7 @@ class UpdateTimeEntry
                 $actor,
                 TimeEntryAdjustmentAction::Updated,
                 $attributes['reason'],
-                ['before' => $before, 'after' => $this->recordAdjustment->snapshot($entry)],
+                ['before' => $before, 'after' => $this->snapshot->handle($entry)],
             );
 
             return $entry;

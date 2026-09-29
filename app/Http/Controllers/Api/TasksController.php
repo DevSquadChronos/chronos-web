@@ -9,6 +9,7 @@ use App\Http\Requests\Api\ListTasksRequest;
 use App\Http\Resources\Api\TaskResource;
 use App\Models\Organization;
 use App\Models\Task;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 
@@ -32,8 +33,24 @@ class TasksController
             )
             ->get());
 
+        $this->attachRequesters($tasks);
+
         return response()->json([
             'tasks' => TaskResource::collection($tasks),
         ]);
+    }
+
+    /** @param Collection<int, Task> $tasks */
+    private function attachRequesters(Collection $tasks): void
+    {
+        $requesters = User::query()
+            ->whereKey($tasks->pluck('requested_by_user_id')->filter()->unique())
+            ->get(['id', 'name', 'avatar'])
+            ->keyBy('id');
+
+        $tasks->each(fn(Task $task) => $task->setAttribute(
+            TaskResource::REQUESTER_ATTRIBUTE,
+            $requesters->get($task->requested_by_user_id),
+        ));
     }
 }

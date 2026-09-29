@@ -27,15 +27,4 @@ class RecordTimeEntryAdjustment
             'changes'       => $changes,
         ]);
     }
-
-    /** @return array<string, mixed> */
-    public function snapshot(TimeEntry $entry): array
-    {
-        return [
-            'started_at' => $entry->started_at->toIso8601ZuluString('millisecond'),
-            'ended_at'   => $entry->ended_at?->toIso8601ZuluString('millisecond'),
-            'project_id' => $entry->project_id,
-            'task_id'    => $entry->task_id,
-        ];
-    }
 }

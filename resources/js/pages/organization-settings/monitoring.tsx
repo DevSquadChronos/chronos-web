@@ -10,6 +10,13 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
 import { Spinner } from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
@@ -103,18 +110,6 @@ export default function Monitoring({
     }
 
     const captureIsOff = !data.screenshot_capture;
-
-    const screenshotIntervalValues = screenshotIntervalOptions.map(
-        (option) => option.value,
-    );
-    const screenshotIntervalMin = Math.min(...screenshotIntervalValues);
-    const screenshotIntervalMax = Math.max(...screenshotIntervalValues);
-
-    const idleReminderValues = idleReminderOptions.map(
-        (option) => option.value,
-    );
-    const idleReminderMin = Math.min(...idleReminderValues);
-    const idleReminderMax = Math.max(...idleReminderValues);
 
     return (
         <>
@@ -228,35 +223,51 @@ export default function Monitoring({
                                     <div className="grid gap-4 @min-[640px]:grid-cols-2">
                                         <div className="grid gap-2">
                                             <Label htmlFor="screenshot_interval_minutes">
-                                                Screenshot interval (minutes)
+                                                Screenshot interval
                                             </Label>
-                                            <Input
-                                                id="screenshot_interval_minutes"
-                                                type="number"
-                                                inputMode="numeric"
-                                                min={screenshotIntervalMin}
-                                                max={screenshotIntervalMax}
+                                            <Select
+                                                value={String(
+                                                    data.screenshot_interval_minutes,
+                                                )}
                                                 disabled={captureIsOff}
-                                                aria-invalid={
-                                                    !!errors.screenshot_interval_minutes
-                                                }
-                                                aria-describedby={
-                                                    captureIsOff
-                                                        ? 'capture-off-explanation'
-                                                        : undefined
-                                                }
-                                                value={
-                                                    data.screenshot_interval_minutes
-                                                }
-                                                onChange={(event) =>
+                                                onValueChange={(value) =>
                                                     setData(
                                                         'screenshot_interval_minutes',
-                                                        Number(
-                                                            event.target.value,
-                                                        ),
+                                                        Number(value),
                                                     )
                                                 }
-                                            />
+                                            >
+                                                <SelectTrigger
+                                                    id="screenshot_interval_minutes"
+                                                    className="w-full"
+                                                    aria-invalid={
+                                                        !!errors.screenshot_interval_minutes
+                                                    }
+                                                    aria-describedby={
+                                                        captureIsOff
+                                                            ? 'capture-off-explanation'
+                                                            : undefined
+                                                    }
+                                                >
+                                                    <SelectValue />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    {screenshotIntervalOptions.map(
+                                                        (option) => (
+                                                            <SelectItem
+                                                                key={
+                                                                    option.value
+                                                                }
+                                                                value={String(
+                                                                    option.value,
+                                                                )}
+                                                            >
+                                                                {option.label}
+                                                            </SelectItem>
+                                                        ),
+                                                    )}
+                                                </SelectContent>
+                                            </Select>
                                             <InputError
                                                 message={
                                                     errors.screenshot_interval_minutes
@@ -266,29 +277,45 @@ export default function Monitoring({
 
                                         <div className="grid gap-2">
                                             <Label htmlFor="idle_reminder_minutes">
-                                                Idle reminder after (minutes)
+                                                Idle reminder after
                                             </Label>
-                                            <Input
-                                                id="idle_reminder_minutes"
-                                                type="number"
-                                                inputMode="numeric"
-                                                min={idleReminderMin}
-                                                max={idleReminderMax}
-                                                aria-invalid={
-                                                    !!errors.idle_reminder_minutes
-                                                }
-                                                value={
-                                                    data.idle_reminder_minutes
-                                                }
-                                                onChange={(event) =>
+                                            <Select
+                                                value={String(
+                                                    data.idle_reminder_minutes,
+                                                )}
+                                                onValueChange={(value) =>
                                                     setData(
                                                         'idle_reminder_minutes',
-                                                        Number(
-                                                            event.target.value,
-                                                        ),
+                                                        Number(value),
                                                     )
                                                 }
-                                            />
+                                            >
+                                                <SelectTrigger
+                                                    id="idle_reminder_minutes"
+                                                    className="w-full"
+                                                    aria-invalid={
+                                                        !!errors.idle_reminder_minutes
+                                                    }
+                                                >
+                                                    <SelectValue />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    {idleReminderOptions.map(
+                                                        (option) => (
+                                                            <SelectItem
+                                                                key={
+                                                                    option.value
+                                                                }
+                                                                value={String(
+                                                                    option.value,
+                                                                )}
+                                                            >
+                                                                {option.label}
+                                                            </SelectItem>
+                                                        ),
+                                                    )}
+                                                </SelectContent>
+                                            </Select>
                                             <InputError
                                                 message={
                                                     errors.idle_reminder_minutes

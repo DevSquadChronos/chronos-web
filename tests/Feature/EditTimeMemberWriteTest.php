@@ -207,7 +207,7 @@ test('a stale version is still refused when acting for a member', function () {
                 'version' => '2020-01-01T00:00:00.000Z',
             ])
         )
-        ->assertStatus(409);
+        ->assertSessionHasErrors('version');
 });
 
 test('a running entry of a member cannot be edited', function () {
