@@ -19,6 +19,10 @@ class ShowDayRequest extends FormRequest
 
     private ?string $resolvedDate = null;
 
+    private ?TimeEntry $linkedEntry = null;
+
+    private bool $linkedEntryResolved = false;
+
     public function authorize(): bool
     {
         return true;
@@ -87,19 +91,28 @@ class ShowDayRequest extends FormRequest
                 : $today;
     }
 
-    private function dayOfLinkedEntry(): ?string
+    public function linkedEntry(): ?TimeEntry
     {
+        if ($this->linkedEntryResolved) {
+            return $this->linkedEntry;
+        }
+
+        $this->linkedEntryResolved = true;
+
         $id = $this->highlightedEntryId();
 
         if ($id === null) {
             return null;
         }
 
-        $entry = TimeEntry::query()
+        return $this->linkedEntry = TimeEntry::query()
             ->where('id', $id)
             ->where('user_id', $this->subjectMember()->id)
             ->first();
+    }
 
-        return $entry?->started_at?->setTimezone($this->timezone())->toDateString();
+    private function dayOfLinkedEntry(): ?string
+    {
+        return $this->linkedEntry()?->started_at?->setTimezone($this->timezone())->toDateString();
     }
 }

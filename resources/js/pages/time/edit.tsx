@@ -29,6 +29,8 @@ export default function EditTime({
     highlightedEntryId,
     summary,
     entries,
+    notWorking,
+    timeline,
     projects,
     hasStoredTimezone,
     members,
@@ -166,13 +168,14 @@ export default function EditTime({
                 </div>
 
                 <DayTimeline
-                    entries={entries}
+                    entries={timeline}
                     date={date}
                     timezone={timezone}
                 />
 
                 <TimeEntriesTable
                     entries={entries}
+                    notWorking={notWorking}
                     projects={projects}
                     organization={organization.slug}
                     date={date}

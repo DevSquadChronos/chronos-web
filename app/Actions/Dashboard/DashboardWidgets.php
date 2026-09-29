@@ -22,6 +22,7 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\OptionalProp;
 
@@ -136,21 +137,57 @@ class DashboardWidgets
         /** @var Organization $organization */
         $organization = tenant();
 
-        $count = $query->visibleUserIds !== null
-            ? count($query->visibleUserIds)
+        $filteredUserIds = $this->filteredMemberIds($query);
+
+        $count = $filteredUserIds !== null
+            ? count($filteredUserIds)
             : $organization->users()->wherePivotNull('deactivated_at')->count();
 
         $online = TimeEntry::query()
             ->toBase()
             ->when(
-                $query->visibleUserIds !== null,
-                fn(QueryBuilder $entries) => $entries->whereIn('user_id', $query->visibleUserIds ?? [])
+                $filteredUserIds !== null,
+                fn(QueryBuilder $entries) => $entries->whereIn('user_id', $filteredUserIds ?? [])
             )
             ->where('ended_at', '>=', Carbon::now()->subMinutes(self::ONLINE_WINDOW_MINUTES))
             ->distinct()
             ->count('user_id');
 
         return ['count' => $count, 'online' => $online];
+    }
+
+    /** @return ?array<int, int> */
+    private function filteredMemberIds(DashboardQueryDTO $query): ?array
+    {
+        $ids = $query->visibleUserIds;
+
+        if ($query->roleSlugs) {
+            $roleMemberIds = $this->memberIdsForRoles($query->roleSlugs);
+            $ids           = $ids === null ? $roleMemberIds : array_intersect($ids, $roleMemberIds);
+        }
+
+        if ($query->projectIds) {
+            $projectMemberIds = $this->memberIdsForProjects($query->projectIds);
+            $ids              = $ids === null ? $projectMemberIds : array_intersect($ids, $projectMemberIds);
+        }
+
+        return $ids === null ? null : array_values($ids);
+    }
+
+    /**
+     * @param array<int, int> $projectIds
+     * @return array<int, int>
+     */
+    private function memberIdsForProjects(array $projectIds): array
+    {
+        /** @var array<int, int> $ids */
+        $ids = DB::table('project_user')
+            ->whereIn('project_id', $projectIds)
+            ->distinct()
+            ->pluck('user_id')
+            ->all();
+
+        return $ids;
     }
 
     /** @return array<int, array{date: string, hours: float}> */

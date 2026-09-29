@@ -11,7 +11,10 @@ use Illuminate\Support\Facades\DB;
 
 class DeleteTimeEntry
 {
-    public function __construct(private readonly RecordTimeEntryAdjustment $recordAdjustment) {}
+    public function __construct(
+        private readonly RecordTimeEntryAdjustment $recordAdjustment,
+        private readonly SnapshotTimeEntry $snapshot,
+    ) {}
 
     public function handle(TimeEntry $entry, User $actor, string $reason): void
     {
@@ -21,7 +24,7 @@ class DeleteTimeEntry
                 $actor,
                 TimeEntryAdjustmentAction::Deleted,
                 $reason,
-                ['before' => $this->recordAdjustment->snapshot($entry), 'after' => []],
+                ['before' => $this->snapshot->handle($entry), 'after' => []],
             );
 
             $entry->delete();

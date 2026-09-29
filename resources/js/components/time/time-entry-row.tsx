@@ -2,6 +2,7 @@ import {
     ArrowUpFromDotIcon,
     CheckIcon,
     PencilIcon,
+    PlusIcon,
     Trash2Icon,
     XIcon,
 } from 'lucide-react';
@@ -13,6 +14,7 @@ import { formatClock, formatDuration, maskClock } from '@/lib/time-entries';
 import { cn } from '@/lib/utils';
 import type {
     EditTimeProjectOption,
+    NotWorkingRow as GapRow,
     TimeEntryRow as EntryRow,
 } from '@/types/time-entries';
 
@@ -112,6 +114,49 @@ export function TimeEntryReadRow({
                         </button>
                     </div>
                 )}
+            </TableCell>
+        </TableRow>
+    );
+}
+
+export function NotWorkingReadRow({
+    gap,
+    timezone,
+    onAdd,
+}: {
+    readonly gap: GapRow;
+    readonly timezone: string;
+    readonly onAdd: () => void;
+}) {
+    return (
+        <TableRow
+            data-not-working={gap.startedAt}
+            className="text-slate-400 dark:text-slate-500"
+        >
+            <TableCell className="text-right tabular-nums">
+                {formatClock(gap.startedAt, timezone)}
+            </TableCell>
+            <TableCell className="text-right tabular-nums">
+                {formatClock(gap.endedAt, timezone)}
+            </TableCell>
+            <TableCell className="text-right tabular-nums">
+                {formatDuration(gap.seconds)}
+            </TableCell>
+            <TableCell>Not Working</TableCell>
+            <TableCell>Not Working</TableCell>
+            <TableCell>—</TableCell>
+            <TableCell>
+                <div className="flex items-center gap-4">
+                    <button
+                        type="button"
+                        data-gap-add
+                        onClick={onAdd}
+                        aria-label={`Add an entry between ${formatClock(gap.startedAt, timezone)} and ${formatClock(gap.endedAt, timezone)}`}
+                        className="rounded-sm text-slate-500 transition-colors hover:text-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:outline-none dark:text-slate-400 dark:hover:text-indigo-400 dark:focus-visible:ring-indigo-400"
+                    >
+                        <PlusIcon className="size-5" />
+                    </button>
+                </div>
             </TableCell>
         </TableRow>
     );

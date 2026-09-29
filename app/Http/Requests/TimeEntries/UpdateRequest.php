@@ -15,7 +15,7 @@ class UpdateRequest extends FormRequest
 
     public function authorize(): bool
     {
-        return $this->entry()->user_id === $this->user()->id;
+        return $this->user()->can('update', $this->entry());
     }
 
     #[\Override]
@@ -41,6 +41,12 @@ class UpdateRequest extends FormRequest
             }
 
             $entry = $this->entry();
+
+            if ($entry->updated_at?->toIso8601ZuluString('millisecond') !== $this->string('version')->toString()) {
+                $validator->errors()->add('version', __('This entry changed somewhere else. Reload the day and try again.'));
+
+                return;
+            }
 
             if ($entry->isRunning()) {
                 $validator->errors()->add('ended_at', __('An entry that is still running cannot be edited.'));
