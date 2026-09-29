@@ -46,4 +46,5 @@ export type EditTimePageProps = {
     entries: Paginator<TimeEntryRow>;
     notWorking: NotWorkingRow[];
     timeline: TimelineBand[];
+    hasStoredTimezone: boolean;
 };

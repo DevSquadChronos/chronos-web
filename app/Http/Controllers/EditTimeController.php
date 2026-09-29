@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\TimeEntries\ShowDayRequest;
 use App\Http\Requests\TimeEntries\UpdateDayRequest;
+use App\Http\Requests\TimeEntries\UpdateTimezoneRequest;
 use App\Http\Resources\TimeEntryRowResource;
 use App\Models\Organization;
 use App\Models\TimeEntry;
@@ -48,7 +49,18 @@ class EditTimeController
             'entries'            => $entries->through(fn(TimeEntry $entry): array => new TimeEntryRowResource($entry)->resolve()),
             'notWorking'         => $notWorking,
             'timeline'           => $this->timeline($day),
+            'hasStoredTimezone'  => $member->timezone !== null,
         ]);
+    }
+
+    public function updateTimezone(UpdateTimezoneRequest $request): RedirectResponse
+    {
+        /** @var User $member */
+        $member = $request->user();
+
+        $member->update(['timezone' => $request->string('timezone')->toString()]);
+
+        return back();
     }
 
     public function updateDay(UpdateDayRequest $request): RedirectResponse
