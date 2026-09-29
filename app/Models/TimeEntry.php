@@ -26,7 +26,9 @@ use Illuminate\Support\Carbon;
  * @property ?Carbon $ended_at
  * @property int $captured_seconds
  * @property int $tracked_seconds
+ * @property ?Carbon $manually_adjusted_at
  * @property ?Carbon $created_at
+ * @property ?Carbon $updated_at
  */
 #[Fillable([
     'project_id',
@@ -36,6 +38,7 @@ use Illuminate\Support\Carbon;
     'ended_at',
     'captured_seconds',
     'tracked_seconds',
+    'manually_adjusted_at',
 ])]
 class TimeEntry extends Model
 {
@@ -55,6 +58,17 @@ class TimeEntry extends Model
     public function task(): BelongsTo
     {
         return $this->belongsTo(Task::class);
+    }
+
+    /** @return HasMany<TimeEntryAdjustment, $this> */
+    public function adjustments(): HasMany
+    {
+        return $this->hasMany(TimeEntryAdjustment::class);
+    }
+
+    public function isManuallyAdjusted(): bool
+    {
+        return $this->manually_adjusted_at !== null;
     }
 
     public function isRunning(): bool
@@ -77,8 +91,9 @@ class TimeEntry extends Model
     protected function casts(): array
     {
         return [
-            'started_at' => 'datetime',
-            'ended_at'   => 'datetime',
+            'started_at'           => 'datetime',
+            'ended_at'             => 'datetime',
+            'manually_adjusted_at' => 'datetime',
         ];
     }
 

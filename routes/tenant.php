@@ -28,6 +28,7 @@ Route::prefix('time')->as('time.')->group(function () {
     Route::get('/edit', [EditTimeController::class, 'index'])->name('edit');
     Route::put('/day', [EditTimeController::class, 'updateDay'])->name('day.update');
     Route::put('/timezone', [EditTimeController::class, 'updateTimezone'])->name('timezone.update');
+    Route::put('/entries/{timeEntry}', [EditTimeController::class, 'update'])->name('entries.update');
 });
 
 Route::prefix('settings')->as('organization.')->group(function () {
