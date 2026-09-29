@@ -142,11 +142,6 @@ test('a project name must be unique within the organization', function () {
     expect($organization->run(fn() => Project::query()->count()))->toBe(1);
 });
 
-/**
- * Uniqueness is delegated to the database, so casing follows the tenant
- * connection's collation. Tenants run on SQLite under test, where string
- * comparison is case-sensitive.
- */
 test('project name uniqueness follows the database collation', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
@@ -725,6 +720,39 @@ test('the members filter matches a project if it includes any of the selected pe
         );
 });
 
+test('the status counts reflect the members filter', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $alice = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($alice, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    $bob = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($bob, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    $organization->run(function () use ($alice, $bob) {
+        $aliceActive   = Project::factory()->create(['name' => 'Alice Active']);
+        $aliceArchived = Project::factory()->archived()->create(['name' => 'Alice Archived']);
+        $bobActive     = Project::factory()->create(['name' => 'Bob Active']);
+
+        DB::table('project_user')->insert([
+            ['project_id' => $aliceActive->id, 'user_id' => $alice->id, 'created_at' => now(), 'updated_at' => now()],
+            ['project_id' => $aliceArchived->id, 'user_id' => $alice->id, 'created_at' => now(), 'updated_at' => now()],
+            ['project_id' => $bobActive->id, 'user_id' => $bob->id, 'created_at' => now(), 'updated_at' => now()],
+        ]);
+    });
+
+    actingAs($owner)
+        ->get(route('projects.index', ['organization' => $organization->slug, 'members' => [$alice->id]]))
+        ->assertOk()
+        ->assertInertia(
+            fn($page) => $page
+                ->where('counts.all', 2)
+                ->where('counts.active', 1)
+                ->where('counts.archived', 1)
+        );
+});
+
 test('members and search filters combine', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
@@ -738,7 +766,6 @@ test('members and search filters combine', function () {
             ['project_id' => $match->id, 'user_id' => $alice->id, 'created_at' => now(), 'updated_at' => now()],
         ]);
 
-        // Same member, but the search term won't match this one.
         $sameMemberDifferentName = Project::factory()->create(['name' => 'Mobile App v2']);
         DB::table('project_user')->insert([
             ['project_id' => $sameMemberDifferentName->id, 'user_id' => $alice->id, 'created_at' => now(), 'updated_at' => now()],
@@ -799,6 +826,111 @@ test('an archived project reports status archived', function () {
         ->get(route('projects.index', ['organization' => $organization->slug]))
         ->assertOk()
         ->assertInertia(fn($page) => $page->where('projects.data.0.status', 'archived'));
+});
+
+test('the members filter combines with the active tab', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $alice = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($alice, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    $organization->run(function () use ($alice) {
+        $activeWithAlice = Project::factory()->create(['name' => 'Active With Alice']);
+        DB::table('project_user')->insert([
+            ['project_id' => $activeWithAlice->id, 'user_id' => $alice->id, 'created_at' => now(), 'updated_at' => now()],
+        ]);
+
+        $archivedWithAlice = Project::factory()->archived()->create(['name' => 'Archived With Alice']);
+        DB::table('project_user')->insert([
+            ['project_id' => $archivedWithAlice->id, 'user_id' => $alice->id, 'created_at' => now(), 'updated_at' => now()],
+        ]);
+    });
+
+    actingAs($owner)
+        ->get(route('projects.index', [
+            'organization' => $organization->slug,
+            'members'      => [$alice->id],
+            'tab'          => 'active',
+        ]))
+        ->assertOk()
+        ->assertInertia(
+            fn($page) => $page
+                ->has('projects.data', 1)
+                ->where('projects.data.0.name', 'Active With Alice')
+        );
+});
+
+test('the members filter combines with the archived tab', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $alice = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($alice, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    $organization->run(function () use ($alice) {
+        $activeWithAlice = Project::factory()->create(['name' => 'Active With Alice']);
+        DB::table('project_user')->insert([
+            ['project_id' => $activeWithAlice->id, 'user_id' => $alice->id, 'created_at' => now(), 'updated_at' => now()],
+        ]);
+
+        $archivedWithAlice = Project::factory()->archived()->create(['name' => 'Archived With Alice']);
+        DB::table('project_user')->insert([
+            ['project_id' => $archivedWithAlice->id, 'user_id' => $alice->id, 'created_at' => now(), 'updated_at' => now()],
+        ]);
+    });
+
+    actingAs($owner)
+        ->get(route('projects.index', [
+            'organization' => $organization->slug,
+            'members'      => [$alice->id],
+            'tab'          => 'archived',
+        ]))
+        ->assertOk()
+        ->assertInertia(
+            fn($page) => $page
+                ->has('projects.data', 1)
+                ->where('projects.data.0.name', 'Archived With Alice')
+        );
+});
+
+test('members, tab, and search filters all combine together', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $alice = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($alice, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    $organization->run(function () use ($alice) {
+        $match = Project::factory()->create(['name' => 'Website Redesign']);
+        DB::table('project_user')->insert([
+            ['project_id' => $match->id, 'user_id' => $alice->id, 'created_at' => now(), 'updated_at' => now()],
+        ]);
+
+        $wrongName = Project::factory()->create(['name' => 'Mobile App v2']);
+        DB::table('project_user')->insert([
+            ['project_id' => $wrongName->id, 'user_id' => $alice->id, 'created_at' => now(), 'updated_at' => now()],
+        ]);
+
+        $wrongTab = Project::factory()->archived()->create(['name' => 'Website Archive']);
+        DB::table('project_user')->insert([
+            ['project_id' => $wrongTab->id, 'user_id' => $alice->id, 'created_at' => now(), 'updated_at' => now()],
+        ]);
+    });
+
+    actingAs($owner)
+        ->get(route('projects.index', [
+            'organization' => $organization->slug,
+            'members'      => [$alice->id],
+            'tab'          => 'active',
+            'search'       => 'Website',
+        ]))
+        ->assertOk()
+        ->assertInertia(
+            fn($page) => $page
+                ->has('projects.data', 1)
+                ->where('projects.data.0.name', 'Website Redesign')
+        );
 });
 
 test('clearing filters returns the current tab to its full list', function () {

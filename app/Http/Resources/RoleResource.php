@@ -25,6 +25,7 @@ class RoleResource extends JsonResource
             'value'       => $this->slug,
             'label'       => $this->label(),
             'isLocked'    => $this->slug === DefaultOrganizationRoles::OWNER,
+            'isDefault'   => in_array($this->slug, DefaultOrganizationRoles::builtIn(), true),
             'permissions' => collect(OrganizationPermission::cases())
                 ->mapWithKeys(fn(OrganizationPermission $permission) => [
                     $permission->value => $this->hasPermission($permission),

@@ -32,4 +32,13 @@ class RolePolicy
 
         return $this->hasCurrentOrganizationPermission($user, OrganizationPermission::ManageRoles);
     }
+
+    public function delete(User $user, Role $role): bool
+    {
+        if (in_array($role->slug, DefaultOrganizationRoles::builtIn(), true)) {
+            return false;
+        }
+
+        return $this->hasCurrentOrganizationPermission($user, OrganizationPermission::ManageRoles);
+    }
 }

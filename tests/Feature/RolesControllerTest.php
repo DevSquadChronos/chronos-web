@@ -2,8 +2,11 @@
 
 declare(strict_types = 1);
 
+use App\Actions\Roles\DeleteRole;
 use App\Enums\OrganizationPermission;
 use App\Jobs\RefreshRolePermissionsJob;
+use App\Jobs\RefreshUsersPermissions;
+use App\Models\OrganizationUser;
 use App\Models\Role;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
@@ -239,4 +242,237 @@ test('the owner role permissions cannot be changed even by a user with ManageRol
     );
 
     expect($hasPermission)->toBeTrue();
+});
+
+test('a user with ManageRoles can delete a custom role', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $role         = $organization->run(
+        fn() => Role::create(['name' => 'Team Lead', 'slug' => Role::generateUniqueSlug('Team Lead')])
+    );
+
+    actingAs($owner)
+        ->delete(route('roles.destroy', [
+            'organization' => $organization->slug,
+            'role'         => $role->id,
+        ]))
+        ->assertRedirect();
+
+    $roleExists = $organization->run(fn() => Role::query()->whereKey($role->id)->exists());
+
+    expect($roleExists)->toBeFalse();
+});
+
+test('none of the default roles can be deleted', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    foreach (DefaultOrganizationRoles::builtIn() as $slug) {
+        $role = $organization->run(fn() => Role::query()->where('slug', $slug)->firstOrFail());
+
+        actingAs($owner)
+            ->delete(route('roles.destroy', [
+                'organization' => $organization->slug,
+                'role'         => $role->id,
+            ]))
+            ->assertForbidden();
+
+        $roleExists = $organization->run(fn() => Role::query()->whereKey($role->id)->exists());
+
+        expect($roleExists)->toBeTrue();
+    }
+});
+
+test('a user without ManageRoles cannot delete a custom role', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $role         = $organization->run(
+        fn() => Role::create(['name' => 'Team Lead', 'slug' => Role::generateUniqueSlug('Team Lead')])
+    );
+
+    $member = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    actingAs($member)
+        ->delete(route('roles.destroy', [
+            'organization' => $organization->slug,
+            'role'         => $role->id,
+        ]))
+        ->assertForbidden();
+
+    $roleExists = $organization->run(fn() => Role::query()->whereKey($role->id)->exists());
+
+    expect($roleExists)->toBeTrue();
+});
+
+test('deleting a role reassigns its members to the default member role', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $role         = $organization->run(
+        fn() => Role::create(['name' => 'Team Lead', 'slug' => Role::generateUniqueSlug('Team Lead')])
+    );
+
+    $teamLead = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($teamLead, ['role' => $role->slug]);
+
+    actingAs($owner)
+        ->delete(route('roles.destroy', [
+            'organization' => $organization->slug,
+            'role'         => $role->id,
+        ]))
+        ->assertRedirect();
+
+    $membership = OrganizationUser::query()
+        ->where('organization_id', $organization->id)
+        ->where('user_id', $teamLead->id)
+        ->firstOrFail();
+
+    expect($membership->role)->toBe(DefaultOrganizationRoles::MEMBER);
+});
+
+test('deleting a role dispatches a job to refresh cached permissions for its previously assigned members', function () {
+    Queue::fake();
+
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $role         = $organization->run(
+        fn() => Role::create(['name' => 'Team Lead', 'slug' => Role::generateUniqueSlug('Team Lead')])
+    );
+
+    $teamLead = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($teamLead, ['role' => $role->slug]);
+
+    $organization->run(fn() => app(DeleteRole::class)->handle($organization, $role));
+
+    Queue::assertPushed(
+        fn(RefreshUsersPermissions $job) => $job->organization->is($organization)
+            && $job->userIds->contains($teamLead->id)
+    );
+});
+
+test('deleting a role with no members does not dispatch a permissions refresh job', function () {
+    Queue::fake();
+
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $role         = $organization->run(
+        fn() => Role::create(['name' => 'Unused Role', 'slug' => Role::generateUniqueSlug('Unused Role')])
+    );
+
+    $organization->run(fn() => app(DeleteRole::class)->handle($organization, $role));
+
+    Queue::assertNotPushed(RefreshUsersPermissions::class);
+});
+
+/**
+ * Custom role slugs are always unique (random suffix per Role::generateUniqueSlug()),
+ * so two organizations can never share one — this only reachable via a shared, literal
+ * slug like the default roles, which are no longer deletable at all. Kept as a direct
+ * unit-style check on the action so the organization_id scoping in
+ * DeleteRole::handle() stays covered even though the HTTP layer can no longer trigger
+ * a cross-organization collision.
+ */
+test('deleting a role only reassigns members within the same organization', function () {
+    $ownerA        = User::factory()->withOrganization()->create();
+    $organizationA = $ownerA->currentOrganization;
+
+    $ownerB        = User::factory()->withOrganization()->create();
+    $organizationB = $ownerB->currentOrganization;
+
+    $sharedSlug = 'shared-slug';
+
+    $roleA = $organizationA->run(fn() => Role::create(['name' => 'Team Lead', 'slug' => $sharedSlug]));
+    $organizationB->run(fn() => Role::create(['name' => 'Team Lead', 'slug' => $sharedSlug]));
+
+    $memberA = User::factory()->create(['current_organization_id' => $organizationA->id]);
+    $organizationA->users()->attach($memberA, ['role' => $sharedSlug]);
+
+    $memberB = User::factory()->create(['current_organization_id' => $organizationB->id]);
+    $organizationB->users()->attach($memberB, ['role' => $sharedSlug]);
+
+    $organizationA->run(fn() => app(DeleteRole::class)->handle($organizationA, $roleA));
+
+    $membershipA = OrganizationUser::query()
+        ->where('organization_id', $organizationA->id)
+        ->where('user_id', $memberA->id)
+        ->firstOrFail();
+
+    $membershipB = OrganizationUser::query()
+        ->where('organization_id', $organizationB->id)
+        ->where('user_id', $memberB->id)
+        ->firstOrFail();
+
+    expect($membershipA->role)->toBe(DefaultOrganizationRoles::MEMBER)
+        ->and($membershipB->role)->toBe($sharedSlug);
+});
+
+test('a role name must be unique within the organization', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    actingAs($owner)
+        ->post(route('roles.store', ['organization' => $organization->slug]), [
+            'name'        => 'Team Lead',
+            'permissions' => [],
+        ])
+        ->assertRedirect();
+
+    actingAs($owner)
+        ->post(route('roles.store', ['organization' => $organization->slug]), [
+            'name'        => 'Team Lead',
+            'permissions' => [],
+        ])
+        ->assertSessionHasErrors('name');
+
+    expect($organization->run(fn() => Role::query()->where('name', 'Team Lead')->count()))->toBe(1);
+});
+
+test('a unique role name can still be created', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    actingAs($owner)
+        ->post(route('roles.store', ['organization' => $organization->slug]), [
+            'name'        => 'Team Lead',
+            'permissions' => [],
+        ])
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    expect($organization->run(fn() => Role::query()->where('name', 'Team Lead')->exists()))->toBeTrue();
+});
+
+test('renaming a role to an existing name is rejected', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $memberRole   = $organization->run(
+        fn() => Role::query()->where('slug', DefaultOrganizationRoles::MEMBER)->firstOrFail()
+    );
+
+    actingAs($owner)
+        ->patch(route('roles.update', [
+            'organization' => $organization->slug,
+            'role'         => $memberRole->id,
+        ]), ['name' => 'Product Manager'])
+        ->assertSessionHasErrors('name');
+
+    $name = $organization->run(fn() => Role::query()->findOrFail($memberRole->id)->name);
+
+    expect($name)->not->toBe('Product Manager');
+});
+
+test('a role can be renamed to its own unchanged name without a uniqueness error', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $memberRole   = $organization->run(
+        fn() => Role::query()->where('slug', DefaultOrganizationRoles::MEMBER)->firstOrFail()
+    );
+
+    actingAs($owner)
+        ->patch(route('roles.update', [
+            'organization' => $organization->slug,
+            'role'         => $memberRole->id,
+        ]), ['name' => $memberRole->name])
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
 });

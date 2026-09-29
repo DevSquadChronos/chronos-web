@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -12,6 +13,7 @@ import {
     SheetHeader,
     SheetTitle,
 } from '@/components/ui/sheet';
+import { Spinner } from '@/components/ui/spinner';
 import {
     getPermissionGroup,
     PERMISSION_GROUP_ORDER,
@@ -31,6 +33,8 @@ type Props = {
     readonly name?: string;
     readonly description?: string;
     readonly onSave: (permissionKeys: string[], name?: string) => void;
+    readonly errors?: Partial<Record<string, string>>;
+    readonly processing?: boolean;
 };
 
 export default function CustomRoleSheet({
@@ -41,6 +45,8 @@ export default function CustomRoleSheet({
     name,
     description,
     onSave,
+    errors,
+    processing = false,
 }: Props) {
     const isNamedRole = name !== undefined;
     const [draftName, setDraftName] = useState(name ?? '');
@@ -82,7 +88,10 @@ export default function CustomRoleSheet({
 
     function handleSave() {
         onSave(draftPermissionKeys, isNamedRole ? draftName : undefined);
-        onOpenChange(false);
+
+        if (!isNamedRole) {
+            onOpenChange(false);
+        }
     }
 
     return (
@@ -120,6 +129,7 @@ export default function CustomRoleSheet({
                                 }
                                 required
                             />
+                            <InputError message={errors?.name} />
                         </div>
                     )}
 
@@ -227,8 +237,11 @@ export default function CustomRoleSheet({
                         <Button
                             type="button"
                             onClick={handleSave}
-                            disabled={isNamedRole && !draftName.trim()}
+                            disabled={
+                                processing || (isNamedRole && !draftName.trim())
+                            }
                         >
+                            {processing && <Spinner />}
                             {isNamedRole ? 'Create role' : 'Save'}
                         </Button>
                     </div>
