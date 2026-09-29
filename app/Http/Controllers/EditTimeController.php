@@ -37,7 +37,7 @@ class EditTimeController
         $linked = $request->linkedEntry();
 
         $day        = $this->day($member, $window);
-        $page       = $this->pageToOpen($day, $linked?->id);
+        $page       = $this->pageToOpen($request, $day, $linked?->id);
         $entries    = $this->paginateEntries($member, $window, $page);
         $notWorking = $this->notWorkingRows($day, $this->dayOpensAt($member, $window), $window, $entries);
 
@@ -100,11 +100,15 @@ class EditTimeController
     /**
      * @param Collection<int, TimeEntry> $day
      */
-    private function pageToOpen(Collection $day, ?int $entryId): int
+    private function pageToOpen(ShowDayRequest $request, Collection $day, ?int $entryId): int
     {
         $pages = max(1, (int) ceil($day->count() / self::ENTRIES_PER_PAGE));
 
-        return min($this->pageHolding($day, $entryId) ?? Paginator::resolveCurrentPage(), $pages);
+        $asked = $request->has('page')
+            ? Paginator::resolveCurrentPage()
+            : $this->pageHolding($day, $entryId) ?? 1;
+
+        return min(max(1, $asked), $pages);
     }
 
     /**
