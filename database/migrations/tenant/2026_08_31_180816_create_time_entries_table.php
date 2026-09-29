@@ -18,6 +18,7 @@ return new class extends Migration {
             $table->dateTime('ended_at');
             $table->unsignedInteger('captured_seconds');
             $table->unsignedInteger('tracked_seconds');
+            $table->dateTime('manually_adjusted_at', 3)->nullable();
             $table->timestamps();
 
             $table->index('user_id');
