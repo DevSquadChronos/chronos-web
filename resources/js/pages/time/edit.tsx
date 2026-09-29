@@ -1,0 +1,157 @@
+import { Head, router, usePage } from '@inertiajs/react';
+import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
+import { useEffect } from 'react';
+import DatePicker from '@/components/time/date-picker';
+import DayTimeline from '@/components/time/day-timeline';
+import TimeEntriesTable from '@/components/time/time-entries-table';
+import TimezoneSelect from '@/components/time/timezone-select';
+import {
+    formatClock,
+    formatDuration,
+    shiftDate,
+    todayIn,
+} from '@/lib/time-entries';
+import { resolveBrowserTimezone } from '@/lib/timezones';
+import dayRoute from '@/routes/time/day';
+import timezoneRoute from '@/routes/time/timezone';
+import type { Organization } from '@/types';
+import type { EditTimePageProps } from '@/types/time-entries';
+
+type PageProps = {
+    organizations: Organization[];
+    currentOrganizationId: number | null;
+};
+
+export default function EditTime({
+    date,
+    timezone,
+    highlightedEntryId,
+    summary,
+    entries,
+    notWorking,
+    timeline,
+    hasStoredTimezone,
+}: Readonly<EditTimePageProps>) {
+    const { organizations, currentOrganizationId } = usePage<PageProps>().props;
+
+    const organization = organizations.find(
+        (candidate) => candidate.id === currentOrganizationId,
+    );
+
+    const browserTimezone = resolveBrowserTimezone();
+
+    useEffect(() => {
+        if (organization === undefined || hasStoredTimezone) {
+            return;
+        }
+
+        router.put(
+            timezoneRoute.update.url({ organization: organization.slug }),
+            { timezone: browserTimezone },
+            { preserveScroll: true },
+        );
+    }, [browserTimezone, hasStoredTimezone, organization]);
+
+    if (organization === undefined) {
+        return null;
+    }
+
+    const goToDay = (nextDate: string) => {
+        router.put(
+            dayRoute.update.url({ organization: organization.slug }),
+            { date: nextDate },
+            { preserveScroll: true },
+        );
+    };
+
+    const isToday = date >= todayIn(timezone);
+
+    return (
+        <>
+            <Head title="Edit Time" />
+
+            <div className="flex flex-col gap-3 @min-[768px]:flex-row @min-[768px]:items-center @min-[768px]:justify-between">
+                <h1 className="text-2xl font-bold">Edit Time</h1>
+
+                <div className="flex flex-wrap items-center gap-2">
+                    <TimezoneSelect
+                        organization={organization.slug}
+                        timezone={timezone}
+                    />
+
+                    <button
+                        type="button"
+                        onClick={() => goToDay(shiftDate(date, -1))}
+                        aria-label="Go to the previous day"
+                        className="rounded-md p-1 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+                    >
+                        <ChevronLeftIcon className="size-6" />
+                    </button>
+
+                    <DatePicker
+                        date={date}
+                        timezone={timezone}
+                        onSelect={goToDay}
+                    />
+
+                    <button
+                        type="button"
+                        onClick={() => goToDay(shiftDate(date, 1))}
+                        disabled={isToday}
+                        aria-label="Go to the next day"
+                        className="rounded-md p-1 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-40 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+                    >
+                        <ChevronRightIcon className="size-6" />
+                    </button>
+                </div>
+            </div>
+
+            <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-900">
+                <div className="flex flex-col gap-3 @min-[768px]:flex-row @min-[768px]:items-center @min-[768px]:justify-between">
+                    <Stat
+                        label="Worked"
+                        value={formatDuration(summary.trackedSeconds)}
+                    />
+                    <Stat
+                        label="Started"
+                        value={formatClock(summary.startedAt, timezone)}
+                    />
+                    <Stat
+                        label="Finished"
+                        value={formatClock(summary.finishedAt, timezone)}
+                    />
+                </div>
+
+                <DayTimeline
+                    entries={timeline}
+                    date={date}
+                    timezone={timezone}
+                />
+
+                <TimeEntriesTable
+                    entries={entries}
+                    notWorking={notWorking}
+                    timezone={timezone}
+                    highlightedEntryId={highlightedEntryId}
+                />
+            </div>
+        </>
+    );
+}
+
+function Stat({
+    label,
+    value,
+}: {
+    readonly label: string;
+    readonly value: string;
+}) {
+    return (
+        <span className="flex items-center gap-2 text-lg">
+            <span className="text-slate-400 dark:text-slate-500">{label}:</span>
+            <span className="font-medium text-slate-900 dark:text-slate-100">
+                {value}
+            </span>
+        </span>
+    );
+}
