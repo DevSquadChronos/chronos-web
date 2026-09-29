@@ -40,3 +40,51 @@ test('roles cannot be viewed or created outside a tenant context', function () {
         ->and($owner->can('viewAny', Role::class))->toBeFalse()
         ->and($owner->can('create', Role::class))->toBeFalse();
 });
+
+test('a user with ManageRoles can delete a custom role but not a default role', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    tenancy()->initialize($organization);
+
+    $customRole = Role::create(['name' => 'Team Lead', 'slug' => Role::generateUniqueSlug('Team Lead')]);
+    $memberRole = Role::query()->where('slug', DefaultOrganizationRoles::MEMBER)->firstOrFail();
+    $ownerRole  = Role::query()->where('slug', DefaultOrganizationRoles::OWNER)->firstOrFail();
+
+    expect($owner->can('delete', $customRole))->toBeTrue()
+        ->and($owner->can('delete', $memberRole))->toBeFalse()
+        ->and($owner->can('delete', $ownerRole))->toBeFalse();
+
+    tenancy()->end();
+});
+
+test('none of the default roles can be deleted, even by an owner', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    tenancy()->initialize($organization);
+
+    foreach (DefaultOrganizationRoles::builtIn() as $slug) {
+        $role = Role::query()->where('slug', $slug)->firstOrFail();
+
+        expect($owner->can('delete', $role))->toBeFalse();
+    }
+
+    tenancy()->end();
+});
+
+test('a user without ManageRoles cannot delete a custom role', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $manager = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($manager, ['role' => DefaultOrganizationRoles::MANAGER]);
+
+    tenancy()->initialize($organization);
+
+    $customRole = Role::create(['name' => 'Team Lead', 'slug' => Role::generateUniqueSlug('Team Lead')]);
+
+    expect($manager->can('delete', $customRole))->toBeFalse();
+
+    tenancy()->end();
+});

@@ -42,10 +42,21 @@ export default function PaginationFooter({
         });
     }
 
+    const previousLink = paginator.links.find((link) =>
+        link.label.includes('Previous'),
+    );
+    const nextLink = paginator.links.find((link) =>
+        link.label.includes('Next'),
+    );
+    const numberLinks = paginator.links.filter(
+        (link) =>
+            !link.label.includes('Previous') && !link.label.includes('Next'),
+    );
+
     return (
         <div
             className={cn(
-                'mt-4 flex flex-col gap-2 @min-[640px]:flex-row @min-[640px]:items-center @min-[640px]:justify-between',
+                'flex flex-col gap-3 border-t border-slate-200 px-5 py-4 @min-[640px]:flex-row @min-[640px]:items-center @min-[640px]:justify-between dark:border-slate-700',
                 className,
             )}
         >
@@ -54,66 +65,68 @@ export default function PaginationFooter({
                 {paginator.total}
             </p>
             <Pagination className="mx-auto w-fit @min-[640px]:mx-0">
-                <PaginationContent>
-                    {paginator.links.map((link, index) => {
-                        if (link.label.includes('Previous')) {
-                            return (
-                                <PaginationItem key="previous">
-                                    <PaginationPrevious
-                                        href={link.url ?? '#'}
-                                        aria-disabled={!link.url}
-                                        className={
-                                            link.url
-                                                ? undefined
-                                                : 'pointer-events-none opacity-50'
-                                        }
-                                        onClick={(event) =>
-                                            goTo(event, link.url)
-                                        }
-                                    />
-                                </PaginationItem>
-                            );
-                        }
+                <PaginationContent className="gap-3">
+                    {previousLink && (
+                        <PaginationItem>
+                            <PaginationPrevious
+                                href={previousLink.url ?? '#'}
+                                aria-disabled={!previousLink.url}
+                                className={
+                                    previousLink.url
+                                        ? undefined
+                                        : 'pointer-events-none opacity-50'
+                                }
+                                onClick={(event) =>
+                                    goTo(event, previousLink.url)
+                                }
+                            />
+                        </PaginationItem>
+                    )}
 
-                        if (link.label.includes('Next')) {
-                            return (
-                                <PaginationItem key="next">
-                                    <PaginationNext
-                                        href={link.url ?? '#'}
-                                        aria-disabled={!link.url}
-                                        className={
-                                            link.url
-                                                ? undefined
-                                                : 'pointer-events-none opacity-50'
-                                        }
-                                        onClick={(event) =>
-                                            goTo(event, link.url)
-                                        }
-                                    />
-                                </PaginationItem>
-                            );
-                        }
+                    <PaginationItem>
+                        <PaginationContent>
+                            {numberLinks.map((link, index) => {
+                                if (link.label === '...') {
+                                    return (
+                                        <PaginationItem
+                                            key={`ellipsis-${index}`}
+                                        >
+                                            <PaginationEllipsis />
+                                        </PaginationItem>
+                                    );
+                                }
 
-                        if (link.label === '...') {
-                            return (
-                                <PaginationItem key={`ellipsis-${index}`}>
-                                    <PaginationEllipsis />
-                                </PaginationItem>
-                            );
-                        }
+                                return (
+                                    <PaginationItem key={`page-${link.label}`}>
+                                        <PaginationLink
+                                            href={link.url ?? '#'}
+                                            isActive={link.active}
+                                            onClick={(event) =>
+                                                goTo(event, link.url)
+                                            }
+                                        >
+                                            {link.label}
+                                        </PaginationLink>
+                                    </PaginationItem>
+                                );
+                            })}
+                        </PaginationContent>
+                    </PaginationItem>
 
-                        return (
-                            <PaginationItem key={`page-${link.label}`}>
-                                <PaginationLink
-                                    href={link.url ?? '#'}
-                                    isActive={link.active}
-                                    onClick={(event) => goTo(event, link.url)}
-                                >
-                                    {link.label}
-                                </PaginationLink>
-                            </PaginationItem>
-                        );
-                    })}
+                    {nextLink && (
+                        <PaginationItem>
+                            <PaginationNext
+                                href={nextLink.url ?? '#'}
+                                aria-disabled={!nextLink.url}
+                                className={
+                                    nextLink.url
+                                        ? undefined
+                                        : 'pointer-events-none opacity-50'
+                                }
+                                onClick={(event) => goTo(event, nextLink.url)}
+                            />
+                        </PaginationItem>
+                    )}
                 </PaginationContent>
             </Pagination>
         </div>
