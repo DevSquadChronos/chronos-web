@@ -19,6 +19,7 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import { useTimeEntryShortcuts } from '@/hooks/use-time-entry-shortcuts';
 import {
     SECONDS_IN_DAY,
     clockToInstant,
@@ -318,6 +319,33 @@ export default function TimeEntriesTable({
             .querySelector(`[data-entry-id="${highlightedEntryId}"]`)
             ?.scrollIntoView({ block: 'center' });
     }, [highlightedEntryId]);
+
+    const editingEntry =
+        tracked.find((entry) => entry.id === editingId) ?? null;
+
+    useTimeEntryShortcuts({
+        container,
+        editing: adding || editingEntry !== null,
+        onEditFocused: (entryId) => {
+            const entry = tracked.find((row) => row.id === entryId);
+
+            if (entry !== undefined && !entry.isRunning) {
+                startEditing(entry);
+            }
+        },
+        onCommit: () => {
+            if (adding) {
+                confirmAdding();
+
+                return;
+            }
+
+            if (editingEntry !== null) {
+                confirmEditing(editingEntry);
+            }
+        },
+        onCancel: cancelEditing,
+    });
 
     return (
         <>

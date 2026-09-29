@@ -138,8 +138,36 @@ export default function EditTime({
                     timezone={timezone}
                     highlightedEntryId={highlightedEntryId}
                 />
+
+                <ShortcutLegend />
             </div>
         </>
+    );
+}
+
+const SHORTCUTS = [
+    { keys: '\u2191 \u2193', action: 'Move between entries' },
+    { keys: 'E', action: 'Edit the focused entry' },
+    { keys: 'Enter', action: 'Save the entry being edited' },
+    { keys: 'Esc', action: 'Discard the edit' },
+];
+
+function ShortcutLegend() {
+    return (
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-5 text-xs text-slate-500 dark:text-slate-400">
+            <span className="font-medium">Keyboard</span>
+            {SHORTCUTS.map((shortcut) => (
+                <span
+                    key={shortcut.action}
+                    className="flex items-center gap-1.5"
+                >
+                    <kbd className="rounded border border-slate-300 bg-slate-50 px-1.5 py-0.5 font-mono text-[11px] text-slate-600 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                        {shortcut.keys}
+                    </kbd>
+                    {shortcut.action}
+                </span>
+            ))}
+        </div>
     );
 }
 
