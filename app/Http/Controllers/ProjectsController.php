@@ -60,16 +60,20 @@ class ProjectsController
         return Inertia::render('projects', [
             'projects'      => $projects->through(fn(Project $project) => new ProjectResource($project)->resolve()),
             'filters'       => $filters,
-            'counts'        => $this->statusCounts(),
+            'counts'        => $this->statusCounts($members),
             'memberOptions' => $this->memberOptions($organization),
         ]);
     }
 
-    /** @return array{all: int, active: int, archived: int} */
-    private function statusCounts(): array
+    /**
+     * @param array<int, int> $memberIds
+     * @return array{all: int, active: int, archived: int}
+     */
+    private function statusCounts(array $memberIds): array
     {
         /** @var object{total: int, active: int} $row */
         $row = Project::query()
+            ->forMembers($memberIds)
             ->selectRaw('count(*) as total')
             ->selectRaw('sum(case when archived_at is null then 1 else 0 end) as active')
             ->first();

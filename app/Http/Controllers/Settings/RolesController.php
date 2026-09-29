@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Http\Controllers\Settings;
 
+use App\Actions\Roles\DeleteRole;
 use App\Enums\OrganizationPermission;
 use App\Http\Requests\StoreRoleRequest;
 use App\Http\Requests\UpdateRolePermissionRequest;
@@ -107,6 +108,20 @@ class RolesController
         RefreshRolePermissionsJob::dispatch($organization, $role->slug);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Role permissions updated.')]);
+
+        return back();
+    }
+
+    public function destroy(Role $role, DeleteRole $deleteRole): RedirectResponse
+    {
+        $this->authorize('delete', $role);
+
+        /** @var Organization $organization */
+        $organization = tenant();
+
+        $organization->run(fn() => $deleteRole->handle($organization, $role));
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Role deleted.')]);
 
         return back();
     }
