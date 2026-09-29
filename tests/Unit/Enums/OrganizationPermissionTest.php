@@ -9,6 +9,14 @@ test('organization permission cases have expected string values', function () {
     expect(OrganizationPermission::ManageMembers->value)->toBe('manage members');
     expect(OrganizationPermission::ManageRoles->value)->toBe('manage roles');
     expect(OrganizationPermission::ManageProjects->value)->toBe('manage projects');
+    expect(OrganizationPermission::ManageTeamTime->value)->toBe('manage team time');
+});
+
+test('every permission carries a label and a description', function () {
+    foreach (OrganizationPermission::cases() as $permission) {
+        expect($permission->label())->not->toBeEmpty()
+            ->and($permission->description())->not->toBeEmpty();
+    }
 });
 
 test('delete organization is no longer a valid permission value', function () {
