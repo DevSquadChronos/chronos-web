@@ -20,6 +20,7 @@ return new class extends Migration {
             $table->unsignedInteger('tracked_seconds');
             $table->dateTime('manually_adjusted_at', 3)->nullable();
             $table->timestamps();
+            $table->softDeletes();
 
             $table->index('user_id');
             $table->index('started_at');

@@ -3,6 +3,7 @@ import {
     CheckIcon,
     PencilIcon,
     PlusIcon,
+    Trash2Icon,
     XIcon,
 } from 'lucide-react';
 import InputError from '@/components/input-error';
@@ -31,6 +32,7 @@ type ReadProps = {
     readonly timezone: string;
     readonly highlighted: boolean;
     readonly onEdit: () => void;
+    readonly onDelete: () => void;
     readonly onAddAbove: () => void;
 };
 
@@ -39,6 +41,7 @@ export function TimeEntryReadRow({
     timezone,
     highlighted,
     onEdit,
+    onDelete,
     onAddAbove,
 }: ReadProps) {
     const muted = entry.isRunning;
@@ -83,6 +86,15 @@ export function TimeEntryReadRow({
                         className="rounded-sm text-slate-500 transition-colors hover:text-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40 dark:text-slate-400 dark:hover:text-indigo-400 dark:focus-visible:ring-indigo-400"
                     >
                         <PencilIcon className="size-5" />
+                    </button>
+                    <button
+                        type="button"
+                        onClick={onDelete}
+                        disabled={entry.isRunning}
+                        aria-label={`Remove the entry starting at ${formatClock(entry.startedAt, timezone)}`}
+                        className="rounded-sm text-slate-500 transition-colors hover:text-danger-600 focus-visible:ring-2 focus-visible:ring-danger-500 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40 dark:text-slate-400 dark:hover:text-danger-400 dark:focus-visible:ring-danger-400"
+                    >
+                        <Trash2Icon className="size-5" />
                     </button>
                     <button
                         type="button"

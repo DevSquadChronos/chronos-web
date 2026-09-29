@@ -3,6 +3,7 @@ import { PlusIcon } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import PaginationFooter from '@/components/pagination-footer';
+import DeleteTimeEntryDialog from '@/components/time/delete-time-entry-dialog';
 import {
     NotWorkingReadRow,
     TimeEntryEditRow,
@@ -18,6 +19,7 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import { useTimeEntryShortcuts } from '@/hooks/use-time-entry-shortcuts';
 import {
     SECONDS_IN_DAY,
     clockToInstant,
@@ -65,6 +67,7 @@ export default function TimeEntriesTable({
     const [draft, setDraft] = useState<EntryDraft | null>(null);
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [processing, setProcessing] = useState(false);
+    const [pendingDelete, setPendingDelete] = useState<EntryRow | null>(null);
     const [adding, setAdding] = useState(false);
     const [addingInGapAt, setAddingInGapAt] = useState<string | null>(null);
     const container = useRef<HTMLDivElement>(null);
@@ -278,6 +281,35 @@ export default function TimeEntriesTable({
         [cancelEditing, date, draft, organization, timezone],
     );
 
+    const confirmDelete = useCallback(
+        (entry: EntryRow, reason: string) => {
+            setProcessing(true);
+
+            router.delete(
+                entryRoutes.destroy.url({
+                    organization,
+                    timeEntry: entry.id,
+                }),
+                {
+                    data: { reason, version: entry.version },
+                    preserveScroll: true,
+                    onSuccess: () => setPendingDelete(null),
+                    onError: (received) => {
+                        const failures = received as Record<string, string>;
+
+                        toast.error(
+                            failures.version ??
+                                failures.reason ??
+                                'The entry could not be removed.',
+                        );
+                    },
+                    onFinish: () => setProcessing(false),
+                },
+            );
+        },
+        [organization],
+    );
+
     useEffect(() => {
         if (highlightedEntryId === null || container.current === null) {
             return;
@@ -287,6 +319,33 @@ export default function TimeEntriesTable({
             .querySelector(`[data-entry-id="${highlightedEntryId}"]`)
             ?.scrollIntoView({ block: 'center' });
     }, [highlightedEntryId]);
+
+    const editingEntry =
+        tracked.find((entry) => entry.id === editingId) ?? null;
+
+    useTimeEntryShortcuts({
+        container,
+        editing: adding || editingEntry !== null,
+        onEditFocused: (entryId) => {
+            const entry = tracked.find((row) => row.id === entryId);
+
+            if (entry !== undefined && !entry.isRunning) {
+                startEditing(entry);
+            }
+        },
+        onCommit: () => {
+            if (adding) {
+                confirmAdding();
+
+                return;
+            }
+
+            if (editingEntry !== null) {
+                confirmEditing(editingEntry);
+            }
+        },
+        onCancel: cancelEditing,
+    });
 
     return (
         <>
@@ -362,6 +421,7 @@ export default function TimeEntriesTable({
                                         entry.id === highlightedEntryId
                                     }
                                     onEdit={() => startEditing(entry)}
+                                    onDelete={() => setPendingDelete(entry)}
                                     onAddAbove={() => startAdding(entry)}
                                 />
                             );
@@ -394,6 +454,15 @@ export default function TimeEntriesTable({
                     Add entry
                 </Button>
             </div>
+
+            <DeleteTimeEntryDialog
+                key={pendingDelete?.id ?? 'no-pending-delete'}
+                entry={pendingDelete}
+                timezone={timezone}
+                processing={processing}
+                onCancel={() => setPendingDelete(null)}
+                onConfirm={confirmDelete}
+            />
         </>
     );
 }

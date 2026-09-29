@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Carbon;
 
@@ -29,6 +30,7 @@ use Illuminate\Support\Carbon;
  * @property ?Carbon $manually_adjusted_at
  * @property ?Carbon $created_at
  * @property ?Carbon $updated_at
+ * @property ?Carbon $deleted_at
  */
 #[Fillable([
     'project_id',
@@ -44,6 +46,7 @@ class TimeEntry extends Model
 {
     /** @use HasFactory<TimeEntryFactory> */
     use HasFactory;
+    use SoftDeletes;
 
     #[\Override]
     protected $dateFormat = 'Y-m-d H:i:s.v';

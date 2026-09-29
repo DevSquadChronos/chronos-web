@@ -821,6 +821,22 @@ test('the page lists the member live projects with their tasks', function () {
             ->where('projects.0.tasks.0.title', 'Claude Design'));
 });
 
+test('a soft deleted entry no longer appears on the day', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+
+    $entry = editTimeEntryFor($organization, $member, $project, '2026-09-15T09:00:00Z', '2026-09-15T10:00:00Z');
+
+    $organization->run(fn() => $entry->delete());
+
+    actingAs($member)
+        ->withSession([ShowDayRequest::SESSION_KEY => '2026-09-15'])
+        ->get(editTimeUrl($organization))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page->has('entries.data', 0));
+});
+
 test('a page asked for explicitly wins over the deep linked entry', function () {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;

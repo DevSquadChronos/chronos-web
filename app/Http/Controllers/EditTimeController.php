@@ -5,7 +5,9 @@ declare(strict_types = 1);
 namespace App\Http\Controllers;
 
 use App\Actions\TimeEntries\CreateTimeEntry;
+use App\Actions\TimeEntries\DeleteTimeEntry;
 use App\Actions\TimeEntries\UpdateTimeEntry;
+use App\Http\Requests\TimeEntries\DestroyRequest;
 use App\Http\Requests\TimeEntries\ShowDayRequest;
 use App\Http\Requests\TimeEntries\StoreRequest;
 use App\Http\Requests\TimeEntries\UpdateDayRequest;
@@ -100,6 +102,18 @@ class EditTimeController
         Inertia::flash('toast', $uncovered === 0
             ? ['type' => 'success', 'message' => __('Time entry updated.')]
             : ['type' => 'warning', 'message' => __(':count screenshot(s) now fall outside this entry.', ['count' => $uncovered])]);
+
+        return back();
+    }
+
+    public function destroy(DestroyRequest $request, TimeEntry $timeEntry, DeleteTimeEntry $deleteTimeEntry): RedirectResponse
+    {
+        /** @var User $member */
+        $member = $request->user();
+
+        $deleteTimeEntry->handle($timeEntry, $member, $request->string('reason')->toString());
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Time entry removed.')]);
 
         return back();
     }
