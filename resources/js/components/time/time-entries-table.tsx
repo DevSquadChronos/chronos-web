@@ -476,6 +476,7 @@ export default function TimeEntriesTable({
                 key={pendingDelete?.id ?? 'no-pending-delete'}
                 entry={pendingDelete}
                 timezone={timezone}
+                forOtherMember={memberId !== null}
                 processing={processing}
                 onCancel={() => setPendingDelete(null)}
                 onConfirm={confirmDelete}
