@@ -820,3 +820,40 @@ test('the page lists the member live projects with their tasks', function () {
             ->has('projects.0.tasks', 1)
             ->where('projects.0.tasks.0.title', 'Claude Design'));
 });
+
+test('a page asked for explicitly wins over the deep linked entry', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+
+    $entries = [];
+
+    foreach (range(0, 15) as $index) {
+        $started = CarbonImmutable::parse('2026-09-15T06:00:00Z')->addHours($index);
+
+        $entries[] = editTimeEntryFor(
+            $organization,
+            $member,
+            $project,
+            $started->toIso8601ZuluString(),
+            $started->addMinutes(30)->toIso8601ZuluString(),
+        );
+    }
+
+    $first = $entries[0];
+
+    actingAs($member)
+        ->withSession([ShowDayRequest::SESSION_KEY => '2026-09-15'])
+        ->get(editTimeUrl($organization, ['entry' => $first->id]))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page->where('entries.current_page', 1));
+
+    actingAs($member)
+        ->withSession([ShowDayRequest::SESSION_KEY => '2026-09-15'])
+        ->get(editTimeUrl($organization, ['entry' => $first->id, 'page' => 2]))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->where('entries.current_page', 2)
+            ->where('highlightedEntryId', $first->id)
+            ->has('entries.data', 1));
+});
