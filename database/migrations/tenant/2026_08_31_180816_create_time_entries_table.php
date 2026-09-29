@@ -19,6 +19,7 @@ return new class extends Migration {
             $table->unsignedInteger('captured_seconds');
             $table->unsignedInteger('tracked_seconds');
             $table->timestamps();
+            $table->softDeletes();
 
             $table->index('user_id');
             $table->index('started_at');
