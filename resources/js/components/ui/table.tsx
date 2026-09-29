@@ -2,17 +2,27 @@ import * as React from "react"
 
 import { cn } from "@/lib/utils"
 
-function Table({ className, ...props }: React.ComponentProps<"table">) {
+function Table({
+  className,
+  footer,
+  ...props
+}: React.ComponentProps<"table"> & { footer?: React.ReactNode }) {
   return (
     <div
-      data-slot="table-container"
-      className="relative w-full overflow-x-auto overflow-y-clip rounded-lg border border-slate-300 bg-white dark:border-slate-700 dark:bg-slate-800"
+      data-slot="table-card"
+      className="relative w-full overflow-hidden rounded-lg border border-slate-300 bg-white dark:border-slate-700 dark:bg-slate-800"
     >
-      <table
-        data-slot="table"
-        className={cn("w-full caption-bottom text-sm", className)}
-        {...props}
-      />
+      <div
+        data-slot="table-container"
+        className="w-full overflow-x-auto overflow-y-clip"
+      >
+        <table
+          data-slot="table"
+          className={cn("w-full caption-bottom text-sm", className)}
+          {...props}
+        />
+      </div>
+      {footer}
     </div>
   )
 }

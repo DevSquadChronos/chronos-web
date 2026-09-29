@@ -1,9 +1,11 @@
 import { router } from '@inertiajs/react';
 import { PlusIcon } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import PaginationFooter from '@/components/pagination-footer';
 import DeleteTimeEntryDialog from '@/components/time/delete-time-entry-dialog';
 import {
+    NotWorkingReadRow,
     TimeEntryEditRow,
     TimeEntryReadRow,
 } from '@/components/time/time-entry-row';
@@ -17,15 +19,33 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
-import { clockToInstant, formatClock } from '@/lib/time-entries';
+import {
+    SECONDS_IN_DAY,
+    clockToInstant,
+    formatClock,
+    secondsIntoDay,
+} from '@/lib/time-entries';
+import entryRoutes from '@/routes/time/entries';
+import type { Paginator } from '@/types/pagination';
 import type {
     EditTimeProjectOption,
+    NotWorkingRow as GapRow,
     TimeEntryRow as EntryRow,
 } from '@/types/time-entries';
-import entries from '@/routes/time/entries';
+
+const ONLY = ['entries', 'notWorking'];
+
+type Row =
+    | { readonly kind: 'worked'; readonly entry: EntryRow }
+    | { readonly kind: 'notWorking'; readonly gap: GapRow };
+
+function startOf(row: Row): string {
+    return row.kind === 'worked' ? row.entry.startedAt : row.gap.startedAt;
+}
 
 type Props = {
-    readonly entries: readonly EntryRow[];
+    readonly entries: Paginator<EntryRow>;
+    readonly notWorking: readonly GapRow[];
     readonly projects: readonly EditTimeProjectOption[];
     readonly organization: string;
     readonly date: string;
@@ -34,7 +54,8 @@ type Props = {
 };
 
 export default function TimeEntriesTable({
-    entries: rows,
+    entries,
+    notWorking,
     projects,
     organization,
     date,
@@ -47,15 +68,38 @@ export default function TimeEntriesTable({
     const [processing, setProcessing] = useState(false);
     const [pendingDelete, setPendingDelete] = useState<EntryRow | null>(null);
     const [adding, setAdding] = useState(false);
+    const [addingInGapAt, setAddingInGapAt] = useState<string | null>(null);
     const container = useRef<HTMLDivElement>(null);
+
+    const tracked = entries.data;
+
+    const rows = useMemo<Row[]>(() => {
+        const merged: Row[] = [
+            ...notWorking.map((gap): Row => ({ kind: 'notWorking', gap })),
+            ...tracked.map((entry): Row => ({ kind: 'worked', entry })),
+        ];
+
+        return merged.sort((left, right) => {
+            if (startOf(left) !== startOf(right)) {
+                return startOf(left) < startOf(right) ? -1 : 1;
+            }
+
+            if (left.kind === right.kind) {
+                return 0;
+            }
+
+            return left.kind === 'notWorking' ? -1 : 1;
+        });
+    }, [notWorking, tracked]);
 
     const startAdding = useCallback(
         (before?: EntryRow) => {
-            const index = before === undefined ? -1 : rows.indexOf(before);
-            const previous = index > 0 ? rows[index - 1] : null;
+            const index = before === undefined ? -1 : tracked.indexOf(before);
+            const previous = index > 0 ? tracked[index - 1] : null;
 
             setEditingId(null);
             setAdding(true);
+            setAddingInGapAt(null);
             setErrors({});
             setDraft({
                 startedClock:
@@ -73,12 +117,35 @@ export default function TimeEntriesTable({
                 reason: '',
             });
         },
-        [rows, timezone],
+        [timezone, tracked],
+    );
+
+    const startAddingInGap = useCallback(
+        (gap: GapRow) => {
+            setEditingId(null);
+            setAdding(true);
+            setAddingInGapAt(gap.startedAt);
+            setErrors({});
+            setDraft({
+                startedClock: formatClock(gap.startedAt, timezone),
+                endedClock:
+                    secondsIntoDay(gap.endedAt, date, timezone) >=
+                    SECONDS_IN_DAY
+                        ? ''
+                        : formatClock(gap.endedAt, timezone),
+                projectId: null,
+                taskId: null,
+                newTaskTitle: null,
+                reason: '',
+            });
+        },
+        [date, timezone],
     );
 
     const startEditing = useCallback(
         (entry: EntryRow) => {
             setAdding(false);
+            setAddingInGapAt(null);
             setEditingId(entry.id);
             setErrors({});
             setDraft({
@@ -96,6 +163,7 @@ export default function TimeEntriesTable({
     const cancelEditing = useCallback(() => {
         setEditingId(null);
         setAdding(false);
+        setAddingInGapAt(null);
         setDraft(null);
         setErrors({});
     }, []);
@@ -129,7 +197,7 @@ export default function TimeEntriesTable({
         setProcessing(true);
 
         router.post(
-            entries.store.url({ organization }),
+            entryRoutes.store.url({ organization }),
             {
                 date,
                 started_at: startedAt,
@@ -179,7 +247,7 @@ export default function TimeEntriesTable({
             setProcessing(true);
 
             router.put(
-                entries.update.url({ organization, timeEntry: entry.id }),
+                entryRoutes.update.url({ organization, timeEntry: entry.id }),
                 {
                     date,
                     started_at: startedAt,
@@ -197,7 +265,13 @@ export default function TimeEntriesTable({
                         cancelEditing();
                     },
                     onError: (received) => {
-                        setErrors(received as Record<string, string>);
+                        const failures = received as Record<string, string>;
+
+                        setErrors(failures);
+
+                        if (failures.version !== undefined) {
+                            toast.error(failures.version);
+                        }
                     },
                     onFinish: () => setProcessing(false),
                 },
@@ -211,14 +285,20 @@ export default function TimeEntriesTable({
             setProcessing(true);
 
             router.delete(
-                entries.destroy.url({ organization, timeEntry: entry.id }),
+                entryRoutes.destroy.url({
+                    organization,
+                    timeEntry: entry.id,
+                }),
                 {
                     data: { reason, version: entry.version },
                     preserveScroll: true,
                     onSuccess: () => setPendingDelete(null),
                     onError: (received) => {
+                        const failures = received as Record<string, string>;
+
                         toast.error(
-                            (received as Record<string, string>).reason ??
+                            failures.version ??
+                                failures.reason ??
                                 'The entry could not be removed.',
                         );
                     },
@@ -267,8 +347,33 @@ export default function TimeEntriesTable({
                             </TableEmpty>
                         )}
 
-                        {rows.map((entry) =>
-                            entry.id === editingId && draft !== null ? (
+                        {rows.map((row) => {
+                            if (row.kind === 'notWorking') {
+                                return addingInGapAt === row.gap.startedAt &&
+                                    draft !== null ? (
+                                    <TimeEntryEditRow
+                                        key={`gap-${row.gap.startedAt}`}
+                                        draft={draft}
+                                        projects={projects}
+                                        errors={errors}
+                                        processing={processing}
+                                        onChange={changeDraft}
+                                        onCancel={cancelEditing}
+                                        onConfirm={confirmAdding}
+                                    />
+                                ) : (
+                                    <NotWorkingReadRow
+                                        key={`gap-${row.gap.startedAt}`}
+                                        gap={row.gap}
+                                        timezone={timezone}
+                                        onAdd={() => startAddingInGap(row.gap)}
+                                    />
+                                );
+                            }
+
+                            const entry = row.entry;
+
+                            return entry.id === editingId && draft !== null ? (
                                 <TimeEntryEditRow
                                     key={entry.id}
                                     draft={draft}
@@ -291,10 +396,10 @@ export default function TimeEntriesTable({
                                     onDelete={() => setPendingDelete(entry)}
                                     onAddAbove={() => startAdding(entry)}
                                 />
-                            ),
-                        )}
+                            );
+                        })}
 
-                        {adding && draft !== null && (
+                        {adding && addingInGapAt === null && draft !== null && (
                             <TimeEntryEditRow
                                 draft={draft}
                                 projects={projects}
@@ -308,6 +413,8 @@ export default function TimeEntriesTable({
                     </TableBody>
                 </Table>
             </div>
+
+            <PaginationFooter paginator={entries} only={ONLY} />
 
             <div className="pt-4">
                 <Button

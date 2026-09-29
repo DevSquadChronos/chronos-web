@@ -34,8 +34,8 @@ import {
 import { index as projectsIndex } from '@/routes/projects';
 import { index as rolesIndex } from '@/routes/roles';
 import { index as taskTemplatesIndex } from '@/routes/task-templates';
-import type { Organization } from '@/types';
 import { edit as editTime } from '@/routes/time';
+import type { Organization } from '@/types';
 
 type PageProps = {
     organizations: Organization[];

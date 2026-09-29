@@ -12,10 +12,10 @@ import {
     todayIn,
 } from '@/lib/time-entries';
 import { resolveBrowserTimezone } from '@/lib/timezones';
-import type { Organization } from '@/types';
-import type { EditTimePageProps } from '@/types/time-entries';
 import dayRoute from '@/routes/time/day';
 import timezoneRoute from '@/routes/time/timezone';
+import type { Organization } from '@/types';
+import type { EditTimePageProps } from '@/types/time-entries';
 
 type PageProps = {
     organizations: Organization[];
@@ -28,6 +28,8 @@ export default function EditTime({
     highlightedEntryId,
     summary,
     entries,
+    notWorking,
+    timeline,
     projects,
     hasStoredTimezone,
 }: Readonly<EditTimePageProps>) {
@@ -122,13 +124,14 @@ export default function EditTime({
                 </div>
 
                 <DayTimeline
-                    entries={entries}
+                    entries={timeline}
                     date={date}
                     timezone={timezone}
                 />
 
                 <TimeEntriesTable
                     entries={entries}
+                    notWorking={notWorking}
                     projects={projects}
                     organization={organization.slug}
                     date={date}
