@@ -27,8 +27,9 @@ class StoreActivityRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'activity_percent' => ['required', 'integer', 'min:0', 'max:100'],
-            'captured_at'      => ['required', 'date_format:Y-m-d\TH:i:sP'],
+            'mouse_activity_percent'    => ['required', 'integer', 'min:0', 'max:100'],
+            'keyboard_activity_percent' => ['required', 'integer', 'min:0', 'max:100'],
+            'captured_at'               => ['required', 'date_format:Y-m-d\TH:i:sP'],
         ];
     }
 
@@ -45,9 +46,14 @@ class StoreActivityRequest extends FormRequest
         return $this->trackingSession ?? throw new \RuntimeException('Tracking session not resolved yet.');
     }
 
-    public function activityPercent(): int
+    public function mouseActivityPercent(): int
     {
-        return $this->integer('activity_percent');
+        return $this->integer('mouse_activity_percent');
+    }
+
+    public function keyboardActivityPercent(): int
+    {
+        return $this->integer('keyboard_activity_percent');
     }
 
     public function capturedAt(): CarbonImmutable

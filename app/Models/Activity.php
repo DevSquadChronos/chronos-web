@@ -14,10 +14,11 @@ use Illuminate\Support\Carbon;
 /**
  * @property int $id
  * @property int $tracking_session_id
- * @property int $activity_percent
+ * @property int $mouse_activity_percent
+ * @property int $keyboard_activity_percent
  * @property Carbon $captured_at
  */
-#[Fillable(['tracking_session_id', 'activity_percent', 'captured_at'])]
+#[Fillable(['tracking_session_id', 'mouse_activity_percent', 'keyboard_activity_percent', 'captured_at'])]
 class Activity extends Model
 {
     /** @use HasFactory<ActivityFactory> */

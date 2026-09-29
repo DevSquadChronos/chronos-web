@@ -28,8 +28,9 @@ test('a successful activity report is stored for the tracking session', function
     $response = $this->withHeaders(tokenHeaderFor($member))->postJson(
         activityStoreUrl($organization, $session->client_session_id),
         [
-            'activity_percent' => 73,
-            'captured_at'      => now()->toIso8601String(),
+            'mouse_activity_percent'    => 40,
+            'keyboard_activity_percent' => 71,
+            'captured_at'               => now()->toIso8601String(),
         ],
     );
 
@@ -37,8 +38,28 @@ test('a successful activity report is stored for the tracking session', function
 
     $organization->run(function () use ($session) {
         expect(Activity::query()->where('tracking_session_id', $session->id)->count())->toBe(1);
-        expect(Activity::query()->first()->activity_percent)->toBe(73);
+
+        $activity = Activity::query()->first();
+        expect($activity->mouse_activity_percent)->toBe(40);
+        expect($activity->keyboard_activity_percent)->toBe(71);
     });
+});
+
+test('mouse and keyboard activity percent are independent of each other', function () {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+    $session      = trackingSessionFor($organization, $member);
+
+    $response = $this->withHeaders(tokenHeaderFor($member))->postJson(
+        activityStoreUrl($organization, $session->client_session_id),
+        [
+            'mouse_activity_percent'    => 100,
+            'keyboard_activity_percent' => 0,
+            'captured_at'               => now()->toIso8601String(),
+        ],
+    );
+
+    $response->assertCreated();
 });
 
 test('two reports for the same tracking session are both stored', function () {
@@ -48,29 +69,43 @@ test('two reports for the same tracking session are both stored', function () {
 
     $this->withHeaders(tokenHeaderFor($member))->postJson(
         activityStoreUrl($organization, $session->client_session_id),
-        ['activity_percent' => 73, 'captured_at' => now()->toIso8601String()],
+        ['mouse_activity_percent' => 40, 'keyboard_activity_percent' => 71, 'captured_at' => now()->toIso8601String()],
     )->assertCreated();
 
     $this->withHeaders(tokenHeaderFor($member))->postJson(
         activityStoreUrl($organization, $session->client_session_id),
-        ['activity_percent' => 40, 'captured_at' => now()->addMinutes(5)->toIso8601String()],
+        ['mouse_activity_percent' => 20, 'keyboard_activity_percent' => 40, 'captured_at' => now()->addMinutes(5)->toIso8601String()],
     )->assertCreated();
 
     $organization->run(fn() => expect(Activity::query()->count())->toBe(2));
 });
 
-test('an activity percent outside the valid range is rejected', function (int $activityPercent) {
+test('a mouse activity percent outside the valid range is rejected', function (int $mouseActivityPercent) {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $session      = trackingSessionFor($organization, $member);
 
     $response = $this->withHeaders(tokenHeaderFor($member))->postJson(
         activityStoreUrl($organization, $session->client_session_id),
-        ['activity_percent' => $activityPercent, 'captured_at' => now()->toIso8601String()],
+        ['mouse_activity_percent' => $mouseActivityPercent, 'keyboard_activity_percent' => 50, 'captured_at' => now()->toIso8601String()],
     );
 
     $response->assertStatus(422);
-    $response->assertJsonValidationErrors('activity_percent');
+    $response->assertJsonValidationErrors('mouse_activity_percent');
+})->with([-1, 101]);
+
+test('a keyboard activity percent outside the valid range is rejected', function (int $keyboardActivityPercent) {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+    $session      = trackingSessionFor($organization, $member);
+
+    $response = $this->withHeaders(tokenHeaderFor($member))->postJson(
+        activityStoreUrl($organization, $session->client_session_id),
+        ['mouse_activity_percent' => 50, 'keyboard_activity_percent' => $keyboardActivityPercent, 'captured_at' => now()->toIso8601String()],
+    );
+
+    $response->assertStatus(422);
+    $response->assertJsonValidationErrors('keyboard_activity_percent');
 })->with([-1, 101]);
 
 test('a malformed captured_at is rejected', function () {
@@ -80,7 +115,7 @@ test('a malformed captured_at is rejected', function () {
 
     $response = $this->withHeaders(tokenHeaderFor($member))->postJson(
         activityStoreUrl($organization, $session->client_session_id),
-        ['activity_percent' => 50, 'captured_at' => now()->utc()->format('Y-m-d\TH:i:s\Z')],
+        ['mouse_activity_percent' => 50, 'keyboard_activity_percent' => 50, 'captured_at' => now()->utc()->format('Y-m-d\TH:i:s\Z')],
     );
 
     $response->assertStatus(422);
@@ -93,7 +128,7 @@ test('an unknown client session id returns 404', function () {
 
     $response = $this->withHeaders(tokenHeaderFor($member))->postJson(
         activityStoreUrl($organization, (string) Str::uuid()),
-        ['activity_percent' => 50, 'captured_at' => now()->toIso8601String()],
+        ['mouse_activity_percent' => 50, 'keyboard_activity_percent' => 50, 'captured_at' => now()->toIso8601String()],
     );
 
     $response->assertStatus(404);
@@ -107,7 +142,7 @@ test('a session belonging to another organization member is refused', function (
 
     $response = $this->withHeaders(tokenHeaderFor($member))->postJson(
         activityStoreUrl($organization, $session->client_session_id),
-        ['activity_percent' => 50, 'captured_at' => now()->toIso8601String()],
+        ['mouse_activity_percent' => 50, 'keyboard_activity_percent' => 50, 'captured_at' => now()->toIso8601String()],
     );
 
     $response->assertStatus(403);
@@ -122,7 +157,7 @@ test('an unauthenticated request is refused', function () {
 
     $response = $this->postJson(
         activityStoreUrl($organization, $session->client_session_id),
-        ['activity_percent' => 50, 'captured_at' => now()->toIso8601String()],
+        ['mouse_activity_percent' => 50, 'keyboard_activity_percent' => 50, 'captured_at' => now()->toIso8601String()],
     );
 
     $response->assertStatus(401);
