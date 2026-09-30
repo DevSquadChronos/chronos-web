@@ -6,7 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Actions\TimeEntries\CreateTimeEntry;
 use App\Actions\TimeEntries\DeleteTimeEntry;
-use App\Actions\TimeEntries\ResolveTimeSubject;
+use App\Actions\TimeEntries\ResolveVisibleMembers;
 use App\Actions\TimeEntries\UpdateTimeEntry;
 use App\Builders\TimeEntriesBuilder;
 use App\DTO\TimeEntries\TimeSubjectDTO;
@@ -37,7 +37,7 @@ class EditTimeController
 {
     private const int ENTRIES_PER_PAGE = 15;
 
-    public function index(ShowDayRequest $request, ResolveTimeSubject $resolveTimeSubject): Response
+    public function index(ShowDayRequest $request, ResolveVisibleMembers $resolveVisibleMembers): Response
     {
         $subject = $request->subject();
         $member  = $subject->member;
@@ -78,7 +78,7 @@ class EditTimeController
             'timeline'           => $this->timeline($day),
             'projects'           => $this->trackableProjects($member, $subject->projectIds),
             'hasStoredTimezone'  => $actor->timezone !== null,
-            'members'            => $this->memberOptions($resolveTimeSubject, $organization, $actor),
+            'members'            => $this->memberOptions($resolveVisibleMembers, $organization, $actor),
             'selectedMemberId'   => $member->id,
             'viewerId'           => $actor->id,
             'viewingSelf'        => $subject->isSelf,
@@ -170,9 +170,9 @@ class EditTimeController
      *     deactivated: array<int, array{id: int, name: string, avatar: ?string, isDeactivated: bool}>,
      * }
      */
-    private function memberOptions(ResolveTimeSubject $resolveTimeSubject, Organization $organization, User $actor): ?array
+    private function memberOptions(ResolveVisibleMembers $resolveVisibleMembers, Organization $organization, User $actor): ?array
     {
-        $visible = $resolveTimeSubject->visibleMembers($organization, $actor);
+        $visible = $resolveVisibleMembers->handle($organization, $actor);
 
         if (!$visible instanceof Collection) {
             return null;
