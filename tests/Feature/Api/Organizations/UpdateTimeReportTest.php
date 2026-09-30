@@ -9,7 +9,7 @@ use Illuminate\Support\Str;
 test('a successful time report increments the session unsynced elapsed time', function () {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
-    $session      = trackingSessionFor($organization, $member);
+    $session      = $organization->run(fn(): TrackingSession => TrackingSession::factory()->startedBy($member)->create());
 
     $response = $this->withHeaders(tokenHeaderFor($member))->patchJson(
         timeReportUpdateUrl($organization, $session->client_session_id),
@@ -26,7 +26,7 @@ test('a successful time report increments the session unsynced elapsed time', fu
 test('two accepted time reports sum their elapsed time', function () {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
-    $session      = trackingSessionFor($organization, $member);
+    $session      = $organization->run(fn(): TrackingSession => TrackingSession::factory()->startedBy($member)->create());
 
     $this->withHeaders(tokenHeaderFor($member))->patchJson(
         timeReportUpdateUrl($organization, $session->client_session_id),
@@ -46,7 +46,7 @@ test('two accepted time reports sum their elapsed time', function () {
 test('an elapsed_ms outside the valid range is rejected', function (int $elapsedMs) {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
-    $session      = trackingSessionFor($organization, $member);
+    $session      = $organization->run(fn(): TrackingSession => TrackingSession::factory()->startedBy($member)->create());
 
     $response = $this->withHeaders(tokenHeaderFor($member))->patchJson(
         timeReportUpdateUrl($organization, $session->client_session_id),
@@ -60,7 +60,7 @@ test('an elapsed_ms outside the valid range is rejected', function (int $elapsed
 test('a malformed captured_at is rejected', function () {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
-    $session      = trackingSessionFor($organization, $member);
+    $session      = $organization->run(fn(): TrackingSession => TrackingSession::factory()->startedBy($member)->create());
 
     $response = $this->withHeaders(tokenHeaderFor($member))->patchJson(
         timeReportUpdateUrl($organization, $session->client_session_id),
@@ -87,7 +87,7 @@ test('a session belonging to another organization member is refused', function (
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $owner        = activeMemberOf($organization);
-    $session      = trackingSessionFor($organization, $owner);
+    $session      = $organization->run(fn(): TrackingSession => TrackingSession::factory()->startedBy($owner)->create());
 
     $response = $this->withHeaders(tokenHeaderFor($member))->patchJson(
         timeReportUpdateUrl($organization, $session->client_session_id),
@@ -102,7 +102,7 @@ test('a session belonging to another organization member is refused', function (
 test('an unauthenticated request is refused', function () {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
-    $session      = trackingSessionFor($organization, $member);
+    $session      = $organization->run(fn(): TrackingSession => TrackingSession::factory()->startedBy($member)->create());
 
     $response = $this->patchJson(
         timeReportUpdateUrl($organization, $session->client_session_id),

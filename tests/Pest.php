@@ -6,7 +6,6 @@ use App\Models\Organization;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\TimeEntry;
-use App\Models\TrackingSession;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use App\Support\Tenancy\TemplateCopyingSqliteDatabaseManager;
@@ -118,11 +117,6 @@ function activeMemberOf(Organization $organization, string $role = DefaultOrgani
     $organization->users()->attach($user, ['role' => $role]);
 
     return $user;
-}
-
-function trackingSessionFor(Organization $organization, User $member): TrackingSession
-{
-    return $organization->run(fn(): TrackingSession => TrackingSession::factory()->startedBy($member)->create());
 }
 
 function timeReportUpdateUrl(Organization | string $organization, string $clientSessionId): string

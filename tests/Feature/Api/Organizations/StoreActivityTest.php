@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 use App\Models\Activity;
 use App\Models\Organization;
+use App\Models\TrackingSession;
 use Illuminate\Support\Str;
 
 function activityStoreUrl(Organization | string $organization, string $clientSessionId): string
@@ -16,7 +17,7 @@ function activityStoreUrl(Organization | string $organization, string $clientSes
 test('a successful activity report is stored for the tracking session', function () {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
-    $session      = trackingSessionFor($organization, $member);
+    $session      = $organization->run(fn(): TrackingSession => TrackingSession::factory()->startedBy($member)->create());
 
     $response = $this->withHeaders(tokenHeaderFor($member))->postJson(
         activityStoreUrl($organization, $session->client_session_id),
@@ -41,7 +42,7 @@ test('a successful activity report is stored for the tracking session', function
 test('mouse and keyboard activity percent are independent of each other', function () {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
-    $session      = trackingSessionFor($organization, $member);
+    $session      = $organization->run(fn(): TrackingSession => TrackingSession::factory()->startedBy($member)->create());
 
     $response = $this->withHeaders(tokenHeaderFor($member))->postJson(
         activityStoreUrl($organization, $session->client_session_id),
@@ -58,7 +59,7 @@ test('mouse and keyboard activity percent are independent of each other', functi
 test('two reports for the same tracking session are both stored', function () {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
-    $session      = trackingSessionFor($organization, $member);
+    $session      = $organization->run(fn(): TrackingSession => TrackingSession::factory()->startedBy($member)->create());
 
     $this->withHeaders(tokenHeaderFor($member))->postJson(
         activityStoreUrl($organization, $session->client_session_id),
@@ -76,7 +77,7 @@ test('two reports for the same tracking session are both stored', function () {
 test('a mouse activity percent outside the valid range is rejected', function (int $mouseActivityPercent) {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
-    $session      = trackingSessionFor($organization, $member);
+    $session      = $organization->run(fn(): TrackingSession => TrackingSession::factory()->startedBy($member)->create());
 
     $response = $this->withHeaders(tokenHeaderFor($member))->postJson(
         activityStoreUrl($organization, $session->client_session_id),
@@ -90,7 +91,7 @@ test('a mouse activity percent outside the valid range is rejected', function (i
 test('a keyboard activity percent outside the valid range is rejected', function (int $keyboardActivityPercent) {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
-    $session      = trackingSessionFor($organization, $member);
+    $session      = $organization->run(fn(): TrackingSession => TrackingSession::factory()->startedBy($member)->create());
 
     $response = $this->withHeaders(tokenHeaderFor($member))->postJson(
         activityStoreUrl($organization, $session->client_session_id),
@@ -104,7 +105,7 @@ test('a keyboard activity percent outside the valid range is rejected', function
 test('a malformed captured_at is rejected', function () {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
-    $session      = trackingSessionFor($organization, $member);
+    $session      = $organization->run(fn(): TrackingSession => TrackingSession::factory()->startedBy($member)->create());
 
     $response = $this->withHeaders(tokenHeaderFor($member))->postJson(
         activityStoreUrl($organization, $session->client_session_id),
@@ -131,7 +132,7 @@ test('a session belonging to another organization member is refused', function (
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $owner        = activeMemberOf($organization);
-    $session      = trackingSessionFor($organization, $owner);
+    $session      = $organization->run(fn(): TrackingSession => TrackingSession::factory()->startedBy($owner)->create());
 
     $response = $this->withHeaders(tokenHeaderFor($member))->postJson(
         activityStoreUrl($organization, $session->client_session_id),
@@ -146,7 +147,7 @@ test('a session belonging to another organization member is refused', function (
 test('an unauthenticated request is refused', function () {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
-    $session      = trackingSessionFor($organization, $member);
+    $session      = $organization->run(fn(): TrackingSession => TrackingSession::factory()->startedBy($member)->create());
 
     $response = $this->postJson(
         activityStoreUrl($organization, $session->client_session_id),
