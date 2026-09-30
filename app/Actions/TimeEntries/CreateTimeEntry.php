@@ -27,16 +27,16 @@ class CreateTimeEntry
      *     reason: string
      * } $attributes
      */
-    public function handle(User $actor, array $attributes): TimeEntry
+    public function handle(User $owner, User $actor, array $attributes): TimeEntry
     {
-        return DB::transaction(function () use ($actor, $attributes): TimeEntry {
+        return DB::transaction(function () use ($owner, $actor, $attributes): TimeEntry {
             $seconds = (int) $attributes['started_at']->diffInSeconds($attributes['ended_at']);
 
             /** @var TimeEntry $entry */
             $entry = TimeEntry::query()->create([
                 'project_id'           => $attributes['project_id'],
                 'task_id'              => $this->resolveTask->handle($attributes['project_id'], $attributes['task_id'], $attributes['new_task_title']),
-                'user_id'              => $actor->id,
+                'user_id'              => $owner->id,
                 'started_at'           => $attributes['started_at'],
                 'ended_at'             => $attributes['ended_at'],
                 'captured_seconds'     => $seconds,

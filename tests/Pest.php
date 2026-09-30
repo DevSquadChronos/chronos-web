@@ -152,6 +152,18 @@ function queriesTouching(array $queries, string $table): int
     ));
 }
 
+function attachToProject(Organization $organization, Project $project, User $member): void
+{
+    $organization->run(function () use ($project, $member): void {
+        DB::table('project_user')->insert([
+            'project_id' => $project->id,
+            'user_id'    => $member->id,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    });
+}
+
 /** @param array<string, mixed> $query */
 function editTimeUrl(Organization | string $organization, array $query = []): string
 {

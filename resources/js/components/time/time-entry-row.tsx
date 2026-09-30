@@ -31,6 +31,7 @@ type ReadProps = {
     readonly entry: EntryRow;
     readonly timezone: string;
     readonly highlighted: boolean;
+    readonly canEdit: boolean;
     readonly onEdit: () => void;
     readonly onDelete: () => void;
     readonly onAddAbove: () => void;
@@ -40,6 +41,7 @@ export function TimeEntryReadRow({
     entry,
     timezone,
     highlighted,
+    canEdit,
     onEdit,
     onDelete,
     onAddAbove,
@@ -74,37 +76,49 @@ export function TimeEntryReadRow({
             </TableCell>
             <TableCell className={cn(muted && 'text-slate-400')}>
                 {entry.reason ?? '—'}
+                {entry.changedBy !== null && (
+                    <span className="block text-xs text-slate-500 dark:text-slate-400">
+                        Changed by {entry.changedBy.name}
+                    </span>
+                )}
             </TableCell>
             <TableCell>
-                <div className="flex items-center gap-4">
-                    <button
-                        type="button"
-                        data-entry-edit
-                        onClick={onEdit}
-                        disabled={entry.isRunning}
-                        aria-label={`Edit the entry starting at ${formatClock(entry.startedAt, timezone)}`}
-                        className="rounded-sm text-slate-500 transition-colors hover:text-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40 dark:text-slate-400 dark:hover:text-indigo-400 dark:focus-visible:ring-indigo-400"
-                    >
-                        <PencilIcon className="size-5" />
-                    </button>
-                    <button
-                        type="button"
-                        onClick={onDelete}
-                        disabled={entry.isRunning}
-                        aria-label={`Remove the entry starting at ${formatClock(entry.startedAt, timezone)}`}
-                        className="rounded-sm text-slate-500 transition-colors hover:text-danger-600 focus-visible:ring-2 focus-visible:ring-danger-500 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40 dark:text-slate-400 dark:hover:text-danger-400 dark:focus-visible:ring-danger-400"
-                    >
-                        <Trash2Icon className="size-5" />
-                    </button>
-                    <button
-                        type="button"
-                        onClick={onAddAbove}
-                        aria-label={`Add an entry before ${formatClock(entry.startedAt, timezone)}`}
-                        className="rounded-sm text-slate-500 transition-colors hover:text-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:outline-none dark:text-slate-400 dark:hover:text-indigo-400 dark:focus-visible:ring-indigo-400"
-                    >
-                        <ArrowUpFromDotIcon className="size-5" />
-                    </button>
-                </div>
+                {!canEdit && (
+                    <span className="text-slate-400 dark:text-slate-500">
+                        —
+                    </span>
+                )}
+                {canEdit && (
+                    <div className="flex items-center gap-4">
+                        <button
+                            type="button"
+                            data-entry-edit
+                            onClick={onEdit}
+                            disabled={entry.isRunning}
+                            aria-label={`Edit the entry starting at ${formatClock(entry.startedAt, timezone)}`}
+                            className="rounded-sm text-slate-500 transition-colors hover:text-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40 dark:text-slate-400 dark:hover:text-indigo-400 dark:focus-visible:ring-indigo-400"
+                        >
+                            <PencilIcon className="size-5" />
+                        </button>
+                        <button
+                            type="button"
+                            onClick={onDelete}
+                            disabled={entry.isRunning}
+                            aria-label={`Remove the entry starting at ${formatClock(entry.startedAt, timezone)}`}
+                            className="rounded-sm text-slate-500 transition-colors hover:text-danger-600 focus-visible:ring-2 focus-visible:ring-danger-500 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40 dark:text-slate-400 dark:hover:text-danger-400 dark:focus-visible:ring-danger-400"
+                        >
+                            <Trash2Icon className="size-5" />
+                        </button>
+                        <button
+                            type="button"
+                            onClick={onAddAbove}
+                            aria-label={`Add an entry before ${formatClock(entry.startedAt, timezone)}`}
+                            className="rounded-sm text-slate-500 transition-colors hover:text-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:outline-none dark:text-slate-400 dark:hover:text-indigo-400 dark:focus-visible:ring-indigo-400"
+                        >
+                            <ArrowUpFromDotIcon className="size-5" />
+                        </button>
+                    </div>
+                )}
             </TableCell>
         </TableRow>
     );
@@ -113,10 +127,12 @@ export function TimeEntryReadRow({
 export function NotWorkingReadRow({
     gap,
     timezone,
+    canEdit,
     onAdd,
 }: {
     readonly gap: GapRow;
     readonly timezone: string;
+    readonly canEdit: boolean;
     readonly onAdd: () => void;
 }) {
     return (
@@ -137,17 +153,24 @@ export function NotWorkingReadRow({
             <TableCell>Not Working</TableCell>
             <TableCell>—</TableCell>
             <TableCell>
-                <div className="flex items-center gap-4">
-                    <button
-                        type="button"
-                        data-gap-add
-                        onClick={onAdd}
-                        aria-label={`Add an entry between ${formatClock(gap.startedAt, timezone)} and ${formatClock(gap.endedAt, timezone)}`}
-                        className="rounded-sm text-slate-500 transition-colors hover:text-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:outline-none dark:text-slate-400 dark:hover:text-indigo-400 dark:focus-visible:ring-indigo-400"
-                    >
-                        <PlusIcon className="size-5" />
-                    </button>
-                </div>
+                {!canEdit && (
+                    <span className="text-slate-400 dark:text-slate-500">
+                        —
+                    </span>
+                )}
+                {canEdit && (
+                    <div className="flex items-center gap-4">
+                        <button
+                            type="button"
+                            data-gap-add
+                            onClick={onAdd}
+                            aria-label={`Add an entry between ${formatClock(gap.startedAt, timezone)} and ${formatClock(gap.endedAt, timezone)}`}
+                            className="rounded-sm text-slate-500 transition-colors hover:text-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:outline-none dark:text-slate-400 dark:hover:text-indigo-400 dark:focus-visible:ring-indigo-400"
+                        >
+                            <PlusIcon className="size-5" />
+                        </button>
+                    </div>
+                )}
             </TableCell>
         </TableRow>
     );

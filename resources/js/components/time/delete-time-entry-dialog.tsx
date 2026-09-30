@@ -17,6 +17,7 @@ import type { TimeEntryRow } from '@/types/time-entries';
 type Props = {
     readonly entry: TimeEntryRow | null;
     readonly timezone: string;
+    readonly forOtherMember: boolean;
     readonly processing: boolean;
     readonly onCancel: () => void;
     readonly onConfirm: (entry: TimeEntryRow, reason: string) => void;
@@ -25,6 +26,7 @@ type Props = {
 export default function DeleteTimeEntryDialog({
     entry,
     timezone,
+    forOtherMember,
     processing,
     onCancel,
     onConfirm,
@@ -51,7 +53,8 @@ export default function DeleteTimeEntryDialog({
                             <>
                                 The {formatClock(entry.startedAt, timezone)}–
                                 {formatClock(entry.endedAt, timezone)} entry on{' '}
-                                {entry.project.name} stops counting towards your
+                                {entry.project.name} stops counting towards{' '}
+                                {forOtherMember ? "this member's" : 'your'}{' '}
                                 tracked time. Its screenshots are kept.
                             </>
                         )}

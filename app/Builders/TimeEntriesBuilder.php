@@ -24,14 +24,17 @@ class TimeEntriesBuilder extends Builder
             ->orderBy('id');
     }
 
-    public function withLatestAdjustmentReason(): self
+    public function withLatestAdjustment(): self
     {
+        $latest = fn(string $column) => TimeEntryAdjustment::query()
+            ->select($column)
+            ->whereColumn('time_entry_adjustments.time_entry_id', 'time_entries.id')
+            ->latest('id')
+            ->limit(1);
+
         return $this->select('time_entries.*')->addSelect([
-            'latest_adjustment_reason' => TimeEntryAdjustment::query()
-                ->select('reason')
-                ->whereColumn('time_entry_adjustments.time_entry_id', 'time_entries.id')
-                ->latest('id')
-                ->limit(1),
+            'latest_adjustment_reason'  => $latest('reason'),
+            'latest_adjustment_user_id' => $latest('user_id'),
         ]);
     }
 
