@@ -15,7 +15,8 @@ class DestroyRequest extends FormRequest
 
     public function authorize(): bool
     {
-        return $this->ownsAndMayWriteEntry($this->entry());
+        return $this->belongsToSubject($this->entry())
+            && $this->user()->can('delete', $this->entry());
     }
 
     #[\Override]
@@ -41,7 +42,15 @@ class DestroyRequest extends FormRequest
                 return;
             }
 
-            if ($this->entry()->isRunning()) {
+            $entry = $this->entry();
+
+            if ($entry->updated_at?->toIso8601ZuluString('millisecond') !== $this->string('version')->toString()) {
+                $validator->errors()->add('version', __('This entry changed somewhere else. Reload the day and try again.'));
+
+                return;
+            }
+
+            if ($entry->isRunning()) {
                 $validator->errors()->add('reason', __('An entry that is still running cannot be removed.'));
             }
         });

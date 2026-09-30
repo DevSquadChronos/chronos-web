@@ -76,15 +76,8 @@ trait ResolvesTimeSubject
         abort_unless($this->subject()->canWrite, 404);
     }
 
-    protected function ownsAndMayWriteEntry(TimeEntry $entry): bool
+    protected function belongsToSubject(TimeEntry $entry): bool
     {
-        $subject = $this->subject();
-
-        if (!$subject->canWrite || $entry->user_id !== $subject->member->id) {
-            return false;
-        }
-
-        return $subject->projectIds === null
-            || in_array($entry->project_id, $subject->projectIds, true);
+        return $entry->user_id === $this->subjectMember()->id;
     }
 }

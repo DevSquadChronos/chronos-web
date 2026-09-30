@@ -187,8 +187,8 @@ test('selecting a member renders that member day, not the viewer own', function 
                 ->where('viewingSelf', false)
                 ->where('canEdit', true)
                 ->where('summary.trackedSeconds', 7200)
-                ->has('entries', 1)
-                ->where('entries.0.project.name', 'Member Project')
+                ->has('entries.data', 1)
+                ->where('entries.data.0.project.name', 'Member Project')
         );
 });
 
@@ -263,8 +263,8 @@ test('a manager sees only the entries logged to the projects they share with the
         ->assertOk()
         ->assertInertia(
             fn(Assert $page) => $page
-                ->has('entries', 1)
-                ->where('entries.0.project.name', 'Shared Project')
+                ->has('entries.data', 1)
+                ->where('entries.data.0.project.name', 'Shared Project')
                 ->where('summary.trackedSeconds', 3600)
         );
 });
@@ -287,7 +287,7 @@ test('a deactivated member day is rendered read only', function () {
         ->assertOk()
         ->assertInertia(
             fn(Assert $page) => $page
-                ->has('entries', 1)
+                ->has('entries.data', 1)
                 ->where('canEdit', false)
                 ->whereNot('readOnlyReason', null)
         );
@@ -363,7 +363,7 @@ test('the attribution lookup costs one query no matter how many entries are on t
             ->withSession([ShowDayRequest::SESSION_KEY => '2026-09-15'])
             ->get(editTimeUrl($organization, ['member' => $member->id]))
             ->assertOk()
-            ->assertInertia(fn(Assert $page) => $page->has('entries', 6));
+            ->assertInertia(fn(Assert $page) => $page->has('entries.data', 6));
     });
 
     $userQueries = queriesTouching($queries, '"users"') + queriesTouching($queries, '`users`');

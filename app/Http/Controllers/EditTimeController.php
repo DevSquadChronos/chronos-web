@@ -6,9 +6,10 @@ namespace App\Http\Controllers;
 
 use App\Actions\TimeEntries\CreateTimeEntry;
 use App\Actions\TimeEntries\DeleteTimeEntry;
-use App\Actions\TimeEntries\ResolveTimeSubject;
+use App\Actions\TimeEntries\ResolveVisibleMembers;
 use App\Actions\TimeEntries\UpdateTimeEntry;
 use App\Builders\TimeEntriesBuilder;
+use App\DTO\TimeEntries\TimeSubjectDTO;
 use App\Http\Requests\TimeEntries\DestroyRequest;
 use App\Http\Requests\TimeEntries\ShowDayRequest;
 use App\Http\Requests\TimeEntries\StoreRequest;
@@ -22,17 +23,21 @@ use App\Models\Screenshot;
 use App\Models\Task;
 use App\Models\TimeEntry;
 use App\Models\User;
+use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class EditTimeController
 {
-    private const int MAX_ENTRIES = 500;
+    private const int ENTRIES_PER_PAGE = 15;
 
-    public function index(ShowDayRequest $request, ResolveTimeSubject $resolveTimeSubject): Response
+    public function index(ShowDayRequest $request, ResolveVisibleMembers $resolveVisibleMembers): Response
     {
         $subject = $request->subject();
         $member  = $subject->member;
@@ -49,17 +54,12 @@ class EditTimeController
         $request->session()->put(ShowDayRequest::SESSION_KEY, $date);
         $request->session()->put(ShowDayRequest::SESSION_MEMBER_KEY, $member->id);
 
-        /** @var Collection<int, TimeEntry> $entries */
-        $entries = TimeEntry::query()
-            ->with(['project', 'task'])
-            ->withLatestAdjustment()
-            ->forMemberDay($member->id, $window['from'], $window['to'])
-            ->when(
-                $subject->restrictsProjects(),
-                fn(TimeEntriesBuilder $query) => $query->whereIn('project_id', $subject->projectIds ?? [])
-            )
-            ->limit(self::MAX_ENTRIES)
-            ->get();
+        $linked = $request->linkedEntry();
+
+        $day        = $this->day($member, $window, $subject);
+        $page       = $this->pageToOpen($request, $day, $linked?->id);
+        $entries    = $this->paginateEntries($member, $window, $page, $subject);
+        $notWorking = $this->notWorkingRows($day, $this->dayOpensAt($member, $window, $subject), $window, $entries);
 
         if ($subject->fellBack) {
             Inertia::flash('toast', [
@@ -71,12 +71,14 @@ class EditTimeController
         return Inertia::render('time/edit', [
             'date'               => $date,
             'timezone'           => $request->timezone(),
-            'highlightedEntryId' => $this->highlightedEntryId($request, $entries),
-            'summary'            => $this->summarize($entries),
+            'highlightedEntryId' => $linked?->id,
+            'summary'            => $this->summarize($day),
             'entries'            => $this->entryRows($entries),
+            'notWorking'         => $notWorking,
+            'timeline'           => $this->timeline($day),
             'projects'           => $this->trackableProjects($member, $subject->projectIds),
             'hasStoredTimezone'  => $actor->timezone !== null,
-            'members'            => $this->memberOptions($resolveTimeSubject, $organization, $actor),
+            'members'            => $this->memberOptions($resolveVisibleMembers, $organization, $actor),
             'selectedMemberId'   => $member->id,
             'viewerId'           => $actor->id,
             'viewingSelf'        => $subject->isSelf,
@@ -108,8 +110,6 @@ class EditTimeController
 
     public function update(UpdateRequest $request, TimeEntry $timeEntry, UpdateTimeEntry $updateTimeEntry): RedirectResponse
     {
-        $this->abortOnStaleVersion($timeEntry, $request->string('version')->toString());
-
         /** @var User $actor */
         $actor = $request->user();
 
@@ -133,8 +133,6 @@ class EditTimeController
 
     public function destroy(DestroyRequest $request, TimeEntry $timeEntry, DeleteTimeEntry $deleteTimeEntry): RedirectResponse
     {
-        $this->abortOnStaleVersion($timeEntry, $request->string('version')->toString());
-
         /** @var User $actor */
         $actor = $request->user();
 
@@ -160,25 +158,20 @@ class EditTimeController
         $request->session()->put(ShowDayRequest::SESSION_KEY, $request->string('date')->toString());
         $request->session()->put(ShowDayRequest::SESSION_MEMBER_KEY, $request->subjectMember()->id);
 
-        return back();
-    }
+        /** @var Organization $organization */
+        $organization = tenant();
 
-    private function abortOnStaleVersion(TimeEntry $entry, string $version): void
-    {
-        abort_unless(
-            $entry->updated_at?->toIso8601ZuluString('millisecond') === $version,
-            409,
-            __('This entry changed somewhere else. Reload the day and try again.'),
-        );
+        return to_route('time.edit', ['organization' => $organization->slug]);
     }
 
     /**
-     * @param  Collection<int, TimeEntry> $entries
-     * @return array<int, array<string, mixed>>
+     * @param  LengthAwarePaginator<int, TimeEntry> $entries
+     * @return LengthAwarePaginator<int, array<mixed>>
      */
-    private function entryRows(Collection $entries): array
+    private function entryRows(LengthAwarePaginator $entries): LengthAwarePaginator
     {
         $actorIds = $entries
+            ->getCollection()
             ->map(fn(TimeEntry $entry): array => [
                 'actor' => $entry->getAttribute('latest_adjustment_user_id'),
                 'owner' => $entry->user_id,
@@ -192,7 +185,7 @@ class EditTimeController
             ? collect()
             : User::query()->whereIn('id', $actorIds->all())->pluck('name', 'id');
 
-        $entries->each(function (TimeEntry $entry) use ($names): void {
+        $entries->getCollection()->each(function (TimeEntry $entry) use ($names): void {
             $actorId = $entry->getAttribute('latest_adjustment_user_id');
 
             $entry->setAttribute(
@@ -203,7 +196,7 @@ class EditTimeController
             );
         });
 
-        return TimeEntryRowResource::collection($entries)->resolve();
+        return $entries->through(fn(TimeEntry $entry): array => new TimeEntryRowResource($entry)->resolve());
     }
 
     /**
@@ -212,9 +205,9 @@ class EditTimeController
      *     deactivated: array<int, array{id: int, name: string, avatar: ?string, isDeactivated: bool}>,
      * }
      */
-    private function memberOptions(ResolveTimeSubject $resolveTimeSubject, Organization $organization, User $actor): ?array
+    private function memberOptions(ResolveVisibleMembers $resolveVisibleMembers, Organization $organization, User $actor): ?array
     {
-        $visible = $resolveTimeSubject->visibleMembers($organization, $actor);
+        $visible = $resolveVisibleMembers->handle($organization, $actor);
 
         if (!$visible instanceof Collection) {
             return null;
@@ -286,32 +279,182 @@ class EditTimeController
             ->count();
     }
 
-    /**
-     * @param  Collection<int, TimeEntry> $entries
-     */
-    private function highlightedEntryId(ShowDayRequest $request, Collection $entries): ?int
+    private function visibleTo(TimeEntriesBuilder $query, TimeSubjectDTO $subject): TimeEntriesBuilder
     {
-        $requested = $request->highlightedEntryId();
-
-        if ($requested === null) {
-            return null;
-        }
-
-        return $entries->contains('id', $requested) ? $requested : null;
+        return $query->when(
+            $subject->restrictsProjects(),
+            fn(TimeEntriesBuilder $query) => $query->whereIn('project_id', $subject->projectIds ?? [])
+        );
     }
 
     /**
-     * @param  Collection<int, TimeEntry> $entries
+     * @param  array{from: CarbonImmutable, to: CarbonImmutable} $window
+     * @return Collection<int, TimeEntry>
+     */
+    private function day(User $member, array $window, TimeSubjectDTO $subject): Collection
+    {
+        return $this->visibleTo(
+            TimeEntry::query()->forMemberDay($member->id, $window['from'], $window['to']),
+            $subject,
+        )->get(['id', 'started_at', 'ended_at', 'tracked_seconds', 'manually_adjusted_at']);
+    }
+
+    /**
+     * @param  array{from: CarbonImmutable, to: CarbonImmutable} $window
+     * @return LengthAwarePaginator<int, TimeEntry>
+     */
+    private function paginateEntries(User $member, array $window, int $page, TimeSubjectDTO $subject): LengthAwarePaginator
+    {
+        return $this->visibleTo(
+            TimeEntry::query()
+                ->with(['project', 'task'])
+                ->withLatestAdjustment()
+                ->forMemberDay($member->id, $window['from'], $window['to']),
+            $subject,
+        )
+            ->paginate(self::ENTRIES_PER_PAGE, ['*'], 'page', $page)
+            ->withQueryString();
+    }
+
+    /**
+     * @param Collection<int, TimeEntry> $day
+     */
+    private function pageToOpen(ShowDayRequest $request, Collection $day, ?int $entryId): int
+    {
+        $pages = max(1, (int) ceil($day->count() / self::ENTRIES_PER_PAGE));
+
+        $asked = $request->has('page')
+            ? Paginator::resolveCurrentPage()
+            : $this->pageHolding($day, $entryId) ?? 1;
+
+        return min(max(1, $asked), $pages);
+    }
+
+    /**
+     * @param Collection<int, TimeEntry> $day
+     */
+    private function pageHolding(Collection $day, ?int $entryId): ?int
+    {
+        if ($entryId === null) {
+            return null;
+        }
+
+        $position = $day->search(fn(TimeEntry $entry): bool => $entry->id === $entryId);
+
+        return $position === false ? null : intdiv((int) $position, self::ENTRIES_PER_PAGE) + 1;
+    }
+
+    /**
+     * @param  Collection<int, TimeEntry> $day
      * @return array{trackedSeconds: int, startedAt: ?string, finishedAt: ?string}
      */
-    private function summarize(Collection $entries): array
+    private function summarize(Collection $day): array
     {
-        $closed = $entries->filter(fn(TimeEntry $entry): bool => !$entry->isRunning());
+        $closed = $day->filter(fn(TimeEntry $entry): bool => !$entry->isRunning());
 
         return [
-            'trackedSeconds' => (int) $entries->sum('tracked_seconds'),
-            'startedAt'      => $entries->min('started_at')?->toIso8601ZuluString('millisecond'),
+            'trackedSeconds' => (int) $day->sum('tracked_seconds'),
+            'startedAt'      => $day->min('started_at')?->toIso8601ZuluString('millisecond'),
             'finishedAt'     => $closed->max('ended_at')?->toIso8601ZuluString('millisecond'),
+        ];
+    }
+
+    /**
+     * @param  Collection<int, TimeEntry> $day
+     * @return list<array{id: int, startedAt: string, endedAt: ?string, isManuallyAdjusted: bool}>
+     */
+    private function timeline(Collection $day): array
+    {
+        $bands = [];
+
+        foreach ($day as $entry) {
+            $bands[] = [
+                'id'                 => $entry->id,
+                'startedAt'          => $entry->started_at->toIso8601ZuluString('millisecond'),
+                'endedAt'            => $entry->ended_at?->toIso8601ZuluString('millisecond'),
+                'isManuallyAdjusted' => $entry->isManuallyAdjusted(),
+            ];
+        }
+
+        return $bands;
+    }
+
+    /**
+     * @param  array{from: CarbonImmutable, to: CarbonImmutable} $window
+     */
+    private function dayOpensAt(User $member, array $window, TimeSubjectDTO $subject): CarbonImmutable
+    {
+        $format = new TimeEntry()->getDateFormat();
+
+        $carriedOver = $this->visibleTo(
+            TimeEntry::query()
+                ->where('user_id', $member->id)
+                ->where('started_at', '<', $window['from']->format($format))
+                ->where('ended_at', '>', $window['from']->format($format)),
+            $subject,
+        )
+            ->reorder()
+            ->max('ended_at');
+
+        return $carriedOver === null
+            ? $window['from']
+            : $window['from']->max(CarbonImmutable::parse($carriedOver, 'UTC'));
+    }
+
+    /**
+     * @param  Collection<int, TimeEntry>          $day
+     * @param  array{from: CarbonImmutable, to: CarbonImmutable} $window
+     * @param  LengthAwarePaginator<int, TimeEntry> $entries
+     * @return list<array{startedAt: string, endedAt: string, seconds: int}>
+     */
+    private function notWorkingRows(Collection $day, CarbonImmutable $opensAt, array $window, LengthAwarePaginator $entries): array
+    {
+        if ($day->isEmpty()) {
+            return [];
+        }
+
+        $closesAt = $window['to']->min(CarbonImmutable::now());
+        $cursor   = $opensAt;
+
+        /** @var array<int, array{startedAt: string, endedAt: string, seconds: int}> $before */
+        $before = [];
+
+        foreach ($day as $entry) {
+            if ($entry->started_at->greaterThan($cursor)) {
+                $before[$entry->id] = $this->notWorkingRow($cursor, $entry->started_at);
+            }
+
+            $endedAt = $entry->ended_at ?? $closesAt;
+
+            if ($endedAt->greaterThan($cursor)) {
+                $cursor = CarbonImmutable::instance($endedAt);
+            }
+        }
+
+        $rows = [];
+
+        foreach ($entries->items() as $entry) {
+            if (isset($before[$entry->id])) {
+                $rows[] = $before[$entry->id];
+            }
+        }
+
+        if ($entries->isNotEmpty() && $entries->currentPage() >= $entries->lastPage() && $closesAt->greaterThan($cursor)) {
+            $rows[] = $this->notWorkingRow($cursor, $closesAt);
+        }
+
+        return $rows;
+    }
+
+    /**
+     * @return array{startedAt: string, endedAt: string, seconds: int}
+     */
+    private function notWorkingRow(CarbonInterface $from, CarbonInterface $to): array
+    {
+        return [
+            'startedAt' => $from->toIso8601ZuluString('millisecond'),
+            'endedAt'   => $to->toIso8601ZuluString('millisecond'),
+            'seconds'   => (int) $from->diffInSeconds($to),
         ];
     }
 }

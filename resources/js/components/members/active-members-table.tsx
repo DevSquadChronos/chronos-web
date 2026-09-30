@@ -94,7 +94,11 @@ export default function ActiveMembersTable({
 
     return (
         <>
-            <Table>
+            <Table
+                footer={
+                    <PaginationFooter paginator={members} only={['members']} />
+                }
+            >
                 <TableHeader>
                     <TableRow>
                         <TableHead>Name</TableHead>
@@ -229,7 +233,6 @@ export default function ActiveMembersTable({
                     )}
                 </TableBody>
             </Table>
-            <PaginationFooter paginator={members} only={['members']} />
 
             {deactivating && currentOrganization && (
                 <DeactivateMemberDialog

@@ -9,15 +9,15 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration {
     public function up(): void
     {
-        Schema::table('time_entries', function (Blueprint $table): void {
-            $table->softDeletes();
+        Schema::table('roles', function (Blueprint $table) {
+            $table->unique('name');
         });
     }
 
     public function down(): void
     {
-        Schema::table('time_entries', function (Blueprint $table): void {
-            $table->dropSoftDeletes();
+        Schema::table('roles', function (Blueprint $table) {
+            $table->dropUnique(['name']);
         });
     }
 };

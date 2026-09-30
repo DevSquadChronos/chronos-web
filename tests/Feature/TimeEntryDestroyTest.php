@@ -119,7 +119,7 @@ test('a running entry cannot be removed', function () {
     });
 });
 
-test('a stale version is refused with a conflict', function () {
+test('a stale version is refused and says so', function () {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -130,7 +130,7 @@ test('a stale version is refused with a conflict', function () {
         ->delete(timeEntryDestroyUrl($organization, $entry), timeEntryDestroyPayload($entry, [
             'version' => '2020-01-01T00:00:00.000Z',
         ]))
-        ->assertStatus(409);
+        ->assertSessionHasErrors('version');
 
     $organization->run(function () use ($entry) {
         expect(TimeEntry::query()->find($entry->id))->not->toBeNull();

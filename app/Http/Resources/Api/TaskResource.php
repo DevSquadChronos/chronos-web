@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace App\Http\Resources\Api;
 
 use App\Models\Task;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -13,6 +14,8 @@ use Illuminate\Http\Resources\Json\JsonResource;
  */
 class TaskResource extends JsonResource
 {
+    public const string REQUESTER_ATTRIBUTE = 'requested_by_user';
+
     /**
      * @return array<string, mixed>
      */
@@ -26,6 +29,23 @@ class TaskResource extends JsonResource
                 'name' => $this->getAttribute('project_name'),
             ],
             'tracked_seconds_today' => (int) $this->getAttribute('tracked_seconds_today'),
+            'requested_by'          => $this->requester(),
+        ];
+    }
+
+    /** @return array<string, mixed>|null */
+    private function requester(): ?array
+    {
+        $requester = $this->getAttribute(self::REQUESTER_ATTRIBUTE);
+
+        if (!$requester instanceof User) {
+            return null;
+        }
+
+        return [
+            'id'     => $requester->id,
+            'name'   => $requester->name,
+            'avatar' => $requester->avatar,
         ];
     }
 }
