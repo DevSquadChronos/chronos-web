@@ -100,6 +100,10 @@ class UpsertTrackingSession
         int $projectId,
         int $discardedSeconds,
     ): void {
+        if ($entry->isManuallyAdjusted()) {
+            return;
+        }
+
         $entry->fill([
             'project_id'       => $projectId,
             'task_id'          => $session->task_id,
@@ -124,6 +128,10 @@ class UpsertTrackingSession
 
         $period->time_entry_id = null;
         $period->save();
+
+        if ($entry->isManuallyAdjusted()) {
+            return;
+        }
 
         $entry->delete();
     }

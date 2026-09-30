@@ -1,0 +1,257 @@
+<?php
+
+declare(strict_types = 1);
+
+use App\Enums\TimeEntryAdjustmentAction;
+use App\Models\Project;
+use App\Models\Screenshot;
+use App\Models\TimeEntry;
+use App\Models\TimeEntryAdjustment;
+use App\Models\User;
+use Carbon\CarbonImmutable;
+
+use function Pest\Laravel\actingAs;
+
+test('a member corrects the times of their own entry', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+
+    $entry = editTimeEntryFor($organization, $member, $project, '2026-09-15T09:00:00Z', '2026-09-15T11:00:00Z');
+
+    actingAs($member)
+        ->put(timeEntryUpdateUrl($organization, $entry), timeEntryUpdatePayload($project, $entry))
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    $organization->run(function () use ($entry) {
+        $fresh = TimeEntry::query()->findOrFail($entry->id);
+
+        expect($fresh->ended_at->toIso8601ZuluString('millisecond'))->toBe('2026-09-15T10:00:00.000Z')
+            ->and($fresh->tracked_seconds)->toBe(3600)
+            ->and($fresh->captured_seconds)->toBe(3600)
+            ->and($fresh->manually_adjusted_at)->not->toBeNull();
+    });
+});
+
+test('a successful update records the actor, the action and the reason', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+
+    $entry = editTimeEntryFor($organization, $member, $project, '2026-09-15T09:00:00Z', '2026-09-15T11:00:00Z');
+
+    actingAs($member)
+        ->put(timeEntryUpdateUrl($organization, $entry), timeEntryUpdatePayload($project, $entry))
+        ->assertSessionHasNoErrors();
+
+    $organization->run(function () use ($entry, $member) {
+        $adjustment = TimeEntryAdjustment::query()->where('time_entry_id', $entry->id)->sole();
+
+        expect($adjustment->action)->toBe(TimeEntryAdjustmentAction::Updated)
+            ->and($adjustment->user_id)->toBe($member->id)
+            ->and($adjustment->reason)->toBe('The tracker kept running through lunch')
+            ->and($adjustment->changes['before']['ended_at'])->toBe('2026-09-15T11:00:00.000Z')
+            ->and($adjustment->changes['after']['ended_at'])->toBe('2026-09-15T10:00:00.000Z');
+    });
+});
+
+test('a reason is required on every edit', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+
+    $entry = editTimeEntryFor($organization, $member, $project, '2026-09-15T09:00:00Z', '2026-09-15T11:00:00Z');
+
+    actingAs($member)
+        ->put(timeEntryUpdateUrl($organization, $entry), timeEntryUpdatePayload($project, $entry, ['reason' => '']))
+        ->assertSessionHasErrors('reason');
+
+    $organization->run(function () use ($entry) {
+        expect(TimeEntry::query()->findOrFail($entry->id)->manually_adjusted_at)->toBeNull();
+    });
+});
+
+test('an end time that is not after the start time is rejected', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+
+    $entry = editTimeEntryFor($organization, $member, $project, '2026-09-15T09:00:00Z', '2026-09-15T11:00:00Z');
+
+    actingAs($member)
+        ->put(timeEntryUpdateUrl($organization, $entry), timeEntryUpdatePayload($project, $entry, [
+            'ended_at' => '2026-09-15T09:00:00.000Z',
+        ]))
+        ->assertSessionHasErrors('ended_at');
+});
+
+test('an overlap with another entry of the same member is rejected', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+
+    $entry = editTimeEntryFor($organization, $member, $project, '2026-09-15T09:00:00Z', '2026-09-15T10:00:00Z');
+    editTimeEntryFor($organization, $member, $project, '2026-09-15T10:30:00Z', '2026-09-15T11:30:00Z');
+
+    actingAs($member)
+        ->put(timeEntryUpdateUrl($organization, $entry), timeEntryUpdatePayload($project, $entry, [
+            'ended_at' => '2026-09-15T11:00:00.000Z',
+        ]))
+        ->assertSessionHasErrors('started_at');
+});
+
+test('an entry may keep its own range without tripping the overlap check', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+
+    $entry = editTimeEntryFor($organization, $member, $project, '2026-09-15T09:00:00Z', '2026-09-15T10:00:00Z');
+
+    actingAs($member)
+        ->put(timeEntryUpdateUrl($organization, $entry), timeEntryUpdatePayload($project, $entry))
+        ->assertSessionHasNoErrors();
+});
+
+test('a range outside the viewed day is rejected', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+
+    $entry = editTimeEntryFor($organization, $member, $project, '2026-09-15T09:00:00Z', '2026-09-15T10:00:00Z');
+
+    actingAs($member)
+        ->put(timeEntryUpdateUrl($organization, $entry), timeEntryUpdatePayload($project, $entry, [
+            'started_at' => '2026-09-15T23:30:00.000Z',
+            'ended_at'   => '2026-09-16T00:30:00.000Z',
+        ]))
+        ->assertSessionHasErrors('ended_at');
+});
+
+test('a range in the future is rejected', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+
+    $tomorrow = CarbonImmutable::now('UTC')->addDay();
+    $entry    = editTimeEntryFor(
+        $organization,
+        $member,
+        $project,
+        $tomorrow->setTime(9, 0)->toIso8601ZuluString(),
+        $tomorrow->setTime(10, 0)->toIso8601ZuluString(),
+    );
+
+    actingAs($member)
+        ->put(timeEntryUpdateUrl($organization, $entry), timeEntryUpdatePayload($project, $entry, [
+            'date'       => $tomorrow->toDateString(),
+            'started_at' => $tomorrow->setTime(9, 0)->toIso8601ZuluString('millisecond'),
+            'ended_at'   => $tomorrow->setTime(11, 0)->toIso8601ZuluString('millisecond'),
+        ]))
+        ->assertSessionHasErrors('ended_at');
+});
+
+test('a running entry cannot be edited', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+
+    $entry = editTimeEntryFor($organization, $member, $project, '2026-09-15T09:00:00Z', null);
+
+    actingAs($member)
+        ->put(timeEntryUpdateUrl($organization, $entry), timeEntryUpdatePayload($project, $entry))
+        ->assertSessionHasErrors('ended_at');
+});
+
+test('a stale version is refused and says so', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+
+    $entry = editTimeEntryFor($organization, $member, $project, '2026-09-15T09:00:00Z', '2026-09-15T10:00:00Z');
+
+    actingAs($member)
+        ->put(timeEntryUpdateUrl($organization, $entry), timeEntryUpdatePayload($project, $entry, [
+            'version' => '2020-01-01T00:00:00.000Z',
+        ]))
+        ->assertSessionHasErrors('version');
+
+    $organization->run(function () use ($entry) {
+        expect(TimeEntry::query()->findOrFail($entry->id)->manually_adjusted_at)->toBeNull();
+    });
+});
+
+test('another member entry is answered with a not found response', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $colleague    = activeMemberOf($organization);
+    $project      = editTimeProjectFor($organization, $member);
+
+    $theirs = editTimeEntryFor($organization, $colleague, $project, '2026-09-15T09:00:00Z', '2026-09-15T10:00:00Z');
+
+    actingAs($member)
+        ->put(timeEntryUpdateUrl($organization, $theirs), timeEntryUpdatePayload($project, $theirs))
+        ->assertNotFound();
+});
+
+test('a project the member does not belong to is rejected', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+
+    $entry = editTimeEntryFor($organization, $member, $project, '2026-09-15T09:00:00Z', '2026-09-15T10:00:00Z');
+
+    $foreign = $organization->run(fn() => Project::factory()->create());
+
+    actingAs($member)
+        ->put(timeEntryUpdateUrl($organization, $entry), timeEntryUpdatePayload($project, $entry, [
+            'project_id' => $foreign->id,
+        ]))
+        ->assertSessionHasErrors('project_id');
+});
+
+test('a correction that leaves screenshots outside the new range warns about them', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+
+    $entry = editTimeEntryFor($organization, $member, $project, '2026-09-15T09:00:00Z', '2026-09-15T11:00:00Z');
+
+    $organization->run(function () use ($entry) {
+        foreach (['2026-09-15T09:30:00Z', '2026-09-15T10:30:00Z', '2026-09-15T10:45:00Z'] as $capturedAt) {
+            Screenshot::factory()->create([
+                'time_entry_id' => $entry->id,
+                'captured_at'   => CarbonImmutable::parse($capturedAt),
+            ]);
+        }
+    });
+
+    actingAs($member)
+        ->put(timeEntryUpdateUrl($organization, $entry), timeEntryUpdatePayload($project, $entry))
+        ->assertSessionHasNoErrors()
+        ->assertInertiaFlash('toast.type', 'warning')
+        ->assertInertiaFlash('toast.message', '2 screenshot(s) now fall outside this entry.');
+});
+
+test('a correction that still covers every screenshot is confirmed without a warning', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+
+    $entry = editTimeEntryFor($organization, $member, $project, '2026-09-15T09:00:00Z', '2026-09-15T11:00:00Z');
+
+    $organization->run(function () use ($entry) {
+        foreach (['2026-09-15T09:15:00Z', '2026-09-15T09:45:00Z'] as $capturedAt) {
+            Screenshot::factory()->create([
+                'time_entry_id' => $entry->id,
+                'captured_at'   => CarbonImmutable::parse($capturedAt),
+            ]);
+        }
+    });
+
+    actingAs($member)
+        ->put(timeEntryUpdateUrl($organization, $entry), timeEntryUpdatePayload($project, $entry))
+        ->assertSessionHasNoErrors()
+        ->assertInertiaFlash('toast.type', 'success')
+        ->assertInertiaFlash('toast.message', 'Time entry updated.');
+});
