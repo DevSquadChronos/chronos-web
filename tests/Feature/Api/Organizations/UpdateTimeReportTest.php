@@ -12,7 +12,7 @@ test('a successful time report increments the session unsynced elapsed time', fu
     $session      = $organization->run(fn(): TrackingSession => TrackingSession::factory()->startedBy($member)->create());
 
     $response = $this->withHeaders(tokenHeaderFor($member))->patchJson(
-        timeReportUpdateUrl($organization, $session->client_session_id),
+        "/api/organizations/{$organization->slug}/tracking/sessions/{$session->client_session_id}/time",
         ['elapsed_ms' => 60000, 'captured_at' => now()->toIso8601String()],
     );
 
@@ -29,12 +29,12 @@ test('two accepted time reports sum their elapsed time', function () {
     $session      = $organization->run(fn(): TrackingSession => TrackingSession::factory()->startedBy($member)->create());
 
     $this->withHeaders(tokenHeaderFor($member))->patchJson(
-        timeReportUpdateUrl($organization, $session->client_session_id),
+        "/api/organizations/{$organization->slug}/tracking/sessions/{$session->client_session_id}/time",
         ['elapsed_ms' => 60000, 'captured_at' => now()->toIso8601String()],
     )->assertOk();
 
     $this->withHeaders(tokenHeaderFor($member))->patchJson(
-        timeReportUpdateUrl($organization, $session->client_session_id),
+        "/api/organizations/{$organization->slug}/tracking/sessions/{$session->client_session_id}/time",
         ['elapsed_ms' => 45500, 'captured_at' => now()->addMinute()->toIso8601String()],
     )->assertOk();
 
@@ -49,7 +49,7 @@ test('an elapsed_ms outside the valid range is rejected', function (int $elapsed
     $session      = $organization->run(fn(): TrackingSession => TrackingSession::factory()->startedBy($member)->create());
 
     $response = $this->withHeaders(tokenHeaderFor($member))->patchJson(
-        timeReportUpdateUrl($organization, $session->client_session_id),
+        "/api/organizations/{$organization->slug}/tracking/sessions/{$session->client_session_id}/time",
         ['elapsed_ms' => $elapsedMs, 'captured_at' => now()->toIso8601String()],
     );
 
@@ -63,7 +63,7 @@ test('a malformed captured_at is rejected', function () {
     $session      = $organization->run(fn(): TrackingSession => TrackingSession::factory()->startedBy($member)->create());
 
     $response = $this->withHeaders(tokenHeaderFor($member))->patchJson(
-        timeReportUpdateUrl($organization, $session->client_session_id),
+        "/api/organizations/{$organization->slug}/tracking/sessions/{$session->client_session_id}/time",
         ['elapsed_ms' => 60000, 'captured_at' => now()->utc()->format('Y-m-d\TH:i:s\Z')],
     );
 
@@ -76,7 +76,7 @@ test('an unknown client session id returns 404', function () {
     $member       = activeMemberOf($organization);
 
     $response = $this->withHeaders(tokenHeaderFor($member))->patchJson(
-        timeReportUpdateUrl($organization, (string) Str::uuid()),
+        "/api/organizations/{$organization->slug}/tracking/sessions/" . Str::uuid() . '/time',
         ['elapsed_ms' => 60000, 'captured_at' => now()->toIso8601String()],
     );
 
@@ -90,7 +90,7 @@ test('a session belonging to another organization member is refused', function (
     $session      = $organization->run(fn(): TrackingSession => TrackingSession::factory()->startedBy($owner)->create());
 
     $response = $this->withHeaders(tokenHeaderFor($member))->patchJson(
-        timeReportUpdateUrl($organization, $session->client_session_id),
+        "/api/organizations/{$organization->slug}/tracking/sessions/{$session->client_session_id}/time",
         ['elapsed_ms' => 60000, 'captured_at' => now()->toIso8601String()],
     );
 
@@ -105,7 +105,7 @@ test('an unauthenticated request is refused', function () {
     $session      = $organization->run(fn(): TrackingSession => TrackingSession::factory()->startedBy($member)->create());
 
     $response = $this->patchJson(
-        timeReportUpdateUrl($organization, $session->client_session_id),
+        "/api/organizations/{$organization->slug}/tracking/sessions/{$session->client_session_id}/time",
         ['elapsed_ms' => 60000, 'captured_at' => now()->toIso8601String()],
     );
 

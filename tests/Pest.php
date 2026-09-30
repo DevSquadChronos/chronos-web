@@ -119,13 +119,6 @@ function activeMemberOf(Organization $organization, string $role = DefaultOrgani
     return $user;
 }
 
-function timeReportUpdateUrl(Organization | string $organization, string $clientSessionId): string
-{
-    $slug = $organization instanceof Organization ? $organization->slug : $organization;
-
-    return "/api/organizations/{$slug}/tracking/sessions/{$clientSessionId}/time";
-}
-
 function seedPermissions(): void
 {
     foreach (App\Enums\Can::cases() as $permission) {
