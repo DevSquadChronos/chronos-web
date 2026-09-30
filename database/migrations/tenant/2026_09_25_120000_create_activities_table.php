@@ -12,7 +12,8 @@ return new class extends Migration {
         Schema::create('activities', function (Blueprint $table) {
             $table->id();
             $table->foreignId('tracking_session_id')->constrained()->cascadeOnDelete();
-            $table->unsignedTinyInteger('activity_percent');
+            $table->unsignedTinyInteger('mouse_activity_percent');
+            $table->unsignedTinyInteger('keyboard_activity_percent');
             $table->dateTime('captured_at');
             $table->timestamps();
 

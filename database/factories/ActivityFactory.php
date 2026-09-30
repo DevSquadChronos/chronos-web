@@ -15,9 +15,10 @@ class ActivityFactory extends Factory
     public function definition(): array
     {
         return [
-            'tracking_session_id' => TrackingSession::factory(),
-            'activity_percent'    => fake()->numberBetween(0, 100),
-            'captured_at'         => now(),
+            'tracking_session_id'       => TrackingSession::factory(),
+            'mouse_activity_percent'    => fake()->numberBetween(0, 100),
+            'keyboard_activity_percent' => fake()->numberBetween(0, 100),
+            'captured_at'               => now(),
         ];
     }
 }
