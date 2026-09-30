@@ -402,6 +402,7 @@ export default function TimeEntriesTable({
                                         key={`gap-${row.gap.startedAt}`}
                                         gap={row.gap}
                                         timezone={timezone}
+                                        canEdit={canEdit}
                                         onAdd={() => startAddingInGap(row.gap)}
                                     />
                                 );
