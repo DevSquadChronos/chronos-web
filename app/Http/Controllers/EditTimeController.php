@@ -91,10 +91,10 @@ class EditTimeController
 
     public function store(StoreRequest $request, CreateTimeEntry $createTimeEntry): RedirectResponse
     {
-        /** @var User $member */
-        $member = $request->user();
+        /** @var User $actor */
+        $actor = $request->user();
 
-        $createTimeEntry->handle($member, [
+        $createTimeEntry->handle($request->subjectMember(), $actor, [
             'started_at'     => $request->startedAt(),
             'ended_at'       => $request->endedAt(),
             'project_id'     => $request->integer('project_id'),
@@ -110,10 +110,10 @@ class EditTimeController
 
     public function update(UpdateRequest $request, TimeEntry $timeEntry, UpdateTimeEntry $updateTimeEntry): RedirectResponse
     {
-        /** @var User $member */
-        $member = $request->user();
+        /** @var User $actor */
+        $actor = $request->user();
 
-        $updateTimeEntry->handle($timeEntry, $member, [
+        $updateTimeEntry->handle($timeEntry, $actor, [
             'started_at'     => $request->startedAt(),
             'ended_at'       => $request->endedAt(),
             'project_id'     => $request->integer('project_id'),
@@ -133,10 +133,10 @@ class EditTimeController
 
     public function destroy(DestroyRequest $request, TimeEntry $timeEntry, DeleteTimeEntry $deleteTimeEntry): RedirectResponse
     {
-        /** @var User $member */
-        $member = $request->user();
+        /** @var User $actor */
+        $actor = $request->user();
 
-        $deleteTimeEntry->handle($timeEntry, $member, $request->string('reason')->toString());
+        $deleteTimeEntry->handle($timeEntry, $actor, $request->string('reason')->toString());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Time entry removed.')]);
 
@@ -145,10 +145,10 @@ class EditTimeController
 
     public function updateTimezone(UpdateTimezoneRequest $request): RedirectResponse
     {
-        /** @var User $member */
-        $member = $request->user();
+        /** @var User $actor */
+        $actor = $request->user();
 
-        $member->update(['timezone' => $request->string('timezone')->toString()]);
+        $actor->update(['timezone' => $request->string('timezone')->toString()]);
 
         return back();
     }

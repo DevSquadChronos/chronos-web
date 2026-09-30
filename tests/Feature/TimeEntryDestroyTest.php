@@ -153,3 +153,21 @@ test('another member entry is answered with a not found response', function () {
         expect(TimeEntry::query()->find($theirs->id))->not->toBeNull();
     });
 });
+
+test('a destroy with no member behaves exactly as it does today', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+    $entry        = editTimeEntryFor($organization, $member, $project, '2026-09-15T09:00:00Z', '2026-09-15T10:00:00Z');
+
+    actingAs($member)
+        ->delete(timeEntryUpdateUrl($organization, $entry), [
+            'reason'  => 'Tracked by mistake',
+            'version' => $entry->updated_at->toIso8601ZuluString('millisecond'),
+        ])
+        ->assertRedirect();
+
+    $organization->run(function () use ($entry): void {
+        expect(TimeEntry::query()->find($entry->id))->toBeNull();
+    });
+});
