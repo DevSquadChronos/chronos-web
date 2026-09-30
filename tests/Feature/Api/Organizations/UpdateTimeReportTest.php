@@ -16,7 +16,7 @@ test('a successful time report increments the session unsynced elapsed time', fu
         ['elapsed_ms' => 60000, 'captured_at' => now()->toIso8601String()],
     );
 
-    $response->assertOk();
+    $response->assertNoContent();
 
     $organization->run(function () use ($session) {
         expect(TrackingSession::query()->find($session->id)->unsynced_elapsed_ms)->toBe(60000);
@@ -31,12 +31,12 @@ test('two accepted time reports sum their elapsed time', function () {
     $this->withHeaders(tokenHeaderFor($member))->patchJson(
         "/api/organizations/{$organization->slug}/tracking/sessions/{$session->client_session_id}/time",
         ['elapsed_ms' => 60000, 'captured_at' => now()->toIso8601String()],
-    )->assertOk();
+    )->assertNoContent();
 
     $this->withHeaders(tokenHeaderFor($member))->patchJson(
         "/api/organizations/{$organization->slug}/tracking/sessions/{$session->client_session_id}/time",
         ['elapsed_ms' => 45500, 'captured_at' => now()->addMinute()->toIso8601String()],
-    )->assertOk();
+    )->assertNoContent();
 
     $organization->run(function () use ($session) {
         expect(TrackingSession::query()->find($session->id)->unsynced_elapsed_ms)->toBe(105500);

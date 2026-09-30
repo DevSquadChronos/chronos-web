@@ -14,6 +14,6 @@ class UpdateTimeReportController
     {
         $organization->run(fn() => $request->trackingSession()->increment('unsynced_elapsed_ms', $request->elapsedMilliseconds()));
 
-        return response()->noContent(Response::HTTP_OK);
+        return response()->noContent();
     }
 }
