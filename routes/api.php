@@ -10,10 +10,10 @@ use App\Http\Controllers\Api\Auth\MeController;
 use App\Http\Controllers\Api\MonitoringSettingsController;
 use App\Http\Controllers\Api\OrganizationsController;
 use App\Http\Controllers\Api\StoreActivityController;
-use App\Http\Controllers\Api\StoreTimeReportController;
 use App\Http\Controllers\Api\TasksController;
 use App\Http\Controllers\Api\TimeEntriesController;
 use App\Http\Controllers\Api\TimeSummaryController;
+use App\Http\Controllers\Api\UpdateTimeReportController;
 use App\Http\Controllers\Api\UploadScreenshotController;
 use App\Http\Controllers\Api\UpsertTrackingSessionController;
 use Illuminate\Support\Facades\Route;
@@ -65,9 +65,9 @@ Route::middleware('auth:sanctum')->group(function (): void {
                 ->missing(fn() => abort(404))
                 ->name('tracking.sessions.activity.store');
 
-            Route::post('{organization:slug}/tracking/sessions/{clientSessionId}/time', StoreTimeReportController::class)
+            Route::patch('{organization:slug}/tracking/sessions/{clientSessionId}/time', UpdateTimeReportController::class)
                 ->missing(fn() => abort(404))
-                ->name('tracking.sessions.time.store');
+                ->name('tracking.sessions.time.update');
 
             Route::get('{organization:slug}/monitoring-settings', MonitoringSettingsController::class)
                 ->missing(fn() => abort(404))

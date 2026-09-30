@@ -8,7 +8,7 @@ use App\Models\Organization;
 use App\Models\TrackingSession;
 use Illuminate\Foundation\Http\FormRequest;
 
-class StoreTimeReportRequest extends FormRequest
+class UpdateTimeReportRequest extends FormRequest
 {
     private ?TrackingSession $trackingSession = null;
 

@@ -125,7 +125,7 @@ function trackingSessionFor(Organization $organization, User $member): TrackingS
     return $organization->run(fn(): TrackingSession => TrackingSession::factory()->startedBy($member)->create());
 }
 
-function timeReportStoreUrl(Organization | string $organization, string $clientSessionId): string
+function timeReportUpdateUrl(Organization | string $organization, string $clientSessionId): string
 {
     $slug = $organization instanceof Organization ? $organization->slug : $organization;
 

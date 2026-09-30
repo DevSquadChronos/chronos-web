@@ -153,10 +153,10 @@ test('an upsert resets the unsynced elapsed time accumulated by time reports', f
     $created = $this->withHeaders(tokenHeaderFor($member))->postJson(trackingSessionsUrl($organization), $running);
     $created->assertCreated();
 
-    $this->withHeaders(tokenHeaderFor($member))->postJson(
-        timeReportStoreUrl($organization, $clientId),
+    $this->withHeaders(tokenHeaderFor($member))->patchJson(
+        timeReportUpdateUrl($organization, $clientId),
         ['elapsed_ms' => 60000, 'captured_at' => now()->toIso8601String()],
-    )->assertCreated();
+    )->assertOk();
 
     $organization->run(function () use ($clientId) {
         expect(TrackingSession::query()->forClientSession($clientId)->first()->unsynced_elapsed_ms)->toBe(60000);

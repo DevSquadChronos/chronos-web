@@ -11,12 +11,12 @@ test('a successful time report increments the session unsynced elapsed time', fu
     $member       = activeMemberOf($organization);
     $session      = trackingSessionFor($organization, $member);
 
-    $response = $this->withHeaders(tokenHeaderFor($member))->postJson(
-        timeReportStoreUrl($organization, $session->client_session_id),
+    $response = $this->withHeaders(tokenHeaderFor($member))->patchJson(
+        timeReportUpdateUrl($organization, $session->client_session_id),
         ['elapsed_ms' => 60000, 'captured_at' => now()->toIso8601String()],
     );
 
-    $response->assertCreated();
+    $response->assertOk();
 
     $organization->run(function () use ($session) {
         expect(TrackingSession::query()->find($session->id)->unsynced_elapsed_ms)->toBe(60000);
@@ -28,15 +28,15 @@ test('two accepted time reports sum their elapsed time', function () {
     $member       = activeMemberOf($organization);
     $session      = trackingSessionFor($organization, $member);
 
-    $this->withHeaders(tokenHeaderFor($member))->postJson(
-        timeReportStoreUrl($organization, $session->client_session_id),
+    $this->withHeaders(tokenHeaderFor($member))->patchJson(
+        timeReportUpdateUrl($organization, $session->client_session_id),
         ['elapsed_ms' => 60000, 'captured_at' => now()->toIso8601String()],
-    )->assertCreated();
+    )->assertOk();
 
-    $this->withHeaders(tokenHeaderFor($member))->postJson(
-        timeReportStoreUrl($organization, $session->client_session_id),
+    $this->withHeaders(tokenHeaderFor($member))->patchJson(
+        timeReportUpdateUrl($organization, $session->client_session_id),
         ['elapsed_ms' => 45500, 'captured_at' => now()->addMinute()->toIso8601String()],
-    )->assertCreated();
+    )->assertOk();
 
     $organization->run(function () use ($session) {
         expect(TrackingSession::query()->find($session->id)->unsynced_elapsed_ms)->toBe(105500);
@@ -48,8 +48,8 @@ test('an elapsed_ms outside the valid range is rejected', function (int $elapsed
     $member       = activeMemberOf($organization);
     $session      = trackingSessionFor($organization, $member);
 
-    $response = $this->withHeaders(tokenHeaderFor($member))->postJson(
-        timeReportStoreUrl($organization, $session->client_session_id),
+    $response = $this->withHeaders(tokenHeaderFor($member))->patchJson(
+        timeReportUpdateUrl($organization, $session->client_session_id),
         ['elapsed_ms' => $elapsedMs, 'captured_at' => now()->toIso8601String()],
     );
 
@@ -62,8 +62,8 @@ test('a malformed captured_at is rejected', function () {
     $member       = activeMemberOf($organization);
     $session      = trackingSessionFor($organization, $member);
 
-    $response = $this->withHeaders(tokenHeaderFor($member))->postJson(
-        timeReportStoreUrl($organization, $session->client_session_id),
+    $response = $this->withHeaders(tokenHeaderFor($member))->patchJson(
+        timeReportUpdateUrl($organization, $session->client_session_id),
         ['elapsed_ms' => 60000, 'captured_at' => now()->utc()->format('Y-m-d\TH:i:s\Z')],
     );
 
@@ -75,8 +75,8 @@ test('an unknown client session id returns 404', function () {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
 
-    $response = $this->withHeaders(tokenHeaderFor($member))->postJson(
-        timeReportStoreUrl($organization, (string) Str::uuid()),
+    $response = $this->withHeaders(tokenHeaderFor($member))->patchJson(
+        timeReportUpdateUrl($organization, (string) Str::uuid()),
         ['elapsed_ms' => 60000, 'captured_at' => now()->toIso8601String()],
     );
 
@@ -89,8 +89,8 @@ test('a session belonging to another organization member is refused', function (
     $owner        = activeMemberOf($organization);
     $session      = trackingSessionFor($organization, $owner);
 
-    $response = $this->withHeaders(tokenHeaderFor($member))->postJson(
-        timeReportStoreUrl($organization, $session->client_session_id),
+    $response = $this->withHeaders(tokenHeaderFor($member))->patchJson(
+        timeReportUpdateUrl($organization, $session->client_session_id),
         ['elapsed_ms' => 60000, 'captured_at' => now()->toIso8601String()],
     );
 
@@ -104,8 +104,8 @@ test('an unauthenticated request is refused', function () {
     $member       = activeMemberOf($organization);
     $session      = trackingSessionFor($organization, $member);
 
-    $response = $this->postJson(
-        timeReportStoreUrl($organization, $session->client_session_id),
+    $response = $this->patchJson(
+        timeReportUpdateUrl($organization, $session->client_session_id),
         ['elapsed_ms' => 60000, 'captured_at' => now()->toIso8601String()],
     );
 
