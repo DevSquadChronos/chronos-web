@@ -73,7 +73,7 @@ class EditTimeController
             'timezone'           => $request->timezone(),
             'highlightedEntryId' => $linked?->id,
             'summary'            => $this->summarize($day),
-            'entries'            => $entries->through(fn(TimeEntry $entry): array => new TimeEntryRowResource($entry)->resolve()),
+            'entries'            => $this->entryRows($entries),
             'notWorking'         => $notWorking,
             'timeline'           => $this->timeline($day),
             'projects'           => $this->trackableProjects($member, $subject->projectIds),
@@ -162,6 +162,41 @@ class EditTimeController
         $organization = tenant();
 
         return to_route('time.edit', ['organization' => $organization->slug]);
+    }
+
+    /**
+     * @param  LengthAwarePaginator<int, TimeEntry> $entries
+     * @return LengthAwarePaginator<int, array<mixed>>
+     */
+    private function entryRows(LengthAwarePaginator $entries): LengthAwarePaginator
+    {
+        $actorIds = $entries
+            ->getCollection()
+            ->map(fn(TimeEntry $entry): array => [
+                'actor' => $entry->getAttribute('latest_adjustment_user_id'),
+                'owner' => $entry->user_id,
+            ])
+            ->filter(fn(array $pair): bool => $pair['actor'] !== null && (int) $pair['actor'] !== $pair['owner'])
+            ->pluck('actor')
+            ->unique()
+            ->values();
+
+        $names = $actorIds->isEmpty()
+            ? collect()
+            : User::query()->whereIn('id', $actorIds->all())->pluck('name', 'id');
+
+        $entries->getCollection()->each(function (TimeEntry $entry) use ($names): void {
+            $actorId = $entry->getAttribute('latest_adjustment_user_id');
+
+            $entry->setAttribute(
+                'changed_by',
+                $actorId === null || (int) $actorId === $entry->user_id || !$names->has($actorId)
+                    ? null
+                    : ['id' => (int) $actorId, 'name' => $names->get($actorId)]
+            );
+        });
+
+        return $entries->through(fn(TimeEntry $entry): array => new TimeEntryRowResource($entry)->resolve());
     }
 
     /**
@@ -273,7 +308,7 @@ class EditTimeController
         return $this->visibleTo(
             TimeEntry::query()
                 ->with(['project', 'task'])
-                ->withLatestAdjustmentReason()
+                ->withLatestAdjustment()
                 ->forMemberDay($member->id, $window['from'], $window['to']),
             $subject,
         )
