@@ -1,0 +1,175 @@
+<?php
+
+declare(strict_types = 1);
+
+use App\Enums\TimeEntryAdjustmentAction;
+use App\Models\Project;
+use App\Models\TimeEntry;
+use App\Models\TimeEntryAdjustment;
+use App\Models\User;
+use Carbon\CarbonImmutable;
+
+use function Pest\Laravel\actingAs;
+
+test('a member fills a gap with a new entry', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+
+    actingAs($member)
+        ->post(timeEntryStoreUrl($organization), timeEntryStorePayload($project))
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    $organization->run(function () use ($member, $project) {
+        $entry = TimeEntry::query()->sole();
+
+        expect($entry->user_id)->toBe($member->id)
+            ->and($entry->project_id)->toBe($project->id)
+            ->and($entry->started_at->toIso8601ZuluString('millisecond'))->toBe('2026-09-15T13:00:00.000Z')
+            ->and($entry->ended_at->toIso8601ZuluString('millisecond'))->toBe('2026-09-15T14:30:00.000Z')
+            ->and($entry->tracked_seconds)->toBe(5400)
+            ->and($entry->captured_seconds)->toBe(5400)
+            ->and($entry->manually_adjusted_at)->not->toBeNull();
+    });
+});
+
+test('the creation records the actor, the action and the reason', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+
+    actingAs($member)
+        ->post(timeEntryStoreUrl($organization), timeEntryStorePayload($project))
+        ->assertSessionHasNoErrors();
+
+    $organization->run(function () use ($member) {
+        $adjustment = TimeEntryAdjustment::query()->sole();
+
+        expect($adjustment->action)->toBe(TimeEntryAdjustmentAction::Created)
+            ->and($adjustment->user_id)->toBe($member->id)
+            ->and($adjustment->reason)->toBe('Tracker was closed during the client call')
+            ->and($adjustment->changes)->toBeNull();
+    });
+});
+
+test('a reason is required to create an entry', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+
+    actingAs($member)
+        ->post(timeEntryStoreUrl($organization), timeEntryStorePayload($project, ['reason' => '']))
+        ->assertSessionHasErrors('reason');
+
+    $organization->run(fn() => expect(TimeEntry::query()->count())->toBe(0));
+});
+
+test('an overlap with an existing entry is rejected', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+
+    editTimeEntryFor($organization, $member, $project, '2026-09-15T13:30:00Z', '2026-09-15T15:00:00Z');
+
+    actingAs($member)
+        ->post(timeEntryStoreUrl($organization), timeEntryStorePayload($project))
+        ->assertSessionHasErrors('started_at');
+
+    $organization->run(fn() => expect(TimeEntry::query()->count())->toBe(1));
+});
+
+test('an entry that ends before it starts is rejected', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+
+    actingAs($member)
+        ->post(timeEntryStoreUrl($organization), timeEntryStorePayload($project, [
+            'ended_at' => '2026-09-15T12:00:00.000Z',
+        ]))
+        ->assertSessionHasErrors('ended_at');
+});
+
+test('an entry that leaves the viewed day is rejected', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+
+    actingAs($member)
+        ->post(timeEntryStoreUrl($organization), timeEntryStorePayload($project, [
+            'started_at' => '2026-09-15T23:00:00.000Z',
+            'ended_at'   => '2026-09-16T01:00:00.000Z',
+        ]))
+        ->assertSessionHasErrors('ended_at');
+});
+
+test('an entry in the future is rejected', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+
+    $tomorrow = CarbonImmutable::now('UTC')->addDay();
+
+    actingAs($member)
+        ->post(timeEntryStoreUrl($organization), timeEntryStorePayload($project, [
+            'date'       => $tomorrow->toDateString(),
+            'started_at' => $tomorrow->setTime(9, 0)->toIso8601ZuluString('millisecond'),
+            'ended_at'   => $tomorrow->setTime(10, 0)->toIso8601ZuluString('millisecond'),
+        ]))
+        ->assertSessionHasErrors('ended_at');
+});
+
+test('a project the member is not assigned to is rejected', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+
+    $foreign = $organization->run(fn() => Project::factory()->create());
+
+    actingAs($member)
+        ->post(timeEntryStoreUrl($organization), timeEntryStorePayload($foreign))
+        ->assertSessionHasErrors('project_id');
+});
+
+test('an archived project is rejected', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+
+    $organization->run(fn() => $project->archive());
+
+    actingAs($member)
+        ->post(timeEntryStoreUrl($organization), timeEntryStorePayload($project))
+        ->assertSessionHasErrors('project_id');
+});
+
+test('validation messages name the fields the way the page labels them', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+
+    actingAs($member)
+        ->post(timeEntryStoreUrl($organization), timeEntryStorePayload($project, [
+            'project_id' => null,
+            'reason'     => '',
+        ]))
+        ->assertSessionHasErrors([
+            'project_id' => 'The project field is required.',
+            'reason'     => 'The reason field is required.',
+        ]);
+});
+
+test('a store with no member still belongs to whoever created it', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+
+    actingAs($member)
+        ->post(timeEntryStoreUrl($organization), timeEntryStorePayload($project))
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    $organization->run(function () use ($member): void {
+        expect(TimeEntry::query()->where('user_id', $member->id)->count())->toBe(1);
+    });
+});

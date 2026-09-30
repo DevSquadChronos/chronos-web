@@ -18,6 +18,8 @@ declare module '@inertiajs/core' {
                     manageOrganization: boolean;
                     manageMembers: boolean;
                     manageRoles: boolean;
+                    manageProjects: boolean;
+                    manageTeamTime: boolean;
                     deleteOrganization: boolean;
                     updateMonitoring: boolean;
                 };
