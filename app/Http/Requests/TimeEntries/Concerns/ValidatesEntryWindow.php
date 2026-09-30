@@ -59,7 +59,7 @@ trait ValidatesEntryWindow
         $from = CarbonImmutable::createFromFormat(
             'Y-m-d H:i:s',
             $this->string('date')->toString() . ' 00:00:00',
-            $this->user()->resolvedTimezone(),
+            $this->subjectMember()->resolvedTimezone(),
         );
 
         return [
@@ -100,14 +100,19 @@ trait ValidatesEntryWindow
     {
         $projectId = $this->integer('project_id');
 
+        $allowedProjectIds = $this->subject()->projectIds;
+
         $belongsToMember = Project::query()
             ->whereKey($projectId)
             ->whereNull('archived_at')
-            ->whereIn('id', DB::table('project_user')->where('user_id', $this->user()->id)->select('project_id'))
+            ->whereIn('id', DB::table('project_user')->where('user_id', $this->subjectMember()->id)->select('project_id'))
+            ->when($allowedProjectIds !== null, fn($query) => $query->whereIn('id', $allowedProjectIds ?? []))
             ->exists();
 
         if (!$belongsToMember) {
-            $validator->errors()->add('project_id', __('Pick a project you are assigned to.'));
+            $validator->errors()->add('project_id', $this->subject()->isSelf
+                ? __('Pick a project you are assigned to.')
+                : __('Pick a project this member is assigned to.'));
 
             return;
         }
@@ -136,13 +141,15 @@ trait ValidatesEntryWindow
         ?TimeEntry $ignoring,
     ): void {
         $overlapping = TimeEntry::query()
-            ->where('user_id', $this->user()->id)
+            ->where('user_id', $this->subjectMember()->id)
             ->when($ignoring instanceof TimeEntry, fn($query) => $query->whereKeyNot($ignoring->id))
             ->overlapping($startedAt, $endedAt)
             ->exists();
 
         if ($overlapping) {
-            $validator->errors()->add('started_at', __('This range overlaps another entry of yours.'));
+            $validator->errors()->add('started_at', $this->subject()->isSelf
+                ? __('This range overlaps another entry of yours.')
+                : __('This range overlaps another entry of this member.'));
         }
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Http\Requests\TimeEntries;
 
+use App\Http\Requests\TimeEntries\Concerns\ResolvesTimeSubject;
 use App\Http\Requests\TimeEntries\Concerns\ValidatesEntryWindow;
 use App\Models\TimeEntry;
 use Illuminate\Foundation\Http\FormRequest;
@@ -11,11 +12,13 @@ use Illuminate\Validation\Validator;
 
 class UpdateRequest extends FormRequest
 {
+    use ResolvesTimeSubject;
     use ValidatesEntryWindow;
 
     public function authorize(): bool
     {
-        return $this->user()->can('update', $this->entry());
+        return $this->belongsToSubject($this->entry())
+            && $this->user()->can('update', $this->entry());
     }
 
     #[\Override]
@@ -30,6 +33,7 @@ class UpdateRequest extends FormRequest
         return [
             ...$this->entryRules(),
             'version' => ['required', 'string'],
+            'member'  => ['nullable', 'integer', 'min:1'],
         ];
     }
 

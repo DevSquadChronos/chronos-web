@@ -26,12 +26,17 @@ import timezoneRoute from '@/routes/time/timezone';
 type Props = {
     readonly organization: string;
     readonly timezone: string;
+    readonly readOnly?: boolean;
 };
 
 const matchesSearch = (value: string, search: string): number =>
     value.toLowerCase().includes(search.trim().toLowerCase()) ? 1 : 0;
 
-export default function TimezoneSelect({ organization, timezone }: Props) {
+export default function TimezoneSelect({
+    organization,
+    timezone,
+    readOnly = false,
+}: Props) {
     const [open, setOpen] = useState(false);
     const portalContainer = usePortalContainer();
 
@@ -51,6 +56,18 @@ export default function TimezoneSelect({ organization, timezone }: Props) {
             { preserveScroll: true },
         );
     };
+
+    if (readOnly) {
+        return (
+            <span
+                aria-label="Time zone of the member being viewed"
+                className="flex h-9 max-w-64 items-center gap-2 rounded-md border border-slate-200 bg-slate-50 px-3 text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400"
+            >
+                <GlobeIcon className="size-4 shrink-0 text-slate-400" />
+                <span className="truncate">{describeTimezone(timezone)}</span>
+            </span>
+        );
+    }
 
     return (
         <Popover open={open} onOpenChange={setOpen}>

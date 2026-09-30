@@ -19,6 +19,7 @@ export type TimeEntryRow = {
     project: TimeEntryProject;
     task: TimeEntryTask | null;
     reason: string | null;
+    changedBy: { id: number; name: string } | null;
     isManuallyAdjusted: boolean;
     isRunning: boolean;
     version: string;
@@ -54,6 +55,18 @@ export type EditTimeSummary = {
     finishedAt: string | null;
 };
 
+export type EditTimeMember = {
+    id: number;
+    name: string;
+    avatar: string | null;
+    isDeactivated: boolean;
+};
+
+export type EditTimeMemberGroups = {
+    active: EditTimeMember[];
+    deactivated: EditTimeMember[];
+};
+
 export type EditTimePageProps = {
     date: string;
     timezone: string;
@@ -64,4 +77,10 @@ export type EditTimePageProps = {
     timeline: TimelineBand[];
     projects: EditTimeProjectOption[];
     hasStoredTimezone: boolean;
+    members: EditTimeMemberGroups | null;
+    selectedMemberId: number;
+    viewerId: number;
+    viewingSelf: boolean;
+    canEdit: boolean;
+    readOnlyReason: string | null;
 };

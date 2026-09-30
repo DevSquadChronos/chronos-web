@@ -33,6 +33,7 @@ class TimeEntryRowResource extends JsonResource
                 'isAdHoc' => $this->task->is_ad_hoc,
             ],
             'reason'             => $this->getAttribute('latest_adjustment_reason'),
+            'changedBy'          => $this->getAttribute('changed_by'),
             'isManuallyAdjusted' => $this->isManuallyAdjusted(),
             'isRunning'          => $this->isRunning(),
             'version'            => $this->updated_at?->toIso8601ZuluString('millisecond'),

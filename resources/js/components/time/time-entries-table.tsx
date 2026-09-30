@@ -52,6 +52,9 @@ type Props = {
     readonly date: string;
     readonly timezone: string;
     readonly highlightedEntryId: number | null;
+    readonly canEdit: boolean;
+    readonly readOnlyReason: string | null;
+    readonly memberId: number | null;
 };
 
 export default function TimeEntriesTable({
@@ -62,6 +65,9 @@ export default function TimeEntriesTable({
     date,
     timezone,
     highlightedEntryId,
+    canEdit,
+    readOnlyReason,
+    memberId,
 }: Props) {
     const [editingId, setEditingId] = useState<number | null>(null);
     const [draft, setDraft] = useState<EntryDraft | null>(null);
@@ -208,6 +214,7 @@ export default function TimeEntriesTable({
                 task_id: draft.taskId === null ? null : Number(draft.taskId),
                 new_task_title: draft.newTaskTitle,
                 reason: draft.reason,
+                member: memberId,
             },
             {
                 preserveScroll: true,
@@ -217,7 +224,7 @@ export default function TimeEntriesTable({
                 onFinish: () => setProcessing(false),
             },
         );
-    }, [cancelEditing, date, draft, organization, timezone]);
+    }, [cancelEditing, date, draft, memberId, organization, timezone]);
 
     const confirmEditing = useCallback(
         (entry: EntryRow) => {
@@ -259,6 +266,7 @@ export default function TimeEntriesTable({
                     new_task_title: draft.newTaskTitle,
                     reason: draft.reason,
                     version: entry.version,
+                    member: memberId,
                 },
                 {
                     preserveScroll: true,
@@ -278,7 +286,7 @@ export default function TimeEntriesTable({
                 },
             );
         },
-        [cancelEditing, date, draft, organization, timezone],
+        [cancelEditing, date, draft, memberId, organization, timezone],
     );
 
     const confirmDelete = useCallback(
@@ -291,7 +299,7 @@ export default function TimeEntriesTable({
                     timeEntry: entry.id,
                 }),
                 {
-                    data: { reason, version: entry.version },
+                    data: { reason, version: entry.version, member: memberId },
                     preserveScroll: true,
                     onSuccess: () => setPendingDelete(null),
                     onError: (received) => {
@@ -307,7 +315,7 @@ export default function TimeEntriesTable({
                 },
             );
         },
-        [organization],
+        [memberId, organization],
     );
 
     useEffect(() => {
@@ -394,6 +402,7 @@ export default function TimeEntriesTable({
                                         key={`gap-${row.gap.startedAt}`}
                                         gap={row.gap}
                                         timezone={timezone}
+                                        canEdit={canEdit}
                                         onAdd={() => startAddingInGap(row.gap)}
                                     />
                                 );
@@ -420,6 +429,7 @@ export default function TimeEntriesTable({
                                     highlighted={
                                         entry.id === highlightedEntryId
                                     }
+                                    canEdit={canEdit}
                                     onEdit={() => startEditing(entry)}
                                     onDelete={() => setPendingDelete(entry)}
                                     onAddAbove={() => startAdding(entry)}
@@ -445,20 +455,29 @@ export default function TimeEntriesTable({
             <PaginationFooter paginator={entries} only={ONLY} />
 
             <div className="pt-4">
-                <Button
-                    variant="outline"
-                    onClick={() => startAdding()}
-                    disabled={adding || editingId !== null}
-                >
-                    <PlusIcon />
-                    Add entry
-                </Button>
+                {canEdit ? (
+                    <Button
+                        variant="outline"
+                        onClick={() => startAdding()}
+                        disabled={adding || editingId !== null}
+                    >
+                        <PlusIcon />
+                        Add entry
+                    </Button>
+                ) : (
+                    readOnlyReason !== null && (
+                        <p className="text-sm text-slate-500 dark:text-slate-400">
+                            {readOnlyReason}
+                        </p>
+                    )
+                )}
             </div>
 
             <DeleteTimeEntryDialog
                 key={pendingDelete?.id ?? 'no-pending-delete'}
                 entry={pendingDelete}
                 timezone={timezone}
+                forOtherMember={memberId !== null}
                 processing={processing}
                 onCancel={() => setPendingDelete(null)}
                 onConfirm={confirmDelete}
