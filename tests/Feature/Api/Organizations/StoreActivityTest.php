@@ -4,8 +4,6 @@ declare(strict_types = 1);
 
 use App\Models\Activity;
 use App\Models\Organization;
-use App\Models\TrackingSession;
-use App\Models\User;
 use Illuminate\Support\Str;
 
 function activityStoreUrl(Organization | string $organization, string $clientSessionId): string
@@ -13,11 +11,6 @@ function activityStoreUrl(Organization | string $organization, string $clientSes
     $slug = $organization instanceof Organization ? $organization->slug : $organization;
 
     return "/api/organizations/{$slug}/tracking/sessions/{$clientSessionId}/activity";
-}
-
-function trackingSessionFor(Organization $organization, User $member): TrackingSession
-{
-    return $organization->run(fn(): TrackingSession => TrackingSession::factory()->startedBy($member)->create());
 }
 
 test('a successful activity report is stored for the tracking session', function () {

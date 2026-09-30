@@ -6,6 +6,7 @@ use App\Models\Organization;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\TimeEntry;
+use App\Models\TrackingSession;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use App\Support\Tenancy\TemplateCopyingSqliteDatabaseManager;
@@ -119,6 +120,18 @@ function activeMemberOf(Organization $organization, string $role = DefaultOrgani
     return $user;
 }
 
+function trackingSessionFor(Organization $organization, User $member): TrackingSession
+{
+    return $organization->run(fn(): TrackingSession => TrackingSession::factory()->startedBy($member)->create());
+}
+
+function timeReportStoreUrl(Organization | string $organization, string $clientSessionId): string
+{
+    $slug = $organization instanceof Organization ? $organization->slug : $organization;
+
+    return "/api/organizations/{$slug}/tracking/sessions/{$clientSessionId}/time";
+}
+
 function seedPermissions(): void
 {
     foreach (App\Enums\Can::cases() as $permission) {
@@ -199,7 +212,7 @@ function editTimeEntryFor(
     return $organization->run(function () use ($member, $project, $startedAt, $endedAt, $task): TimeEntry {
         $started = CarbonImmutable::parse($startedAt);
         $ended   = $endedAt === null ? null : CarbonImmutable::parse($endedAt);
-        $seconds = $ended === null ? 0 : (int) $started->diffInSeconds($ended);
+        $seconds = $ended instanceof CarbonImmutable ? (int) $started->diffInSeconds($ended) : 0;
 
         return TimeEntry::factory()->create([
             'project_id'       => $project->id,

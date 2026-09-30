@@ -6,13 +6,6 @@ use App\Models\Organization;
 use App\Models\TrackingSession;
 use Illuminate\Support\Str;
 
-function timeReportStoreUrl(Organization | string $organization, string $clientSessionId): string
-{
-    $slug = $organization instanceof Organization ? $organization->slug : $organization;
-
-    return "/api/organizations/{$slug}/tracking/sessions/{$clientSessionId}/time";
-}
-
 test('a successful time report increments the session unsynced elapsed time', function () {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
