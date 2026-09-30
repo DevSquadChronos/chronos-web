@@ -42,6 +42,12 @@ class TrackingSession extends Model
         return $this->hasMany(TrackingSessionPeriod::class);
     }
 
+    /** @return HasMany<Activity, $this> */
+    public function activities(): HasMany
+    {
+        return $this->hasMany(Activity::class);
+    }
+
     /** @return HasOne<TrackingSessionPeriod, $this> */
     public function openPeriod(): HasOne
     {
