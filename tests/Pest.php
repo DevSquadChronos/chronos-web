@@ -241,6 +241,21 @@ function timeEntryStoreUrl(Organization $organization): string
     return route('time.entries.store', ['organization' => $organization->slug]);
 }
 
+/** @param array<string, mixed> $query */
+function screencastsUrl(Organization | string $organization, array $query = []): string
+{
+    $slug = $organization instanceof Organization ? $organization->slug : $organization;
+
+    return route('screencasts.index', ['organization' => $slug, ...$query]);
+}
+
+function screencastsDestroyUrl(Organization | string $organization): string
+{
+    $slug = $organization instanceof Organization ? $organization->slug : $organization;
+
+    return route('screencasts.destroy', ['organization' => $slug]);
+}
+
 /** @return array<string, mixed> */
 function timeEntryStorePayload(Project $project, array $overrides = []): array
 {
