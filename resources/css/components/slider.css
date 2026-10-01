@@ -1,0 +1,31 @@
+@layer components {
+    .slider-root {
+        @apply relative flex h-5 w-full touch-none items-center select-none;
+    }
+
+    .slider-track {
+        @apply relative h-2 w-full grow overflow-hidden rounded-xs bg-slate-200 dark:bg-slate-700;
+    }
+
+    .slider-range {
+        @apply absolute h-full rounded-xs bg-indigo-700 [box-shadow:0px_1px_2px_0px_rgba(15,23,42,0.05),inset_0px_1px_0px_1px_rgba(255,255,255,0.15),inset_0px_-1px_0px_1px_rgba(15,23,42,0.05)] dark:bg-indigo-500;
+    }
+
+    .slider-thumb {
+        @apply block size-5 shrink-0 rounded-[6px] border border-solid border-slate-300 bg-white outline-none [box-shadow:0px_1px_2px_0px_rgba(15,23,42,0.05),inset_0px_1px_0px_1px_rgba(255,255,255,0.15),inset_0px_-1px_0px_1px_rgba(15,23,42,0.05)] dark:border-slate-600 dark:bg-slate-200;
+    }
+    .slider-thumb:hover {
+        @apply border-slate-400 dark:border-slate-500;
+    }
+    .slider-thumb:focus-visible {
+        @apply ring-4 ring-indigo-500/30;
+    }
+    .slider-thumb:disabled,
+    .slider-thumb[data-disabled] {
+        @apply pointer-events-none;
+    }
+
+    .slider-root[data-disabled] .slider-range {
+        @apply bg-indigo-200 dark:bg-indigo-500/20;
+    }
+}
