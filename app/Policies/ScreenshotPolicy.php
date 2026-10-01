@@ -16,7 +16,7 @@ class ScreenshotPolicy
 
     public function view(User $user, Screenshot $screenshot): bool
     {
-        return $this->subjectFor($user, $screenshot) instanceof \App\DTO\TimeEntries\TimeSubjectDTO;
+        return $this->subjectFor($user, $screenshot) instanceof TimeSubjectDTO;
     }
 
     public function manage(User $user, Screenshot $screenshot): bool
