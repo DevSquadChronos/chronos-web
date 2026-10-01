@@ -82,7 +82,6 @@ export default function CaptureCard({
                         onSelectChange(captureIds, next === true)
                     }
                     aria-label="Select capture"
-                
                 />
             </div>
 
