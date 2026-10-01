@@ -20,6 +20,9 @@ use Illuminate\Support\Carbon;
  * @property Carbon $captured_at
  * @property int $duration_seconds
  * @property ?int $activity_percent
+ * @property ?int $keyboard_activity_percent
+ * @property ?int $mouse_activity_percent
+ * @property ?string $content_hash
  * @property ?string $disk
  * @property ?string $path
  * @property ?int $display_index
@@ -32,6 +35,9 @@ use Illuminate\Support\Carbon;
     'captured_at',
     'duration_seconds',
     'activity_percent',
+    'keyboard_activity_percent',
+    'mouse_activity_percent',
+    'content_hash',
     'disk',
     'path',
     'display_index',

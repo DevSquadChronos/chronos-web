@@ -7,6 +7,7 @@ namespace App\Actions\Tracking;
 use App\Actions\Monitoring\ResolveMonitoringSettings;
 use App\Enums\IdleReminder;
 use App\Enums\ScreenshotInterval;
+use App\Models\Activity;
 use App\Models\Organization;
 use App\Models\Role;
 use App\Models\Screenshot;
@@ -59,11 +60,13 @@ class UploadScreenshot
             $file->extension(),
         );
 
-        $disk = config('filesystems.default');
+        $disk      = config('filesystems.default');
+        $fileBytes = File::get($file->getRealPath());
 
-        Storage::disk($disk)->put($path, File::get($file->getRealPath()));
+        Storage::disk($disk)->put($path, $fileBytes);
 
-        $settings = $this->resolveMonitoringSettings->handle($role, $user);
+        $settings        = $this->resolveMonitoringSettings->handle($role, $user);
+        $durationSeconds = $settings['screenshotInterval']->value * 60;
 
         $values = [
             'client_id'                  => $clientId,
@@ -73,11 +76,25 @@ class UploadScreenshot
             'time_entry_id'              => $period->time_entry_id,
             'disk'                       => $disk,
             'path'                       => $path,
-            'duration_seconds'           => $settings['screenshotInterval']->value * 60,
+            'duration_seconds'           => $durationSeconds,
+            'content_hash'               => hash('xxh3', $fileBytes),
         ];
 
         if ($activityPercent !== null) {
             $values['activity_percent'] = $activityPercent;
+        }
+
+        $activityAverages = Activity::query()
+            ->where('tracking_session_id', $trackingSession->id)
+            ->whereBetween('captured_at', [$capturedAt->subSeconds($durationSeconds), $capturedAt])
+            ->selectRaw('AVG(mouse_activity_percent) as mouse_avg, AVG(keyboard_activity_percent) as keyboard_avg')
+            ->first();
+
+        $mouseAverage = $activityAverages?->getAttribute('mouse_avg');
+
+        if ($mouseAverage !== null) {
+            $values['mouse_activity_percent']    = (int) round((float) $mouseAverage);
+            $values['keyboard_activity_percent'] = (int) round((float) $activityAverages->getAttribute('keyboard_avg'));
         }
 
         $screenshot = Screenshot::query()->updateOrCreate(['client_id' => $clientId], $values);

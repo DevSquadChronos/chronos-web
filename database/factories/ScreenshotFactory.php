@@ -46,6 +46,19 @@ class ScreenshotFactory extends Factory
         return $this->state(fn() => ['deleted_at' => now()]);
     }
 
+    public function withActivitySplit(int $keyboard, int $mouse): static
+    {
+        return $this->state(fn() => [
+            'keyboard_activity_percent' => $keyboard,
+            'mouse_activity_percent'    => $mouse,
+        ]);
+    }
+
+    public function withContentHash(string $hash): static
+    {
+        return $this->state(fn() => ['content_hash' => $hash]);
+    }
+
     public function lasting(int $seconds): static
     {
         return $this->state(fn() => ['duration_seconds' => $seconds]);

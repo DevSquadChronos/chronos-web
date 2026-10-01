@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 use App\Enums\IdleReminder;
 use App\Enums\ScreenshotInterval;
+use App\Models\Activity;
 use App\Models\MonitoringSetting;
 use App\Models\Organization;
 use App\Models\Screenshot;
@@ -557,3 +558,126 @@ test('an activity percentage outside the allowed range or of the wrong type is r
     'fractional'        => 50.5,
     'not a number'      => 'high',
 ]);
+
+test('the keyboard and mouse activity percentages are averaged from activity rows within the capture window', function () {
+    Storage::fake(config('filesystems.default'));
+
+    $organization                                = Organization::factory()->create();
+    $member                                      = activeMemberOf($organization);
+    ['session' => $session, 'period' => $period] = openTrackingPeriodFor($organization, $member);
+
+    $capturedAt = now();
+
+    $organization->run(function () use ($session, $capturedAt) {
+        Activity::factory()->create([
+            'tracking_session_id'       => $session->id,
+            'captured_at'               => $capturedAt->copy()->subMinutes(2),
+            'mouse_activity_percent'    => 80,
+            'keyboard_activity_percent' => 40,
+        ]);
+        Activity::factory()->create([
+            'tracking_session_id'       => $session->id,
+            'captured_at'               => $capturedAt->copy()->subMinutes(5),
+            'mouse_activity_percent'    => 60,
+            'keyboard_activity_percent' => 20,
+        ]);
+    });
+
+    $response = $this->withHeaders(tokenHeaderFor($member))->post(
+        screenshotUploadUrl($organization, $session->client_session_id),
+        [
+            'image'         => UploadedFile::fake()->image('screenshot.png'),
+            'captured_at'   => $capturedAt->toIso8601String(),
+            'display_index' => 0,
+            'client_id'     => newClientId(),
+        ],
+    );
+
+    $response->assertCreated();
+    $screenshotId = $response->json('screenshot.id');
+
+    $organization->run(function () use ($screenshotId) {
+        $screenshot = Screenshot::query()->findOrFail($screenshotId);
+
+        expect($screenshot->mouse_activity_percent)->toBe(70)
+            ->and($screenshot->keyboard_activity_percent)->toBe(30);
+    });
+});
+
+test('the activity split is null when no activity rows fall within the capture window', function () {
+    Storage::fake(config('filesystems.default'));
+
+    $organization           = Organization::factory()->create();
+    $member                 = activeMemberOf($organization);
+    ['session' => $session] = openTrackingPeriodFor($organization, $member);
+
+    $response = $this->withHeaders(tokenHeaderFor($member))->post(
+        screenshotUploadUrl($organization, $session->client_session_id),
+        [
+            'image'         => UploadedFile::fake()->image('screenshot.png'),
+            'captured_at'   => now()->toIso8601String(),
+            'display_index' => 0,
+            'client_id'     => newClientId(),
+        ],
+    );
+
+    $response->assertCreated();
+    $screenshotId = $response->json('screenshot.id');
+
+    $organization->run(function () use ($screenshotId) {
+        $screenshot = Screenshot::query()->findOrFail($screenshotId);
+
+        expect($screenshot->mouse_activity_percent)->toBeNull()
+            ->and($screenshot->keyboard_activity_percent)->toBeNull();
+    });
+});
+
+test('two uploads with identical image bytes are stored with the same content hash', function () {
+    Storage::fake(config('filesystems.default'));
+
+    $organization           = Organization::factory()->create();
+    $member                 = activeMemberOf($organization);
+    ['session' => $session] = openTrackingPeriodFor($organization, $member);
+
+    $first = $this->withHeaders(tokenHeaderFor($member))->post(
+        screenshotUploadUrl($organization, $session->client_session_id),
+        [
+            'image'         => UploadedFile::fake()->image('first.png'),
+            'captured_at'   => now()->toIso8601String(),
+            'display_index' => 0,
+            'client_id'     => newClientId(),
+        ],
+    );
+    $second = $this->withHeaders(tokenHeaderFor($member))->post(
+        screenshotUploadUrl($organization, $session->client_session_id),
+        [
+            'image'         => UploadedFile::fake()->image('second.png'),
+            'captured_at'   => now()->addMinute()->toIso8601String(),
+            'display_index' => 0,
+            'client_id'     => newClientId(),
+        ],
+    );
+    $third = $this->withHeaders(tokenHeaderFor($member))->post(
+        screenshotUploadUrl($organization, $session->client_session_id),
+        [
+            'image'         => UploadedFile::fake()->image('third.png', 50, 50),
+            'captured_at'   => now()->addMinutes(2)->toIso8601String(),
+            'display_index' => 0,
+            'client_id'     => newClientId(),
+        ],
+    );
+
+    $first->assertCreated();
+    $second->assertCreated();
+    $third->assertCreated();
+
+    $organization->run(function () use ($first, $second, $third) {
+        $firstHash  = Screenshot::query()->findOrFail($first->json('screenshot.id'))->content_hash;
+        $secondHash = Screenshot::query()->findOrFail($second->json('screenshot.id'))->content_hash;
+        $thirdHash  = Screenshot::query()->findOrFail($third->json('screenshot.id'))->content_hash;
+
+        expect($firstHash)->not->toBeNull()
+            ->and($firstHash)->toBe($secondHash)
+            ->and($firstHash)->not->toBe($thirdHash);
+    });
+});
