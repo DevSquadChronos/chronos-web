@@ -11,11 +11,6 @@ class DeleteScreencastsRequest extends FormRequest
 {
     use ResolvesTimeSubject;
 
-    public function authorize(): bool
-    {
-        return true;
-    }
-
     /** @return array<string, array<int, mixed>> */
     public function rules(): array
     {
@@ -24,14 +19,5 @@ class DeleteScreencastsRequest extends FormRequest
             'ids'    => ['required', 'array', 'min:1'],
             'ids.*'  => ['integer', 'exists:screenshots,id'],
         ];
-    }
-
-    /** @return array<int, int> */
-    public function ids(): array
-    {
-        /** @var array<int, int> $ids */
-        $ids = $this->validated('ids');
-
-        return $ids;
     }
 }
