@@ -36,7 +36,6 @@ Route::prefix('time')->as('time.')->group(function () {
 
 Route::prefix('screencasts')->as('screencasts.')->group(function () {
     Route::get('/', [ScreencastsController::class, 'index'])->name('index');
-    Route::get('/{screenshot}/file', [ScreencastsController::class, 'show'])->name('show');
     Route::delete('/', [ScreencastsController::class, 'destroy'])->name('destroy');
 });
 

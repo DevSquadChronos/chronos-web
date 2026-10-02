@@ -368,7 +368,7 @@ test('a mixed authorized and unauthorized delete request leaves the authorized c
     });
 });
 
-test('a member can fetch their own capture file', function () {
+test('a capture with a stored file gets a temporary preview url', function () {
     Illuminate\Support\Facades\Storage::fake('local');
     Illuminate\Support\Facades\Storage::disk('local')->put('screenshots/example.png', 'fake-bytes');
 
@@ -376,31 +376,18 @@ test('a member can fetch their own capture file', function () {
     $organization = $member->currentOrganization;
     $today        = CarbonImmutable::now('UTC')->toDateString();
 
-    $capture = screencastsCaptureFor($organization, $member, $today . 'T09:00:00Z', [
+    screencastsCaptureFor($organization, $member, $today . 'T09:00:00Z', [
         'disk' => 'local',
         'path' => 'screenshots/example.png',
     ]);
+    screencastsCaptureFor($organization, $member, $today . 'T10:00:00Z');
 
     actingAs($member)
-        ->get(route('screencasts.show', ['organization' => $organization->slug, 'screenshot' => $capture->id]))
-        ->assertOk();
-});
-
-test('a member cannot fetch another member capture file without permission', function () {
-    $owner        = App\Models\User::factory()->withOrganization()->create();
-    $organization = $owner->currentOrganization;
-    $member       = activeMemberOf($organization, App\Support\DefaultOrganizationRoles::MEMBER);
-    $colleague    = activeMemberOf($organization, App\Support\DefaultOrganizationRoles::MEMBER);
-    $today        = CarbonImmutable::now('UTC')->toDateString();
-
-    $capture = screencastsCaptureFor($organization, $colleague, $today . 'T09:00:00Z', [
-        'disk' => 'local',
-        'path' => 'screenshots/example.png',
-    ]);
-
-    actingAs($member)
-        ->get(route('screencasts.show', ['organization' => $organization->slug, 'screenshot' => $capture->id]))
-        ->assertForbidden();
+        ->get(screencastsUrl($organization))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->where('captures.data.1.thumbnailUrl', fn(string $url) => str_contains($url, 'screenshots/example.png?expiration='))
+            ->where('captures.data.0.thumbnailUrl', null));
 });
 
 test('a member cannot delete another member capture without permission', function () {

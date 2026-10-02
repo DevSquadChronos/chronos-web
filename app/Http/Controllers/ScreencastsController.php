@@ -14,11 +14,8 @@ use App\Models\Screenshot;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ScreencastsController
 {
@@ -69,21 +66,12 @@ class ScreencastsController
         ]);
     }
 
-    public function show(Screenshot $screenshot): StreamedResponse
-    {
-        $screenshot->loadMissing('timeEntry');
-
-        Gate::authorize('view', $screenshot);
-
-        return Storage::disk((string) $screenshot->disk)->response((string) $screenshot->path);
-    }
-
     public function destroy(DeleteScreencastsRequest $request, DeleteScreencasts $deleteScreencasts): RedirectResponse
     {
         /** @var User $actor */
         $actor = $request->user();
 
-        $deleteScreencasts->handle($actor, $request->subjectMember(), $request->ids());
+        $deleteScreencasts->handle($actor, $request->subjectMember(), $request->array('ids'));
 
         return back();
     }
