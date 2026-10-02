@@ -13,10 +13,13 @@ return new class extends Migration {
             $table->id();
             $table->foreignId('organization_id')->constrained()->cascadeOnDelete();
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
-            $table->string('role');
+            $table->foreignId('role_id')->constrained()->restrictOnDelete();
+            $table->timestamp('deactivated_at')->nullable();
+            $table->timestamp('get_started_dismissed_at')->nullable();
             $table->timestamps();
 
             $table->unique(['organization_id', 'user_id']);
+            $table->index(['organization_id', 'role_id']);
         });
     }
 

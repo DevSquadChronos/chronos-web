@@ -11,19 +11,20 @@ return new class extends Migration {
     {
         Schema::create('time_entries', function (Blueprint $table) {
             $table->id();
+            $table->foreignId('organization_id')->constrained()->cascadeOnDelete();
             $table->foreignId('project_id')->constrained()->cascadeOnDelete();
             $table->foreignId('task_id')->nullable()->constrained()->nullOnDelete();
             $table->unsignedBigInteger('user_id');
-            $table->dateTime('started_at');
-            $table->dateTime('ended_at');
+            $table->dateTime('started_at', 3);
+            $table->dateTime('ended_at', 3)->nullable();
             $table->unsignedInteger('captured_seconds');
             $table->unsignedInteger('tracked_seconds');
             $table->dateTime('manually_adjusted_at', 3)->nullable();
-            $table->timestamps();
+            $table->timestamps(3);
             $table->softDeletes();
 
-            $table->index('user_id');
-            $table->index('started_at');
+            $table->index(['organization_id', 'user_id', 'started_at']);
+            $table->index(['organization_id', 'started_at']);
             $table->index(['project_id', 'started_at']);
         });
     }

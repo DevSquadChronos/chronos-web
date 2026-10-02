@@ -9,20 +9,17 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration {
     public function up(): void
     {
-        Schema::create('jira_connections', function (Blueprint $table) {
+        Schema::create('organizations', function (Blueprint $table) {
             $table->id();
-            $table->unsignedBigInteger('connected_by_user_id');
-            $table->string('site_url');
-            $table->string('email');
-            $table->text('api_token');
+            $table->string('name');
+            $table->string('slug')->unique();
+            $table->json('data')->nullable();
             $table->timestamps();
-
-            $table->index('connected_by_user_id');
         });
     }
 
     public function down(): void
     {
-        Schema::dropIfExists('jira_connections');
+        Schema::dropIfExists('organizations');
     }
 };

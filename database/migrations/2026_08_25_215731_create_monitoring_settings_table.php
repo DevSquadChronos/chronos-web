@@ -11,8 +11,9 @@ return new class extends Migration {
     {
         Schema::create('monitoring_settings', function (Blueprint $table) {
             $table->id();
+            $table->foreignId('organization_id')->constrained()->cascadeOnDelete();
             $table->string('scope_type');
-            $table->unsignedBigInteger('scope_id')->default(0);
+            $table->unsignedBigInteger('scope_id');
             $table->boolean('screenshot_capture')->nullable();
             $table->boolean('blur_screenshots')->nullable();
             $table->unsignedSmallInteger('screenshot_interval_minutes')->nullable();
@@ -20,7 +21,7 @@ return new class extends Migration {
             $table->boolean('members_can_delete_screenshots')->nullable();
             $table->timestamps();
 
-            $table->unique(['scope_type', 'scope_id']);
+            $table->unique(['organization_id', 'scope_type', 'scope_id']);
         });
     }
 

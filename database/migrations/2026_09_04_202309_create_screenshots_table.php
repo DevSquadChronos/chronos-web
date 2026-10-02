@@ -11,14 +11,20 @@ return new class extends Migration {
     {
         Schema::create('screenshots', function (Blueprint $table) {
             $table->id();
+            $table->foreignId('organization_id')->constrained()->cascadeOnDelete();
+            $table->uuid('client_id')->nullable()->unique();
+            $table->foreignId('tracking_session_period_id')->constrained()->cascadeOnDelete();
             $table->foreignId('time_entry_id')->constrained()->cascadeOnDelete();
             $table->dateTime('captured_at');
             $table->unsignedInteger('duration_seconds');
             $table->unsignedTinyInteger('activity_percent')->nullable();
+            $table->string('disk')->nullable();
+            $table->string('path')->nullable();
+            $table->unsignedTinyInteger('display_index')->nullable();
             $table->softDeletes();
             $table->timestamps();
 
-            $table->index('captured_at');
+            $table->index(['organization_id', 'captured_at']);
         });
     }
 

@@ -9,17 +9,20 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration {
     public function up(): void
     {
-        Schema::create('projects', function (Blueprint $table) {
+        Schema::create('task_templates', function (Blueprint $table) {
             $table->id();
-            $table->string('name')->unique();
+            $table->foreignId('organization_id')->constrained()->cascadeOnDelete();
+            $table->string('name');
             $table->text('description')->nullable();
-            $table->timestamp('archived_at')->nullable();
             $table->timestamps();
+
+            $table->index(['organization_id', 'name']);
+            $table->index(['organization_id', 'created_at', 'name']);
         });
     }
 
     public function down(): void
     {
-        Schema::dropIfExists('projects');
+        Schema::dropIfExists('task_templates');
     }
 };

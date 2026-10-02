@@ -11,6 +11,7 @@ return new class extends Migration {
     {
         Schema::create('tracking_sessions', function (Blueprint $table) {
             $table->id();
+            $table->foreignId('organization_id')->constrained()->cascadeOnDelete();
             $table->uuid('client_session_id')->unique();
             $table->unsignedBigInteger('user_id');
             $table->foreignId('task_id')->constrained()->cascadeOnDelete();
@@ -19,7 +20,7 @@ return new class extends Migration {
             $table->string('status');
             $table->timestamps(3);
 
-            $table->index(['user_id', 'status']);
+            $table->index(['organization_id', 'user_id', 'status']);
         });
     }
 
