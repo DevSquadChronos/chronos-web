@@ -104,3 +104,40 @@ test('a leading zero id is refused', function () {
 
     broadcastingAuth("private-App.Models.User.0{$user->id}", $user)->assertForbidden();
 });
+
+function webBroadcastingAuth(string $channel, ?User $user = null): Illuminate\Testing\TestResponse
+{
+    $request = $user instanceof User ? test()->actingAs($user) : test();
+
+    return $request->postJson('/broadcasting/auth', [
+        'socket_id'    => '1234.5678',
+        'channel_name' => $channel,
+    ]);
+}
+
+test('a guest on the web is sent to login instead of authorizing a channel', function () {
+    $user = User::factory()->create();
+
+    webBroadcastingAuth("private-App.Models.User.{$user->id}")->assertRedirect(route('login'));
+});
+
+test('a signed-in web user can authorize their own channel', function () {
+    $user = User::factory()->create();
+
+    webBroadcastingAuth("private-App.Models.User.{$user->id}", $user)
+        ->assertOk()
+        ->assertJsonStructure(['auth']);
+});
+
+test('a signed-in web user cannot authorize another users channel', function () {
+    $user  = User::factory()->create();
+    $other = User::factory()->create();
+
+    webBroadcastingAuth("private-App.Models.User.{$other->id}", $user)->assertForbidden();
+});
+
+test('the web broadcasting auth endpoint is rate limited', function () {
+    $user = User::factory()->create();
+
+    webBroadcastingAuth("private-App.Models.User.{$user->id}", $user)->assertHeader('X-RateLimit-Limit', '60');
+});
