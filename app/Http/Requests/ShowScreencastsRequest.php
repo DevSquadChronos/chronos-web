@@ -15,11 +15,6 @@ class ShowScreencastsRequest extends FormRequest
 
     private const int MAX_RANGE_DAYS = 45;
 
-    public function authorize(): bool
-    {
-        return true;
-    }
-
     /** @return array<string, array<int, mixed>> */
     public function rules(): array
     {
