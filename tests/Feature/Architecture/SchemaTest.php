@@ -1,0 +1,59 @@
+<?php
+
+declare(strict_types = 1);
+
+use Illuminate\Support\Facades\Schema;
+
+/**
+ * Tables holding organization data directly. Children reached only through
+ * their parent (role_permissions, task_template_tasks, task_user,
+ * tracking_session_periods) are isolated by the parent's foreign key.
+ */
+const ORGANIZATION_TABLES = [
+    'roles',
+    'organization_user',
+    'organization_invitations',
+    'organization_user_permission_overrides',
+    'organization_allowed_domains',
+    'projects',
+    'project_user',
+    'tasks',
+    'task_templates',
+    'jira_connections',
+    'project_jira_links',
+    'monitoring_settings',
+    'time_entries',
+    'time_entry_adjustments',
+    'tracking_sessions',
+    'screenshots',
+    'activities',
+];
+
+test('there is a single migrations folder', function () {
+    expect(is_dir(database_path('migrations/tenant')))->toBeFalse();
+});
+
+test('every table is defined by one create migration, with no alter migrations left', function () {
+    $migrations = collect(glob(database_path('migrations/*.php')))->map(fn(string $path) => basename($path, '.php'));
+
+    expect($migrations->reject(fn(string $name) => str_contains($name, '_create_'))->values()->all())->toBe([]);
+});
+
+test('every organization table references its organization with a cascading foreign key', function (string $table) {
+    $foreignKey = collect(Schema::getForeignKeys($table))
+        ->first(fn(array $key) => $key['columns'] === ['organization_id']);
+
+    expect($foreignKey)->not->toBeNull()
+        ->and($foreignKey['foreign_table'])->toBe('organizations')
+        ->and($foreignKey['foreign_columns'])->toBe(['id'])
+        ->and(mb_strtolower($foreignKey['on_delete']))->toBe('cascade');
+})->with(ORGANIZATION_TABLES);
+
+test('a membership references its role through a foreign key', function () {
+    $foreignKey = collect(Schema::getForeignKeys('organization_user'))
+        ->first(fn(array $key) => $key['columns'] === ['role_id']);
+
+    expect($foreignKey)->not->toBeNull()
+        ->and($foreignKey['foreign_table'])->toBe('roles')
+        ->and(Schema::hasColumn('organization_user', 'role'))->toBeFalse();
+});
