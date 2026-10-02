@@ -370,9 +370,56 @@ test('the response exposes nothing beyond the session summary', function () {
 
     $response->assertCreated();
     expect(array_keys($response->json('session')))->toBe([
-        'id', 'client_session_id', 'task_id', 'started_at', 'status', 'duration_seconds', 'time_entry_id',
+        'id', 'client_session_id', 'task_id', 'started_at', 'status', 'duration_seconds', 'time_entry_id', 'periods',
     ]);
     expect($response->json('session.client_session_id'))->toBe($clientId);
+});
+
+test('the response lists each period with the time entry it was projected into', function () {
+    $organization = Organization::factory()->create();
+    $member       = trackingMemberOf($organization);
+    $taskId       = trackingTaskFor($organization, $member);
+
+    $payload = trackingPayload($taskId, 'paused', [
+        ['2026-09-04T13:00:00Z', '2026-09-04T13:25:00Z'],
+        ['2026-09-04T13:40:00Z', '2026-09-04T14:05:00Z'],
+        ['2026-09-04T15:00:00Z', '2026-09-04T15:10:00Z'],
+    ]);
+
+    $response = $this->withHeaders(tokenHeaderFor($member))->postJson(trackingSessionsUrl($organization), $payload);
+
+    $response->assertCreated();
+
+    $periods = $response->json('session.periods');
+    $entries = $organization->run(fn() => TimeEntry::query()->orderBy('started_at')->get());
+
+    expect($periods)->toHaveCount(3);
+    expect(array_column($periods, 'started_at'))->toBe([
+        '2026-09-04T13:00:00.000Z',
+        '2026-09-04T13:40:00.000Z',
+        '2026-09-04T15:00:00.000Z',
+    ]);
+    expect(array_column($periods, 'time_entry_id'))->toBe($entries->pluck('id')->all());
+    expect(array_keys($periods[0]))->toBe(['started_at', 'time_entry_id']);
+});
+
+test('the period reports the new entry when its previous one was deleted and the session is sent again', function () {
+    $organization = Organization::factory()->create();
+    $member       = trackingMemberOf($organization);
+    $taskId       = trackingTaskFor($organization, $member);
+
+    $payload = trackingPayload($taskId, 'paused', [
+        ['2026-09-04T13:00:00Z', '2026-09-04T13:25:00Z'],
+    ]);
+
+    $first   = $this->withHeaders(tokenHeaderFor($member))->postJson(trackingSessionsUrl($organization), $payload);
+    $firstId = $first->json('session.periods.0.time_entry_id');
+
+    $organization->run(fn() => TimeEntry::query()->findOrFail($firstId)->delete());
+
+    $second = $this->withHeaders(tokenHeaderFor($member))->postJson(trackingSessionsUrl($organization), $payload);
+
+    expect($second->json('session.periods.0.time_entry_id'))->not->toBe($firstId)->not->toBeNull();
 });
 
 test('overlapping periods are rejected', function () {
