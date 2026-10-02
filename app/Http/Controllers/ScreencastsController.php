@@ -77,7 +77,7 @@ class ScreencastsController
         /** @var User $actor */
         $actor = $request->user();
 
-        $deleteScreencasts->handle($actor, $request->ids());
+        $deleteScreencasts->handle($actor, $request->subjectMember(), $request->ids());
 
         return back();
     }

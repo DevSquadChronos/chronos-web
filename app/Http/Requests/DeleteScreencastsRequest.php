@@ -4,10 +4,13 @@ declare(strict_types = 1);
 
 namespace App\Http\Requests;
 
+use App\Http\Requests\TimeEntries\Concerns\ResolvesTimeSubject;
 use Illuminate\Foundation\Http\FormRequest;
 
 class DeleteScreencastsRequest extends FormRequest
 {
+    use ResolvesTimeSubject;
+
     public function authorize(): bool
     {
         return true;
@@ -17,8 +20,9 @@ class DeleteScreencastsRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'ids'   => ['required', 'array', 'min:1'],
-            'ids.*' => ['integer', 'exists:screenshots,id'],
+            'member' => ['nullable', 'integer', 'min:1'],
+            'ids'    => ['required', 'array', 'min:1'],
+            'ids.*'  => ['integer', 'exists:screenshots,id'],
         ];
     }
 

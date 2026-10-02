@@ -343,6 +343,7 @@ export default function ScreencastsIndex({
                                 </span>
                                 <DeleteCapturesDialog
                                     organization={organization.slug}
+                                    memberId={selectedMemberId}
                                     selectedIds={visibleSelectedIds}
                                     selectedCaptureCount={selectedCaptureCount}
                                     onDeleted={() => setSelectedIds(new Set())}

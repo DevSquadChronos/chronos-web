@@ -17,6 +17,7 @@ import { destroy } from '@/routes/screencasts';
 
 type Props = Readonly<{
     organization: string;
+    memberId: number;
     selectedIds: number[];
     selectedCaptureCount: number;
     onDeleted: () => void;
@@ -24,6 +25,7 @@ type Props = Readonly<{
 
 export default function DeleteCapturesDialog({
     organization,
+    memberId,
     selectedIds,
     selectedCaptureCount,
     onDeleted,
@@ -31,7 +33,7 @@ export default function DeleteCapturesDialog({
     const { delete: destroyCaptures, processing, transform } = useForm({});
 
     function submit() {
-        transform(() => ({ ids: selectedIds }));
+        transform(() => ({ ids: selectedIds, member: memberId }));
         destroyCaptures(destroy.url({ organization }), {
             preserveScroll: true,
             only: ['captures', 'filterCounts'],

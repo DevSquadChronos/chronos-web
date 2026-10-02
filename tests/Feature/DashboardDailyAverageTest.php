@@ -2,7 +2,7 @@
 
 declare(strict_types = 1);
 
-use App\Actions\Tracking\DeleteScreenshot;
+use App\Actions\Screencasts\DeleteScreencasts;
 use App\Models\Project;
 use App\Models\Screenshot;
 use App\Models\TimeEntry;
@@ -115,9 +115,7 @@ test('a day whose only tracked time was removed is not an active day', function 
         $emptied = TimeEntry::factory()->forUser($user->id)->lasting(3600)
             ->onDay(Carbon::today()->subDay())->create();
 
-        app(DeleteScreenshot::class)->handle(
-            Screenshot::factory()->lasting(3600)->create(['time_entry_id' => $emptied->id])
-        );
+        app(DeleteScreencasts::class)->handle($user, $user, [Screenshot::factory()->lasting(3600)->create(['time_entry_id' => $emptied->id])->id]);
     });
 
     expect(dailyAveragePayload($user)['hours'])->toBe(4.0);
@@ -248,9 +246,7 @@ test('a range holding only entries whose time was removed reads zero', function 
     $user->currentOrganization->run(function () use ($user) {
         $entry = TimeEntry::factory()->forUser($user->id)->lasting(3600)->onDay(Carbon::today())->create();
 
-        app(DeleteScreenshot::class)->handle(
-            Screenshot::factory()->lasting(3600)->create(['time_entry_id' => $entry->id])
-        );
+        app(DeleteScreencasts::class)->handle($user, $user, [Screenshot::factory()->lasting(3600)->create(['time_entry_id' => $entry->id])->id]);
     });
 
     expect(dailyAveragePayload($user)['hours'])->toBe(0.0);

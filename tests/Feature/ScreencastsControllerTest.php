@@ -368,7 +368,7 @@ test('an owner gets a non-null members list and can view a teammate captures', f
             ->where('captures.data.0.id', $theirs->id));
 });
 
-test('deleting a teammate captures is refused without permission and allowed with it', function () {
+test('deleting a teammate captures is forbidden without permission and allowed with it', function () {
     $owner        = App\Models\User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $member       = activeMemberOf($organization, App\Support\DefaultOrganizationRoles::MEMBER);
@@ -379,10 +379,10 @@ test('deleting a teammate captures is refused without permission and allowed wit
 
     actingAs($member)
         ->delete(screencastsDestroyUrl($organization), ['ids' => [$capture->id]])
-        ->assertNotFound();
+        ->assertForbidden();
 
     actingAs($owner)
-        ->delete(screencastsDestroyUrl($organization), ['ids' => [$capture->id]])
+        ->delete(screencastsDestroyUrl($organization), ['ids' => [$capture->id], 'member' => $colleague->id])
         ->assertRedirect();
 
     $organization->run(fn() => expect($capture->fresh()->trashed())->toBeTrue());
@@ -400,7 +400,7 @@ test('a mixed authorized and unauthorized delete request leaves the authorized c
 
     actingAs($member)
         ->delete(screencastsDestroyUrl($organization), ['ids' => [$own->id, $theirs->id]])
-        ->assertNotFound();
+        ->assertForbidden();
 
     $organization->run(function () use ($own, $theirs) {
         expect($own->fresh()->trashed())->toBeFalse();
@@ -454,7 +454,23 @@ test('a member cannot delete another member capture without permission', functio
 
     actingAs($member)
         ->delete(screencastsDestroyUrl($organization), ['ids' => [$capture->id]])
-        ->assertNotFound();
+        ->assertForbidden();
 
     $organization->run(fn() => expect($capture->fresh()->trashed())->toBeFalse());
+});
+
+test('deleting captures that belong to another member than the managed one is forbidden', function () {
+    $owner        = App\Models\User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $member       = activeMemberOf($organization, App\Support\DefaultOrganizationRoles::MEMBER);
+    $colleague    = activeMemberOf($organization, App\Support\DefaultOrganizationRoles::MEMBER);
+    $today        = CarbonImmutable::now('UTC')->toDateString();
+
+    $theirs = screencastsCaptureFor($organization, $colleague, $today . 'T09:00:00Z');
+
+    actingAs($owner)
+        ->delete(screencastsDestroyUrl($organization), ['ids' => [$theirs->id], 'member' => $member->id])
+        ->assertForbidden();
+
+    $organization->run(fn() => expect($theirs->fresh()->trashed())->toBeFalse());
 });

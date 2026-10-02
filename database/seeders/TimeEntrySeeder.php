@@ -4,12 +4,13 @@ declare(strict_types = 1);
 
 namespace Database\Seeders;
 
-use App\Actions\Tracking\DeleteScreenshot;
+use App\Actions\Screencasts\DeleteScreencasts;
 use App\Models\Organization;
 use App\Models\Project;
 use App\Models\Screenshot;
 use App\Models\Task;
 use App\Models\TimeEntry;
+use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -94,6 +95,8 @@ class TimeEntrySeeder extends Seeder
     {
         $captureCount = intdiv($entry->tracked_seconds, self::SCREENSHOT_INTERVAL_SECONDS);
 
+        $deletedIds = [];
+
         for ($capture = 0; $capture < $captureCount; $capture++) {
             $screenshot = Screenshot::factory()->lasting(self::SCREENSHOT_INTERVAL_SECONDS)->create([
                 'time_entry_id' => $entry->id,
@@ -101,8 +104,14 @@ class TimeEntrySeeder extends Seeder
             ]);
 
             if (random_int(1, 20) === 1) {
-                app(DeleteScreenshot::class)->handle($screenshot);
+                $deletedIds[] = $screenshot->id;
             }
+        }
+
+        if ($deletedIds !== []) {
+            $owner = User::query()->findOrFail($entry->user_id);
+
+            app(DeleteScreencasts::class)->handle($owner, $owner, $deletedIds);
         }
     }
 }
