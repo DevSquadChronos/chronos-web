@@ -7,7 +7,6 @@ use Illuminate\Broadcasting\BroadcastManager;
 
 beforeEach(function () {
     config([
-        'sanctum.stateful'                       => ['dtt-admin.test'],
         'broadcasting.default'                   => 'reverb',
         'broadcasting.connections.reverb.key'    => 'test-key',
         'broadcasting.connections.reverb.secret' => 'test-secret',
@@ -24,7 +23,7 @@ function broadcastingAuth(string $channel, ?User $user = null): Illuminate\Testi
 {
     $headers = $user instanceof User ? tokenHeaderFor($user) : [];
 
-    return test()->withHeaders($headers)->postJson('/broadcasting/auth', [
+    return test()->withHeaders($headers)->postJson('/api/broadcasting/auth', [
         'socket_id'    => '1234.5678',
         'channel_name' => $channel,
     ]);
@@ -44,7 +43,7 @@ test('a revoked token cannot authorize a channel', function () {
     $token->accessToken->delete();
 
     test()->withHeader('Authorization', "Bearer {$plainTextToken}")
-        ->postJson('/broadcasting/auth', [
+        ->postJson('/api/broadcasting/auth', [
             'socket_id'    => '1234.5678',
             'channel_name' => "private-users.{$user->id}",
         ])
@@ -53,7 +52,7 @@ test('a revoked token cannot authorize a channel', function () {
 
 test('an unrecognized token cannot authorize a channel', function () {
     test()->withHeader('Authorization', 'Bearer garbage-token')
-        ->postJson('/broadcasting/auth', [
+        ->postJson('/api/broadcasting/auth', [
             'socket_id'    => '1234.5678',
             'channel_name' => 'private-users.1',
         ])
@@ -110,22 +109,16 @@ function webBroadcastingAuth(string $channel, ?User $user = null): Illuminate\Te
 {
     $request = $user instanceof User ? test()->actingAs($user) : test();
 
-    return $request->withHeader('Referer', 'https://dtt-admin.test/')->postJson('/broadcasting/auth', [
+    return $request->postJson('/broadcasting/auth', [
         'socket_id'    => '1234.5678',
         'channel_name' => $channel,
     ]);
 }
 
-/** @return array<int, string> */
-function responseCookieNames(Illuminate\Testing\TestResponse $response): array
-{
-    return array_map(fn($cookie) => $cookie->getName(), $response->baseResponse->headers->getCookies());
-}
-
-test('the web admin cannot authorize a channel without a session', function () {
+test('a guest on the web is sent to login instead of authorizing a channel', function () {
     $user = User::factory()->create();
 
-    webBroadcastingAuth("private-users.{$user->id}")->assertUnauthorized();
+    webBroadcastingAuth("private-users.{$user->id}")->assertRedirect(route('login'));
 });
 
 test('a signed-in web user can authorize their own channel', function () {
@@ -143,18 +136,10 @@ test('a signed-in web user cannot authorize another users channel', function () 
     webBroadcastingAuth("private-users.{$other->id}", $user)->assertForbidden();
 });
 
-test('a request from the web admin origin gets a session', function () {
+test('the web broadcasting auth endpoint is rate limited', function () {
     $user = User::factory()->create();
 
-    expect(responseCookieNames(webBroadcastingAuth("private-users.{$user->id}", $user)))
-        ->toContain(config('session.cookie'));
-});
-
-test('a tracker app request does not get a session', function () {
-    $user = User::factory()->create();
-
-    expect(responseCookieNames(broadcastingAuth("private-users.{$user->id}", $user)))
-        ->not->toContain(config('session.cookie'));
+    webBroadcastingAuth("private-users.{$user->id}", $user)->assertHeader('X-RateLimit-Limit', '60');
 });
 
 test('the web admin does not need a csrf token to authorize a channel', function () {
