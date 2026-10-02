@@ -21,13 +21,7 @@ class ScreenshotPolicy
 
     public function manage(User $user, Screenshot $screenshot): bool
     {
-        if ($screenshot->timeEntry->user_id === $user->id) {
-            return true;
-        }
-
-        $subject = $this->subjectFor($user, $screenshot);
-
-        return $subject instanceof TimeSubjectDTO && $subject->canWrite;
+        return $this->subjectFor($user, $screenshot)?->canWrite === true;
     }
 
     private function subjectFor(User $user, Screenshot $screenshot): ?TimeSubjectDTO
