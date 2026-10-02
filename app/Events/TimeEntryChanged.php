@@ -24,7 +24,7 @@ class TimeEntryChanged implements ShouldBroadcast, ShouldDispatchAfterCommit
     /** @return array<int, PrivateChannel> */
     public function broadcastOn(): array
     {
-        return [new PrivateChannel("App.Models.User.{$this->userId}")];
+        return [new PrivateChannel("users.{$this->userId}")];
     }
 
     public function broadcastQueue(): string

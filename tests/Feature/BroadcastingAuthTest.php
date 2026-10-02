@@ -33,7 +33,7 @@ function broadcastingAuth(string $channel, ?User $user = null): Illuminate\Testi
 test('an unauthenticated request cannot authorize a channel', function () {
     $user = User::factory()->create();
 
-    broadcastingAuth("private-App.Models.User.{$user->id}")->assertUnauthorized();
+    broadcastingAuth("private-users.{$user->id}")->assertUnauthorized();
 });
 
 test('a revoked token cannot authorize a channel', function () {
@@ -46,7 +46,7 @@ test('a revoked token cannot authorize a channel', function () {
     test()->withHeader('Authorization', "Bearer {$plainTextToken}")
         ->postJson('/broadcasting/auth', [
             'socket_id'    => '1234.5678',
-            'channel_name' => "private-App.Models.User.{$user->id}",
+            'channel_name' => "private-users.{$user->id}",
         ])
         ->assertUnauthorized();
 });
@@ -55,7 +55,7 @@ test('an unrecognized token cannot authorize a channel', function () {
     test()->withHeader('Authorization', 'Bearer garbage-token')
         ->postJson('/broadcasting/auth', [
             'socket_id'    => '1234.5678',
-            'channel_name' => 'private-App.Models.User.1',
+            'channel_name' => 'private-users.1',
         ])
         ->assertUnauthorized();
 });
@@ -63,13 +63,13 @@ test('an unrecognized token cannot authorize a channel', function () {
 test('the broadcasting auth endpoint is rate limited', function () {
     $user = User::factory()->create();
 
-    broadcastingAuth("private-App.Models.User.{$user->id}", $user)->assertHeader('X-RateLimit-Limit', '60');
+    broadcastingAuth("private-users.{$user->id}", $user)->assertHeader('X-RateLimit-Limit', '60');
 });
 
 test('a user can authorize their own channel', function () {
     $user = User::factory()->create();
 
-    broadcastingAuth("private-App.Models.User.{$user->id}", $user)
+    broadcastingAuth("private-users.{$user->id}", $user)
         ->assertOk()
         ->assertJsonStructure(['auth']);
 });
@@ -78,32 +78,32 @@ test('a user cannot authorize another users channel', function () {
     $user  = User::factory()->create();
     $other = User::factory()->create();
 
-    broadcastingAuth("private-App.Models.User.{$other->id}", $user)->assertForbidden();
+    broadcastingAuth("private-users.{$other->id}", $user)->assertForbidden();
 });
 
 test('a channel of a user that does not exist is refused the same way', function () {
     $user = User::factory()->create();
 
-    broadcastingAuth('private-App.Models.User.999999', $user)->assertForbidden();
+    broadcastingAuth('private-users.999999', $user)->assertForbidden();
 });
 
 test('a user in another organization cannot authorize the channel', function () {
     $owner = User::factory()->withOrganization()->create();
     $other = User::factory()->withOrganization()->create();
 
-    broadcastingAuth("private-App.Models.User.{$other->id}", $owner)->assertForbidden();
+    broadcastingAuth("private-users.{$other->id}", $owner)->assertForbidden();
 });
 
 test('malformed channel ids are refused', function (string $suffix) {
     $user = User::factory()->create();
 
-    broadcastingAuth("private-App.Models.User.{$user->id}{$suffix}", $user)->assertForbidden();
+    broadcastingAuth("private-users.{$user->id}{$suffix}", $user)->assertForbidden();
 })->with(['trailing letters' => ['abc'], 'decimal' => ['.0']]);
 
 test('a leading zero id is refused', function () {
     $user = User::factory()->create();
 
-    broadcastingAuth("private-App.Models.User.0{$user->id}", $user)->assertForbidden();
+    broadcastingAuth("private-users.0{$user->id}", $user)->assertForbidden();
 });
 
 function webBroadcastingAuth(string $channel, ?User $user = null): Illuminate\Testing\TestResponse
@@ -125,13 +125,13 @@ function responseCookieNames(Illuminate\Testing\TestResponse $response): array
 test('the web admin cannot authorize a channel without a session', function () {
     $user = User::factory()->create();
 
-    webBroadcastingAuth("private-App.Models.User.{$user->id}")->assertUnauthorized();
+    webBroadcastingAuth("private-users.{$user->id}")->assertUnauthorized();
 });
 
 test('a signed-in web user can authorize their own channel', function () {
     $user = User::factory()->create();
 
-    webBroadcastingAuth("private-App.Models.User.{$user->id}", $user)
+    webBroadcastingAuth("private-users.{$user->id}", $user)
         ->assertOk()
         ->assertJsonStructure(['auth']);
 });
@@ -140,20 +140,20 @@ test('a signed-in web user cannot authorize another users channel', function () 
     $user  = User::factory()->create();
     $other = User::factory()->create();
 
-    webBroadcastingAuth("private-App.Models.User.{$other->id}", $user)->assertForbidden();
+    webBroadcastingAuth("private-users.{$other->id}", $user)->assertForbidden();
 });
 
 test('a request from the web admin origin gets a session', function () {
     $user = User::factory()->create();
 
-    expect(responseCookieNames(webBroadcastingAuth("private-App.Models.User.{$user->id}", $user)))
+    expect(responseCookieNames(webBroadcastingAuth("private-users.{$user->id}", $user)))
         ->toContain(config('session.cookie'));
 });
 
 test('a tracker app request does not get a session', function () {
     $user = User::factory()->create();
 
-    expect(responseCookieNames(broadcastingAuth("private-App.Models.User.{$user->id}", $user)))
+    expect(responseCookieNames(broadcastingAuth("private-users.{$user->id}", $user)))
         ->not->toContain(config('session.cookie'));
 });
 
@@ -163,5 +163,5 @@ test('the web admin does not need a csrf token to authorize a channel', function
     // CSRF checks are skipped while the app runs as "testing", so turn them on for this request.
     app()['env'] = 'production';
 
-    webBroadcastingAuth("private-App.Models.User.{$user->id}", $user)->assertOk();
+    webBroadcastingAuth("private-users.{$user->id}", $user)->assertOk();
 });

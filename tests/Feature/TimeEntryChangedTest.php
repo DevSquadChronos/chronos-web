@@ -168,7 +168,7 @@ test('the message goes to the owner private channel and carries only the action 
         ->and($event->broadcastQueue())->toBe('urgent-notification')
         ->and($channels)->toHaveCount(1)
         ->and($channels[0])->toBeInstanceOf(PrivateChannel::class)
-        ->and($channels[0]->name)->toBe('private-App.Models.User.42')
+        ->and($channels[0]->name)->toBe('private-users.42')
         ->and($event->broadcastAs())->toBe('time-entry.changed')
         ->and($event->broadcastWith())->toBe(['action' => 'updated', 'organization' => 'acme']);
 });
