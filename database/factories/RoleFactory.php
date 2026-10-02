@@ -11,13 +11,16 @@ use Illuminate\Support\Str;
 /** @extends Factory<Role> */
 class RoleFactory extends Factory
 {
+    use InheritsOrganization;
+
     public function definition(): array
     {
         $name = fake()->unique()->jobTitle();
 
         return [
-            'name' => $name,
-            'slug' => Str::slug($name),
+            'organization_id' => fn() => $this->currentOrganizationId(),
+            'name'            => $name,
+            'slug'            => Str::slug($name),
         ];
     }
 }

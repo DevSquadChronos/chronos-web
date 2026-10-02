@@ -12,14 +12,17 @@ use Illuminate\Database\Eloquent\Factories\Factory;
 /** @extends Factory<Screenshot> */
 class ScreenshotFactory extends Factory
 {
+    use InheritsOrganization;
+
     /**
      * @return array<string, mixed>
      */
     public function definition(): array
     {
         return [
+            'organization_id'            => fn(array $attributes) => $this->organizationIdFrom(TimeEntry::class, $attributes['time_entry_id'] ?? null),
+            'time_entry_id'              => fn(array $attributes) => TimeEntry::factory()->state(['organization_id' => $attributes['organization_id']]),
             'tracking_session_period_id' => TrackingSessionPeriod::factory(),
-            'time_entry_id'              => TimeEntry::factory(),
             'captured_at'                => now(),
             'duration_seconds'           => 600,
             'activity_percent'           => fake()->numberBetween(0, 100),

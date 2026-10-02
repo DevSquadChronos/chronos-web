@@ -12,9 +12,11 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
+use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
 
 /**
  * @property int $id
+ * @property int $organization_id
  * @property MonitoringScope $scope_type
  * @property int|null $scope_id
  * @property bool|null $screenshot_capture
@@ -34,10 +36,9 @@ use Illuminate\Support\Carbon;
 ])]
 class MonitoringSetting extends Model
 {
+    use BelongsToTenant;
     /** @use HasFactory<MonitoringSettingFactory> */
     use HasFactory;
-
-    public const int ORGANIZATION_SCOPE_ID = 0;
 
     /**
      * @return array<string, null>
@@ -56,7 +57,7 @@ class MonitoringSetting extends Model
     {
         return static::query()
             ->where('scope_type', MonitoringScope::Organization)
-            ->where('scope_id', self::ORGANIZATION_SCOPE_ID)
+            ->where('scope_id', tenant()?->getTenantKey())
             ->first();
     }
 
@@ -130,7 +131,7 @@ class MonitoringSetting extends Model
         $setting = static::forOrganization() ?? new self();
 
         $setting->scope_type = MonitoringScope::Organization;
-        $setting->scope_id   = self::ORGANIZATION_SCOPE_ID;
+        $setting->scope_id   = (int) tenant()?->getTenantKey();
 
         $setting->fill($values)->save();
 

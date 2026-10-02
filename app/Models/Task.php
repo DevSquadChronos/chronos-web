@@ -14,9 +14,11 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
 
 /**
  * @property int $id
+ * @property int $organization_id
  * @property int $project_id
  * @property string $title
  * @property ?string $description
@@ -29,6 +31,7 @@ use Illuminate\Support\Facades\DB;
 #[Fillable(['project_id', 'title', 'description', 'requested_by_user_id', 'jira_issue_id', 'jira_issue_key', 'is_ad_hoc'])]
 class Task extends Model
 {
+    use BelongsToTenant;
     /** @use HasFactory<TaskFactory> */
     use HasFactory;
 

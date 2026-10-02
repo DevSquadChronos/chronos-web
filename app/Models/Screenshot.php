@@ -11,9 +11,11 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
+use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
 
 /**
  * @property int $id
+ * @property int $organization_id
  * @property ?string $client_id
  * @property int $tracking_session_period_id
  * @property int $time_entry_id
@@ -38,6 +40,7 @@ use Illuminate\Support\Carbon;
 ])]
 class Screenshot extends Model
 {
+    use BelongsToTenant;
     /** @use HasFactory<ScreenshotFactory> */
     use HasFactory;
     use SoftDeletes;

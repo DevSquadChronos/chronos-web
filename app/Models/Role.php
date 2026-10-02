@@ -14,15 +14,18 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
+use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
 
 /**
  * @property int $id
+ * @property int $organization_id
  * @property string $name
  * @property string $slug
  */
 #[Fillable(['name', 'slug'])]
 class Role extends Model
 {
+    use BelongsToTenant;
     /** @use HasFactory<RoleFactory> */
     use HasFactory;
 

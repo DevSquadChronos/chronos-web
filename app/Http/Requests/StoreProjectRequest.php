@@ -4,9 +4,9 @@ declare(strict_types = 1);
 
 namespace App\Http\Requests;
 
+use App\Models\Organization;
 use App\Models\Project;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 class StoreProjectRequest extends FormRequest
 {
@@ -18,8 +18,11 @@ class StoreProjectRequest extends FormRequest
     /** @return array<string, array<int, mixed>> */
     public function rules(): array
     {
+        /** @var Organization $organization */
+        $organization = tenant();
+
         return [
-            'name'        => ['required', 'string', 'max:255', Rule::unique('projects', 'name')],
+            'name'        => ['required', 'string', 'max:255', $organization->unique('projects', 'name')],
             'description' => ['nullable', 'string', 'max:1000'],
         ];
     }

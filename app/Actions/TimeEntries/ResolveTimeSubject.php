@@ -43,7 +43,7 @@ class ResolveTimeSubject
     /** @return ?array<int, int> */
     private function projectRestrictionFor(Organization $organization, User $actor): ?array
     {
-        $role = OrganizationUser::query()->forMember($organization, $actor)->value('role');
+        $role = OrganizationUser::roleSlugOf($organization, $actor);
 
         return in_array($role, [DefaultOrganizationRoles::OWNER, DefaultOrganizationRoles::ADMIN], true)
             ? null

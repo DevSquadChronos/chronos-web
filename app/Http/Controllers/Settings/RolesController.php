@@ -105,7 +105,7 @@ class RolesController
             }
         });
 
-        RefreshRolePermissionsJob::dispatch($organization, $role->slug);
+        RefreshRolePermissionsJob::dispatch($organization, $role->id);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Role permissions updated.')]);
 

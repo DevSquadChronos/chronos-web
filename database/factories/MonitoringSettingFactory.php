@@ -9,6 +9,7 @@ use App\Enums\IdleReminder;
 use App\Enums\MonitoringScope;
 use App\Enums\ScreenshotInterval;
 use App\Models\MonitoringSetting;
+use App\Models\Organization;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /** @extends Factory<MonitoringSetting> */
@@ -22,8 +23,9 @@ class MonitoringSettingFactory extends Factory
         $defaults = ResolveMonitoringSettings::defaults();
 
         return [
+            'organization_id'                => fn() => tenant()?->getTenantKey() ?? Organization::factory(),
             'scope_type'                     => MonitoringScope::Organization,
-            'scope_id'                       => MonitoringSetting::ORGANIZATION_SCOPE_ID,
+            'scope_id'                       => fn(array $attributes) => $attributes['organization_id'],
             'screenshot_capture'             => $defaults['screenshotCapture'],
             'blur_screenshots'               => $defaults['blurScreenshots'],
             'screenshot_interval_minutes'    => $defaults['screenshotInterval'],

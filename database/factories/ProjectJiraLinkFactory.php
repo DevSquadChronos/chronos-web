@@ -13,6 +13,8 @@ use Illuminate\Support\Str;
 /** @extends Factory<ProjectJiraLink> */
 class ProjectJiraLinkFactory extends Factory
 {
+    use InheritsOrganization;
+
     /**
      * @return array<string, mixed>
      */
@@ -21,8 +23,9 @@ class ProjectJiraLinkFactory extends Factory
         $key = Str::upper(fake()->unique()->lexify('???'));
 
         return [
-            'project_id'         => Project::factory(),
-            'jira_connection_id' => JiraConnection::factory(),
+            'organization_id'    => fn(array $attributes) => $this->organizationIdFrom(Project::class, $attributes['project_id'] ?? null),
+            'project_id'         => fn(array $attributes) => Project::factory()->state(['organization_id' => $attributes['organization_id']]),
+            'jira_connection_id' => fn(array $attributes) => JiraConnection::factory()->state(['organization_id' => $attributes['organization_id']]),
             'jira_project_id'    => (string) fake()->unique()->numberBetween(10000, 99999),
             'jira_project_key'   => $key,
             'jira_project_name'  => Str::headline(fake()->unique()->slug(2)),

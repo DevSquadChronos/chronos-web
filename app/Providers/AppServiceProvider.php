@@ -11,7 +11,6 @@ use App\Models\OrganizationInvitation;
 use App\Models\User;
 use App\Policies\AllowedDomainPolicy;
 use App\Policies\InvitationPolicy;
-use App\Support\Tenancy\TemplateCopyingSqliteDatabaseManager;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
@@ -48,7 +47,6 @@ class AppServiceProvider extends ServiceProvider
 
         $this->registerApiRateLimiter();
         $this->resetDatabaseStickyConnection();
-        $this->configureTenancyForTesting();
     }
 
     private function registerGates(): void
@@ -94,13 +92,6 @@ class AppServiceProvider extends ServiceProvider
     {
         // We should use this to reset the state of read/write connections when using sticky connections
         Event::listen(Looping::class, fn() => DB::forgetRecordModificationState());
-    }
-
-    private function configureTenancyForTesting(): void
-    {
-        if ($this->app->environment('testing')) {
-            config(['tenancy.database.managers.sqlite' => TemplateCopyingSqliteDatabaseManager::class]);
-        }
     }
 
     private function configureTelescope(): void

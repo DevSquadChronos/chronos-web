@@ -5,7 +5,6 @@ declare(strict_types = 1);
 namespace App\Models;
 
 use App\Builders\OrganizationsBuilder;
-use App\Models\Traits\UsesCentralConnection;
 use App\Support\DefaultOrganizationRoles;
 use Database\Factories\OrganizationFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -15,12 +14,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
-use Stancl\Tenancy\Contracts\TenantWithDatabase;
-use Stancl\Tenancy\Database\Concerns\HasDatabase;
 use Stancl\Tenancy\Database\Concerns\HasDataColumn;
 use Stancl\Tenancy\Database\Concerns\HasInternalKeys;
+use Stancl\Tenancy\Database\Concerns\HasScopedValidationRules;
 use Stancl\Tenancy\Database\Concerns\TenantRun;
 use Stancl\Tenancy\Database\Models\Tenant;
+use Stancl\Tenancy\Database\TenantScope;
 
 /**
  * @property int $id
@@ -32,13 +31,12 @@ use Stancl\Tenancy\Database\Models\Tenant;
  * @property-read OrganizationUser $pivot
  */
 #[Fillable(['name'])]
-class Organization extends Tenant implements TenantWithDatabase
+class Organization extends Tenant
 {
-    use HasDatabase;
     use HasDataColumn;
     use HasInternalKeys;
+    use HasScopedValidationRules;
     use TenantRun;
-    use UsesCentralConnection;
     /** @use HasFactory<OrganizationFactory> */
     use HasFactory;
 
@@ -80,23 +78,6 @@ class Organization extends Tenant implements TenantWithDatabase
         return ['id', 'name', 'slug', 'created_at', 'updated_at'];
     }
 
-    #[\Override]
-    public function getTenantKeyName(): string
-    {
-        return 'slug';
-    }
-
-    #[\Override]
-    public function getTenantKey(): string
-    {
-        return $this->getAttribute($this->getTenantKeyName());
-    }
-
-    public function getDatabaseName(): string
-    {
-        return Str::limit($this->slug, 60, '');
-    }
-
     public function dashboardUrl(): string
     {
         return route('dashboard.index', ['organization' => $this->slug]);
@@ -107,7 +88,7 @@ class Organization extends Tenant implements TenantWithDatabase
     {
         return $this->belongsToMany(User::class)
             ->using(OrganizationUser::class)
-            ->withPivot('role', 'deactivated_at')
+            ->withPivot('role_id', 'deactivated_at')
             ->withTimestamps();
     }
 
@@ -123,8 +104,23 @@ class Organization extends Tenant implements TenantWithDatabase
         return $this->hasMany(OrganizationAllowedDomain::class);
     }
 
+    /** @return HasMany<Role, $this> */
+    public function roles(): HasMany
+    {
+        return $this->hasMany(Role::class)->withoutGlobalScope(TenantScope::class);
+    }
+
+    /**
+     * The id of this organization's role with the given slug. Reads past the
+     * tenant scope on purpose, since the organization may not be the current one.
+     */
+    public function roleIdFor(string $slug): int
+    {
+        return (int) $this->roles()->where('slug', $slug)->value('id');
+    }
+
     public function addOwner(User $user): void
     {
-        $this->users()->attach($user, ['role' => DefaultOrganizationRoles::OWNER]);
+        $this->users()->attach($user, ['role_id' => $this->roleIdFor(DefaultOrganizationRoles::OWNER)]);
     }
 }

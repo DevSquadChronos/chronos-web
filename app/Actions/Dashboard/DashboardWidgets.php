@@ -357,8 +357,9 @@ class DashboardWidgets
 
         /** @var array<int, string> $slugs */
         $slugs = OrganizationUser::query()
-            ->where('organization_id', $organization->id)
-            ->pluck('role', 'user_id')
+            ->where('organization_user.organization_id', $organization->id)
+            ->join('roles', 'roles.id', '=', 'organization_user.role_id')
+            ->pluck('roles.slug', 'organization_user.user_id')
             ->all();
 
         return $slugs;
@@ -447,7 +448,7 @@ class DashboardWidgets
         $organization = tenant();
 
         /** @var array<int, int> $ids */
-        $ids = $organization->users()->wherePivotIn('role', $roleSlugs)->pluck('users.id')->all();
+        $ids = $organization->users()->wherePivotIn('role_id', $organization->roles()->whereIn('slug', $roleSlugs)->pluck('id'))->pluck('users.id')->all();
 
         return $ids;
     }

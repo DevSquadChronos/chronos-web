@@ -12,17 +12,20 @@ use Illuminate\Database\Eloquent\Factories\Factory;
 /** @extends Factory<TimeEntryAdjustment> */
 class TimeEntryAdjustmentFactory extends Factory
 {
+    use InheritsOrganization;
+
     /**
      * @return array<string, mixed>
      */
     public function definition(): array
     {
         return [
-            'time_entry_id' => TimeEntry::factory(),
-            'user_id'       => fake()->numberBetween(1, 100),
-            'action'        => TimeEntryAdjustmentAction::Updated,
-            'reason'        => fake()->sentence(),
-            'changes'       => null,
+            'organization_id' => fn(array $attributes) => $this->organizationIdFrom(TimeEntry::class, $attributes['time_entry_id'] ?? null),
+            'time_entry_id'   => fn(array $attributes) => TimeEntry::factory()->state(['organization_id' => $attributes['organization_id']]),
+            'user_id'         => fake()->numberBetween(1, 100),
+            'action'          => TimeEntryAdjustmentAction::Updated,
+            'reason'          => fake()->sentence(),
+            'changes'         => null,
         ];
     }
 

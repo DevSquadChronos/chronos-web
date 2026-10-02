@@ -5,7 +5,6 @@ declare(strict_types = 1);
 namespace App\Models;
 
 use App\Builders\OrganizationInvitationsBuilder;
-use App\Models\Traits\UsesCentralConnection;
 use Database\Factories\OrganizationInvitationFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -14,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
+use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
 
 /**
  * @property int $id
@@ -27,10 +27,10 @@ use Illuminate\Support\Str;
  * @property Carbon|null $accepted_at
  * @property Carbon|null $last_sent_at
  */
-#[Fillable(['organization_id', 'email', 'role', 'custom_permissions', 'invited_by', 'token', 'expires_at', 'accepted_at', 'last_sent_at'])]
+#[Fillable(['email', 'role', 'custom_permissions', 'invited_by', 'token', 'expires_at', 'accepted_at', 'last_sent_at'])]
 class OrganizationInvitation extends Model
 {
-    use UsesCentralConnection;
+    use BelongsToTenant;
     /** @use HasFactory<OrganizationInvitationFactory> */
     use HasFactory;
 

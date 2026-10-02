@@ -8,7 +8,10 @@ use App\Enums\OrganizationPermission;
 use App\Models\Organization;
 use App\Models\OrganizationUserPermissionOverride;
 use App\Models\Role;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Cache;
+use Stancl\Tenancy\Database\ParentModelScope;
+use Stancl\Tenancy\Database\TenantScope;
 
 trait HandleOrganizationPermissions
 {
@@ -28,41 +31,40 @@ trait HandleOrganizationPermissions
             ? $this->organizations->firstWhere('id', $organization->id)
             : $this->organizations()->whereKey($organization)->first();
 
-        $roleKey = $membership?->pivot->role;
+        $roleId = $membership?->pivot->role_id;
 
-        if ($roleKey === null) {
+        if ($roleId === null) {
             return $this->organizationRoleCache[$organization->id] = null;
         }
 
-        return $this->organizationRoleCache[$organization->id] = $organization->run(
-            fn() => Role::with('rolePermissions')->where('slug', $roleKey)->first()
-        );
+        return $this->organizationRoleCache[$organization->id] = $organization->roles()
+            ->with(['rolePermissions' => fn(Relation $query) => $query->withoutGlobalScope(ParentModelScope::class)])
+            ->whereKey($roleId)
+            ->first();
     }
 
-    public function organizationRoleName(Organization $organization, string $roleSlug): string
+    public function organizationRoleName(Organization $organization, int $roleId): string
     {
         if (\array_key_exists($organization->id, $this->organizationRoleCache)) {
             $cachedRole = $this->organizationRoleCache[$organization->id];
 
-            return $cachedRole instanceof Role ? $cachedRole->name : $roleSlug;
+            return $cachedRole instanceof Role ? $cachedRole->name : '';
         }
 
         return Cache::remember(
-            $this->organizationRoleNameCacheKey($organization, $roleSlug),
+            $this->organizationRoleNameCacheKey($organization, $roleId),
             $this->rememberUntil(),
-            function () use ($organization, $roleSlug): string {
-                $name = $organization->run(
-                    fn() => Role::query()->where('slug', $roleSlug)->value('name')
-                );
+            function () use ($organization, $roleId): string {
+                $name = $organization->roles()->whereKey($roleId)->value('name');
 
-                return is_string($name) ? $name : $roleSlug;
+                return is_string($name) ? $name : '';
             }
         );
     }
 
-    private function organizationRoleNameCacheKey(Organization $organization, string $roleSlug): string
+    private function organizationRoleNameCacheKey(Organization $organization, int $roleId): string
     {
-        return "organization-{$organization->id}::role-{$roleSlug}::name";
+        return "organization-{$organization->id}::role-{$roleId}::name";
     }
 
     public function hasOrganizationPermission(Organization $organization, OrganizationPermission $permission): bool
@@ -88,6 +90,7 @@ trait HandleOrganizationPermissions
             ->all() ?? [];
 
         $overrides = OrganizationUserPermissionOverride::query()
+            ->withoutGlobalScope(TenantScope::class)
             ->where('organization_id', $organization->id)
             ->where('user_id', $this->id)
             ->get();

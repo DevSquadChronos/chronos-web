@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace App\Builders;
 
 use App\Models\Organization;
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -20,7 +21,7 @@ class UsersBuilder extends Builder
 
         return $this
             ->when($search, fn(self $query, string $search) => $query->search($search))
-            ->when($role, fn(self $query, string $role) => $query->where('organization_user.role', $role))
+            ->when($role, fn(self $query, string $role) => $query->whereIn('organization_user.role_id', Role::query()->select('id')->where('slug', $role)))
             ->when(
                 $status !== 'all',
                 fn(self $query) => $query->when(

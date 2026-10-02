@@ -12,9 +12,11 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
+use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
 
 /**
  * @property int $id
+ * @property int $organization_id
  * @property int $project_id
  * @property int $jira_connection_id
  * @property string $jira_project_id
@@ -46,6 +48,7 @@ use Illuminate\Support\Carbon;
 ])]
 class ProjectJiraLink extends Model
 {
+    use BelongsToTenant;
     /** @use HasFactory<ProjectJiraLinkFactory> */
     use HasFactory;
 

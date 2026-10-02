@@ -14,7 +14,7 @@ class ListProjectMembers
 {
     /**
      * @param  Collection<int, string>  $joinedAtByUserId
-     * @param  Collection<string, Role>  $roles
+     * @param  Collection<int, Role>  $roles
      * @return Collection<int, array<string, mixed>>
      */
     public function handle(Collection $joinedAtByUserId, Collection $roles): Collection

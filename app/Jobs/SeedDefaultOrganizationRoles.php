@@ -12,7 +12,7 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\DB;
-use Stancl\Tenancy\Contracts\TenantWithDatabase;
+use Stancl\Tenancy\Contracts\Tenant;
 
 class SeedDefaultOrganizationRoles implements ShouldQueue
 {
@@ -21,7 +21,7 @@ class SeedDefaultOrganizationRoles implements ShouldQueue
     use Queueable;
     use SerializesModels;
 
-    public function __construct(private readonly TenantWithDatabase $tenant) {}
+    public function __construct(private readonly Tenant $tenant) {}
 
     public function handle(): void
     {

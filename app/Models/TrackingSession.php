@@ -15,9 +15,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Carbon;
+use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
 
 /**
  * @property int $id
+ * @property int $organization_id
  * @property string $client_session_id
  * @property int $user_id
  * @property int $task_id
@@ -30,6 +32,7 @@ use Illuminate\Support\Carbon;
 #[Fillable(['client_session_id', 'user_id', 'task_id', 'started_at', 'duration_seconds', 'status'])]
 class TrackingSession extends Model
 {
+    use BelongsToTenant;
     /** @use HasFactory<TrackingSessionFactory> */
     use HasFactory;
 

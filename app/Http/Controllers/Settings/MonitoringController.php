@@ -44,17 +44,17 @@ class MonitoringController
             ->withQueryString();
 
         [$settings, $roles, $members] = $organization->run(function () use ($resolveMonitoringSettings, $memberPage) {
-            $roleModels  = Role::query()->orderBy('id')->get();
-            $rolesBySlug = $roleModels->keyBy('slug');
+            $roleModels = Role::query()->orderBy('id')->get();
+            $rolesById  = $roleModels->keyBy('id');
 
             return [
                 $resolveMonitoringSettings->handle(),
                 RoleMonitoringResource::collection($roleModels)->resolve(),
-                $memberPage->through(function (User $member) use ($rolesBySlug) {
+                $memberPage->through(function (User $member) use ($rolesById) {
                     /** @var OrganizationUser $membership */
                     $membership = $member->pivot;
 
-                    return new MonitoringMemberResource($member, $rolesBySlug->get($membership->role))->resolve();
+                    return new MonitoringMemberResource($member, $rolesById->get($membership->role_id))->resolve();
                 }),
             ];
         });

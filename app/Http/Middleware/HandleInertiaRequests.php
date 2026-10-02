@@ -84,7 +84,7 @@ class HandleInertiaRequests extends Middleware
                 'id'   => $organization->id,
                 'name' => $organization->name,
                 'slug' => $organization->slug,
-                'role' => $user->organizationRoleName($organization, $organization->pivot->role),
+                'role' => $user->organizationRoleName($organization, $organization->pivot->role_id),
             ])
             ->values()
             ->all();

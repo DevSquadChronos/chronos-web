@@ -11,12 +11,15 @@ use Illuminate\Support\Str;
 /** @extends Factory<TaskTemplate> */
 class TaskTemplateFactory extends Factory
 {
+    use InheritsOrganization;
+
     /** @return array<string, mixed> */
     public function definition(): array
     {
         return [
-            'name'        => Str::headline(fake()->unique()->slug(3)),
-            'description' => fake()->sentence(),
+            'organization_id' => fn() => $this->currentOrganizationId(),
+            'name'            => Str::headline(fake()->unique()->slug(3)),
+            'description'     => fake()->sentence(),
         ];
     }
 

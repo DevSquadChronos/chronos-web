@@ -17,9 +17,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Carbon;
+use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
 
 /**
  * @property int $id
+ * @property int $organization_id
  * @property int $project_id
  * @property ?int $task_id
  * @property int $user_id
@@ -44,6 +46,7 @@ use Illuminate\Support\Carbon;
 ])]
 class TimeEntry extends Model
 {
+    use BelongsToTenant;
     /** @use HasFactory<TimeEntryFactory> */
     use HasFactory;
     use SoftDeletes;

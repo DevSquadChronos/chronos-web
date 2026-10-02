@@ -4,9 +4,9 @@ declare(strict_types = 1);
 
 namespace App\Http\Requests\TaskTemplates;
 
+use App\Models\Organization;
 use App\Models\TaskTemplate;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 class UpdateRequest extends FormRequest
 {
@@ -18,8 +18,11 @@ class UpdateRequest extends FormRequest
     /** @return array<string, array<int, mixed>> */
     public function rules(): array
     {
+        /** @var Organization $organization */
+        $organization = tenant();
+
         return [
-            'name'                => ['required', 'string', 'max:255', Rule::unique('task_templates', 'name')->ignore($this->taskTemplate())],
+            'name'                => ['required', 'string', 'max:255', $organization->unique('task_templates', 'name')->ignore($this->taskTemplate())],
             'description'         => ['nullable', 'string', 'max:1000'],
             'tasks'               => ['required', 'array', 'min:1'],
             'tasks.*.title'       => ['required', 'string', 'max:255'],

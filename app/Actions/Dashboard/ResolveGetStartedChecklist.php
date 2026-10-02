@@ -46,7 +46,7 @@ class ResolveGetStartedChecklist
             ->forMember($organization, $user)
             ->first();
 
-        return $membership?->role === DefaultOrganizationRoles::OWNER
+        return $membership?->hasRole(DefaultOrganizationRoles::OWNER) === true
             ? $membership
             : null;
     }

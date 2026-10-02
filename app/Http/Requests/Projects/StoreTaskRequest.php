@@ -5,9 +5,9 @@ declare(strict_types = 1);
 namespace App\Http\Requests\Projects;
 
 use App\Http\Requests\Concerns\ChecksActiveMembership;
+use App\Models\Organization;
 use App\Models\Project;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 class StoreTaskRequest extends FormRequest
@@ -22,13 +22,16 @@ class StoreTaskRequest extends FormRequest
     /** @return array<string, array<int, mixed>> */
     public function rules(): array
     {
+        /** @var Organization $organization */
+        $organization = tenant();
+
         return [
             'title'          => ['required', 'string', 'max:255'],
             'description'    => ['nullable', 'string', 'max:1000'],
             'assignee_ids'   => ['nullable', 'array'],
             'assignee_ids.*' => [
                 'integer',
-                Rule::exists('project_user', 'user_id')->where('project_id', $this->project()->id),
+                $organization->exists('project_user', 'user_id')->where('project_id', $this->project()->id),
             ],
         ];
     }

@@ -15,10 +15,10 @@ class JoinOrganizationByDomain
     public function handle(Organization $organization, User $user, OrganizationAllowedDomain $allowedDomain): void
     {
         DB::transaction(function () use ($organization, $user, $allowedDomain) {
-            $organization->users()->attach($user, ['role' => $allowedDomain->default_role]);
+            $organization->users()->attach($user, ['role_id' => $organization->roleIdFor($allowedDomain->default_role)]);
 
             foreach ($allowedDomain->custom_permissions ?? [] as $permission) {
-                OrganizationUserPermissionOverride::query()->create([
+                OrganizationUserPermissionOverride::query()->forceCreate([
                     'organization_id' => $organization->id,
                     'user_id'         => $user->id,
                     'permission'      => $permission,

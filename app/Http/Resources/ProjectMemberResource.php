@@ -16,7 +16,7 @@ use Illuminate\Support\Collection;
  */
 class ProjectMemberResource extends JsonResource
 {
-    /** @param Collection<string, Role> $roles */
+    /** @param Collection<int, Role> $roles */
     public function __construct(User $resource, private readonly ?string $joinedAt, private readonly Collection $roles)
     {
         parent::__construct($resource);
@@ -31,12 +31,12 @@ class ProjectMemberResource extends JsonResource
             'email'    => $this->email,
             'avatar'   => $this->avatar,
             'joinedAt' => $this->joinedAt !== null ? Carbon::parse($this->joinedAt)->toFormattedDateString() : null,
-            'role'     => $this->roles->get($this->pivot->role)?->label() ?? $this->pivot->role,
+            'role'     => $this->roles->get($this->pivot->role_id)?->label(),
         ];
     }
 
     /**
-     * @param  Collection<string, Role>  $roles
+     * @param  Collection<int, Role>  $roles
      * @return array<string, mixed>
      */
     public static function forUser(User $user, ?string $joinedAt, Collection $roles): array

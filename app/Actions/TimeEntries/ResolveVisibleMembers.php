@@ -22,7 +22,7 @@ class ResolveVisibleMembers
         }
 
         /** @var ?string $role */
-        $role = OrganizationUser::query()->forMember($organization, $actor)->value('role');
+        $role = OrganizationUser::roleSlugOf($organization, $actor);
 
         if ($role === DefaultOrganizationRoles::OWNER) {
             return $this->members($organization);
@@ -56,9 +56,11 @@ class ResolveVisibleMembers
     /** @return Collection<int, User> */
     private function membersExcludingOwner(Organization $organization): Collection
     {
+        $ownerRoleId = $organization->roleIdFor(DefaultOrganizationRoles::OWNER);
+
         return $this
             ->members($organization)
-            ->reject(fn(User $member): bool => $member->pivot->role === DefaultOrganizationRoles::OWNER)
+            ->reject(fn(User $member): bool => $member->pivot->role_id === $ownerRoleId)
             ->values();
     }
 

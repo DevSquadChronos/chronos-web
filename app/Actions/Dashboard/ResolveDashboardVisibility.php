@@ -16,7 +16,7 @@ class ResolveDashboardVisibility
 {
     public function handle(Organization $organization, User $actor): DashboardVisibilityDTO
     {
-        $role = OrganizationUser::query()->forMember($organization, $actor)->value('role');
+        $role = OrganizationUser::roleSlugOf($organization, $actor);
 
         if (in_array($role, [DefaultOrganizationRoles::OWNER, DefaultOrganizationRoles::ADMIN], true)) {
             return DashboardVisibilityDTO::full();

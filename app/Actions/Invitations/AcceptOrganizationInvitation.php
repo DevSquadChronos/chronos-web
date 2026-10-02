@@ -17,10 +17,10 @@ class AcceptOrganizationInvitation
             $organization = $invitation->organization;
 
             if (!$organization->users()->where('users.id', $user->id)->exists()) {
-                $organization->users()->attach($user, ['role' => $invitation->role]);
+                $organization->users()->attach($user, ['role_id' => $organization->roleIdFor($invitation->role)]);
 
                 foreach ($invitation->custom_permissions ?? [] as $permission) {
-                    OrganizationUserPermissionOverride::query()->create([
+                    OrganizationUserPermissionOverride::query()->forceCreate([
                         'organization_id' => $organization->id,
                         'user_id'         => $user->id,
                         'permission'      => $permission,

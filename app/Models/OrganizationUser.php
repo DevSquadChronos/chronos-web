@@ -4,26 +4,60 @@ declare(strict_types = 1);
 
 namespace App\Models;
 
-use App\Models\Traits\UsesCentralConnection;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\Pivot;
 use OwenIt\Auditing\Auditable;
 use OwenIt\Auditing\Contracts\Auditable as AuditableContract;
+use Stancl\Tenancy\Database\TenantScope;
 
 /**
- * @property string $role
+ * @property int $organization_id
+ * @property int $user_id
+ * @property int $role_id
  * @property ?CarbonImmutable $deactivated_at
  * @property ?CarbonImmutable $get_started_dismissed_at
  */
 class OrganizationUser extends Pivot implements AuditableContract
 {
     use Auditable;
-    use UsesCentralConnection;
 
     #[\Override]
     public $incrementing = true;
+
+    /**
+     * Memberships are read across organizations, so the role is resolved past
+     * the tenant scope; role_id always points at a role of this membership's organization.
+     *
+     * @return BelongsTo<Role, $this>
+     */
+    public function role(): BelongsTo
+    {
+        return $this->belongsTo(Role::class)->withoutGlobalScope(TenantScope::class);
+    }
+
+    public function roleSlug(): ?string
+    {
+        return $this->role()->value('slug');
+    }
+
+    public function hasRole(string $slug): bool
+    {
+        return $this->roleSlug() === $slug;
+    }
+
+    /** The slug of the member's role in the organization, or null when they are not a member. */
+    public static function roleSlugOf(Organization $organization, User $user): ?string
+    {
+        $slug = static::query()
+            ->forMember($organization, $user)
+            ->join('roles', 'roles.id', '=', 'organization_user.role_id')
+            ->value('roles.slug');
+
+        return is_string($slug) ? $slug : null;
+    }
 
     public function isDeactivated(): bool
     {
@@ -78,8 +112,8 @@ class OrganizationUser extends Pivot implements AuditableContract
     protected function forMember(Builder $query, Organization $organization, User $user): void
     {
         $query
-            ->where('organization_id', $organization->id)
-            ->where('user_id', $user->id);
+            ->where($query->qualifyColumn('organization_id'), $organization->id)
+            ->where($query->qualifyColumn('user_id'), $user->id);
     }
 
     /** @param Builder<OrganizationUser> $query */
