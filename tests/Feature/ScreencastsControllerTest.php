@@ -300,7 +300,7 @@ test('members prop is null for an actor without the view-others permission', fun
         ->assertInertia(fn(Assert $page) => $page->where('members', null));
 });
 
-test('requesting another member without the permission is refused with a not found response', function () {
+test('requesting another member without the permission is refused with a forbidden response', function () {
     $owner        = App\Models\User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $member       = activeMemberOf($organization, App\Support\DefaultOrganizationRoles::MEMBER);
@@ -308,7 +308,7 @@ test('requesting another member without the permission is refused with a not fou
 
     actingAs($member)
         ->get(screencastsUrl($organization, ['member' => $colleague->id]))
-        ->assertNotFound();
+        ->assertForbidden();
 });
 
 test('an owner gets a non-null members list and can view a teammate captures', function () {
@@ -458,7 +458,7 @@ test('an admin with view team screencasts sees the teammate list and can delete 
     $organization->run(fn() => expect($capture->fresh()->trashed())->toBeTrue());
 });
 
-test('without view team screencasts the teammate list is hidden and a teammate page is not found', function () {
+test('without view team screencasts the teammate list is hidden and a teammate page is forbidden', function () {
     $owner        = App\Models\User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $admin        = activeMemberOf($organization, App\Support\DefaultOrganizationRoles::ADMIN);
@@ -475,7 +475,7 @@ test('without view team screencasts the teammate list is hidden and a teammate p
 
     actingAs($admin)
         ->get(screencastsUrl($organization, ['member' => $colleague->id]))
-        ->assertNotFound();
+        ->assertForbidden();
 });
 
 test('without view team screencasts a teammate captures cannot be deleted even with manage team time', function () {

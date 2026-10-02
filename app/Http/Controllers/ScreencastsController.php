@@ -13,19 +13,27 @@ use App\Models\Organization;
 use App\Models\Screenshot;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class ScreencastsController
 {
+    use AuthorizesRequests;
+
     public function index(ShowScreencastsRequest $request, ResolveVisibleMembers $resolveVisibleMembers): Response
     {
-        $subject = $request->subject();
-
         /** @var User $actor */
         $actor = $request->user();
+
+        $requestedMember = $request->integer('member');
+
+        if ($requestedMember > 0 && $requestedMember !== $actor->id) {
+            $this->authorize('viewTeam', Screenshot::class);
+        }
+
+        $subject = $request->subject();
 
         /** @var Organization $organization */
         $organization = tenant();
@@ -35,7 +43,7 @@ class ScreencastsController
 
         $tab = $request->tab();
 
-        $members = Gate::forUser($actor)->allows('viewTeam', Screenshot::class)
+        $members = $actor->can('viewTeam', Screenshot::class)
             ? $this->memberOptions($resolveVisibleMembers, $organization, $actor)
             : null;
 

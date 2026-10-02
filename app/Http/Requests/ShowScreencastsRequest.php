@@ -5,11 +5,8 @@ declare(strict_types = 1);
 namespace App\Http\Requests;
 
 use App\Http\Requests\TimeEntries\Concerns\ResolvesTimeSubject;
-use App\Models\Screenshot;
-use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Validator;
 
 class ShowScreencastsRequest extends FormRequest
@@ -20,19 +17,7 @@ class ShowScreencastsRequest extends FormRequest
 
     public function authorize(): bool
     {
-        /** @var User $actor */
-        $actor = $this->user();
-
-        $requested = $this->requestedMemberId();
-
-        return $requested === null
-            || $requested === $actor->id
-            || Gate::forUser($actor)->allows('viewTeam', Screenshot::class);
-    }
-
-    protected function failedAuthorization(): never
-    {
-        abort(404);
+        return true;
     }
 
     /** @return array<string, array<int, mixed>> */
