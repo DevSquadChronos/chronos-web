@@ -35,6 +35,33 @@ test('an owner can grant an individual permission override', function () {
         ->and($member->hasOrganizationPermission($organization, OrganizationPermission::ManageMembers))->toBeTrue();
 });
 
+test('a view team screencasts override grants it to a member and revokes it from an admin', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $member = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    $admin = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($admin, ['role' => DefaultOrganizationRoles::ADMIN]);
+
+    expect($member->hasOrganizationPermission($organization, OrganizationPermission::ViewTeamScreencasts))->toBeFalse()
+        ->and($admin->hasOrganizationPermission($organization, OrganizationPermission::ViewTeamScreencasts))->toBeTrue();
+
+    foreach ([[$member, true], [$admin, false]] as [$user, $granted]) {
+        actingAs($owner)
+            ->patch(route('members.permissions.update', ['organization' => $organization->slug, 'user' => $user->id]), [
+                'permission' => OrganizationPermission::ViewTeamScreencasts->value,
+                'granted'    => $granted,
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect();
+    }
+
+    expect($member->hasOrganizationPermission($organization, OrganizationPermission::ViewTeamScreencasts))->toBeTrue()
+        ->and($admin->hasOrganizationPermission($organization, OrganizationPermission::ViewTeamScreencasts))->toBeFalse();
+});
+
 test('toggling the same permission twice updates the existing override instead of duplicating it', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
