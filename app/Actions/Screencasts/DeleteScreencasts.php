@@ -16,8 +16,6 @@ use Illuminate\Support\Facades\Gate;
 class DeleteScreencasts
 {
     /**
-     * Deletes the owner's screenshots with one update per time entry, one delete query and one notification.
-     *
      * @param array<int, int> $ids
      *
      * @throws AuthorizationException

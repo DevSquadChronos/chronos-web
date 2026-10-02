@@ -1,8 +1,3 @@
-// Class strings are written out in full so Tailwind can detect them. The
-// col-span threshold is two columns plus the 12px grid gap, so a capture from
-// two screens only spans two columns when the container is wide enough for them.
-// The smallest column (200px) still fits the card footer: time, gap, both
-// activity bars and the card padding.
 export const ZOOM_LEVELS = [
     {
         grid: 'grid-cols-[repeat(auto-fill,minmax(200px,1fr))]',
