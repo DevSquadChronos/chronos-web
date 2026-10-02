@@ -14,6 +14,7 @@ use App\Models\Screenshot;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -34,6 +35,10 @@ class ScreencastsController
 
         $tab = $request->tab();
 
+        $members = Gate::forUser($actor)->allows('viewTeam', Screenshot::class)
+            ? $this->memberOptions($resolveVisibleMembers, $organization, $actor)
+            : null;
+
         $inRange = Screenshot::query()
             ->whereHas('timeEntry', fn($query) => $query->where('user_id', $subject->member->id))
             ->whereBetween('captured_at', [$rangeStart, $rangeEnd]);
@@ -47,7 +52,7 @@ class ScreencastsController
             ->withQueryString();
 
         return Inertia::render('screencasts/index', [
-            'members'                  => $this->memberOptions($resolveVisibleMembers, $organization, $actor),
+            'members'                  => $members,
             'selectedMemberId'         => $subject->member->id,
             'viewingSelf'              => $subject->isSelf,
             'canDeleteForViewedMember' => $subject->canWrite,

@@ -2,7 +2,9 @@
 
 declare(strict_types = 1);
 
+use App\Enums\OrganizationPermission;
 use App\Models\Organization;
+use App\Models\OrganizationUserPermissionOverride;
 use App\Models\Screenshot;
 use App\Models\TimeEntry;
 use Carbon\CarbonImmutable;
@@ -420,4 +422,118 @@ test('deleting captures that belong to another member than the managed one is fo
         ->assertForbidden();
 
     $organization->run(fn() => expect($theirs->fresh()->trashed())->toBeFalse());
+});
+
+function screencastsOverride(Organization $organization, App\Models\User $user, OrganizationPermission $permission, bool $granted): void
+{
+    OrganizationUserPermissionOverride::query()->create([
+        'organization_id' => $organization->id,
+        'user_id'         => $user->id,
+        'permission'      => $permission,
+        'granted'         => $granted,
+    ]);
+}
+
+test('an admin with view team screencasts sees the teammate list and can delete their captures', function () {
+    $owner        = App\Models\User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $admin        = activeMemberOf($organization, App\Support\DefaultOrganizationRoles::ADMIN);
+    $colleague    = activeMemberOf($organization, App\Support\DefaultOrganizationRoles::MEMBER);
+    $today        = CarbonImmutable::now('UTC')->toDateString();
+
+    $capture = screencastsCaptureFor($organization, $colleague, $today . 'T09:00:00Z');
+
+    actingAs($admin)
+        ->get(screencastsUrl($organization, ['member' => $colleague->id]))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->where('members', fn($members) => $members !== null)
+            ->where('selectedMemberId', $colleague->id)
+            ->where('canDeleteForViewedMember', true));
+
+    actingAs($admin)
+        ->delete(screencastsDestroyUrl($organization), ['ids' => [$capture->id], 'member' => $colleague->id])
+        ->assertRedirect();
+
+    $organization->run(fn() => expect($capture->fresh()->trashed())->toBeTrue());
+});
+
+test('without view team screencasts the teammate list is hidden and a teammate page is not found', function () {
+    $owner        = App\Models\User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $admin        = activeMemberOf($organization, App\Support\DefaultOrganizationRoles::ADMIN);
+    $colleague    = activeMemberOf($organization, App\Support\DefaultOrganizationRoles::MEMBER);
+
+    screencastsOverride($organization, $admin, OrganizationPermission::ViewTeamScreencasts, false);
+
+    actingAs($admin)
+        ->get(screencastsUrl($organization))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->where('members', null)
+            ->where('viewingSelf', true));
+
+    actingAs($admin)
+        ->get(screencastsUrl($organization, ['member' => $colleague->id]))
+        ->assertNotFound();
+});
+
+test('without view team screencasts a teammate captures cannot be deleted even with manage team time', function () {
+    $owner        = App\Models\User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $admin        = activeMemberOf($organization, App\Support\DefaultOrganizationRoles::ADMIN);
+    $colleague    = activeMemberOf($organization, App\Support\DefaultOrganizationRoles::MEMBER);
+    $today        = CarbonImmutable::now('UTC')->toDateString();
+
+    $capture = screencastsCaptureFor($organization, $colleague, $today . 'T09:00:00Z');
+
+    screencastsOverride($organization, $admin, OrganizationPermission::ViewTeamScreencasts, false);
+
+    actingAs($admin)
+        ->delete(screencastsDestroyUrl($organization), ['ids' => [$capture->id], 'member' => $colleague->id])
+        ->assertForbidden();
+
+    $organization->run(fn() => expect($capture->fresh()->trashed())->toBeFalse());
+});
+
+test('without view team screencasts the actor can still view and delete their own captures', function () {
+    $owner        = App\Models\User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $admin        = activeMemberOf($organization, App\Support\DefaultOrganizationRoles::ADMIN);
+    $today        = CarbonImmutable::now('UTC')->toDateString();
+
+    $own = screencastsCaptureFor($organization, $admin, $today . 'T09:00:00Z');
+
+    screencastsOverride($organization, $admin, OrganizationPermission::ViewTeamScreencasts, false);
+
+    actingAs($admin)
+        ->get(screencastsUrl($organization))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->where('canDeleteForViewedMember', true)
+            ->where('captures.data.0.id', $own->id));
+
+    actingAs($admin)
+        ->delete(screencastsDestroyUrl($organization), ['ids' => [$own->id]])
+        ->assertRedirect();
+
+    $organization->run(fn() => expect($own->fresh()->trashed())->toBeTrue());
+});
+
+test('view team screencasts alone does not reveal teammates without manage team time', function () {
+    $owner        = App\Models\User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $admin        = activeMemberOf($organization, App\Support\DefaultOrganizationRoles::ADMIN);
+    $colleague    = activeMemberOf($organization, App\Support\DefaultOrganizationRoles::MEMBER);
+
+    screencastsOverride($organization, $admin, OrganizationPermission::ManageTeamTime, false);
+
+    actingAs($admin)
+        ->get(screencastsUrl($organization))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page->where('members', null));
+
+    actingAs($admin)
+        ->get(screencastsUrl($organization, ['member' => $colleague->id]))
+        ->assertNotFound();
 });
