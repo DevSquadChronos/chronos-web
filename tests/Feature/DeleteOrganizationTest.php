@@ -2,12 +2,23 @@
 
 declare(strict_types = 1);
 
+use App\Actions\Organizations\DeleteOrganization;
 use App\Enums\OrganizationPermission;
+use App\Models\Activity;
+use App\Models\MonitoringSetting;
 use App\Models\Organization;
+use App\Models\Project;
 use App\Models\Role;
+use App\Models\Screenshot;
+use App\Models\Task;
+use App\Models\TaskTemplate;
+use App\Models\TimeEntry;
+use App\Models\TrackingSession;
+use App\Models\TrackingSessionPeriod;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 use function Pest\Laravel\actingAs;
 
@@ -26,21 +37,73 @@ test('an owner can delete their organization', function () {
     expect(DB::connection(config('tenancy.database.central_connection'))->table('organization_user')->where('organization_id', $organizationId)->exists())->toBeFalse();
 });
 
-test('deleting an organization destroys its tenant database', function () {
+test('deleting an organization removes its data and screenshot files and leaves another organization intact', function () {
+    Storage::fake('local');
+
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
+    $other        = User::factory()->withOrganization()->create()->currentOrganization;
 
-    $databaseName    = $organization->database()->getName();
-    $databaseManager = $organization->database()->manager();
+    $seed = function (Organization $organization, User $member): void {
+        $organization->run(function () use ($organization, $member) {
+            $project = Project::factory()->create();
+            attachToProject($organization, $project, $member);
 
-    expect($databaseManager->databaseExists($databaseName))->toBeTrue();
+            $entry   = TimeEntry::factory()->forProject($project)->forUser($member->id)->create();
+            $session = TrackingSession::factory()->create(['user_id' => $member->id]);
+            $period  = TrackingSessionPeriod::factory()->create(['tracking_session_id' => $session->id, 'time_entry_id' => $entry->id]);
+            $path    = "{$organization->slug}/screenshot/{$member->id}/shot.png";
+
+            Storage::disk('local')->put($path, 'png');
+
+            Screenshot::factory()->create([
+                'time_entry_id'              => $entry->id,
+                'tracking_session_period_id' => $period->id,
+                'disk'                       => 'local',
+                'path'                       => $path,
+            ]);
+            Activity::factory()->create(['tracking_session_id' => $session->id]);
+            TaskTemplate::factory()->create();
+            Task::factory()->create(['project_id' => $project->id]);
+            MonitoringSetting::factory()->create();
+        });
+    };
+
+    $seed($organization, $owner);
+    $seed($other, $other->users()->first());
 
     actingAs($owner)
         ->delete(route('organization.destroy', ['organization' => $organization->slug]), [
             'name' => $organization->name,
-        ]);
+        ])
+        ->assertRedirect();
 
-    expect($databaseManager->databaseExists($databaseName))->toBeFalse();
+    $organizationTables = [
+        'roles', 'organization_user', 'projects', 'project_user', 'tasks', 'task_templates', 'time_entries',
+        'tracking_sessions', 'activities', 'screenshots', 'monitoring_settings',
+    ];
+
+    foreach ($organizationTables as $table) {
+        expect(DB::table($table)->where('organization_id', $organization->id)->count())->toBe(0, $table)
+            ->and(DB::table($table)->where('organization_id', $other->id)->count())->toBeGreaterThan(0, $table);
+    }
+
+    Storage::disk('local')->assertMissing("{$organization->slug}/screenshot/{$owner->id}/shot.png");
+    expect(Storage::disk('local')->allFiles($other->slug))->toHaveCount(1);
+});
+
+test('an organization without a slug refuses to delete its storage', function () {
+    Storage::fake('local');
+    Storage::disk('local')->put('unrelated/file.png', 'png');
+
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $organization->forceFill(['slug' => ''])->saveQuietly();
+
+    expect(fn() => app(DeleteOrganization::class)->handle($organization, $owner))->toThrow(LogicException::class);
+
+    expect(Organization::query()->whereKey($organization->id)->exists())->toBeTrue()
+        ->and(Storage::disk('local')->exists('unrelated/file.png'))->toBeTrue();
 });
 
 test('a deleted organization leaves no row behind in any state', function () {
