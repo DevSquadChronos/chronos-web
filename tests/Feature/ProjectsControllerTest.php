@@ -142,7 +142,7 @@ test('a project name must be unique within the organization', function () {
     expect($organization->run(fn() => Project::query()->count()))->toBe(1);
 });
 
-test('project name uniqueness follows the database collation', function () {
+test('project name uniqueness ignores letter case within an organization', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -150,10 +150,9 @@ test('project name uniqueness follows the database collation', function () {
 
     actingAs($owner)
         ->post(route('projects.store', ['organization' => $organization->slug]), ['name' => 'website redesign'])
-        ->assertRedirect()
-        ->assertSessionHasNoErrors();
+        ->assertSessionHasErrors('name');
 
-    expect($organization->run(fn() => Project::query()->count()))->toBe(2);
+    expect($organization->run(fn() => Project::query()->count()))->toBe(1);
 });
 
 test('the same project name can exist in a different organization', function () {
@@ -301,7 +300,7 @@ test('an updated project name must be unique within the organization', function 
     expect($organization->run(fn() => Project::query()->findOrFail($project->id))->name)->toBe('Website Redesign');
 });
 
-test('an updated project name uniqueness follows the database collation', function () {
+test('an updated project name uniqueness ignores letter case within an organization', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -315,10 +314,9 @@ test('an updated project name uniqueness follows the database collation', functi
         ->put(route('projects.update', ['organization' => $organization->slug, 'project' => $project->id]), [
             'name' => 'mobile app v2',
         ])
-        ->assertRedirect()
-        ->assertSessionHasNoErrors();
+        ->assertSessionHasErrors('name');
 
-    expect($organization->run(fn() => Project::query()->findOrFail($project->id))->name)->toBe('mobile app v2');
+    expect($organization->run(fn() => Project::query()->findOrFail($project->id))->name)->toBe('Website Redesign');
 });
 
 test('the projects list shows how many members each project has', function () {
