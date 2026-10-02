@@ -10,11 +10,7 @@ export type ScreencastsShortcut = {
     end: string;
 };
 
-export type ScreencastsTab =
-    | 'all'
-    | 'low_activity'
-    | 'identical'
-    | 'unusual_activity';
+export type ScreencastsTab = 'all' | 'low_activity';
 
 export type CaptureResource = {
     id: number;
@@ -23,9 +19,6 @@ export type CaptureResource = {
     thumbnailUrl: string | null;
     keyboardActivityPercent: number | null;
     mouseActivityPercent: number | null;
-    isLowActivity: boolean;
-    isUnusualActivity: boolean;
-    isIdentical: boolean;
 };
 
 export type CaptureGroup = {
@@ -36,8 +29,6 @@ export type CaptureGroup = {
 export type ScreencastsFilterCounts = {
     all: number;
     lowActivity: number;
-    identical: number;
-    unusualActivity: number;
 };
 
 export type ScreencastsPageProps = {

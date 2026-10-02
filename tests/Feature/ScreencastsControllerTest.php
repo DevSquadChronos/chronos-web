@@ -240,47 +240,7 @@ test('tab=low_activity narrows to captures below the fixed activity threshold', 
             ->where('captures.data.0.id', $low->id));
 });
 
-test('tab=unusual_activity narrows to captures deviating from the range average', function () {
-    $member       = App\Models\User::factory()->withOrganization()->create();
-    $organization = $member->currentOrganization;
-    $today        = CarbonImmutable::now('UTC')->toDateString();
-
-    foreach (range(0, 2) as $index) {
-        screencastsCaptureFor($organization, $member, $today . "T0{$index}:00:00Z", [
-            'keyboard_activity_percent' => 50,
-            'mouse_activity_percent'    => 50,
-        ]);
-    }
-
-    $outlier = screencastsCaptureFor($organization, $member, $today . 'T12:00:00Z', [
-        'keyboard_activity_percent' => 100,
-        'mouse_activity_percent'    => 100,
-    ]);
-
-    actingAs($member)
-        ->get(screencastsUrl($organization, ['tab' => 'unusual_activity']))
-        ->assertOk()
-        ->assertInertia(fn(Assert $page) => $page
-            ->has('captures.data', 1)
-            ->where('captures.data.0.id', $outlier->id));
-});
-
-test('tab=identical narrows to captures sharing a content hash in range', function () {
-    $member       = App\Models\User::factory()->withOrganization()->create();
-    $organization = $member->currentOrganization;
-    $today        = CarbonImmutable::now('UTC')->toDateString();
-
-    screencastsCaptureFor($organization, $member, $today . 'T09:00:00Z', ['content_hash' => 'same-hash']);
-    screencastsCaptureFor($organization, $member, $today . 'T10:00:00Z', ['content_hash' => 'same-hash']);
-    screencastsCaptureFor($organization, $member, $today . 'T11:00:00Z', ['content_hash' => 'different-hash']);
-
-    actingAs($member)
-        ->get(screencastsUrl($organization, ['tab' => 'identical']))
-        ->assertOk()
-        ->assertInertia(fn(Assert $page) => $page->has('captures.data', 2));
-});
-
-test('filterCounts always reports all four counts regardless of the active tab', function () {
+test('filterCounts always reports both counts regardless of the active tab', function () {
     $member       = App\Models\User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $today        = CarbonImmutable::now('UTC')->toDateString();

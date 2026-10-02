@@ -29,7 +29,7 @@ class ShowScreencastsRequest extends FormRequest
             'date'        => ['required_if:view,day', 'required_if:view,week', 'required_if:view,month', 'date_format:Y-m-d'],
             'range_start' => ['required_if:view,range', 'date_format:Y-m-d'],
             'range_end'   => ['required_if:view,range', 'date_format:Y-m-d', 'after_or_equal:range_start'],
-            'tab'         => ['nullable', 'in:all,low_activity,identical,unusual_activity'],
+            'tab'         => ['nullable', 'in:all,low_activity'],
         ];
     }
 
@@ -65,7 +65,7 @@ class ShowScreencastsRequest extends FormRequest
     {
         $tab = $this->string('tab')->toString();
 
-        return in_array($tab, ['all', 'low_activity', 'identical', 'unusual_activity'], true) ? $tab : 'all';
+        return in_array($tab, ['all', 'low_activity'], true) ? $tab : 'all';
     }
 
     /** @return array{0: CarbonImmutable, 1: CarbonImmutable} */

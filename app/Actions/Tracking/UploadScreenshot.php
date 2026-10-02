@@ -26,7 +26,6 @@ class UploadScreenshot
     public function __construct(private readonly ResolveMonitoringSettings $resolveMonitoringSettings) {}
 
     /**
-     *
      * @return ?array{0: Screenshot, 1: bool, 2: array{screenshotCapture: bool, blurScreenshots: bool, screenshotInterval: ScreenshotInterval, idleReminder: IdleReminder, membersCanDeleteScreenshots: bool}}
      */
     public function handle(
@@ -60,10 +59,9 @@ class UploadScreenshot
             $file->extension(),
         );
 
-        $disk      = config('filesystems.default');
-        $fileBytes = File::get($file->getRealPath());
+        $disk = config('filesystems.default');
 
-        Storage::disk($disk)->put($path, $fileBytes);
+        Storage::disk($disk)->put($path, File::get($file->getRealPath()));
 
         $settings        = $this->resolveMonitoringSettings->handle($role, $user);
         $durationSeconds = $settings['screenshotInterval']->value * 60;
@@ -77,7 +75,6 @@ class UploadScreenshot
             'disk'                       => $disk,
             'path'                       => $path,
             'duration_seconds'           => $durationSeconds,
-            'content_hash'               => hash('xxh3', $fileBytes),
         ];
 
         if ($activityPercent !== null) {

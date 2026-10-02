@@ -5,7 +5,6 @@ declare(strict_types = 1);
 namespace App\Http\Controllers;
 
 use App\Actions\Screencasts\DeleteScreencasts;
-use App\Actions\Screencasts\ListScreencasts;
 use App\Actions\TimeEntries\ResolveVisibleMembers;
 use App\Http\Requests\DeleteScreencastsRequest;
 use App\Http\Requests\ShowScreencastsRequest;
@@ -23,7 +22,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ScreencastsController
 {
-    public function index(ShowScreencastsRequest $request, ListScreencasts $listScreencasts, ResolveVisibleMembers $resolveVisibleMembers): Response
+    public function index(ShowScreencastsRequest $request, ResolveVisibleMembers $resolveVisibleMembers): Response
     {
         $subject = $request->subject();
 
@@ -38,13 +37,17 @@ class ScreencastsController
 
         $tab = $request->tab();
 
-        $captures = $listScreencasts->handle(
-            $subject->member,
-            $rangeStart,
-            $rangeEnd,
-            $tab,
-            (int) $request->integer('page', 1),
-        );
+        $inRange = Screenshot::query()
+            ->whereHas('timeEntry', fn($query) => $query->where('user_id', $subject->member->id))
+            ->whereBetween('captured_at', [$rangeStart, $rangeEnd]);
+
+        $captures = $inRange->clone()
+            ->when($tab === 'low_activity', fn($query) => $query->lowActivity())
+            ->orderByDesc('captured_at')
+            ->orderBy('display_index')
+            ->orderBy('id')
+            ->paginate(60, ['*'], 'page', (int) $request->integer('page', 1))
+            ->withQueryString();
 
         return Inertia::render('screencasts/index', [
             'members'                  => $this->memberOptions($resolveVisibleMembers, $organization, $actor),
@@ -56,10 +59,13 @@ class ScreencastsController
             'rangeEnd'                 => $rangeEnd->setTimezone($timezone)->subDay()->toDateString(),
             'maxRangeDays'             => 45,
             'tab'                      => $tab,
-            'filterCounts'             => $listScreencasts->filterCounts($subject->member, $rangeStart, $rangeEnd),
-            'captures'                 => $captures->through(fn(Screenshot $screenshot): array => new CaptureResource($screenshot)->resolve()),
-            'timezone'                 => $timezone,
-            'hasStoredTimezone'        => $actor->timezone !== null,
+            'filterCounts'             => [
+                'all'         => $inRange->count(),
+                'lowActivity' => $inRange->clone()->lowActivity()->count(),
+            ],
+            'captures'          => $captures->through(fn(Screenshot $screenshot): array => new CaptureResource($screenshot)->resolve()),
+            'timezone'          => $timezone,
+            'hasStoredTimezone' => $actor->timezone !== null,
         ]);
     }
 

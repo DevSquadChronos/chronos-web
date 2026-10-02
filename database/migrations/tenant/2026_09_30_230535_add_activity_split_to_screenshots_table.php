@@ -12,14 +12,13 @@ return new class extends Migration {
         Schema::table('screenshots', function (Blueprint $table) {
             $table->unsignedTinyInteger('keyboard_activity_percent')->nullable()->after('activity_percent');
             $table->unsignedTinyInteger('mouse_activity_percent')->nullable()->after('keyboard_activity_percent');
-            $table->string('content_hash', 64)->nullable()->after('mouse_activity_percent')->index();
         });
     }
 
     public function down(): void
     {
         Schema::table('screenshots', function (Blueprint $table) {
-            $table->dropColumn(['keyboard_activity_percent', 'mouse_activity_percent', 'content_hash']);
+            $table->dropColumn(['keyboard_activity_percent', 'mouse_activity_percent']);
         });
     }
 };
