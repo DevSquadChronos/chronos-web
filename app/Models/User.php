@@ -130,9 +130,11 @@ class User extends Authenticatable implements MustVerifyEmail
     /** @return array<int, int> */
     public function visibleProjectsIn(Organization $organization): array
     {
-        return $organization->run(
-            fn() => DB::table('project_user')->where('user_id', $this->id)->pluck('project_id')->all()
-        );
+        return DB::table('project_user')
+            ->where('organization_id', $organization->id)
+            ->where('user_id', $this->id)
+            ->pluck('project_id')
+            ->all();
     }
 
     protected function casts(): array

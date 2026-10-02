@@ -9,7 +9,6 @@ use App\Http\Requests\Api\UploadScreenshotRequest;
 use App\Http\Resources\Api\MonitoringSettingsResource;
 use App\Http\Resources\Api\ScreenshotResource;
 use App\Models\Organization;
-use Illuminate\Http\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 class UploadScreenshotController
@@ -22,7 +21,7 @@ class UploadScreenshotController
         $user = $request->user();
         $role = $user->organizationRole($organization);
 
-        $result = $organization->run(fn(): ?array => $uploadScreenshot->handle(
+        $result = $uploadScreenshot->handle(
             $organization,
             $request->trackingSession(),
             $user,
@@ -32,7 +31,7 @@ class UploadScreenshotController
             $request->displayIndex(),
             $request->activityPercent(),
             $request->clientId(),
-        ));
+        );
 
         if ($result === null) {
             return response()->noContent();
@@ -40,12 +39,12 @@ class UploadScreenshotController
 
         [$screenshot, $existed, $settings] = $result;
 
-        return $organization->run(fn(): JsonResponse => response()->json(
+        return response()->json(
             [
                 'screenshot'         => new ScreenshotResource($screenshot),
                 'monitoringSettings' => new MonitoringSettingsResource($settings),
             ],
             $existed ? Response::HTTP_OK : Response::HTTP_CREATED,
-        ));
+        );
     }
 }

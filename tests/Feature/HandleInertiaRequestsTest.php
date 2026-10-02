@@ -29,7 +29,7 @@ test('can.organization reflects only the permissions granted to a lesser role', 
     $organization = $owner->currentOrganization;
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     actingAs($member)
         ->get(route('dashboard.index', ['organization' => $organization->slug]))
@@ -47,7 +47,7 @@ test('organizations prop exposes the role display name instead of the raw slug',
     $organization = $owner->currentOrganization;
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     actingAs($member)
         ->get(route('dashboard.index', ['organization' => $organization->slug]))
@@ -69,7 +69,7 @@ test('can.organization.updateMonitoring is true for a non-owner member holding o
     });
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => $role->slug]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor($role->slug)]);
 
     actingAs($member)
         ->get(route('dashboard.index', ['organization' => $organization->slug]))

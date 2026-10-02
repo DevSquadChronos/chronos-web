@@ -16,7 +16,7 @@ test('a user with ManageMembers sees active members and pending invitations', fu
     $organization = $owner->currentOrganization;
 
     $manager = User::factory()->create(['current_organization_id' => $organization->id, 'name' => 'Manager Person']);
-    $organization->users()->attach($manager, ['role' => DefaultOrganizationRoles::MANAGER]);
+    $organization->users()->attach($manager, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MANAGER)]);
 
     $customRole = $organization->run(function () {
         $role = Role::create(['name' => 'Support Lead', 'slug' => 'support-lead-xyz']);
@@ -108,7 +108,7 @@ test('members can be filtered by search and role', function () {
     $organization = $owner->currentOrganization;
 
     $manager = User::factory()->create(['current_organization_id' => $organization->id, 'name' => 'Manager Person']);
-    $organization->users()->attach($manager, ['role' => DefaultOrganizationRoles::MANAGER]);
+    $organization->users()->attach($manager, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MANAGER)]);
 
     actingAs($owner)
         ->get(route('members.index', ['organization' => $organization->slug, 'membersSearch' => 'Manager']))
@@ -134,11 +134,11 @@ test('members can be sorted by joined date', function () {
     $organization->users()->updateExistingPivot($owner->id, ['created_at' => now()->subDays(10)]);
 
     $older = User::factory()->create(['current_organization_id' => $organization->id, 'name' => 'Older Member']);
-    $organization->users()->attach($older, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($older, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
     $organization->users()->updateExistingPivot($older->id, ['created_at' => now()->subDays(5)]);
 
     $newer = User::factory()->create(['current_organization_id' => $organization->id, 'name' => 'Newer Member']);
-    $organization->users()->attach($newer, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($newer, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
     $organization->users()->updateExistingPivot($newer->id, ['created_at' => now()]);
 
     actingAs($owner)
@@ -169,7 +169,7 @@ test('pending invitations can be filtered by search (email or inviter name) and 
     $organization = $owner->currentOrganization;
 
     $otherInviter = User::factory()->create(['current_organization_id' => $organization->id, 'name' => 'Other Inviter']);
-    $organization->users()->attach($otherInviter, ['role' => DefaultOrganizationRoles::ADMIN]);
+    $organization->users()->attach($otherInviter, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::ADMIN)]);
 
     OrganizationInvitation::factory()->create([
         'organization_id' => $organization->id,
@@ -234,7 +234,7 @@ test('canCreateRole is false for a user with ManageMembers but without ManageRol
     $organization = $owner->currentOrganization;
 
     $manager = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($manager, ['role' => DefaultOrganizationRoles::MANAGER]);
+    $organization->users()->attach($manager, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MANAGER)]);
 
     actingAs($manager)
         ->get(route('members.index', ['organization' => $organization->slug]))
@@ -246,10 +246,10 @@ test('canView reflects viewMemberDetail authorization for each member row', func
     $organization = $owner->currentOrganization;
 
     $admin = User::factory()->create(['current_organization_id' => $organization->id, 'name' => 'Admin Person']);
-    $organization->users()->attach($admin, ['role' => DefaultOrganizationRoles::ADMIN]);
+    $organization->users()->attach($admin, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::ADMIN)]);
 
     $member = User::factory()->create(['current_organization_id' => $organization->id, 'name' => 'Member Person']);
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     actingAs($admin)
         ->get(route('members.index', ['organization' => $organization->slug]))
@@ -266,7 +266,7 @@ test('canView reflects viewMemberDetail authorization for each member row', func
         );
 
     $manager = User::factory()->create(['current_organization_id' => $organization->id, 'name' => 'Manager Person']);
-    $organization->users()->attach($manager, ['role' => DefaultOrganizationRoles::MANAGER]);
+    $organization->users()->attach($manager, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MANAGER)]);
 
     actingAs($manager)
         ->get(route('members.index', ['organization' => $organization->slug]))
@@ -286,7 +286,7 @@ test('a user without ManageMembers cannot view the members page', function () {
     $organization = $owner->currentOrganization;
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     actingAs($member)
         ->get(route('members.index', ['organization' => $organization->slug]))
@@ -298,9 +298,9 @@ test('the member detail page shows role, assignable roles, and permission source
     $organization = $owner->currentOrganization;
 
     $member = User::factory()->create(['current_organization_id' => $organization->id, 'name' => 'Jamie Rivera']);
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
-    App\Models\OrganizationUserPermissionOverride::create([
+    App\Models\OrganizationUserPermissionOverride::forceCreate([
         'organization_id' => $organization->id,
         'user_id'         => $member->id,
         'permission'      => OrganizationPermission::ManageMembers,
@@ -335,10 +335,10 @@ test('a user without ManageRoles cannot view the member detail page', function (
     $organization = $owner->currentOrganization;
 
     $manager = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($manager, ['role' => DefaultOrganizationRoles::MANAGER]);
+    $organization->users()->attach($manager, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MANAGER)]);
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     actingAs($manager)
         ->get(route('members.show', ['organization' => $organization->slug, 'user' => $member->id]))
@@ -350,7 +350,7 @@ test('a user with ManageRoles can view but not edit an Owner\'s detail page', fu
     $organization = $owner->currentOrganization;
 
     $admin = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($admin, ['role' => DefaultOrganizationRoles::ADMIN]);
+    $organization->users()->attach($admin, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::ADMIN)]);
 
     actingAs($admin)
         ->get(route('members.show', ['organization' => $organization->slug, 'user' => $owner->id]))
@@ -368,7 +368,7 @@ test('a user with ManageRoles can view but not edit their own detail page', func
     $organization = $owner->currentOrganization;
 
     $admin = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($admin, ['role' => DefaultOrganizationRoles::ADMIN]);
+    $organization->users()->attach($admin, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::ADMIN)]);
 
     actingAs($admin)
         ->get(route('members.show', ['organization' => $organization->slug, 'user' => $admin->id]))
@@ -386,7 +386,7 @@ test('a user with ManageRoles can edit a regular member\'s detail page', functio
     $organization = $owner->currentOrganization;
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     actingAs($owner)
         ->get(route('members.show', ['organization' => $organization->slug, 'user' => $member->id]))
@@ -404,7 +404,7 @@ test('the member detail page excludes the Owner role option when the viewer is a
     $organization = $owner->currentOrganization;
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     actingAs($owner)
         ->get(route('members.show', ['organization' => $organization->slug, 'user' => $member->id]))
@@ -421,10 +421,10 @@ test('the member detail page excludes the Owner role option for a non-Owner view
     $organization = $owner->currentOrganization;
 
     $admin = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($admin, ['role' => DefaultOrganizationRoles::ADMIN]);
+    $organization->users()->attach($admin, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::ADMIN)]);
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     actingAs($admin)
         ->get(route('members.show', ['organization' => $organization->slug, 'user' => $member->id]))
@@ -441,10 +441,10 @@ test('the members list includes deactivated members by default', function () {
     $organization = $owner->currentOrganization;
 
     $active = User::factory()->create(['current_organization_id' => $organization->id, 'name' => 'Still Here']);
-    $organization->users()->attach($active, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($active, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $gone = User::factory()->create(['current_organization_id' => $organization->id, 'name' => 'Long Gone']);
-    $organization->users()->attach($gone, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($gone, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     OrganizationUser::query()->forMember($organization, $gone)->first()->deactivate();
 
@@ -463,10 +463,10 @@ test('the members list can be explicitly scoped to all members', function () {
     $organization = $owner->currentOrganization;
 
     $active = User::factory()->create(['current_organization_id' => $organization->id, 'name' => 'Still Here']);
-    $organization->users()->attach($active, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($active, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $gone = User::factory()->create(['current_organization_id' => $organization->id, 'name' => 'Long Gone']);
-    $organization->users()->attach($gone, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($gone, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     OrganizationUser::query()->forMember($organization, $gone)->first()->deactivate();
 
@@ -485,7 +485,7 @@ test('the members list can be switched to the deactivated members', function () 
     $organization = $owner->currentOrganization;
 
     $gone = User::factory()->create(['current_organization_id' => $organization->id, 'name' => 'Long Gone']);
-    $organization->users()->attach($gone, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($gone, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     OrganizationUser::query()->forMember($organization, $gone)->first()->deactivate();
 
@@ -505,10 +505,10 @@ test('the members list can be explicitly scoped to only active members', functio
     $organization = $owner->currentOrganization;
 
     $active = User::factory()->create(['current_organization_id' => $organization->id, 'name' => 'Still Here']);
-    $organization->users()->attach($active, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($active, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $gone = User::factory()->create(['current_organization_id' => $organization->id, 'name' => 'Long Gone']);
-    $organization->users()->attach($gone, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($gone, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     OrganizationUser::query()->forMember($organization, $gone)->first()->deactivate();
 
@@ -536,7 +536,7 @@ test('the members list reports whether each member can be deactivated', function
     $organization = $owner->currentOrganization;
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     actingAs($owner)
         ->get(route('members.index', ['organization' => $organization->slug, 'membersSearch' => $member->name]))
@@ -553,7 +553,7 @@ test('an owner is reported as not deactivatable', function () {
     $organization = $owner->currentOrganization;
 
     $admin = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($admin, ['role' => DefaultOrganizationRoles::ADMIN]);
+    $organization->users()->attach($admin, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::ADMIN)]);
 
     actingAs($admin)
         ->get(route('members.index', ['organization' => $organization->slug, 'membersSearch' => $owner->name]))

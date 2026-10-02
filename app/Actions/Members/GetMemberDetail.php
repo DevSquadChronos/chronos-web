@@ -31,12 +31,10 @@ class GetMemberDetail
 
         $role = Role::query()->with('rolePermissions')->whereKey($membership->role_id)->first();
 
-        $assignableRoles = $organization->run(
-            fn() => Role::query()
-                ->whereNotIn('slug', [DefaultOrganizationRoles::OWNER, DefaultOrganizationRoles::CUSTOM])
-                ->orderBy('slug')
-                ->get()
-        );
+        $assignableRoles = Role::query()
+            ->whereNotIn('slug', [DefaultOrganizationRoles::OWNER, DefaultOrganizationRoles::CUSTOM])
+            ->orderBy('slug')
+            ->get();
 
         /** @var Collection<string, OrganizationUserPermissionOverride> $overrides */
         $overrides = OrganizationUserPermissionOverride::query()

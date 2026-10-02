@@ -152,7 +152,7 @@ test('the project filter narrows the count', function () {
 test('the person filter narrows the count', function () {
     $user      = User::factory()->withOrganization()->create();
     $colleague = User::factory()->create();
-    $user->currentOrganization->users()->attach($colleague, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $user->currentOrganization->users()->attach($colleague, ['role_id' => $user->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $user->currentOrganization->run(function () use ($user, $colleague) {
         Screenshot::factory()->forEntry(
@@ -171,7 +171,7 @@ test('the person filter narrows the count', function () {
 test('the role filter narrows the count to members holding that role', function () {
     $user      = User::factory()->withOrganization()->create();
     $developer = User::factory()->create();
-    $user->currentOrganization->users()->attach($developer, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $user->currentOrganization->users()->attach($developer, ['role_id' => $user->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $user->currentOrganization->run(function () use ($user, $developer) {
         Screenshot::factory()->count(2)->forEntry(
@@ -204,14 +204,14 @@ test('filters that match nothing read zero rather than the unfiltered count', fu
 test('a developer counts only the captures taken of their own work', function () {
     $developer = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create();
     $teammate  = User::factory()->create();
-    $developer->currentOrganization->users()->attach($teammate, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $developer->currentOrganization->users()->attach($teammate, ['role_id' => $developer->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $developer->currentOrganization->run(function () use ($developer, $teammate) {
         $project = Project::factory()->create();
 
         DB::table('project_user')->insert([
-            ['project_id' => $project->id, 'user_id' => $developer->id, 'created_at' => now(), 'updated_at' => now()],
-            ['project_id' => $project->id, 'user_id' => $teammate->id, 'created_at' => now(), 'updated_at' => now()],
+            ['organization_id' => $project->organization_id, 'project_id' => $project->id, 'user_id' => $developer->id, 'created_at' => now(), 'updated_at' => now()],
+            ['organization_id' => $project->organization_id, 'project_id' => $project->id, 'user_id' => $teammate->id, 'created_at' => now(), 'updated_at' => now()],
         ]);
 
         Screenshot::factory()->count(2)->forEntry(
@@ -231,17 +231,17 @@ test('a product manager counts the captures taken on their own projects', functi
     $manager  = User::factory()->withOrganization(role: DefaultOrganizationRoles::MANAGER)->create();
     $teammate = User::factory()->create();
     $stranger = User::factory()->create();
-    $manager->currentOrganization->users()->attach($teammate, ['role' => DefaultOrganizationRoles::MEMBER]);
-    $manager->currentOrganization->users()->attach($stranger, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $manager->currentOrganization->users()->attach($teammate, ['role_id' => $manager->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
+    $manager->currentOrganization->users()->attach($stranger, ['role_id' => $manager->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $manager->currentOrganization->run(function () use ($manager, $teammate, $stranger) {
         $own       = Project::factory()->create();
         $unrelated = Project::factory()->create();
 
         DB::table('project_user')->insert([
-            ['project_id' => $own->id, 'user_id' => $manager->id, 'created_at' => now(), 'updated_at' => now()],
-            ['project_id' => $own->id, 'user_id' => $teammate->id, 'created_at' => now(), 'updated_at' => now()],
-            ['project_id' => $unrelated->id, 'user_id' => $stranger->id, 'created_at' => now(), 'updated_at' => now()],
+            ['organization_id' => $own->organization_id, 'project_id' => $own->id, 'user_id' => $manager->id, 'created_at' => now(), 'updated_at' => now()],
+            ['organization_id' => $own->organization_id, 'project_id' => $own->id, 'user_id' => $teammate->id, 'created_at' => now(), 'updated_at' => now()],
+            ['organization_id' => $unrelated->organization_id, 'project_id' => $unrelated->id, 'user_id' => $stranger->id, 'created_at' => now(), 'updated_at' => now()],
         ]);
 
         Screenshot::factory()->count(3)->forEntry(

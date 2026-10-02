@@ -33,10 +33,11 @@ function memberDayWindow(Carbon $localMidnight, string $timezone = 'America/Sao_
 function joinProject(Project $project, User $user): void
 {
     DB::table('project_user')->insert([
-        'project_id' => $project->id,
-        'user_id'    => $user->id,
-        'created_at' => now(),
-        'updated_at' => now(),
+        'organization_id' => $project->organization_id,
+        'project_id'      => $project->id,
+        'user_id'         => $user->id,
+        'created_at'      => now(),
+        'updated_at'      => now(),
     ]);
 }
 

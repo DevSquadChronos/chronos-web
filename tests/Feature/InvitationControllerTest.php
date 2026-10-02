@@ -85,7 +85,7 @@ test('a user with ManageMembers but without ManageRoles cannot invite with custo
     $organization = $owner->currentOrganization;
 
     $manager = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($manager, ['role' => DefaultOrganizationRoles::MANAGER]);
+    $organization->users()->attach($manager, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MANAGER)]);
 
     actingAs($manager)
         ->post(route('invitations.store', ['organization' => $organization->slug]), [
@@ -122,7 +122,7 @@ test('inviting an email that is already a member is rejected', function () {
     $organization = $owner->currentOrganization;
 
     $member = User::factory()->create(['current_organization_id' => $organization->id, 'email' => 'existing@example.com']);
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     actingAs($owner)
         ->post(route('invitations.store', ['organization' => $organization->slug]), [
@@ -173,7 +173,7 @@ test('a user without ManageMembers cannot invite', function () {
     $organization = $owner->currentOrganization;
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     actingAs($member)
         ->post(route('invitations.store', ['organization' => $organization->slug]), [

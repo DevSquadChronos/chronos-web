@@ -95,13 +95,13 @@ class Organization extends Tenant
     /** @return HasMany<OrganizationInvitation, $this> */
     public function invitations(): HasMany
     {
-        return $this->hasMany(OrganizationInvitation::class);
+        return $this->hasMany(OrganizationInvitation::class)->withoutGlobalScope(TenantScope::class);
     }
 
     /** @return HasMany<OrganizationAllowedDomain, $this> */
     public function allowedDomains(): HasMany
     {
-        return $this->hasMany(OrganizationAllowedDomain::class);
+        return $this->hasMany(OrganizationAllowedDomain::class)->withoutGlobalScope(TenantScope::class);
     }
 
     /** @return HasMany<Role, $this> */

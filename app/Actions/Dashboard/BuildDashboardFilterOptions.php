@@ -24,7 +24,7 @@ class BuildDashboardFilterOptions
             return $visibleUserIds;
         }
 
-        $projectMemberIds = DB::table('project_user')->whereIn('project_id', $selectedProjectIds)->pluck('user_id')->all();
+        $projectMemberIds = DB::table('project_user')->where('organization_id', tenant()?->getTenantKey())->whereIn('project_id', $selectedProjectIds)->pluck('user_id')->all();
 
         if ($visibleUserIds === null) {
             return $projectMemberIds;

@@ -21,9 +21,7 @@ class MonitoringSettingsController
 
         $role = $request->user()->organizationRole($organization);
 
-        $settings = $organization->run(
-            fn() => $resolveMonitoringSettings->handle($role, $request->user())
-        );
+        $settings = $resolveMonitoringSettings->handle($role, $request->user());
 
         return response()->json([
             'monitoringSettings' => new MonitoringSettingsResource($settings),

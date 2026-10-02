@@ -488,7 +488,7 @@ test('a developer granted the permission by override reaches their project peers
         ->assertOk()
         ->assertInertia(fn(Assert $page) => $page->where('members', null));
 
-    OrganizationUserPermissionOverride::create([
+    OrganizationUserPermissionOverride::forceCreate([
         'organization_id' => $organization->id,
         'user_id'         => $developer->id,
         'permission'      => OrganizationPermission::ManageTeamTime,

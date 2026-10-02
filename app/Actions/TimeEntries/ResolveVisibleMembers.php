@@ -21,7 +21,6 @@ class ResolveVisibleMembers
             return null;
         }
 
-        /** @var ?string $role */
         $role = OrganizationUser::roleSlugOf($organization, $actor);
 
         if ($role === DefaultOrganizationRoles::OWNER) {
@@ -70,15 +69,14 @@ class ResolveVisibleMembers
         $projectIds = $actor->visibleProjectsIn($organization);
 
         /** @var array<int, int> $peers */
-        $peers = $organization->run(
-            fn() => DB::table('project_user')
-                ->whereIn('project_id', $projectIds)
-                ->pluck('user_id')
-                ->push($actor->id)
-                ->unique()
-                ->values()
-                ->all()
-        );
+        $peers = DB::table('project_user')
+            ->where('organization_id', $organization->id)
+            ->whereIn('project_id', $projectIds)
+            ->pluck('user_id')
+            ->push($actor->id)
+            ->unique()
+            ->values()
+            ->all();
 
         return $peers;
     }

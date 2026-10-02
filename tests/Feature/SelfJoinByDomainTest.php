@@ -69,7 +69,7 @@ test('choosing an organization creates a membership with the role the domain nam
     $membership = OrganizationUser::query()->forMember($organization, $newcomer)->first();
 
     expect($membership)->not->toBeNull()
-        ->and($membership->role)->toBe(DefaultOrganizationRoles::MEMBER)
+        ->and($membership->roleSlug())->toBe(DefaultOrganizationRoles::MEMBER)
         ->and($membership->isDeactivated())->toBeFalse()
         ->and($newcomer->fresh()->current_organization_id)->toBe($organization->id);
 });
@@ -127,20 +127,20 @@ test('an existing active member is offered nothing and is left unchanged', funct
     $organization = organizationAllowing('acme.com');
 
     $member = googleUser('member@acme.com');
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MANAGER]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MANAGER)]);
 
     expect(app(SelfJoinOffer::class)->for($member))->toBeEmpty();
 
     $membership = OrganizationUser::query()->forMember($organization, $member)->first();
 
-    expect($membership->role)->toBe(DefaultOrganizationRoles::MANAGER);
+    expect($membership->roleSlug())->toBe(DefaultOrganizationRoles::MANAGER);
 });
 
 test('a deactivated member is offered nothing and does not regain access', function () {
     $organization = organizationAllowing('acme.com');
 
     $former = googleUser('former@acme.com');
-    $organization->users()->attach($former, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($former, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $membership = OrganizationUser::query()->forMember($organization, $former)->first();
     $membership->deactivate();
@@ -159,7 +159,7 @@ test('an organization with a pending invitation for this address is not offered'
 
     $invitee = googleUser('invitee@acme.com');
 
-    OrganizationInvitation::create([
+    OrganizationInvitation::forceCreate([
         'organization_id' => $organization->id,
         'email'           => 'invitee@acme.com',
         'role'            => DefaultOrganizationRoles::MANAGER,
@@ -176,7 +176,7 @@ test('an expired invitation does not hide the organization from the offer', func
 
     $invitee = googleUser('invitee@acme.com');
 
-    OrganizationInvitation::create([
+    OrganizationInvitation::forceCreate([
         'organization_id' => $organization->id,
         'email'           => 'invitee@acme.com',
         'role'            => DefaultOrganizationRoles::MANAGER,
@@ -304,7 +304,7 @@ test('signing in with google skips the offer when nothing matches', function () 
 test('a pending invitation takes precedence over the offer', function () {
     $organization = organizationAllowing('acme.com');
 
-    $invitation = OrganizationInvitation::create([
+    $invitation = OrganizationInvitation::forceCreate([
         'organization_id' => $organization->id,
         'email'           => 'invitee@acme.com',
         'role'            => DefaultOrganizationRoles::MANAGER,
@@ -324,7 +324,7 @@ test('a pending invitation takes precedence over the offer', function () {
     $membership = OrganizationUser::query()->forMember($organization, $invitee)->get();
 
     expect($membership)->toHaveCount(1)
-        ->and($membership->first()->role)->toBe(DefaultOrganizationRoles::MANAGER)
+        ->and($membership->first()->roleSlug())->toBe(DefaultOrganizationRoles::MANAGER)
         ->and($invitation->fresh()->isAccepted())->toBeTrue();
 });
 
@@ -347,7 +347,7 @@ test('a domain can admit people as something other than a developer', function (
 
     $membership = OrganizationUser::query()->forMember($organization, $newcomer)->first();
 
-    expect($membership->role)->toBe(DefaultOrganizationRoles::MANAGER);
+    expect($membership->roleSlug())->toBe(DefaultOrganizationRoles::MANAGER);
 });
 
 test('a domain can admit people into a custom role the organization created', function () {
@@ -368,7 +368,7 @@ test('a domain can admit people into a custom role the organization created', fu
 
     $membership = OrganizationUser::query()->forMember($organization, $newcomer)->first();
 
-    expect($membership->role)->toBe($slug)
+    expect($membership->roleSlug())->toBe($slug)
         ->and($newcomer->fresh()->hasOrganizationPermission($organization, OrganizationPermission::ManageProjects))
         ->toBeTrue();
 });
@@ -386,7 +386,7 @@ test('a domain with one-off permissions grants them to whoever joins', function 
 
     $membership = OrganizationUser::query()->forMember($organization, $newcomer)->first();
 
-    expect($membership->role)->toBe(DefaultOrganizationRoles::CUSTOM)
+    expect($membership->roleSlug())->toBe(DefaultOrganizationRoles::CUSTOM)
         ->and($newcomer->fresh()->hasOrganizationPermission($organization, OrganizationPermission::ManageProjects))
         ->toBeTrue()
         ->and($newcomer->fresh()->hasOrganizationPermission($organization, OrganizationPermission::ManageMembers))
@@ -419,7 +419,7 @@ test('the role comes from the stored domain, never from the request', function (
 
     $membership = OrganizationUser::query()->forMember($organization, $newcomer)->first();
 
-    expect($membership->role)->toBe(DefaultOrganizationRoles::MEMBER)
+    expect($membership->roleSlug())->toBe(DefaultOrganizationRoles::MEMBER)
         ->and(OrganizationUserPermissionOverride::query()
             ->where('organization_id', $organization->id)
             ->where('user_id', $newcomer->id)
@@ -535,6 +535,6 @@ test('removing a domain leaves the people who already joined through it as membe
     $membership = OrganizationUser::query()->forMember($organization, $newcomer)->first();
 
     expect($membership)->not->toBeNull()
-        ->and($membership->role)->toBe(DefaultOrganizationRoles::MANAGER)
+        ->and($membership->roleSlug())->toBe(DefaultOrganizationRoles::MANAGER)
         ->and($membership->isDeactivated())->toBeFalse();
 });

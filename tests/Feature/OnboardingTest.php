@@ -4,7 +4,6 @@ declare(strict_types = 1);
 
 use App\Models\Organization;
 use App\Models\User;
-use App\Support\DefaultOrganizationRoles;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -36,7 +35,7 @@ test('submitting the onboarding form creates an organization owned by the user',
     $organization = Organization::where('name', 'Acme Inc')->first();
 
     expect($organization)->not->toBeNull()
-        ->and($user->organizations()->wherePivot('role', DefaultOrganizationRoles::OWNER)->exists())->toBeTrue();
+        ->and($user->ownedOrganizations()->exists())->toBeTrue();
 });
 
 test('submitting the onboarding form provisions a real tenant database', function () {

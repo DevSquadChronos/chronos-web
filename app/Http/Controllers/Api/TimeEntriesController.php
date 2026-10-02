@@ -21,14 +21,14 @@ class TimeEntriesController
         $window = $request->window();
 
         /** @var Collection<int, TimeEntry> $entries */
-        $entries = $organization->run(fn(): Collection => TimeEntry::query()
+        $entries = TimeEntry::query()
             ->with(['project', 'task'])
             ->where('user_id', $userId)
             ->where('started_at', '>=', $window['from'])
             ->where('started_at', '<', $window['to'])
             ->orderBy('started_at')
             ->limit(self::MAX_ENTRIES)
-            ->get());
+            ->get();
 
         return response()->json([
             'entries' => TimeEntryResource::collection($entries),

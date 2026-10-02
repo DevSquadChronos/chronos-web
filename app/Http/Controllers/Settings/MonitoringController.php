@@ -43,20 +43,16 @@ class MonitoringController
             ->onEachSide(1)
             ->withQueryString();
 
-        [$settings, $roles, $members] = $organization->run(function () use ($resolveMonitoringSettings, $memberPage) {
-            $roleModels = Role::query()->orderBy('id')->get();
-            $rolesById  = $roleModels->keyBy('id');
+        $roleModels = Role::query()->orderBy('id')->get();
+        $rolesById  = $roleModels->keyBy('id');
 
-            return [
-                $resolveMonitoringSettings->handle(),
-                RoleMonitoringResource::collection($roleModels)->resolve(),
-                $memberPage->through(function (User $member) use ($rolesById) {
-                    /** @var OrganizationUser $membership */
-                    $membership = $member->pivot;
+        $settings = $resolveMonitoringSettings->handle();
+        $roles    = RoleMonitoringResource::collection($roleModels)->resolve();
+        $members  = $memberPage->through(function (User $member) use ($rolesById) {
+            /** @var OrganizationUser $membership */
+            $membership = $member->pivot;
 
-                    return new MonitoringMemberResource($member, $rolesById->get($membership->role_id))->resolve();
-                }),
-            ];
+            return new MonitoringMemberResource($member, $rolesById->get($membership->role_id))->resolve();
         });
 
         return Inertia::render('organization-settings/monitoring', [
@@ -81,7 +77,7 @@ class MonitoringController
         /** @var Organization $organization */
         $organization = tenant();
 
-        $organization->run(fn() => MonitoringSetting::storeForOrganization($request->validated()));
+        MonitoringSetting::storeForOrganization($request->validated());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Monitoring settings updated.')]);
 
@@ -90,10 +86,7 @@ class MonitoringController
 
     public function updateRole(MonitoringRoleUpdateRequest $request, Role $role): RedirectResponse
     {
-        /** @var Organization $organization */
-        $organization = tenant();
-
-        $organization->run(fn() => MonitoringSetting::storeForRole($role, $request->validated()));
+        MonitoringSetting::storeForRole($role, $request->validated());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Role monitoring settings updated.')]);
 
@@ -107,7 +100,7 @@ class MonitoringController
 
         OrganizationUser::query()->forMember($organization, $user)->firstOrFail();
 
-        $organization->run(fn() => MonitoringSetting::storeForUser($user, $request->validated()));
+        MonitoringSetting::storeForUser($user, $request->validated());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Member monitoring settings updated.')]);
 
@@ -121,7 +114,7 @@ class MonitoringController
 
         $this->authorize('updateMonitoring', $organization);
 
-        $organization->run(fn() => MonitoringSetting::storeForRole($role, MonitoringSetting::clearedValues()));
+        MonitoringSetting::storeForRole($role, MonitoringSetting::clearedValues());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Role monitoring overrides cleared.')]);
 
@@ -137,7 +130,7 @@ class MonitoringController
 
         OrganizationUser::query()->forMember($organization, $user)->firstOrFail();
 
-        $organization->run(fn() => MonitoringSetting::storeForUser($user, MonitoringSetting::clearedValues()));
+        MonitoringSetting::storeForUser($user, MonitoringSetting::clearedValues());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Member monitoring overrides cleared.')]);
 

@@ -19,13 +19,11 @@ class ActiveTrackingSessionController
     {
         $this->authorize('view', $organization);
 
-        $session = $organization->run(function () use ($request): ?array {
-            $session = TrackingSession::query()->activeFor($request->user()->id)->first();
+        $session = TrackingSession::query()->activeFor($request->user()->id)->first();
 
-            return $session instanceof TrackingSession
-                ? new TrackingSessionResource($session)->resolve($request)
-                : null;
-        });
+        $session = $session instanceof TrackingSession
+            ? new TrackingSessionResource($session)->resolve($request)
+            : null;
 
         return response()->json(['session' => $session]);
     }

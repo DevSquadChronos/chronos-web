@@ -36,7 +36,7 @@ test('a user without ManageOrganization cannot view the organization settings pa
     $organization = $owner->currentOrganization;
 
     $manager = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($manager, ['role' => DefaultOrganizationRoles::MANAGER]);
+    $organization->users()->attach($manager, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MANAGER)]);
 
     actingAs($manager)
         ->get(route('organization.edit', ['organization' => $organization->slug]))
@@ -48,7 +48,7 @@ test('a user without ManageOrganization cannot rename the organization', functio
     $organization = $owner->currentOrganization;
 
     $manager = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($manager, ['role' => DefaultOrganizationRoles::MANAGER]);
+    $organization->users()->attach($manager, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MANAGER)]);
 
     actingAs($manager)
         ->put(route('organization.update', ['organization' => $organization->slug]), ['name' => 'New name'])
@@ -62,7 +62,7 @@ test('an admin can view and update the organization settings', function () {
     $organization = $owner->currentOrganization;
 
     $admin = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($admin, ['role' => DefaultOrganizationRoles::ADMIN]);
+    $organization->users()->attach($admin, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::ADMIN)]);
 
     actingAs($admin)
         ->get(route('organization.edit', ['organization' => $organization->slug]))
@@ -235,7 +235,7 @@ test('the danger zone tab is refused to a member who cannot delete the organizat
     $organization = $owner->currentOrganization;
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     actingAs($member)
         ->get(route('organization.dangerZone', ['organization' => $organization->slug]))

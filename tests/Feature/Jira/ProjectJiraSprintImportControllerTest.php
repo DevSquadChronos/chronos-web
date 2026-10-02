@@ -113,7 +113,7 @@ test('a user without ManageProjects cannot trigger an import', function () {
     $organization = $owner->currentOrganization;
 
     $viewer = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($viewer, ['role' => App\Support\DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($viewer, ['role_id' => $organization->roleIdFor(App\Support\DefaultOrganizationRoles::MEMBER)]);
 
     $project = $organization->run(fn() => Project::factory()->create());
 

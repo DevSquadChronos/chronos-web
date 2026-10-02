@@ -23,7 +23,7 @@ test('organizationRole returns the tenant role for a non-owner member', function
     $organization = $owner->currentOrganization;
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MANAGER]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MANAGER)]);
 
     $role = $member->organizationRole($organization);
 
@@ -43,7 +43,7 @@ test('hasOrganizationPermission checks the mapped permissions for the member rol
     $organization = $owner->currentOrganization;
 
     $manager = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($manager, ['role' => DefaultOrganizationRoles::MANAGER]);
+    $organization->users()->attach($manager, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MANAGER)]);
 
     expect($manager->hasOrganizationPermission($organization, OrganizationPermission::ManageMembers))->toBeTrue()
         ->and($manager->hasOrganizationPermission($organization, OrganizationPermission::ManageRoles))->toBeFalse();
@@ -61,7 +61,7 @@ test('organizationRole memoizes the resolved role and issues no repeat queries',
     $organization = $owner->currentOrganization;
 
     $manager = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($manager, ['role' => DefaultOrganizationRoles::MANAGER]);
+    $organization->users()->attach($manager, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MANAGER)]);
 
     $queryCount = 0;
     DB::listen(function () use (&$queryCount) {
@@ -84,7 +84,7 @@ test('refreshOrganizationPermissions clears the memoized role', function () {
     $organization = $owner->currentOrganization;
 
     $manager = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($manager, ['role' => DefaultOrganizationRoles::MANAGER]);
+    $organization->users()->attach($manager, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MANAGER)]);
 
     $manager->organizationRole($organization);
 
@@ -106,7 +106,7 @@ test('isOwnerOf still reflects the owner pivot role', function () {
     $organization = $owner->currentOrganization;
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     expect($owner->isOwnerOf($organization))->toBeTrue()
         ->and($member->isOwnerOf($organization))->toBeFalse();
@@ -120,8 +120,8 @@ test('organizationRole resolves the correct role when a user belongs to two orga
     $organizationB = $ownerB->currentOrganization;
 
     $user = User::factory()->create();
-    $organizationA->users()->attach($user, ['role' => DefaultOrganizationRoles::MANAGER]);
-    $organizationB->users()->attach($user, ['role' => DefaultOrganizationRoles::ADMIN]);
+    $organizationA->users()->attach($user, ['role_id' => $organizationA->roleIdFor(DefaultOrganizationRoles::MANAGER)]);
+    $organizationB->users()->attach($user, ['role_id' => $organizationB->roleIdFor(DefaultOrganizationRoles::ADMIN)]);
 
     $roleInA = $user->organizationRole($organizationA);
     $roleInB = $user->organizationRole($organizationB);
@@ -132,12 +132,13 @@ test('organizationRole resolves the correct role when a user belongs to two orga
         ->and($roleInB->hasPermission(OrganizationPermission::ManageOrganization))->toBeTrue();
 });
 
-test('organizationRole returns null when the pivot role slug has no matching tenant row', function () {
+test('organizationRole returns null when the pivot points at a role of another organization', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
+    $other        = User::factory()->withOrganization()->create()->currentOrganization;
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => 'a-deleted-role-slug']);
+    $organization->users()->attach($member, ['role_id' => $other->roleIdFor(DefaultOrganizationRoles::OWNER)]);
 
     expect($member->organizationRole($organization))->toBeNull()
         ->and($member->hasOrganizationPermission($organization, OrganizationPermission::ManageMembers))->toBeFalse();
@@ -148,11 +149,11 @@ test('an individual override grants a permission the role does not have', functi
     $organization = $owner->currentOrganization;
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     expect($member->hasOrganizationPermission($organization, OrganizationPermission::ManageMembers))->toBeFalse();
 
-    App\Models\OrganizationUserPermissionOverride::create([
+    App\Models\OrganizationUserPermissionOverride::forceCreate([
         'organization_id' => $organization->id,
         'user_id'         => $member->id,
         'permission'      => OrganizationPermission::ManageMembers,
@@ -167,11 +168,11 @@ test('an individual override revokes a permission the role grants', function () 
     $organization = $owner->currentOrganization;
 
     $manager = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($manager, ['role' => DefaultOrganizationRoles::MANAGER]);
+    $organization->users()->attach($manager, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MANAGER)]);
 
     expect($manager->hasOrganizationPermission($organization, OrganizationPermission::ManageMembers))->toBeTrue();
 
-    App\Models\OrganizationUserPermissionOverride::create([
+    App\Models\OrganizationUserPermissionOverride::forceCreate([
         'organization_id' => $organization->id,
         'user_id'         => $manager->id,
         'permission'      => OrganizationPermission::ManageMembers,
@@ -189,10 +190,10 @@ test('overrides are scoped per organization', function () {
     $organizationB = $ownerB->currentOrganization;
 
     $user = User::factory()->create();
-    $organizationA->users()->attach($user, ['role' => DefaultOrganizationRoles::MEMBER]);
-    $organizationB->users()->attach($user, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organizationA->users()->attach($user, ['role_id' => $organizationA->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
+    $organizationB->users()->attach($user, ['role_id' => $organizationB->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
-    App\Models\OrganizationUserPermissionOverride::create([
+    App\Models\OrganizationUserPermissionOverride::forceCreate([
         'organization_id' => $organizationA->id,
         'user_id'         => $user->id,
         'permission'      => OrganizationPermission::ManageMembers,

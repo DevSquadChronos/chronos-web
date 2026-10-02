@@ -67,7 +67,7 @@ test('a member of a deleted organization is refused with a not found response', 
     $slug         = $organization->slug;
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     actingAs($owner)
         ->delete(route('organization.destroy', ['organization' => $slug]), [
@@ -84,7 +84,7 @@ test('a workspace admin cannot delete the organization', function () {
     $organization = $owner->currentOrganization;
 
     $admin = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($admin, ['role' => DefaultOrganizationRoles::ADMIN]);
+    $organization->users()->attach($admin, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::ADMIN)]);
 
     actingAs($admin)
         ->delete(route('organization.destroy', ['organization' => $organization->slug]), [
@@ -128,7 +128,7 @@ test('a non-owner role granted every remaining permission still cannot delete th
     });
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => $role->slug]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor($role->slug)]);
 
     actingAs($member)
         ->delete(route('organization.destroy', ['organization' => $organization->slug]), [
@@ -144,10 +144,10 @@ test('a member who belongs to another organization is reassigned to it after del
     $organization = $owner->currentOrganization;
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $otherOrganization = Organization::factory()->create();
-    $otherOrganization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $otherOrganization->users()->attach($member, ['role_id' => $otherOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     actingAs($owner)
         ->delete(route('organization.destroy', ['organization' => $organization->slug]), [
@@ -162,7 +162,7 @@ test('a member with no other organization is left without a current organization
     $organization = $owner->currentOrganization;
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     actingAs($owner)
         ->delete(route('organization.destroy', ['organization' => $organization->slug]), [
@@ -181,7 +181,7 @@ test('the owner is redirected to another organization they belong to after delet
     $organizationToDelete = $owner->currentOrganization;
 
     $otherOrganization = Organization::factory()->create();
-    $otherOrganization->users()->attach($owner, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $otherOrganization->users()->attach($owner, ['role_id' => $otherOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     actingAs($owner)
         ->delete(route('organization.destroy', ['organization' => $organizationToDelete->slug]), [
@@ -200,9 +200,9 @@ test('a member whose current organization is not the one being deleted is left u
     $currentOrganization = Organization::factory()->create();
 
     $member = User::factory()->create(['current_organization_id' => $currentOrganization->id]);
-    $organizationToDelete->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
-    $olderOrganization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
-    $currentOrganization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organizationToDelete->users()->attach($member, ['role_id' => $organizationToDelete->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
+    $olderOrganization->users()->attach($member, ['role_id' => $olderOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
+    $currentOrganization->users()->attach($member, ['role_id' => $currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     actingAs($owner)
         ->delete(route('organization.destroy', ['organization' => $organizationToDelete->slug]), [

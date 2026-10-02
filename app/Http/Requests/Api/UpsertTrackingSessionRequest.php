@@ -72,10 +72,10 @@ class UpsertTrackingSessionRequest extends FormRequest
 
     private function validateTaskIsInCallerProjects(Validator $validator): void
     {
-        $isReachable = $this->organization()->run(fn(): bool => Task::query()
+        $isReachable = Task::query()
             ->whereKey($this->integer('task_id'))
             ->inProjectsForMember($this->user()->id)
-            ->exists());
+            ->exists();
 
         if (!$isReachable) {
             $validator->errors()->add('task_id', 'The selected task is not available in this organization.');

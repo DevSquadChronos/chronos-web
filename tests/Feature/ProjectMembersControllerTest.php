@@ -14,10 +14,10 @@ test('a user with ManageProjects can add one or more existing workspace members 
     $organization = $owner->currentOrganization;
 
     $memberA = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($memberA, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($memberA, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $memberB = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($memberB, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($memberB, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $project = $organization->run(fn() => Project::factory()->create());
 
@@ -40,13 +40,13 @@ test('adding members does not require ManageMembers, only ManageProjects', funct
     $organization = $owner->currentOrganization;
 
     $manager = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($manager, ['role' => DefaultOrganizationRoles::MANAGER]); // has ManageMembers, not ManageProjects
+    $organization->users()->attach($manager, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MANAGER)]); // has ManageMembers, not ManageProjects
 
     $admin = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($admin, ['role' => DefaultOrganizationRoles::ADMIN]); // has ManageProjects
+    $organization->users()->attach($admin, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::ADMIN)]); // has ManageProjects
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $project = $organization->run(fn() => Project::factory()->create());
 
@@ -90,16 +90,17 @@ test('re-adding a member already on the project is a no-op', function () {
     $organization = $owner->currentOrganization;
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $project = $organization->run(function () use ($member) {
         $project = Project::factory()->create();
 
         DB::table('project_user')->insert([
-            'project_id' => $project->id,
-            'user_id'    => $member->id,
-            'created_at' => now(),
-            'updated_at' => now(),
+            'organization_id' => $project->organization_id,
+            'project_id'      => $project->id,
+            'user_id'         => $member->id,
+            'created_at'      => now(),
+            'updated_at'      => now(),
         ]);
 
         return $project;
@@ -124,7 +125,7 @@ test('a member can belong to multiple projects simultaneously', function () {
     $organization = $owner->currentOrganization;
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     [$projectA, $projectB] = $organization->run(fn() => [
         Project::factory()->create(['name' => 'Project A']),
@@ -155,16 +156,17 @@ test('a user with ManageProjects can remove a member from a project', function (
     $organization = $owner->currentOrganization;
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $project = $organization->run(function () use ($member) {
         $project = Project::factory()->create();
 
         DB::table('project_user')->insert([
-            'project_id' => $project->id,
-            'user_id'    => $member->id,
-            'created_at' => now(),
-            'updated_at' => now(),
+            'organization_id' => $project->organization_id,
+            'project_id'      => $project->id,
+            'user_id'         => $member->id,
+            'created_at'      => now(),
+            'updated_at'      => now(),
         ]);
 
         return $project;
@@ -191,19 +193,20 @@ test('removing a member does not require ManageMembers, only ManageProjects', fu
     $organization = $owner->currentOrganization;
 
     $manager = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($manager, ['role' => DefaultOrganizationRoles::MANAGER]); // has ManageMembers, not ManageProjects
+    $organization->users()->attach($manager, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MANAGER)]); // has ManageMembers, not ManageProjects
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $project = $organization->run(function () use ($member) {
         $project = Project::factory()->create();
 
         DB::table('project_user')->insert([
-            'project_id' => $project->id,
-            'user_id'    => $member->id,
-            'created_at' => now(),
-            'updated_at' => now(),
+            'organization_id' => $project->organization_id,
+            'project_id'      => $project->id,
+            'user_id'         => $member->id,
+            'created_at'      => now(),
+            'updated_at'      => now(),
         ]);
 
         return $project;
@@ -229,15 +232,15 @@ test('removing a member from one project does not affect their membership on ano
     $organization = $owner->currentOrganization;
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     [$projectA, $projectB] = $organization->run(function () use ($member) {
         $projectA = Project::factory()->create(['name' => 'Project A']);
         $projectB = Project::factory()->create(['name' => 'Project B']);
 
         DB::table('project_user')->insert([
-            ['project_id' => $projectA->id, 'user_id' => $member->id, 'created_at' => now(), 'updated_at' => now()],
-            ['project_id' => $projectB->id, 'user_id' => $member->id, 'created_at' => now(), 'updated_at' => now()],
+            ['organization_id' => $projectA->organization_id, 'project_id' => $projectA->id, 'user_id' => $member->id, 'created_at' => now(), 'updated_at' => now()],
+            ['organization_id' => $projectB->organization_id, 'project_id' => $projectB->id, 'user_id' => $member->id, 'created_at' => now(), 'updated_at' => now()],
         ]);
 
         return [$projectA, $projectB];
@@ -262,7 +265,7 @@ test('removing a member who is not on the project is a no-op', function () {
     $organization = $owner->currentOrganization;
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $project = $organization->run(fn() => Project::factory()->create());
 
@@ -281,7 +284,7 @@ test('a deactivated member cannot be added to a project', function () {
     $organization = $owner->currentOrganization;
 
     $gone = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($gone, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($gone, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     OrganizationUser::query()->forMember($organization, $gone)->first()->deactivate();
 

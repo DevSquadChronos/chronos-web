@@ -213,14 +213,14 @@ test('selecting multiple projects narrows the person options to members of any o
     $memberOnA = User::factory()->create(['name' => 'Member On A']);
     $memberOnB = User::factory()->create(['name' => 'Member On B']);
     $memberOnC = User::factory()->create(['name' => 'Member On C']);
-    $organization->users()->attach($memberOnA, ['role' => DefaultOrganizationRoles::MEMBER]);
-    $organization->users()->attach($memberOnB, ['role' => DefaultOrganizationRoles::MEMBER]);
-    $organization->users()->attach($memberOnC, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($memberOnA, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
+    $organization->users()->attach($memberOnB, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
+    $organization->users()->attach($memberOnC, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $organization->run(fn() => DB::table('project_user')->insert([
-        ['project_id' => $projectA->id, 'user_id' => $memberOnA->id, 'created_at' => now(), 'updated_at' => now()],
-        ['project_id' => $projectB->id, 'user_id' => $memberOnB->id, 'created_at' => now(), 'updated_at' => now()],
-        ['project_id' => $projectC->id, 'user_id' => $memberOnC->id, 'created_at' => now(), 'updated_at' => now()],
+        ['organization_id' => $projectA->organization_id, 'project_id' => $projectA->id, 'user_id' => $memberOnA->id, 'created_at' => now(), 'updated_at' => now()],
+        ['organization_id' => $projectB->organization_id, 'project_id' => $projectB->id, 'user_id' => $memberOnB->id, 'created_at' => now(), 'updated_at' => now()],
+        ['organization_id' => $projectC->organization_id, 'project_id' => $projectC->id, 'user_id' => $memberOnC->id, 'created_at' => now(), 'updated_at' => now()],
     ]));
 
     actingAs($user)
@@ -284,7 +284,7 @@ test('the dashboard role filter accepts an organization-defined custom role', fu
     );
 
     $analyst = User::factory()->create(['name' => 'Data Analyst Person']);
-    $organization->users()->attach($analyst, ['role' => $slug]);
+    $organization->users()->attach($analyst, ['role_id' => $organization->roleIdFor($slug)]);
 
     actingAs($user)
         ->get(route('dashboard.index', [
@@ -317,9 +317,9 @@ test('selecting multiple roles narrows the person options to members holding any
     $manager = User::factory()->create(['name' => 'Manager Person']);
     $member  = User::factory()->create(['name' => 'Member Person']);
     $admin   = User::factory()->create(['name' => 'Admin Person']);
-    $organization->users()->attach($manager, ['role' => DefaultOrganizationRoles::MANAGER]);
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
-    $organization->users()->attach($admin, ['role' => DefaultOrganizationRoles::ADMIN]);
+    $organization->users()->attach($manager, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MANAGER)]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
+    $organization->users()->attach($admin, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::ADMIN)]);
 
     actingAs($user)
         ->get(route('dashboard.index', [
@@ -343,13 +343,13 @@ test('combining a project and role filter narrows to members matching both', fun
     $managerOnProject  = User::factory()->create(['name' => 'Manager On Project']);
     $managerOffProject = User::factory()->create(['name' => 'Manager Off Project']);
     $memberOnProject   = User::factory()->create(['name' => 'Member On Project']);
-    $organization->users()->attach($managerOnProject, ['role' => DefaultOrganizationRoles::MANAGER]);
-    $organization->users()->attach($managerOffProject, ['role' => DefaultOrganizationRoles::MANAGER]);
-    $organization->users()->attach($memberOnProject, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($managerOnProject, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MANAGER)]);
+    $organization->users()->attach($managerOffProject, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MANAGER)]);
+    $organization->users()->attach($memberOnProject, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $organization->run(fn() => DB::table('project_user')->insert([
-        ['project_id' => $project->id, 'user_id' => $managerOnProject->id, 'created_at' => now(), 'updated_at' => now()],
-        ['project_id' => $project->id, 'user_id' => $memberOnProject->id, 'created_at' => now(), 'updated_at' => now()],
+        ['organization_id' => $project->organization_id, 'project_id' => $project->id, 'user_id' => $managerOnProject->id, 'created_at' => now(), 'updated_at' => now()],
+        ['organization_id' => $project->organization_id, 'project_id' => $project->id, 'user_id' => $memberOnProject->id, 'created_at' => now(), 'updated_at' => now()],
     ]));
 
     actingAs($user)
@@ -368,7 +368,7 @@ test('the dashboard person filter accepts a member of the current organization, 
     $user         = User::factory()->withOrganization()->create();
     $organization = $user->currentOrganization;
     $member       = User::factory()->create();
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     actingAs($user)
         ->get(route('dashboard.index', [
@@ -412,12 +412,13 @@ test('the dashboard combines project, role and person filters simultaneously', f
     $organization = $user->currentOrganization;
     $project      = $organization->run(fn() => Project::factory()->create());
     $member       = User::factory()->create();
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
     $organization->run(fn() => DB::table('project_user')->insert([
-        'project_id' => $project->id,
-        'user_id'    => $member->id,
-        'created_at' => now(),
-        'updated_at' => now(),
+        'organization_id' => $project->organization_id,
+        'project_id'      => $project->id,
+        'user_id'         => $member->id,
+        'created_at'      => now(),
+        'updated_at'      => now(),
     ]));
 
     actingAs($user)
@@ -441,9 +442,9 @@ test('the dashboard exposes project, role and person options shaped for the filt
 
     $activeMember      = User::factory()->create(['name' => 'Active Person']);
     $deactivatedMember = User::factory()->create(['name' => 'Deactivated Person']);
-    $organization->users()->attach($activeMember, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($activeMember, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
     $organization->users()->attach($deactivatedMember, [
-        'role'           => DefaultOrganizationRoles::MEMBER,
+        'role_id'        => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER),
         'deactivated_at' => now(),
     ]);
 
@@ -498,12 +499,12 @@ test('selecting a project narrows the person options to that project\'s members'
 
     $projectMember   = User::factory()->create(['name' => 'Project Member']);
     $unrelatedMember = User::factory()->create(['name' => 'Unrelated Member']);
-    $organization->users()->attach($projectMember, ['role' => DefaultOrganizationRoles::MEMBER]);
-    $organization->users()->attach($unrelatedMember, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($projectMember, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
+    $organization->users()->attach($unrelatedMember, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $organization->run(fn() => DB::table('project_user')->insert([
-        ['project_id' => $project->id, 'user_id' => $projectMember->id, 'created_at' => now(), 'updated_at' => now()],
-        ['project_id' => $otherProject->id, 'user_id' => $unrelatedMember->id, 'created_at' => now(), 'updated_at' => now()],
+        ['organization_id' => $project->organization_id, 'project_id' => $project->id, 'user_id' => $projectMember->id, 'created_at' => now(), 'updated_at' => now()],
+        ['organization_id' => $otherProject->organization_id, 'project_id' => $otherProject->id, 'user_id' => $unrelatedMember->id, 'created_at' => now(), 'updated_at' => now()],
     ]));
 
     actingAs($user)
@@ -524,7 +525,7 @@ test('selecting a project resets an already-selected person who does not belong 
 
     $project         = $organization->run(fn() => Project::factory()->create());
     $unrelatedPerson = User::factory()->create();
-    $organization->users()->attach($unrelatedPerson, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($unrelatedPerson, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     actingAs($user)
         ->get(route('dashboard.index', [
@@ -543,12 +544,13 @@ test('owners and workspace admins see every project and every member regardless 
     $projectB = $organization->run(fn() => Project::factory()->create(['name' => 'Project B']));
 
     $unrelatedMember = User::factory()->create(['name' => 'Unrelated Member']);
-    $organization->users()->attach($unrelatedMember, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($unrelatedMember, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
     $organization->run(fn() => DB::table('project_user')->insert([
-        'project_id' => $projectB->id,
-        'user_id'    => $unrelatedMember->id,
-        'created_at' => now(),
-        'updated_at' => now(),
+        'organization_id' => $projectB->organization_id,
+        'project_id'      => $projectB->id,
+        'user_id'         => $unrelatedMember->id,
+        'created_at'      => now(),
+        'updated_at'      => now(),
     ]));
 
     actingAs($user)
@@ -571,15 +573,15 @@ test('product managers only see projects they belong to and teammates who share 
     $unrelatedProject = $organization->run(fn() => Project::factory()->create(['name' => 'Unrelated Project']));
 
     $teammate = User::factory()->create(['name' => 'Teammate']);
-    $organization->users()->attach($teammate, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($teammate, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $stranger = User::factory()->create(['name' => 'Stranger']);
-    $organization->users()->attach($stranger, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($stranger, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $organization->run(fn() => DB::table('project_user')->insert([
-        ['project_id' => $sharedProject->id, 'user_id' => $manager->id, 'created_at' => now(), 'updated_at' => now()],
-        ['project_id' => $sharedProject->id, 'user_id' => $teammate->id, 'created_at' => now(), 'updated_at' => now()],
-        ['project_id' => $unrelatedProject->id, 'user_id' => $stranger->id, 'created_at' => now(), 'updated_at' => now()],
+        ['organization_id' => $sharedProject->organization_id, 'project_id' => $sharedProject->id, 'user_id' => $manager->id, 'created_at' => now(), 'updated_at' => now()],
+        ['organization_id' => $sharedProject->organization_id, 'project_id' => $sharedProject->id, 'user_id' => $teammate->id, 'created_at' => now(), 'updated_at' => now()],
+        ['organization_id' => $unrelatedProject->organization_id, 'project_id' => $unrelatedProject->id, 'user_id' => $stranger->id, 'created_at' => now(), 'updated_at' => now()],
     ]));
 
     actingAs($manager)
@@ -604,13 +606,13 @@ test('developers only see their own projects and only themselves', function () {
     $otherProject = $organization->run(fn() => Project::factory()->create(['name' => 'Other Project']));
 
     $colleague = User::factory()->create(['name' => 'Colleague']);
-    $organization->users()->attach($colleague, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($colleague, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $organization->run(fn() => DB::table('project_user')->insert([
-        ['project_id' => $ownProject->id, 'user_id' => $developer->id, 'created_at' => now(), 'updated_at' => now()],
+        ['organization_id' => $ownProject->organization_id, 'project_id' => $ownProject->id, 'user_id' => $developer->id, 'created_at' => now(), 'updated_at' => now()],
         // Colleague shares the developer's own project, but a developer must never see teammates.
-        ['project_id' => $ownProject->id, 'user_id' => $colleague->id, 'created_at' => now(), 'updated_at' => now()],
-        ['project_id' => $otherProject->id, 'user_id' => $colleague->id, 'created_at' => now(), 'updated_at' => now()],
+        ['organization_id' => $ownProject->organization_id, 'project_id' => $ownProject->id, 'user_id' => $colleague->id, 'created_at' => now(), 'updated_at' => now()],
+        ['organization_id' => $otherProject->organization_id, 'project_id' => $otherProject->id, 'user_id' => $colleague->id, 'created_at' => now(), 'updated_at' => now()],
     ]));
 
     actingAs($developer)
@@ -630,7 +632,7 @@ test('developers cannot select a project or person outside their own scope via q
 
     $otherProject = $organization->run(fn() => Project::factory()->create());
     $colleague    = User::factory()->create();
-    $organization->users()->attach($colleague, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($colleague, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     actingAs($developer)
         ->get(route('dashboard.index', [
@@ -649,12 +651,13 @@ test('product managers cannot select a project or person outside their own proje
 
     $unrelatedProject = $organization->run(fn() => Project::factory()->create());
     $stranger         = User::factory()->create();
-    $organization->users()->attach($stranger, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($stranger, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
     $organization->run(fn() => DB::table('project_user')->insert([
-        'project_id' => $unrelatedProject->id,
-        'user_id'    => $stranger->id,
-        'created_at' => now(),
-        'updated_at' => now(),
+        'organization_id' => $unrelatedProject->organization_id,
+        'project_id'      => $unrelatedProject->id,
+        'user_id'         => $stranger->id,
+        'created_at'      => now(),
+        'updated_at'      => now(),
     ]));
 
     actingAs($manager)
@@ -731,17 +734,17 @@ test('the widgets are confined to a product manager own projects and the members
 
     $teammate = User::factory()->create();
     $stranger = User::factory()->create();
-    $organization->users()->attach($teammate, ['role' => DefaultOrganizationRoles::MEMBER]);
-    $organization->users()->attach($stranger, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($teammate, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
+    $organization->users()->attach($stranger, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     [$ownProject, $otherProject] = $organization->run(function () use ($manager, $teammate, $stranger) {
         $own   = Project::factory()->create();
         $other = Project::factory()->create();
 
         DB::table('project_user')->insert([
-            ['project_id' => $own->id, 'user_id' => $manager->id, 'created_at' => now(), 'updated_at' => now()],
-            ['project_id' => $own->id, 'user_id' => $teammate->id, 'created_at' => now(), 'updated_at' => now()],
-            ['project_id' => $other->id, 'user_id' => $stranger->id, 'created_at' => now(), 'updated_at' => now()],
+            ['organization_id' => $own->organization_id, 'project_id' => $own->id, 'user_id' => $manager->id, 'created_at' => now(), 'updated_at' => now()],
+            ['organization_id' => $own->organization_id, 'project_id' => $own->id, 'user_id' => $teammate->id, 'created_at' => now(), 'updated_at' => now()],
+            ['organization_id' => $other->organization_id, 'project_id' => $other->id, 'user_id' => $stranger->id, 'created_at' => now(), 'updated_at' => now()],
         ]);
 
         return [$own->id, $other->id];
@@ -764,10 +767,11 @@ test('a project the developer worked on joins their visible projects even withou
         $worked   = Project::factory()->create(['name' => 'Worked On']);
 
         DB::table('project_user')->insert([
-            'project_id' => $assigned->id,
-            'user_id'    => $developer->id,
-            'created_at' => now(),
-            'updated_at' => now(),
+            'organization_id' => $assigned->organization_id,
+            'project_id'      => $assigned->id,
+            'user_id'         => $developer->id,
+            'created_at'      => now(),
+            'updated_at'      => now(),
         ]);
 
         TimeEntry::factory()->forUser($developer->id)->forProject($worked)
@@ -793,14 +797,14 @@ test('the widgets are confined to a developer own tracked time', function () {
     $organization = $developer->currentOrganization;
 
     $teammate = User::factory()->create();
-    $organization->users()->attach($teammate, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($teammate, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $projectId = $organization->run(function () use ($developer, $teammate) {
         $project = Project::factory()->create();
 
         DB::table('project_user')->insert([
-            ['project_id' => $project->id, 'user_id' => $developer->id, 'created_at' => now(), 'updated_at' => now()],
-            ['project_id' => $project->id, 'user_id' => $teammate->id, 'created_at' => now(), 'updated_at' => now()],
+            ['organization_id' => $project->organization_id, 'project_id' => $project->id, 'user_id' => $developer->id, 'created_at' => now(), 'updated_at' => now()],
+            ['organization_id' => $project->organization_id, 'project_id' => $project->id, 'user_id' => $teammate->id, 'created_at' => now(), 'updated_at' => now()],
         ]);
 
         return $project->id;
@@ -979,7 +983,7 @@ test('the widgets resolve against the filters visibility allowed, not the ones t
 
     $otherProject = $organization->run(fn() => Project::factory()->create());
     $colleague    = User::factory()->create();
-    $organization->users()->attach($colleague, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($colleague, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $captured = captureDashboardQuery($developer, [
         'project' => $otherProject->id,
@@ -1045,17 +1049,17 @@ test('a manager reassigned to another project sees the new assignment and nothin
     $onAlpha      = User::factory()->create();
     $onBeta       = User::factory()->create();
     $organization = $manager->currentOrganization;
-    $organization->users()->attach($onAlpha, ['role' => DefaultOrganizationRoles::MEMBER]);
-    $organization->users()->attach($onBeta, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($onAlpha, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
+    $organization->users()->attach($onBeta, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     [$alphaId, $betaId] = $organization->run(function () use ($manager, $onAlpha, $onBeta) {
         $alpha = Project::factory()->create(['name' => 'Alpha']);
         $beta  = Project::factory()->create(['name' => 'Beta']);
 
         DB::table('project_user')->insert([
-            ['project_id' => $alpha->id, 'user_id' => $manager->id, 'created_at' => now(), 'updated_at' => now()],
-            ['project_id' => $alpha->id, 'user_id' => $onAlpha->id, 'created_at' => now(), 'updated_at' => now()],
-            ['project_id' => $beta->id, 'user_id' => $onBeta->id, 'created_at' => now(), 'updated_at' => now()],
+            ['organization_id' => $alpha->organization_id, 'project_id' => $alpha->id, 'user_id' => $manager->id, 'created_at' => now(), 'updated_at' => now()],
+            ['organization_id' => $alpha->organization_id, 'project_id' => $alpha->id, 'user_id' => $onAlpha->id, 'created_at' => now(), 'updated_at' => now()],
+            ['organization_id' => $beta->organization_id, 'project_id' => $beta->id, 'user_id' => $onBeta->id, 'created_at' => now(), 'updated_at' => now()],
         ]);
 
         TimeEntry::factory()->forUser($onAlpha->id)->forProject($alpha)->lasting(3600)->onDay(Carbon::today())->create();
@@ -1084,15 +1088,15 @@ test('a developer removed from every project keeps their own tracked history and
     $developer    = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create();
     $teammate     = User::factory()->create();
     $organization = $developer->currentOrganization;
-    $organization->users()->attach($teammate, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($teammate, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $organization->run(function () use ($developer, $teammate) {
         $worked = Project::factory()->create(['name' => 'Worked']);
         $other  = Project::factory()->create(['name' => 'Other']);
 
         DB::table('project_user')->insert([
-            ['project_id' => $worked->id, 'user_id' => $developer->id, 'created_at' => now(), 'updated_at' => now()],
-            ['project_id' => $other->id, 'user_id' => $teammate->id, 'created_at' => now(), 'updated_at' => now()],
+            ['organization_id' => $worked->organization_id, 'project_id' => $worked->id, 'user_id' => $developer->id, 'created_at' => now(), 'updated_at' => now()],
+            ['organization_id' => $other->organization_id, 'project_id' => $other->id, 'user_id' => $teammate->id, 'created_at' => now(), 'updated_at' => now()],
         ]);
 
         TimeEntry::factory()->forUser($developer->id)->forProject($worked)->lasting(3600)->onDay(Carbon::today())->create();
@@ -1185,7 +1189,7 @@ test('the get started checklist counts a second member as an invited team', func
     $organization = $owner->currentOrganization;
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     actingAs($owner)
         ->get(route('dashboard.index', ['organization' => $organization->slug]))
@@ -1197,7 +1201,7 @@ test('the get started checklist is hidden from members who are not the organizat
     $organization = $owner->currentOrganization;
 
     $admin = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($admin, ['role' => DefaultOrganizationRoles::ADMIN]);
+    $organization->users()->attach($admin, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::ADMIN)]);
 
     actingAs($admin)
         ->get(route('dashboard.index', ['organization' => $organization->slug]))
@@ -1294,7 +1298,7 @@ test('a member who is not the owner cannot dismiss the checklist', function () {
     completeGetStartedSteps($organization);
 
     $admin = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($admin, ['role' => DefaultOrganizationRoles::ADMIN]);
+    $organization->users()->attach($admin, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::ADMIN)]);
 
     actingAs($admin)->delete(dismissGetStartedUrl($organization))->assertForbidden();
 });

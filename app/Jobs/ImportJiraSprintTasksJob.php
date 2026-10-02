@@ -43,60 +43,62 @@ class ImportJiraSprintTasksJob implements ShouldQueue
         FetchSprintIssues $fetchSprintIssues,
         ImportSprintTasks $importSprintTasks,
     ): void {
-        $this->organization->run(function () use ($findActiveSprint, $fetchSprintIssues, $importSprintTasks) {
-            $link = ProjectJiraLink::query()->where('project_id', $this->projectId)->first();
+        $link = ProjectJiraLink::query()->where('project_id', $this->projectId)->first();
 
-            if (!$link instanceof ProjectJiraLink) {
-                Log::warning('Jira sprint import skipped: ProjectJiraLink not found', ['project_id' => $this->projectId]);
+        if (!$link instanceof ProjectJiraLink) {
+            Log::warning('Jira sprint import skipped: ProjectJiraLink not found', ['project_id' => $this->projectId]);
 
-                return;
-            }
+            return;
+        }
 
-            $connection = JiraConnection::query()->find($link->jira_connection_id);
+        $connection = JiraConnection::query()->find($link->jira_connection_id);
 
-            if (!$connection instanceof JiraConnection) {
-                Log::warning('Jira sprint import skipped: JiraConnection not found', [
-                    'project_id'         => $this->projectId,
-                    'jira_connection_id' => $link->jira_connection_id,
-                ]);
+        if (!$connection instanceof JiraConnection) {
+            Log::warning('Jira sprint import skipped: JiraConnection not found', [
+                'project_id'         => $this->projectId,
+                'jira_connection_id' => $link->jira_connection_id,
+            ]);
 
-                return;
-            }
+            return;
+        }
 
-            try {
-                $sprint  = $findActiveSprint->handle($connection, $link);
-                $issues  = $fetchSprintIssues->handle($connection, $sprint->id);
-                $project = Project::query()->findOrFail($this->projectId);
-                $summary = $importSprintTasks->handle($project, $issues);
+        try {
+            $sprint  = $findActiveSprint->handle($connection, $link);
+            $issues  = $fetchSprintIssues->handle($connection, $sprint->id);
+            $project = Project::query()->findOrFail($this->projectId);
+            $summary = $importSprintTasks->handle($project, $issues);
 
-                $link->update([
-                    'sync_status'       => JiraSyncStatus::Completed->value,
-                    'last_synced_at'    => now(),
-                    'last_sync_summary' => $summary,
-                    'last_sync_error'   => null,
-                ]);
-            } catch (JiraSprintImportFailed $exception) {
-                report($exception);
+            $link->update([
+                'sync_status'       => JiraSyncStatus::Completed->value,
+                'last_synced_at'    => now(),
+                'last_sync_summary' => $summary,
+                'last_sync_error'   => null,
+            ]);
+        } catch (JiraSprintImportFailed $exception) {
+            report($exception);
 
-                $link->update([
-                    'sync_status'     => JiraSyncStatus::Failed->value,
-                    'last_synced_at'  => now(),
-                    'last_sync_error' => $exception->getMessage(),
-                ]);
-            } catch (Throwable $exception) {
-                report($exception);
+            $link->update([
+                'sync_status'     => JiraSyncStatus::Failed->value,
+                'last_synced_at'  => now(),
+                'last_sync_error' => $exception->getMessage(),
+            ]);
+        } catch (Throwable $exception) {
+            report($exception);
 
-                $link->update([
-                    'sync_status'     => JiraSyncStatus::Failed->value,
-                    'last_synced_at'  => now(),
-                    'last_sync_error' => self::UNEXPECTED_FAILURE_MESSAGE,
-                ]);
+            $link->update([
+                'sync_status'     => JiraSyncStatus::Failed->value,
+                'last_synced_at'  => now(),
+                'last_sync_error' => self::UNEXPECTED_FAILURE_MESSAGE,
+            ]);
 
-                throw $exception;
-            }
-        });
+            throw $exception;
+        }
     }
 
+    /**
+     * Runs in the job's organization explicitly: a job that exceeds its attempts
+     * is failed before QueueTenancyBootstrapper initializes tenancy for it.
+     */
     public function failed(?Throwable $exception): void
     {
         $this->organization->run(function (): void {

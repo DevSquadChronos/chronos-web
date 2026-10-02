@@ -4,7 +4,6 @@ declare(strict_types = 1);
 
 use App\Models\Organization;
 use App\Models\User;
-use App\Support\DefaultOrganizationRoles;
 
 use function Pest\Laravel\actingAs;
 
@@ -19,7 +18,7 @@ test('a user can create an additional organization and it becomes their current 
     $organization = Organization::where('name', 'Acme Inc')->first();
 
     expect($organization)->not->toBeNull()
-        ->and($user->organizations()->wherePivot('role', DefaultOrganizationRoles::OWNER)->count())->toBe(2);
+        ->and($user->ownedOrganizations()->count())->toBe(2);
 
     actingAs($user)->get(route('dashboard.index', ['organization' => $organization->slug]));
 

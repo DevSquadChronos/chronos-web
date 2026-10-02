@@ -147,7 +147,7 @@ function queriesTouching(array $queries, string $table): int
 
 function attachToProject(Organization $organization, Project $project, User $member): void
 {
-    $organization->run(function () use ($project, $member): void {
+    $organization->run(function () use ($organization, $project, $member): void {
         DB::table('project_user')->insert([
             'organization_id' => $organization->id,
             'project_id'      => $project->id,
@@ -168,7 +168,7 @@ function editTimeUrl(Organization | string $organization, array $query = []): st
 
 function editTimeProjectFor(Organization $organization, User $member, string $name = 'Notion: DevSquad'): Project
 {
-    return $organization->run(function () use ($member, $name): Project {
+    return $organization->run(function () use ($organization, $member, $name): Project {
         $project = Project::factory()->create(['name' => $name]);
 
         DB::table('project_user')->insert([

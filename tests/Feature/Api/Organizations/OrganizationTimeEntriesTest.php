@@ -219,6 +219,7 @@ test('at most 500 entries come back', function () {
             $startedAt = $start->copy()->addSeconds($index * 100);
 
             $rows[] = [
+                'organization_id'  => $project->organization_id,
                 'project_id'       => $project->id,
                 'task_id'          => null,
                 'user_id'          => $member->id,

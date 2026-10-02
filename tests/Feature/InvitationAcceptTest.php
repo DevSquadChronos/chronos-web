@@ -58,7 +58,7 @@ test('accepting an invitation with custom permissions grants them as overrides w
 
     $membership = $organization->users()->where('users.id', $invitee->id)->first();
 
-    expect($membership->pivot->role)->toBe(DefaultOrganizationRoles::CUSTOM);
+    expect($membership->pivot->roleSlug())->toBe(DefaultOrganizationRoles::CUSTOM);
 
     $override = OrganizationUserPermissionOverride::query()
         ->where('organization_id', $organization->id)

@@ -27,22 +27,19 @@ class RolesController
 
     public function index(): Response
     {
-        /** @var Organization $organization */
-        $organization = tenant();
-
         $this->authorize('viewAny', Role::class);
 
-        $roles = $organization->run(fn() => Role::query()
+        $roles = Role::query()
             ->with('rolePermissions')
             ->where('slug', '!=', DefaultOrganizationRoles::CUSTOM)
             ->orderByRaw(
                 'CASE slug
-                    WHEN ? THEN 0
-                    WHEN ? THEN 1
-                    WHEN ? THEN 2
-                    WHEN ? THEN 3
-                    ELSE 4
-                END',
+                WHEN ? THEN 0
+                WHEN ? THEN 1
+                WHEN ? THEN 2
+                WHEN ? THEN 3
+                ELSE 4
+            END',
                 [
                     DefaultOrganizationRoles::OWNER,
                     DefaultOrganizationRoles::ADMIN,
@@ -51,7 +48,7 @@ class RolesController
                 ],
             )
             ->orderBy('slug')
-            ->get());
+            ->get();
 
         return Inertia::render('roles', [
             'permissions' => OrganizationPermissionResource::collection(OrganizationPermission::cases())->resolve(),
@@ -61,19 +58,14 @@ class RolesController
 
     public function store(StoreRoleRequest $request): RedirectResponse
     {
-        /** @var Organization $organization */
-        $organization = tenant();
+        $role = Role::create([
+            'name' => $request->validated('name'),
+            'slug' => Role::generateUniqueSlug($request->validated('name')),
+        ]);
 
-        $organization->run(function () use ($request) {
-            $role = Role::create([
-                'name' => $request->validated('name'),
-                'slug' => Role::generateUniqueSlug($request->validated('name')),
-            ]);
-
-            foreach ($request->validated('permissions', []) as $permission) {
-                $role->rolePermissions()->create(['permission' => $permission]);
-            }
-        });
+        foreach ($request->validated('permissions', []) as $permission) {
+            $role->rolePermissions()->create(['permission' => $permission]);
+        }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Role created.')]);
 
@@ -119,7 +111,7 @@ class RolesController
         /** @var Organization $organization */
         $organization = tenant();
 
-        $organization->run(fn() => $deleteRole->handle($organization, $role));
+        $deleteRole->handle($organization, $role);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Role deleted.')]);
 

@@ -126,7 +126,7 @@ test('a member without manage members cannot allow a domain', function () {
     $organization = $owner->currentOrganization;
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     storeDomain($member, $organization, ['domain' => 'acme.com'])
         ->assertForbidden();
@@ -199,7 +199,7 @@ test('a member without manage members sees the flag turned off', function () {
     $organization = $owner->currentOrganization;
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     actingAs($member)
         ->get(route('members.index', ['organization' => $organization->slug]))
@@ -211,15 +211,15 @@ test('adding a domain leaves every existing member untouched', function () {
     $organization = $owner->currentOrganization;
 
     $manager = User::factory()->create(['email' => 'manager@acme.com']);
-    $organization->users()->attach($manager, ['role' => DefaultOrganizationRoles::MANAGER]);
+    $organization->users()->attach($manager, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MANAGER)]);
 
     $developer = User::factory()->create(['email' => 'dev@acme.com']);
-    $organization->users()->attach($developer, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($developer, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $before = OrganizationUser::query()
         ->where('organization_id', $organization->id)
         ->orderBy('user_id')
-        ->get(['user_id', 'role', 'deactivated_at'])
+        ->get(['user_id', 'role_id', 'deactivated_at'])
         ->toArray();
 
     storeDomain($owner, $organization, ['domain' => 'acme.com'])->assertSessionHasNoErrors();
@@ -227,7 +227,7 @@ test('adding a domain leaves every existing member untouched', function () {
     $after = OrganizationUser::query()
         ->where('organization_id', $organization->id)
         ->orderBy('user_id')
-        ->get(['user_id', 'role', 'deactivated_at'])
+        ->get(['user_id', 'role_id', 'deactivated_at'])
         ->toArray();
 
     expect($after)->toBe($before);
@@ -238,7 +238,7 @@ test('adding a matching domain does not reactivate a deactivated member', functi
     $organization = $owner->currentOrganization;
 
     $former = User::factory()->create(['email' => 'former@acme.com']);
-    $organization->users()->attach($former, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($former, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $membership = OrganizationUser::query()->forMember($organization, $former)->first();
     $membership->deactivate();
@@ -495,14 +495,14 @@ test('the database itself refuses a duplicate, so two administrators cannot race
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
-    OrganizationAllowedDomain::query()->create([
+    OrganizationAllowedDomain::query()->forceCreate([
         'organization_id' => $organization->id,
         'domain'          => 'acme.com',
         'default_role'    => DefaultOrganizationRoles::MEMBER,
         'created_by'      => $owner->id,
     ]);
 
-    expect(fn() => OrganizationAllowedDomain::query()->create([
+    expect(fn() => OrganizationAllowedDomain::query()->forceCreate([
         'organization_id' => $organization->id,
         'domain'          => 'acme.com',
         'default_role'    => DefaultOrganizationRoles::MEMBER,
@@ -637,12 +637,12 @@ test('removing a domain leaves every member who joined through it untouched', fu
     ]);
 
     $joiner = User::factory()->create(['email' => 'joiner@acme.com']);
-    $organization->users()->attach($joiner, ['role' => DefaultOrganizationRoles::MANAGER]);
+    $organization->users()->attach($joiner, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MANAGER)]);
 
     $before = OrganizationUser::query()
         ->where('organization_id', $organization->id)
         ->orderBy('user_id')
-        ->get(['user_id', 'role', 'deactivated_at'])
+        ->get(['user_id', 'role_id', 'deactivated_at'])
         ->toArray();
 
     removeDomain($owner, $organization, $organization->allowedDomains()->first())
@@ -651,7 +651,7 @@ test('removing a domain leaves every member who joined through it untouched', fu
     $after = OrganizationUser::query()
         ->where('organization_id', $organization->id)
         ->orderBy('user_id')
-        ->get(['user_id', 'role', 'deactivated_at'])
+        ->get(['user_id', 'role_id', 'deactivated_at'])
         ->toArray();
 
     expect($after)->toBe($before)
@@ -721,7 +721,7 @@ test('a member without manage members cannot remove a domain', function () {
     storeDomain($owner, $organization, ['domain' => 'acme.com']);
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     removeDomain($member, $organization, $organization->allowedDomains()->first())
         ->assertForbidden();

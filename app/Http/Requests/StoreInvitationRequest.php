@@ -51,15 +51,13 @@ class StoreInvitationRequest extends FormRequest
             /** @var Organization $organization */
             $organization = tenant();
 
-            $this->validateRole($validator, $organization);
+            $this->validateRole($validator);
             $this->validateEmails($validator, $organization);
         });
     }
 
-    private function validateRole(
-        Validator $validator,
-        Organization $organization,
-    ): void {
+    private function validateRole(Validator $validator): void
+    {
         $role = $this->input('role');
 
         if ($role === DefaultOrganizationRoles::CUSTOM) {
@@ -81,11 +79,9 @@ class StoreInvitationRequest extends FormRequest
             return;
         }
 
-        $roleExists = $organization->run(
-            fn() => Role::query()
-                ->where('slug', $role)
-                ->exists()
-        );
+        $roleExists = Role::query()
+            ->where('slug', $role)
+            ->exists();
 
         if (!$roleExists) {
             $validator->errors()->add('role', 'The selected role is invalid.');

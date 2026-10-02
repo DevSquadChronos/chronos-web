@@ -182,6 +182,7 @@ class DashboardWidgets
     {
         /** @var array<int, int> $ids */
         $ids = DB::table('project_user')
+            ->where('organization_id', tenant()?->getTenantKey())
             ->whereIn('project_id', $projectIds)
             ->distinct()
             ->pluck('user_id')
