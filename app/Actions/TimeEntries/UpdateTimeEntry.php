@@ -5,6 +5,8 @@ declare(strict_types = 1);
 namespace App\Actions\TimeEntries;
 
 use App\Enums\TimeEntryAdjustmentAction;
+use App\Events\TimeEntryChanged;
+use App\Models\Organization;
 use App\Models\Task;
 use App\Models\TimeEntry;
 use App\Models\User;
@@ -56,6 +58,11 @@ class UpdateTimeEntry
                 $attributes['reason'],
                 ['before' => $before, 'after' => $this->snapshot->handle($entry)],
             );
+
+            /** @var Organization $organization */
+            $organization = tenant();
+
+            TimeEntryChanged::dispatch($entry->user_id, $organization->slug, TimeEntryAdjustmentAction::Updated);
 
             return $entry;
         });

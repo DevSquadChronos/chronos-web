@@ -5,6 +5,8 @@ declare(strict_types = 1);
 namespace App\Actions\TimeEntries;
 
 use App\Enums\TimeEntryAdjustmentAction;
+use App\Events\TimeEntryChanged;
+use App\Models\Organization;
 use App\Models\TimeEntry;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -50,6 +52,11 @@ class CreateTimeEntry
                 TimeEntryAdjustmentAction::Created,
                 $attributes['reason'],
             );
+
+            /** @var Organization $organization */
+            $organization = tenant();
+
+            TimeEntryChanged::dispatch($owner->id, $organization->slug, TimeEntryAdjustmentAction::Created);
 
             return $entry;
         });
