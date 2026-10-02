@@ -62,13 +62,14 @@ test('a user with ManageMembers sees active members and pending invitations', fu
                     fn($roles) => !collect($roles)->pluck('value')->contains(DefaultOrganizationRoles::CUSTOM)
                         && !collect($roles)->pluck('value')->contains(DefaultOrganizationRoles::OWNER)
                 )
-                ->has('permissions', 5)
+                ->has('permissions', 6)
                 ->where('canCreateRole', true)
                 ->where(
                     'members.data',
                     fn($members) => collect($members)->firstWhere('role', 'Product Manager')['permissions'] === [
                         OrganizationPermission::ManageMembers->value,
                         OrganizationPermission::ManageTeamTime->value,
+                        OrganizationPermission::ViewTeamScreencasts->value,
                     ]
                 )
         );
