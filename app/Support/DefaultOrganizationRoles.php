@@ -42,6 +42,7 @@ class DefaultOrganizationRoles
                     OrganizationPermission::ManageRoles,
                     OrganizationPermission::ManageProjects,
                     OrganizationPermission::ManageTeamTime,
+                    OrganizationPermission::ViewTeamScreencasts,
                 ],
             ],
             self::MANAGER => [
@@ -49,6 +50,7 @@ class DefaultOrganizationRoles
                 'permissions' => [
                     OrganizationPermission::ManageMembers,
                     OrganizationPermission::ManageTeamTime,
+                    OrganizationPermission::ViewTeamScreencasts,
                 ],
             ],
             self::MEMBER => [

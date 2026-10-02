@@ -202,3 +202,9 @@ test('overrides are scoped per organization', function () {
     expect($user->hasOrganizationPermission($organizationA, OrganizationPermission::ManageMembers))->toBeTrue()
         ->and($user->hasOrganizationPermission($organizationB, OrganizationPermission::ManageMembers))->toBeFalse();
 });
+
+test('an owner holds view team screencasts', function () {
+    $owner = User::factory()->withOrganization()->create();
+
+    expect($owner->hasOrganizationPermission($owner->currentOrganization, OrganizationPermission::ViewTeamScreencasts))->toBeTrue();
+});
