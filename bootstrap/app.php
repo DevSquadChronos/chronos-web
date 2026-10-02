@@ -36,6 +36,10 @@ return Application::configure(basePath: dirname(__DIR__))
                 ->group(base_path('routes/tenant.php'));
         },
     )
+    ->withBroadcasting(__DIR__ . '/../routes/channels.php', [
+        'prefix'     => 'api',
+        'middleware' => ['auth:sanctum', 'throttle:api'],
+    ])
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
 
