@@ -4,6 +4,9 @@ declare(strict_types = 1);
 
 namespace App\Actions\Tracking;
 
+use App\Enums\TimeEntryAdjustmentAction;
+use App\Events\TimeEntryChanged;
+use App\Models\Organization;
 use App\Models\Screenshot;
 use Illuminate\Support\Facades\DB;
 
@@ -22,6 +25,11 @@ class DeleteScreenshot
             $entry->save();
 
             $screenshot->delete();
+
+            /** @var Organization $organization */
+            $organization = tenant();
+
+            TimeEntryChanged::dispatch($entry->user_id, $organization->slug, TimeEntryAdjustmentAction::Updated);
         });
     }
 }
