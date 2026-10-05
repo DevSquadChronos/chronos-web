@@ -64,7 +64,7 @@ export type PendingFilters = {
     sort: SortDirection;
 };
 
-export type MemberDetailTab = 'information' | 'usb-devices';
+export type MemberDetailTab = 'roles-permissions' | 'usb-devices';
 
 export type UsbDeviceEvent = {
     id: number;

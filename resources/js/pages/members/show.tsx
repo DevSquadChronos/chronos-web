@@ -220,11 +220,13 @@ export default function MemberShow({
 
             <Tabs value={tab} onValueChange={changeTab} className="gap-[18px]">
                 <TabsList>
-                    <TabsTrigger value="information">Information</TabsTrigger>
+                    <TabsTrigger value="roles-permissions">
+                        Roles &amp; Permissions
+                    </TabsTrigger>
                     <TabsTrigger value="usb-devices">USB Devices</TabsTrigger>
                 </TabsList>
 
-                <TabsContent value="information">
+                <TabsContent value="roles-permissions">
                     <Card>
                         <CardContent className="grid gap-6">
                             {!canEdit && lockedReason && (

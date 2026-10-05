@@ -606,14 +606,14 @@ function memberUsbDeviceEventsPayload(User $viewer, Organization $organization, 
     return $payload;
 }
 
-test('the member detail page opens on the information tab by default', function () {
+test('the member detail page opens on the roles and permissions tab by default', function () {
     ['owner' => $owner, 'organization' => $organization, 'member' => $member] = memberDetailSetup();
 
     actingAs($owner)
         ->get(route('members.show', ['organization' => $organization->slug, 'user' => $member->id]))
         ->assertOk()
         ->assertInertia(fn(Assert $page) => $page
-            ->where('tab', 'information')
+            ->where('tab', 'roles-permissions')
             ->where('usbVolumeFiles', null)
             ->missing('usbDeviceEvents'));
 });

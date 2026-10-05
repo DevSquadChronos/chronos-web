@@ -129,9 +129,23 @@ export default function ActiveMembersTable({
                                 <TableCell>
                                     <div className="flex items-center gap-3">
                                         <UserAvatar user={member} />
-                                        <span className="font-medium">
-                                            {member.name}
-                                        </span>
+                                        {currentOrganization &&
+                                        member.canView ? (
+                                            <Link
+                                                href={show.url({
+                                                    organization:
+                                                        currentOrganization.slug,
+                                                    user: member.id,
+                                                })}
+                                                className="font-medium hover:underline"
+                                            >
+                                                {member.name}
+                                            </Link>
+                                        ) : (
+                                            <span className="font-medium">
+                                                {member.name}
+                                            </span>
+                                        )}
                                         {member.deactivatedAt && (
                                             <Badge variant="neutral">
                                                 Deactivated

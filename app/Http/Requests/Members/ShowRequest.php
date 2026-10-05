@@ -13,7 +13,7 @@ class ShowRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'tab'         => ['nullable', Rule::in(['information', 'usb-devices'])],
+            'tab'         => ['nullable', Rule::in(['roles-permissions', 'usb-devices'])],
             'usbPage'     => ['nullable', 'integer', 'min:1'],
             'filesEvent'  => ['nullable', 'integer'],
             'filesSearch' => ['nullable', 'string', 'max:255'],
@@ -26,7 +26,7 @@ class ShowRequest extends FormRequest
         /** @var string|null $tab */
         $tab = $this->validated('tab');
 
-        return $tab ?? 'information';
+        return $tab ?? 'roles-permissions';
     }
 
     public function filesEvent(): ?int
