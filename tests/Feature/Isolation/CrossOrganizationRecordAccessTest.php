@@ -10,6 +10,8 @@ use App\Models\Role;
 use App\Models\Task;
 use App\Models\TaskTemplate;
 use App\Models\TimeEntry;
+use App\Models\UsbDeviceEvent;
+use App\Models\UsbVolumeFile;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 
@@ -139,4 +141,21 @@ test('a role of another organization cannot be assigned to a member', function (
         ->assertSessionHasErrors('role');
 
     expect(App\Models\OrganizationUser::roleSlugOf($a, $member))->toBe(DefaultOrganizationRoles::MEMBER);
+});
+
+test('a usb event of another organization cannot receive files through an own organization', function () {
+    $a      = Organization::factory()->create();
+    $b      = Organization::factory()->create();
+    $member = activeMemberOf($a);
+
+    $b->users()->attach($member, ['role_id' => $b->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
+
+    $event = $b->run(fn(): UsbDeviceEvent => UsbDeviceEvent::factory()->by($member)->withFileSnapshot(1)->create());
+
+    $this->withHeaders(tokenHeaderFor($member))->postJson(
+        "/api/organizations/{$a->slug}/usb-device-events/{$event->client_event_id}/files",
+        ['files' => [['parent_path' => '/', 'name' => 'secret.txt', 'is_directory' => false, 'size_bytes' => 1]]],
+    )->assertNotFound();
+
+    expect(UsbVolumeFile::query()->count())->toBe(0);
 });

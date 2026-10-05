@@ -10,6 +10,8 @@ use App\Http\Controllers\Api\Auth\MeController;
 use App\Http\Controllers\Api\MonitoringSettingsController;
 use App\Http\Controllers\Api\OrganizationsController;
 use App\Http\Controllers\Api\StoreActivityController;
+use App\Http\Controllers\Api\StoreUsbDeviceEventController;
+use App\Http\Controllers\Api\StoreUsbVolumeFilesController;
 use App\Http\Controllers\Api\TasksController;
 use App\Http\Controllers\Api\TimeEntriesController;
 use App\Http\Controllers\Api\TimeSummaryController;
@@ -69,6 +71,14 @@ Route::middleware('auth:sanctum')->group(function (): void {
                 Route::get('{organization:slug}/monitoring-settings', MonitoringSettingsController::class)
                     ->missing(fn() => abort(404))
                     ->name('monitoring-settings.show');
+
+                Route::post('{organization:slug}/usb-device-events', StoreUsbDeviceEventController::class)
+                    ->missing(fn() => abort(404))
+                    ->name('usb-device-events.store');
+
+                Route::post('{organization:slug}/usb-device-events/{clientEventId}/files', StoreUsbVolumeFilesController::class)
+                    ->missing(fn() => abort(404))
+                    ->name('usb-device-events.files.store');
             });
         });
 });
