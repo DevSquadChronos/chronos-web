@@ -17,7 +17,7 @@ class UsbVolumeFileFactory extends Factory
         return [
             'usb_device_event_id' => UsbDeviceEvent::factory(),
             'parent_path'         => fake()->randomElement(['/', '/Documents', '/Photos/2026', '/Projects/' . fake()->word()]),
-            'name'                => fake()->unique()->word() . '.' . fake()->fileExtension(),
+            'name'                => fake()->word() . '-' . fake()->numberBetween(1, 999_999) . '.' . fake()->fileExtension(),
             'is_directory'        => false,
             'size_bytes'          => fake()->numberBetween(1_000, 50_000_000),
             'path_hash'           => fn(array $attributes) => UsbVolumeFile::pathHash($attributes['parent_path'], $attributes['name']),
@@ -27,7 +27,7 @@ class UsbVolumeFileFactory extends Factory
     public function directory(): static
     {
         return $this->state(fn() => [
-            'name'         => fake()->unique()->word(),
+            'name'         => fake()->word() . '-' . fake()->numberBetween(1, 999_999),
             'is_directory' => true,
             'size_bytes'   => null,
         ]);

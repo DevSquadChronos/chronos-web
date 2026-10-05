@@ -27,6 +27,7 @@ class UsbVolumeFile extends Model
     /** @use HasFactory<UsbVolumeFileFactory> */
     use HasFactory;
 
+    #[\Override]
     public $timestamps = false;
 
     public static function pathHash(string $parentPath, string $name): string
