@@ -70,6 +70,7 @@ export default function RoleMonitoringSheet({
                 role.overrides.screenshotInterval,
             ),
             idle_reminder_minutes: toFormValue(role.overrides.idleReminder),
+            usb_monitoring: toFormValue(role.overrides.usbMonitoring),
         });
 
     const inheritedLabel = (option: MonitoringOption[], value: number) =>
@@ -88,6 +89,7 @@ export default function RoleMonitoringSheet({
                     role.overrides.screenshotInterval,
                 ),
                 idle_reminder_minutes: toFormValue(role.overrides.idleReminder),
+                usb_monitoring: toFormValue(role.overrides.usbMonitoring),
             });
         } else {
             reset();
@@ -137,6 +139,7 @@ export default function RoleMonitoringSheet({
                                 idle_reminder_minutes: toNumber(
                                     form.idle_reminder_minutes,
                                 ),
+                                usb_monitoring: toBoolean(form.usb_monitoring),
                             }));
 
                             put(
@@ -301,6 +304,39 @@ export default function RoleMonitoringSheet({
                                                 {option.label}
                                             </SelectItem>
                                         ))}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+
+                            <div className="grid gap-2">
+                                <Label htmlFor={`usb-${role.id}`}>
+                                    USB device monitoring
+                                </Label>
+                                <Select
+                                    value={data.usb_monitoring}
+                                    onValueChange={(value) =>
+                                        setData('usb_monitoring', value)
+                                    }
+                                >
+                                    <SelectTrigger
+                                        id={`usb-${role.id}`}
+                                        className="w-full"
+                                        aria-invalid={!!errors.usb_monitoring}
+                                    >
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value={INHERIT}>
+                                            Inherit from organization (
+                                            {onOff(
+                                                organizationSettings.usbMonitoring,
+                                            )}
+                                            )
+                                        </SelectItem>
+                                        <SelectItem value="true">On</SelectItem>
+                                        <SelectItem value="false">
+                                            Off
+                                        </SelectItem>
                                     </SelectContent>
                                 </Select>
                             </div>

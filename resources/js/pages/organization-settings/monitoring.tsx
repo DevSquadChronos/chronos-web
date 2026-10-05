@@ -49,6 +49,7 @@ type Props = {
         blurScreenshots: boolean;
         screenshotInterval: number;
         idleReminder: number;
+        usbMonitoring: boolean;
         membersCanDeleteScreenshots: boolean;
     };
     readonly roles: readonly RoleMonitoring[];
@@ -102,6 +103,7 @@ export default function Monitoring({
         blur_screenshots: settings.blurScreenshots,
         screenshot_interval_minutes: settings.screenshotInterval,
         idle_reminder_minutes: settings.idleReminder,
+        usb_monitoring: settings.usbMonitoring,
         members_can_delete_screenshots: settings.membersCanDeleteScreenshots,
     });
 
@@ -328,6 +330,32 @@ export default function Monitoring({
 
                                     <div className="flex items-start justify-between gap-4">
                                         <div className="space-y-0.5">
+                                            <Label htmlFor="usb_monitoring">
+                                                USB device monitoring
+                                            </Label>
+                                            <p className="text-sm text-muted-foreground">
+                                                Record when members connect or
+                                                remove external storage on their
+                                                Mac, including a list of the
+                                                files on it.
+                                            </p>
+                                        </div>
+                                        <Switch
+                                            id="usb_monitoring"
+                                            checked={data.usb_monitoring}
+                                            onCheckedChange={(checked) =>
+                                                setData(
+                                                    'usb_monitoring',
+                                                    checked,
+                                                )
+                                            }
+                                        />
+                                    </div>
+
+                                    <Separator />
+
+                                    <div className="flex items-start justify-between gap-4">
+                                        <div className="space-y-0.5">
                                             <Label htmlFor="members_can_delete_screenshots">
                                                 Members can delete their own
                                                 screenshots
@@ -422,6 +450,12 @@ export default function Monitoring({
                                                                     .idleReminder
                                                             }{' '}
                                                             min
+                                                            {' · '}
+                                                            USB{' '}
+                                                            {role.effective
+                                                                .usbMonitoring
+                                                                ? 'on'
+                                                                : 'off'}
                                                         </p>
                                                     ) : (
                                                         <p className="text-sm text-muted-foreground">
@@ -576,6 +610,13 @@ export default function Monitoring({
                                                                             .idleReminder
                                                                     }{' '}
                                                                     min
+                                                                    {' · '}
+                                                                    USB{' '}
+                                                                    {member
+                                                                        .effective
+                                                                        .usbMonitoring
+                                                                        ? 'on'
+                                                                        : 'off'}
                                                                 </p>
                                                             ) : (
                                                                 <p className="text-sm text-muted-foreground">
