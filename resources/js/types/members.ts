@@ -63,3 +63,31 @@ export type PendingFilters = {
     status: 'pending' | 'expired' | null;
     sort: SortDirection;
 };
+
+export type MemberDetailTab = 'information' | 'usb-devices';
+
+export type UsbDeviceEvent = {
+    id: number;
+    action: 'connected' | 'removed';
+    actionLabel: string;
+    label: string;
+    deviceIdentifier: string;
+    vendor: string | null;
+    model: string | null;
+    vendorId: number | null;
+    productId: number | null;
+    capacityBytes: number | null;
+    filesystem: string | null;
+    fileSnapshotTotal: number | null;
+    fileSnapshotTruncated: boolean;
+    filesReceived: number;
+    occurredAt: string;
+};
+
+export type UsbVolumeFile = {
+    id: number;
+    parentPath: string;
+    name: string;
+    isDirectory: boolean;
+    sizeBytes: number | null;
+};

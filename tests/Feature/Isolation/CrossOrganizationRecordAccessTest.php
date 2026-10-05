@@ -159,3 +159,28 @@ test('a usb event of another organization cannot receive files through an own or
 
     expect(UsbVolumeFile::query()->count())->toBe(0);
 });
+
+test('a usb event of another organization cannot be opened in the files sheet', function () {
+    $owner  = User::factory()->withOrganization()->create();
+    $a      = $owner->currentOrganization;
+    $b      = Organization::factory()->create();
+    $member = activeMemberOf($a);
+
+    $b->users()->attach($member, ['role_id' => $b->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
+
+    $event = $b->run(fn(): UsbDeviceEvent => UsbDeviceEvent::factory()->by($member)->withFileSnapshot(1)->create());
+
+    actingAs($owner)
+        ->get(route('members.show', ['organization' => $a->slug, 'user' => $member->id, 'filesEvent' => $event->id]))
+        ->assertNotFound();
+});
+
+test('the usb devices tab of a member of another organization is not found', function () {
+    $owner    = User::factory()->withOrganization()->create();
+    $a        = $owner->currentOrganization;
+    $outsider = activeMemberOf(Organization::factory()->create());
+
+    actingAs($owner)
+        ->get(route('members.show', ['organization' => $a->slug, 'user' => $outsider->id, 'tab' => 'usb-devices']))
+        ->assertNotFound();
+});
