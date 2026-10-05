@@ -20,8 +20,12 @@ return new class extends Migration {
             $table->string('volume_uuid')->nullable();
             $table->string('vendor')->nullable();
             $table->string('model')->nullable();
+            $table->unsignedSmallInteger('vendor_id')->nullable();
+            $table->unsignedSmallInteger('product_id')->nullable();
             $table->unsignedBigInteger('capacity_bytes')->nullable();
             $table->string('filesystem', 50)->nullable();
+            $table->unsignedSmallInteger('file_snapshot_total')->nullable();
+            $table->boolean('file_snapshot_truncated')->default(false);
             $table->dateTime('occurred_at');
             $table->timestamps();
 
