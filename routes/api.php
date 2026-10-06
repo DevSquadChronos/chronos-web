@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\Auth\GoogleExchangeController;
 use App\Http\Controllers\Api\Auth\LoginController;
 use App\Http\Controllers\Api\Auth\LogoutController;
 use App\Http\Controllers\Api\Auth\MeController;
+use App\Http\Controllers\Api\Auth\SigningKeyController;
 use App\Http\Controllers\Api\MonitoringSettingsController;
 use App\Http\Controllers\Api\OrganizationsController;
 use App\Http\Controllers\Api\StoreActivityController;
@@ -29,6 +30,10 @@ Route::post('auth/google/exchange', [GoogleExchangeController::class, 'exchange'
 
 Route::middleware('auth:sanctum')->group(function (): void {
     Route::get('auth/me', MeController::class)->name('api.auth.me');
+
+    Route::get('auth/signing-key', SigningKeyController::class)
+        ->middleware('throttle:api')
+        ->name('api.auth.signing-key');
 
     Route::post('auth/logout', LogoutController::class)->name('api.auth.logout');
 
