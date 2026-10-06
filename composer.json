@@ -17,6 +17,7 @@
         "laravel/framework": "^13.7",
         "laravel/horizon": "^5.47",
         "laravel/pennant": "^1.23",
+        "laravel/reverb": "~1.10.2",
         "laravel/sanctum": "^4.3",
         "laravel/socialite": "^5",
         "laravel/tinker": "^3.0",
@@ -74,11 +75,11 @@
         ],
         "dev": [
             "Composer\\Config::disableProcessTimeout",
-            "pnpm dlx concurrently -c \"#93c5fd,#c4b5fd,#fb7185\" \"php artisan serve\" \"php artisan horizon\" \"pnpm run dev\" --names=server,horizon,vite --kill-others"
+            "pnpm dlx concurrently -c \"#93c5fd,#c4b5fd,#86efac,#fb7185\" \"php artisan serve\" \"php artisan horizon\" \"php artisan reverb:start --debug\" \"pnpm run dev\" --names=server,horizon,reverb,vite --kill-others"
         ],
         "dev:serve": [
             "Composer\\Config::disableProcessTimeout",
-            "pnpm dlx concurrently -c \"#93c5fd,#c4b5fd,#fb7185,#fdba74\" \"php artisan serve\" \"php artisan horizon\" \"php artisan pail --timeout=0\" \"pnpm run dev\" --names=server,queue,logs,vite --kill-others"
+            "pnpm dlx concurrently -c \"#93c5fd,#c4b5fd,#86efac,#fb7185,#fdba74\" \"php artisan serve\" \"php artisan horizon\" \"php artisan reverb:start --debug\" \"php artisan pail --timeout=0\" \"pnpm run dev\" --names=server,queue,reverb,logs,vite --kill-others"
         ],
         "lint": [
             "pint --parallel"

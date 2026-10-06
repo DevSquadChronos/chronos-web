@@ -2,7 +2,7 @@
 
 declare(strict_types = 1);
 
-use App\Actions\Tracking\DeleteScreenshot;
+use App\Actions\Screencasts\DeleteScreencasts;
 use App\Models\Organization;
 use App\Models\Project;
 use App\Models\Screenshot;
@@ -451,9 +451,7 @@ test('the time of a deleted screenshot is excluded from the total', function () 
     $user->currentOrganization->run(function () use ($user) {
         $entry = TimeEntry::factory()->forUser($user->id)->lasting(7200)->onDay(Carbon::today())->create();
 
-        app(DeleteScreenshot::class)->handle(
-            Screenshot::factory()->lasting(3600)->create(['time_entry_id' => $entry->id])
-        );
+        app(DeleteScreencasts::class)->handle($user, $user, [Screenshot::factory()->lasting(3600)->create(['time_entry_id' => $entry->id])->id]);
     });
 
     expect(totalTrackedPayload($user)['hours'])->toBe(1.0);
@@ -471,9 +469,7 @@ test('two equal sessions differ by exactly the time removed from one of them', f
     $user->currentOrganization->run(function () use ($user) {
         $entry = TimeEntry::factory()->forUser($user->id)->lasting(3600)->onDay(Carbon::today())->create();
 
-        app(DeleteScreenshot::class)->handle(
-            Screenshot::factory()->lasting(1800)->create(['time_entry_id' => $entry->id])
-        );
+        app(DeleteScreencasts::class)->handle($user, $user, [Screenshot::factory()->lasting(1800)->create(['time_entry_id' => $entry->id])->id]);
     });
 
     expect(totalTrackedPayload($user)['hours'] - $before)->toBe(0.5);

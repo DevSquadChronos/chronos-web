@@ -6,6 +6,13 @@ import {
     PopoverTrigger,
 } from '@/components/ui/popover';
 import { usePortalContainer } from '@/hooks/use-portal-container';
+import {
+    daysOf,
+    monthLabel,
+    monthOf,
+    shiftMonth,
+    WEEKDAYS,
+} from '@/lib/calendar';
 import { formatDayLabel, todayIn } from '@/lib/time-entries';
 import { cn } from '@/lib/utils';
 
@@ -13,39 +20,6 @@ type Props = {
     readonly date: string;
     readonly timezone: string;
     readonly onSelect: (date: string) => void;
-};
-
-const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
-
-const pad = (value: number): string => value.toString().padStart(2, '0');
-
-const monthOf = (date: string): string => date.slice(0, 7);
-
-const shiftMonth = (month: string, months: number): string => {
-    const [year, index] = month.split('-').map(Number);
-    const shifted = new Date(Date.UTC(year, index - 1 + months, 1));
-
-    return `${shifted.getUTCFullYear()}-${pad(shifted.getUTCMonth() + 1)}`;
-};
-
-const monthLabel = (month: string): string => {
-    const [year, index] = month.split('-').map(Number);
-
-    return new Intl.DateTimeFormat('en-US', {
-        month: 'long',
-        year: 'numeric',
-        timeZone: 'UTC',
-    }).format(new Date(Date.UTC(year, index - 1, 1)));
-};
-
-const daysOf = (month: string): (string | null)[] => {
-    const [year, index] = month.split('-').map(Number);
-    const leading = new Date(Date.UTC(year, index - 1, 1)).getUTCDay();
-    const total = new Date(Date.UTC(year, index, 0)).getUTCDate();
-
-    return Array.from({ length: leading + total }, (_, cell) =>
-        cell < leading ? null : `${month}-${pad(cell - leading + 1)}`,
-    );
 };
 
 export default function DatePicker({ date, timezone, onSelect }: Props) {
@@ -77,7 +51,7 @@ export default function DatePicker({ date, timezone, onSelect }: Props) {
                 <button
                     type="button"
                     aria-label="Change the day"
-                    className="flex h-9 items-center gap-2 rounded-md px-2 text-lg text-slate-600 transition-colors hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:outline-none dark:text-slate-300 dark:hover:bg-slate-800 dark:focus-visible:ring-indigo-400"
+                    className="flex h-9 items-center gap-2 rounded-md px-2 text-slate-600 transition-colors hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:outline-none dark:text-slate-300 dark:hover:bg-slate-800 dark:focus-visible:ring-indigo-400"
                 >
                     <CalendarIcon className="size-4 shrink-0 text-slate-400" />
                     <span className="min-w-32 text-center">

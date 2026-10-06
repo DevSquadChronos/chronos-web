@@ -18,6 +18,8 @@ return new class extends Migration {
             $table->dateTime('captured_at');
             $table->unsignedInteger('duration_seconds');
             $table->unsignedTinyInteger('activity_percent')->nullable();
+            $table->unsignedTinyInteger('keyboard_activity_percent')->nullable();
+            $table->unsignedTinyInteger('mouse_activity_percent')->nullable();
             $table->string('disk')->nullable();
             $table->string('path')->nullable();
             $table->unsignedTinyInteger('display_index')->nullable();

@@ -7,6 +7,7 @@ import {
     FolderClosed,
     LayoutDashboard,
     Lock,
+    MonitorPlay,
     Settings,
     UsersRound,
 } from 'lucide-react';
@@ -33,6 +34,7 @@ import {
 } from '@/routes/organization';
 import { index as projectsIndex } from '@/routes/projects';
 import { index as rolesIndex } from '@/routes/roles';
+import { index as screencastsIndex } from '@/routes/screencasts';
 import { index as taskTemplatesIndex } from '@/routes/task-templates';
 import { edit as editTime } from '@/routes/time';
 import type { Organization } from '@/types';
@@ -73,6 +75,13 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                       organization: currentOrganization.slug,
                   }).url,
                   icon: Clock,
+              },
+              {
+                  title: 'Screencasts',
+                  url: screencastsIndex({
+                      organization: currentOrganization.slug,
+                  }).url,
+                  icon: MonitorPlay,
               },
               ...(can.organization.manageRoles
                   ? [

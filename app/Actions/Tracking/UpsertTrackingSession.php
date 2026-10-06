@@ -30,10 +30,11 @@ class UpsertTrackingSession
                     'user_id'           => $member->id,
                 ],
                 [
-                    'task_id'          => $sync->taskId,
-                    'started_at'       => $sync->startedAt,
-                    'status'           => $sync->status,
-                    'duration_seconds' => $duration->totalSeconds(),
+                    'task_id'             => $sync->taskId,
+                    'started_at'          => $sync->startedAt,
+                    'status'              => $sync->status,
+                    'duration_seconds'    => $duration->totalSeconds(),
+                    'unsynced_elapsed_ms' => 0,
                 ]
             );
 

@@ -25,11 +25,12 @@ use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
  * @property int $task_id
  * @property CarbonImmutable $started_at
  * @property int $duration_seconds
+ * @property int $unsynced_elapsed_ms
  * @property TrackingSessionStatus $status
  * @property ?TrackingSessionPeriod $openPeriod
  * @property ?Carbon $created_at
  */
-#[Fillable(['client_session_id', 'user_id', 'task_id', 'started_at', 'duration_seconds', 'status'])]
+#[Fillable(['client_session_id', 'user_id', 'task_id', 'started_at', 'duration_seconds', 'unsynced_elapsed_ms', 'status'])]
 class TrackingSession extends Model
 {
     use BelongsToTenant;
@@ -38,6 +39,11 @@ class TrackingSession extends Model
 
     #[\Override]
     protected $dateFormat = 'Y-m-d H:i:s.v';
+
+    public function totalTrackedSeconds(): int
+    {
+        return $this->duration_seconds + intdiv($this->unsynced_elapsed_ms, 1000);
+    }
 
     /** @return HasMany<TrackingSessionPeriod, $this> */
     public function periods(): HasMany
