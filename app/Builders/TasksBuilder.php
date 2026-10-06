@@ -6,6 +6,8 @@ namespace App\Builders;
 
 use App\Models\Project;
 use App\Models\Task;
+use App\Models\TimeEntry;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -13,10 +15,47 @@ use Illuminate\Database\Eloquent\Builder;
  */
 class TasksBuilder extends Builder
 {
+    public function inProjectsForMember(int $userId): self
+    {
+        return $this
+            ->join('projects', 'projects.id', '=', 'tasks.project_id')
+            ->join('project_user', 'project_user.project_id', '=', 'projects.id')
+            ->where('project_user.user_id', $userId)
+            ->where('tasks.is_ad_hoc', false);
+    }
+
+    public function inLiveProjectsForMember(int $userId): self
+    {
+        return $this
+            ->inProjectsForMember($userId)
+            ->whereNull('projects.archived_at')
+            ->orderBy('projects.name')
+            ->orderBy('tasks.title')
+            ->select([
+                'tasks.id',
+                'tasks.title',
+                'tasks.project_id',
+                'tasks.requested_by_user_id',
+                'projects.name as project_name',
+            ]);
+    }
+
+    public function withTrackedSecondsForMember(int $userId, CarbonInterface $from, CarbonInterface $to): self
+    {
+        return $this->addSelect([
+            'tracked_seconds_today' => TimeEntry::query()
+                ->selectRaw('coalesce(sum(time_entries.tracked_seconds), 0)')
+                ->whereColumn('time_entries.task_id', 'tasks.id')
+                ->where('time_entries.user_id', $userId)
+                ->startedBetween($from, $to),
+        ]);
+    }
+
     public function forProjectTasksListing(Project $project): self
     {
         return $this
             ->forProject($project)
+            ->where('is_ad_hoc', false)
             ->orderByDesc('created_at')
             ->orderByDesc('id');
     }

@@ -3,6 +3,7 @@
 import { usePage } from '@inertiajs/react';
 import {
     ClipboardList,
+    Clock,
     FolderClosed,
     LayoutDashboard,
     Lock,
@@ -33,6 +34,7 @@ import {
 import { index as projectsIndex } from '@/routes/projects';
 import { index as rolesIndex } from '@/routes/roles';
 import { index as taskTemplatesIndex } from '@/routes/task-templates';
+import { edit as editTime } from '@/routes/time';
 import type { Organization } from '@/types';
 
 type PageProps = {
@@ -64,6 +66,13 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                       organization: currentOrganization.slug,
                   }).url,
                   icon: LayoutDashboard,
+              },
+              {
+                  title: 'Edit Time',
+                  url: editTime({
+                      organization: currentOrganization.slug,
+                  }).url,
+                  icon: Clock,
               },
               ...(can.organization.manageRoles
                   ? [

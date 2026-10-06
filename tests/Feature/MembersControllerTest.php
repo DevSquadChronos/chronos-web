@@ -2,6 +2,7 @@
 
 declare(strict_types = 1);
 
+use App\Enums\OrganizationPermission;
 use App\Models\OrganizationInvitation;
 use App\Models\OrganizationUser;
 use App\Models\Role;
@@ -61,11 +62,14 @@ test('a user with ManageMembers sees active members and pending invitations', fu
                     fn($roles) => !collect($roles)->pluck('value')->contains(DefaultOrganizationRoles::CUSTOM)
                         && !collect($roles)->pluck('value')->contains(DefaultOrganizationRoles::OWNER)
                 )
-                ->has('permissions', 4)
+                ->has('permissions', 5)
                 ->where('canCreateRole', true)
                 ->where(
                     'members.data',
-                    fn($members) => collect($members)->firstWhere('role', 'Product Manager')['permissions'] === ['manage members']
+                    fn($members) => collect($members)->firstWhere('role', 'Product Manager')['permissions'] === [
+                        OrganizationPermission::ManageMembers->value,
+                        OrganizationPermission::ManageTeamTime->value,
+                    ]
                 )
         );
 });
@@ -299,7 +303,7 @@ test('the member detail page shows role, assignable roles, and permission source
     App\Models\OrganizationUserPermissionOverride::create([
         'organization_id' => $organization->id,
         'user_id'         => $member->id,
-        'permission'      => App\Enums\OrganizationPermission::ManageMembers,
+        'permission'      => OrganizationPermission::ManageMembers,
         'granted'         => true,
     ]);
 

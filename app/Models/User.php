@@ -25,6 +25,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Support\Stringable;
+use Laravel\Sanctum\HasApiTokens;
 
 /**
  * @property int $id
@@ -34,6 +35,7 @@ use Illuminate\Support\Stringable;
  * @property string|null $google_id
  * @property string|null $avatar
  * @property Carbon|null $email_verified_at
+ * @property string|null $timezone
  * @property string|null $password
  * @property string|null $two_factor_secret
  * @property string|null $two_factor_recovery_codes
@@ -43,16 +45,24 @@ use Illuminate\Support\Stringable;
  * @property Carbon|null $updated_at
  * @property-read OrganizationUser $pivot
  */
-#[Fillable(['name', 'email', 'password', 'google_id', 'avatar', 'current_organization_id'])]
+#[Fillable(['name', 'email', 'password', 'google_id', 'avatar', 'current_organization_id', 'email_verified_at', 'timezone'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 class User extends Authenticatable implements MustVerifyEmail
 {
     use HandleOrganizationPermissions;
     use HandlePermissions;
+    use HasApiTokens;
     /** @use HasFactory<UserFactory> */
     use HasFactory;
     use Notifiable;
     use UsesCentralConnection;
+
+    public function resolvedTimezone(): string
+    {
+        return $this->timezone !== null && in_array($this->timezone, timezone_identifiers_list(), true)
+            ? $this->timezone
+            : 'UTC';
+    }
 
     /** @return BelongsToMany<Organization, $this, OrganizationUser, 'pivot'> */
     public function organizations(): BelongsToMany

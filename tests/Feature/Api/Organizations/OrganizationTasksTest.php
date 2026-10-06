@@ -1,0 +1,648 @@
+<?php
+
+declare(strict_types = 1);
+
+use App\Models\Organization;
+use App\Models\Project;
+use App\Models\Task;
+use App\Models\TimeEntry;
+use App\Models\User;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+
+/** @param array<string, string> $query */
+function organizationTasksUrl(Organization | string $organization, array $query = []): string
+{
+    $slug = $organization instanceof Organization ? $organization->slug : $organization;
+    $url  = "/api/organizations/{$slug}/tasks";
+
+    return $query === [] ? $url : $url . '?' . http_build_query($query);
+}
+
+/** @return array<string, string> */
+function memberDayWindow(Carbon $localMidnight, string $timezone = 'America/Sao_Paulo'): array
+{
+    $from = $localMidnight->copy()->shiftTimezone($timezone);
+
+    return [
+        'from' => $from->copy()->utc()->format('Y-m-d\TH:i:s.v\Z'),
+        'to'   => $from->copy()->addDay()->subMillisecond()->utc()->format('Y-m-d\TH:i:s.v\Z'),
+    ];
+}
+
+function joinProject(Project $project, User $user): void
+{
+    DB::table('project_user')->insert([
+        'project_id' => $project->id,
+        'user_id'    => $user->id,
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+}
+
+test('every task in the projects the caller belongs to is returned, whoever it is assigned to', function () {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+    $colleague    = activeMemberOf($organization);
+
+    $organization->run(function () use ($member, $colleague) {
+        $project = Project::factory()->create(['name' => 'Mobile App']);
+
+        joinProject($project, $member);
+
+        Task::factory()->assignedTo($member)->create(['project_id' => $project->id, 'title' => 'Offline sync']);
+        Task::factory()->assignedTo($colleague)->create(['project_id' => $project->id, 'title' => 'Retry queue']);
+        Task::factory()->create(['project_id' => $project->id, 'title' => 'Unassigned work']);
+    });
+
+    $response = $this->withHeaders(tokenHeaderFor($member))->getJson(organizationTasksUrl($organization));
+
+    $response->assertOk();
+    $response->assertJsonCount(3, 'tasks');
+    expect($response->json('tasks.*.title'))->toBe(['Offline sync', 'Retry queue', 'Unassigned work']);
+    expect($response->json('tasks.*.project.name'))->toBe(['Mobile App', 'Mobile App', 'Mobile App']);
+});
+
+test('tasks in a project the caller does not belong to are excluded, even when assigned to them', function () {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+
+    $organization->run(function () use ($member) {
+        $joined  = Project::factory()->create(['name' => 'Mobile App']);
+        $outside = Project::factory()->create(['name' => 'Atlas Core']);
+
+        joinProject($joined, $member);
+
+        Task::factory()->create(['project_id' => $joined->id, 'title' => 'Offline sync']);
+        Task::factory()->assignedTo($member)->create(['project_id' => $outside->id, 'title' => 'Token refresh']);
+    });
+
+    $response = $this->withHeaders(tokenHeaderFor($member))->getJson(organizationTasksUrl($organization));
+
+    $response->assertOk();
+    $response->assertJsonCount(1, 'tasks');
+    $response->assertJsonPath('tasks.0.title', 'Offline sync');
+});
+
+test('tasks in an archived project are excluded', function () {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+
+    $organization->run(function () use ($member) {
+        $live     = Project::factory()->create(['name' => 'Mobile App']);
+        $archived = Project::factory()->archived()->create(['name' => 'Legacy Portal']);
+
+        joinProject($live, $member);
+        joinProject($archived, $member);
+
+        Task::factory()->create(['project_id' => $live->id, 'title' => 'Offline sync']);
+        Task::factory()->create(['project_id' => $archived->id, 'title' => 'Decommission']);
+    });
+
+    $response = $this->withHeaders(tokenHeaderFor($member))->getJson(organizationTasksUrl($organization));
+
+    $response->assertOk();
+    $response->assertJsonCount(1, 'tasks');
+    $response->assertJsonPath('tasks.0.title', 'Offline sync');
+});
+
+test('tasks are ordered by project name then task title', function () {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+
+    $organization->run(function () use ($member) {
+        $mobile = Project::factory()->create(['name' => 'Mobile App']);
+        $atlas  = Project::factory()->create(['name' => 'Atlas Core']);
+
+        joinProject($mobile, $member);
+        joinProject($atlas, $member);
+
+        Task::factory()->create(['project_id' => $mobile->id, 'title' => 'Retry queue']);
+        Task::factory()->create(['project_id' => $mobile->id, 'title' => 'Offline sync']);
+        Task::factory()->create(['project_id' => $atlas->id, 'title' => 'Token refresh']);
+    });
+
+    $response = $this->withHeaders(tokenHeaderFor($member))->getJson(organizationTasksUrl($organization));
+
+    $response->assertOk();
+    expect($response->json('tasks.*.title'))->toBe(['Token refresh', 'Offline sync', 'Retry queue']);
+    expect($response->json('tasks.*.project.name'))->toBe(['Atlas Core', 'Mobile App', 'Mobile App']);
+});
+
+test('a task exposes only its id, title, project and requester', function () {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+    $colleague    = activeMemberOf($organization);
+
+    [$taskId, $projectId] = $organization->run(function () use ($member, $colleague) {
+        $project = Project::factory()->create(['name' => 'Mobile App']);
+
+        joinProject($project, $member);
+
+        $task = Task::factory()->assignedTo($colleague)->create([
+            'project_id'     => $project->id,
+            'title'          => 'Offline sync',
+            'description'    => 'Sensitive internal notes',
+            'jira_issue_id'  => '10001',
+            'jira_issue_key' => 'DTT-1',
+        ]);
+
+        return [$task->id, $project->id];
+    });
+
+    $response = $this->withHeaders(tokenHeaderFor($member))->getJson(organizationTasksUrl($organization));
+
+    $response->assertOk();
+    $response->assertExactJson([
+        'tasks' => [
+            [
+                'id'                    => $taskId,
+                'title'                 => 'Offline sync',
+                'project'               => ['id' => $projectId, 'name' => 'Mobile App'],
+                'tracked_seconds_today' => 0,
+                'requested_by'          => null,
+            ],
+        ],
+    ]);
+});
+
+test('a member who belongs to no project receives an empty list', function () {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+
+    $organization->run(function () {
+        $project = Project::factory()->create(['name' => 'Mobile App']);
+
+        Task::factory()->create(['project_id' => $project->id, 'title' => 'Offline sync']);
+    });
+
+    $response = $this->withHeaders(tokenHeaderFor($member))->getJson(organizationTasksUrl($organization));
+
+    $response->assertOk();
+    $response->assertExactJson(['tasks' => []]);
+});
+
+test('a member of another organization is forbidden', function () {
+    $organization = Organization::factory()->create();
+    $outsider     = activeMemberOf(Organization::factory()->create());
+
+    $organization->run(function () use ($outsider) {
+        $project = Project::factory()->create(['name' => 'Mobile App']);
+
+        joinProject($project, $outsider);
+
+        Task::factory()->assignedTo($outsider)->create(['project_id' => $project->id]);
+    });
+
+    $response = $this->withHeaders(tokenHeaderFor($outsider))->getJson(organizationTasksUrl($organization));
+
+    $response->assertStatus(403);
+});
+
+test('a deactivated member is forbidden', function () {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+
+    $organization->users()->updateExistingPivot($member->id, ['deactivated_at' => now()]);
+
+    $response = $this->withHeaders(tokenHeaderFor($member))->getJson(organizationTasksUrl($organization));
+
+    $response->assertStatus(403);
+});
+
+test('an unknown organization slug is refused', function () {
+    $member = activeMemberOf(Organization::factory()->create());
+
+    $response = $this->withHeaders(tokenHeaderFor($member))->getJson(organizationTasksUrl('not-a-real-slug'));
+
+    $response->assertStatus(404);
+});
+
+test('an unauthenticated request is refused before the organization is resolved', function () {
+    $organization = Organization::factory()->create();
+
+    $response = $this->getJson(organizationTasksUrl($organization));
+
+    $response->assertStatus(401);
+});
+
+test('an unknown slug leaks neither the slug nor the query that resolved it', function () {
+    $outsider = activeMemberOf(Organization::factory()->create());
+
+    $response = $this->withHeaders(tokenHeaderFor($outsider))->getJson(organizationTasksUrl('not-a-real-slug'));
+
+    $response->assertStatus(404);
+    expect($response->getContent())->not->toContain('not-a-real-slug');
+    expect($response->getContent())->not->toContain('No query results');
+});
+
+test('a refused request never queries the tenant tasks table', function () {
+    $organization = Organization::factory()->create();
+    $outsider     = activeMemberOf(Organization::factory()->create());
+
+    $organization->run(function () use ($outsider) {
+        $project = Project::factory()->create(['name' => 'Mobile App']);
+
+        joinProject($project, $outsider);
+
+        Task::factory()->assignedTo($outsider)->create(['project_id' => $project->id]);
+    });
+
+    $queries = capturedQueries(function () use ($outsider, $organization) {
+        $this->withHeaders(tokenHeaderFor($outsider))
+            ->getJson(organizationTasksUrl($organization))
+            ->assertStatus(403);
+    });
+
+    expect(queriesTouching($queries, 'tasks'))->toBe(0);
+});
+
+function taskTimeEntry(Project $project, Task $task, User $user, string $startedAt, int $seconds): void
+{
+    $start = Carbon::parse($startedAt);
+
+    TimeEntry::factory()->forUser($user->id)->create([
+        'project_id'       => $project->id,
+        'task_id'          => $task->id,
+        'started_at'       => $start,
+        'ended_at'         => $start->copy()->addSeconds($seconds),
+        'captured_seconds' => $seconds,
+        'tracked_seconds'  => $seconds,
+    ]);
+}
+
+test('the tracked seconds of the caller on a task inside the window are summed', function () {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+
+    $organization->run(function () use ($member) {
+        $project = Project::factory()->create(['name' => 'Mobile App']);
+
+        joinProject($project, $member);
+
+        $task = Task::factory()->create(['project_id' => $project->id, 'title' => 'Offline sync']);
+
+        taskTimeEntry($project, $task, $member, '2026-09-08T12:00:00Z', 900);
+        taskTimeEntry($project, $task, $member, '2026-09-08T15:30:00Z', 1500);
+    });
+
+    $window   = memberDayWindow(Carbon::parse('2026-09-08 00:00:00'));
+    $response = $this->withHeaders(tokenHeaderFor($member))->getJson(organizationTasksUrl($organization, $window));
+
+    $response->assertOk();
+    $response->assertJsonPath('tasks.0.tracked_seconds_today', 2400);
+});
+
+test('time the caller logged outside the window is ignored', function () {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+
+    $organization->run(function () use ($member) {
+        $project = Project::factory()->create(['name' => 'Mobile App']);
+
+        joinProject($project, $member);
+
+        $task = Task::factory()->create(['project_id' => $project->id, 'title' => 'Offline sync']);
+
+        taskTimeEntry($project, $task, $member, '2026-09-08T02:00:00Z', 600);
+        taskTimeEntry($project, $task, $member, '2026-09-08T12:00:00Z', 900);
+        taskTimeEntry($project, $task, $member, '2026-09-09T04:00:00Z', 1200);
+    });
+
+    $window   = memberDayWindow(Carbon::parse('2026-09-08 00:00:00'));
+    $response = $this->withHeaders(tokenHeaderFor($member))->getJson(organizationTasksUrl($organization, $window));
+
+    $response->assertOk();
+    $response->assertJsonPath('tasks.0.tracked_seconds_today', 900);
+});
+
+test('late evening work belongs to the day the member is living, not the day in utc', function () {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+
+    $organization->run(function () use ($member) {
+        $project = Project::factory()->create(['name' => 'Mobile App']);
+
+        joinProject($project, $member);
+
+        $task = Task::factory()->create(['project_id' => $project->id, 'title' => 'Offline sync']);
+
+        taskTimeEntry($project, $task, $member, '2026-09-09T00:30:00Z', 1800);
+    });
+
+    $window   = memberDayWindow(Carbon::parse('2026-09-08 00:00:00'));
+    $response = $this->withHeaders(tokenHeaderFor($member))->getJson(organizationTasksUrl($organization, $window));
+
+    $response->assertOk();
+    $response->assertJsonPath('tasks.0.tracked_seconds_today', 1800);
+});
+
+test('time another member logged on the same task is never counted', function () {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+    $colleague    = activeMemberOf($organization);
+
+    $organization->run(function () use ($member, $colleague) {
+        $project = Project::factory()->create(['name' => 'Mobile App']);
+
+        joinProject($project, $member);
+        joinProject($project, $colleague);
+
+        $task = Task::factory()->assignedTo($colleague)->create([
+            'project_id' => $project->id,
+            'title'      => 'Offline sync',
+        ]);
+
+        taskTimeEntry($project, $task, $colleague, '2026-09-08T12:00:00Z', 3600);
+        taskTimeEntry($project, $task, $member, '2026-09-08T14:00:00Z', 300);
+    });
+
+    $window   = memberDayWindow(Carbon::parse('2026-09-08 00:00:00'));
+    $response = $this->withHeaders(tokenHeaderFor($member))->getJson(organizationTasksUrl($organization, $window));
+
+    $response->assertOk();
+    $response->assertJsonPath('tasks.0.tracked_seconds_today', 300);
+});
+
+test('a task the caller logged no time on inside the window reports zero', function () {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+
+    $organization->run(function () use ($member) {
+        $project = Project::factory()->create(['name' => 'Mobile App']);
+
+        joinProject($project, $member);
+
+        $tracked = Task::factory()->create(['project_id' => $project->id, 'title' => 'Offline sync']);
+
+        Task::factory()->create(['project_id' => $project->id, 'title' => 'Retry queue']);
+
+        taskTimeEntry($project, $tracked, $member, '2026-09-08T12:00:00Z', 1200);
+    });
+
+    $window   = memberDayWindow(Carbon::parse('2026-09-08 00:00:00'));
+    $response = $this->withHeaders(tokenHeaderFor($member))->getJson(organizationTasksUrl($organization, $window));
+
+    $response->assertOk();
+    expect($response->json('tasks.*.tracked_seconds_today'))->toBe([1200, 0]);
+});
+
+test('a listing asked for without a window reports zero and never reads the time entries', function () {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+
+    $organization->run(function () use ($member) {
+        $project = Project::factory()->create(['name' => 'Mobile App']);
+
+        joinProject($project, $member);
+
+        $task = Task::factory()->create(['project_id' => $project->id, 'title' => 'Offline sync']);
+
+        taskTimeEntry($project, $task, $member, '2026-09-08T12:00:00Z', 1200);
+    });
+
+    $queries = capturedQueries(function () use ($member, $organization) {
+        $response = $this->withHeaders(tokenHeaderFor($member))->getJson(organizationTasksUrl($organization));
+
+        $response->assertOk();
+        $response->assertJsonPath('tasks.0.tracked_seconds_today', 0);
+    });
+
+    expect(queriesTouching($queries, 'time_entries'))->toBe(0);
+});
+
+test('the whole listing still costs a single query however many tasks carry time', function () {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+
+    $organization->run(function () use ($member) {
+        $project = Project::factory()->create(['name' => 'Mobile App']);
+
+        joinProject($project, $member);
+
+        foreach (['Offline sync', 'Retry queue', 'Token refresh'] as $index => $title) {
+            $task = Task::factory()->create(['project_id' => $project->id, 'title' => $title]);
+
+            taskTimeEntry($project, $task, $member, '2026-09-08T12:00:00Z', 600 * ($index + 1));
+        }
+    });
+
+    $window = memberDayWindow(Carbon::parse('2026-09-08 00:00:00'));
+
+    $queries = capturedQueries(function () use ($member, $organization, $window) {
+        $response = $this->withHeaders(tokenHeaderFor($member))
+            ->getJson(organizationTasksUrl($organization, $window));
+
+        $response->assertOk();
+        expect($response->json('tasks.*.tracked_seconds_today'))->toBe([600, 1200, 1800]);
+    });
+
+    expect(queriesTouching($queries, 'time_entries'))->toBe(1);
+    expect(queriesTouching($queries, 'tasks'))->toBe(1);
+});
+
+test('the fields the tracker already reads are untouched when a window is given', function () {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+
+    [$taskId, $projectId] = $organization->run(function () use ($member) {
+        $project = Project::factory()->create(['name' => 'Mobile App']);
+
+        joinProject($project, $member);
+
+        $task = Task::factory()->create([
+            'project_id'  => $project->id,
+            'title'       => 'Offline sync',
+            'description' => 'Sensitive internal notes',
+        ]);
+
+        taskTimeEntry($project, $task, $member, '2026-09-08T12:00:00Z', 1200);
+
+        return [$task->id, $project->id];
+    });
+
+    $window   = memberDayWindow(Carbon::parse('2026-09-08 00:00:00'));
+    $response = $this->withHeaders(tokenHeaderFor($member))->getJson(organizationTasksUrl($organization, $window));
+
+    $response->assertOk();
+    $response->assertExactJson([
+        'tasks' => [
+            [
+                'id'                    => $taskId,
+                'title'                 => 'Offline sync',
+                'project'               => ['id' => $projectId, 'name' => 'Mobile App'],
+                'tracked_seconds_today' => 1200,
+                'requested_by'          => null,
+            ],
+        ],
+    ]);
+});
+
+test('an invalid window is refused', function (array $window, string $field) {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+
+    $organization->run(function () use ($member) {
+        $project = Project::factory()->create(['name' => 'Mobile App']);
+
+        joinProject($project, $member);
+
+        Task::factory()->create(['project_id' => $project->id, 'title' => 'Offline sync']);
+    });
+
+    $response = $this->withHeaders(tokenHeaderFor($member))->getJson(organizationTasksUrl($organization, $window));
+
+    $response->assertStatus(422);
+    $response->assertJsonValidationErrors($field);
+})->with([
+    'only from'               => [['from' => '2026-09-08T03:00:00.000Z'], 'to'],
+    'only to'                 => [['to' => '2026-09-09T02:59:59.999Z'], 'from'],
+    'not a timestamp'         => [['from' => 'yesterday', 'to' => 'today'], 'from'],
+    'a bare date'             => [['from' => '2026-09-08', 'to' => '2026-09-09'], 'from'],
+    'ending before it starts' => [['from' => '2026-09-09T03:00:00.000Z', 'to' => '2026-09-08T03:00:00.000Z'], 'to'],
+    'ending where it starts'  => [['from' => '2026-09-08T03:00:00.000Z', 'to' => '2026-09-08T03:00:00.000Z'], 'to'],
+    'wider than 48 hours'     => [['from' => '2026-09-01T03:00:00.000Z', 'to' => '2026-09-08T03:00:00.000Z'], 'to'],
+]);
+
+test('an entry still open contributes nothing until the period that owns it closes', function () {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+
+    $organization->run(function () use ($member) {
+        $project = Project::factory()->create(['name' => 'Mobile App']);
+
+        joinProject($project, $member);
+
+        $task = Task::factory()->create(['project_id' => $project->id, 'title' => 'Offline sync']);
+
+        taskTimeEntry($project, $task, $member, '2026-09-08T12:00:00Z', 900);
+
+        TimeEntry::factory()->forUser($member->id)->open()->create([
+            'project_id' => $project->id,
+            'task_id'    => $task->id,
+            'started_at' => Carbon::parse('2026-09-08T14:00:00Z'),
+        ]);
+    });
+
+    $window   = memberDayWindow(Carbon::parse('2026-09-08 00:00:00'));
+    $response = $this->withHeaders(tokenHeaderFor($member))->getJson(organizationTasksUrl($organization, $window));
+
+    $response->assertOk();
+    $response->assertJsonPath('tasks.0.tracked_seconds_today', 900);
+});
+
+test('a task carries the member who requested it', function () {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+    $requester    = activeMemberOf($organization);
+
+    $requester->update(['name' => 'Tracy Black', 'avatar' => 'https://example.test/tracy.png']);
+
+    $organization->run(function () use ($member, $requester) {
+        $project = Project::factory()->create(['name' => 'Mobile App']);
+
+        joinProject($project, $member);
+
+        Task::factory()->create([
+            'project_id'           => $project->id,
+            'title'                => 'Offline sync',
+            'requested_by_user_id' => $requester->id,
+        ]);
+    });
+
+    $response = $this->withHeaders(tokenHeaderFor($member))->getJson(organizationTasksUrl($organization));
+
+    $response->assertOk();
+    $response->assertJsonPath('tasks.0.requested_by.id', $requester->id);
+    $response->assertJsonPath('tasks.0.requested_by.name', 'Tracy Black');
+    $response->assertJsonPath('tasks.0.requested_by.avatar', 'https://example.test/tracy.png');
+});
+
+test('a task nobody requested carries a null requester', function () {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+
+    $organization->run(function () use ($member) {
+        $project = Project::factory()->create();
+
+        joinProject($project, $member);
+
+        Task::factory()->create(['project_id' => $project->id, 'requested_by_user_id' => null]);
+    });
+
+    $response = $this->withHeaders(tokenHeaderFor($member))->getJson(organizationTasksUrl($organization));
+
+    $response->assertOk();
+    expect($response->json('tasks.0'))->toHaveKey('requested_by');
+    expect($response->json('tasks.0.requested_by'))->toBeNull();
+});
+
+test('a requester who no longer exists leaves the task without one', function () {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+    $requester    = activeMemberOf($organization);
+    $requesterId  = $requester->id;
+
+    $organization->run(function () use ($member, $requesterId) {
+        $project = Project::factory()->create();
+
+        joinProject($project, $member);
+
+        Task::factory()->create([
+            'project_id'           => $project->id,
+            'requested_by_user_id' => $requesterId,
+        ]);
+    });
+
+    $requester->forceDelete();
+
+    $response = $this->withHeaders(tokenHeaderFor($member))->getJson(organizationTasksUrl($organization));
+
+    $response->assertOk();
+    expect($response->json('tasks.0'))->toHaveKey('requested_by');
+    expect($response->json('tasks.0.requested_by'))->toBeNull();
+});
+
+test('the requesters of many tasks are resolved without a query per task', function () {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+    $requester    = activeMemberOf($organization);
+
+    $organization->run(function () use ($member, $requester) {
+        $project = Project::factory()->create();
+
+        joinProject($project, $member);
+
+        Task::factory()->count(5)->create([
+            'project_id'           => $project->id,
+            'requested_by_user_id' => $requester->id,
+        ]);
+    });
+
+    $queries = capturedQueries(function () use ($member, $organization) {
+        $this->withHeaders(tokenHeaderFor($member))
+            ->getJson(organizationTasksUrl($organization))
+            ->assertOk();
+    });
+
+    expect(queriesTouching($queries, 'from `users`'))->toBeLessThanOrEqual(2);
+});
+
+test('a one-off task created from the Edit Time page is not listed', function () {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+
+    $organization->run(function () use ($member) {
+        $project = Project::factory()->create();
+        joinProject($project, $member);
+
+        Task::factory()->create(['project_id' => $project->id, 'title' => 'Planned work']);
+        Task::factory()->adHoc()->create(['project_id' => $project->id, 'title' => 'One-off work']);
+    });
+
+    $response = $this->withHeaders(tokenHeaderFor($member))->getJson(organizationTasksUrl($organization));
+
+    $response->assertOk();
+    $response->assertJsonCount(1, 'tasks');
+    $response->assertJsonPath('tasks.0.title', 'Planned work');
+});

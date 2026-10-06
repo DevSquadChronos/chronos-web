@@ -24,6 +24,10 @@ class TelescopeServiceProvider extends TelescopeApplicationServiceProvider
         $isLocal = $this->app->environment('local');
 
         Telescope::filter(function (IncomingEntry $entry) use ($isLocal) {
+            if ($entry->type === 'request' && $this->isExcludedAuthApiRequest($entry)) {
+                return false;
+            }
+
             return $isLocal
                    || $entry->isReportableException()
                    || $entry->isFailedRequest()
@@ -33,11 +37,20 @@ class TelescopeServiceProvider extends TelescopeApplicationServiceProvider
         });
     }
 
+    private function isExcludedAuthApiRequest(IncomingEntry $entry): bool
+    {
+        $uri = (string) ($entry->content['uri'] ?? '');
+
+        return str_starts_with($uri, 'api/auth/');
+    }
+
     /**
      * Prevent sensitive request details from being logged by Telescope.
      */
     protected function hideSensitiveRequestDetails(): void
     {
+        Telescope::hideRequestParameters(['password', 'token']);
+
         if ($this->app->environment('local')) {
             return;
         }

@@ -2,10 +2,20 @@
 
 declare(strict_types = 1);
 
+use App\Models\Organization;
+use App\Models\Project;
+use App\Models\Task;
+use App\Models\TimeEntry;
+use App\Models\User;
+use App\Support\DefaultOrganizationRoles;
 use App\Support\Tenancy\TemplateCopyingSqliteDatabaseManager;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Laravel\Socialite\Contracts\User as SocialiteUserContract;
+use Laravel\Socialite\Facades\Socialite;
+use Mockery\MockInterface;
 use Tests\TestCase;
 
 /*
@@ -65,6 +75,50 @@ function something()
     // ..
 }
 
+function mockGoogleUser(
+    string $id,
+    string $email,
+    string $name,
+    ?bool $emailVerified = true,
+    ?string $avatar = 'https://lh3.googleusercontent.com/a/avatar-url',
+): void {
+    Socialite::shouldReceive('driver')
+        ->with('google')
+        ->andReturnSelf();
+
+    Socialite::shouldReceive('redirectUrl')->andReturnSelf();
+
+    Socialite::shouldReceive('user')->andReturn(
+        Mockery::mock(SocialiteUserContract::class, function (MockInterface $mock) use ($id, $email, $name, $emailVerified, $avatar) {
+            $mock->shouldReceive('getId')->andReturn($id);
+            $mock->shouldReceive('getEmail')->andReturn($email);
+            $mock->shouldReceive('getName')->andReturn($name);
+            $mock->shouldReceive('getAvatar')->andReturn($avatar);
+
+            if ($emailVerified !== null) {
+                $mock->user = ['email_verified' => $emailVerified];
+            }
+        })
+    );
+}
+
+/** @return array<string, string> */
+function tokenHeaderFor(User $user): array
+{
+    app('auth')->forgetGuards();
+
+    return ['Authorization' => 'Bearer ' . $user->createToken('test')->plainTextToken];
+}
+
+function activeMemberOf(Organization $organization, string $role = DefaultOrganizationRoles::MEMBER): User
+{
+    $user = User::factory()->create();
+
+    $organization->users()->attach($user, ['role' => $role]);
+
+    return $user;
+}
+
 function seedPermissions(): void
 {
     foreach (App\Enums\Can::cases() as $permission) {
@@ -96,4 +150,107 @@ function queriesTouching(array $queries, string $table): int
         $queries,
         fn(string $sql): bool => str_contains($sql, $table)
     ));
+}
+
+function attachToProject(Organization $organization, Project $project, User $member): void
+{
+    $organization->run(function () use ($project, $member): void {
+        DB::table('project_user')->insert([
+            'project_id' => $project->id,
+            'user_id'    => $member->id,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    });
+}
+
+/** @param array<string, mixed> $query */
+function editTimeUrl(Organization | string $organization, array $query = []): string
+{
+    $slug = $organization instanceof Organization ? $organization->slug : $organization;
+
+    return route('time.edit', ['organization' => $slug, ...$query]);
+}
+
+function editTimeProjectFor(Organization $organization, User $member, string $name = 'Notion: DevSquad'): Project
+{
+    return $organization->run(function () use ($member, $name): Project {
+        $project = Project::factory()->create(['name' => $name]);
+
+        DB::table('project_user')->insert([
+            'project_id' => $project->id,
+            'user_id'    => $member->id,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return $project;
+    });
+}
+
+function editTimeEntryFor(
+    Organization $organization,
+    User $member,
+    Project $project,
+    string $startedAt,
+    ?string $endedAt,
+    ?Task $task = null,
+): TimeEntry {
+    return $organization->run(function () use ($member, $project, $startedAt, $endedAt, $task): TimeEntry {
+        $started = CarbonImmutable::parse($startedAt);
+        $ended   = $endedAt === null ? null : CarbonImmutable::parse($endedAt);
+        $seconds = $ended === null ? 0 : (int) $started->diffInSeconds($ended);
+
+        return TimeEntry::factory()->create([
+            'project_id'       => $project->id,
+            'task_id'          => $task?->id,
+            'user_id'          => $member->id,
+            'started_at'       => $started,
+            'ended_at'         => $ended,
+            'captured_seconds' => $seconds,
+            'tracked_seconds'  => $seconds,
+        ]);
+    });
+}
+
+function timeEntryUpdateUrl(Organization $organization, TimeEntry | int $entry): string
+{
+    return route('time.entries.update', [
+        'organization' => $organization->slug,
+        'timeEntry'    => $entry instanceof TimeEntry ? $entry->id : $entry,
+    ]);
+}
+
+/** @return array<string, mixed> */
+function timeEntryUpdatePayload(Project $project, TimeEntry $entry, array $overrides = []): array
+{
+    return [
+        'date'       => '2026-09-15',
+        'started_at' => '2026-09-15T09:00:00.000Z',
+        'ended_at'   => '2026-09-15T10:00:00.000Z',
+        'project_id' => $project->id,
+        'task_id'    => null,
+        'reason'     => 'The tracker kept running through lunch',
+        'version'    => $entry->updated_at->toIso8601ZuluString('millisecond'),
+        ...$overrides,
+    ];
+}
+
+function timeEntryStoreUrl(Organization $organization): string
+{
+    return route('time.entries.store', ['organization' => $organization->slug]);
+}
+
+/** @return array<string, mixed> */
+function timeEntryStorePayload(Project $project, array $overrides = []): array
+{
+    return [
+        'date'       => '2026-09-15',
+        'started_at' => '2026-09-15T13:00:00.000Z',
+        'ended_at'   => '2026-09-15T14:30:00.000Z',
+        'project_id' => $project->id,
+        'task_id'    => null,
+        'reason'     => 'Tracker was closed during the client call',
+        ...$overrides,
+    ];
 }

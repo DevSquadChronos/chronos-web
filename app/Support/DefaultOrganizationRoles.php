@@ -41,12 +41,14 @@ class DefaultOrganizationRoles
                     OrganizationPermission::ManageMembers,
                     OrganizationPermission::ManageRoles,
                     OrganizationPermission::ManageProjects,
+                    OrganizationPermission::ManageTeamTime,
                 ],
             ],
             self::MANAGER => [
                 'name'        => 'Product Manager',
                 'permissions' => [
                     OrganizationPermission::ManageMembers,
+                    OrganizationPermission::ManageTeamTime,
                 ],
             ],
             self::MEMBER => [

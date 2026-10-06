@@ -76,6 +76,23 @@ test('the range includes both today and the first day of the window', function (
     expect(totalTrackedPayload($user)['hours'])->toBe(2.0);
 });
 
+test('an entry starting in the final fraction of a second of the range is included', function () {
+    $user = User::factory()->withOrganization()->create();
+
+    $user->currentOrganization->run(function () use ($user) {
+        $startedAt = Carbon::today()->endOfDay()->startOfSecond()->addMilliseconds(400);
+
+        TimeEntry::factory()->forUser($user->id)->create([
+            'started_at'       => $startedAt,
+            'ended_at'         => $startedAt->copy()->addMilliseconds(500),
+            'captured_seconds' => 3600,
+            'tracked_seconds'  => 3600,
+        ]);
+    });
+
+    expect(totalTrackedPayload($user)['hours'])->toBe(1.0);
+});
+
 test('work spanning midnight lands in the day each part happened', function () {
     $user = User::factory()->withOrganization()->create();
 
