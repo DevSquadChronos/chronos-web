@@ -18,6 +18,7 @@ use App\Http\Controllers\Api\UpdateTimeReportController;
 use App\Http\Controllers\Api\UploadScreenshotController;
 use App\Http\Controllers\Api\UpsertTrackingSessionController;
 use App\Http\Middleware\InitializeTenancyFromRouteOrganization;
+use App\Http\Middleware\ValidatePayloadSignature;
 use Illuminate\Support\Facades\Route;
 
 Route::post('auth/login', LoginController::class)
@@ -58,6 +59,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
 
                 Route::post('{organization:slug}/tracking/sessions', UpsertTrackingSessionController::class)
                     ->missing(fn() => abort(404))
+                    ->middleware(ValidatePayloadSignature::class)
                     ->name('tracking.sessions.upsert');
 
                 Route::get('{organization:slug}/tracking/sessions/active', ActiveTrackingSessionController::class)
@@ -66,14 +68,17 @@ Route::middleware('auth:sanctum')->group(function (): void {
 
                 Route::post('{organization:slug}/tracking/sessions/{clientSessionId}/screenshots', UploadScreenshotController::class)
                     ->missing(fn() => abort(404))
+                    ->middleware(ValidatePayloadSignature::class . ':screenshot')
                     ->name('tracking.sessions.screenshots.store');
 
                 Route::post('{organization:slug}/tracking/sessions/{clientSessionId}/activity', StoreActivityController::class)
                     ->missing(fn() => abort(404))
+                    ->middleware(ValidatePayloadSignature::class)
                     ->name('tracking.sessions.activity.store');
 
                 Route::patch('{organization:slug}/tracking/sessions/{clientSessionId}/time', UpdateTimeReportController::class)
                     ->missing(fn() => abort(404))
+                    ->middleware(ValidatePayloadSignature::class)
                     ->name('tracking.sessions.time.update');
 
                 Route::get('{organization:slug}/monitoring-settings', MonitoringSettingsController::class)
