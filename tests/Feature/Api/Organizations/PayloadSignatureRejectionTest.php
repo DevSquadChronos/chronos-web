@@ -263,6 +263,19 @@ test('a screenshot with a changed image byte or signed field gets 400 signature_
         ->assertExactJson(['code' => 'signature_invalid']);
 })->with(['image', 'captured_at', 'client_id', 'display_index']);
 
+test('a screenshot text field that was sent but not signed gets 400 signature_invalid', function () {
+    ['organization' => $organization, 'member' => $member, 'key' => $key, 'session' => $session] = rejectionContext();
+
+    ['fields' => $fields, 'path' => $path] = screenshotRequestFor($organization, $session);
+
+    $headers = signatureHeaders($key, 'POST', $path, screenshotBodyDigest($fields, "\x01\x02\x03"));
+
+    $this->withHeaders([...tokenHeaderFor($member), ...$headers])
+        ->post($path, [...$fields, 'extra_field' => '55', 'image' => UploadedFile::fake()->createWithContent('s.png', "\x01\x02\x03")])
+        ->assertStatus(400)
+        ->assertExactJson(['code' => 'signature_invalid']);
+});
+
 test('a screenshot without an image gets 400 signature_invalid', function () {
     ['organization' => $organization, 'member' => $member, 'key' => $key, 'session' => $session] = rejectionContext();
 

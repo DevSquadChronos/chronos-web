@@ -174,6 +174,31 @@ test('a signed screenshot upload is accepted', function () {
     $response->assertCreated();
 });
 
+test('a screenshot upload signs every text field it sends', function () {
+    Storage::fake(config('filesystems.default'));
+
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+    $key          = SigningKey::factory()->for($member)->create();
+    $session      = signedSyncOpenSessionFor($organization, $member);
+
+    $image  = UploadedFile::fake()->image('screenshot.png');
+    $fields = [
+        'captured_at'   => now()->toIso8601String(),
+        'client_id'     => (string) Str::uuid(),
+        'display_index' => '0',
+        'extra_field'   => '55',
+    ];
+    $path = "/api/organizations/{$organization->slug}/tracking/sessions/{$session->client_session_id}/screenshots";
+
+    $response = $this->withHeaders([
+        ...tokenHeaderFor($member),
+        ...signatureHeaders($key, 'POST', $path, screenshotBodyDigest($fields, (string) file_get_contents($image->getRealPath()))),
+    ])->post($path, [...$fields, 'image' => $image]);
+
+    $response->assertCreated();
+});
+
 test('JSON field order and whitespace do not matter, only the bytes that were signed', function (string $body) {
     ['organization' => $organization, 'member' => $member, 'key' => $key, 'session' => $session] = signedSyncContext();
 

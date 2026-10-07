@@ -68,7 +68,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
 
                 Route::post('{organization:slug}/tracking/sessions/{clientSessionId}/screenshots', UploadScreenshotController::class)
                     ->missing(fn() => abort(404))
-                    ->middleware(ValidatePayloadSignature::class . ':screenshot')
+                    ->middleware(ValidatePayloadSignature::class)
                     ->name('tracking.sessions.screenshots.store');
 
                 Route::post('{organization:slug}/tracking/sessions/{clientSessionId}/activity', StoreActivityController::class)

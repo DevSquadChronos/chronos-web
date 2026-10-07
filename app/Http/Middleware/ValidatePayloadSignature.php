@@ -7,20 +7,20 @@ namespace App\Http\Middleware;
 use App\Models\SigningKey;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 
 class ValidatePayloadSignature
 {
-    private const SIGNED_TEXT_FIELDS = ['captured_at', 'client_id', 'display_index'];
-
     /**
      * @param  Closure(Request): (Response)  $next
      */
-    public function handle(Request $request, Closure $next, string $bodyType = 'json'): Response
+    public function handle(Request $request, Closure $next): Response
     {
-        $failure = $this->failureCode($request, $bodyType);
+        $failure = $this->failureCode($request);
 
         if ($failure === null) {
             return $next($request);
@@ -38,7 +38,7 @@ class ValidatePayloadSignature
     /**
      * @return array{code: string, status: int}|null
      */
-    private function failureCode(Request $request, string $bodyType): ?array
+    private function failureCode(Request $request): ?array
     {
         $signature = $request->header('X-Signature');
 
@@ -52,7 +52,7 @@ class ValidatePayloadSignature
             return ['code' => 'signature_key_outdated', 'status' => 409];
         }
 
-        $expected = 'v1=' . hash_hmac('sha256', $this->signedString($request, $bodyType), $key);
+        $expected = 'v1=' . hash_hmac('sha256', $this->signedString($request), $key);
 
         if (!hash_equals($expected, $signature)) {
             return ['code' => 'signature_invalid', 'status' => 400];
@@ -74,40 +74,51 @@ class ValidatePayloadSignature
         return $signingKey->keyBytes();
     }
 
-    private function signedString(Request $request, string $bodyType): string
+    private function signedString(Request $request): string
     {
         return implode("\n", [
             'v1',
             $request->getMethod(),
             Str::before($request->getRequestUri(), '?'),
-            $bodyType === 'screenshot' ? $this->screenshotBodyDigest($request) : $this->jsonBodyDigest($request),
+            $this->bodyDigest($request),
         ]);
     }
 
-    private function jsonBodyDigest(Request $request): string
+    private function bodyDigest(Request $request): string
     {
-        return hash('sha256', $request->getContent());
+        return $this->isMultipart($request)
+            ? $this->multipartDigest($request)
+            : hash('sha256', $request->getContent());
     }
 
-    private function screenshotBodyDigest(Request $request): string
+    private function isMultipart(Request $request): bool
     {
-        $fields = [];
+        return str_starts_with((string) $request->header('Content-Type'), 'multipart/') || $request->allFiles() !== [];
+    }
 
-        foreach (self::SIGNED_TEXT_FIELDS as $name) {
-            $value = $request->post($name);
+    private function multipartDigest(Request $request): string
+    {
+        $fields = Arr::dot($request->post());
+        $files  = Arr::dot($request->allFiles());
 
-            $fields[$name] = is_scalar($value) ? "{$name}={$value}" : "{$name}=";
+        ksort($fields, SORT_STRING);
+        ksort($files, SORT_STRING);
+
+        $lines = [];
+
+        foreach ($fields as $name => $value) {
+            $lines[] = $name . '=' . (is_scalar($value) ? $value : '');
         }
 
-        ksort($fields);
+        foreach ($files as $name => $file) {
+            $hash = $file instanceof UploadedFile && $file->getRealPath() !== false
+                ? (string) hash_file('sha256', $file->getRealPath())
+                : 'missing';
 
-        $image = $request->file('image');
+            $lines[] = "{$name}_sha256={$hash}";
+        }
 
-        $imageHash = $image !== null && !is_array($image) && $image->getRealPath() !== false
-            ? (string) hash_file('sha256', $image->getRealPath())
-            : 'missing';
-
-        return hash('sha256', implode("\n", [...array_values($fields), "image_sha256={$imageHash}"]));
+        return hash('sha256', implode("\n", $lines));
     }
 
     private function logRejection(Request $request, string $code): void
