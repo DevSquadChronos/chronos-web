@@ -80,7 +80,7 @@ export default function UsbVolumeFilesSheet({
                     </SheetHeader>
                 )}
 
-                <div className="flex min-h-0 flex-1 flex-col gap-4 px-6 pb-6">
+                <div className="flex min-h-0 flex-1 flex-col gap-4 p-6">
                     <Input
                         placeholder="Search by file or folder name"
                         value={search}
