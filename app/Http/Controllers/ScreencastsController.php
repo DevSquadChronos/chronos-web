@@ -52,6 +52,7 @@ class ScreencastsController
             ->whereBetween('captured_at', [$rangeStart, $rangeEnd]);
 
         $captures = $inRange->clone()
+            ->with('timeEntry')
             ->when($tab === 'low_activity', fn($query) => $query->lowActivity())
             ->orderByDesc('captured_at')
             ->orderBy('display_index')
@@ -63,7 +64,7 @@ class ScreencastsController
             'members'                  => $members,
             'selectedMemberId'         => $subject->member->id,
             'viewingSelf'              => $subject->isSelf,
-            'canDeleteForViewedMember' => $subject->canWrite,
+            'canDeleteForViewedMember' => $subject->canWrite && $this->canDeleteCaptures($actor, $captures->first()),
             'view'                     => $request->view(),
             'rangeStart'               => $rangeStart->setTimezone($timezone)->toDateString(),
             'rangeEnd'                 => $rangeEnd->setTimezone($timezone)->subDay()->toDateString(),
@@ -87,6 +88,11 @@ class ScreencastsController
         $deleteScreencasts->handle($actor, $request->subjectMember(), $request->array('ids'));
 
         return back();
+    }
+
+    private function canDeleteCaptures(User $actor, ?Screenshot $firstCapture): bool
+    {
+        return $firstCapture instanceof Screenshot && $actor->can('delete', $firstCapture);
     }
 
     /**

@@ -537,3 +537,82 @@ test('view team screencasts alone does not reveal teammates without manage team 
         ->get(screencastsUrl($organization, ['member' => $colleague->id]))
         ->assertNotFound();
 });
+
+function screencastsMembersCanDelete(Organization $organization, bool $allowed): void
+{
+    $organization->run(fn() => new App\Models\MonitoringSetting()
+        ->forceFill([
+            'scope_type'                     => App\Enums\MonitoringScope::Organization,
+            'scope_id'                       => App\Models\MonitoringSetting::ORGANIZATION_SCOPE_ID,
+            'members_can_delete_screenshots' => $allowed,
+        ])
+        ->save());
+}
+
+test('a member cannot delete their own captures unless the organization allows it', function () {
+    $owner        = App\Models\User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $member       = activeMemberOf($organization, App\Support\DefaultOrganizationRoles::MEMBER);
+    $today        = CarbonImmutable::now('UTC')->toDateString();
+
+    $own = screencastsCaptureFor($organization, $member, $today . 'T09:00:00Z');
+
+    actingAs($member)
+        ->get(screencastsUrl($organization))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page->where('canDeleteForViewedMember', false));
+
+    actingAs($member)
+        ->delete(screencastsDestroyUrl($organization), ['ids' => [$own->id]])
+        ->assertForbidden();
+
+    $organization->run(fn() => expect($own->fresh()->trashed())->toBeFalse());
+
+    screencastsMembersCanDelete($organization, true);
+
+    actingAs($member)
+        ->get(screencastsUrl($organization))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page->where('canDeleteForViewedMember', true));
+
+    actingAs($member)
+        ->delete(screencastsDestroyUrl($organization), ['ids' => [$own->id]])
+        ->assertRedirect();
+
+    $organization->run(fn() => expect($own->fresh()->trashed())->toBeTrue());
+});
+
+test('the members can delete setting never lets a member delete a teammate capture', function () {
+    $owner        = App\Models\User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $member       = activeMemberOf($organization, App\Support\DefaultOrganizationRoles::MEMBER);
+    $colleague    = activeMemberOf($organization, App\Support\DefaultOrganizationRoles::MEMBER);
+    $today        = CarbonImmutable::now('UTC')->toDateString();
+
+    $theirs = screencastsCaptureFor($organization, $colleague, $today . 'T09:00:00Z');
+
+    screencastsMembersCanDelete($organization, true);
+
+    actingAs($member)
+        ->delete(screencastsDestroyUrl($organization), ['ids' => [$theirs->id]])
+        ->assertForbidden();
+
+    $organization->run(fn() => expect($theirs->fresh()->trashed())->toBeFalse());
+});
+
+test('an admin can delete their own captures even when members are not allowed to', function () {
+    $owner        = App\Models\User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $admin        = activeMemberOf($organization, App\Support\DefaultOrganizationRoles::ADMIN);
+    $today        = CarbonImmutable::now('UTC')->toDateString();
+
+    $own = screencastsCaptureFor($organization, $admin, $today . 'T09:00:00Z');
+
+    screencastsMembersCanDelete($organization, false);
+
+    actingAs($admin)
+        ->delete(screencastsDestroyUrl($organization), ['ids' => [$own->id]])
+        ->assertRedirect();
+
+    $organization->run(fn() => expect($own->fresh()->trashed())->toBeTrue());
+});

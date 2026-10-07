@@ -3,6 +3,8 @@
 declare(strict_types = 1);
 
 use App\Actions\Screencasts\DeleteScreencasts;
+use App\Enums\MonitoringScope;
+use App\Models\MonitoringSetting;
 use App\Models\Organization;
 use App\Models\Project;
 use App\Models\Screenshot;
@@ -801,6 +803,14 @@ test('a later upsert does not restore the seconds a discarded screenshot took aw
         ->assertCreated();
 
     $organization->run(function () use ($member) {
+        new MonitoringSetting()
+            ->forceFill([
+                'scope_type'                     => MonitoringScope::Organization,
+                'scope_id'                       => MonitoringSetting::ORGANIZATION_SCOPE_ID,
+                'members_can_delete_screenshots' => true,
+            ])
+            ->save();
+
         $screenshot = Screenshot::factory()->create([
             'time_entry_id'    => TimeEntry::query()->sole()->id,
             'duration_seconds' => 10 * 60,
