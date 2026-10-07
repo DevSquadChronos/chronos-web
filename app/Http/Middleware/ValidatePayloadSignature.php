@@ -9,7 +9,6 @@ use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -25,8 +24,6 @@ class ValidatePayloadSignature
         if ($failure === null) {
             return $next($request);
         }
-
-        $this->logRejection($request, $failure['code']);
 
         if (config('signing.enforce')) {
             return $this->reject($failure['code'], $failure['status']);
@@ -119,19 +116,6 @@ class ValidatePayloadSignature
         }
 
         return hash('sha256', implode("\n", $lines));
-    }
-
-    private function logRejection(Request $request, string $code): void
-    {
-        $keyId = $request->header('X-Signature-Key-Id');
-
-        Log::warning('Payload signature rejected', array_filter([
-            'code'     => $code,
-            'user_id'  => $request->user()->getAuthIdentifier(),
-            'endpoint' => $request->route()?->getName(),
-            'key_id'   => is_string($keyId) ? Str::limit((string) preg_replace('/[^\x20-\x7E]/', '', $keyId), 64, '') : null,
-            'enforced' => (bool) config('signing.enforce'),
-        ], fn(mixed $value): bool => $value !== null));
     }
 
     private function reject(string $code, int $status): Response
