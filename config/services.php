@@ -39,6 +39,8 @@ return [
 
     'dtt_app' => [
         'callback_uri' => env('DTT_APP_CALLBACK_URI', 'dtt-app://auth/callback'),
+        'launch_uri'   => env('DTT_APP_LAUNCH_URI', 'dtt-app://open'),
+        'download_url' => env('DTT_APP_DOWNLOAD_URL'),
     ],
 
     'slack' => [

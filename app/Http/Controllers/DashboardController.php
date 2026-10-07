@@ -70,6 +70,10 @@ class DashboardController
             'canFilterByPerson' => $visibility->canFilterByPerson,
             'canFilterByRole'   => $visibility->canFilterByRole,
             'getStarted'        => $checklist->handle($user, $organization),
+            'tracker'           => [
+                'launchUrl'   => config()->string('services.dtt_app.launch_uri'),
+                'downloadUrl' => config('services.dtt_app.download_url') ?: null,
+            ],
             ...$this->deferredWidgets($query),
             ...$this->widgets->onDemand($query),
         ]);

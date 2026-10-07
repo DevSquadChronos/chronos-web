@@ -111,6 +111,39 @@ test('authenticated users can visit their organization dashboard', function () {
         ->assertInertia(fn(Assert $page) => $page->component('dashboard'));
 });
 
+test('the dashboard exposes the tracker launch url from config', function () {
+    config(['services.dtt_app.launch_uri' => 'dtt-app-test://open']);
+
+    $user = User::factory()->withOrganization()->create();
+
+    actingAs($user)
+        ->get(route('dashboard.index', ['organization' => $user->currentOrganization->slug]))
+        ->assertInertia(fn(Assert $page) => $page->where('tracker.launchUrl', 'dtt-app-test://open'));
+});
+
+test('the dashboard tracker download url is null when not configured', function (?string $downloadUrl) {
+    config(['services.dtt_app.download_url' => $downloadUrl]);
+
+    $user = User::factory()->withOrganization()->create();
+
+    actingAs($user)
+        ->get(route('dashboard.index', ['organization' => $user->currentOrganization->slug]))
+        ->assertInertia(fn(Assert $page) => $page->where('tracker.downloadUrl', null));
+})->with([
+    'unset' => [null],
+    'empty' => [''],
+]);
+
+test('the dashboard exposes the configured tracker download url', function () {
+    config(['services.dtt_app.download_url' => 'https://example.com/chronos']);
+
+    $user = User::factory()->withOrganization()->create();
+
+    actingAs($user)
+        ->get(route('dashboard.index', ['organization' => $user->currentOrganization->slug]))
+        ->assertInertia(fn(Assert $page) => $page->where('tracker.downloadUrl', 'https://example.com/chronos'));
+});
+
 test('the dashboard defaults the range prop to 7 when no query param is given', function () {
     $user = User::factory()->withOrganization()->create();
 

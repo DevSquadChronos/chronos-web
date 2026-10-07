@@ -8,6 +8,11 @@ export type PersonOptionGroups = {
 
 export type DashboardRange = 7 | 14 | 30;
 
+export type DashboardTracker = {
+    launchUrl: string;
+    downloadUrl: string | null;
+};
+
 export type DashboardFilters = {
     projects: string[];
     roles: string[];

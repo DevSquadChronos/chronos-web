@@ -1,16 +1,19 @@
 import { usePage } from '@inertiajs/react';
-import { Clock } from 'lucide-react';
+import { Clock, ExternalLink } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { colorForProjectRank } from '@/lib/project-colors';
 import { formatHours } from '@/lib/time-by-project';
 import { cn } from '@/lib/utils';
-import type { TimeByProjectPayload } from '@/types/dashboard';
+import type { DashboardTracker, TimeByProjectPayload } from '@/types/dashboard';
 
 type PageProps = {
     timeByProject: TimeByProjectPayload;
+    tracker: DashboardTracker;
 };
 
 function TimeByProjectEmptyState() {
+    const { tracker } = usePage<PageProps>().props;
+
     return (
         <div className="flex flex-1 flex-col items-center justify-center gap-3 py-12 text-center">
             <div className="flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
@@ -24,9 +27,26 @@ function TimeByProjectEmptyState() {
                 </p>
             </div>
 
-            <Button variant="outline" size="sm">
-                Open tracker
+            <Button variant="outline" size="sm" asChild>
+                <a href={tracker.launchUrl}>Open tracker</a>
             </Button>
+
+            <p className="text-sm text-muted-foreground">
+                Don't have the tracker?{' '}
+                {tracker.downloadUrl ? (
+                    <a
+                        href={tracker.downloadUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 underline underline-offset-4 hover:text-foreground"
+                    >
+                        Download it
+                        <ExternalLink className="size-3" />
+                    </a>
+                ) : (
+                    'Ask your organization owner for the installer.'
+                )}
+            </p>
         </div>
     );
 }
