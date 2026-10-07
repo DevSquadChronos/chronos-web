@@ -409,10 +409,6 @@ class EditTimeController
      */
     private function notWorkingRows(Collection $day, CarbonImmutable $opensAt, array $window, LengthAwarePaginator $entries): array
     {
-        if ($day->isEmpty()) {
-            return [];
-        }
-
         $closesAt = $window['to']->min(CarbonImmutable::now());
         $cursor   = $opensAt;
 
@@ -439,7 +435,7 @@ class EditTimeController
             }
         }
 
-        if ($entries->isNotEmpty() && $entries->currentPage() >= $entries->lastPage() && $closesAt->greaterThan($cursor)) {
+        if ($entries->currentPage() >= $entries->lastPage() && $closesAt->greaterThan($cursor)) {
             $rows[] = $this->notWorkingRow($cursor, $closesAt);
         }
 
