@@ -48,45 +48,36 @@ Route::middleware('auth:sanctum')->group(function (): void {
                 ->middleware(InitializeTenancyFromRouteOrganization::class)
                 ->group(function (): void {
                     Route::get('tasks', TasksController::class)
-                        ->missing(fn() => abort(404))
                         ->name('tasks.index');
 
                     Route::get('time-summary', TimeSummaryController::class)
-                        ->missing(fn() => abort(404))
                         ->name('time-summary.show');
 
                     Route::get('time-entries', TimeEntriesController::class)
-                        ->missing(fn() => abort(404))
                         ->name('time-entries.index');
 
                     Route::prefix('tracking/sessions')
                         ->name('tracking.sessions.')
                         ->group(function (): void {
                             Route::get('active', ActiveTrackingSessionController::class)
-                                ->missing(fn() => abort(404))
                                 ->name('active');
 
                             Route::middleware(ValidatePayloadSignature::class)->group(function (): void {
                                 Route::post('/', UpsertTrackingSessionController::class)
-                                    ->missing(fn() => abort(404))
                                     ->name('upsert');
 
                                 Route::post('{clientSessionId}/screenshots', UploadScreenshotController::class)
-                                    ->missing(fn() => abort(404))
                                     ->name('screenshots.store');
 
                                 Route::post('{clientSessionId}/activity', StoreActivityController::class)
-                                    ->missing(fn() => abort(404))
                                     ->name('activity.store');
 
                                 Route::patch('{clientSessionId}/time', UpdateTimeReportController::class)
-                                    ->missing(fn() => abort(404))
                                     ->name('time.update');
                             });
                         });
 
                     Route::get('monitoring-settings', MonitoringSettingsController::class)
-                        ->missing(fn() => abort(404))
                         ->name('monitoring-settings.show');
                 });
         });
