@@ -616,3 +616,42 @@ test('an admin can delete their own captures even when members are not allowed t
 
     $organization->run(fn() => expect($own->fresh()->trashed())->toBeTrue());
 });
+
+test('a manager only sees the teammate captures of projects they are assigned to', function () {
+    $owner        = App\Models\User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $manager      = activeMemberOf($organization, App\Support\DefaultOrganizationRoles::MANAGER);
+    $developer    = activeMemberOf($organization, App\Support\DefaultOrganizationRoles::MEMBER);
+    $today        = CarbonImmutable::now('UTC')->toDateString();
+
+    $projectA = editTimeProjectFor($organization, $manager);
+    $projectB = editTimeProjectFor($organization, $developer, 'Project B');
+    attachToProject($organization, $projectA, $developer);
+
+    $visible = $organization->run(function () use ($developer, $projectA, $today): Screenshot {
+        $entry = TimeEntry::factory()->forUser($developer->id)->forProject($projectA)->lasting(600)->onDay(CarbonImmutable::parse($today))->create();
+
+        return Screenshot::factory()->create(['time_entry_id' => $entry->id, 'captured_at' => $today . 'T09:00:00Z']);
+    });
+
+    $hidden = $organization->run(function () use ($developer, $projectB, $today): Screenshot {
+        $entry = TimeEntry::factory()->forUser($developer->id)->forProject($projectB)->lasting(600)->onDay(CarbonImmutable::parse($today))->create();
+
+        return Screenshot::factory()->create(['time_entry_id' => $entry->id, 'captured_at' => $today . 'T10:00:00Z']);
+    });
+
+    actingAs($manager)
+        ->get(screencastsUrl($organization, ['member' => $developer->id]))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->has('captures.data', 1)
+            ->where('captures.data.0.id', $visible->id)
+            ->where('filterCounts.all', 1)
+            ->where('canDeleteForViewedMember', true));
+
+    actingAs($manager)
+        ->delete(screencastsDestroyUrl($organization), ['ids' => [$hidden->id], 'member' => $developer->id])
+        ->assertForbidden();
+
+    $organization->run(fn() => expect($hidden->fresh()->trashed())->toBeFalse());
+});

@@ -48,7 +48,12 @@ class ScreencastsController
             : null;
 
         $inRange = Screenshot::query()
-            ->whereHas('timeEntry', fn($query) => $query->where('user_id', $subject->member->id))
+            ->whereHas('timeEntry', fn($query) => $query
+                ->where('user_id', $subject->member->id)
+                ->when(
+                    $subject->restrictsProjects(),
+                    fn($query) => $query->whereIn('project_id', $subject->projectIds ?? []),
+                ))
             ->whereBetween('captured_at', [$rangeStart, $rangeEnd]);
 
         $captures = $inRange->clone()
