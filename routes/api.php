@@ -44,46 +44,50 @@ Route::middleware('auth:sanctum')->group(function (): void {
         ->group(function (): void {
             Route::get('/', OrganizationsController::class)->name('index');
 
-            Route::middleware(InitializeTenancyFromRouteOrganization::class)->group(function (): void {
-                Route::get('{organization:slug}/tasks', TasksController::class)
-                    ->missing(fn() => abort(404))
-                    ->name('tasks.index');
+            Route::prefix('{organization:slug}')
+                ->middleware(InitializeTenancyFromRouteOrganization::class)
+                ->group(function (): void {
+                    Route::get('tasks', TasksController::class)
+                        ->missing(fn() => abort(404))
+                        ->name('tasks.index');
 
-                Route::get('{organization:slug}/time-summary', TimeSummaryController::class)
-                    ->missing(fn() => abort(404))
-                    ->name('time-summary.show');
+                    Route::get('time-summary', TimeSummaryController::class)
+                        ->missing(fn() => abort(404))
+                        ->name('time-summary.show');
 
-                Route::get('{organization:slug}/time-entries', TimeEntriesController::class)
-                    ->missing(fn() => abort(404))
-                    ->name('time-entries.index');
+                    Route::get('time-entries', TimeEntriesController::class)
+                        ->missing(fn() => abort(404))
+                        ->name('time-entries.index');
 
-                Route::post('{organization:slug}/tracking/sessions', UpsertTrackingSessionController::class)
-                    ->missing(fn() => abort(404))
-                    ->middleware(ValidatePayloadSignature::class)
-                    ->name('tracking.sessions.upsert');
+                    Route::prefix('tracking/sessions')
+                        ->name('tracking.sessions.')
+                        ->group(function (): void {
+                            Route::get('active', ActiveTrackingSessionController::class)
+                                ->missing(fn() => abort(404))
+                                ->name('active');
 
-                Route::get('{organization:slug}/tracking/sessions/active', ActiveTrackingSessionController::class)
-                    ->missing(fn() => abort(404))
-                    ->name('tracking.sessions.active');
+                            Route::middleware(ValidatePayloadSignature::class)->group(function (): void {
+                                Route::post('/', UpsertTrackingSessionController::class)
+                                    ->missing(fn() => abort(404))
+                                    ->name('upsert');
 
-                Route::post('{organization:slug}/tracking/sessions/{clientSessionId}/screenshots', UploadScreenshotController::class)
-                    ->missing(fn() => abort(404))
-                    ->middleware(ValidatePayloadSignature::class)
-                    ->name('tracking.sessions.screenshots.store');
+                                Route::post('{clientSessionId}/screenshots', UploadScreenshotController::class)
+                                    ->missing(fn() => abort(404))
+                                    ->name('screenshots.store');
 
-                Route::post('{organization:slug}/tracking/sessions/{clientSessionId}/activity', StoreActivityController::class)
-                    ->missing(fn() => abort(404))
-                    ->middleware(ValidatePayloadSignature::class)
-                    ->name('tracking.sessions.activity.store');
+                                Route::post('{clientSessionId}/activity', StoreActivityController::class)
+                                    ->missing(fn() => abort(404))
+                                    ->name('activity.store');
 
-                Route::patch('{organization:slug}/tracking/sessions/{clientSessionId}/time', UpdateTimeReportController::class)
-                    ->missing(fn() => abort(404))
-                    ->middleware(ValidatePayloadSignature::class)
-                    ->name('tracking.sessions.time.update');
+                                Route::patch('{clientSessionId}/time', UpdateTimeReportController::class)
+                                    ->missing(fn() => abort(404))
+                                    ->name('time.update');
+                            });
+                        });
 
-                Route::get('{organization:slug}/monitoring-settings', MonitoringSettingsController::class)
-                    ->missing(fn() => abort(404))
-                    ->name('monitoring-settings.show');
-            });
+                    Route::get('monitoring-settings', MonitoringSettingsController::class)
+                        ->missing(fn() => abort(404))
+                        ->name('monitoring-settings.show');
+                });
         });
 });
