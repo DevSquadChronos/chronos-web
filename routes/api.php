@@ -32,48 +32,53 @@ Route::middleware('auth:sanctum')->group(function (): void {
 
     Route::post('auth/logout', LogoutController::class)->name('api.auth.logout');
 
-    Route::middleware('throttle:api')
-        ->prefix('organizations')
+    Route::prefix('organizations')
         ->name('api.organizations.')
         ->group(function (): void {
-            Route::get('/', OrganizationsController::class)->name('index');
+            Route::get('/', OrganizationsController::class)
+                ->middleware('throttle:tracker-read')
+                ->name('index');
 
             Route::middleware(InitializeTenancyFromRouteOrganization::class)->group(function (): void {
-                Route::get('{organization:slug}/tasks', TasksController::class)
-                    ->missing(fn() => abort(404))
-                    ->name('tasks.index');
+                Route::middleware('throttle:tracker-read')->group(function (): void {
+                    Route::get('{organization:slug}/tasks', TasksController::class)
+                        ->missing(fn() => abort(404))
+                        ->name('tasks.index');
 
-                Route::get('{organization:slug}/time-summary', TimeSummaryController::class)
-                    ->missing(fn() => abort(404))
-                    ->name('time-summary.show');
+                    Route::get('{organization:slug}/time-summary', TimeSummaryController::class)
+                        ->missing(fn() => abort(404))
+                        ->name('time-summary.show');
 
-                Route::get('{organization:slug}/time-entries', TimeEntriesController::class)
-                    ->missing(fn() => abort(404))
-                    ->name('time-entries.index');
+                    Route::get('{organization:slug}/time-entries', TimeEntriesController::class)
+                        ->missing(fn() => abort(404))
+                        ->name('time-entries.index');
 
-                Route::post('{organization:slug}/tracking/sessions', UpsertTrackingSessionController::class)
-                    ->missing(fn() => abort(404))
-                    ->name('tracking.sessions.upsert');
+                    Route::get('{organization:slug}/tracking/sessions/active', ActiveTrackingSessionController::class)
+                        ->missing(fn() => abort(404))
+                        ->name('tracking.sessions.active');
 
-                Route::get('{organization:slug}/tracking/sessions/active', ActiveTrackingSessionController::class)
-                    ->missing(fn() => abort(404))
-                    ->name('tracking.sessions.active');
+                    Route::get('{organization:slug}/monitoring-settings', MonitoringSettingsController::class)
+                        ->missing(fn() => abort(404))
+                        ->name('monitoring-settings.show');
+                });
 
-                Route::post('{organization:slug}/tracking/sessions/{clientSessionId}/screenshots', UploadScreenshotController::class)
-                    ->missing(fn() => abort(404))
-                    ->name('tracking.sessions.screenshots.store');
+                Route::middleware('throttle:tracker-sync')->group(function (): void {
+                    Route::post('{organization:slug}/tracking/sessions', UpsertTrackingSessionController::class)
+                        ->missing(fn() => abort(404))
+                        ->name('tracking.sessions.upsert');
 
-                Route::post('{organization:slug}/tracking/sessions/{clientSessionId}/activity', StoreActivityController::class)
-                    ->missing(fn() => abort(404))
-                    ->name('tracking.sessions.activity.store');
+                    Route::post('{organization:slug}/tracking/sessions/{clientSessionId}/screenshots', UploadScreenshotController::class)
+                        ->missing(fn() => abort(404))
+                        ->name('tracking.sessions.screenshots.store');
 
-                Route::patch('{organization:slug}/tracking/sessions/{clientSessionId}/time', UpdateTimeReportController::class)
-                    ->missing(fn() => abort(404))
-                    ->name('tracking.sessions.time.update');
+                    Route::post('{organization:slug}/tracking/sessions/{clientSessionId}/activity', StoreActivityController::class)
+                        ->missing(fn() => abort(404))
+                        ->name('tracking.sessions.activity.store');
 
-                Route::get('{organization:slug}/monitoring-settings', MonitoringSettingsController::class)
-                    ->missing(fn() => abort(404))
-                    ->name('monitoring-settings.show');
+                    Route::patch('{organization:slug}/tracking/sessions/{clientSessionId}/time', UpdateTimeReportController::class)
+                        ->missing(fn() => abort(404))
+                        ->name('tracking.sessions.time.update');
+                });
             });
         });
 });
