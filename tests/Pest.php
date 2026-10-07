@@ -194,7 +194,7 @@ function editTimeEntryFor(
     return $organization->run(function () use ($member, $project, $startedAt, $endedAt, $task): TimeEntry {
         $started = CarbonImmutable::parse($startedAt);
         $ended   = $endedAt === null ? null : CarbonImmutable::parse($endedAt);
-        $seconds = $ended === null ? 0 : (int) $started->diffInSeconds($ended);
+        $seconds = $ended instanceof CarbonImmutable ? (int) $started->diffInSeconds($ended) : 0;
 
         return TimeEntry::factory()->create([
             'project_id'       => $project->id,
@@ -234,6 +234,21 @@ function timeEntryUpdatePayload(Project $project, TimeEntry $entry, array $overr
 function timeEntryStoreUrl(Organization $organization): string
 {
     return route('time.entries.store', ['organization' => $organization->slug]);
+}
+
+/** @param array<string, mixed> $query */
+function screencastsUrl(Organization | string $organization, array $query = []): string
+{
+    $slug = $organization instanceof Organization ? $organization->slug : $organization;
+
+    return route('screencasts.index', ['organization' => $slug, ...$query]);
+}
+
+function screencastsDestroyUrl(Organization | string $organization): string
+{
+    $slug = $organization instanceof Organization ? $organization->slug : $organization;
+
+    return route('screencasts.destroy', ['organization' => $slug]);
 }
 
 /** @return array<string, mixed> */

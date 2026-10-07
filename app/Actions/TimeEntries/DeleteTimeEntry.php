@@ -5,6 +5,8 @@ declare(strict_types = 1);
 namespace App\Actions\TimeEntries;
 
 use App\Enums\TimeEntryAdjustmentAction;
+use App\Events\TimeEntryChanged;
+use App\Models\Organization;
 use App\Models\TimeEntry;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -28,6 +30,11 @@ class DeleteTimeEntry
             );
 
             $entry->delete();
+
+            /** @var Organization $organization */
+            $organization = tenant();
+
+            TimeEntryChanged::dispatch($entry->user_id, $organization->slug, TimeEntryAdjustmentAction::Deleted);
         });
     }
 }

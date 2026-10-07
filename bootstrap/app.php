@@ -12,6 +12,7 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\Route;
 use Sentry\Laravel\Integration;
 use Stancl\Tenancy\Contracts\TenantCouldNotBeIdentifiedException;
@@ -25,6 +26,8 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__ . '/../routes/console.php',
         health: '/up',
         then: function (): void {
+            Broadcast::routes(['middleware' => ['web', 'auth', 'throttle:api']]);
+
             Route::middleware([
                 'web',
                 'auth',
@@ -36,6 +39,10 @@ return Application::configure(basePath: dirname(__DIR__))
                 ->group(base_path('routes/tenant.php'));
         },
     )
+    ->withBroadcasting(__DIR__ . '/../routes/channels.php', [
+        'prefix'     => 'api',
+        'middleware' => ['auth:sanctum', 'throttle:api'],
+    ])
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
 

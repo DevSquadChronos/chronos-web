@@ -24,4 +24,9 @@ class TrackingSessionPolicy
     {
         return $trackingSession->user_id === $user->id;
     }
+
+    public function reportTime(User $user, TrackingSession $trackingSession, Organization $organization): bool
+    {
+        return $user->isMemberOf($organization) && $trackingSession->user_id === $user->id;
+    }
 }

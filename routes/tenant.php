@@ -13,6 +13,7 @@ use App\Http\Controllers\ProjectJiraController;
 use App\Http\Controllers\ProjectMembersController;
 use App\Http\Controllers\ProjectsController;
 use App\Http\Controllers\ProjectTasksController;
+use App\Http\Controllers\ScreencastsController;
 use App\Http\Controllers\Settings\MonitoringController;
 use App\Http\Controllers\Settings\OrganizationController;
 use App\Http\Controllers\Settings\RolesController;
@@ -31,6 +32,11 @@ Route::prefix('time')->as('time.')->group(function () {
     Route::post('/entries', [EditTimeController::class, 'store'])->name('entries.store');
     Route::put('/entries/{timeEntry}', [EditTimeController::class, 'update'])->name('entries.update');
     Route::delete('/entries/{timeEntry}', [EditTimeController::class, 'destroy'])->name('entries.destroy');
+});
+
+Route::prefix('screencasts')->as('screencasts.')->group(function () {
+    Route::get('/', [ScreencastsController::class, 'index'])->name('index');
+    Route::delete('/', [ScreencastsController::class, 'destroy'])->name('destroy');
 });
 
 Route::prefix('settings')->as('organization.')->group(function () {
