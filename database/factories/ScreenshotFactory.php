@@ -25,7 +25,8 @@ class ScreenshotFactory extends Factory
             'tracking_session_period_id' => TrackingSessionPeriod::factory(),
             'captured_at'                => now(),
             'duration_seconds'           => 600,
-            'activity_percent'           => fake()->numberBetween(0, 100),
+            'keyboard_activity_percent'  => fake()->numberBetween(0, 100),
+            'mouse_activity_percent'     => fake()->numberBetween(0, 100),
         ];
     }
 
