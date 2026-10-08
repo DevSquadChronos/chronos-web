@@ -19,7 +19,7 @@ class UpdateTimeReportRequest extends FormRequest
             return $this->user()->can('reportTime', [$trackingSession, $this->organization()]);
         }
 
-        abort_unless($this->hasPendingSession(), 404);
+        TrackingSubmission::query()->pendingSessionFor($this->clientSessionId(), $this->user()->id)->firstOrFail();
 
         return $this->user()->isMemberOf($this->organization());
     }
@@ -52,10 +52,5 @@ class UpdateTimeReportRequest extends FormRequest
     public function elapsedMilliseconds(): int
     {
         return $this->integer('elapsed_ms');
-    }
-
-    private function hasPendingSession(): bool
-    {
-        return TrackingSubmission::query()->pendingSessionFor($this->clientSessionId(), $this->user()->id)->exists();
     }
 }

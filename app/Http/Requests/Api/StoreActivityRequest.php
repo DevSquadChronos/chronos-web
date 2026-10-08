@@ -21,7 +21,7 @@ class StoreActivityRequest extends FormRequest
             return $this->user()->can('store', [Activity::class, $trackingSession, $this->organization()]);
         }
 
-        abort_unless($this->hasPendingSession(), 404);
+        TrackingSubmission::query()->pendingSessionFor($this->clientSessionId(), $this->user()->id)->firstOrFail();
 
         return $this->user()->isMemberOf($this->organization());
     }
@@ -65,10 +65,5 @@ class StoreActivityRequest extends FormRequest
     public function capturedAt(): CarbonImmutable
     {
         return $this->date('captured_at', 'Y-m-d\TH:i:sP')->toImmutable();
-    }
-
-    private function hasPendingSession(): bool
-    {
-        return TrackingSubmission::query()->pendingSessionFor($this->clientSessionId(), $this->user()->id)->exists();
     }
 }
