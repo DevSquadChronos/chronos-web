@@ -19,7 +19,7 @@ test('old processed and failed submissions are pruned and the rest is kept', fun
         ];
     });
 
-    $this->artisan('model:prune', ['--model' => [TrackingSubmission::class]])->assertSuccessful();
+    $this->artisan('tracking-submissions:prune')->assertSuccessful();
 
     $remaining = $organization->run(fn() => TrackingSubmission::query()->orderBy('id')->pluck('id')->all());
 

@@ -29,4 +29,15 @@ class TrackingSubmissionsBuilder extends Builder
             ->where('user_id', $userId)
             ->where('type', TrackingSubmissionType::Session);
     }
+
+    public function pastRetention(): self
+    {
+        return $this->where(fn(Builder $query) => $query
+            ->where(fn(Builder $processed) => $processed
+                ->where('status', TrackingSubmissionStatus::Processed)
+                ->where('processed_at', '<=', now()->subDays(config('tracking.processed_retention_days'))))
+            ->orWhere(fn(Builder $failed) => $failed
+                ->where('status', TrackingSubmissionStatus::Failed)
+                ->where('updated_at', '<=', now()->subDays(config('tracking.failed_retention_days')))));
+    }
 }
