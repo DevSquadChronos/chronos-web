@@ -35,4 +35,9 @@ class TeamDashboardQueryDTO
     {
         return $this->scope === DashboardScope::Organization;
     }
+
+    public function canViewTeamScreencasts(): bool
+    {
+        return $this->screencastPeopleIds !== null;
+    }
 }

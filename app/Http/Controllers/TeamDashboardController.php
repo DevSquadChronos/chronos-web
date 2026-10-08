@@ -47,7 +47,7 @@ class TeamDashboardController
             ],
             ...$buildDashboardFilterOptions->handle($organization, $query->visibleProjectIds, $query->offeredPeopleIds),
             'canFilterByRole'        => $query->canFilterByRole(),
-            'canViewTeamScreencasts' => $query->screencastPeopleIds !== null,
+            'canViewTeamScreencasts' => $query->canViewTeamScreencasts(),
             ...$this->deferredWidgets($widgets, $query),
         ]);
     }
@@ -91,7 +91,7 @@ class TeamDashboardController
     private function deferredWidgets(TeamDashboardWidgets $widgets, TeamDashboardQueryDTO $query): array
     {
         return collect(TeamDashboardWidget::cases())
-            ->reject(fn(TeamDashboardWidget $widget) => $widget === TeamDashboardWidget::RecentScreencasts && $query->screencastPeopleIds === null)
+            ->reject(fn(TeamDashboardWidget $widget) => $widget === TeamDashboardWidget::RecentScreencasts && !$query->canViewTeamScreencasts())
             ->mapWithKeys(fn(TeamDashboardWidget $widget) => [
                 $widget->value => Inertia::defer(
                     fn() => $widgets->resolve($widget, $query),

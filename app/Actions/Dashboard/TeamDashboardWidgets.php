@@ -57,12 +57,14 @@ class TeamDashboardWidgets
     /** @return array{data: array<int, array<string, mixed>>} */
     public function recentScreencasts(TeamDashboardQueryDTO $query): array
     {
-        if ($query->screencastPeopleIds === null || $query->screencastPeopleIds === []) {
+        $peopleIds = $query->screencastPeopleIds ?? [];
+
+        if ($peopleIds === []) {
             return ['data' => []];
         }
 
         $data = Screenshot::query()
-            ->whereKey($this->latestScreenshotIdPerPerson($query, $query->screencastPeopleIds))
+            ->whereKey($this->latestScreenshotIdPerPerson($query, $peopleIds))
             ->with(['timeEntry:id,user_id', 'timeEntry.user:id,name,avatar'])
             ->orderByDesc('captured_at')
             ->orderBy('id')
