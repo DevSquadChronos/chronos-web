@@ -223,7 +223,7 @@ export function TimeEntryEditRow({
 
     return (
         <TableRow className="bg-indigo-50/50 dark:bg-indigo-950/20">
-            <TableCell>
+            <TableCell className="align-top">
                 <ClockInput
                     autoFocus
                     value={draft.startedClock}
@@ -240,7 +240,7 @@ export function TimeEntryEditRow({
                     className="max-w-56 pt-1 text-xs whitespace-normal"
                 />
             </TableCell>
-            <TableCell>
+            <TableCell className="align-top">
                 <ClockInput
                     value={draft.endedClock}
                     onChange={(endedClock) =>
@@ -256,8 +256,10 @@ export function TimeEntryEditRow({
                     className="max-w-56 pt-1 text-xs whitespace-normal"
                 />
             </TableCell>
-            <TableCell className="text-right text-slate-400">—</TableCell>
-            <TableCell>
+            <TableCell className="align-top text-slate-400">
+                <div className="flex h-11 items-center justify-end">—</div>
+            </TableCell>
+            <TableCell className="align-top">
                 <EntryCombobox
                     ariaLabel="Project"
                     placeholder="Type to search projects"
@@ -282,7 +284,7 @@ export function TimeEntryEditRow({
                     className="max-w-56 pt-1 text-xs whitespace-normal"
                 />
             </TableCell>
-            <TableCell>
+            <TableCell className="align-top">
                 <EntryCombobox
                     ariaLabel="Task"
                     placeholder="Type to search tasks"
@@ -312,7 +314,7 @@ export function TimeEntryEditRow({
                     className="max-w-56 pt-1 text-xs whitespace-normal"
                 />
             </TableCell>
-            <TableCell>
+            <TableCell className="align-top">
                 <Input
                     value={draft.reason}
                     onChange={(event) =>
@@ -333,8 +335,8 @@ export function TimeEntryEditRow({
                     className="max-w-56 pt-1 text-xs whitespace-normal"
                 />
             </TableCell>
-            <TableCell>
-                <div className="flex items-center gap-4">
+            <TableCell className="align-top">
+                <div className="flex h-11 items-center gap-4">
                     <button
                         type="button"
                         onClick={onCancel}
