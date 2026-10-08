@@ -5,8 +5,6 @@ declare(strict_types = 1);
 namespace App\Actions\Tracking;
 
 use App\Actions\Monitoring\ResolveMonitoringSettings;
-use App\Enums\IdleReminder;
-use App\Enums\ScreenshotInterval;
 use App\Models\Activity;
 use App\Models\Organization;
 use App\Models\Role;
@@ -26,18 +24,49 @@ class UploadScreenshot
     public function __construct(private readonly ResolveMonitoringSettings $resolveMonitoringSettings) {}
 
     /**
-     * @return ?array{0: Screenshot, 1: bool, 2: array{screenshotCapture: bool, blurScreenshots: bool, screenshotInterval: ScreenshotInterval, idleReminder: IdleReminder, membersCanDeleteScreenshots: bool}}
+     * Writes the uploaded image to the default disk and returns where it went.
+     * The request does this part because an uploaded file cannot be queued.
+     *
+     * @return array{disk: string, path: string}
      */
-    public function handle(
+    public function store(
         Organization $organization,
+        User $user,
+        UploadedFile $file,
+        string $clientId,
+    ): array {
+        $existing = Screenshot::query()->where('client_id', $clientId)->first();
+
+        $path = $existing instanceof Screenshot ? $existing->path : sprintf(
+            '%s/screenshot/%d-%s/%s.%s',
+            $organization->slug,
+            $user->id,
+            Str::slug($user->name),
+            $clientId,
+            $file->extension(),
+        );
+
+        $disk = config('filesystems.default');
+
+        Storage::disk($disk)->put($path, File::get($file->getRealPath()));
+
+        return ['disk' => $disk, 'path' => $path];
+    }
+
+    /**
+     * Records an already stored screenshot against the period it was captured in.
+     * Returns null when no period of the session covers the capture instant.
+     */
+    public function record(
         TrackingSession $trackingSession,
         User $user,
         ?Role $role,
-        UploadedFile $file,
+        string $disk,
+        string $path,
         CarbonImmutable $capturedAt,
         int $displayIndex,
         string $clientId,
-    ): ?array {
+    ): ?Screenshot {
         $period = $trackingSession->periods()
             ->where('started_at', '<=', $capturedAt)
             ->where(fn(Builder $query) => $query->whereNull('ended_at')->orWhere('ended_at', '>=', $capturedAt))
@@ -46,21 +75,6 @@ class UploadScreenshot
         if (!$period instanceof TrackingSessionPeriod) {
             return null;
         }
-
-        $existing = Screenshot::query()->where('client_id', $clientId)->first();
-
-        $path = $existing instanceof Screenshot ? $existing->path : sprintf(
-            '%s/screenshot/%d-%s/%s.%s',
-            $organization->slug,
-            $user->id,
-            Str::slug($user->name),
-            Str::uuid()->toString(),
-            $file->extension(),
-        );
-
-        $disk = config('filesystems.default');
-
-        Storage::disk($disk)->put($path, File::get($file->getRealPath()));
 
         $settings        = $this->resolveMonitoringSettings->handle($role, $user);
         $durationSeconds = $settings['screenshotInterval']->value * 60;
@@ -89,8 +103,6 @@ class UploadScreenshot
             $values['keyboard_activity_percent'] = (int) round((float) $activityAverages->getAttribute('keyboard_avg'));
         }
 
-        $screenshot = Screenshot::query()->updateOrCreate(['client_id' => $clientId], $values);
-
-        return [$screenshot, $existing instanceof Screenshot, $settings];
+        return Screenshot::query()->updateOrCreate(['client_id' => $clientId], $values);
     }
 }

@@ -70,6 +70,12 @@ class UpsertTrackingSessionRequest extends FormRequest
         return TrackingSessionSyncDTO::fromArray($payload);
     }
 
+    /** @return array<string, mixed> */
+    public function submittedPayload(): array
+    {
+        return $this->only(['client_session_id', 'task_id', 'started_at', 'status', 'periods']);
+    }
+
     private function validateTaskIsInCallerProjects(Validator $validator): void
     {
         $isReachable = Task::query()

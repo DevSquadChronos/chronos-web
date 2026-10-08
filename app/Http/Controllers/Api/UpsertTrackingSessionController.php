@@ -4,9 +4,10 @@ declare(strict_types = 1);
 
 namespace App\Http\Controllers\Api;
 
-use App\Actions\Tracking\UpsertTrackingSession;
+use App\Actions\Tracking\AcceptTrackingSubmission;
+use App\Enums\TrackingSubmissionType;
 use App\Http\Requests\Api\UpsertTrackingSessionRequest;
-use App\Http\Resources\Api\TrackingSessionResource;
+use App\Http\Resources\Api\AcceptedTrackingSessionResource;
 use App\Models\Organization;
 use App\Models\TrackingSession;
 use Illuminate\Http\JsonResponse;
@@ -17,7 +18,7 @@ class UpsertTrackingSessionController
     public function __invoke(
         UpsertTrackingSessionRequest $request,
         Organization $organization,
-        UpsertTrackingSession $upsertTrackingSession,
+        AcceptTrackingSubmission $acceptTrackingSubmission,
     ): JsonResponse {
         $member = $request->user();
         $sync   = $request->toDTO();
@@ -28,12 +29,16 @@ class UpsertTrackingSessionController
             abort_unless($member->can('update', $existing), 404);
         }
 
-        $existed = $existing instanceof TrackingSession;
-        $session = new TrackingSessionResource($upsertTrackingSession->handle($member, $sync))->resolve($request);
+        $acceptTrackingSubmission->handle(
+            $member,
+            TrackingSubmissionType::Session,
+            $sync->clientSessionId,
+            $request->submittedPayload(),
+        );
 
         return response()->json(
-            ['session' => $session],
-            $existed ? Response::HTTP_OK : Response::HTTP_CREATED,
+            ['session' => new AcceptedTrackingSessionResource($sync)->resolve($request)],
+            Response::HTTP_ACCEPTED,
         );
     }
 }

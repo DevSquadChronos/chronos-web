@@ -6,17 +6,22 @@ namespace App\Http\Requests\Api;
 
 use App\Models\Organization;
 use App\Models\TrackingSession;
+use App\Models\TrackingSubmission;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateTimeReportRequest extends FormRequest
 {
-    private ?TrackingSession $trackingSession = null;
-
     public function authorize(): bool
     {
-        $this->trackingSession = TrackingSession::query()->forClientSession($this->route('clientSessionId'))->firstOrFail();
+        $trackingSession = TrackingSession::query()->forClientSession($this->clientSessionId())->first();
 
-        return $this->user()->can('reportTime', [$this->trackingSession, $this->organization()]);
+        if ($trackingSession instanceof TrackingSession) {
+            return $this->user()->can('reportTime', [$trackingSession, $this->organization()]);
+        }
+
+        abort_unless($this->hasPendingSession(), 404);
+
+        return $this->user()->isMemberOf($this->organization());
     }
 
     /** @return array<string, array<int, mixed>> */
@@ -36,13 +41,21 @@ class UpdateTimeReportRequest extends FormRequest
         return $organization;
     }
 
-    public function trackingSession(): TrackingSession
+    public function clientSessionId(): string
     {
-        return $this->trackingSession ?? throw new \RuntimeException('Tracking session not resolved yet.');
+        /** @var string $clientSessionId */
+        $clientSessionId = $this->route('clientSessionId');
+
+        return $clientSessionId;
     }
 
     public function elapsedMilliseconds(): int
     {
         return $this->integer('elapsed_ms');
+    }
+
+    private function hasPendingSession(): bool
+    {
+        return TrackingSubmission::query()->pendingSessionFor($this->clientSessionId(), $this->user()->id)->exists();
     }
 }
