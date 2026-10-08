@@ -18,7 +18,7 @@ test('a user with ManageRoles can view the roles page', function () {
         ->assertInertia(
             fn(Assert $page) => $page
                 ->component('roles')
-                ->has('permissions', 5)
+                ->has('permissions', 6)
                 ->has('roles', 4)
         );
 });

@@ -11,6 +11,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Illuminate\Support\Facades\Queue;
+use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
 
@@ -475,4 +476,152 @@ test('a role can be renamed to its own unchanged name without a uniqueness error
         ]), ['name' => $memberRole->name])
         ->assertRedirect()
         ->assertSessionHasNoErrors();
+});
+
+test('the view team screencasts permission can be granted to and revoked from a role', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $role         = $organization->run(
+        fn() => Role::query()->where('slug', DefaultOrganizationRoles::MEMBER)->firstOrFail()
+    );
+
+    $hasPermission = fn() => $organization->run(
+        fn() => Role::query()->findOrFail($role->id)->hasPermission(OrganizationPermission::ViewTeamScreencasts)
+    );
+
+    foreach ([true, false] as $granted) {
+        actingAs($owner)
+            ->patch(route('roles.permissions.update', [
+                'organization' => $organization->slug,
+                'role'         => $role->id,
+            ]), [
+                'permission' => OrganizationPermission::ViewTeamScreencasts->value,
+                'granted'    => $granted,
+            ])
+            ->assertRedirect();
+
+        expect($hasPermission())->toBe($granted);
+    }
+});
+
+test('a user with ManageMembers but not ManageRoles cannot toggle view team screencasts', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $role         = $organization->run(
+        fn() => Role::query()->where('slug', DefaultOrganizationRoles::MEMBER)->firstOrFail()
+    );
+
+    $manager = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($manager, ['role' => DefaultOrganizationRoles::MANAGER]);
+
+    actingAs($manager)
+        ->patch(route('roles.permissions.update', [
+            'organization' => $organization->slug,
+            'role'         => $role->id,
+        ]), [
+            'permission' => OrganizationPermission::ViewTeamScreencasts->value,
+            'granted'    => true,
+        ])
+        ->assertForbidden();
+
+    $hasPermission = $organization->run(
+        fn() => Role::query()->findOrFail($role->id)->hasPermission(OrganizationPermission::ViewTeamScreencasts)
+    );
+
+    expect($hasPermission)->toBeFalse();
+});
+
+test('the owner role cannot lose view team screencasts', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $admin = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($admin, ['role' => DefaultOrganizationRoles::ADMIN]);
+
+    $ownerRole = $organization->run(
+        fn() => Role::query()->where('slug', DefaultOrganizationRoles::OWNER)->firstOrFail()
+    );
+
+    actingAs($admin)
+        ->patch(route('roles.permissions.update', [
+            'organization' => $organization->slug,
+            'role'         => $ownerRole->id,
+        ]), [
+            'permission' => OrganizationPermission::ViewTeamScreencasts->value,
+            'granted'    => false,
+        ])
+        ->assertForbidden();
+
+    $hasPermission = $organization->run(
+        fn() => Role::query()->findOrFail($ownerRole->id)->hasPermission(OrganizationPermission::ViewTeamScreencasts)
+    );
+
+    expect($hasPermission)->toBeTrue();
+});
+
+test('an unknown permission value is rejected when updating role permissions', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $role         = $organization->run(
+        fn() => Role::query()->where('slug', DefaultOrganizationRoles::MEMBER)->firstOrFail()
+    );
+
+    actingAs($owner)
+        ->patch(route('roles.permissions.update', [
+            'organization' => $organization->slug,
+            'role'         => $role->id,
+        ]), [
+            'permission' => 'view every screencast',
+            'granted'    => true,
+        ])
+        ->assertSessionHasErrors('permission');
+});
+
+test('the roles page lists view team screencasts with a locked owner and the default roles holding it', function () {
+    $owner = User::factory()->withOrganization()->create();
+
+    actingAs($owner)
+        ->get(route('roles.index', ['organization' => $owner->currentOrganization->slug]))
+        ->assertOk()
+        ->assertInertia(
+            fn(Assert $page) => $page
+                ->where(
+                    'permissions',
+                    fn($permissions) => collect($permissions)->contains(
+                        fn($permission) => $permission['key'] === OrganizationPermission::ViewTeamScreencasts->value
+                            && $permission['label'] === 'View team screencasts'
+                            && $permission['description'] !== ''
+                    )
+                )
+                ->where('roles', function ($roles) {
+                    $key       = OrganizationPermission::ViewTeamScreencasts->value;
+                    $bySlug    = collect($roles)->keyBy('value');
+                    $ownerRole = $bySlug[DefaultOrganizationRoles::OWNER];
+
+                    return $ownerRole['isLocked'] === true
+                        && $ownerRole['permissions'][$key] === true
+                        && $bySlug[DefaultOrganizationRoles::ADMIN]['permissions'][$key] === true
+                        && $bySlug[DefaultOrganizationRoles::MANAGER]['permissions'][$key] === true
+                        && $bySlug[DefaultOrganizationRoles::MEMBER]['permissions'][$key] === false;
+                })
+        );
+});
+
+test('a custom role can be created with the view team screencasts permission', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    actingAs($owner)
+        ->post(route('roles.store', ['organization' => $organization->slug]), [
+            'name'        => 'Screencast Reviewer',
+            'permissions' => [OrganizationPermission::ViewTeamScreencasts->value],
+        ])
+        ->assertSessionHasNoErrors()
+        ->assertRedirect();
+
+    $role = $organization->run(
+        fn() => Role::query()->where('name', 'Screencast Reviewer')->firstOrFail()
+    );
+
+    expect($role->hasPermission(OrganizationPermission::ViewTeamScreencasts))->toBeTrue();
 });

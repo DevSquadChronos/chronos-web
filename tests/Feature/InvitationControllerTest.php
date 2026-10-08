@@ -66,6 +66,25 @@ test('choosing custom permissions does not create a reusable role', function () 
     expect($roleCountAfter)->toBe($roleCountBefore);
 });
 
+test('an invitation can carry the view team screencasts custom permission', function () {
+    Notification::fake();
+
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    actingAs($owner)
+        ->post(route('invitations.store', ['organization' => $organization->slug]), [
+            'emails'      => ['a@example.com'],
+            'role'        => 'custom',
+            'permissions' => ['view team screencasts'],
+        ])
+        ->assertSessionHasNoErrors();
+
+    $invitation = OrganizationInvitation::query()->where('organization_id', $organization->id)->firstOrFail();
+
+    expect($invitation->custom_permissions)->toBe(['view team screencasts']);
+});
+
 test('the internal Custom Role slug cannot be selected directly as an invite role', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
