@@ -67,6 +67,7 @@ class ScreencastsController
         return Inertia::render('screencasts/index', [
             'members'                  => $members,
             'selectedMemberId'         => $subject->member->id,
+            'viewerId'                 => $actor->id,
             'viewingSelf'              => $subject->isSelf,
             'canDeleteForViewedMember' => $subject->canWrite && $this->canDeleteCaptures($actor, $captures->first()),
             'view'                     => $request->view(),

@@ -48,6 +48,7 @@ test('the page defaults to the actor own captures for today', function () {
             ->component('screencasts/index')
             ->where('viewingSelf', true)
             ->where('selectedMemberId', $member->id)
+            ->where('viewerId', $member->id)
             ->where('view', 'day')
             ->has('captures.data', 1));
 });
