@@ -4,16 +4,22 @@ declare(strict_types = 1);
 
 namespace App\Policies;
 
+use App\Actions\Monitoring\ResolveMonitoringSettings;
 use App\Actions\TimeEntries\ResolveTimeSubject;
 use App\DTO\TimeEntries\TimeSubjectDTO;
 use App\Enums\OrganizationPermission;
 use App\Models\Organization;
+use App\Models\OrganizationUser;
 use App\Models\Screenshot;
 use App\Models\User;
+use App\Support\DefaultOrganizationRoles;
 
 class ScreenshotPolicy
 {
-    public function __construct(private readonly ResolveTimeSubject $resolveTimeSubject) {}
+    public function __construct(
+        private readonly ResolveTimeSubject $resolveTimeSubject,
+        private readonly ResolveMonitoringSettings $resolveMonitoringSettings,
+    ) {}
 
     public function viewTeam(User $user): bool
     {
@@ -23,18 +29,29 @@ class ScreenshotPolicy
         return $user->hasOrganizationPermission($organization, OrganizationPermission::ViewTeamScreencasts);
     }
 
-    public function manage(User $user, Screenshot $screenshot): bool
+    public function delete(User $user, Screenshot $screenshot): bool
     {
-        return $this->subjectFor($user, $screenshot)?->canWrite === true;
+        if ($screenshot->timeEntry->user_id === $user->id) {
+            return $this->canDeleteOwn($user);
+        }
+
+        return $this->teamSubjectFor($user, $screenshot)?->canWrite === true;
     }
 
-    private function subjectFor(User $user, Screenshot $screenshot): ?TimeSubjectDTO
+    private function canDeleteOwn(User $user): bool
+    {
+        /** @var Organization $organization */
+        $organization = tenant();
+
+        $role = OrganizationUser::query()->forMember($organization, $user)->value('role');
+
+        return in_array($role, [DefaultOrganizationRoles::OWNER, DefaultOrganizationRoles::ADMIN], true)
+            || $this->resolveMonitoringSettings->handle()['membersCanDeleteScreenshots'];
+    }
+
+    private function teamSubjectFor(User $user, Screenshot $screenshot): ?TimeSubjectDTO
     {
         $timeEntry = $screenshot->timeEntry;
-
-        if ($timeEntry->user_id === $user->id) {
-            return TimeSubjectDTO::self($user);
-        }
 
         if (!$this->viewTeam($user)) {
             return null;

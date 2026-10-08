@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Schema;
 /**
  * Tables holding organization data directly. Children reached only through
  * their parent (role_permissions, task_template_tasks, task_user,
- * tracking_session_periods) are isolated by the parent's foreign key.
+ * tracking_session_periods, usb_volume_files) are isolated by the parent's foreign key.
  */
 const ORGANIZATION_TABLES = [
     'roles',
@@ -27,6 +27,7 @@ const ORGANIZATION_TABLES = [
     'tracking_sessions',
     'screenshots',
     'activities',
+    'usb_device_events',
 ];
 
 test('there is a single migrations folder', function () {

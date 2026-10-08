@@ -12,6 +12,8 @@ use App\Models\Task;
 use App\Models\TimeEntry;
 use App\Models\TrackingSession;
 use App\Models\TrackingSessionPeriod;
+use App\Models\UsbDeviceEvent;
+use App\Models\UsbVolumeFile;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -23,6 +25,10 @@ class TimeEntrySeeder extends Seeder
     private const int MAX_ENTRIES_PER_DAY = 6;
 
     private const int SCREENSHOT_INTERVAL_SECONDS = 600;
+
+    private const int USB_SESSIONS_PER_MEMBER = 3;
+
+    private const int USB_SNAPSHOT_FILES = 25;
 
     public function run(): void
     {
@@ -54,6 +60,8 @@ class TimeEntrySeeder extends Seeder
             for ($daysAgo = 0; $daysAgo < self::DAYS_OF_HISTORY; $daysAgo++) {
                 $this->seedDay(Carbon::today()->subDays($daysAgo), $memberIds, $projects);
             }
+
+            $memberIds->each(fn(int $memberId) => $this->seedUsbDevices($memberId));
         });
     }
 
@@ -81,6 +89,37 @@ class TimeEntrySeeder extends Seeder
                 ->create(['task_id' => $this->taskFor($project)]);
 
             $this->seedScreenshots($entry, $this->seedTrackingPeriod($entry));
+        }
+    }
+
+    /**
+     * Seeds a few USB storage connect/remove pairs, the first of them with a small file snapshot.
+     */
+    private function seedUsbDevices(int $memberId): void
+    {
+        for ($pair = 0; $pair < self::USB_SESSIONS_PER_MEMBER; $pair++) {
+            $connectedAt = Carbon::today()->subDays(fake()->numberBetween(0, self::DAYS_OF_HISTORY - 1))->setTime(fake()->numberBetween(9, 17), fake()->numberBetween(0, 59));
+            $fileCount   = $pair === 0 ? self::USB_SNAPSHOT_FILES : 0;
+
+            $connected = UsbDeviceEvent::factory()
+                ->withFileSnapshot($fileCount)
+                ->create(['user_id' => $memberId, 'occurred_at' => $connectedAt]);
+
+            UsbVolumeFile::factory()->count($fileCount)->for($connected, 'usbDeviceEvent')->create();
+
+            UsbDeviceEvent::factory()->removed()->create([
+                'user_id'           => $memberId,
+                'device_identifier' => $connected->device_identifier,
+                'volume_name'       => $connected->volume_name,
+                'volume_uuid'       => $connected->volume_uuid,
+                'vendor'            => $connected->vendor,
+                'model'             => $connected->model,
+                'vendor_id'         => $connected->vendor_id,
+                'product_id'        => $connected->product_id,
+                'capacity_bytes'    => $connected->capacity_bytes,
+                'filesystem'        => $connected->filesystem,
+                'occurred_at'       => $connectedAt->copy()->addMinutes(fake()->numberBetween(5, 120)),
+            ]);
         }
     }
 

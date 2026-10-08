@@ -10,6 +10,7 @@ export type EffectiveMonitoring = {
     blurScreenshots: boolean;
     screenshotInterval: number;
     idleReminder: number;
+    usbMonitoring: boolean;
 };
 
 export type MonitoringOverrides = {
@@ -17,6 +18,7 @@ export type MonitoringOverrides = {
     blurScreenshots: boolean | null;
     screenshotInterval: number | null;
     idleReminder: number | null;
+    usbMonitoring: boolean | null;
 };
 
 export type MonitoringLayers = {
@@ -24,6 +26,7 @@ export type MonitoringLayers = {
     blurScreenshots: MonitoringLayer;
     screenshotInterval: MonitoringLayer;
     idleReminder: MonitoringLayer;
+    usbMonitoring: MonitoringLayer;
 };
 
 export type RoleMonitoring = {
