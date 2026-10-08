@@ -64,6 +64,7 @@ export default function MemberMonitoringSheet({
                 member.overrides.screenshotInterval,
             ),
             idle_reminder_minutes: toFormValue(member.overrides.idleReminder),
+            usb_monitoring: toFormValue(member.overrides.usbMonitoring),
         });
 
     const layerName = (layer: MonitoringLayer) =>
@@ -118,6 +119,13 @@ export default function MemberMonitoringSheet({
                 label: option.label,
             })),
         },
+        {
+            key: 'usb_monitoring' as const,
+            label: 'USB device monitoring',
+            inheritedFrom: member.inheritedFrom.usbMonitoring,
+            inheritedLabel: member.inherited.usbMonitoring ? 'On' : 'Off',
+            options: booleanOptions,
+        },
     ];
 
     function handleOpenChange(next: boolean) {
@@ -135,6 +143,7 @@ export default function MemberMonitoringSheet({
                 idle_reminder_minutes: toFormValue(
                     member.overrides.idleReminder,
                 ),
+                usb_monitoring: toFormValue(member.overrides.usbMonitoring),
             });
         } else {
             reset();
@@ -184,6 +193,7 @@ export default function MemberMonitoringSheet({
                                 idle_reminder_minutes: toNumber(
                                     form.idle_reminder_minutes,
                                 ),
+                                usb_monitoring: toBoolean(form.usb_monitoring),
                             }));
 
                             put(
