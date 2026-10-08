@@ -8,16 +8,19 @@ use App\Enums\DashboardScope;
 use App\Enums\DashboardWidget;
 use App\Models\Organization;
 use App\Models\OrganizationInvitation;
+use App\Models\OrganizationUser;
 use App\Models\Project;
 use App\Models\Role;
 use App\Models\Task;
 use App\Models\TimeEntry;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
+use Carbon\CarbonInterface;
 use Illuminate\Foundation\Vite;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Exceptions;
+use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia as Assert;
 use Mockery\MockInterface;
 
@@ -1218,71 +1221,34 @@ function completeGetStartedSteps(Organization $organization): void
     OrganizationInvitation::factory()->create(['organization_id' => $organization->id]);
 }
 
-function dismissGetStartedUrl(Organization $organization): string
+function getStartedDismissedAt(Organization $organization, User $user): ?CarbonInterface
 {
-    return route('dashboard.getStarted.destroy', ['organization' => $organization->slug]);
+    return OrganizationUser::query()
+        ->forMember($organization, $user)
+        ->first()
+        ?->get_started_dismissed_at;
 }
 
-test('the get started checklist is not dismissible while a step is outstanding', function () {
-    $owner        = User::factory()->withOrganization()->create();
-    $organization = $owner->currentOrganization;
-
-    actingAs($owner)
-        ->get(route('dashboard.index', ['organization' => $organization->slug]))
-        ->assertInertia(fn(Assert $page) => $page->where('getStarted.dismissible', false));
-});
-
-test('the get started checklist becomes dismissible once every step is done', function () {
+test('an owner whose organization finished every step no longer sees the checklist', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
     completeGetStartedSteps($organization);
-
-    actingAs($owner)
-        ->get(route('dashboard.index', ['organization' => $organization->slug]))
-        ->assertInertia(fn(Assert $page) => $page->where('getStarted.dismissible', true));
-});
-
-test('dismissing the checklist hides it, and it stays hidden on later visits', function () {
-    $owner        = User::factory()->withOrganization()->create();
-    $organization = $owner->currentOrganization;
-
-    completeGetStartedSteps($organization);
-
-    actingAs($owner)->delete(dismissGetStartedUrl($organization))->assertRedirect();
-
-    actingAs($owner)
-        ->get(route('dashboard.index', ['organization' => $organization->slug]))
-        ->assertInertia(fn(Assert $page) => $page->where('getStarted', null));
-});
-
-test('dismissing the checklist in one organization leaves another one alone', function () {
-    $owner        = User::factory()->withOrganization()->create();
-    $organization = $owner->currentOrganization;
-
-    $other = Organization::factory()->create();
-    $other->addOwner($owner);
-
-    completeGetStartedSteps($organization);
-
-    actingAs($owner)->delete(dismissGetStartedUrl($organization))->assertRedirect();
 
     actingAs($owner)
         ->get(route('dashboard.index', ['organization' => $organization->slug]))
         ->assertInertia(fn(Assert $page) => $page->where('getStarted', null));
 
-    actingAs($owner)
-        ->get(route('dashboard.index', ['organization' => $other->slug]))
-        ->assertInertia(fn(Assert $page) => $page->where('getStarted.projectCreated', false));
+    expect(getStartedDismissedAt($organization, $owner))->not->toBeNull();
 });
 
-test('a dismissed checklist stays dismissed even when a finished step becomes undone', function () {
+test('the checklist stays hidden after a finished step is undone', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
     completeGetStartedSteps($organization);
 
-    actingAs($owner)->delete(dismissGetStartedUrl($organization))->assertRedirect();
+    actingAs($owner)->get(route('dashboard.index', ['organization' => $organization->slug]));
 
     $organization->run(fn() => Project::query()->delete());
 
@@ -1291,50 +1257,102 @@ test('a dismissed checklist stays dismissed even when a finished step becomes un
         ->assertInertia(fn(Assert $page) => $page->where('getStarted', null));
 });
 
-test('a member who is not the owner cannot dismiss the checklist', function () {
+test('finishing the checklist hides it for every owner of the organization', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
+    $coOwner = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->addOwner($coOwner);
+
     completeGetStartedSteps($organization);
+
+    actingAs($owner)->get(route('dashboard.index', ['organization' => $organization->slug]));
+
+    $organization->run(fn() => Project::query()->delete());
+
+    actingAs($coOwner)
+        ->get(route('dashboard.index', ['organization' => $organization->slug]))
+        ->assertInertia(fn(Assert $page) => $page->where('getStarted', null));
+
+    expect(getStartedDismissedAt($organization, $coOwner))->not->toBeNull();
+});
+
+test('an owner with a step outstanding sees progress and nothing is recorded', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $organization->run(function () {
+        Project::factory()->create();
+    });
+
+    actingAs($owner)
+        ->get(route('dashboard.index', ['organization' => $organization->slug]))
+        ->assertInertia(fn(Assert $page) => $page
+            ->where('getStarted.projectCreated', true)
+            ->where('getStarted.taskAdded', false)
+            ->where('getStarted.teamInvited', false)
+            ->missing('getStarted.dismissible'));
+
+    expect(getStartedDismissedAt($organization, $owner))->toBeNull();
+});
+
+test('a non-owner visit does not record the checklist as finished', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
 
     $admin = User::factory()->create(['current_organization_id' => $organization->id]);
     $organization->users()->attach($admin, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::ADMIN)]);
 
-    actingAs($admin)->delete(dismissGetStartedUrl($organization))->assertForbidden();
+    completeGetStartedSteps($organization);
+
+    actingAs($admin)
+        ->get(route('dashboard.index', ['organization' => $organization->slug]))
+        ->assertInertia(fn(Assert $page) => $page->where('getStarted', null));
+
+    expect(getStartedDismissedAt($organization, $owner))->toBeNull();
 });
 
-test('an owner cannot dismiss a checklist that still has a step outstanding', function () {
+test('an earlier dismissal keeps its original moment', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
-    actingAs($owner)->delete(dismissGetStartedUrl($organization))->assertForbidden();
+    $coOwner = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->addOwner($coOwner);
 
-    $membership = App\Models\OrganizationUser::query()->forMember($organization, $owner)->first();
+    $earlier = now()->subWeek()->startOfSecond();
 
-    expect($membership->get_started_dismissed_at)->toBeNull();
-});
-
-test('dismissing twice is harmless and records a single moment', function () {
-    $owner        = User::factory()->withOrganization()->create();
-    $organization = $owner->currentOrganization;
+    OrganizationUser::query()
+        ->forMember($organization, $coOwner)
+        ->update(['get_started_dismissed_at' => $earlier]);
 
     completeGetStartedSteps($organization);
 
-    actingAs($owner)->delete(dismissGetStartedUrl($organization))->assertRedirect();
+    actingAs($owner)->get(route('dashboard.index', ['organization' => $organization->slug]));
 
-    $firstDismissal = App\Models\OrganizationUser::query()
-        ->forMember($organization, $owner)
-        ->first()
-        ->get_started_dismissed_at;
+    expect(getStartedDismissedAt($organization, $coOwner)?->equalTo($earlier))->toBeTrue()
+        ->and(getStartedDismissedAt($organization, $owner))->not->toBeNull();
+});
 
-    expect($firstDismissal)->not->toBeNull();
+test('finishing the checklist in one organization leaves another organization alone', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
 
-    actingAs($owner)->delete(dismissGetStartedUrl($organization))->assertRedirect();
+    $other = Organization::factory()->create();
+    $other->addOwner($owner);
 
-    $secondDismissal = App\Models\OrganizationUser::query()
-        ->forMember($organization, $owner)
-        ->first()
-        ->get_started_dismissed_at;
+    completeGetStartedSteps($organization);
 
-    expect($secondDismissal->equalTo($firstDismissal))->toBeTrue();
+    actingAs($owner)
+        ->get(route('dashboard.index', ['organization' => $organization->slug]))
+        ->assertInertia(fn(Assert $page) => $page->where('getStarted', null));
+
+    expect(getStartedDismissedAt($other, $owner))->toBeNull();
+
+    actingAs($owner)
+        ->get(route('dashboard.index', ['organization' => $other->slug]))
+        ->assertInertia(fn(Assert $page) => $page->where('getStarted.projectCreated', false));
+});
+
+test('the get started checklist can no longer be dismissed by hand', function () {
+    expect(Route::has('dashboard.getStarted.destroy'))->toBeFalse();
 });

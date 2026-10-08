@@ -11,12 +11,10 @@ use App\Actions\Dashboard\ResolveDashboardVisibility;
 use App\Actions\Dashboard\ResolveGetStartedChecklist;
 use App\DTO\Dashboard\DashboardQueryDTO;
 use App\Enums\DashboardWidget;
-use App\Http\Requests\Dashboard\DismissGetStartedRequest;
 use App\Http\Requests\DashboardRequest;
 use App\Models\Organization;
 use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator as LengthAwarePaginatorContract;
-use Illuminate\Http\RedirectResponse;
 use Inertia\DeferProp;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -73,23 +71,6 @@ class DashboardController
             ...$this->deferredWidgets($query),
             ...$this->widgets->onDemand($query),
         ]);
-    }
-
-    public function destroyGetStarted(
-        DismissGetStartedRequest $request,
-        ResolveGetStartedChecklist $checklist,
-    ): RedirectResponse {
-        /** @var Organization $organization */
-        $organization = tenant();
-
-        /** @var User $user */
-        $user = $request->user();
-
-        $checklist->ownerMembership($user, $organization)?->dismissGetStarted();
-
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('Checklist dismissed.')]);
-
-        return back();
     }
 
     /** @return array<string, DeferProp|ScrollProp<LengthAwarePaginatorContract<int, array<string, mixed>>>> */

@@ -89,16 +89,6 @@ class OrganizationUser extends Pivot implements AuditableContract
         return $this->get_started_dismissed_at !== null;
     }
 
-    public function dismissGetStarted(): void
-    {
-        if ($this->hasDismissedGetStarted()) {
-            return;
-        }
-
-        $this->get_started_dismissed_at = now();
-        $this->save();
-    }
-
     protected function casts(): array
     {
         return [

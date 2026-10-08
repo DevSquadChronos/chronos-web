@@ -1,15 +1,13 @@
-import { Link, router, usePage } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { Circle, CircleCheck } from 'lucide-react';
 import {
     Card,
-    CardAction,
     CardContent,
     CardDescription,
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
-import { destroy as dismissGetStarted } from '@/routes/dashboard/getStarted';
 import { index as membersIndex } from '@/routes/members';
 import { index as projectsIndex } from '@/routes/projects';
 import type { Organization } from '@/types';
@@ -18,7 +16,6 @@ type GetStarted = {
     projectCreated: boolean;
     taskAdded: boolean;
     teamInvited: boolean;
-    dismissible: boolean;
 };
 
 type PageProps = {
@@ -74,6 +71,10 @@ export default function GetStartedCard() {
     const doneCount = steps.filter((step) => step.done).length;
     const nextStep = steps.find((step) => !step.done);
 
+    if (!nextStep) {
+        return null;
+    }
+
     return (
         <Card className="gap-4 rounded-xl bg-card py-5">
             <CardHeader className="px-5">
@@ -81,30 +82,9 @@ export default function GetStartedCard() {
                     Get started
                 </CardTitle>
                 <CardDescription className="text-sm font-medium text-foreground">
-                    {doneCount} of {steps.length} done
-                    {nextStep
-                        ? ` — next up: ${nextStep.label.toLowerCase()}.`
-                        : " — you're all set!"}
+                    {doneCount} of {steps.length} done — next up:{' '}
+                    {nextStep.label.toLowerCase()}.
                 </CardDescription>
-                {getStarted.dismissible && (
-                    <CardAction>
-                        <button
-                            type="button"
-                            aria-label="Dismiss get started checklist"
-                            onClick={() =>
-                                router.delete(
-                                    dismissGetStarted.url({
-                                        organization: currentOrganization.slug,
-                                    }),
-                                    { preserveScroll: true },
-                                )
-                            }
-                            className="rounded-xs text-lg leading-7 text-slate-400 transition-colors hover:text-slate-500 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-1 focus-visible:outline-ring dark:hover:text-slate-300"
-                        >
-                            ×
-                        </button>
-                    </CardAction>
-                )}
             </CardHeader>
 
             <CardContent className="px-5">
