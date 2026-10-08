@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Actions\Screencasts\DeleteScreencasts;
 use App\Actions\TimeEntries\ResolveVisibleMembers;
+use App\Enums\OrganizationPermission;
 use App\Http\Requests\DeleteScreencastsRequest;
 use App\Http\Requests\ShowScreencastsRequest;
 use App\Http\Resources\CaptureResource;
@@ -43,9 +44,7 @@ class ScreencastsController
 
         $tab = $request->tab();
 
-        $members = $actor->can('viewTeam', Screenshot::class)
-            ? $this->memberOptions($resolveVisibleMembers, $organization, $actor)
-            : null;
+        $members = $this->memberOptions($resolveVisibleMembers, $organization, $actor);
 
         $inRange = Screenshot::query()
             ->whereHas('timeEntry', fn($query) => $query
@@ -108,7 +107,7 @@ class ScreencastsController
      */
     private function memberOptions(ResolveVisibleMembers $resolveVisibleMembers, Organization $organization, User $actor): ?array
     {
-        $visible = $resolveVisibleMembers->handle($organization, $actor);
+        $visible = $resolveVisibleMembers->handle($organization, $actor, OrganizationPermission::ViewTeamScreencasts);
 
         if (!$visible instanceof Collection) {
             return null;
