@@ -27,6 +27,7 @@ type Props = {
     readonly organization: string;
     readonly timezone: string;
     readonly readOnly?: boolean;
+    readonly className?: string;
 };
 
 const matchesSearch = (value: string, search: string): number =>
@@ -36,6 +37,7 @@ export default function TimezoneSelect({
     organization,
     timezone,
     readOnly = false,
+    className,
 }: Props) {
     const [open, setOpen] = useState(false);
     const portalContainer = usePortalContainer();
@@ -75,7 +77,10 @@ export default function TimezoneSelect({
                 <button
                     type="button"
                     aria-label="Time zone"
-                    className="flex h-9 max-w-64 items-center gap-2 rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-700 transition-colors hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:outline-none dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 dark:focus-visible:ring-indigo-400"
+                    className={cn(
+                        'flex h-9 max-w-64 items-center gap-2 rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-700 transition-colors hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:outline-none dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 dark:focus-visible:ring-indigo-400',
+                        className,
+                    )}
                 >
                     <GlobeIcon className="size-4 shrink-0 text-slate-400" />
                     <span className="truncate">

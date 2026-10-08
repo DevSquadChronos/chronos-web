@@ -40,7 +40,7 @@ function captureDashboardQuery(User $user, array $query = []): DashboardQueryDTO
         });
     });
 
-    $url = route('dashboard.index', [
+    $url = route('dashboard.team', [
         'organization' => $user->currentOrganization->slug,
         ...$query,
     ]);
@@ -64,7 +64,7 @@ function captureDashboardQuery(User $user, array $query = []): DashboardQueryDTO
 test('guests are redirected to the login page', function () {
     $organization = Organization::factory()->create();
 
-    get(route('dashboard.index', ['organization' => $organization->slug]))
+    get(route('dashboard.team', ['organization' => $organization->slug]))
         ->assertRedirect(route('login'));
 });
 
@@ -74,7 +74,7 @@ test('unverified users are redirected to verification notice', function () {
     $organization->addOwner($user);
 
     actingAs($user)
-        ->get(route('dashboard.index', ['organization' => $organization->slug]))
+        ->get(route('dashboard.team', ['organization' => $organization->slug]))
         ->assertRedirect(route('verification.notice'));
 });
 
@@ -106,7 +106,7 @@ test('authenticated users can visit their organization dashboard', function () {
     $user = User::factory()->withOrganization()->create();
 
     actingAs($user)
-        ->get(route('dashboard.index', ['organization' => $user->currentOrganization->slug]))
+        ->get(route('dashboard.team', ['organization' => $user->currentOrganization->slug]))
         ->assertOk()
         ->assertInertia(fn(Assert $page) => $page->component('dashboard'));
 });
@@ -115,7 +115,7 @@ test('the dashboard defaults the range prop to 7 when no query param is given', 
     $user = User::factory()->withOrganization()->create();
 
     actingAs($user)
-        ->get(route('dashboard.index', ['organization' => $user->currentOrganization->slug]))
+        ->get(route('dashboard.team', ['organization' => $user->currentOrganization->slug]))
         ->assertInertia(fn(Assert $page) => $page->where('range', 7));
 });
 
@@ -123,7 +123,7 @@ test('the dashboard range prop accepts valid query param values', function (int 
     $user = User::factory()->withOrganization()->create();
 
     actingAs($user)
-        ->get(route('dashboard.index', [
+        ->get(route('dashboard.team', [
             'organization' => $user->currentOrganization->slug,
             'range'        => $range,
         ]))
@@ -134,7 +134,7 @@ test('the dashboard range prop falls back to 7 for invalid query param values', 
     $user = User::factory()->withOrganization()->create();
 
     actingAs($user)
-        ->get(route('dashboard.index', [
+        ->get(route('dashboard.team', [
             'organization' => $user->currentOrganization->slug,
             'range'        => $range,
         ]))
@@ -145,7 +145,7 @@ test('the dashboard filters default to null when no query params are given', fun
     $user = User::factory()->withOrganization()->create();
 
     actingAs($user)
-        ->get(route('dashboard.index', ['organization' => $user->currentOrganization->slug]))
+        ->get(route('dashboard.team', ['organization' => $user->currentOrganization->slug]))
         ->assertInertia(fn(Assert $page) => $page
             ->where('filters.projects', [])
             ->where('filters.roles', [])
@@ -159,7 +159,7 @@ test('the dashboard project filter accepts a project belonging to the current or
     $project = $organization->run(fn() => Project::factory()->create());
 
     actingAs($user)
-        ->get(route('dashboard.index', [
+        ->get(route('dashboard.team', [
             'organization' => $organization->slug,
             'project'      => $project->id,
         ]))
@@ -173,7 +173,7 @@ test('the dashboard project filter accepts a legacy scalar project param', funct
     $project = $organization->run(fn() => Project::factory()->create());
 
     actingAs($user)
-        ->get(route('dashboard.index', [
+        ->get(route('dashboard.team', [
             'organization' => $organization->slug,
             'project'      => $project->id,
         ]))
@@ -188,14 +188,14 @@ test('the dashboard project filter falls back to null for a nonexistent or cross
     $foreignProject = $otherOrg->run(fn() => Project::factory()->create());
 
     actingAs($user)
-        ->get(route('dashboard.index', [
+        ->get(route('dashboard.team', [
             'organization' => $organization->slug,
             'project'      => $foreignProject->id,
         ]))
         ->assertInertia(fn(Assert $page) => $page->where('filters.projects', []));
 
     actingAs($user)
-        ->get(route('dashboard.index', [
+        ->get(route('dashboard.team', [
             'organization' => $organization->slug,
             'project'      => 999999,
         ]))
@@ -224,7 +224,7 @@ test('selecting multiple projects narrows the person options to members of any o
     ]));
 
     actingAs($user)
-        ->get(route('dashboard.index', [
+        ->get(route('dashboard.team', [
             'organization' => $organization->slug,
             'project'      => [$projectA->id, $projectB->id],
         ]))
@@ -240,7 +240,7 @@ test('the dashboard role filter accepts a built-in role slug', function (string 
     $user = User::factory()->withOrganization()->create();
 
     actingAs($user)
-        ->get(route('dashboard.index', [
+        ->get(route('dashboard.team', [
             'organization' => $user->currentOrganization->slug,
             'role'         => [$role],
         ]))
@@ -256,7 +256,7 @@ test('the dashboard role filter accepts a legacy scalar role param', function ()
     $user = User::factory()->withOrganization()->create();
 
     actingAs($user)
-        ->get(route('dashboard.index', [
+        ->get(route('dashboard.team', [
             'organization' => $user->currentOrganization->slug,
             'role'         => DefaultOrganizationRoles::MEMBER,
         ]))
@@ -268,7 +268,7 @@ test('the dashboard role filter drops the custom-role sentinel and unknown slugs
     $user = User::factory()->withOrganization()->create();
 
     actingAs($user)
-        ->get(route('dashboard.index', [
+        ->get(route('dashboard.team', [
             'organization' => $user->currentOrganization->slug,
             'role'         => [$role],
         ]))
@@ -287,7 +287,7 @@ test('the dashboard role filter accepts an organization-defined custom role', fu
     $organization->users()->attach($analyst, ['role_id' => $organization->roleIdFor($slug)]);
 
     actingAs($user)
-        ->get(route('dashboard.index', [
+        ->get(route('dashboard.team', [
             'organization' => $organization->slug,
             'role'         => [$slug],
         ]))
@@ -303,7 +303,7 @@ test('the dashboard role filter drops invalid slugs and deduplicates valid ones'
     $user = User::factory()->withOrganization()->create();
 
     actingAs($user)
-        ->get(route('dashboard.index', [
+        ->get(route('dashboard.team', [
             'organization' => $user->currentOrganization->slug,
             'role'         => [DefaultOrganizationRoles::MEMBER, DefaultOrganizationRoles::MEMBER, 'not-a-role'],
         ]))
@@ -322,7 +322,7 @@ test('selecting multiple roles narrows the person options to members holding any
     $organization->users()->attach($admin, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::ADMIN)]);
 
     actingAs($user)
-        ->get(route('dashboard.index', [
+        ->get(route('dashboard.team', [
             'organization' => $organization->slug,
             'role'         => [DefaultOrganizationRoles::MANAGER, DefaultOrganizationRoles::MEMBER],
         ]))
@@ -353,7 +353,7 @@ test('combining a project and role filter narrows to members matching both', fun
     ]));
 
     actingAs($user)
-        ->get(route('dashboard.index', [
+        ->get(route('dashboard.team', [
             'organization' => $organization->slug,
             'project'      => $project->id,
             'role'         => [DefaultOrganizationRoles::MANAGER],
@@ -371,7 +371,7 @@ test('the dashboard person filter accepts a member of the current organization, 
     $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     actingAs($user)
-        ->get(route('dashboard.index', [
+        ->get(route('dashboard.team', [
             'organization' => $organization->slug,
             'person'       => $member->id,
         ]))
@@ -380,7 +380,7 @@ test('the dashboard person filter accepts a member of the current organization, 
     $organization->users()->updateExistingPivot($member->id, ['deactivated_at' => now()]);
 
     actingAs($user)
-        ->get(route('dashboard.index', [
+        ->get(route('dashboard.team', [
             'organization' => $organization->slug,
             'person'       => $member->id,
         ]))
@@ -393,14 +393,14 @@ test('the dashboard person filter falls back to null for a nonexistent or cross-
     $foreignPerson = User::factory()->withOrganization()->create();
 
     actingAs($user)
-        ->get(route('dashboard.index', [
+        ->get(route('dashboard.team', [
             'organization' => $organization->slug,
             'person'       => $foreignPerson->id,
         ]))
         ->assertInertia(fn(Assert $page) => $page->where('filters.person', null));
 
     actingAs($user)
-        ->get(route('dashboard.index', [
+        ->get(route('dashboard.team', [
             'organization' => $organization->slug,
             'person'       => 999999,
         ]))
@@ -422,7 +422,7 @@ test('the dashboard combines project, role and person filters simultaneously', f
     ]));
 
     actingAs($user)
-        ->get(route('dashboard.index', [
+        ->get(route('dashboard.team', [
             'organization' => $organization->slug,
             'project'      => $project->id,
             'role'         => [DefaultOrganizationRoles::MEMBER],
@@ -449,7 +449,7 @@ test('the dashboard exposes project, role and person options shaped for the filt
     ]);
 
     actingAs($user)
-        ->get(route('dashboard.index', ['organization' => $organization->slug]))
+        ->get(route('dashboard.team', ['organization' => $organization->slug]))
         ->assertInertia(fn(Assert $page) => $page
             ->has('projectOptions', 1)
             ->where('projectOptions.0.label', 'Website Redesign')
@@ -480,7 +480,7 @@ test('roleOptions includes an organization-defined custom role', function () {
     );
 
     actingAs($user)
-        ->get(route('dashboard.index', ['organization' => $organization->slug]))
+        ->get(route('dashboard.team', ['organization' => $organization->slug]))
         ->assertInertia(fn(Assert $page) => $page
             ->has('roleOptions', 5)
             ->where(
@@ -508,7 +508,7 @@ test('selecting a project narrows the person options to that project\'s members'
     ]));
 
     actingAs($user)
-        ->get(route('dashboard.index', [
+        ->get(route('dashboard.team', [
             'organization' => $organization->slug,
             'project'      => $project->id,
         ]))
@@ -528,7 +528,7 @@ test('selecting a project resets an already-selected person who does not belong 
     $organization->users()->attach($unrelatedPerson, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     actingAs($user)
-        ->get(route('dashboard.index', [
+        ->get(route('dashboard.team', [
             'organization' => $organization->slug,
             'project'      => $project->id,
             'person'       => $unrelatedPerson->id,
@@ -554,7 +554,7 @@ test('owners and workspace admins see every project and every member regardless 
     ]));
 
     actingAs($user)
-        ->get(route('dashboard.index', ['organization' => $organization->slug]))
+        ->get(route('dashboard.team', ['organization' => $organization->slug]))
         ->assertInertia(fn(Assert $page) => $page
             ->has('projectOptions', 2)
             ->where(
@@ -585,7 +585,7 @@ test('product managers only see projects they belong to and teammates who share 
     ]));
 
     actingAs($manager)
-        ->get(route('dashboard.index', ['organization' => $organization->slug]))
+        ->get(route('dashboard.team', ['organization' => $organization->slug]))
         ->assertInertia(fn(Assert $page) => $page
             ->has('projectOptions', 1)
             ->where('projectOptions.0.label', 'Shared Project')
@@ -616,7 +616,7 @@ test('developers only see their own projects and only themselves', function () {
     ]));
 
     actingAs($developer)
-        ->get(route('dashboard.index', ['organization' => $organization->slug]))
+        ->get(route('dashboard.team', ['organization' => $organization->slug]))
         ->assertInertia(fn(Assert $page) => $page
             ->has('projectOptions', 1)
             ->where('projectOptions.0.label', 'Own Project')
@@ -635,7 +635,7 @@ test('developers cannot select a project or person outside their own scope via q
     $organization->users()->attach($colleague, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     actingAs($developer)
-        ->get(route('dashboard.index', [
+        ->get(route('dashboard.team', [
             'organization' => $organization->slug,
             'project'      => $otherProject->id,
             'person'       => $colleague->id,
@@ -661,7 +661,7 @@ test('product managers cannot select a project or person outside their own proje
     ]));
 
     actingAs($manager)
-        ->get(route('dashboard.index', [
+        ->get(route('dashboard.team', [
             'organization' => $organization->slug,
             'project'      => $unrelatedProject->id,
             'person'       => $stranger->id,
@@ -675,7 +675,7 @@ test('only owners and workspace admins can select a role via query params', func
     $user = User::factory()->withOrganization(role: $role)->create();
 
     actingAs($user)
-        ->get(route('dashboard.index', [
+        ->get(route('dashboard.team', [
             'organization' => $user->currentOrganization->slug,
             'role'         => [DefaultOrganizationRoles::MEMBER],
         ]))
@@ -700,7 +700,7 @@ test('the dashboard does not rewrite asset urls to the tenant asset route', func
     $user = User::factory()->withOrganization()->create();
 
     actingAs($user)
-        ->get(route('dashboard.index', ['organization' => $user->currentOrganization->slug]))
+        ->get(route('dashboard.team', ['organization' => $user->currentOrganization->slug]))
         ->assertOk()
         ->assertSee('/build/', false)
         ->assertDontSee('/tenancy/assets/', false);
@@ -710,7 +710,7 @@ test('the dashboard states the visibility scope it resolved the data for', funct
     $user = User::factory()->withOrganization(role: $role)->create();
 
     actingAs($user)
-        ->get(route('dashboard.index', ['organization' => $user->currentOrganization->slug]))
+        ->get(route('dashboard.team', ['organization' => $user->currentOrganization->slug]))
         ->assertInertia(fn(Assert $page) => $page->where('scope', $scope->value));
 })->with([
     [DefaultOrganizationRoles::OWNER, DashboardScope::Organization],
@@ -785,7 +785,7 @@ test('a project the developer worked on joins their visible projects even withou
     expect($captured->visibleProjectIds)->toContain($assignedId, $workedId);
 
     $props = actingAs($developer)
-        ->get(route('dashboard.index', ['organization' => $organization->slug]))
+        ->get(route('dashboard.team', ['organization' => $organization->slug]))
         ->viewData('page')['props'];
 
     expect(collect($props['projectOptions'])->pluck('label')->sort()->values()->all())
@@ -820,7 +820,7 @@ test('the dashboard defers every widget slot instead of resolving them on first 
     $user = User::factory()->withOrganization()->create();
 
     $response = actingAs($user)
-        ->get(route('dashboard.index', ['organization' => $user->currentOrganization->slug]))
+        ->get(route('dashboard.team', ['organization' => $user->currentOrganization->slug]))
         ->assertOk();
 
     $page = $response->viewData('page');
@@ -836,7 +836,7 @@ test('a developer never receives the widgets that describe other people', functi
     $developer = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create();
 
     $page = actingAs($developer)
-        ->get(route('dashboard.index', ['organization' => $developer->currentOrganization->slug]))
+        ->get(route('dashboard.team', ['organization' => $developer->currentOrganization->slug]))
         ->assertOk()
         ->viewData('page');
 
@@ -859,7 +859,7 @@ test('owners, workspace admins and product managers still receive every widget s
     $user = User::factory()->withOrganization(role: $role)->create();
 
     $page = actingAs($user)
-        ->get(route('dashboard.index', ['organization' => $user->currentOrganization->slug]))
+        ->get(route('dashboard.team', ['organization' => $user->currentOrganization->slug]))
         ->assertOk()
         ->viewData('page');
 
@@ -874,7 +874,7 @@ test('each widget slot resolves in its own deferred group', function () {
     $user = User::factory()->withOrganization()->create();
 
     $response = actingAs($user)
-        ->get(route('dashboard.index', ['organization' => $user->currentOrganization->slug]));
+        ->get(route('dashboard.team', ['organization' => $user->currentOrganization->slug]));
 
     foreach ($response->viewData('page')['deferredProps'] as $group => $props) {
         expect($props)->toBe([$group]);
@@ -885,7 +885,7 @@ test('a partial reload resolves a single widget slot', function (string $slot) {
     $user = User::factory()->withOrganization()->create();
 
     actingAs($user)
-        ->get(route('dashboard.index', ['organization' => $user->currentOrganization->slug]))
+        ->get(route('dashboard.team', ['organization' => $user->currentOrganization->slug]))
         ->assertInertia(fn(Assert $page) => $page->loadDeferredProps(
             $slot,
             fn(Assert $reloaded) => $reloaded->has($slot),
@@ -901,7 +901,7 @@ test('a widget whose resolver throws is rescued instead of breaking the page', f
         $mock->shouldReceive('totalTracked')->andThrow(new RuntimeException('widget exploded'));
     });
 
-    $url = route('dashboard.index', ['organization' => $user->currentOrganization->slug]);
+    $url = route('dashboard.team', ['organization' => $user->currentOrganization->slug]);
 
     $page = actingAs($user)->get($url)->assertOk()->viewData('page');
 
@@ -931,7 +931,7 @@ test('the other widgets still resolve while one of them is rescued', function ()
     });
 
     actingAs($user)
-        ->get(route('dashboard.index', ['organization' => $user->currentOrganization->slug]))
+        ->get(route('dashboard.team', ['organization' => $user->currentOrganization->slug]))
         ->assertInertia(fn(Assert $page) => $page->loadDeferredProps(
             'hoursPerDay',
             fn(Assert $reloaded) => $reloaded->has('hoursPerDay'),
@@ -953,7 +953,7 @@ test('every widget resolves against the same range and filters the page reports'
         });
     });
 
-    $url = route('dashboard.index', [
+    $url = route('dashboard.team', [
         'organization' => $organization->slug,
         'range'        => 30,
         'project'      => $project->id,
@@ -1005,7 +1005,7 @@ function dashboardPageFor(User $user, array $query = []): array
 {
     /** @var array<string, mixed> $page */
     $page = actingAs($user)
-        ->get(route('dashboard.index', [
+        ->get(route('dashboard.team', [
             'organization' => $user->currentOrganization->slug,
             ...$query,
         ]))
@@ -1018,7 +1018,7 @@ function dashboardPageFor(User $user, array $query = []): array
 /** @return array<string, mixed> */
 function dashboardPartialFor(User $user, string $slot): array
 {
-    $url = route('dashboard.index', ['organization' => $user->currentOrganization->slug]);
+    $url = route('dashboard.team', ['organization' => $user->currentOrganization->slug]);
 
     actingAs($user);
 
@@ -1146,7 +1146,7 @@ test('the get started checklist reflects an organization with nothing set up yet
     $user = User::factory()->withOrganization()->create();
 
     actingAs($user)
-        ->get(route('dashboard.index', ['organization' => $user->currentOrganization->slug]))
+        ->get(route('dashboard.team', ['organization' => $user->currentOrganization->slug]))
         ->assertInertia(fn(Assert $page) => $page
             ->where('getStarted.projectCreated', false)
             ->where('getStarted.taskAdded', false)
@@ -1164,7 +1164,7 @@ test('the get started checklist marks steps done as the organization fills them 
     OrganizationInvitation::factory()->create(['organization_id' => $organization->id]);
 
     actingAs($user)
-        ->get(route('dashboard.index', ['organization' => $organization->slug]))
+        ->get(route('dashboard.team', ['organization' => $organization->slug]))
         ->assertInertia(fn(Assert $page) => $page
             ->where('getStarted.projectCreated', true)
             ->where('getStarted.taskAdded', false)
@@ -1180,7 +1180,7 @@ test('the get started checklist marks a task as done once one exists', function 
     });
 
     actingAs($user)
-        ->get(route('dashboard.index', ['organization' => $organization->slug]))
+        ->get(route('dashboard.team', ['organization' => $organization->slug]))
         ->assertInertia(fn(Assert $page) => $page->where('getStarted.taskAdded', true));
 });
 
@@ -1192,7 +1192,7 @@ test('the get started checklist counts a second member as an invited team', func
     $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     actingAs($owner)
-        ->get(route('dashboard.index', ['organization' => $organization->slug]))
+        ->get(route('dashboard.team', ['organization' => $organization->slug]))
         ->assertInertia(fn(Assert $page) => $page->where('getStarted.teamInvited', true));
 });
 
@@ -1204,7 +1204,7 @@ test('the get started checklist is hidden from members who are not the organizat
     $organization->users()->attach($admin, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::ADMIN)]);
 
     actingAs($admin)
-        ->get(route('dashboard.index', ['organization' => $organization->slug]))
+        ->get(route('dashboard.team', ['organization' => $organization->slug]))
         ->assertInertia(fn(Assert $page) => $page->where('getStarted', null));
 });
 
@@ -1228,7 +1228,7 @@ test('the get started checklist is not dismissible while a step is outstanding',
     $organization = $owner->currentOrganization;
 
     actingAs($owner)
-        ->get(route('dashboard.index', ['organization' => $organization->slug]))
+        ->get(route('dashboard.team', ['organization' => $organization->slug]))
         ->assertInertia(fn(Assert $page) => $page->where('getStarted.dismissible', false));
 });
 
@@ -1239,7 +1239,7 @@ test('the get started checklist becomes dismissible once every step is done', fu
     completeGetStartedSteps($organization);
 
     actingAs($owner)
-        ->get(route('dashboard.index', ['organization' => $organization->slug]))
+        ->get(route('dashboard.team', ['organization' => $organization->slug]))
         ->assertInertia(fn(Assert $page) => $page->where('getStarted.dismissible', true));
 });
 
@@ -1252,7 +1252,7 @@ test('dismissing the checklist hides it, and it stays hidden on later visits', f
     actingAs($owner)->delete(dismissGetStartedUrl($organization))->assertRedirect();
 
     actingAs($owner)
-        ->get(route('dashboard.index', ['organization' => $organization->slug]))
+        ->get(route('dashboard.team', ['organization' => $organization->slug]))
         ->assertInertia(fn(Assert $page) => $page->where('getStarted', null));
 });
 
@@ -1268,11 +1268,11 @@ test('dismissing the checklist in one organization leaves another one alone', fu
     actingAs($owner)->delete(dismissGetStartedUrl($organization))->assertRedirect();
 
     actingAs($owner)
-        ->get(route('dashboard.index', ['organization' => $organization->slug]))
+        ->get(route('dashboard.team', ['organization' => $organization->slug]))
         ->assertInertia(fn(Assert $page) => $page->where('getStarted', null));
 
     actingAs($owner)
-        ->get(route('dashboard.index', ['organization' => $other->slug]))
+        ->get(route('dashboard.team', ['organization' => $other->slug]))
         ->assertInertia(fn(Assert $page) => $page->where('getStarted.projectCreated', false));
 });
 
@@ -1287,7 +1287,7 @@ test('a dismissed checklist stays dismissed even when a finished step becomes un
     $organization->run(fn() => Project::query()->delete());
 
     actingAs($owner)
-        ->get(route('dashboard.index', ['organization' => $organization->slug]))
+        ->get(route('dashboard.team', ['organization' => $organization->slug]))
         ->assertInertia(fn(Assert $page) => $page->where('getStarted', null));
 });
 

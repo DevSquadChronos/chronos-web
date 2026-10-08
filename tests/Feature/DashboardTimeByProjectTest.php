@@ -16,7 +16,7 @@ use function Pest\Laravel\actingAs;
  */
 function timeByProjectPayload(User $user, array $query = []): array
 {
-    $url = route('dashboard.index', [
+    $url = route('dashboard.team', [
         'organization' => $user->currentOrganization->slug,
         ...$query,
     ]);
@@ -43,7 +43,7 @@ function timeByProjectPayload(User $user, array $query = []): array
  */
 function timeByProjectAllPayload(User $user, array $query = []): array
 {
-    $url = route('dashboard.index', [
+    $url = route('dashboard.team', [
         'organization' => $user->currentOrganization->slug,
         ...$query,
     ]);
@@ -67,7 +67,7 @@ test('the on-demand full payload is not sent on the initial page load', function
     $user = User::factory()->withOrganization()->create();
 
     $page = actingAs($user)
-        ->get(route('dashboard.index', ['organization' => $user->currentOrganization->slug]))
+        ->get(route('dashboard.team', ['organization' => $user->currentOrganization->slug]))
         ->viewData('page');
 
     expect($page['props'])->not->toHaveKey('timeByProjectAll');
@@ -117,7 +117,7 @@ test('projects are ordered from the most to the least tracked time', function ()
         $biggest  = Project::factory()->create(['name' => 'Biggest']);
         $smallest = Project::factory()->create(['name' => 'Smallest']);
 
-        TimeEntry::factory()->forUser($user->id)->forProject($smallest)->lasting(1 * 3600)->create();
+        TimeEntry::factory()->forUser($user->id)->forProject($smallest)->lasting(3600)->create();
         TimeEntry::factory()->forUser($user->id)->forProject($biggest)->lasting(5 * 3600)->create();
     });
 

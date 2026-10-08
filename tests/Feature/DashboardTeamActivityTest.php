@@ -21,7 +21,7 @@ use function Pest\Laravel\get;
  */
 function teamActivityResponse(User $user, array $query = []): array
 {
-    $url = route('dashboard.index', [
+    $url = route('dashboard.team', [
         'organization' => $user->currentOrganization->slug,
         ...$query,
     ]);
@@ -75,7 +75,7 @@ function memberHoldingRole(User $owner, string $role): User
 /** @return array{slots: array<int, string>, hours: float} */
 function teamActivitySurfaceFor(User $user): array
 {
-    $url = route('dashboard.index', ['organization' => $user->currentOrganization->slug]);
+    $url = route('dashboard.team', ['organization' => $user->currentOrganization->slug]);
 
     actingAs($user);
 

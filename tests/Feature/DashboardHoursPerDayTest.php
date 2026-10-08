@@ -19,7 +19,7 @@ use function Pest\Laravel\actingAs;
  */
 function hoursPerDayPayload(User $user, array $query = []): array
 {
-    $url = route('dashboard.index', [
+    $url = route('dashboard.team', [
         'organization' => $user->currentOrganization->slug,
         ...$query,
     ]);

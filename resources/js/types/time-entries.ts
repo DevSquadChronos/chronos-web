@@ -47,6 +47,7 @@ export type TimelineBand = {
     startedAt: string;
     endedAt: string | null;
     isManuallyAdjusted: boolean;
+    label?: string;
 };
 
 export type EditTimeSummary = {

@@ -19,7 +19,7 @@ use function Pest\Laravel\actingAs;
  */
 function activeProjectsPayload(User $user, array $query = []): array
 {
-    $url = route('dashboard.index', [
+    $url = route('dashboard.team', [
         'organization' => $user->currentOrganization->slug,
         ...$query,
     ]);
@@ -42,7 +42,7 @@ function activeProjectsPayload(User $user, array $query = []): array
 /** @return array{slots: array<int, string>, projects: array<int, array{value: string, label: string}>, hours: float} */
 function selfScopeSurfaceFor(User $user): array
 {
-    $url = route('dashboard.index', ['organization' => $user->currentOrganization->slug]);
+    $url = route('dashboard.team', ['organization' => $user->currentOrganization->slug]);
 
     $page = actingAs($user)->get($url)->viewData('page');
 

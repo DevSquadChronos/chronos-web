@@ -2,6 +2,7 @@ import { Head, usePage } from '@inertiajs/react';
 import { Camera, Clock, FolderKanban, TrendingUp, Users } from 'lucide-react';
 import ActiveProjectsValue from '@/components/dashboard/active-projects-value';
 import DailyAverageValue from '@/components/dashboard/daily-average-value';
+import DashboardSwitcher from '@/components/dashboard/dashboard-switcher';
 import HoursPerDayChart from '@/components/dashboard/hours-per-day-chart';
 import ScreenshotsValue from '@/components/dashboard/screenshots-value';
 import TeamActivityList from '@/components/dashboard/team-activity-list';
@@ -74,9 +75,11 @@ export default function Dashboard() {
 
             <div className="flex flex-col gap-6 @min-[1024px]:flex-row @min-[1024px]:items-end @min-[1024px]:justify-between">
                 <div>
-                    <h1 className="text-2xl font-bold">
-                        {currentOrganization?.name}
-                    </h1>
+                    <DashboardSwitcher
+                        current="team"
+                        canViewTeam
+                        organization={currentOrganization?.slug ?? ''}
+                    />
                     <p className="mt-2 text-muted-foreground">
                         {SCOPE_SUBTITLES[scope]} over the last {range} days.
                     </p>

@@ -18,10 +18,13 @@ use App\Http\Controllers\Settings\MonitoringController;
 use App\Http\Controllers\Settings\OrganizationController;
 use App\Http\Controllers\Settings\RolesController;
 use App\Http\Controllers\TaskTemplatesController;
+use App\Http\Controllers\UserDashboardController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('dashboard')->as('dashboard.')->group(function () {
-    Route::get('/', DashboardController::class)->name('index');
+    Route::get('/', [UserDashboardController::class, 'index'])->name('index');
+    Route::get('/team', DashboardController::class)->name('team');
+    Route::get('/export', [UserDashboardController::class, 'export'])->middleware('throttle:10,1')->name('export');
     Route::delete('/get-started', [DashboardController::class, 'destroyGetStarted'])->name('getStarted.destroy');
 });
 
