@@ -16,7 +16,7 @@ function modeContext(): array
     $session      = $organization->run(fn(): TrackingSession => TrackingSession::factory()->startedBy($member)->create());
     $path         = "/api/organizations/{$organization->slug}/tracking/sessions/{$session->client_session_id}/time";
 
-    return compact('organization', 'member', 'key', 'session', 'path');
+    return ['organization' => $organization, 'member' => $member, 'key' => $key, 'session' => $session, 'path' => $path];
 }
 
 const MODE_TIME_REPORT = '{"elapsed_ms":1000,"captured_at":"2026-10-06T10:00:00+00:00"}';
@@ -36,7 +36,7 @@ test('log-only mode accepts requests with a failing signature', function (string
         'outdated' => [...signatureHeaders($key, 'PATCH', $path, jsonBodyDigest(MODE_TIME_REPORT)), 'X-Signature-Key-Id' => 'stale'],
     };
 
-    sendRawJson('PATCH', $path, MODE_TIME_REPORT, [...tokenHeaderFor($member), ...$headers])->assertNoContent();
+    sendRawJson('PATCH', $path, MODE_TIME_REPORT, [...tokenHeaderFor($member), ...$headers])->assertAccepted();
 })->with(['missing', 'invalid', 'outdated']);
 
 test('enforce mode rejects the same requests', function (string $case, int $status) {
@@ -65,7 +65,7 @@ test('a correctly signed request behaves the same in both modes', function (bool
     sendRawJson('PATCH', $path, MODE_TIME_REPORT, [
         ...tokenHeaderFor($member),
         ...signatureHeaders($key, 'PATCH', $path, jsonBodyDigest(MODE_TIME_REPORT)),
-    ])->assertNoContent();
+    ])->assertAccepted();
 })->with([true, false]);
 
 test('log-only mode lets an unsigned request reach request validation unchanged', function () {

@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 use App\Enums\IdleReminder;
 use App\Enums\ScreenshotInterval;
+use App\Enums\TrackingSubmissionStatus;
 use App\Models\Activity;
 use App\Models\MonitoringSetting;
 use App\Models\Organization;
@@ -11,6 +12,7 @@ use App\Models\Screenshot;
 use App\Models\TimeEntry;
 use App\Models\TrackingSession;
 use App\Models\TrackingSessionPeriod;
+use App\Models\TrackingSubmission;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -49,21 +51,23 @@ test('a successful upload persists the file and creates a screenshot for the ope
     $member                                      = activeMemberOf($organization);
     ['session' => $session, 'period' => $period] = openTrackingPeriodFor($organization, $member);
 
+    $clientId = newClientId();
+
     $response = $this->withHeaders(tokenHeaderFor($member))->post(
         screenshotUploadUrl($organization, $session->client_session_id),
         [
             'image'         => UploadedFile::fake()->image('screenshot.png'),
             'captured_at'   => now()->toIso8601String(),
             'display_index' => 0,
-            'client_id'     => newClientId(),
+            'client_id'     => $clientId,
         ],
     );
 
-    $response->assertCreated();
-    $screenshotId = $response->json('screenshot.id');
+    $response->assertAccepted();
+    $response->assertJsonPath('client_id', $clientId);
 
-    $organization->run(function () use ($screenshotId, $period) {
-        $screenshot = Screenshot::query()->findOrFail($screenshotId);
+    $organization->run(function () use ($clientId, $period) {
+        $screenshot = Screenshot::query()->where('client_id', $clientId)->sole();
 
         expect($screenshot->tracking_session_period_id)->toBe($period->id);
         expect($screenshot->time_entry_id)->toBe($period->time_entry_id);
@@ -99,7 +103,7 @@ test('a successful upload response includes the effective monitoring settings', 
         ],
     );
 
-    $response->assertCreated();
+    $response->assertAccepted();
     $response->assertJsonPath('monitoringSettings.screenshotInterval', ScreenshotInterval::FiveMinutes->value);
     $response->assertJsonPath('monitoringSettings.blurScreenshots', false);
     $response->assertJsonPath('monitoringSettings.idleReminder', IdleReminder::ThreeMinutes->value);
@@ -122,7 +126,7 @@ test('a configuration change between two uploads is reflected in the next respon
         ],
     );
 
-    $first->assertCreated();
+    $first->assertAccepted();
     $first->assertJsonPath('monitoringSettings.blurScreenshots', false);
 
     $organization->run(function () use ($member) {
@@ -139,11 +143,11 @@ test('a configuration change between two uploads is reflected in the next respon
         ],
     );
 
-    $second->assertCreated();
+    $second->assertAccepted();
     $second->assertJsonPath('monitoringSettings.blurScreenshots', true);
 });
 
-test('a capture outside every tracking period is discarded without an error', function () {
+test('a capture outside every tracking period is accepted, then discarded without an error', function () {
     Storage::fake(config('filesystems.default'));
 
     $organization           = Organization::factory()->create();
@@ -160,9 +164,17 @@ test('a capture outside every tracking period is discarded without an error', fu
         ],
     );
 
-    $response->assertNoContent();
+    $response->assertAccepted();
 
-    $organization->run(fn() => expect(Screenshot::query()->count())->toBe(0));
+    $organization->run(function () {
+        expect(Screenshot::query()->count())->toBe(0);
+
+        $submission = TrackingSubmission::query()->sole();
+        expect($submission->status)->toBe(TrackingSubmissionStatus::Failed)
+            ->and($submission->failure)->toBe('no_covering_period');
+
+        Storage::disk(config('filesystems.default'))->assertMissing($submission->payload['path']);
+    });
 });
 
 test('a session belonging to another organization member is refused', function () {
@@ -284,7 +296,9 @@ test('resending the same client_id updates the existing row instead of duplicati
         ],
     );
 
-    $first->assertCreated();
+    $first->assertAccepted();
+
+    $firstScreenshotId = $organization->run(fn() => Screenshot::query()->where('client_id', $clientId)->sole()->id);
 
     $second = $this->withHeaders(tokenHeaderFor($member))->post(
         screenshotUploadUrl($organization, $session->client_session_id),
@@ -296,12 +310,12 @@ test('resending the same client_id updates the existing row instead of duplicati
         ],
     );
 
-    $second->assertOk();
-    expect($second->json('screenshot.id'))->toBe($first->json('screenshot.id'));
+    $second->assertAccepted();
 
-    $organization->run(function () use ($clientId) {
+    $organization->run(function () use ($clientId, $firstScreenshotId) {
         expect(Screenshot::query()->count())->toBe(1);
         expect(Screenshot::query()->where('client_id', $clientId)->count())->toBe(1);
+        expect(Screenshot::query()->where('client_id', $clientId)->sole()->id)->toBe($firstScreenshotId);
     });
 });
 
@@ -325,7 +339,7 @@ test('two uploads with different client_ids create two separate rows, even with 
             ],
         );
 
-        $response->assertCreated();
+        $response->assertAccepted();
     }
 
     $organization->run(fn() => expect(Screenshot::query()->count())->toBe(2));
@@ -400,21 +414,23 @@ test('the keyboard and mouse activity percentages are averaged from activity row
         ]);
     });
 
+    $clientId = newClientId();
+
     $response = $this->withHeaders(tokenHeaderFor($member))->post(
         screenshotUploadUrl($organization, $session->client_session_id),
         [
             'image'         => UploadedFile::fake()->image('screenshot.png'),
             'captured_at'   => $capturedAt->toIso8601String(),
             'display_index' => 0,
-            'client_id'     => newClientId(),
+            'client_id'     => $clientId,
         ],
     );
 
-    $response->assertCreated();
-    $screenshotId = $response->json('screenshot.id');
+    $response->assertAccepted();
+    $response->assertJsonPath('client_id', $clientId);
 
-    $organization->run(function () use ($screenshotId) {
-        $screenshot = Screenshot::query()->findOrFail($screenshotId);
+    $organization->run(function () use ($clientId) {
+        $screenshot = Screenshot::query()->where('client_id', $clientId)->sole();
 
         expect($screenshot->mouse_activity_percent)->toBe(70)
             ->and($screenshot->keyboard_activity_percent)->toBe(30);
@@ -428,21 +444,23 @@ test('the activity split is null when no activity rows fall within the capture w
     $member                 = activeMemberOf($organization);
     ['session' => $session] = openTrackingPeriodFor($organization, $member);
 
+    $clientId = newClientId();
+
     $response = $this->withHeaders(tokenHeaderFor($member))->post(
         screenshotUploadUrl($organization, $session->client_session_id),
         [
             'image'         => UploadedFile::fake()->image('screenshot.png'),
             'captured_at'   => now()->toIso8601String(),
             'display_index' => 0,
-            'client_id'     => newClientId(),
+            'client_id'     => $clientId,
         ],
     );
 
-    $response->assertCreated();
-    $screenshotId = $response->json('screenshot.id');
+    $response->assertAccepted();
+    $response->assertJsonPath('client_id', $clientId);
 
-    $organization->run(function () use ($screenshotId) {
-        $screenshot = Screenshot::query()->findOrFail($screenshotId);
+    $organization->run(function () use ($clientId) {
+        $screenshot = Screenshot::query()->where('client_id', $clientId)->sole();
 
         expect($screenshot->mouse_activity_percent)->toBeNull()
             ->and($screenshot->keyboard_activity_percent)->toBeNull();

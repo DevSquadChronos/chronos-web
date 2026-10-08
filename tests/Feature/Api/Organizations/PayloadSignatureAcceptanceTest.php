@@ -27,7 +27,7 @@ function signedSyncContext(): array
     $key          = SigningKey::factory()->for($member)->create();
     $session      = $organization->run(fn(): TrackingSession => TrackingSession::factory()->startedBy($member)->create());
 
-    return compact('organization', 'member', 'key', 'session');
+    return ['organization' => $organization, 'member' => $member, 'key' => $key, 'session' => $session];
 }
 
 function signedSyncTaskFor(Organization $organization, User $member): int
@@ -115,7 +115,7 @@ test('a signed session upsert is accepted', function () {
         ...signatureHeaders($key, 'POST', $path, jsonBodyDigest($body)),
     ]);
 
-    $response->assertCreated();
+    $response->assertAccepted();
 });
 
 test('a signed time report is accepted', function () {
@@ -129,7 +129,7 @@ test('a signed time report is accepted', function () {
         ...signatureHeaders($key, 'PATCH', $path, jsonBodyDigest($body)),
     ]);
 
-    $response->assertNoContent();
+    $response->assertAccepted();
 });
 
 test('a signed activity report is accepted', function () {
@@ -147,7 +147,7 @@ test('a signed activity report is accepted', function () {
         ...signatureHeaders($key, 'POST', $path, jsonBodyDigest($body)),
     ]);
 
-    $response->assertCreated();
+    $response->assertAccepted();
 });
 
 test('a signed screenshot upload is accepted', function () {
@@ -171,7 +171,7 @@ test('a signed screenshot upload is accepted', function () {
         ...signatureHeaders($key, 'POST', $path, screenshotBodyDigest($fields, (string) file_get_contents($image->getRealPath()))),
     ])->post($path, [...$fields, 'image' => $image]);
 
-    $response->assertCreated();
+    $response->assertAccepted();
 });
 
 test('a screenshot upload signs every text field it sends', function () {
@@ -196,7 +196,7 @@ test('a screenshot upload signs every text field it sends', function () {
         ...signatureHeaders($key, 'POST', $path, screenshotBodyDigest($fields, (string) file_get_contents($image->getRealPath()))),
     ])->post($path, [...$fields, 'image' => $image]);
 
-    $response->assertCreated();
+    $response->assertAccepted();
 });
 
 test('JSON field order and whitespace do not matter, only the bytes that were signed', function (string $body) {
@@ -209,7 +209,7 @@ test('JSON field order and whitespace do not matter, only the bytes that were si
         ...signatureHeaders($key, 'PATCH', $path, jsonBodyDigest($body)),
     ]);
 
-    $response->assertNoContent();
+    $response->assertAccepted();
 })->with([
     'compact'        => '{"elapsed_ms":1000,"captured_at":"2026-10-06T10:00:00+00:00"}',
     'reordered'      => '{"captured_at":"2026-10-06T10:00:00+00:00","elapsed_ms":1000}',
@@ -231,7 +231,7 @@ test('the path is signed as sent, with percent-encoding kept', function () {
         ...signatureHeaders($key, 'PATCH', $path, jsonBodyDigest($body)),
     ]);
 
-    $response->assertNoContent();
+    $response->assertAccepted();
 });
 
 test('the query string is not part of the signed path', function () {
@@ -245,5 +245,5 @@ test('the query string is not part of the signed path', function () {
         ...signatureHeaders($key, 'PATCH', $path, jsonBodyDigest($body)),
     ]);
 
-    $response->assertNoContent();
+    $response->assertAccepted();
 });
