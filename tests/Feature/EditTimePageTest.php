@@ -8,6 +8,8 @@ use App\Models\Project;
 use App\Models\Task;
 use App\Models\TimeEntry;
 use App\Models\TimeEntryAdjustment;
+use App\Models\TrackingSession;
+use App\Models\TrackingSessionPeriod;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Carbon\CarbonImmutable;
@@ -180,6 +182,63 @@ test('a running entry is marked and carries no end time', function () {
         ->assertInertia(fn(Assert $page) => $page
             ->where('entries.data.0.endedAt', null)
             ->where('entries.data.0.isRunning', true));
+});
+
+test('the worked total adds the partially synced time of a running entry', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+
+    editTimeEntryFor($organization, $member, $project, '2026-09-15T08:00:00Z', '2026-09-15T09:00:00Z');
+    $running = editTimeEntryFor($organization, $member, $project, '2026-09-15T10:00:00Z', null);
+
+    $organization->run(function () use ($member, $running) {
+        $session = TrackingSession::factory()->startedBy($member)->create([
+            'unsynced_elapsed_ms' => 125_900,
+        ]);
+
+        TrackingSessionPeriod::factory()->open()->create([
+            'tracking_session_id' => $session->id,
+            'time_entry_id'       => $running->id,
+            'started_at'          => '2026-09-15T10:00:00Z',
+        ]);
+    });
+
+    actingAs($member)
+        ->withSession([ShowDayRequest::SESSION_KEY => '2026-09-15'])
+        ->get(editTimeUrl($organization))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->where('summary.trackedSeconds', 3600 + 125)
+            ->where('entries.data.0.trackedSeconds', 3600)
+            ->where('entries.data.1.trackedSeconds', 125));
+});
+
+test('the partially synced time of a session that is no longer running is not added again', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+
+    $closed = editTimeEntryFor($organization, $member, $project, '2026-09-15T08:00:00Z', '2026-09-15T09:00:00Z');
+
+    $organization->run(function () use ($member, $closed) {
+        $session = TrackingSession::factory()->startedBy($member)->create([
+            'unsynced_elapsed_ms' => 125_000,
+        ]);
+
+        TrackingSessionPeriod::factory()->create([
+            'tracking_session_id' => $session->id,
+            'time_entry_id'       => $closed->id,
+            'started_at'          => '2026-09-15T08:00:00Z',
+            'ended_at'            => '2026-09-15T09:00:00Z',
+        ]);
+    });
+
+    actingAs($member)
+        ->withSession([ShowDayRequest::SESSION_KEY => '2026-09-15'])
+        ->get(editTimeUrl($organization))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page->where('summary.trackedSeconds', 3600));
 });
 
 test('a member of another organization is refused with a not found response', function () {
@@ -911,10 +970,11 @@ test('the page lists the member live projects with their tasks', function () {
 
         $archived = Project::factory()->create(['archived_at' => now()]);
         DB::table('project_user')->insert([
-            'project_id' => $archived->id,
-            'user_id'    => $member->id,
-            'created_at' => now(),
-            'updated_at' => now(),
+            'organization_id' => $archived->organization_id,
+            'project_id'      => $archived->id,
+            'user_id'         => $member->id,
+            'created_at'      => now(),
+            'updated_at'      => now(),
         ]);
     });
 

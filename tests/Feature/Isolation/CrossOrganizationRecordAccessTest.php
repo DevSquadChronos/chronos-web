@@ -1,0 +1,186 @@
+<?php
+
+declare(strict_types = 1);
+
+use App\Models\Organization;
+use App\Models\OrganizationAllowedDomain;
+use App\Models\OrganizationInvitation;
+use App\Models\Project;
+use App\Models\Role;
+use App\Models\Task;
+use App\Models\TaskTemplate;
+use App\Models\TimeEntry;
+use App\Models\UsbDeviceEvent;
+use App\Models\UsbVolumeFile;
+use App\Models\User;
+use App\Support\DefaultOrganizationRoles;
+
+use function Pest\Laravel\actingAs;
+
+/**
+ * Seeds an organization with one record of every kind a route can bind.
+ *
+ * @return array{organization: Organization, member: User, project: Project, task: Task, role: Role, taskTemplate: TaskTemplate, timeEntry: TimeEntry, invitation: OrganizationInvitation, allowedDomain: OrganizationAllowedDomain}
+ */
+function organizationWithRecords(): array
+{
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $member       = activeMemberOf($organization);
+
+    return $organization->run(function () use ($organization, $owner, $member) {
+        $project = Project::factory()->create();
+        attachToProject($organization, $project, $member);
+
+        return [
+            'organization'  => $organization,
+            'member'        => $member,
+            'project'       => $project,
+            'task'          => Task::factory()->create(['project_id' => $project->id]),
+            'role'          => Role::factory()->create(),
+            'taskTemplate'  => TaskTemplate::factory()->create(),
+            'timeEntry'     => TimeEntry::factory()->forProject($project)->forUser($member->id)->create(),
+            'invitation'    => OrganizationInvitation::factory()->create(['invited_by' => $owner->id]),
+            'allowedDomain' => OrganizationAllowedDomain::factory()->create(),
+        ];
+    });
+}
+
+/**
+ * Every route that binds an organization record, with the other organization's
+ * record ids plugged in.
+ *
+ * @return array<string, array{0: string, 1: Closure(array<string, mixed>, Organization): string, 2?: array<string, mixed>}>
+ */
+dataset('routes bound to another organization record', [
+    'projects.show'                    => ['get', fn(array $b, Organization $a) => route('projects.show', ['organization' => $a->slug, 'project' => $b['project']->id])],
+    'projects.update'                  => ['put', fn(array $b, Organization $a) => route('projects.update', ['organization' => $a->slug, 'project' => $b['project']->id])],
+    'projects.archive'                 => ['post', fn(array $b, Organization $a) => route('projects.archive', ['organization' => $a->slug, 'project' => $b['project']->id])],
+    'projects.restore'                 => ['post', fn(array $b, Organization $a) => route('projects.restore', ['organization' => $a->slug, 'project' => $b['project']->id])],
+    'projects.settings.edit'           => ['get', fn(array $b, Organization $a) => route('projects.settings.edit', ['organization' => $a->slug, 'project' => $b['project']->id])],
+    'projects.members.store'           => ['post', fn(array $b, Organization $a) => route('projects.members.store', ['organization' => $a->slug, 'project' => $b['project']->id])],
+    'projects.members.destroy'         => ['delete', fn(array $b, Organization $a) => route('projects.members.destroy', ['organization' => $a->slug, 'project' => $b['project']->id, 'user' => $b['member']->id])],
+    'projects.tasks.store'             => ['post', fn(array $b, Organization $a) => route('projects.tasks.store', ['organization' => $a->slug, 'project' => $b['project']->id])],
+    'projects.tasks.storeFromTemplate' => ['post', fn(array $b, Organization $a) => route('projects.tasks.storeFromTemplate', ['organization' => $a->slug, 'project' => $b['project']->id])],
+    'projects.tasks.update'            => ['put', fn(array $b, Organization $a) => route('projects.tasks.update', ['organization' => $a->slug, 'project' => $b['project']->id, 'task' => $b['task']->id])],
+    'projects.tasks.destroy'           => ['delete', fn(array $b, Organization $a) => route('projects.tasks.destroy', ['organization' => $a->slug, 'project' => $b['project']->id, 'task' => $b['task']->id])],
+    'projects.jira.store'              => ['post', fn(array $b, Organization $a) => route('projects.jira.store', ['organization' => $a->slug, 'project' => $b['project']->id])],
+    'projects.jira.destroy'            => ['delete', fn(array $b, Organization $a) => route('projects.jira.destroy', ['organization' => $a->slug, 'project' => $b['project']->id])],
+    'projects.jira.board.store'        => ['post', fn(array $b, Organization $a) => route('projects.jira.board.store', ['organization' => $a->slug, 'project' => $b['project']->id])],
+    'projects.jira.sprintImport.store' => ['post', fn(array $b, Organization $a) => route('projects.jira.sprintImport.store', ['organization' => $a->slug, 'project' => $b['project']->id])],
+    'roles.update'                     => ['patch', fn(array $b, Organization $a) => route('roles.update', ['organization' => $a->slug, 'role' => $b['role']->id])],
+    'roles.destroy'                    => ['delete', fn(array $b, Organization $a) => route('roles.destroy', ['organization' => $a->slug, 'role' => $b['role']->id])],
+    'roles.permissions.update'         => ['patch', fn(array $b, Organization $a) => route('roles.permissions.update', ['organization' => $a->slug, 'role' => $b['role']->id])],
+    'monitoring.roles.update'          => ['put', fn(array $b, Organization $a) => route('monitoring.roles.update', ['organization' => $a->slug, 'role' => $b['role']->id]), ['screenshot_capture' => null, 'blur_screenshots' => null, 'screenshot_interval_minutes' => null, 'idle_reminder_minutes' => null, 'usb_monitoring' => null]],
+    'monitoring.roles.destroy'         => ['delete', fn(array $b, Organization $a) => route('monitoring.roles.destroy', ['organization' => $a->slug, 'role' => $b['role']->id])],
+    'monitoring.members.update'        => ['put', fn(array $b, Organization $a) => route('monitoring.members.update', ['organization' => $a->slug, 'user' => $b['member']->id]), ['screenshot_capture' => null, 'blur_screenshots' => null, 'screenshot_interval_minutes' => null, 'idle_reminder_minutes' => null, 'usb_monitoring' => null]],
+    'monitoring.members.destroy'       => ['delete', fn(array $b, Organization $a) => route('monitoring.members.destroy', ['organization' => $a->slug, 'user' => $b['member']->id])],
+    'task-templates.show'              => ['get', fn(array $b, Organization $a) => route('task-templates.show', ['organization' => $a->slug, 'taskTemplate' => $b['taskTemplate']->id])],
+    'task-templates.edit'              => ['get', fn(array $b, Organization $a) => route('task-templates.edit', ['organization' => $a->slug, 'taskTemplate' => $b['taskTemplate']->id])],
+    'task-templates.update'            => ['put', fn(array $b, Organization $a) => route('task-templates.update', ['organization' => $a->slug, 'taskTemplate' => $b['taskTemplate']->id])],
+    'task-templates.destroy'           => ['delete', fn(array $b, Organization $a) => route('task-templates.destroy', ['organization' => $a->slug, 'taskTemplate' => $b['taskTemplate']->id])],
+    'time.entries.update'              => ['put', fn(array $b, Organization $a) => route('time.entries.update', ['organization' => $a->slug, 'timeEntry' => $b['timeEntry']->id])],
+    'time.entries.destroy'             => ['delete', fn(array $b, Organization $a) => route('time.entries.destroy', ['organization' => $a->slug, 'timeEntry' => $b['timeEntry']->id])],
+    'members.show'                     => ['get', fn(array $b, Organization $a) => route('members.show', ['organization' => $a->slug, 'user' => $b['member']->id])],
+    'members.role.update'              => ['patch', fn(array $b, Organization $a) => route('members.role.update', ['organization' => $a->slug, 'user' => $b['member']->id])],
+    'members.permissions.update'       => ['patch', fn(array $b, Organization $a) => route('members.permissions.update', ['organization' => $a->slug, 'user' => $b['member']->id])],
+    'members.deactivate'               => ['post', fn(array $b, Organization $a) => route('members.deactivate', ['organization' => $a->slug, 'user' => $b['member']->id])],
+    'members.reactivate'               => ['post', fn(array $b, Organization $a) => route('members.reactivate', ['organization' => $a->slug, 'user' => $b['member']->id])],
+    'invitations.destroy'              => ['delete', fn(array $b, Organization $a) => route('invitations.destroy', ['organization' => $a->slug, 'invitation' => $b['invitation']->id])],
+    'invitations.resend'               => ['post', fn(array $b, Organization $a) => route('invitations.resend', ['organization' => $a->slug, 'invitation' => $b['invitation']->id])],
+    'allowed-domains.destroy'          => ['delete', fn(array $b, Organization $a) => route('allowed-domains.destroy', ['organization' => $a->slug, 'allowedDomain' => $b['allowedDomain']->id])],
+]);
+
+test('an owner reaching another organization record through their own organization gets a 404', function (string $method, Closure $url, array $payload = []) {
+    $owner = User::factory()->withOrganization()->create();
+    $other = organizationWithRecords();
+
+    actingAs($owner)
+        ->{$method}($url($other, $owner->currentOrganization), $payload)
+        ->assertNotFound();
+})->with('routes bound to another organization record');
+
+test('nothing in the other organization changes after a cross-organization attempt', function () {
+    $owner = User::factory()->withOrganization()->create();
+    $a     = $owner->currentOrganization;
+    $other = organizationWithRecords();
+
+    actingAs($owner)->put(route('projects.update', ['organization' => $a->slug, 'project' => $other['project']->id]), ['name' => 'Hijacked']);
+    actingAs($owner)->delete(route('roles.destroy', ['organization' => $a->slug, 'role' => $other['role']->id]));
+    actingAs($owner)->delete(route('task-templates.destroy', ['organization' => $a->slug, 'taskTemplate' => $other['taskTemplate']->id]));
+    actingAs($owner)->delete(route('time.entries.destroy', ['organization' => $a->slug, 'timeEntry' => $other['timeEntry']->id]));
+
+    $other['organization']->run(function () use ($other) {
+        expect($other['project']->fresh()->name)->toBe($other['project']->name)
+            ->and(Role::query()->whereKey($other['role']->id)->exists())->toBeTrue()
+            ->and(TaskTemplate::query()->whereKey($other['taskTemplate']->id)->exists())->toBeTrue()
+            ->and(TimeEntry::query()->whereKey($other['timeEntry']->id)->exists())->toBeTrue();
+    });
+});
+
+test('a task of another organization cannot be reached through an own project', function () {
+    $owner = User::factory()->withOrganization()->create();
+    $a     = $owner->currentOrganization;
+    $other = organizationWithRecords();
+
+    $ownProject = $a->run(fn() => Project::factory()->create());
+
+    actingAs($owner)
+        ->put(route('projects.tasks.update', ['organization' => $a->slug, 'project' => $ownProject->id, 'task' => $other['task']->id]), ['title' => 'Hijacked'])
+        ->assertNotFound();
+});
+
+test('a role of another organization cannot be assigned to a member', function () {
+    $owner  = User::factory()->withOrganization()->create();
+    $a      = $owner->currentOrganization;
+    $member = activeMemberOf($a);
+    $other  = organizationWithRecords();
+
+    actingAs($owner)
+        ->patch(route('members.role.update', ['organization' => $a->slug, 'user' => $member->id]), ['role' => $other['role']->slug])
+        ->assertSessionHasErrors('role');
+
+    expect(App\Models\OrganizationUser::roleSlugOf($a, $member))->toBe(DefaultOrganizationRoles::MEMBER);
+});
+
+test('a usb event of another organization cannot receive files through an own organization', function () {
+    $a      = Organization::factory()->create();
+    $b      = Organization::factory()->create();
+    $member = activeMemberOf($a);
+
+    $b->users()->attach($member, ['role_id' => $b->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
+
+    $event = $b->run(fn(): UsbDeviceEvent => UsbDeviceEvent::factory()->by($member)->withFileSnapshot(1)->create());
+
+    $this->withHeaders(tokenHeaderFor($member))->postJson(
+        "/api/organizations/{$a->slug}/usb-device-events/{$event->client_event_id}/files",
+        ['files' => [['parent_path' => '/', 'name' => 'secret.txt', 'is_directory' => false, 'size_bytes' => 1]]],
+    )->assertNotFound();
+
+    expect(UsbVolumeFile::query()->count())->toBe(0);
+});
+
+test('a usb event of another organization cannot be opened in the files sheet', function () {
+    $owner  = User::factory()->withOrganization()->create();
+    $a      = $owner->currentOrganization;
+    $b      = Organization::factory()->create();
+    $member = activeMemberOf($a);
+
+    $b->users()->attach($member, ['role_id' => $b->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
+
+    $event = $b->run(fn(): UsbDeviceEvent => UsbDeviceEvent::factory()->by($member)->withFileSnapshot(1)->create());
+
+    actingAs($owner)
+        ->get(route('members.show', ['organization' => $a->slug, 'user' => $member->id, 'filesEvent' => $event->id]))
+        ->assertNotFound();
+});
+
+test('the usb devices tab of a member of another organization is not found', function () {
+    $owner    = User::factory()->withOrganization()->create();
+    $a        = $owner->currentOrganization;
+    $outsider = activeMemberOf(Organization::factory()->create());
+
+    actingAs($owner)
+        ->get(route('members.show', ['organization' => $a->slug, 'user' => $outsider->id, 'tab' => 'usb-devices']))
+        ->assertNotFound();
+});

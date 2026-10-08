@@ -29,10 +29,9 @@ class RefreshUsersPermissions implements ShouldQueue
 
     public function handle(): void
     {
-        $this->organization->run(function () {
-            $this->organization->users()
-                ->whereKey($this->userIds)
-                ->each(fn(User $user) => $user->refreshOrganizationPermissions($this->organization));
-        });
+        $this->organization->users()
+            ->whereKey($this->userIds)
+            ->each(fn(User $user) => $user->refreshOrganizationPermissions($this->organization));
+
     }
 }

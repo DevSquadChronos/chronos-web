@@ -38,7 +38,7 @@ cp .env.example .env
 # Edit .env as needed
 ```
 
-> **Multitenancy note:** This application provisions a dedicated physical MySQL database for each organization at creation time (`tenant_{id}`). The MySQL user configured in `.env` (`DB_USERNAME`/`DB_PASSWORD`) **must have the `CREATE DATABASE` privilege** on the MySQL server, or organization creation will fail when it attempts to provision the tenant database.
+> **Multitenancy note:** All organizations share one MySQL database. Organization data is isolated by an `organization_id` column, which `stancl/tenancy` (single-database mode) fills and filters automatically. No extra database privileges are needed, and `php artisan migrate` is the only deploy step.
 
 5. **Generate application key**
 ```sh

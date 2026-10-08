@@ -2,12 +2,25 @@
 
 declare(strict_types = 1);
 
+use App\Actions\Organizations\DeleteOrganization;
 use App\Enums\OrganizationPermission;
+use App\Models\Activity;
+use App\Models\MonitoringSetting;
 use App\Models\Organization;
+use App\Models\Project;
 use App\Models\Role;
+use App\Models\Screenshot;
+use App\Models\Task;
+use App\Models\TaskTemplate;
+use App\Models\TimeEntry;
+use App\Models\TrackingSession;
+use App\Models\TrackingSessionPeriod;
+use App\Models\UsbDeviceEvent;
+use App\Models\UsbVolumeFile;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 use function Pest\Laravel\actingAs;
 
@@ -26,21 +39,83 @@ test('an owner can delete their organization', function () {
     expect(DB::connection(config('tenancy.database.central_connection'))->table('organization_user')->where('organization_id', $organizationId)->exists())->toBeFalse();
 });
 
-test('deleting an organization destroys its tenant database', function () {
+test('deleting an organization removes its data and screenshot files and leaves another organization intact', function () {
+    Storage::fake('local');
+
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
+    $other        = User::factory()->withOrganization()->create()->currentOrganization;
 
-    $databaseName    = $organization->database()->getName();
-    $databaseManager = $organization->database()->manager();
+    $seed = function (Organization $organization, User $member): void {
+        $organization->run(function () use ($organization, $member) {
+            $project = Project::factory()->create();
+            attachToProject($organization, $project, $member);
 
-    expect($databaseManager->databaseExists($databaseName))->toBeTrue();
+            $entry   = TimeEntry::factory()->forProject($project)->forUser($member->id)->create();
+            $session = TrackingSession::factory()->create(['user_id' => $member->id]);
+            $period  = TrackingSessionPeriod::factory()->create(['tracking_session_id' => $session->id, 'time_entry_id' => $entry->id]);
+            $path    = "{$organization->slug}/screenshot/{$member->id}/shot.png";
+
+            Storage::disk('local')->put($path, 'png');
+
+            Screenshot::factory()->create([
+                'time_entry_id'              => $entry->id,
+                'tracking_session_period_id' => $period->id,
+                'disk'                       => 'local',
+                'path'                       => $path,
+            ]);
+            Activity::factory()->create(['tracking_session_id' => $session->id]);
+            TaskTemplate::factory()->create();
+            Task::factory()->create(['project_id' => $project->id]);
+            MonitoringSetting::factory()->create();
+
+            $usbEvent = UsbDeviceEvent::factory()->by($member)->withFileSnapshot(1)->create();
+            UsbVolumeFile::factory()->for($usbEvent, 'usbDeviceEvent')->create();
+        });
+    };
+
+    $seed($organization, $owner);
+    $seed($other, $other->users()->first());
 
     actingAs($owner)
         ->delete(route('organization.destroy', ['organization' => $organization->slug]), [
             'name' => $organization->name,
-        ]);
+        ])
+        ->assertRedirect();
 
-    expect($databaseManager->databaseExists($databaseName))->toBeFalse();
+    $organizationTables = [
+        'roles', 'organization_user', 'projects', 'project_user', 'tasks', 'task_templates', 'time_entries',
+        'tracking_sessions', 'activities', 'screenshots', 'monitoring_settings', 'usb_device_events',
+    ];
+
+    foreach ($organizationTables as $table) {
+        expect(DB::table($table)->where('organization_id', $organization->id)->count())->toBe(0, $table)
+            ->and(DB::table($table)->where('organization_id', $other->id)->count())->toBeGreaterThan(0, $table);
+    }
+
+    $usbVolumeFilesOf = fn(Organization $organization): int => DB::table('usb_volume_files')
+        ->whereIn('usb_device_event_id', DB::table('usb_device_events')->where('organization_id', $organization->id)->select('id'))
+        ->count();
+
+    expect(DB::table('usb_volume_files')->count())->toBe(1)
+        ->and($usbVolumeFilesOf($other))->toBe(1);
+
+    Storage::disk('local')->assertMissing("{$organization->slug}/screenshot/{$owner->id}/shot.png");
+    expect(Storage::disk('local')->allFiles($other->slug))->toHaveCount(1);
+});
+
+test('an organization without a slug refuses to delete its storage', function () {
+    Storage::fake('local');
+    Storage::disk('local')->put('unrelated/file.png', 'png');
+
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $organization->forceFill(['slug' => ''])->saveQuietly();
+
+    expect(fn() => app(DeleteOrganization::class)->handle($organization, $owner))->toThrow(LogicException::class);
+
+    expect(Organization::query()->whereKey($organization->id)->exists())->toBeTrue()
+        ->and(Storage::disk('local')->exists('unrelated/file.png'))->toBeTrue();
 });
 
 test('a deleted organization leaves no row behind in any state', function () {
@@ -67,7 +142,7 @@ test('a member of a deleted organization is refused with a not found response', 
     $slug         = $organization->slug;
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     actingAs($owner)
         ->delete(route('organization.destroy', ['organization' => $slug]), [
@@ -84,7 +159,7 @@ test('a workspace admin cannot delete the organization', function () {
     $organization = $owner->currentOrganization;
 
     $admin = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($admin, ['role' => DefaultOrganizationRoles::ADMIN]);
+    $organization->users()->attach($admin, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::ADMIN)]);
 
     actingAs($admin)
         ->delete(route('organization.destroy', ['organization' => $organization->slug]), [
@@ -128,7 +203,7 @@ test('a non-owner role granted every remaining permission still cannot delete th
     });
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => $role->slug]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor($role->slug)]);
 
     actingAs($member)
         ->delete(route('organization.destroy', ['organization' => $organization->slug]), [
@@ -144,10 +219,10 @@ test('a member who belongs to another organization is reassigned to it after del
     $organization = $owner->currentOrganization;
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $otherOrganization = Organization::factory()->create();
-    $otherOrganization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $otherOrganization->users()->attach($member, ['role_id' => $otherOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     actingAs($owner)
         ->delete(route('organization.destroy', ['organization' => $organization->slug]), [
@@ -162,7 +237,7 @@ test('a member with no other organization is left without a current organization
     $organization = $owner->currentOrganization;
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     actingAs($owner)
         ->delete(route('organization.destroy', ['organization' => $organization->slug]), [
@@ -181,7 +256,7 @@ test('the owner is redirected to another organization they belong to after delet
     $organizationToDelete = $owner->currentOrganization;
 
     $otherOrganization = Organization::factory()->create();
-    $otherOrganization->users()->attach($owner, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $otherOrganization->users()->attach($owner, ['role_id' => $otherOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     actingAs($owner)
         ->delete(route('organization.destroy', ['organization' => $organizationToDelete->slug]), [
@@ -200,9 +275,9 @@ test('a member whose current organization is not the one being deleted is left u
     $currentOrganization = Organization::factory()->create();
 
     $member = User::factory()->create(['current_organization_id' => $currentOrganization->id]);
-    $organizationToDelete->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
-    $olderOrganization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
-    $currentOrganization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organizationToDelete->users()->attach($member, ['role_id' => $organizationToDelete->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
+    $olderOrganization->users()->attach($member, ['role_id' => $olderOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
+    $currentOrganization->users()->attach($member, ['role_id' => $currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     actingAs($owner)
         ->delete(route('organization.destroy', ['organization' => $organizationToDelete->slug]), [

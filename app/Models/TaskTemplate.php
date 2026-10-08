@@ -15,9 +15,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Stringable;
+use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
 
 /**
  * @property int $id
+ * @property int $organization_id
  * @property string $name
  * @property ?string $description
  * @property ?Carbon $created_at
@@ -26,6 +28,7 @@ use Illuminate\Support\Stringable;
 #[Fillable(['name', 'description'])]
 class TaskTemplate extends Model
 {
+    use BelongsToTenant;
     /** @use HasFactory<TaskTemplateFactory> */
     use HasFactory;
 

@@ -1,0 +1,79 @@
+<?php
+
+declare(strict_types = 1);
+
+use App\Http\Middleware\InitializeTenancyFromRouteOrganization;
+use App\Models\Organization;
+use App\Models\OrganizationUser;
+use App\Models\Permission;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Routing\Route as RoutingRoute;
+use Illuminate\Support\Facades\Route;
+use Stancl\Tenancy\Database\Concerns\BelongsToPrimaryModel;
+use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
+use Stancl\Tenancy\Middleware\InitializeTenancyByPath;
+
+/**
+ * Models that are not organization data. OrganizationUser is the one named
+ * exception: memberships are read across organizations and always filtered
+ * explicitly.
+ *
+ * @var array<int, class-string<Model>>
+ */
+const UNSCOPED_MODELS = [
+    Organization::class,
+    User::class,
+    Permission::class,
+    OrganizationUser::class,
+];
+
+/** @return array<int, class-string<Model>> */
+function applicationModels(): array
+{
+    return collect(glob(app_path('Models/*.php')))
+        ->map(fn(string $path) => 'App\\Models\\' . basename($path, '.php'))
+        ->filter(fn(string $class) => is_subclass_of($class, Model::class))
+        ->values()
+        ->all();
+}
+
+test('every organization data model is scoped to the current organization', function () {
+    $unscoped = collect(applicationModels())
+        ->reject(fn(string $class) => in_array($class, UNSCOPED_MODELS, true))
+        ->reject(function (string $class) {
+            $traits = class_uses_recursive($class);
+
+            return isset($traits[BelongsToTenant::class]) || isset($traits[BelongsToPrimaryModel::class]);
+        })
+        ->values()
+        ->all();
+
+    expect($unscoped)->toBe([]);
+});
+
+test('no model lets organization_id be mass assigned', function () {
+    $assignable = collect(applicationModels())
+        ->filter(fn(string $class) => in_array('organization_id', new $class()->getFillable(), true))
+        ->values()
+        ->all();
+
+    expect($assignable)->toBe([]);
+});
+
+test('every route that takes an organization initializes tenancy', function () {
+    $tenancyMiddleware = [InitializeTenancyByPath::class, InitializeTenancyFromRouteOrganization::class];
+
+    $organizationRoutes = collect(Route::getRoutes()->getRoutes())
+        ->filter(fn(RoutingRoute $route) => in_array('organization', $route->parameterNames(), true));
+
+    expect($organizationRoutes->count())->toBeGreaterThan(60);
+
+    $uninitialized = $organizationRoutes
+        ->reject(fn(RoutingRoute $route) => array_intersect($tenancyMiddleware, $route->gatherMiddleware()) !== [])
+        ->map(fn(RoutingRoute $route) => $route->uri())
+        ->values()
+        ->all();
+
+    expect($uninitialized)->toBe([]);
+});

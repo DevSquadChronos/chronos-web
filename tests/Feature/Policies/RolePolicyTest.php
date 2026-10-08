@@ -23,7 +23,7 @@ test('a user without ManageRoles cannot view or create roles', function () {
     $organization = $owner->currentOrganization;
 
     $manager = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($manager, ['role' => DefaultOrganizationRoles::MANAGER]);
+    $organization->users()->attach($manager, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MANAGER)]);
 
     tenancy()->initialize($organization);
 
@@ -78,7 +78,7 @@ test('a user without ManageRoles cannot delete a custom role', function () {
     $organization = $owner->currentOrganization;
 
     $manager = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($manager, ['role' => DefaultOrganizationRoles::MANAGER]);
+    $organization->users()->attach($manager, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MANAGER)]);
 
     tenancy()->initialize($organization);
 

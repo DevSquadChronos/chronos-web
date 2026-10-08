@@ -66,6 +66,25 @@ test('choosing custom permissions does not create a reusable role', function () 
     expect($roleCountAfter)->toBe($roleCountBefore);
 });
 
+test('an invitation can carry the view team screencasts custom permission', function () {
+    Notification::fake();
+
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    actingAs($owner)
+        ->post(route('invitations.store', ['organization' => $organization->slug]), [
+            'emails'      => ['a@example.com'],
+            'role'        => 'custom',
+            'permissions' => ['view team screencasts'],
+        ])
+        ->assertSessionHasNoErrors();
+
+    $invitation = OrganizationInvitation::query()->where('organization_id', $organization->id)->firstOrFail();
+
+    expect($invitation->custom_permissions)->toBe(['view team screencasts']);
+});
+
 test('the internal Custom Role slug cannot be selected directly as an invite role', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
@@ -85,7 +104,7 @@ test('a user with ManageMembers but without ManageRoles cannot invite with custo
     $organization = $owner->currentOrganization;
 
     $manager = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($manager, ['role' => DefaultOrganizationRoles::MANAGER]);
+    $organization->users()->attach($manager, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MANAGER)]);
 
     actingAs($manager)
         ->post(route('invitations.store', ['organization' => $organization->slug]), [
@@ -122,7 +141,7 @@ test('inviting an email that is already a member is rejected', function () {
     $organization = $owner->currentOrganization;
 
     $member = User::factory()->create(['current_organization_id' => $organization->id, 'email' => 'existing@example.com']);
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     actingAs($owner)
         ->post(route('invitations.store', ['organization' => $organization->slug]), [
@@ -173,7 +192,7 @@ test('a user without ManageMembers cannot invite', function () {
     $organization = $owner->currentOrganization;
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     actingAs($member)
         ->post(route('invitations.store', ['organization' => $organization->slug]), [

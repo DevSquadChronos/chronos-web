@@ -15,11 +15,12 @@ class CreateProjectTasksFromTemplate
         $timestamp = now();
 
         Task::insert(array_map(fn(array $task): array => [
-            'project_id'  => $project->id,
-            'title'       => $task['title'],
-            'description' => $task['description'] ?? null,
-            'created_at'  => $timestamp,
-            'updated_at'  => $timestamp,
+            'organization_id' => $project->organization_id,
+            'project_id'      => $project->id,
+            'title'           => $task['title'],
+            'description'     => $task['description'] ?? null,
+            'created_at'      => $timestamp,
+            'updated_at'      => $timestamp,
         ], $tasks));
     }
 }

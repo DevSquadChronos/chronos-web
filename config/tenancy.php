@@ -6,7 +6,7 @@ use Stancl\Tenancy\Database\Models\Domain;
 
 return [
     'tenant_model' => App\Models\Organization::class,
-    'id_generator' => Stancl\Tenancy\UUIDGenerator::class,
+    'id_generator' => null,
 
     'domain_model' => Domain::class,
 
@@ -27,57 +27,18 @@ return [
      * To configure their behavior, see the config keys below.
      */
     'bootstrappers' => [
-        Stancl\Tenancy\Bootstrappers\DatabaseTenancyBootstrapper::class,
+        Stancl\Tenancy\Bootstrappers\QueueTenancyBootstrapper::class,
         // Stancl\Tenancy\Bootstrappers\CacheTenancyBootstrapper::class,
         // Stancl\Tenancy\Bootstrappers\FilesystemTenancyBootstrapper::class,
-        // Stancl\Tenancy\Bootstrappers\QueueTenancyBootstrapper::class,
         // Stancl\Tenancy\Bootstrappers\RedisTenancyBootstrapper::class,
     ],
 
     /**
-     * Database tenancy config. Used by DatabaseTenancyBootstrapper.
+     * Single-database tenancy: every organization shares the central connection,
+     * and organization data is isolated by its organization_id column.
      */
     'database' => [
         'central_connection' => env('DB_CONNECTION', 'mysql'),
-
-        /**
-         * Connection used as a "template" for the dynamically created tenant database connection.
-         * Note: don't name your template connection tenant. That name is reserved by package.
-         *
-         * The 'tenant_template' connection defined in config/database.php is used as the template;
-         * the package hardcodes the resolved runtime connection name to the literal string 'tenant'
-         * (there is no 'tenant_connection' config key in this package version).
-         */
-        'template_tenant_connection' => 'tenant_template',
-
-        /**
-         * Tenant database names are created like this:
-         * prefix + tenant_id + suffix.
-         */
-        'prefix' => 'tenant',
-        'suffix' => '',
-
-        /**
-         * TenantDatabaseManagers are classes that handle the creation & deletion of tenant databases.
-         */
-        'managers' => [
-            'sqlite'  => Stancl\Tenancy\TenantDatabaseManagers\SQLiteDatabaseManager::class,
-            'mysql'   => Stancl\Tenancy\TenantDatabaseManagers\MySQLDatabaseManager::class,
-            'mariadb' => Stancl\Tenancy\TenantDatabaseManagers\MySQLDatabaseManager::class,
-            'pgsql'   => Stancl\Tenancy\TenantDatabaseManagers\PostgreSQLDatabaseManager::class,
-
-            /**
-         * Use this database manager for MySQL to have a DB user created for each tenant database.
-         * You can customize the grants given to these users by changing the $grants property.
-         */
-            // 'mysql' => Stancl\Tenancy\TenantDatabaseManagers\PermissionControlledMySQLDatabaseManager::class,
-
-            /**
-         * Disable the pgsql manager above, and enable the one below if you
-         * want to separate tenant DBs by schemas rather than databases.
-         */
-            // 'pgsql' => Stancl\Tenancy\TenantDatabaseManagers\PostgreSQLSchemaManager::class, // Separate by schema instead of database
-        ],
     ],
 
     /**
@@ -183,21 +144,4 @@ return [
      * storage (e.g. S3 / Dropbox) or have a custom asset controller.
      */
     'routes' => true,
-
-    /**
-     * Parameters used by the tenants:migrate command.
-     */
-    'migration_parameters' => [
-        '--force'    => true, // This needs to be true to run migrations in production.
-        '--path'     => [database_path('migrations/tenant')],
-        '--realpath' => true,
-    ],
-
-    /**
-     * Parameters used by the tenants:seed command.
-     */
-    'seeder_parameters' => [
-        '--class' => 'DatabaseSeeder', // root seeder class
-        // '--force' => true, // This needs to be true to seed tenant databases in production
-    ],
 ];

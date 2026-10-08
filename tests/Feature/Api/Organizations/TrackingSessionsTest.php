@@ -2,7 +2,9 @@
 
 declare(strict_types = 1);
 
-use App\Actions\Tracking\DeleteScreenshot;
+use App\Actions\Screencasts\DeleteScreencasts;
+use App\Enums\MonitoringScope;
+use App\Models\MonitoringSetting;
 use App\Models\Organization;
 use App\Models\Project;
 use App\Models\Screenshot;
@@ -32,7 +34,7 @@ function trackingMemberOf(Organization $organization, string $role = DefaultOrga
 {
     $user = User::factory()->create();
 
-    $organization->users()->attach($user, ['role' => $role]);
+    $organization->users()->attach($user, ['role_id' => $organization->roleIdFor($role)]);
 
     return $user;
 }
@@ -43,10 +45,11 @@ function trackingTaskFor(Organization $organization, User $member, ?User $assign
         $project = Project::factory()->create();
 
         DB::table('project_user')->insert([
-            'project_id' => $project->id,
-            'user_id'    => $member->id,
-            'created_at' => now(),
-            'updated_at' => now(),
+            'organization_id' => $project->organization_id,
+            'project_id'      => $project->id,
+            'user_id'         => $member->id,
+            'created_at'      => now(),
+            'updated_at'      => now(),
         ]);
 
         return Task::factory()->assignedTo($assignee ?? $member)->create(['project_id' => $project->id])->id;
@@ -670,10 +673,11 @@ test('a closed period is mirrored into a time entry the dashboard can aggregate'
         $project = Project::factory()->create();
 
         DB::table('project_user')->insert([
-            'project_id' => $project->id,
-            'user_id'    => $member->id,
-            'created_at' => now(),
-            'updated_at' => now(),
+            'organization_id' => $project->organization_id,
+            'project_id'      => $project->id,
+            'user_id'         => $member->id,
+            'created_at'      => now(),
+            'updated_at'      => now(),
         ]);
 
         return [Task::factory()->assignedTo($member)->create(['project_id' => $project->id])->id, $project->id];
@@ -800,13 +804,21 @@ test('a later upsert does not restore the seconds a discarded screenshot took aw
         ], clientSessionId: $clientId))
         ->assertCreated();
 
-    $organization->run(function () {
+    $organization->run(function () use ($member) {
+        new MonitoringSetting()
+            ->forceFill([
+                'scope_type'                     => MonitoringScope::Organization,
+                'scope_id'                       => tenant()->getTenantKey(),
+                'members_can_delete_screenshots' => true,
+            ])
+            ->save();
+
         $screenshot = Screenshot::factory()->create([
             'time_entry_id'    => TimeEntry::query()->sole()->id,
             'duration_seconds' => 10 * 60,
         ]);
 
-        new DeleteScreenshot()->handle($screenshot);
+        new DeleteScreencasts()->handle($member, $member, [$screenshot->id]);
     });
 
     $this->withHeaders(tokenHeaderFor($member))

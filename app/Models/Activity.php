@@ -10,9 +10,11 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
+use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
 
 /**
  * @property int $id
+ * @property int $organization_id
  * @property int $tracking_session_id
  * @property int $mouse_activity_percent
  * @property int $keyboard_activity_percent
@@ -21,6 +23,7 @@ use Illuminate\Support\Carbon;
 #[Fillable(['tracking_session_id', 'mouse_activity_percent', 'keyboard_activity_percent', 'captured_at'])]
 class Activity extends Model
 {
+    use BelongsToTenant;
     /** @use HasFactory<ActivityFactory> */
     use HasFactory;
 

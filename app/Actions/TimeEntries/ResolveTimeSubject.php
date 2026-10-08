@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace App\Actions\TimeEntries;
 
 use App\DTO\TimeEntries\TimeSubjectDTO;
+use App\Enums\OrganizationPermission;
 use App\Models\Organization;
 use App\Models\OrganizationUser;
 use App\Models\User;
@@ -15,13 +16,17 @@ class ResolveTimeSubject
 {
     public function __construct(private ResolveVisibleMembers $resolveVisibleMembers) {}
 
-    public function handle(Organization $organization, User $actor, ?int $memberId): ?TimeSubjectDTO
-    {
+    public function handle(
+        Organization $organization,
+        User $actor,
+        ?int $memberId,
+        OrganizationPermission $permission = OrganizationPermission::ManageTeamTime,
+    ): ?TimeSubjectDTO {
         if ($memberId === null || $memberId === $actor->id) {
             return TimeSubjectDTO::self($actor);
         }
 
-        $visible = $this->resolveVisibleMembers->handle($organization, $actor);
+        $visible = $this->resolveVisibleMembers->handle($organization, $actor, $permission);
 
         if (!$visible instanceof Collection) {
             return null;
@@ -43,7 +48,7 @@ class ResolveTimeSubject
     /** @return ?array<int, int> */
     private function projectRestrictionFor(Organization $organization, User $actor): ?array
     {
-        $role = OrganizationUser::query()->forMember($organization, $actor)->value('role');
+        $role = OrganizationUser::roleSlugOf($organization, $actor);
 
         return in_array($role, [DefaultOrganizationRoles::OWNER, DefaultOrganizationRoles::ADMIN], true)
             ? null

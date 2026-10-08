@@ -21,7 +21,7 @@ class TasksController
         $window = $request->trackedWindow();
 
         /** @var Collection<int, Task> $tasks */
-        $tasks = $organization->run(fn(): Collection => Task::query()
+        $tasks = Task::query()
             ->inLiveProjectsForMember($userId)
             ->when(
                 $window,
@@ -31,7 +31,7 @@ class TasksController
                     $window['to'],
                 )
             )
-            ->get());
+            ->get();
 
         $this->attachRequesters($tasks);
 

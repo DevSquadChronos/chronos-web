@@ -12,15 +12,18 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
+use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
 
 /**
  * @property int $id
+ * @property int $organization_id
  * @property MonitoringScope $scope_type
  * @property int|null $scope_id
  * @property bool|null $screenshot_capture
  * @property bool|null $blur_screenshots
  * @property ScreenshotInterval|null $screenshot_interval_minutes
  * @property IdleReminder|null $idle_reminder_minutes
+ * @property bool|null $usb_monitoring
  * @property bool|null $members_can_delete_screenshots
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -30,14 +33,14 @@ use Illuminate\Support\Carbon;
     'blur_screenshots',
     'screenshot_interval_minutes',
     'idle_reminder_minutes',
+    'usb_monitoring',
     'members_can_delete_screenshots',
 ])]
 class MonitoringSetting extends Model
 {
+    use BelongsToTenant;
     /** @use HasFactory<MonitoringSettingFactory> */
     use HasFactory;
-
-    public const int ORGANIZATION_SCOPE_ID = 0;
 
     /**
      * @return array<string, null>
@@ -49,6 +52,7 @@ class MonitoringSetting extends Model
             'blur_screenshots'            => null,
             'screenshot_interval_minutes' => null,
             'idle_reminder_minutes'       => null,
+            'usb_monitoring'              => null,
         ];
     }
 
@@ -56,7 +60,7 @@ class MonitoringSetting extends Model
     {
         return static::query()
             ->where('scope_type', MonitoringScope::Organization)
-            ->where('scope_id', self::ORGANIZATION_SCOPE_ID)
+            ->where('scope_id', tenant()?->getTenantKey())
             ->first();
     }
 
@@ -130,7 +134,7 @@ class MonitoringSetting extends Model
         $setting = static::forOrganization() ?? new self();
 
         $setting->scope_type = MonitoringScope::Organization;
-        $setting->scope_id   = self::ORGANIZATION_SCOPE_ID;
+        $setting->scope_id   = (int) tenant()?->getTenantKey();
 
         $setting->fill($values)->save();
 
@@ -148,6 +152,7 @@ class MonitoringSetting extends Model
             'blur_screenshots'               => 'boolean',
             'screenshot_interval_minutes'    => ScreenshotInterval::class,
             'idle_reminder_minutes'          => IdleReminder::class,
+            'usb_monitoring'                 => 'boolean',
             'members_can_delete_screenshots' => 'boolean',
         ];
     }

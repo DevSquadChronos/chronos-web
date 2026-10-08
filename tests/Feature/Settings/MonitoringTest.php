@@ -31,6 +31,7 @@ function monitoringPayload(array $overrides = []): array
         'blur_screenshots'               => true,
         'screenshot_interval_minutes'    => ScreenshotInterval::FifteenMinutes->value,
         'idle_reminder_minutes'          => IdleReminder::ThreeMinutes->value,
+        'usb_monitoring'                 => true,
         'members_can_delete_screenshots' => true,
     ], $overrides);
 }
@@ -109,8 +110,9 @@ test('the database refuses a second organization scope row', function () {
     $organization = $user->currentOrganization;
 
     $row = fn() => [
+        'organization_id'    => $organization->id,
         'scope_type'         => MonitoringScope::Organization->value,
-        'scope_id'           => MonitoringSetting::ORGANIZATION_SCOPE_ID,
+        'scope_id'           => $organization->id,
         'screenshot_capture' => true,
         'created_at'         => now(),
         'updated_at'         => now(),
@@ -223,6 +225,7 @@ test('every monitoring setting is required', function (string $field) {
     'blur_screenshots',
     'screenshot_interval_minutes',
     'idle_reminder_minutes',
+    'usb_monitoring',
     'members_can_delete_screenshots',
 ]);
 
@@ -231,7 +234,7 @@ test('a member who is not the owner cannot view or change monitoring settings', 
     $organization = $owner->currentOrganization;
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => $role]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor($role)]);
 
     actingAs($member)
         ->get(route('monitoring.edit', ['organization' => $organization->slug]))
@@ -252,7 +255,7 @@ test('holding ManageOrganization is enough to reach monitoring settings', functi
     $organization = $owner->currentOrganization;
 
     $admin = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($admin, ['role' => DefaultOrganizationRoles::ADMIN]);
+    $organization->users()->attach($admin, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::ADMIN)]);
 
     expect($admin->hasOrganizationPermission($organization, OrganizationPermission::ManageOrganization))->toBeTrue()
         ->and($admin->can('updateMonitoring', $organization))->toBeTrue()
@@ -271,7 +274,7 @@ test('a member holding only ManageOrganization can view and update monitoring se
     });
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => $role->slug]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor($role->slug)]);
 
     actingAs($member)
         ->get(route('monitoring.edit', ['organization' => $organization->slug]))
@@ -292,6 +295,7 @@ function roleOverridePayload(array $overrides = []): array
         'blur_screenshots'            => null,
         'screenshot_interval_minutes' => null,
         'idle_reminder_minutes'       => null,
+        'usb_monitoring'              => null,
     ], $overrides);
 }
 
@@ -497,6 +501,7 @@ test('an omitted field is refused rather than read as inherit', function (string
     'blur_screenshots',
     'screenshot_interval_minutes',
     'idle_reminder_minutes',
+    'usb_monitoring',
 ]);
 
 test('a member who is not the owner cannot override a role', function (string $role) {
@@ -505,7 +510,7 @@ test('a member who is not the owner cannot override a role', function (string $r
     $target       = $organization->run(fn() => Role::query()->where('slug', DefaultOrganizationRoles::MEMBER)->firstOrFail());
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => $role]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor($role)]);
 
     actingAs($member)
         ->put(route('monitoring.roles.update', ['organization' => $organization->slug, 'role' => $target->id]), roleOverridePayload([
@@ -530,7 +535,7 @@ test('a role id that does not exist in this organization is refused with not fou
         ->assertNotFound();
 });
 
-test('the same role id in two organizations addresses two independent roles', function () {
+test('a role override in one organization never reaches another organization roles', function () {
     $user  = User::factory()->withOrganization()->create();
     $first = $user->currentOrganization;
 
@@ -542,7 +547,7 @@ test('the same role id in two organizations addresses two independent roles', fu
 
     $roleId = $first->run(fn() => Role::query()->where('slug', DefaultOrganizationRoles::MEMBER)->firstOrFail()->id);
 
-    expect($second->run(fn() => Role::query()->whereKey($roleId)->exists()))->toBeTrue();
+    expect($second->run(fn() => Role::query()->whereKey($roleId)->exists()))->toBeFalse();
 
     actingAs($user)
         ->put(route('monitoring.roles.update', ['organization' => $first->slug, 'role' => $roleId]), roleOverridePayload([
@@ -594,7 +599,7 @@ test('the monitoring page lists every role with its effective settings and overr
 function memberOf(Organization $organization, string $role = DefaultOrganizationRoles::MEMBER): User
 {
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => $role]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor($role)]);
 
     return $member;
 }
@@ -858,7 +863,7 @@ test('the monitoring member list can be searched by name or email', function (st
         'email'                   => 'zubeida.karvalho@example.test',
         'current_organization_id' => $organization->id,
     ]);
-    $organization->users()->attach($needle, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($needle, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     memberOf($organization);
 
@@ -948,7 +953,7 @@ test('the same user holds independent monitoring overrides in two organizations'
         ->assertSessionHasNoErrors();
 
     $second = Organization::where('name', 'Second Organization')->firstOrFail();
-    $second->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $second->users()->attach($member, ['role_id' => $second->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     actingAs($owner)
         ->put(route('monitoring.members.update', ['organization' => $first->slug, 'user' => $member->id]), roleOverridePayload([
@@ -1425,4 +1430,136 @@ test('saving a member override returns to the section the owner was on', functio
         ]))
         ->assertSessionHasNoErrors()
         ->assertRedirect($from);
+});
+
+test('usb monitoring is on by default on the monitoring page', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $member       = memberOf($organization);
+
+    $response = actingAs($owner)->get(route('monitoring.edit', ['organization' => $organization->slug]));
+
+    $response->assertInertia(fn(Assert $page) => $page->where('settings.usbMonitoring', true));
+
+    $row = memberMonitoringRow($response, $member);
+
+    expect($row['effective']['usbMonitoring'])->toBeTrue()
+        ->and($row['overrides']['usbMonitoring'])->toBeNull()
+        ->and($row['sources']['usbMonitoring'])->toBe(MonitoringLayer::Organization->value)
+        ->and($row['inheritedFrom']['usbMonitoring'])->toBe(MonitoringLayer::Organization->value)
+        ->and($row['inherited']['usbMonitoring'])->toBeTrue();
+});
+
+test('an owner can turn usb monitoring off for the organization', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    actingAs($owner)
+        ->put(route('monitoring.update', ['organization' => $organization->slug]), monitoringPayload(['usb_monitoring' => false]))
+        ->assertSessionHasNoErrors();
+
+    expect($organization->run(fn() => new ResolveMonitoringSettings()->handle())['usbMonitoring'])->toBeFalse();
+
+    actingAs($owner)
+        ->get(route('monitoring.edit', ['organization' => $organization->slug]))
+        ->assertInertia(fn(Assert $page) => $page->where('settings.usbMonitoring', false));
+});
+
+test('usb monitoring must be a boolean', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    actingAs($owner)
+        ->put(route('monitoring.update', ['organization' => $organization->slug]), monitoringPayload(['usb_monitoring' => 'sometimes']))
+        ->assertSessionHasErrors('usb_monitoring');
+});
+
+test('a role can override usb monitoring and report it on the monitoring page', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $role         = developerRole($organization);
+
+    actingAs($owner)
+        ->put(route('monitoring.roles.update', ['organization' => $organization->slug, 'role' => $role->id]), roleOverridePayload([
+            'usb_monitoring' => false,
+        ]))
+        ->assertSessionHasNoErrors();
+
+    expect($organization->run(fn() => MonitoringSetting::forRole($role)?->usb_monitoring))->toBeFalse();
+
+    actingAs($owner)
+        ->get(route('monitoring.edit', ['organization' => $organization->slug]))
+        ->assertInertia(function (Assert $page) use ($role) {
+            $row = collect($page->toArray()['props']['roles'])->firstWhere('id', $role->id);
+
+            expect($row['effective']['usbMonitoring'])->toBeFalse()
+                ->and($row['overrides']['usbMonitoring'])->toBeFalse();
+        });
+});
+
+test('a member override on usb monitoring beats the role and reports its sources', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $member       = memberOf($organization);
+    $role         = developerRole($organization);
+
+    actingAs($owner)
+        ->put(route('monitoring.roles.update', ['organization' => $organization->slug, 'role' => $role->id]), roleOverridePayload([
+            'usb_monitoring' => false,
+        ]))
+        ->assertSessionHasNoErrors();
+
+    actingAs($owner)
+        ->put(route('monitoring.members.update', ['organization' => $organization->slug, 'user' => $member->id]), roleOverridePayload([
+            'usb_monitoring' => true,
+        ]))
+        ->assertSessionHasNoErrors();
+
+    $row = memberMonitoringRow(
+        actingAs($owner)->get(route('monitoring.edit', ['organization' => $organization->slug])),
+        $member,
+    );
+
+    expect($row['effective']['usbMonitoring'])->toBeTrue()
+        ->and($row['overrides']['usbMonitoring'])->toBeTrue()
+        ->and($row['sources']['usbMonitoring'])->toBe(MonitoringLayer::Member->value)
+        ->and($row['inheritedFrom']['usbMonitoring'])->toBe(MonitoringLayer::Role->value)
+        ->and($row['inherited']['usbMonitoring'])->toBeFalse();
+});
+
+test('clearing role and member overrides also clears usb monitoring', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $member       = memberOf($organization);
+    $role         = developerRole($organization);
+
+    $organization->run(function () use ($role, $member) {
+        MonitoringSetting::storeForRole($role, ['usb_monitoring' => false]);
+        MonitoringSetting::storeForUser($member, ['usb_monitoring' => false]);
+    });
+
+    actingAs($owner)
+        ->delete(route('monitoring.roles.destroy', ['organization' => $organization->slug, 'role' => $role->id]))
+        ->assertSessionHasNoErrors();
+
+    actingAs($owner)
+        ->delete(route('monitoring.members.destroy', ['organization' => $organization->slug, 'user' => $member->id]))
+        ->assertSessionHasNoErrors();
+
+    $organization->run(function () use ($role, $member) {
+        expect(MonitoringSetting::forRole($role))->toBeNull()
+            ->and(MonitoringSetting::forUser($member))->toBeNull();
+    });
+});
+
+test('a member who is not the owner cannot change usb monitoring', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $member       = memberOf($organization);
+
+    actingAs($member)
+        ->put(route('monitoring.update', ['organization' => $organization->slug]), monitoringPayload(['usb_monitoring' => false]))
+        ->assertForbidden();
+
+    expect($organization->run(fn() => new ResolveMonitoringSettings()->handle())['usbMonitoring'])->toBeTrue();
 });

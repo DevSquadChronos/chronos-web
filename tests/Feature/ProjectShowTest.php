@@ -17,16 +17,17 @@ test('a user with ManageProjects can view a project and its members', function (
     $organization = $owner->currentOrganization;
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MANAGER]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MANAGER)]);
 
     $project = $organization->run(function () use ($member) {
         $project = Project::factory()->create(['name' => 'Website Redesign']);
 
         DB::table('project_user')->insert([
-            'project_id' => $project->id,
-            'user_id'    => $member->id,
-            'created_at' => now(),
-            'updated_at' => now(),
+            'organization_id' => $project->organization_id,
+            'project_id'      => $project->id,
+            'user_id'         => $member->id,
+            'created_at'      => now(),
+            'updated_at'      => now(),
         ]);
 
         return $project;
@@ -54,17 +55,18 @@ test("a project member's role reflects their own organization, not another one t
     $otherOrganization = Organization::factory()->create();
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MANAGER]);
-    $otherOrganization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MANAGER)]);
+    $otherOrganization->users()->attach($member, ['role_id' => $otherOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $project = $organization->run(function () use ($member) {
         $project = Project::factory()->create();
 
         DB::table('project_user')->insert([
-            'project_id' => $project->id,
-            'user_id'    => $member->id,
-            'created_at' => now(),
-            'updated_at' => now(),
+            'organization_id' => $project->organization_id,
+            'project_id'      => $project->id,
+            'user_id'         => $member->id,
+            'created_at'      => now(),
+            'updated_at'      => now(),
         ]);
 
         return $project;
@@ -101,7 +103,7 @@ test('a user without ManageProjects cannot view a project', function () {
     $organization = $owner->currentOrganization;
 
     $viewer = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($viewer, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($viewer, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $project = $organization->run(fn() => Project::factory()->create());
 
@@ -115,7 +117,7 @@ test('project tasks are listed newest first with their assignee', function () {
     $organization = $owner->currentOrganization;
 
     $member = User::factory()->create(['current_organization_id' => $organization->id, 'name' => 'Ada Lovelace']);
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $project = $organization->run(function () use ($member) {
         $project = Project::factory()->create();
@@ -224,19 +226,20 @@ test('available members excludes members already on the project and supports sea
     $organization = $owner->currentOrganization;
 
     $onProject = User::factory()->create(['current_organization_id' => $organization->id, 'name' => 'Ada Lovelace']);
-    $organization->users()->attach($onProject, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($onProject, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $notOnProject = User::factory()->create(['current_organization_id' => $organization->id, 'name' => 'Grace Hopper']);
-    $organization->users()->attach($notOnProject, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($notOnProject, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $project = $organization->run(function () use ($onProject) {
         $project = Project::factory()->create();
 
         DB::table('project_user')->insert([
-            'project_id' => $project->id,
-            'user_id'    => $onProject->id,
-            'created_at' => now(),
-            'updated_at' => now(),
+            'organization_id' => $project->organization_id,
+            'project_id'      => $project->id,
+            'user_id'         => $onProject->id,
+            'created_at'      => now(),
+            'updated_at'      => now(),
         ]);
 
         return $project;
@@ -260,7 +263,7 @@ test('available members are paginated', function () {
     $organization = $owner->currentOrganization;
 
     User::factory()->count(25)->create(['current_organization_id' => $organization->id])
-        ->each(fn(User $member) => $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]));
+        ->each(fn(User $member) => $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]));
 
     $project = $organization->run(fn() => Project::factory()->create());
 
@@ -279,10 +282,10 @@ test('the available members picker omits deactivated members', function () {
     $organization = $owner->currentOrganization;
 
     $active = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($active, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($active, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $gone = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($gone, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($gone, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     OrganizationUser::query()->forMember($organization, $gone)->first()->deactivate();
 
@@ -306,16 +309,17 @@ test('a project member who has been deactivated is no longer listed as a project
     $organization = $owner->currentOrganization;
 
     $gone = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($gone, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($gone, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $project = $organization->run(function () use ($gone) {
         $project = Project::factory()->create();
 
         DB::table('project_user')->insert([
-            'project_id' => $project->id,
-            'user_id'    => $gone->id,
-            'created_at' => now(),
-            'updated_at' => now(),
+            'organization_id' => $project->organization_id,
+            'project_id'      => $project->id,
+            'user_id'         => $gone->id,
+            'created_at'      => now(),
+            'updated_at'      => now(),
         ]);
 
         return $project;

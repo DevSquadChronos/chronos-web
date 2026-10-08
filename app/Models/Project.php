@@ -17,9 +17,11 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Stringable;
+use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
 
 /**
  * @property int $id
+ * @property int $organization_id
  * @property string $name
  * @property ?string $description
  * @property ?CarbonImmutable $archived_at
@@ -29,6 +31,7 @@ use Illuminate\Support\Stringable;
 #[Fillable(['name', 'description'])]
 class Project extends Model
 {
+    use BelongsToTenant;
     /** @use HasFactory<ProjectFactory> */
     use HasFactory;
 

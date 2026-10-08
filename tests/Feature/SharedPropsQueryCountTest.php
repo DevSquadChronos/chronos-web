@@ -88,9 +88,8 @@ test('G3 a full page load still delivers every shared prop', function () {
     $owner        = User::factory()->withOrganization('Alpha Org')->create();
     $organization = $owner->currentOrganization;
 
-    Organization::factory()->create(['name' => 'Zeta Org'])
-        ->users()
-        ->attach($owner, ['role' => DefaultOrganizationRoles::ADMIN]);
+    $zeta = Organization::factory()->create(['name' => 'Zeta Org']);
+    $zeta->users()->attach($owner, ['role_id' => $zeta->roleIdFor(DefaultOrganizationRoles::ADMIN)]);
 
     $definitions = DefaultOrganizationRoles::definitions();
 
@@ -128,16 +127,17 @@ test('the project page reads the membership pivot exactly once', function () {
     $organization = $owner->currentOrganization;
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $project = $organization->run(function () use ($member) {
         $project = Project::factory()->create();
 
         DB::table('project_user')->insert([
-            'project_id' => $project->id,
-            'user_id'    => $member->id,
-            'created_at' => now(),
-            'updated_at' => now(),
+            'organization_id' => $project->organization_id,
+            'project_id'      => $project->id,
+            'user_id'         => $member->id,
+            'created_at'      => now(),
+            'updated_at'      => now(),
         ]);
 
         return $project;
@@ -159,7 +159,8 @@ test('G5 role lookups do not grow with the number of organizations', function ()
     $many = User::factory()->withOrganization()->create();
 
     for ($i = 0; $i < 2; $i++) {
-        Organization::factory()->create()->users()->attach($many, ['role' => DefaultOrganizationRoles::MEMBER]);
+        $extra = Organization::factory()->create();
+        $extra->users()->attach($many, ['role_id' => $extra->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
     }
 
     $manyOrgSlug = $many->currentOrganization->slug;

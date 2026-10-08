@@ -14,7 +14,7 @@ test('changing a member role writes an audit record', function () {
     $organization = $owner->currentOrganization;
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $membership = OrganizationUser::query()
         ->where('organization_id', $organization->id)
@@ -22,7 +22,7 @@ test('changing a member role writes an audit record', function () {
         ->first();
 
     actingAs($owner);
-    $membership->update(['role' => DefaultOrganizationRoles::MANAGER]);
+    $membership->update(['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MANAGER)]);
 
     $audit = Audit::query()
         ->where('auditable_type', OrganizationUser::class)
@@ -32,6 +32,6 @@ test('changing a member role writes an audit record', function () {
 
     expect($audit)->not->toBeNull()
         ->and($audit->user_id)->toBe($owner->id)
-        ->and($audit->old_values['role'])->toBe(DefaultOrganizationRoles::MEMBER)
-        ->and($audit->new_values['role'])->toBe(DefaultOrganizationRoles::MANAGER);
+        ->and($audit->old_values['role_id'])->toBe($organization->roleIdFor(DefaultOrganizationRoles::MEMBER))
+        ->and($audit->new_values['role_id'])->toBe($organization->roleIdFor(DefaultOrganizationRoles::MANAGER));
 });

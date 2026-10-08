@@ -13,12 +13,12 @@ class StoreActivityController
 {
     public function __invoke(StoreActivityRequest $request, Organization $organization): Response
     {
-        $organization->run(fn(): Activity => Activity::query()->create([
+        Activity::query()->create([
             'tracking_session_id'       => $request->trackingSession()->id,
             'mouse_activity_percent'    => $request->mouseActivityPercent(),
             'keyboard_activity_percent' => $request->keyboardActivityPercent(),
             'captured_at'               => $request->capturedAt(),
-        ]));
+        ]);
 
         return response()->noContent(Response::HTTP_CREATED);
     }

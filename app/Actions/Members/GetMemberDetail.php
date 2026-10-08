@@ -24,19 +24,17 @@ class GetMemberDetail
         $canEdit = $actor->can('updateMemberRole', [$organization, $membership]);
 
         $lockedReason = match (true) {
-            $membership->role === DefaultOrganizationRoles::OWNER => 'owner',
+            $membership->hasRole(DefaultOrganizationRoles::OWNER) => 'owner',
             $membership->user_id === $actor->id                   => 'self',
             default                                               => null,
         };
 
-        $role = $organization->run(fn() => Role::query()->with('rolePermissions')->where('slug', $membership->role)->first());
+        $role = Role::query()->with('rolePermissions')->whereKey($membership->role_id)->first();
 
-        $assignableRoles = $organization->run(
-            fn() => Role::query()
-                ->whereNotIn('slug', [DefaultOrganizationRoles::OWNER, DefaultOrganizationRoles::CUSTOM])
-                ->orderBy('slug')
-                ->get()
-        );
+        $assignableRoles = Role::query()
+            ->whereNotIn('slug', [DefaultOrganizationRoles::OWNER, DefaultOrganizationRoles::CUSTOM])
+            ->orderBy('slug')
+            ->get();
 
         /** @var Collection<string, OrganizationUserPermissionOverride> $overrides */
         $overrides = OrganizationUserPermissionOverride::query()

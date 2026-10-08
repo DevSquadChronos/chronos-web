@@ -2,7 +2,7 @@
 
 declare(strict_types = 1);
 
-use App\Actions\Tracking\DeleteScreenshot;
+use App\Actions\Screencasts\DeleteScreencasts;
 use App\Models\Project;
 use App\Models\Screenshot;
 use App\Models\TimeEntry;
@@ -112,9 +112,7 @@ test('a day whose only tracked time was removed reads zero rather than the captu
     $user->currentOrganization->run(function () use ($user) {
         $entry = TimeEntry::factory()->forUser($user->id)->lasting(3600)->onDay(Carbon::today())->create();
 
-        app(DeleteScreenshot::class)->handle(
-            Screenshot::factory()->lasting(3600)->create(['time_entry_id' => $entry->id])
-        );
+        app(DeleteScreencasts::class)->handle($user, $user, [Screenshot::factory()->lasting(3600)->create(['time_entry_id' => $entry->id])->id]);
     });
 
     expect(hoursOnDay(hoursPerDayPayload($user), Carbon::today()))->toBe(0.0);
@@ -142,7 +140,7 @@ test('the project filter narrows the total for each day', function () {
 test('the role filter narrows the total to members holding that role', function () {
     $user      = User::factory()->withOrganization()->create();
     $developer = User::factory()->create();
-    $user->currentOrganization->users()->attach($developer, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $user->currentOrganization->users()->attach($developer, ['role_id' => $user->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $user->currentOrganization->run(function () use ($user, $developer) {
         TimeEntry::factory()->forUser($user->id)->lasting(3600)->onDay(Carbon::today())->create();

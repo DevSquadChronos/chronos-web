@@ -13,7 +13,7 @@ test('a permission override belongs to an organization and a user', function () 
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
-    $override = OrganizationUserPermissionOverride::create([
+    $override = OrganizationUserPermissionOverride::forceCreate([
         'organization_id' => $organization->id,
         'user_id'         => $owner->id,
         'permission'      => OrganizationPermission::ManageMembers,
@@ -30,14 +30,14 @@ test('organization_id, user_id, and permission are unique together', function ()
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
-    OrganizationUserPermissionOverride::create([
+    OrganizationUserPermissionOverride::forceCreate([
         'organization_id' => $organization->id,
         'user_id'         => $owner->id,
         'permission'      => OrganizationPermission::ManageMembers,
         'granted'         => true,
     ]);
 
-    expect(fn() => OrganizationUserPermissionOverride::create([
+    expect(fn() => OrganizationUserPermissionOverride::forceCreate([
         'organization_id' => $organization->id,
         'user_id'         => $owner->id,
         'permission'      => OrganizationPermission::ManageMembers,
@@ -51,7 +51,7 @@ test('granting a permission override writes an audit record', function () {
 
     actingAs($owner);
 
-    $override = OrganizationUserPermissionOverride::create([
+    $override = OrganizationUserPermissionOverride::forceCreate([
         'organization_id' => $organization->id,
         'user_id'         => $owner->id,
         'permission'      => OrganizationPermission::ManageMembers,

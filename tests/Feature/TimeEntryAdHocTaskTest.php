@@ -72,10 +72,11 @@ test('changing the project discards the orphaned one-off task', function () {
         $other = Project::factory()->create(['name' => 'Another project']);
 
         DB::table('project_user')->insert([
-            'project_id' => $other->id,
-            'user_id'    => $member->id,
-            'created_at' => now(),
-            'updated_at' => now(),
+            'organization_id' => $other->organization_id,
+            'project_id'      => $other->id,
+            'user_id'         => $member->id,
+            'created_at'      => now(),
+            'updated_at'      => now(),
         ]);
 
         return $other;

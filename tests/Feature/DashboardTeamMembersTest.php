@@ -47,7 +47,7 @@ function teamMembersSurfaceFor(User $user): array
 test('the count is every active member of the organization', function () {
     $owner = User::factory()->withOrganization()->create();
     User::factory()->count(3)->create()->each(
-        fn(User $member) => $owner->currentOrganization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER])
+        fn(User $member) => $owner->currentOrganization->users()->attach($member, ['role_id' => $owner->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)])
     );
 
     expect(teamMembersPayload($owner)['count'])->toBe(4);
@@ -56,7 +56,7 @@ test('the count is every active member of the organization', function () {
 test('a deactivated member is not counted', function () {
     $owner  = User::factory()->withOrganization()->create();
     $member = User::factory()->create();
-    $owner->currentOrganization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $owner->currentOrganization->users()->attach($member, ['role_id' => $owner->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
     $owner->currentOrganization->users()->updateExistingPivot($member->id, ['deactivated_at' => now()]);
 
     expect(teamMembersPayload($owner)['count'])->toBe(1);
@@ -65,7 +65,7 @@ test('a deactivated member is not counted', function () {
 test('a member whose latest session ended within the last 15 minutes counts as online', function () {
     $owner  = User::factory()->withOrganization()->create();
     $member = User::factory()->create();
-    $owner->currentOrganization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $owner->currentOrganization->users()->attach($member, ['role_id' => $owner->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $owner->currentOrganization->run(function () use ($member) {
         TimeEntry::factory()->forUser($member->id)->create([
@@ -80,7 +80,7 @@ test('a member whose latest session ended within the last 15 minutes counts as o
 test('a member whose latest session ended more than 15 minutes ago does not count as online', function () {
     $owner  = User::factory()->withOrganization()->create();
     $member = User::factory()->create();
-    $owner->currentOrganization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $owner->currentOrganization->users()->attach($member, ['role_id' => $owner->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $owner->currentOrganization->run(function () use ($member) {
         TimeEntry::factory()->forUser($member->id)->create([
@@ -95,7 +95,7 @@ test('a member whose latest session ended more than 15 minutes ago does not coun
 test('a member with several recent sessions counts once', function () {
     $owner  = User::factory()->withOrganization()->create();
     $member = User::factory()->create();
-    $owner->currentOrganization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $owner->currentOrganization->users()->attach($member, ['role_id' => $owner->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $owner->currentOrganization->run(function () use ($member) {
         TimeEntry::factory()->forUser($member->id)->count(3)->create([
@@ -110,7 +110,7 @@ test('a member with several recent sessions counts once', function () {
 test('online is not affected by the selected date range', function () {
     $owner  = User::factory()->withOrganization()->create();
     $member = User::factory()->create();
-    $owner->currentOrganization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $owner->currentOrganization->users()->attach($member, ['role_id' => $owner->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $owner->currentOrganization->run(function () use ($member) {
         TimeEntry::factory()->forUser($member->id)->create([
@@ -141,17 +141,17 @@ test('a product manager count and online figure are scoped to their own team', f
     $manager  = User::factory()->withOrganization(role: DefaultOrganizationRoles::MANAGER)->create();
     $teammate = User::factory()->create();
     $outsider = User::factory()->create();
-    $manager->currentOrganization->users()->attach($teammate, ['role' => DefaultOrganizationRoles::MEMBER]);
-    $manager->currentOrganization->users()->attach($outsider, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $manager->currentOrganization->users()->attach($teammate, ['role_id' => $manager->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
+    $manager->currentOrganization->users()->attach($outsider, ['role_id' => $manager->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $manager->currentOrganization->run(function () use ($manager, $teammate, $outsider) {
         $own       = Project::factory()->create();
         $unrelated = Project::factory()->create();
 
         DB::table('project_user')->insert([
-            ['project_id' => $own->id, 'user_id' => $manager->id, 'created_at' => now(), 'updated_at' => now()],
-            ['project_id' => $own->id, 'user_id' => $teammate->id, 'created_at' => now(), 'updated_at' => now()],
-            ['project_id' => $unrelated->id, 'user_id' => $outsider->id, 'created_at' => now(), 'updated_at' => now()],
+            ['organization_id' => $own->organization_id, 'project_id' => $own->id, 'user_id' => $manager->id, 'created_at' => now(), 'updated_at' => now()],
+            ['organization_id' => $own->organization_id, 'project_id' => $own->id, 'user_id' => $teammate->id, 'created_at' => now(), 'updated_at' => now()],
+            ['organization_id' => $unrelated->organization_id, 'project_id' => $unrelated->id, 'user_id' => $outsider->id, 'created_at' => now(), 'updated_at' => now()],
         ]);
 
         TimeEntry::factory()->forUser($outsider->id)->forProject($unrelated)->create([
@@ -178,9 +178,9 @@ test('the count reflects a role filter', function () {
     $manager   = User::factory()->create();
     $memberOne = User::factory()->create();
     $memberTwo = User::factory()->create();
-    $owner->currentOrganization->users()->attach($manager, ['role' => DefaultOrganizationRoles::MANAGER]);
-    $owner->currentOrganization->users()->attach($memberOne, ['role' => DefaultOrganizationRoles::MEMBER]);
-    $owner->currentOrganization->users()->attach($memberTwo, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $owner->currentOrganization->users()->attach($manager, ['role_id' => $owner->currentOrganization->roleIdFor(DefaultOrganizationRoles::MANAGER)]);
+    $owner->currentOrganization->users()->attach($memberOne, ['role_id' => $owner->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
+    $owner->currentOrganization->users()->attach($memberTwo, ['role_id' => $owner->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $url = route('dashboard.index', [
         'organization' => $owner->currentOrganization->slug,
@@ -205,17 +205,18 @@ test('the count reflects a project filter', function () {
 
     $memberOnProject    = User::factory()->create();
     $memberNotOnProject = User::factory()->create();
-    $owner->currentOrganization->users()->attach($memberOnProject, ['role' => DefaultOrganizationRoles::MEMBER]);
-    $owner->currentOrganization->users()->attach($memberNotOnProject, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $owner->currentOrganization->users()->attach($memberOnProject, ['role_id' => $owner->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
+    $owner->currentOrganization->users()->attach($memberNotOnProject, ['role_id' => $owner->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $projectId = $owner->currentOrganization->run(function () use ($memberOnProject) {
         $project = Project::factory()->create();
 
         DB::table('project_user')->insert([
-            'project_id' => $project->id,
-            'user_id'    => $memberOnProject->id,
-            'created_at' => now(),
-            'updated_at' => now(),
+            'organization_id' => $project->organization_id,
+            'project_id'      => $project->id,
+            'user_id'         => $memberOnProject->id,
+            'created_at'      => now(),
+            'updated_at'      => now(),
         ]);
 
         return $project->id;
@@ -245,16 +246,16 @@ test('the count reflects a role filter and a project filter combined', function 
     $matchesBoth        = User::factory()->create();
     $matchesRoleOnly    = User::factory()->create();
     $matchesProjectOnly = User::factory()->create();
-    $owner->currentOrganization->users()->attach($matchesBoth, ['role' => DefaultOrganizationRoles::MEMBER]);
-    $owner->currentOrganization->users()->attach($matchesRoleOnly, ['role' => DefaultOrganizationRoles::MEMBER]);
-    $owner->currentOrganization->users()->attach($matchesProjectOnly, ['role' => DefaultOrganizationRoles::MANAGER]);
+    $owner->currentOrganization->users()->attach($matchesBoth, ['role_id' => $owner->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
+    $owner->currentOrganization->users()->attach($matchesRoleOnly, ['role_id' => $owner->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
+    $owner->currentOrganization->users()->attach($matchesProjectOnly, ['role_id' => $owner->currentOrganization->roleIdFor(DefaultOrganizationRoles::MANAGER)]);
 
     $projectId = $owner->currentOrganization->run(function () use ($matchesBoth, $matchesProjectOnly) {
         $project = Project::factory()->create();
 
         DB::table('project_user')->insert([
-            ['project_id' => $project->id, 'user_id' => $matchesBoth->id, 'created_at' => now(), 'updated_at' => now()],
-            ['project_id' => $project->id, 'user_id' => $matchesProjectOnly->id, 'created_at' => now(), 'updated_at' => now()],
+            ['organization_id' => $project->organization_id, 'project_id' => $project->id, 'user_id' => $matchesBoth->id, 'created_at' => now(), 'updated_at' => now()],
+            ['organization_id' => $project->organization_id, 'project_id' => $project->id, 'user_id' => $matchesProjectOnly->id, 'created_at' => now(), 'updated_at' => now()],
         ]);
 
         return $project->id;
@@ -282,7 +283,7 @@ test('the count reflects a role filter and a project filter combined', function 
 test('the count returns to the total when filters are cleared', function () {
     $owner = User::factory()->withOrganization()->create();
     User::factory()->count(3)->create()->each(
-        fn(User $member) => $owner->currentOrganization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER])
+        fn(User $member) => $owner->currentOrganization->users()->attach($member, ['role_id' => $owner->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)])
     );
 
     $filteredUrl = route('dashboard.index', [
@@ -317,7 +318,7 @@ test('another organization members never reach the count', function () {
     $other = Organization::factory()->create();
 
     User::factory()->count(5)->create()->each(
-        fn(User $member) => $other->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER])
+        fn(User $member) => $other->users()->attach($member, ['role_id' => $other->roleIdFor(DefaultOrganizationRoles::MEMBER)])
     );
 
     expect(teamMembersPayload($owner)['count'])->toBe(1);

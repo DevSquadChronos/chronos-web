@@ -130,7 +130,7 @@ class ProjectsController
 
         $joinedAtByUserId = $project->memberJoinDates();
         $memberIds        = $joinedAtByUserId->keys()->all();
-        $roles            = $organization->run(fn() => Role::query()->get()->keyBy('slug'));
+        $roles            = Role::query()->get()->keyBy('id');
 
         return Inertia::render('projects/show', [
             'project'          => new ProjectResource($project)->resolve(),

@@ -15,9 +15,7 @@ class UploadScreenshotRequest extends FormRequest
 
     public function authorize(): bool
     {
-        $this->trackingSession = $this->organization()->run(
-            fn(): ?TrackingSession => TrackingSession::query()->forClientSession($this->route('clientSessionId'))->first()
-        );
+        $this->trackingSession = TrackingSession::query()->forClientSession($this->route('clientSessionId'))->first();
 
         return $this->trackingSession instanceof TrackingSession
             && $this->user()->can('uploadScreenshot', [$this->trackingSession, $this->organization()]);

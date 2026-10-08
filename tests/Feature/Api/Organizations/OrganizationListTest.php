@@ -10,10 +10,10 @@ test('the list returns the organizations the member actively belongs to', functi
     $user = User::factory()->create();
 
     $atlas = Organization::factory()->create(['name' => 'Atlas Labs']);
-    $atlas->users()->attach($user, ['role' => DefaultOrganizationRoles::OWNER]);
+    $atlas->users()->attach($user, ['role_id' => $atlas->roleIdFor(DefaultOrganizationRoles::OWNER)]);
 
     $borealis = Organization::factory()->create(['name' => 'Borealis']);
-    $borealis->users()->attach($user, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $borealis->users()->attach($user, ['role_id' => $borealis->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $response = $this->withHeaders(tokenHeaderFor($user))->getJson('/api/organizations');
 
@@ -30,11 +30,11 @@ test('a deactivated membership is excluded from the list', function () {
     $user = User::factory()->create();
 
     $active = Organization::factory()->create(['name' => 'Atlas Labs']);
-    $active->users()->attach($user, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $active->users()->attach($user, ['role_id' => $active->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $deactivated = Organization::factory()->create(['name' => 'Borealis']);
     $deactivated->users()->attach($user, [
-        'role'           => DefaultOrganizationRoles::MEMBER,
+        'role_id'        => $deactivated->roleIdFor(DefaultOrganizationRoles::MEMBER),
         'deactivated_at' => now(),
     ]);
 
@@ -49,10 +49,10 @@ test('only the current organization is flagged as current', function () {
     $user = User::factory()->create();
 
     $atlas = Organization::factory()->create(['name' => 'Atlas Labs']);
-    $atlas->users()->attach($user, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $atlas->users()->attach($user, ['role_id' => $atlas->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $borealis = Organization::factory()->create(['name' => 'Borealis']);
-    $borealis->users()->attach($user, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $borealis->users()->attach($user, ['role_id' => $borealis->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $user->update(['current_organization_id' => $borealis->id]);
 
@@ -82,10 +82,8 @@ test('the list is ordered by organization name', function () {
     $user = User::factory()->create();
 
     foreach (['Zephyr Systems', 'Atlas Labs', 'Meridian'] as $name) {
-        Organization::factory()
-            ->create(['name' => $name])
-            ->users()
-            ->attach($user, ['role' => DefaultOrganizationRoles::MEMBER]);
+        $organization = Organization::factory()->create(['name' => $name]);
+        $organization->users()->attach($user, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
     }
 
     $response = $this->withHeaders(tokenHeaderFor($user))->getJson('/api/organizations');

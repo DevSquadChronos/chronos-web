@@ -5,8 +5,11 @@ declare(strict_types = 1);
 namespace App\Http\Controllers;
 
 use App\Actions\Members\GetMemberDetail;
+use App\Actions\Members\ListMemberUsbDeviceEvents;
+use App\Actions\Members\ListUsbVolumeFiles;
 use App\Enums\OrganizationPermission;
 use App\Http\Requests\Members\IndexRequest;
+use App\Http\Requests\Members\ShowRequest;
 use App\Http\Resources\AllowedDomainResource;
 use App\Http\Resources\MemberResource;
 use App\Http\Resources\OrganizationPermissionResource;
@@ -37,8 +40,11 @@ class MembersController
 
         $this->authorize('viewMembers', $organization);
 
-        /** @var Collection<string, Role> $roles */
-        $roles = $organization->run(fn() => Role::query()->with('rolePermissions')->get()->keyBy('slug'));
+        /** @var Collection<int, Role> $roles */
+        $roles = Role::query()->with('rolePermissions')->get()->keyBy('id');
+
+        /** @var Collection<string, Role> $rolesBySlug */
+        $rolesBySlug = $roles->keyBy('slug');
 
         $actor = auth()->user();
 
@@ -83,7 +89,7 @@ class MembersController
                 )
                 ->paginate(15, ['*'], 'pendingPage')
                 ->onEachSide(1)
-                ->through(fn(OrganizationInvitation $invitation) => new PendingInvitationResource($invitation, $roles)->resolve())
+                ->through(fn(OrganizationInvitation $invitation) => new PendingInvitationResource($invitation, $rolesBySlug)->resolve())
                 ->withQueryString(),
             'pendingFilters' => $pendingFilters,
             'roles'          => RoleOptionResource::collection($roles->sortBy('slug')->values())->resolve(),
@@ -99,7 +105,7 @@ class MembersController
                 ->with('creator')
                 ->orderBy('domain')
                 ->get()
-                ->map(fn(OrganizationAllowedDomain $allowedDomain) => new AllowedDomainResource($allowedDomain, $roles)->resolve())
+                ->map(fn(OrganizationAllowedDomain $allowedDomain) => new AllowedDomainResource($allowedDomain, $rolesBySlug)->resolve())
                 ->all(),
             'selfJoinRoles' => RoleOptionResource::collection(
                 $roles
@@ -114,8 +120,13 @@ class MembersController
         ]);
     }
 
-    public function show(User $user, GetMemberDetail $getMemberDetail): Response
-    {
+    public function show(
+        ShowRequest $request,
+        User $user,
+        GetMemberDetail $getMemberDetail,
+        ListMemberUsbDeviceEvents $listMemberUsbDeviceEvents,
+        ListUsbVolumeFiles $listUsbVolumeFiles,
+    ): Response {
         /** @var Organization $organization */
         $organization = tenant();
 
@@ -123,10 +134,17 @@ class MembersController
 
         $this->authorize('viewMemberDetail', [$organization, $membership]);
 
-        return Inertia::render(
-            'members/show',
-            $getMemberDetail->handle($organization, $user, $membership, auth()->user())
-        );
+        $filesEvent = $request->filesEvent();
+
+        return Inertia::render('members/show', [
+            ...$getMemberDetail->handle($organization, $user, $membership, auth()->user()),
+            'tab'             => $request->tab(),
+            'usbDeviceEvents' => Inertia::defer(fn() => $listMemberUsbDeviceEvents->handle($user)),
+            'filesSearch'     => $request->filesSearch(),
+            'usbVolumeFiles'  => $filesEvent === null
+                ? null
+                : Inertia::scroll(fn() => $listUsbVolumeFiles->handle($user, $filesEvent, $request->filesSearch()))->matchOn('data.id'),
+        ]);
     }
 
     public function deactivate(User $user): RedirectResponse

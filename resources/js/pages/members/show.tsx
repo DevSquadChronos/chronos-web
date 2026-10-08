@@ -1,6 +1,9 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { ArrowLeft, Lock } from 'lucide-react';
+import { useState } from 'react';
 import Heading from '@/components/heading';
+import UsbDevicesTab from '@/components/members/usb-devices-tab';
+import UsbVolumeFilesSheet from '@/components/members/usb-volume-files-sheet';
 import { Card, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import {
@@ -12,13 +15,20 @@ import {
 } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
 import { Switch } from '@/components/ui/switch';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import UserAvatar from '@/components/user-avatar';
 import { getPermissionIcon } from '@/lib/permission-icons';
 import { cn } from '@/lib/utils';
-import { index as membersIndex } from '@/routes/members';
+import { index as membersIndex, show } from '@/routes/members';
 import { update as updatePermission } from '@/routes/members/permissions';
 import { update as updateRole } from '@/routes/members/role';
 import type { Organization } from '@/types';
+import type {
+    MemberDetailTab,
+    UsbDeviceEvent,
+    UsbVolumeFile,
+} from '@/types/members';
+import type { Paginator } from '@/types/pagination';
 
 type Member = {
     id: number;
@@ -50,6 +60,10 @@ type Props = {
     readonly lockedReason: LockedReason;
     readonly roles: RoleOption[];
     readonly permissions: Permission[];
+    readonly tab: MemberDetailTab;
+    readonly usbDeviceEvents?: Paginator<UsbDeviceEvent>;
+    readonly usbVolumeFiles: Paginator<UsbVolumeFile> | null;
+    readonly filesSearch: string | null;
 };
 
 type PageProps = {
@@ -68,8 +82,14 @@ export default function MemberShow({
     lockedReason,
     roles,
     permissions,
+    tab: initialTab,
+    usbDeviceEvents,
+    usbVolumeFiles,
+    filesSearch,
 }: Props) {
     const { organizations, currentOrganizationId } = usePage<PageProps>().props;
+    const [tab, setTab] = useState<MemberDetailTab>(initialTab);
+    const [filesEvent, setFilesEvent] = useState<UsbDeviceEvent | null>(null);
     const currentOrganization = organizations.find(
         (organization) => organization.id === currentOrganizationId,
     );
@@ -92,6 +112,49 @@ export default function MemberShow({
             { role },
             { preserveScroll: true },
         );
+    }
+
+    function changeTab(value: string) {
+        const nextTab = value as MemberDetailTab;
+        setTab(nextTab);
+
+        if (!currentOrganization) {
+            return;
+        }
+
+        router.get(
+            show.url({
+                organization: currentOrganization.slug,
+                user: member.id,
+            }),
+            { tab: nextTab },
+            {
+                only: ['tab'],
+                preserveState: true,
+                preserveScroll: true,
+                replace: true,
+            },
+        );
+    }
+
+    function openFiles(event: UsbDeviceEvent) {
+        setFilesEvent(event);
+
+        router.reload({
+            data: { filesEvent: event.id, filesSearch: null, filesPage: null },
+            only: ['usbVolumeFiles', 'filesSearch'],
+            reset: ['usbVolumeFiles'],
+        });
+    }
+
+    function closeFiles() {
+        setFilesEvent(null);
+
+        router.reload({
+            data: { filesEvent: null, filesSearch: null, filesPage: null },
+            only: ['usbVolumeFiles', 'filesSearch'],
+            reset: ['usbVolumeFiles'],
+        });
     }
 
     function togglePermission(key: string, granted: boolean) {
@@ -126,7 +189,7 @@ export default function MemberShow({
             )}
 
             <Card>
-                <CardContent className="grid gap-6">
+                <CardContent>
                     <div className="flex items-center gap-4">
                         <UserAvatar
                             user={member}
@@ -152,113 +215,144 @@ export default function MemberShow({
                             </p>
                         </div>
                     </div>
-
-                    <Separator />
-
-                    {!canEdit && lockedReason && (
-                        <div className="flex items-center gap-3 rounded-lg bg-muted/60 p-3 text-sm text-muted-foreground">
-                            <Lock className="size-4 shrink-0" />
-                            {LOCKED_REASON_MESSAGES[lockedReason]}
-                        </div>
-                    )}
-
-                    <div className="grid gap-2">
-                        <Label htmlFor="role">Assign role</Label>
-                        <Select
-                            value={member.role}
-                            onValueChange={changeRole}
-                            disabled={!canEdit}
-                        >
-                            <SelectTrigger
-                                id="role"
-                                className="w-full max-w-sm"
-                            >
-                                <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {roles.map((role) => (
-                                    <SelectItem
-                                        key={role.value}
-                                        value={role.value}
-                                    >
-                                        {role.label}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                        <p className="text-sm text-muted-foreground">
-                            Changes what {member.name.split(' ')[0]} can do
-                            across the organization.
-                        </p>
-                    </div>
-
-                    <Separator />
-
-                    <div>
-                        <Heading
-                            variant="small"
-                            title="Permissions"
-                            description={`${grantedCount} of ${permissions.length} granted`}
-                        />
-                        <div className="mt-2 space-y-1">
-                            {permissions.map((permission) => {
-                                const Icon = getPermissionIcon(permission.key);
-
-                                return (
-                                    <div
-                                        key={permission.key}
-                                        className={cn(
-                                            'flex items-center gap-3 rounded-lg px-3 py-2.5',
-                                            permission.granted &&
-                                                'bg-primary/5 dark:bg-indigo-950',
-                                        )}
-                                    >
-                                        <div
-                                            className={cn(
-                                                'flex size-9 shrink-0 items-center justify-center rounded-full',
-                                                permission.granted
-                                                    ? 'bg-primary/10 text-primary dark:bg-indigo-900 dark:text-indigo-300'
-                                                    : 'bg-muted text-muted-foreground',
-                                            )}
-                                        >
-                                            <Icon className="size-4" />
-                                        </div>
-                                        <div className="flex-1">
-                                            <p
-                                                className={cn(
-                                                    'flex items-center gap-2 text-sm font-medium',
-                                                    !permission.granted &&
-                                                        'text-muted-foreground',
-                                                )}
-                                            >
-                                                {permission.label}
-                                                {permission.overridden && (
-                                                    <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-normal text-primary dark:bg-indigo-950 dark:text-indigo-300">
-                                                        Individually set
-                                                    </span>
-                                                )}
-                                            </p>
-                                            <p className="text-sm text-muted-foreground">
-                                                {permission.description}
-                                            </p>
-                                        </div>
-                                        <Switch
-                                            checked={permission.granted}
-                                            disabled={!canEdit}
-                                            onCheckedChange={(checked) =>
-                                                togglePermission(
-                                                    permission.key,
-                                                    checked,
-                                                )
-                                            }
-                                        />
-                                    </div>
-                                );
-                            })}
-                        </div>
-                    </div>
                 </CardContent>
             </Card>
+
+            <Tabs value={tab} onValueChange={changeTab} className="gap-[18px]">
+                <TabsList>
+                    <TabsTrigger value="roles-permissions">
+                        Roles &amp; Permissions
+                    </TabsTrigger>
+                    <TabsTrigger value="usb-devices">USB Devices</TabsTrigger>
+                </TabsList>
+
+                <TabsContent value="roles-permissions">
+                    <Card>
+                        <CardContent className="grid gap-6">
+                            {!canEdit && lockedReason && (
+                                <div className="flex items-center gap-3 rounded-lg bg-muted/60 p-3 text-sm text-muted-foreground">
+                                    <Lock className="size-4 shrink-0" />
+                                    {LOCKED_REASON_MESSAGES[lockedReason]}
+                                </div>
+                            )}
+
+                            <div className="grid gap-2">
+                                <Label htmlFor="role">Assign role</Label>
+                                <Select
+                                    value={member.role}
+                                    onValueChange={changeRole}
+                                    disabled={!canEdit}
+                                >
+                                    <SelectTrigger
+                                        id="role"
+                                        className="w-full max-w-sm"
+                                    >
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {roles.map((role) => (
+                                            <SelectItem
+                                                key={role.value}
+                                                value={role.value}
+                                            >
+                                                {role.label}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                                <p className="text-sm text-muted-foreground">
+                                    Changes what {member.name.split(' ')[0]} can
+                                    do across the organization.
+                                </p>
+                            </div>
+
+                            <Separator />
+
+                            <div>
+                                <Heading
+                                    variant="small"
+                                    title="Permissions"
+                                    description={`${grantedCount} of ${permissions.length} granted`}
+                                />
+                                <div className="mt-2 space-y-1">
+                                    {permissions.map((permission) => {
+                                        const Icon = getPermissionIcon(
+                                            permission.key,
+                                        );
+
+                                        return (
+                                            <div
+                                                key={permission.key}
+                                                className={cn(
+                                                    'flex items-center gap-3 rounded-lg px-3 py-2.5',
+                                                    permission.granted &&
+                                                        'bg-primary/5 dark:bg-indigo-950',
+                                                )}
+                                            >
+                                                <div
+                                                    className={cn(
+                                                        'flex size-9 shrink-0 items-center justify-center rounded-full',
+                                                        permission.granted
+                                                            ? 'bg-primary/10 text-primary dark:bg-indigo-900 dark:text-indigo-300'
+                                                            : 'bg-muted text-muted-foreground',
+                                                    )}
+                                                >
+                                                    <Icon className="size-4" />
+                                                </div>
+                                                <div className="flex-1">
+                                                    <p
+                                                        className={cn(
+                                                            'flex items-center gap-2 text-sm font-medium',
+                                                            !permission.granted &&
+                                                                'text-muted-foreground',
+                                                        )}
+                                                    >
+                                                        {permission.label}
+                                                        {permission.overridden && (
+                                                            <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-normal text-primary dark:bg-indigo-950 dark:text-indigo-300">
+                                                                Individually set
+                                                            </span>
+                                                        )}
+                                                    </p>
+                                                    <p className="text-sm text-muted-foreground">
+                                                        {permission.description}
+                                                    </p>
+                                                </div>
+                                                <Switch
+                                                    checked={permission.granted}
+                                                    disabled={!canEdit}
+                                                    onCheckedChange={(
+                                                        checked,
+                                                    ) =>
+                                                        togglePermission(
+                                                            permission.key,
+                                                            checked,
+                                                        )
+                                                    }
+                                                />
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                        </CardContent>
+                    </Card>
+                </TabsContent>
+
+                <TabsContent value="usb-devices">
+                    <UsbDevicesTab
+                        events={usbDeviceEvents}
+                        onViewFiles={openFiles}
+                    />
+                </TabsContent>
+            </Tabs>
+
+            <UsbVolumeFilesSheet
+                event={filesEvent}
+                files={usbVolumeFiles}
+                filesSearch={filesSearch}
+                onClose={closeFiles}
+            />
         </>
     );
 }

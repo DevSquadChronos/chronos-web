@@ -105,7 +105,7 @@ trait ValidatesEntryWindow
         $belongsToMember = Project::query()
             ->whereKey($projectId)
             ->whereNull('archived_at')
-            ->whereIn('id', DB::table('project_user')->where('user_id', $this->subjectMember()->id)->select('project_id'))
+            ->whereIn('id', DB::table('project_user')->where('organization_id', tenant()?->getTenantKey())->where('user_id', $this->subjectMember()->id)->select('project_id'))
             ->when($allowedProjectIds !== null, fn($query) => $query->whereIn('id', $allowedProjectIds ?? []))
             ->exists();
 

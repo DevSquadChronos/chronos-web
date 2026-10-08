@@ -43,6 +43,6 @@ test('completing Google sign-in attaches the user to the organization from a pen
     $this->assertAuthenticatedAs($invitee->refresh());
 
     expect($organization->users()->where('users.id', $invitee->id)->exists())->toBeTrue();
-    expect($organization->users()->where('users.id', $invitee->id)->first()->pivot->role)->toBe(DefaultOrganizationRoles::MANAGER);
+    expect($organization->users()->where('users.id', $invitee->id)->first()->pivot->roleSlug())->toBe(DefaultOrganizationRoles::MANAGER);
     expect($invitation->fresh()->isAccepted())->toBeTrue();
 });

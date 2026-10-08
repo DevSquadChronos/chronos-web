@@ -48,7 +48,7 @@ class MemberSeeder extends Seeder
         $members->each(
             fn(User $member) => $organization->users()->attach(
                 $member,
-                ['role' => fake()->randomElement(self::ASSIGNABLE_ROLES)]
+                ['role_id' => $organization->roleIdFor(fake()->randomElement(self::ASSIGNABLE_ROLES))]
             )
         );
 
@@ -60,7 +60,7 @@ class MemberSeeder extends Seeder
 
     private function seedPermissionOverride(Organization $organization, User $member): void
     {
-        OrganizationUserPermissionOverride::query()->create([
+        OrganizationUserPermissionOverride::query()->forceCreate([
             'organization_id' => $organization->id,
             'user_id'         => $member->id,
             'permission'      => fake()->randomElement(OrganizationPermission::cases()),
@@ -71,7 +71,7 @@ class MemberSeeder extends Seeder
     private function seedPendingInvitations(Organization $organization): void
     {
         /** @var User $inviter */
-        $inviter = $organization->users()->wherePivot('role', DefaultOrganizationRoles::OWNER)->first()
+        $inviter = $organization->users()->wherePivot('role_id', $organization->roleIdFor(DefaultOrganizationRoles::OWNER))->first()
             ?? $organization->users()->first();
 
         OrganizationInvitation::factory()
