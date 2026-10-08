@@ -49,18 +49,25 @@ class ResolveDashboardFilters
         return $roles === [] ? null : $roles;
     }
 
-    /** @param ?array<int, int> $visibleUserIds */
-    public function person(?int $requestedPersonId, ?array $visibleUserIds, Organization $organization): ?int
+    /**
+     * @param array<int, int> $requestedIds
+     * @param ?array<int, int> $offeredIds
+     * @return array<int, int>
+     */
+    public function people(array $requestedIds, ?array $offeredIds, Organization $organization): array
     {
-        if ($requestedPersonId === null) {
-            return null;
+        $offered = fn() => $organization->users()
+            ->when($offeredIds !== null, fn($query) => $query->whereIn('users.id', $offeredIds))
+            ->orderBy('name');
+
+        if ($requestedIds !== []) {
+            $requested = $offered()->whereIn('users.id', $requestedIds)->pluck('users.id')->map(fn($id) => (int) $id)->all();
+
+            if ($requested !== []) {
+                return $requested;
+            }
         }
 
-        $exists = $organization->users()
-            ->wherePivot('user_id', $requestedPersonId)
-            ->when($visibleUserIds !== null, fn($query) => $query->whereIn('users.id', $visibleUserIds))
-            ->exists();
-
-        return $exists ? $requestedPersonId : null;
+        return $offered()->wherePivotNull('deactivated_at')->pluck('users.id')->map(fn($id) => (int) $id)->all();
     }
 }

@@ -3,6 +3,19 @@ import * as React from 'react';
 import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
+const PAGINATION_STEP_CLASSES = cn(
+    buttonVariants({ variant: 'outline-neutral', size: 'sm' }),
+    'h-8 rounded-[8px] py-0',
+);
+
+function paginationLinkClassName(isActive?: boolean): string {
+    return cn(
+        'flex size-10 shrink-0 items-center justify-center rounded-[8px] text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:outline-none dark:text-slate-300 dark:hover:bg-slate-700 dark:focus-visible:ring-indigo-400',
+        isActive &&
+            'border border-indigo-200 bg-indigo-100 text-indigo-700 hover:bg-indigo-100 dark:border-transparent dark:bg-muted-foreground/25 dark:text-foreground dark:hover:bg-muted-foreground/25',
+    );
+}
+
 function Pagination({ className, ...props }: React.ComponentProps<'nav'>) {
     return (
         <nav
@@ -46,12 +59,7 @@ function PaginationLink({
             aria-current={isActive ? 'page' : undefined}
             data-slot="pagination-link"
             data-active={isActive}
-            className={cn(
-                'flex size-10 shrink-0 items-center justify-center rounded-[8px] text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700',
-                isActive &&
-                    'border border-indigo-200 bg-indigo-100 text-indigo-700 hover:bg-indigo-100 dark:border-transparent dark:bg-muted-foreground/25 dark:text-foreground dark:hover:bg-muted-foreground/25',
-                className,
-            )}
+            className={cn(paginationLinkClassName(isActive), className)}
             {...props}
         />
     );
@@ -65,11 +73,7 @@ function PaginationPrevious({
         <a
             data-slot="pagination-previous"
             aria-label="Go to previous page"
-            className={cn(
-                buttonVariants({ variant: 'outline-neutral', size: 'sm' }),
-                'h-8 rounded-[8px] py-0',
-                className,
-            )}
+            className={cn(PAGINATION_STEP_CLASSES, className)}
             {...props}
         >
             Previous
@@ -85,11 +89,7 @@ function PaginationNext({
         <a
             data-slot="pagination-next"
             aria-label="Go to next page"
-            className={cn(
-                buttonVariants({ variant: 'outline-neutral', size: 'sm' }),
-                'h-8 rounded-[8px] py-0',
-                className,
-            )}
+            className={cn(PAGINATION_STEP_CLASSES, className)}
             {...props}
         >
             Next
@@ -117,6 +117,8 @@ function PaginationEllipsis({
 }
 
 export {
+    PAGINATION_STEP_CLASSES,
+    paginationLinkClassName,
     Pagination,
     PaginationContent,
     PaginationLink,
