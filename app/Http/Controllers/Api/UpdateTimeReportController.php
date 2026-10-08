@@ -12,7 +12,7 @@ class UpdateTimeReportController
 {
     public function __invoke(UpdateTimeReportRequest $request, Organization $organization): Response
     {
-        $organization->run(fn() => $request->trackingSession()->increment('unsynced_elapsed_ms', $request->elapsedMilliseconds()));
+        $request->trackingSession()->increment('unsynced_elapsed_ms', $request->elapsedMilliseconds());
 
         return response()->noContent();
     }

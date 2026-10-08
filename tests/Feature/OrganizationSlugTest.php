@@ -3,6 +3,9 @@
 declare(strict_types = 1);
 
 use App\Models\Organization;
+use App\Models\User;
+
+use function Pest\Laravel\actingAs;
 
 test('a slug is generated automatically from the name with a random suffix', function () {
     $organization = Organization::factory()->create(['name' => 'Acme Inc']);
@@ -17,14 +20,22 @@ test('two organizations with the same name get different slugs', function () {
     expect($first->slug)->not->toBe($second->slug);
 });
 
-test('the database name is based on the slug', function () {
+test('the tenant key is the numeric id, while the slug stays the url identifier', function () {
     $organization = Organization::factory()->create(['name' => 'Acme Inc']);
 
-    expect($organization->getDatabaseName())->toBe($organization->slug);
+    expect($organization->getTenantKeyName())->toBe('id')
+        ->and($organization->getTenantKey())->toBe($organization->id);
 });
 
-test('the tenant database name generator uses the slug', function () {
-    $organization = Organization::factory()->create(['name' => 'Acme Inc']);
+test('an organization is identified by the slug in the path', function () {
+    $owner        = User::factory()->withOrganization('Acme Inc')->create();
+    $organization = $owner->currentOrganization;
 
-    expect($organization->database()->getName())->toBe($organization->slug);
+    actingAs($owner)
+        ->get(route('dashboard.index', ['organization' => $organization->slug]))
+        ->assertOk();
+
+    actingAs($owner)
+        ->get(route('dashboard.index', ['organization' => (string) $organization->id]))
+        ->assertNotFound();
 });

@@ -154,7 +154,7 @@ test('selecting multiple projects narrows the total to the union of those projec
 test('the person filter narrows the total', function () {
     $user      = User::factory()->withOrganization()->create();
     $colleague = User::factory()->create();
-    $user->currentOrganization->users()->attach($colleague, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $user->currentOrganization->users()->attach($colleague, ['role_id' => $user->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $user->currentOrganization->run(function () use ($user, $colleague) {
         TimeEntry::factory()->forUser($user->id)->lasting(3600)->onDay(Carbon::today())->create();
@@ -167,7 +167,7 @@ test('the person filter narrows the total', function () {
 test('the role filter narrows the total to members holding that role', function () {
     $user      = User::factory()->withOrganization()->create();
     $developer = User::factory()->create();
-    $user->currentOrganization->users()->attach($developer, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $user->currentOrganization->users()->attach($developer, ['role_id' => $user->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $user->currentOrganization->run(function () use ($user, $developer) {
         TimeEntry::factory()->forUser($user->id)->lasting(3600)->onDay(Carbon::today())->create();
@@ -181,17 +181,18 @@ test('the role filter narrows the total to members holding that role', function 
 test('filters combine so that only time matching all of them is counted', function () {
     $user      = User::factory()->withOrganization()->create();
     $colleague = User::factory()->create();
-    $user->currentOrganization->users()->attach($colleague, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $user->currentOrganization->users()->attach($colleague, ['role_id' => $user->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $projectId = $user->currentOrganization->run(function () use ($user, $colleague) {
         $project = Project::factory()->create();
         $other   = Project::factory()->create();
 
         DB::table('project_user')->insert([
-            'project_id' => $project->id,
-            'user_id'    => $colleague->id,
-            'created_at' => now(),
-            'updated_at' => now(),
+            'organization_id' => $project->organization_id,
+            'project_id'      => $project->id,
+            'user_id'         => $colleague->id,
+            'created_at'      => now(),
+            'updated_at'      => now(),
         ]);
 
         TimeEntry::factory()->forUser($colleague->id)->forProject($project)->lasting(3600)->onDay(Carbon::today())->create();
@@ -207,14 +208,14 @@ test('filters combine so that only time matching all of them is counted', functi
 test('a developer total counts only their own tracked time, not the team\'s', function () {
     $developer = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create();
     $teammate  = User::factory()->create();
-    $developer->currentOrganization->users()->attach($teammate, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $developer->currentOrganization->users()->attach($teammate, ['role_id' => $developer->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $developer->currentOrganization->run(function () use ($developer, $teammate) {
         $project = Project::factory()->create();
 
         DB::table('project_user')->insert([
-            ['project_id' => $project->id, 'user_id' => $developer->id, 'created_at' => now(), 'updated_at' => now()],
-            ['project_id' => $project->id, 'user_id' => $teammate->id, 'created_at' => now(), 'updated_at' => now()],
+            ['organization_id' => $project->organization_id, 'project_id' => $project->id, 'user_id' => $developer->id, 'created_at' => now(), 'updated_at' => now()],
+            ['organization_id' => $project->organization_id, 'project_id' => $project->id, 'user_id' => $teammate->id, 'created_at' => now(), 'updated_at' => now()],
         ]);
 
         TimeEntry::factory()->forUser($developer->id)->forProject($project)->lasting(3600)->onDay(Carbon::today())->create();
@@ -231,10 +232,11 @@ test('a developer total omits the contributor count rather than reporting one', 
         $project = Project::factory()->create();
 
         DB::table('project_user')->insert([
-            'project_id' => $project->id,
-            'user_id'    => $developer->id,
-            'created_at' => now(),
-            'updated_at' => now(),
+            'organization_id' => $project->organization_id,
+            'project_id'      => $project->id,
+            'user_id'         => $developer->id,
+            'created_at'      => now(),
+            'updated_at'      => now(),
         ]);
 
         TimeEntry::factory()->forUser($developer->id)->forProject($project)
@@ -250,15 +252,15 @@ test('a developer total omits the contributor count rather than reporting one', 
 test('a developer own time still counts when they were never added to the project they worked on', function () {
     $developer = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create();
     $teammate  = User::factory()->create();
-    $developer->currentOrganization->users()->attach($teammate, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $developer->currentOrganization->users()->attach($teammate, ['role_id' => $developer->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $developer->currentOrganization->run(function () use ($developer, $teammate) {
         $assigned = Project::factory()->create();
         $worked   = Project::factory()->create();
 
         DB::table('project_user')->insert([
-            ['project_id' => $assigned->id, 'user_id' => $developer->id, 'created_at' => now(), 'updated_at' => now()],
-            ['project_id' => $worked->id, 'user_id' => $teammate->id, 'created_at' => now(), 'updated_at' => now()],
+            ['organization_id' => $assigned->organization_id, 'project_id' => $assigned->id, 'user_id' => $developer->id, 'created_at' => now(), 'updated_at' => now()],
+            ['organization_id' => $worked->organization_id, 'project_id' => $worked->id, 'user_id' => $teammate->id, 'created_at' => now(), 'updated_at' => now()],
         ]);
 
         TimeEntry::factory()->forUser($developer->id)->forProject($worked)
@@ -274,17 +276,17 @@ test('a product manager total covers their own projects and every member on them
     $manager  = User::factory()->withOrganization(role: DefaultOrganizationRoles::MANAGER)->create();
     $teammate = User::factory()->create();
     $stranger = User::factory()->create();
-    $manager->currentOrganization->users()->attach($teammate, ['role' => DefaultOrganizationRoles::MEMBER]);
-    $manager->currentOrganization->users()->attach($stranger, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $manager->currentOrganization->users()->attach($teammate, ['role_id' => $manager->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
+    $manager->currentOrganization->users()->attach($stranger, ['role_id' => $manager->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $manager->currentOrganization->run(function () use ($manager, $teammate, $stranger) {
         $own       = Project::factory()->create();
         $unrelated = Project::factory()->create();
 
         DB::table('project_user')->insert([
-            ['project_id' => $own->id, 'user_id' => $manager->id, 'created_at' => now(), 'updated_at' => now()],
-            ['project_id' => $own->id, 'user_id' => $teammate->id, 'created_at' => now(), 'updated_at' => now()],
-            ['project_id' => $unrelated->id, 'user_id' => $stranger->id, 'created_at' => now(), 'updated_at' => now()],
+            ['organization_id' => $own->organization_id, 'project_id' => $own->id, 'user_id' => $manager->id, 'created_at' => now(), 'updated_at' => now()],
+            ['organization_id' => $own->organization_id, 'project_id' => $own->id, 'user_id' => $teammate->id, 'created_at' => now(), 'updated_at' => now()],
+            ['organization_id' => $unrelated->organization_id, 'project_id' => $unrelated->id, 'user_id' => $stranger->id, 'created_at' => now(), 'updated_at' => now()],
         ]);
 
         TimeEntry::factory()->forUser($manager->id)->forProject($own)->lasting(3600)->onDay(Carbon::today())->create();
@@ -298,16 +300,16 @@ test('a product manager total covers their own projects and every member on them
 test('a teammate time on a project the manager does not own stays out of the manager total', function () {
     $manager  = User::factory()->withOrganization(role: DefaultOrganizationRoles::MANAGER)->create();
     $teammate = User::factory()->create();
-    $manager->currentOrganization->users()->attach($teammate, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $manager->currentOrganization->users()->attach($teammate, ['role_id' => $manager->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $manager->currentOrganization->run(function () use ($manager, $teammate) {
         $own       = Project::factory()->create();
         $elsewhere = Project::factory()->create();
 
         DB::table('project_user')->insert([
-            ['project_id' => $own->id, 'user_id' => $manager->id, 'created_at' => now(), 'updated_at' => now()],
-            ['project_id' => $own->id, 'user_id' => $teammate->id, 'created_at' => now(), 'updated_at' => now()],
-            ['project_id' => $elsewhere->id, 'user_id' => $teammate->id, 'created_at' => now(), 'updated_at' => now()],
+            ['organization_id' => $own->organization_id, 'project_id' => $own->id, 'user_id' => $manager->id, 'created_at' => now(), 'updated_at' => now()],
+            ['organization_id' => $own->organization_id, 'project_id' => $own->id, 'user_id' => $teammate->id, 'created_at' => now(), 'updated_at' => now()],
+            ['organization_id' => $elsewhere->organization_id, 'project_id' => $elsewhere->id, 'user_id' => $teammate->id, 'created_at' => now(), 'updated_at' => now()],
         ]);
 
         TimeEntry::factory()->forUser($teammate->id)->forProject($own)->lasting(3600)->onDay(Carbon::today())->create();
@@ -320,7 +322,7 @@ test('a teammate time on a project the manager does not own stays out of the man
 test('an owner total still spans the whole organization', function () {
     $owner    = User::factory()->withOrganization()->create();
     $teammate = User::factory()->create();
-    $owner->currentOrganization->users()->attach($teammate, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $owner->currentOrganization->users()->attach($teammate, ['role_id' => $owner->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $owner->currentOrganization->run(function () use ($teammate) {
         TimeEntry::factory()->forUser($teammate->id)->lasting(7200)->onDay(Carbon::today())->create();
@@ -332,7 +334,7 @@ test('an owner total still spans the whole organization', function () {
 test('a developer belonging to no project reads zero rather than the organization total', function () {
     $developer = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create();
     $teammate  = User::factory()->create();
-    $developer->currentOrganization->users()->attach($teammate, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $developer->currentOrganization->users()->attach($teammate, ['role_id' => $developer->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $developer->currentOrganization->run(function () use ($teammate) {
         TimeEntry::factory()->forUser($teammate->id)->lasting(7200)->onDay(Carbon::today())->create();
@@ -361,7 +363,7 @@ test('the contributor count counts distinct members with tracked time', function
     $colleagues = User::factory()->count(2)->create();
 
     foreach ($colleagues as $colleague) {
-        $user->currentOrganization->users()->attach($colleague, ['role' => DefaultOrganizationRoles::MEMBER]);
+        $user->currentOrganization->users()->attach($colleague, ['role_id' => $user->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
     }
 
     $user->currentOrganization->run(function () use ($user, $colleagues) {
@@ -388,7 +390,7 @@ test('a member with several entries counts once', function () {
 test('a member whose time falls outside the range is not a contributor', function () {
     $user      = User::factory()->withOrganization()->create();
     $colleague = User::factory()->create();
-    $user->currentOrganization->users()->attach($colleague, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $user->currentOrganization->users()->attach($colleague, ['role_id' => $user->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $user->currentOrganization->run(function () use ($user, $colleague) {
         TimeEntry::factory()->forUser($user->id)->lasting(3600)->onDay(Carbon::today())->create();
@@ -401,7 +403,7 @@ test('a member whose time falls outside the range is not a contributor', functio
 test('a member whose tracked time was entirely removed is not a contributor', function () {
     $user      = User::factory()->withOrganization()->create();
     $colleague = User::factory()->create();
-    $user->currentOrganization->users()->attach($colleague, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $user->currentOrganization->users()->attach($colleague, ['role_id' => $user->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $user->currentOrganization->run(function () use ($user, $colleague) {
         TimeEntry::factory()->forUser($user->id)->lasting(3600)->onDay(Carbon::today())->create();

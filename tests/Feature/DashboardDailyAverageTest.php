@@ -152,14 +152,14 @@ test('the average reconciles with the total shown by the first card', function (
 test('a developer average divides their own hours by their own active days', function () {
     $developer = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create();
     $teammate  = User::factory()->create();
-    $developer->currentOrganization->users()->attach($teammate, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $developer->currentOrganization->users()->attach($teammate, ['role_id' => $developer->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $developer->currentOrganization->run(function () use ($developer, $teammate) {
         $project = Project::factory()->create();
 
         DB::table('project_user')->insert([
-            ['project_id' => $project->id, 'user_id' => $developer->id, 'created_at' => now(), 'updated_at' => now()],
-            ['project_id' => $project->id, 'user_id' => $teammate->id, 'created_at' => now(), 'updated_at' => now()],
+            ['organization_id' => $project->organization_id, 'project_id' => $project->id, 'user_id' => $developer->id, 'created_at' => now(), 'updated_at' => now()],
+            ['organization_id' => $project->organization_id, 'project_id' => $project->id, 'user_id' => $teammate->id, 'created_at' => now(), 'updated_at' => now()],
         ]);
 
         TimeEntry::factory()->forUser($developer->id)->forProject($project)
@@ -179,14 +179,14 @@ test('a developer average divides their own hours by their own active days', fun
 test('a day the developer did not work is not an active day for them even if the team worked', function () {
     $developer = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create();
     $teammate  = User::factory()->create();
-    $developer->currentOrganization->users()->attach($teammate, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $developer->currentOrganization->users()->attach($teammate, ['role_id' => $developer->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $developer->currentOrganization->run(function () use ($developer, $teammate) {
         $project = Project::factory()->create();
 
         DB::table('project_user')->insert([
-            ['project_id' => $project->id, 'user_id' => $developer->id, 'created_at' => now(), 'updated_at' => now()],
-            ['project_id' => $project->id, 'user_id' => $teammate->id, 'created_at' => now(), 'updated_at' => now()],
+            ['organization_id' => $project->organization_id, 'project_id' => $project->id, 'user_id' => $developer->id, 'created_at' => now(), 'updated_at' => now()],
+            ['organization_id' => $project->organization_id, 'project_id' => $project->id, 'user_id' => $teammate->id, 'created_at' => now(), 'updated_at' => now()],
         ]);
 
         TimeEntry::factory()->forUser($developer->id)->forProject($project)
@@ -201,15 +201,15 @@ test('a day the developer did not work is not an active day for them even if the
 test('a product manager average spans every member on their projects', function () {
     $manager  = User::factory()->withOrganization(role: DefaultOrganizationRoles::MANAGER)->create();
     $teammate = User::factory()->create();
-    $manager->currentOrganization->users()->attach($teammate, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $manager->currentOrganization->users()->attach($teammate, ['role_id' => $manager->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $manager->currentOrganization->run(function () use ($manager, $teammate) {
         $own       = Project::factory()->create();
         $elsewhere = Project::factory()->create();
 
         DB::table('project_user')->insert([
-            ['project_id' => $own->id, 'user_id' => $manager->id, 'created_at' => now(), 'updated_at' => now()],
-            ['project_id' => $own->id, 'user_id' => $teammate->id, 'created_at' => now(), 'updated_at' => now()],
+            ['organization_id' => $own->organization_id, 'project_id' => $own->id, 'user_id' => $manager->id, 'created_at' => now(), 'updated_at' => now()],
+            ['organization_id' => $own->organization_id, 'project_id' => $own->id, 'user_id' => $teammate->id, 'created_at' => now(), 'updated_at' => now()],
         ]);
 
         TimeEntry::factory()->forUser($manager->id)->forProject($own)

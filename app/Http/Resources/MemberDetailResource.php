@@ -31,7 +31,7 @@ class MemberDetailResource extends JsonResource
             'name'          => $this->name,
             'email'         => $this->email,
             'avatar'        => $this->avatar,
-            'role'          => $this->membership->role,
+            'role'          => $this->membership->roleSlug(),
             'deactivatedAt' => $this->membership->deactivated_at?->toFormattedDateString(),
         ];
     }

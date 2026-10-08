@@ -134,7 +134,7 @@ class StoreRequest extends FormRequest
 
     private function roleExists(string $role): bool
     {
-        return $this->organization()->run(fn() => Role::query()->where('slug', $role)->exists());
+        return Role::query()->where('slug', $role)->exists();
     }
 
     private function isPublicDomain(string $domain): bool

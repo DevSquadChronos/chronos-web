@@ -17,10 +17,11 @@ class AddProjectMembers
         $rows = collect($userIds)
             ->unique()
             ->map(fn(int $userId) => [
-                'project_id' => $project->id,
-                'user_id'    => $userId,
-                'created_at' => $now,
-                'updated_at' => $now,
+                'organization_id' => $project->organization_id,
+                'project_id'      => $project->id,
+                'user_id'         => $userId,
+                'created_at'      => $now,
+                'updated_at'      => $now,
             ])
             ->all();
 

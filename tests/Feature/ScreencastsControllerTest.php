@@ -427,7 +427,7 @@ test('deleting captures that belong to another member than the managed one is fo
 
 function screencastsOverride(Organization $organization, App\Models\User $user, OrganizationPermission $permission, bool $granted): void
 {
-    OrganizationUserPermissionOverride::query()->create([
+    OrganizationUserPermissionOverride::forceCreate([
         'organization_id' => $organization->id,
         'user_id'         => $user->id,
         'permission'      => $permission,

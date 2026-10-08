@@ -55,7 +55,7 @@ class UserFactory extends Factory
                 $name === null ? [] : ['name' => $name]
             );
 
-            $organization->users()->attach($user, ['role' => $role]);
+            $organization->users()->attach($user, ['role_id' => $organization->roleIdFor($role)]);
 
             $user->update(['current_organization_id' => $organization->id]);
         });

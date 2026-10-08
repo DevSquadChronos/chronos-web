@@ -13,6 +13,8 @@ use Illuminate\Support\Carbon;
 /** @extends Factory<TimeEntry> */
 class TimeEntryFactory extends Factory
 {
+    use InheritsOrganization;
+
     /**
      * @return array<string, mixed>
      */
@@ -21,7 +23,8 @@ class TimeEntryFactory extends Factory
         $seconds = fake()->numberBetween(15 * 60, 4 * 3600);
 
         return [
-            'project_id'       => Project::factory(),
+            'organization_id'  => fn(array $attributes) => $this->organizationIdFrom(Project::class, $attributes['project_id'] ?? null),
+            'project_id'       => fn(array $attributes) => Project::factory()->state(['organization_id' => $attributes['organization_id']]),
             'task_id'          => null,
             'user_id'          => fake()->numberBetween(1, 100),
             'captured_seconds' => $seconds,

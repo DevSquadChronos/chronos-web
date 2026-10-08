@@ -14,9 +14,7 @@ class UpdateTimeReportRequest extends FormRequest
 
     public function authorize(): bool
     {
-        $this->trackingSession = $this->organization()->run(
-            fn(): TrackingSession => TrackingSession::query()->forClientSession($this->route('clientSessionId'))->firstOrFail()
-        );
+        $this->trackingSession = TrackingSession::query()->forClientSession($this->route('clientSessionId'))->firstOrFail();
 
         return $this->user()->can('reportTime', [$this->trackingSession, $this->organization()]);
     }

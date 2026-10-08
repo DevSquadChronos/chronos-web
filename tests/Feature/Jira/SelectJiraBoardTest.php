@@ -56,7 +56,7 @@ test('a user without ManageProjects cannot select a board', function () {
     $organization = $owner->currentOrganization;
 
     $viewer = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($viewer, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($viewer, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $project = $organization->run(fn() => Project::factory()->create());
 

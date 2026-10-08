@@ -20,18 +20,16 @@ class RefreshRolePermissionsJob implements ShouldQueue
     use Queueable;
     use SerializesModels;
 
-    public function __construct(public readonly Organization $organization, public readonly string $roleSlug)
+    public function __construct(public readonly Organization $organization, public readonly int $roleId)
     {
         $this->onQueue(QueuePriority::LowPriority);
     }
 
     public function handle(): void
     {
-        $this->organization->run(function () {
-            $this->organization->users()
-                ->wherePivot('role', $this->roleSlug)
-                ->get()
-                ->each(fn(User $user) => $user->refreshOrganizationPermissions($this->organization));
-        });
+        $this->organization->users()
+            ->wherePivot('role_id', $this->roleId)
+            ->get()
+            ->each(fn(User $user) => $user->refreshOrganizationPermissions($this->organization));
     }
 }

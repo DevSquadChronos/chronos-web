@@ -4,7 +4,6 @@ declare(strict_types = 1);
 
 namespace App\Models;
 
-use App\Models\Traits\UsesCentralConnection;
 use Database\Factories\OrganizationAllowedDomainFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -14,6 +13,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
+use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
 
 /**
  * @property int $id
@@ -25,12 +25,12 @@ use Illuminate\Support\Str;
  * @property Carbon $created_at
  * @property Carbon $updated_at
  */
-#[Fillable(['organization_id', 'domain', 'default_role', 'custom_permissions', 'created_by'])]
+#[Fillable(['domain', 'default_role', 'custom_permissions', 'created_by'])]
 class OrganizationAllowedDomain extends Model
 {
     /** @use HasFactory<OrganizationAllowedDomainFactory> */
     use HasFactory;
-    use UsesCentralConnection;
+    use BelongsToTenant;
 
     protected function casts(): array
     {

@@ -13,7 +13,7 @@ test('an owner can change a member role', function () {
     $organization = $owner->currentOrganization;
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     actingAs($owner)
         ->from(route('members.show', ['organization' => $organization->slug, 'user' => $member->id]))
@@ -28,7 +28,7 @@ test('an owner can change a member role', function () {
         ->where('user_id', $member->id)
         ->first();
 
-    expect($membership->role)->toBe(DefaultOrganizationRoles::MANAGER);
+    expect($membership->roleSlug())->toBe(DefaultOrganizationRoles::MANAGER);
 });
 
 test('an owner cannot promote a member to owner', function () {
@@ -36,7 +36,7 @@ test('an owner cannot promote a member to owner', function () {
     $organization = $owner->currentOrganization;
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     actingAs($owner)
         ->patch(route('members.role.update', ['organization' => $organization->slug, 'user' => $member->id]), [
@@ -49,7 +49,7 @@ test('an owner cannot promote a member to owner', function () {
         ->where('user_id', $member->id)
         ->first();
 
-    expect($membership->role)->toBe(DefaultOrganizationRoles::MEMBER);
+    expect($membership->roleSlug())->toBe(DefaultOrganizationRoles::MEMBER);
 });
 
 test('a non-owner with ManageRoles cannot promote a member to owner', function () {
@@ -57,10 +57,10 @@ test('a non-owner with ManageRoles cannot promote a member to owner', function (
     $organization = $owner->currentOrganization;
 
     $admin = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($admin, ['role' => DefaultOrganizationRoles::ADMIN]);
+    $organization->users()->attach($admin, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::ADMIN)]);
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     actingAs($admin)
         ->patch(route('members.role.update', ['organization' => $organization->slug, 'user' => $member->id]), [
@@ -73,7 +73,7 @@ test('a non-owner with ManageRoles cannot promote a member to owner', function (
         ->where('user_id', $member->id)
         ->first();
 
-    expect($membership->role)->toBe(DefaultOrganizationRoles::MEMBER);
+    expect($membership->roleSlug())->toBe(DefaultOrganizationRoles::MEMBER);
 });
 
 test('a role update is rejected for an unknown role slug', function () {
@@ -81,7 +81,7 @@ test('a role update is rejected for an unknown role slug', function () {
     $organization = $owner->currentOrganization;
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     actingAs($owner)
         ->patch(route('members.role.update', ['organization' => $organization->slug, 'user' => $member->id]), [
@@ -95,7 +95,7 @@ test('a member cannot be manually assigned the internal Custom Role', function (
     $organization = $owner->currentOrganization;
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     actingAs($owner)
         ->patch(route('members.role.update', ['organization' => $organization->slug, 'user' => $member->id]), [
@@ -109,7 +109,7 @@ test('a role update cannot target an Owner membership', function () {
     $organization = $owner->currentOrganization;
 
     $admin = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($admin, ['role' => DefaultOrganizationRoles::ADMIN]);
+    $organization->users()->attach($admin, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::ADMIN)]);
 
     actingAs($admin)
         ->patch(route('members.role.update', ['organization' => $organization->slug, 'user' => $owner->id]), [
@@ -122,7 +122,7 @@ test('a role update cannot target an Owner membership', function () {
         ->where('user_id', $owner->id)
         ->first();
 
-    expect($ownerMembership->role)->toBe(DefaultOrganizationRoles::OWNER);
+    expect($ownerMembership->roleSlug())->toBe(DefaultOrganizationRoles::OWNER);
 });
 
 test('a user without ManageRoles cannot change a member role', function () {
@@ -130,10 +130,10 @@ test('a user without ManageRoles cannot change a member role', function () {
     $organization = $owner->currentOrganization;
 
     $manager = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($manager, ['role' => DefaultOrganizationRoles::MANAGER]);
+    $organization->users()->attach($manager, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MANAGER)]);
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     actingAs($manager)
         ->patch(route('members.role.update', ['organization' => $organization->slug, 'user' => $member->id]), [
@@ -147,7 +147,7 @@ test('an admin cannot change their own role', function () {
     $organization = $owner->currentOrganization;
 
     $admin = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($admin, ['role' => DefaultOrganizationRoles::ADMIN]);
+    $organization->users()->attach($admin, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::ADMIN)]);
 
     actingAs($admin)
         ->patch(route('members.role.update', ['organization' => $organization->slug, 'user' => $admin->id]), [

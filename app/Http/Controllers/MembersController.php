@@ -37,8 +37,11 @@ class MembersController
 
         $this->authorize('viewMembers', $organization);
 
-        /** @var Collection<string, Role> $roles */
-        $roles = $organization->run(fn() => Role::query()->with('rolePermissions')->get()->keyBy('slug'));
+        /** @var Collection<int, Role> $roles */
+        $roles = Role::query()->with('rolePermissions')->get()->keyBy('id');
+
+        /** @var Collection<string, Role> $rolesBySlug */
+        $rolesBySlug = $roles->keyBy('slug');
 
         $actor = auth()->user();
 
@@ -83,7 +86,7 @@ class MembersController
                 )
                 ->paginate(15, ['*'], 'pendingPage')
                 ->onEachSide(1)
-                ->through(fn(OrganizationInvitation $invitation) => new PendingInvitationResource($invitation, $roles)->resolve())
+                ->through(fn(OrganizationInvitation $invitation) => new PendingInvitationResource($invitation, $rolesBySlug)->resolve())
                 ->withQueryString(),
             'pendingFilters' => $pendingFilters,
             'roles'          => RoleOptionResource::collection($roles->sortBy('slug')->values())->resolve(),
@@ -99,7 +102,7 @@ class MembersController
                 ->with('creator')
                 ->orderBy('domain')
                 ->get()
-                ->map(fn(OrganizationAllowedDomain $allowedDomain) => new AllowedDomainResource($allowedDomain, $roles)->resolve())
+                ->map(fn(OrganizationAllowedDomain $allowedDomain) => new AllowedDomainResource($allowedDomain, $rolesBySlug)->resolve())
                 ->all(),
             'selfJoinRoles' => RoleOptionResource::collection(
                 $roles

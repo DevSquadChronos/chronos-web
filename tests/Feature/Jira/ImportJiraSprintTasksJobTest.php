@@ -38,17 +38,15 @@ test('it imports the active sprint and marks the link completed', function () {
         return $project;
     });
 
-    new ImportJiraSprintTasksJob($organization, $project->id)->handle(
-        app(App\Actions\Jira\FindActiveSprint::class),
-        app(App\Actions\Jira\FetchSprintIssues::class),
-        app(App\Actions\Jira\ImportSprintTasks::class),
-    );
+    $organization->run(function () use ($organization, $project) {
+        ImportJiraSprintTasksJob::dispatch($organization, $project->id);
+    });
 
     $organization->run(function () use ($project) {
         $link = ProjectJiraLink::query()->where('project_id', $project->id)->sole();
 
         expect($link->sync_status)->toBe(JiraSyncStatus::Completed->value)
-            ->and($link->last_sync_summary)->toBe(['imported' => 1, 'skipped' => 0])
+            ->and($link->last_sync_summary)->toEqual(['imported' => 1, 'skipped' => 0])
             ->and($link->last_sync_error)->toBeNull()
             ->and(Task::query()->where('project_id', $project->id)->count())->toBe(1);
     });
@@ -75,11 +73,9 @@ test('it marks the link failed when there is no active sprint', function () {
         return $project;
     });
 
-    new ImportJiraSprintTasksJob($organization, $project->id)->handle(
-        app(App\Actions\Jira\FindActiveSprint::class),
-        app(App\Actions\Jira\FetchSprintIssues::class),
-        app(App\Actions\Jira\ImportSprintTasks::class),
-    );
+    $organization->run(function () use ($organization, $project) {
+        ImportJiraSprintTasksJob::dispatch($organization, $project->id);
+    });
 
     $organization->run(function () use ($project) {
         $link = ProjectJiraLink::query()->where('project_id', $project->id)->sole();
@@ -97,11 +93,11 @@ test('it bails out safely when the project jira link no longer exists', function
 
     $job = new ImportJiraSprintTasksJob($organization, $project->id);
 
-    $job->handle(
+    $organization->run(fn() => $job->handle(
         app(App\Actions\Jira\FindActiveSprint::class),
         app(App\Actions\Jira\FetchSprintIssues::class),
         app(App\Actions\Jira\ImportSprintTasks::class),
-    );
+    ));
 
     $organization->run(function () use ($project) {
         expect(ProjectJiraLink::query()->where('project_id', $project->id)->exists())->toBeFalse()
@@ -138,11 +134,11 @@ test('an unexpected throwable marks the link failed with a generic message and r
 
     $job = new ImportJiraSprintTasksJob($organization, $project->id);
 
-    expect(fn() => $job->handle(
+    expect(fn() => $organization->run(fn() => $job->handle(
         app(App\Actions\Jira\FindActiveSprint::class),
         app(App\Actions\Jira\FetchSprintIssues::class),
         $importSprintTasks,
-    ))->toThrow(RuntimeException::class, 'database exploded');
+    )))->toThrow(RuntimeException::class, 'database exploded');
 
     $organization->run(function () use ($project) {
         $link = ProjectJiraLink::query()->where('project_id', $project->id)->sole();
@@ -193,4 +189,46 @@ test('the failed hook is a no-op when the link no longer exists', function () {
     $organization->run(function () use ($project) {
         expect(ProjectJiraLink::query()->where('project_id', $project->id)->exists())->toBeFalse();
     });
+});
+
+test('a sprint import dispatched from one organization only reads and writes that organization', function () {
+    Http::fake([
+        '*/rest/agile/1.0/board/*/sprint*' => Http::response(['values' => [['id' => 16815, 'name' => 'Sprint 1']]]),
+        '*/rest/agile/1.0/sprint/*/issue*' => Http::response([
+            'isLast' => true,
+            'issues' => [['id' => '10050', 'key' => 'HSP-42', 'fields' => ['summary' => 'Fix the bug']]],
+        ]),
+    ]);
+
+    $owner      = User::factory()->withOrganization()->create();
+    $a          = $owner->currentOrganization;
+    $otherOwner = User::factory()->withOrganization()->create();
+    $b          = $otherOwner->currentOrganization;
+
+    $linkedProject = function (User $linkedBy) {
+        $connection = JiraConnection::factory()->create(['connected_by_user_id' => $linkedBy->id]);
+        $project    = Project::factory()->create();
+
+        ProjectJiraLink::factory()->create([
+            'project_id'         => $project->id,
+            'jira_connection_id' => $connection->id,
+            'jira_board_id'      => '1785',
+            'sync_status'        => JiraSyncStatus::Running->value,
+            'linked_by_user_id'  => $linkedBy->id,
+        ]);
+
+        return $project;
+    };
+
+    $project = $a->run(fn() => $linkedProject($owner));
+    $b->run(fn() => $linkedProject($otherOwner));
+
+    $a->run(function () use ($a, $project) {
+        ImportJiraSprintTasksJob::dispatch($a, $project->id);
+    });
+
+    expect(tenancy()->initialized)->toBeFalse()
+        ->and($a->run(fn() => Task::query()->count()))->toBe(1)
+        ->and($b->run(fn() => Task::query()->count()))->toBe(0)
+        ->and($b->run(fn() => ProjectJiraLink::query()->sole()->sync_status))->toBe(JiraSyncStatus::Running->value);
 });

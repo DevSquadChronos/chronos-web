@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace App\Http\Requests;
 
 use App\Enums\OrganizationPermission;
+use App\Models\Organization;
 use App\Models\Role;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -21,8 +22,11 @@ class StoreRoleRequest extends FormRequest
      */
     public function rules(): array
     {
+        /** @var Organization $organization */
+        $organization = tenant();
+
         return [
-            'name'          => ['required', 'string', 'max:255', Rule::unique('roles', 'name')],
+            'name'          => ['required', 'string', 'max:255', $organization->unique('roles', 'name')],
             'permissions'   => ['array'],
             'permissions.*' => [Rule::enum(OrganizationPermission::class)],
         ];

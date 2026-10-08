@@ -21,7 +21,7 @@ test('deactivating a membership stamps the moment it happened', function () {
     $organization = $owner->currentOrganization;
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $membership = OrganizationUser::query()->forMember($organization, $member)->first();
 
@@ -38,7 +38,7 @@ test('reactivating a membership clears the deactivation', function () {
     $organization = $owner->currentOrganization;
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $membership = OrganizationUser::query()->forMember($organization, $member)->first();
     $membership->deactivate();
@@ -54,7 +54,7 @@ test('deactivating an already deactivated membership does not move the timestamp
     $organization = $owner->currentOrganization;
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $membership = OrganizationUser::query()->forMember($organization, $member)->first();
     $membership->deactivate();
@@ -72,7 +72,7 @@ test('reactivating an already active membership changes nothing', function () {
     $organization = $owner->currentOrganization;
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $membership = OrganizationUser::query()->forMember($organization, $member)->first();
 
@@ -87,14 +87,14 @@ test('deactivating a membership leaves the role untouched', function () {
     $organization = $owner->currentOrganization;
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MANAGER]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MANAGER)]);
 
     $membership = OrganizationUser::query()->forMember($organization, $member)->first();
 
     $membership->deactivate();
     $membership->refresh();
 
-    expect($membership->role)->toBe(DefaultOrganizationRoles::MANAGER);
+    expect($membership->roleSlug())->toBe(DefaultOrganizationRoles::MANAGER);
 });
 
 test('the membership scopes separate active from deactivated', function () {
@@ -102,10 +102,10 @@ test('the membership scopes separate active from deactivated', function () {
     $organization = $owner->currentOrganization;
 
     $active = User::factory()->create();
-    $organization->users()->attach($active, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($active, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $inactive = User::factory()->create();
-    $organization->users()->attach($inactive, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($inactive, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     OrganizationUser::query()->forMember($organization, $inactive)->first()->deactivate();
 
@@ -128,7 +128,7 @@ test('an administrator with ManageMembers can deactivate a member', function () 
     $organization = $owner->currentOrganization;
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     actingAs($owner)
         ->post(route('members.deactivate', ['organization' => $organization->slug, 'user' => $member->id]))
@@ -145,10 +145,10 @@ test('a member without ManageMembers cannot deactivate anyone', function () {
     $organization = $owner->currentOrganization;
 
     $actor = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($actor, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($actor, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $target = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($target, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($target, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     actingAs($actor)
         ->post(route('members.deactivate', ['organization' => $organization->slug, 'user' => $target->id]))
@@ -162,7 +162,7 @@ test('a member cannot deactivate themselves', function () {
     $organization = $owner->currentOrganization;
 
     $actor = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($actor, ['role' => DefaultOrganizationRoles::MANAGER]);
+    $organization->users()->attach($actor, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MANAGER)]);
 
     actingAs($actor)
         ->post(route('members.deactivate', ['organization' => $organization->slug, 'user' => $actor->id]))
@@ -176,7 +176,7 @@ test('an owner cannot be deactivated', function () {
     $organization = $owner->currentOrganization;
 
     $actor = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($actor, ['role' => DefaultOrganizationRoles::ADMIN]);
+    $organization->users()->attach($actor, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::ADMIN)]);
 
     actingAs($actor)
         ->post(route('members.deactivate', ['organization' => $organization->slug, 'user' => $owner->id]))
@@ -203,7 +203,7 @@ test('deactivating an already deactivated member reports success and changes not
     $organization = $owner->currentOrganization;
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     OrganizationUser::query()->forMember($organization, $member)->first()->deactivate();
     $first = OrganizationUser::query()->forMember($organization, $member)->first()->deactivated_at;
@@ -224,7 +224,7 @@ test('an administrator with ManageMembers can reactivate a deactivated member', 
     $organization = $owner->currentOrganization;
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     OrganizationUser::query()->forMember($organization, $member)->first()->deactivate();
 
@@ -245,9 +245,9 @@ test('a deactivate and reactivate cycle leaves the role and overrides exactly as
     $organization = $owner->currentOrganization;
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MANAGER]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MANAGER)]);
 
-    OrganizationUserPermissionOverride::query()->create([
+    OrganizationUserPermissionOverride::query()->forceCreate([
         'organization_id' => $organization->id,
         'user_id'         => $member->id,
         'permission'      => OrganizationPermission::ManageProjects,
@@ -259,7 +259,7 @@ test('a deactivate and reactivate cycle leaves the role and overrides exactly as
 
     $membership = OrganizationUser::query()->forMember($organization, $member)->first();
 
-    expect($membership->role)->toBe(DefaultOrganizationRoles::MANAGER);
+    expect($membership->roleSlug())->toBe(DefaultOrganizationRoles::MANAGER);
     expect($member->refresh()->hasOrganizationPermission($organization, OrganizationPermission::ManageProjects))->toBeTrue();
 });
 
@@ -268,10 +268,10 @@ test('a member without ManageMembers cannot reactivate anyone', function () {
     $organization = $owner->currentOrganization;
 
     $actor = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($actor, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($actor, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $target = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($target, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($target, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     OrganizationUser::query()->forMember($organization, $target)->first()->deactivate();
 
@@ -299,7 +299,7 @@ test('reactivating an already active member reports success and changes nothing'
     $organization = $owner->currentOrganization;
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     actingAs($owner)
         ->post(route('members.reactivate', ['organization' => $organization->slug, 'user' => $member->id]))
@@ -313,7 +313,7 @@ test('deactivation leaves the task assignments intact', function () {
     $organization = $owner->currentOrganization;
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $taskId = $organization->run(function () use ($member) {
         $project = Project::factory()->create();
@@ -339,16 +339,17 @@ test('deactivation leaves the project participation intact', function () {
     $organization = $owner->currentOrganization;
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $projectId = $organization->run(function () use ($member) {
         $project = Project::factory()->create();
 
         DB::table('project_user')->insert([
-            'project_id' => $project->id,
-            'user_id'    => $member->id,
-            'created_at' => now(),
-            'updated_at' => now(),
+            'organization_id' => $project->organization_id,
+            'project_id'      => $project->id,
+            'user_id'         => $member->id,
+            'created_at'      => now(),
+            'updated_at'      => now(),
         ]);
 
         return $project->id;
@@ -373,7 +374,7 @@ test('deactivation is recorded in the audit trail', function () {
     $organization = $owner->currentOrganization;
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $membership = OrganizationUser::query()->forMember($organization, $member)->first();
 
@@ -398,7 +399,7 @@ test('a deactivated member detail page still opens and reports the state', funct
     $organization = $owner->currentOrganization;
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     OrganizationUser::query()->forMember($organization, $member)->first()->deactivate();
 
@@ -417,9 +418,9 @@ test('deactivation leaves the permission overrides untouched', function () {
     $organization = $owner->currentOrganization;
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
-    OrganizationUserPermissionOverride::query()->create([
+    OrganizationUserPermissionOverride::query()->forceCreate([
         'organization_id' => $organization->id,
         'user_id'         => $member->id,
         'permission'      => OrganizationPermission::ManageProjects,
@@ -437,7 +438,7 @@ test('deactivation leaves the permission overrides untouched', function () {
 
     expect($override)->not->toBeNull();
     expect($override->granted)->toBeTrue();
-    expect(OrganizationUser::query()->forMember($organization, $member)->first()->role)
+    expect(OrganizationUser::query()->forMember($organization, $member)->first()->roleSlug())
         ->toBe(DefaultOrganizationRoles::MEMBER);
 });
 
@@ -452,7 +453,7 @@ test('an owner cannot have ManageMembers taken away by another member', function
     $organization = $owner->currentOrganization;
 
     $admin = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($admin, ['role' => DefaultOrganizationRoles::ADMIN]);
+    $organization->users()->attach($admin, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::ADMIN)]);
 
     actingAs($admin)
         ->patch(route('members.permissions.update', ['organization' => $organization->slug, 'user' => $owner->id]), [
@@ -483,7 +484,7 @@ test('a deactivated member is signed out and sent to the login screen', function
     $organization = $owner->currentOrganization;
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     actingAs($member)
         ->get(route('dashboard.index', ['organization' => $organization->slug]))
@@ -516,8 +517,8 @@ test('a member deactivated in one organization keeps the others', function () {
     $other = Organization::factory()->create();
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
-    $other->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
+    $other->users()->attach($member, ['role_id' => $other->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     OrganizationUser::query()->forMember($organization, $member)->first()->deactivate();
 
@@ -539,8 +540,8 @@ test('a deactivated organization disappears from the switcher', function () {
     $other = Organization::factory()->create();
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
-    $other->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
+    $other->users()->attach($member, ['role_id' => $other->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     OrganizationUser::query()->forMember($organization, $member)->first()->deactivate();
 
@@ -559,8 +560,8 @@ test('a member deactivated in their current organization lands on one they still
     $other = Organization::factory()->create();
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
-    $other->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
+    $other->users()->attach($member, ['role_id' => $other->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     OrganizationUser::query()->forMember($organization, $member)->first()->deactivate();
 
@@ -574,7 +575,7 @@ test('a member deactivated in their only organization lands on onboarding', func
     $organization = $owner->currentOrganization;
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     OrganizationUser::query()->forMember($organization, $member)->first()->deactivate();
 
@@ -591,7 +592,7 @@ test('a deactivated member cannot be invited back in, because reactivation is th
         'current_organization_id' => $organization->id,
         'email'                   => 'gone@example.com',
     ]);
-    $organization->users()->attach($gone, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($gone, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     OrganizationUser::query()->forMember($organization, $gone)->first()->deactivate();
 

@@ -21,14 +21,14 @@ class DeleteRole
     {
         $affectedUserIds = OrganizationUser::query()
             ->where('organization_id', $organization->id)
-            ->where('role', $role->slug)
+            ->where('role_id', $role->id)
             ->pluck('user_id');
 
         DB::transaction(function () use ($organization, $role) {
             OrganizationUser::query()
                 ->where('organization_id', $organization->id)
-                ->where('role', $role->slug)
-                ->update(['role' => DefaultOrganizationRoles::MEMBER]);
+                ->where('role_id', $role->id)
+                ->update(['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
             $role->delete();
         });

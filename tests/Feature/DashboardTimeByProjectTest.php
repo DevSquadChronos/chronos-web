@@ -186,7 +186,7 @@ test('selecting multiple projects narrows the payload to the union of those proj
 test('the role filter narrows totals to members holding that role', function () {
     $user      = User::factory()->withOrganization()->create();
     $developer = User::factory()->create();
-    $user->currentOrganization->users()->attach($developer, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $user->currentOrganization->users()->attach($developer, ['role_id' => $user->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $user->currentOrganization->run(function () use ($user, $developer) {
         TimeEntry::factory()->forUser($user->id)->lasting(3600)->create();

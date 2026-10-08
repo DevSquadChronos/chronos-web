@@ -18,7 +18,7 @@ use Illuminate\Support\Collection;
 class MemberResource extends JsonResource
 {
     /**
-     * @param Collection<string, Role> $roles
+     * @param Collection<int, Role> $roles
      * @param Collection<int, OrganizationUserPermissionOverride> $overrides
      */
     public function __construct(
@@ -36,7 +36,7 @@ class MemberResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
-        $role = $this->roles->get($this->pivot->role);
+        $role = $this->roles->get($this->pivot->role_id);
 
         $permissions = $role?->permissionKeys() ?? [];
 
@@ -59,7 +59,7 @@ class MemberResource extends JsonResource
             'name'          => $this->name,
             'email'         => $this->email,
             'avatar'        => $this->avatar,
-            'role'          => $role?->label() ?? $this->pivot->role,
+            'role'          => $role?->label(),
             'permissions'   => $permissions,
             'canView'       => $this->actor->can('viewMemberDetail', [$this->organization, $this->pivot]),
             'canDeactivate' => $this->actor->can('deactivateMember', [$this->organization, $this->pivot]),

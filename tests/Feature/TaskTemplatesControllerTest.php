@@ -40,7 +40,7 @@ test('a user without ManageProjects cannot view task templates', function () {
     $organization = $owner->currentOrganization;
 
     $viewer = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($viewer, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($viewer, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     actingAs($viewer)
         ->get(route('task-templates.index', ['organization' => $organization->slug]))
@@ -115,7 +115,7 @@ test('a user without ManageProjects cannot create a task template', function () 
     $organization = $owner->currentOrganization;
 
     $viewer = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($viewer, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($viewer, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     actingAs($viewer)
         ->post(route('task-templates.store', ['organization' => $organization->slug]), [
@@ -212,7 +212,7 @@ test('a user without ManageProjects cannot view a task template', function () {
     $organization = $owner->currentOrganization;
 
     $viewer = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($viewer, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($viewer, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $taskTemplate = $organization->run(fn() => TaskTemplate::factory()->create());
 
@@ -288,7 +288,7 @@ test('a user without ManageProjects cannot update a task template', function () 
     $taskTemplate = $organization->run(fn() => TaskTemplate::factory()->create(['name' => 'Bug Triage']));
 
     $viewer = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($viewer, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($viewer, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     actingAs($viewer)
         ->put(route('task-templates.update', ['organization' => $organization->slug, 'taskTemplate' => $taskTemplate->id]), [
@@ -386,7 +386,7 @@ test('a user without ManageProjects cannot fetch edit data for a task template',
     $taskTemplate = $organization->run(fn() => TaskTemplate::factory()->create());
 
     $viewer = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($viewer, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($viewer, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     actingAs($viewer)
         ->getJson(route('task-templates.edit', ['organization' => $organization->slug, 'taskTemplate' => $taskTemplate->id]))
@@ -440,7 +440,7 @@ test('a user without ManageProjects cannot delete a task template', function () 
     $taskTemplate = $organization->run(fn() => TaskTemplate::factory()->create(['name' => 'Bug Triage']));
 
     $viewer = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($viewer, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($viewer, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     actingAs($viewer)
         ->delete(route('task-templates.destroy', ['organization' => $organization->slug, 'taskTemplate' => $taskTemplate->id]))
@@ -500,7 +500,7 @@ test('a user without ManageProjects cannot list task template options', function
     $organization = $owner->currentOrganization;
 
     $viewer = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($viewer, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($viewer, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     actingAs($viewer)
         ->getJson(route('task-templates.options', ['organization' => $organization->slug]))

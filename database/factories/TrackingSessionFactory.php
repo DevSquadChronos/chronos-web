@@ -14,6 +14,8 @@ use Illuminate\Support\Str;
 /** @extends Factory<TrackingSession> */
 class TrackingSessionFactory extends Factory
 {
+    use InheritsOrganization;
+
     /**
      * @return array<string, mixed>
      */
@@ -22,7 +24,8 @@ class TrackingSessionFactory extends Factory
         return [
             'client_session_id' => Str::uuid()->toString(),
             'user_id'           => 1,
-            'task_id'           => Task::factory(),
+            'organization_id'   => fn(array $attributes) => $this->organizationIdFrom(Task::class, $attributes['task_id'] ?? null),
+            'task_id'           => fn(array $attributes) => Task::factory()->state(['organization_id' => $attributes['organization_id']]),
             'started_at'        => now()->subHour(),
             'duration_seconds'  => 0,
             'status'            => TrackingSessionStatus::Running,

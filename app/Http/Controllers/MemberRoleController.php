@@ -20,7 +20,7 @@ class MemberRoleController
 
         $membership = OrganizationUser::query()->forMember($organization, $user)->firstOrFail();
 
-        $membership->update(['role' => $request->validated('role')]);
+        $membership->update(['role_id' => $organization->roleIdFor($request->string('role')->value())]);
 
         $user->refreshOrganizationPermissions($organization);
 

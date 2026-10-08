@@ -11,9 +11,11 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
+use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
 
 /**
  * @property int $id
+ * @property int $organization_id
  * @property int $connected_by_user_id
  * @property string $site_url
  * @property string $email
@@ -24,6 +26,7 @@ use Illuminate\Support\Carbon;
 #[Hidden(['api_token'])]
 class JiraConnection extends Model
 {
+    use BelongsToTenant;
     /** @use HasFactory<JiraConnectionFactory> */
     use HasFactory;
 

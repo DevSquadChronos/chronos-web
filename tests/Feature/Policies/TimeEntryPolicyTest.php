@@ -23,7 +23,7 @@ test('a member may not edit an entry belonging to another member', function () {
     $entry = editTimeEntryFor($organization, $owner, $project, '2026-09-15T09:00:00Z', '2026-09-15T10:00:00Z');
 
     $other = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($other, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($other, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $organization->run(function () use ($other, $entry): void {
         expect($other->can('update', $entry))->toBeFalse();
@@ -48,7 +48,7 @@ test('a member may not delete an entry belonging to another member', function ()
     $entry = editTimeEntryFor($organization, $owner, $project, '2026-09-15T09:00:00Z', '2026-09-15T10:00:00Z');
 
     $other = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($other, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($other, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $organization->run(function () use ($other, $entry): void {
         expect($other->can('delete', $entry))->toBeFalse();

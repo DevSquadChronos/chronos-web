@@ -7,7 +7,6 @@ namespace App\Models;
 use App\Builders\UsersBuilder;
 use App\Models\Traits\HandleOrganizationPermissions;
 use App\Models\Traits\HandlePermissions;
-use App\Models\Traits\UsesCentralConnection;
 use App\Support\DefaultOrganizationRoles;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
@@ -55,7 +54,6 @@ class User extends Authenticatable implements MustVerifyEmail
     /** @use HasFactory<UserFactory> */
     use HasFactory;
     use Notifiable;
-    use UsesCentralConnection;
 
     public function resolvedTimezone(): string
     {
@@ -69,7 +67,7 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return $this->belongsToMany(Organization::class)
             ->using(OrganizationUser::class)
-            ->withPivot('role', 'deactivated_at')
+            ->withPivot('role_id', 'deactivated_at')
             ->withTimestamps();
     }
 
@@ -109,10 +107,22 @@ class User extends Authenticatable implements MustVerifyEmail
             ->first();
     }
 
-    public function isOwnerOf(Organization $organization): bool
+    /**
+     * The organizations this user owns. Roles are per organization, so the owner
+     * role is matched by slug through the roles table.
+     *
+     * @return BelongsToMany<Organization, $this, OrganizationUser, 'pivot'>
+     */
+    public function ownedOrganizations(): BelongsToMany
     {
         return $this->organizations()
-            ->wherePivot('role', DefaultOrganizationRoles::OWNER)
+            ->join('roles', 'roles.id', '=', 'organization_user.role_id')
+            ->where('roles.slug', DefaultOrganizationRoles::OWNER);
+    }
+
+    public function isOwnerOf(Organization $organization): bool
+    {
+        return $this->ownedOrganizations()
             ->whereKey($organization)
             ->exists();
     }
@@ -120,9 +130,11 @@ class User extends Authenticatable implements MustVerifyEmail
     /** @return array<int, int> */
     public function visibleProjectsIn(Organization $organization): array
     {
-        return $organization->run(
-            fn() => DB::table('project_user')->where('user_id', $this->id)->pluck('project_id')->all()
-        );
+        return DB::table('project_user')
+            ->where('organization_id', $organization->id)
+            ->where('user_id', $this->id)
+            ->pluck('project_id')
+            ->all();
     }
 
     protected function casts(): array

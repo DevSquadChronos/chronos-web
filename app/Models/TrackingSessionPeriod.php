@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
+use Stancl\Tenancy\Database\Concerns\BelongsToPrimaryModel;
 
 /**
  * @property int $id
@@ -24,6 +25,7 @@ use Illuminate\Support\Carbon;
 #[Fillable(['tracking_session_id', 'time_entry_id', 'started_at', 'ended_at'])]
 class TrackingSessionPeriod extends Model
 {
+    use BelongsToPrimaryModel;
     /** @use HasFactory<TrackingSessionPeriodFactory> */
     use HasFactory;
 
@@ -55,5 +57,10 @@ class TrackingSessionPeriod extends Model
             'started_at' => 'datetime',
             'ended_at'   => 'datetime',
         ];
+    }
+
+    public function getRelationshipToPrimaryModel(): string
+    {
+        return 'trackingSession';
     }
 }

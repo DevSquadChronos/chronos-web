@@ -66,10 +66,11 @@ test('it maps the assignee by case-insensitive e-mail match', function () {
         $user    = User::factory()->create(['email' => 'Ada@Acme.com']);
 
         DB::table('project_user')->insert([
-            'project_id' => $project->id,
-            'user_id'    => $user->id,
-            'created_at' => now(),
-            'updated_at' => now(),
+            'organization_id' => $project->organization_id,
+            'project_id'      => $project->id,
+            'user_id'         => $user->id,
+            'created_at'      => now(),
+            'updated_at'      => now(),
         ]);
 
         new ImportSprintTasks()->handle($project, [sprintIssue(['assigneeEmail' => 'ada@acme.com'])]);
@@ -87,10 +88,11 @@ test('it maps the reporter by case-insensitive e-mail match', function () {
         $user    = User::factory()->create(['email' => 'Ada@Acme.com']);
 
         DB::table('project_user')->insert([
-            'project_id' => $project->id,
-            'user_id'    => $user->id,
-            'created_at' => now(),
-            'updated_at' => now(),
+            'organization_id' => $project->organization_id,
+            'project_id'      => $project->id,
+            'user_id'         => $user->id,
+            'created_at'      => now(),
+            'updated_at'      => now(),
         ]);
 
         new ImportSprintTasks()->handle($project, [sprintIssue(['reporterEmail' => 'ada@acme.com'])]);

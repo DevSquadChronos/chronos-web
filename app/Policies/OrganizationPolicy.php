@@ -77,7 +77,7 @@ class OrganizationPolicy
             return false;
         }
 
-        if ($membership->role === DefaultOrganizationRoles::OWNER) {
+        if ($membership->hasRole(DefaultOrganizationRoles::OWNER)) {
             return false;
         }
 
@@ -119,7 +119,7 @@ class OrganizationPolicy
             return false;
         }
 
-        if ($membership->role === DefaultOrganizationRoles::OWNER) {
+        if ($membership->hasRole(DefaultOrganizationRoles::OWNER)) {
             return false;
         }
 

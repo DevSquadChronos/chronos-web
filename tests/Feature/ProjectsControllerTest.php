@@ -35,7 +35,7 @@ test('a workspace admin can view and create projects', function () {
     $organization = $owner->currentOrganization;
 
     $admin = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($admin, ['role' => DefaultOrganizationRoles::ADMIN]);
+    $organization->users()->attach($admin, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::ADMIN)]);
 
     actingAs($admin)
         ->get(route('projects.index', ['organization' => $organization->slug]))
@@ -53,7 +53,7 @@ test('a user without ManageProjects cannot view the projects page', function () 
     $organization = $owner->currentOrganization;
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     actingAs($member)
         ->get(route('projects.index', ['organization' => $organization->slug]))
@@ -65,7 +65,7 @@ test('a user without ManageProjects cannot create a project', function () {
     $organization = $owner->currentOrganization;
 
     $manager = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($manager, ['role' => DefaultOrganizationRoles::MANAGER]);
+    $organization->users()->attach($manager, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MANAGER)]);
 
     actingAs($manager)
         ->post(route('projects.store', ['organization' => $organization->slug]), ['name' => 'Sneaky Project'])
@@ -142,7 +142,7 @@ test('a project name must be unique within the organization', function () {
     expect($organization->run(fn() => Project::query()->count()))->toBe(1);
 });
 
-test('project name uniqueness follows the database collation', function () {
+test('project name uniqueness ignores letter case within an organization', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -150,10 +150,9 @@ test('project name uniqueness follows the database collation', function () {
 
     actingAs($owner)
         ->post(route('projects.store', ['organization' => $organization->slug]), ['name' => 'website redesign'])
-        ->assertRedirect()
-        ->assertSessionHasNoErrors();
+        ->assertSessionHasErrors('name');
 
-    expect($organization->run(fn() => Project::query()->count()))->toBe(2);
+    expect($organization->run(fn() => Project::query()->count()))->toBe(1);
 });
 
 test('the same project name can exist in a different organization', function () {
@@ -243,7 +242,7 @@ test('a user without ManageProjects cannot update a project', function () {
     $project = $organization->run(fn() => Project::factory()->create(['name' => 'Website Redesign']));
 
     $manager = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($manager, ['role' => DefaultOrganizationRoles::MANAGER]);
+    $organization->users()->attach($manager, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MANAGER)]);
 
     actingAs($manager)
         ->put(route('projects.update', ['organization' => $organization->slug, 'project' => $project->id]), [
@@ -301,7 +300,7 @@ test('an updated project name must be unique within the organization', function 
     expect($organization->run(fn() => Project::query()->findOrFail($project->id))->name)->toBe('Website Redesign');
 });
 
-test('an updated project name uniqueness follows the database collation', function () {
+test('an updated project name uniqueness ignores letter case within an organization', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -315,10 +314,9 @@ test('an updated project name uniqueness follows the database collation', functi
         ->put(route('projects.update', ['organization' => $organization->slug, 'project' => $project->id]), [
             'name' => 'mobile app v2',
         ])
-        ->assertRedirect()
-        ->assertSessionHasNoErrors();
+        ->assertSessionHasErrors('name');
 
-    expect($organization->run(fn() => Project::query()->findOrFail($project->id))->name)->toBe('mobile app v2');
+    expect($organization->run(fn() => Project::query()->findOrFail($project->id))->name)->toBe('Website Redesign');
 });
 
 test('the projects list shows how many members each project has', function () {
@@ -326,17 +324,17 @@ test('the projects list shows how many members each project has', function () {
     $organization = $owner->currentOrganization;
 
     $memberA = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($memberA, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($memberA, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $memberB = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($memberB, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($memberB, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $organization->run(function () use ($memberA, $memberB) {
         $project = Project::factory()->create(['name' => 'Website Redesign']);
 
         DB::table('project_user')->insert([
-            ['project_id' => $project->id, 'user_id' => $memberA->id, 'created_at' => now(), 'updated_at' => now()],
-            ['project_id' => $project->id, 'user_id' => $memberB->id, 'created_at' => now(), 'updated_at' => now()],
+            ['organization_id' => $project->organization_id, 'project_id' => $project->id, 'user_id' => $memberA->id, 'created_at' => now(), 'updated_at' => now()],
+            ['organization_id' => $project->organization_id, 'project_id' => $project->id, 'user_id' => $memberB->id, 'created_at' => now(), 'updated_at' => now()],
         ]);
 
         Project::factory()->create(['name' => 'Mobile App v2']);
@@ -438,7 +436,7 @@ test('a user without ManageProjects cannot archive a project', function () {
     $project = $organization->run(fn() => Project::factory()->create(['name' => 'Website Redesign']));
 
     $manager = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($manager, ['role' => DefaultOrganizationRoles::MANAGER]);
+    $organization->users()->attach($manager, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MANAGER)]);
 
     actingAs($manager)
         ->post(route('projects.archive', ['organization' => $organization->slug, 'project' => $project->id]))
@@ -534,7 +532,7 @@ test('a user without ManageProjects cannot restore a project', function () {
     $project = $organization->run(fn() => Project::factory()->archived()->create(['name' => 'Website Redesign']));
 
     $manager = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($manager, ['role' => DefaultOrganizationRoles::MANAGER]);
+    $organization->users()->attach($manager, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MANAGER)]);
 
     actingAs($manager)
         ->post(route('projects.restore', ['organization' => $organization->slug, 'project' => $project->id]))
@@ -689,13 +687,13 @@ test('the members filter matches a project if it includes any of the selected pe
     $organization = $owner->currentOrganization;
 
     $alice = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($alice, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($alice, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $bob = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($bob, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($bob, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $carol = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($carol, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($carol, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $organization->run(function () use ($alice, $bob, $carol) {
         $withAlice = Project::factory()->create(['name' => 'With Alice']);
@@ -703,9 +701,9 @@ test('the members filter matches a project if it includes any of the selected pe
         $withCarol = Project::factory()->create(['name' => 'With Carol']);
 
         DB::table('project_user')->insert([
-            ['project_id' => $withAlice->id, 'user_id' => $alice->id, 'created_at' => now(), 'updated_at' => now()],
-            ['project_id' => $withBob->id, 'user_id' => $bob->id, 'created_at' => now(), 'updated_at' => now()],
-            ['project_id' => $withCarol->id, 'user_id' => $carol->id, 'created_at' => now(), 'updated_at' => now()],
+            ['organization_id' => $withAlice->organization_id, 'project_id' => $withAlice->id, 'user_id' => $alice->id, 'created_at' => now(), 'updated_at' => now()],
+            ['organization_id' => $withBob->organization_id, 'project_id' => $withBob->id, 'user_id' => $bob->id, 'created_at' => now(), 'updated_at' => now()],
+            ['organization_id' => $withCarol->organization_id, 'project_id' => $withCarol->id, 'user_id' => $carol->id, 'created_at' => now(), 'updated_at' => now()],
         ]);
     });
 
@@ -725,10 +723,10 @@ test('the status counts reflect the members filter', function () {
     $organization = $owner->currentOrganization;
 
     $alice = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($alice, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($alice, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $bob = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($bob, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($bob, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $organization->run(function () use ($alice, $bob) {
         $aliceActive   = Project::factory()->create(['name' => 'Alice Active']);
@@ -736,9 +734,9 @@ test('the status counts reflect the members filter', function () {
         $bobActive     = Project::factory()->create(['name' => 'Bob Active']);
 
         DB::table('project_user')->insert([
-            ['project_id' => $aliceActive->id, 'user_id' => $alice->id, 'created_at' => now(), 'updated_at' => now()],
-            ['project_id' => $aliceArchived->id, 'user_id' => $alice->id, 'created_at' => now(), 'updated_at' => now()],
-            ['project_id' => $bobActive->id, 'user_id' => $bob->id, 'created_at' => now(), 'updated_at' => now()],
+            ['organization_id' => $aliceActive->organization_id, 'project_id' => $aliceActive->id, 'user_id' => $alice->id, 'created_at' => now(), 'updated_at' => now()],
+            ['organization_id' => $aliceArchived->organization_id, 'project_id' => $aliceArchived->id, 'user_id' => $alice->id, 'created_at' => now(), 'updated_at' => now()],
+            ['organization_id' => $bobActive->organization_id, 'project_id' => $bobActive->id, 'user_id' => $bob->id, 'created_at' => now(), 'updated_at' => now()],
         ]);
     });
 
@@ -758,17 +756,17 @@ test('members and search filters combine', function () {
     $organization = $owner->currentOrganization;
 
     $alice = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($alice, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($alice, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $organization->run(function () use ($alice) {
         $match = Project::factory()->create(['name' => 'Website Redesign']);
         DB::table('project_user')->insert([
-            ['project_id' => $match->id, 'user_id' => $alice->id, 'created_at' => now(), 'updated_at' => now()],
+            ['organization_id' => $match->organization_id, 'project_id' => $match->id, 'user_id' => $alice->id, 'created_at' => now(), 'updated_at' => now()],
         ]);
 
         $sameMemberDifferentName = Project::factory()->create(['name' => 'Mobile App v2']);
         DB::table('project_user')->insert([
-            ['project_id' => $sameMemberDifferentName->id, 'user_id' => $alice->id, 'created_at' => now(), 'updated_at' => now()],
+            ['organization_id' => $sameMemberDifferentName->organization_id, 'project_id' => $sameMemberDifferentName->id, 'user_id' => $alice->id, 'created_at' => now(), 'updated_at' => now()],
         ]);
     });
 
@@ -791,17 +789,18 @@ test('the members preview lists up to five members and caps overflow via memberC
     $organization = $owner->currentOrganization;
 
     $members = User::factory()->count(7)->create(['current_organization_id' => $organization->id]);
-    $members->each(fn(User $member) => $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]));
+    $members->each(fn(User $member) => $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]));
 
     $organization->run(function () use ($members) {
         $project = Project::factory()->create(['name' => 'Website Redesign']);
 
         DB::table('project_user')->insert(
             $members->map(fn(User $member) => [
-                'project_id' => $project->id,
-                'user_id'    => $member->id,
-                'created_at' => now(),
-                'updated_at' => now(),
+                'organization_id' => $project->organization_id,
+                'project_id'      => $project->id,
+                'user_id'         => $member->id,
+                'created_at'      => now(),
+                'updated_at'      => now(),
             ])->all()
         );
     });
@@ -833,17 +832,17 @@ test('the members filter combines with the active tab', function () {
     $organization = $owner->currentOrganization;
 
     $alice = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($alice, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($alice, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $organization->run(function () use ($alice) {
         $activeWithAlice = Project::factory()->create(['name' => 'Active With Alice']);
         DB::table('project_user')->insert([
-            ['project_id' => $activeWithAlice->id, 'user_id' => $alice->id, 'created_at' => now(), 'updated_at' => now()],
+            ['organization_id' => $activeWithAlice->organization_id, 'project_id' => $activeWithAlice->id, 'user_id' => $alice->id, 'created_at' => now(), 'updated_at' => now()],
         ]);
 
         $archivedWithAlice = Project::factory()->archived()->create(['name' => 'Archived With Alice']);
         DB::table('project_user')->insert([
-            ['project_id' => $archivedWithAlice->id, 'user_id' => $alice->id, 'created_at' => now(), 'updated_at' => now()],
+            ['organization_id' => $archivedWithAlice->organization_id, 'project_id' => $archivedWithAlice->id, 'user_id' => $alice->id, 'created_at' => now(), 'updated_at' => now()],
         ]);
     });
 
@@ -866,17 +865,17 @@ test('the members filter combines with the archived tab', function () {
     $organization = $owner->currentOrganization;
 
     $alice = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($alice, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($alice, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $organization->run(function () use ($alice) {
         $activeWithAlice = Project::factory()->create(['name' => 'Active With Alice']);
         DB::table('project_user')->insert([
-            ['project_id' => $activeWithAlice->id, 'user_id' => $alice->id, 'created_at' => now(), 'updated_at' => now()],
+            ['organization_id' => $activeWithAlice->organization_id, 'project_id' => $activeWithAlice->id, 'user_id' => $alice->id, 'created_at' => now(), 'updated_at' => now()],
         ]);
 
         $archivedWithAlice = Project::factory()->archived()->create(['name' => 'Archived With Alice']);
         DB::table('project_user')->insert([
-            ['project_id' => $archivedWithAlice->id, 'user_id' => $alice->id, 'created_at' => now(), 'updated_at' => now()],
+            ['organization_id' => $archivedWithAlice->organization_id, 'project_id' => $archivedWithAlice->id, 'user_id' => $alice->id, 'created_at' => now(), 'updated_at' => now()],
         ]);
     });
 
@@ -899,22 +898,22 @@ test('members, tab, and search filters all combine together', function () {
     $organization = $owner->currentOrganization;
 
     $alice = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($alice, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($alice, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $organization->run(function () use ($alice) {
         $match = Project::factory()->create(['name' => 'Website Redesign']);
         DB::table('project_user')->insert([
-            ['project_id' => $match->id, 'user_id' => $alice->id, 'created_at' => now(), 'updated_at' => now()],
+            ['organization_id' => $match->organization_id, 'project_id' => $match->id, 'user_id' => $alice->id, 'created_at' => now(), 'updated_at' => now()],
         ]);
 
         $wrongName = Project::factory()->create(['name' => 'Mobile App v2']);
         DB::table('project_user')->insert([
-            ['project_id' => $wrongName->id, 'user_id' => $alice->id, 'created_at' => now(), 'updated_at' => now()],
+            ['organization_id' => $wrongName->organization_id, 'project_id' => $wrongName->id, 'user_id' => $alice->id, 'created_at' => now(), 'updated_at' => now()],
         ]);
 
         $wrongTab = Project::factory()->archived()->create(['name' => 'Website Archive']);
         DB::table('project_user')->insert([
-            ['project_id' => $wrongTab->id, 'user_id' => $alice->id, 'created_at' => now(), 'updated_at' => now()],
+            ['organization_id' => $wrongTab->organization_id, 'project_id' => $wrongTab->id, 'user_id' => $alice->id, 'created_at' => now(), 'updated_at' => now()],
         ]);
     });
 

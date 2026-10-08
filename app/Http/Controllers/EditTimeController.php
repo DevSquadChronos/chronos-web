@@ -249,7 +249,7 @@ class EditTimeController
         $projects = Project::query()
             ->select(['id', 'name'])
             ->whereNull('archived_at')
-            ->whereIn('id', DB::table('project_user')->where('user_id', $member->id)->select('project_id'))
+            ->whereIn('id', DB::table('project_user')->where('organization_id', tenant()?->getTenantKey())->where('user_id', $member->id)->select('project_id'))
             ->when($allowedProjectIds !== null, fn($query) => $query->whereIn('id', $allowedProjectIds ?? []))
             ->with(['tasks' => fn($query) => $query->where('is_ad_hoc', false)->select(['id', 'project_id', 'title'])->orderBy('title')])
             ->orderBy('name')

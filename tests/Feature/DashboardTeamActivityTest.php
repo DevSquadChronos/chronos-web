@@ -67,7 +67,7 @@ function memberHoldingRole(User $owner, string $role): User
 {
     $member = User::factory()->create();
 
-    $owner->currentOrganization->users()->attach($member, ['role' => $role]);
+    $owner->currentOrganization->users()->attach($member, ['role_id' => $owner->currentOrganization->roleIdFor($role)]);
 
     return $member;
 }
@@ -220,7 +220,7 @@ test('a member holding a role the organization defined for itself carries that r
         fn() => Role::factory()->create(['name' => 'Data Analyst', 'slug' => 'data-analyst-ab12'])->slug
     );
 
-    $owner->currentOrganization->users()->attach($analyst, ['role' => $slug]);
+    $owner->currentOrganization->users()->attach($analyst, ['role_id' => $owner->currentOrganization->roleIdFor($slug)]);
 
     expect(memberRow(teamActivityPayload($owner), $analyst)['role'])->toBe('Data Analyst');
 });
@@ -249,8 +249,8 @@ test('a product manager sees only their own team roster and hours', function () 
         $elsewhere = Project::factory()->create();
 
         DB::table('project_user')->insert([
-            ['project_id' => $own->id, 'user_id' => $manager->id, 'created_at' => now(), 'updated_at' => now()],
-            ['project_id' => $own->id, 'user_id' => $teammate->id, 'created_at' => now(), 'updated_at' => now()],
+            ['organization_id' => $own->organization_id, 'project_id' => $own->id, 'user_id' => $manager->id, 'created_at' => now(), 'updated_at' => now()],
+            ['organization_id' => $own->organization_id, 'project_id' => $own->id, 'user_id' => $teammate->id, 'created_at' => now(), 'updated_at' => now()],
         ]);
 
         TimeEntry::factory()->forUser($teammate->id)->forProject($own)
@@ -273,8 +273,8 @@ test('a developer is denied the team roster and keeps only their own hours', fun
         $project = Project::factory()->create();
 
         DB::table('project_user')->insert([
-            ['project_id' => $project->id, 'user_id' => $developer->id, 'created_at' => now(), 'updated_at' => now()],
-            ['project_id' => $project->id, 'user_id' => $teammate->id, 'created_at' => now(), 'updated_at' => now()],
+            ['organization_id' => $project->organization_id, 'project_id' => $project->id, 'user_id' => $developer->id, 'created_at' => now(), 'updated_at' => now()],
+            ['organization_id' => $project->organization_id, 'project_id' => $project->id, 'user_id' => $teammate->id, 'created_at' => now(), 'updated_at' => now()],
         ]);
 
         TimeEntry::factory()->forUser($developer->id)->forProject($project)
@@ -305,7 +305,7 @@ test('the roster defaults to 10 members per page', function () {
 
     User::factory()->count(12)->create()->each(
         fn(User $member) => $owner->currentOrganization->users()
-            ->attach($member, ['role' => DefaultOrganizationRoles::MEMBER])
+            ->attach($member, ['role_id' => $owner->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)])
     );
 
     $response = teamActivityResponse($owner);
@@ -321,7 +321,7 @@ test('a second page returns the remaining members without repeating the first pa
 
     User::factory()->count(12)->create()->each(
         fn(User $member) => $owner->currentOrganization->users()
-            ->attach($member, ['role' => DefaultOrganizationRoles::MEMBER])
+            ->attach($member, ['role_id' => $owner->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)])
     );
 
     $first  = teamActivityResponse($owner);

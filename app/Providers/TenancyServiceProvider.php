@@ -5,12 +5,12 @@ declare(strict_types = 1);
 namespace App\Providers;
 
 use App\Jobs\SeedDefaultOrganizationRoles;
+use App\Support\Tenancy\OrganizationSlugPathResolver;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Stancl\JobPipeline\JobPipeline;
-use Stancl\Tenancy\DatabaseConfig;
+use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
 use Stancl\Tenancy\Events;
-use Stancl\Tenancy\Jobs;
 use Stancl\Tenancy\Listeners;
 use Stancl\Tenancy\Middleware;
 use Stancl\Tenancy\Resolvers\PathTenantResolver;
@@ -24,8 +24,6 @@ class TenancyServiceProvider extends ServiceProvider
             Events\CreatingTenant::class => [],
             Events\TenantCreated::class  => [
                 JobPipeline::make([
-                    Jobs\CreateDatabase::class,
-                    Jobs\MigrateDatabase::class,
                     SeedDefaultOrganizationRoles::class,
                 ])->send(function (Events\TenantCreated $event) {
                     return $event->tenant;
@@ -36,13 +34,7 @@ class TenancyServiceProvider extends ServiceProvider
             Events\UpdatingTenant::class => [],
             Events\TenantUpdated::class  => [],
             Events\DeletingTenant::class => [],
-            Events\TenantDeleted::class  => [
-                JobPipeline::make([
-                    Jobs\DeleteDatabase::class,
-                ])->send(function (Events\TenantDeleted $event) {
-                    return $event->tenant;
-                })->shouldBeQueued(false),
-            ],
+            Events\TenantDeleted::class  => [],
 
             Events\CreatingDomain::class => [],
             Events\DomainCreated::class  => [],
@@ -84,7 +76,7 @@ class TenancyServiceProvider extends ServiceProvider
 
     public function register(): void
     {
-        //
+        $this->app->bind(PathTenantResolver::class, OrganizationSlugPathResolver::class);
     }
 
     public function boot(): void
@@ -95,7 +87,7 @@ class TenancyServiceProvider extends ServiceProvider
 
         PathTenantResolver::$tenantParameterName = 'organization';
 
-        DatabaseConfig::generateDatabaseNamesUsing(fn($tenant) => $tenant->getDatabaseName());
+        BelongsToTenant::$tenantIdColumn = 'organization_id';
     }
 
     protected function bootEvents(): void

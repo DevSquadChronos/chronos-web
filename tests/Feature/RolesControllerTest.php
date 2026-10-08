@@ -38,7 +38,7 @@ test('a user without ManageRoles cannot create a custom role', function () {
     $organization = $owner->currentOrganization;
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     actingAs($member)
         ->post(route('roles.store', ['organization' => $organization->slug]), [
@@ -85,7 +85,7 @@ test('a user without ManageRoles cannot rename a role', function () {
     );
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     actingAs($member)
         ->patch(route('roles.update', [
@@ -102,7 +102,7 @@ test('the owner role cannot be renamed even by a user with ManageRoles', functio
     $organization = $owner->currentOrganization;
 
     $admin = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($admin, ['role' => DefaultOrganizationRoles::ADMIN]);
+    $organization->users()->attach($admin, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::ADMIN)]);
 
     $ownerRole = $organization->run(
         fn() => Role::query()->where('slug', DefaultOrganizationRoles::OWNER)->firstOrFail()
@@ -186,7 +186,7 @@ test('granting a permission dispatches a job to refresh cached permissions for m
         ->assertRedirect();
 
     Queue::assertPushed(
-        fn(RefreshRolePermissionsJob $job) => $job->organization->is($organization) && $job->roleSlug === $role->slug
+        fn(RefreshRolePermissionsJob $job) => $job->organization->is($organization) && $job->roleId === $role->id
     );
 });
 
@@ -198,7 +198,7 @@ test('a user without ManageRoles cannot update role permissions', function () {
     );
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     actingAs($member)
         ->patch(route('roles.permissions.update', [
@@ -222,7 +222,7 @@ test('the owner role permissions cannot be changed even by a user with ManageRol
     $organization = $owner->currentOrganization;
 
     $admin = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($admin, ['role' => DefaultOrganizationRoles::ADMIN]);
+    $organization->users()->attach($admin, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::ADMIN)]);
 
     $ownerRole = $organization->run(
         fn() => Role::query()->where('slug', DefaultOrganizationRoles::OWNER)->firstOrFail()
@@ -292,7 +292,7 @@ test('a user without ManageRoles cannot delete a custom role', function () {
     );
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     actingAs($member)
         ->delete(route('roles.destroy', [
@@ -314,7 +314,7 @@ test('deleting a role reassigns its members to the default member role', functio
     );
 
     $teamLead = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($teamLead, ['role' => $role->slug]);
+    $organization->users()->attach($teamLead, ['role_id' => $organization->roleIdFor($role->slug)]);
 
     actingAs($owner)
         ->delete(route('roles.destroy', [
@@ -328,7 +328,7 @@ test('deleting a role reassigns its members to the default member role', functio
         ->where('user_id', $teamLead->id)
         ->firstOrFail();
 
-    expect($membership->role)->toBe(DefaultOrganizationRoles::MEMBER);
+    expect($membership->roleSlug())->toBe(DefaultOrganizationRoles::MEMBER);
 });
 
 test('deleting a role dispatches a job to refresh cached permissions for its previously assigned members', function () {
@@ -341,7 +341,7 @@ test('deleting a role dispatches a job to refresh cached permissions for its pre
     );
 
     $teamLead = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($teamLead, ['role' => $role->slug]);
+    $organization->users()->attach($teamLead, ['role_id' => $organization->roleIdFor($role->slug)]);
 
     $organization->run(fn() => app(DeleteRole::class)->handle($organization, $role));
 
@@ -386,10 +386,10 @@ test('deleting a role only reassigns members within the same organization', func
     $organizationB->run(fn() => Role::create(['name' => 'Team Lead', 'slug' => $sharedSlug]));
 
     $memberA = User::factory()->create(['current_organization_id' => $organizationA->id]);
-    $organizationA->users()->attach($memberA, ['role' => $sharedSlug]);
+    $organizationA->users()->attach($memberA, ['role_id' => $organizationA->roleIdFor($sharedSlug)]);
 
     $memberB = User::factory()->create(['current_organization_id' => $organizationB->id]);
-    $organizationB->users()->attach($memberB, ['role' => $sharedSlug]);
+    $organizationB->users()->attach($memberB, ['role_id' => $organizationB->roleIdFor($sharedSlug)]);
 
     $organizationA->run(fn() => app(DeleteRole::class)->handle($organizationA, $roleA));
 
@@ -403,8 +403,8 @@ test('deleting a role only reassigns members within the same organization', func
         ->where('user_id', $memberB->id)
         ->firstOrFail();
 
-    expect($membershipA->role)->toBe(DefaultOrganizationRoles::MEMBER)
-        ->and($membershipB->role)->toBe($sharedSlug);
+    expect($membershipA->roleSlug())->toBe(DefaultOrganizationRoles::MEMBER)
+        ->and($membershipB->roleSlug())->toBe($sharedSlug);
 });
 
 test('a role name must be unique within the organization', function () {
@@ -512,7 +512,7 @@ test('a user with ManageMembers but not ManageRoles cannot toggle view team scre
     );
 
     $manager = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($manager, ['role' => DefaultOrganizationRoles::MANAGER]);
+    $organization->users()->attach($manager, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MANAGER)]);
 
     actingAs($manager)
         ->patch(route('roles.permissions.update', [
@@ -536,7 +536,7 @@ test('the owner role cannot lose view team screencasts', function () {
     $organization = $owner->currentOrganization;
 
     $admin = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($admin, ['role' => DefaultOrganizationRoles::ADMIN]);
+    $organization->users()->attach($admin, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::ADMIN)]);
 
     $ownerRole = $organization->run(
         fn() => Role::query()->where('slug', DefaultOrganizationRoles::OWNER)->firstOrFail()

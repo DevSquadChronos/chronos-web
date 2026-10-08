@@ -862,10 +862,11 @@ test('the page lists the member live projects with their tasks', function () {
 
         $archived = Project::factory()->create(['archived_at' => now()]);
         DB::table('project_user')->insert([
-            'project_id' => $archived->id,
-            'user_id'    => $member->id,
-            'created_at' => now(),
-            'updated_at' => now(),
+            'organization_id' => $archived->organization_id,
+            'project_id'      => $archived->id,
+            'user_id'         => $member->id,
+            'created_at'      => now(),
+            'updated_at'      => now(),
         ]);
     });
 

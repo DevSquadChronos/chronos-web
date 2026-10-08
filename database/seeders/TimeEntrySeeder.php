@@ -4,11 +4,14 @@ declare(strict_types = 1);
 
 namespace Database\Seeders;
 
+use App\Enums\TrackingSessionStatus;
 use App\Models\Organization;
 use App\Models\Project;
 use App\Models\Screenshot;
 use App\Models\Task;
 use App\Models\TimeEntry;
+use App\Models\TrackingSession;
+use App\Models\TrackingSessionPeriod;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -77,8 +80,30 @@ class TimeEntrySeeder extends Seeder
                 ->onDay($day)
                 ->create(['task_id' => $this->taskFor($project)]);
 
-            $this->seedScreenshots($entry);
+            $this->seedScreenshots($entry, $this->seedTrackingPeriod($entry));
         }
+    }
+
+    private function seedTrackingPeriod(TimeEntry $entry): ?TrackingSessionPeriod
+    {
+        if ($entry->task_id === null) {
+            return null;
+        }
+
+        $session = TrackingSession::factory()->create([
+            'user_id'          => $entry->user_id,
+            'task_id'          => $entry->task_id,
+            'started_at'       => $entry->started_at,
+            'duration_seconds' => $entry->tracked_seconds,
+            'status'           => TrackingSessionStatus::Paused,
+        ]);
+
+        return TrackingSessionPeriod::factory()->create([
+            'tracking_session_id' => $session->id,
+            'time_entry_id'       => $entry->id,
+            'started_at'          => $entry->started_at,
+            'ended_at'            => $entry->ended_at,
+        ]);
     }
 
     private function taskFor(Project $project): ?int
@@ -89,14 +114,19 @@ class TimeEntrySeeder extends Seeder
         return $task?->id;
     }
 
-    private function seedScreenshots(TimeEntry $entry): void
+    private function seedScreenshots(TimeEntry $entry, ?TrackingSessionPeriod $period): void
     {
+        if (!$period instanceof TrackingSessionPeriod) {
+            return;
+        }
+
         $captureCount = intdiv($entry->tracked_seconds, self::SCREENSHOT_INTERVAL_SECONDS);
 
         for ($capture = 0; $capture < $captureCount; $capture++) {
             Screenshot::factory()->lasting(self::SCREENSHOT_INTERVAL_SECONDS)->create([
-                'time_entry_id' => $entry->id,
-                'captured_at'   => $entry->started_at->copy()->addSeconds($capture * self::SCREENSHOT_INTERVAL_SECONDS),
+                'time_entry_id'              => $entry->id,
+                'tracking_session_period_id' => $period->id,
+                'captured_at'                => $entry->started_at->copy()->addSeconds($capture * self::SCREENSHOT_INTERVAL_SECONDS),
             ]);
         }
     }

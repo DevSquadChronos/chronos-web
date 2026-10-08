@@ -24,8 +24,7 @@ class ResolveVisibleMembers
             return null;
         }
 
-        /** @var ?string $role */
-        $role = OrganizationUser::query()->forMember($organization, $actor)->value('role');
+        $role = OrganizationUser::roleSlugOf($organization, $actor);
 
         if ($role === DefaultOrganizationRoles::OWNER) {
             return $this->members($organization);
@@ -59,9 +58,11 @@ class ResolveVisibleMembers
     /** @return Collection<int, User> */
     private function membersExcludingOwner(Organization $organization): Collection
     {
+        $ownerRoleId = $organization->roleIdFor(DefaultOrganizationRoles::OWNER);
+
         return $this
             ->members($organization)
-            ->reject(fn(User $member): bool => $member->pivot->role === DefaultOrganizationRoles::OWNER)
+            ->reject(fn(User $member): bool => $member->pivot->role_id === $ownerRoleId)
             ->values();
     }
 
@@ -71,15 +72,14 @@ class ResolveVisibleMembers
         $projectIds = $actor->visibleProjectsIn($organization);
 
         /** @var array<int, int> $peers */
-        $peers = $organization->run(
-            fn() => DB::table('project_user')
-                ->whereIn('project_id', $projectIds)
-                ->pluck('user_id')
-                ->push($actor->id)
-                ->unique()
-                ->values()
-                ->all()
-        );
+        $peers = DB::table('project_user')
+            ->where('organization_id', $organization->id)
+            ->whereIn('project_id', $projectIds)
+            ->pluck('user_id')
+            ->push($actor->id)
+            ->unique()
+            ->values()
+            ->all();
 
         return $peers;
     }

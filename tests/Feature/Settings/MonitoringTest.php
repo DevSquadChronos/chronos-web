@@ -109,8 +109,9 @@ test('the database refuses a second organization scope row', function () {
     $organization = $user->currentOrganization;
 
     $row = fn() => [
+        'organization_id'    => $organization->id,
         'scope_type'         => MonitoringScope::Organization->value,
-        'scope_id'           => MonitoringSetting::ORGANIZATION_SCOPE_ID,
+        'scope_id'           => $organization->id,
         'screenshot_capture' => true,
         'created_at'         => now(),
         'updated_at'         => now(),
@@ -231,7 +232,7 @@ test('a member who is not the owner cannot view or change monitoring settings', 
     $organization = $owner->currentOrganization;
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => $role]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor($role)]);
 
     actingAs($member)
         ->get(route('monitoring.edit', ['organization' => $organization->slug]))
@@ -252,7 +253,7 @@ test('holding ManageOrganization is enough to reach monitoring settings', functi
     $organization = $owner->currentOrganization;
 
     $admin = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($admin, ['role' => DefaultOrganizationRoles::ADMIN]);
+    $organization->users()->attach($admin, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::ADMIN)]);
 
     expect($admin->hasOrganizationPermission($organization, OrganizationPermission::ManageOrganization))->toBeTrue()
         ->and($admin->can('updateMonitoring', $organization))->toBeTrue()
@@ -271,7 +272,7 @@ test('a member holding only ManageOrganization can view and update monitoring se
     });
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => $role->slug]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor($role->slug)]);
 
     actingAs($member)
         ->get(route('monitoring.edit', ['organization' => $organization->slug]))
@@ -505,7 +506,7 @@ test('a member who is not the owner cannot override a role', function (string $r
     $target       = $organization->run(fn() => Role::query()->where('slug', DefaultOrganizationRoles::MEMBER)->firstOrFail());
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => $role]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor($role)]);
 
     actingAs($member)
         ->put(route('monitoring.roles.update', ['organization' => $organization->slug, 'role' => $target->id]), roleOverridePayload([
@@ -530,7 +531,7 @@ test('a role id that does not exist in this organization is refused with not fou
         ->assertNotFound();
 });
 
-test('the same role id in two organizations addresses two independent roles', function () {
+test('a role override in one organization never reaches another organization roles', function () {
     $user  = User::factory()->withOrganization()->create();
     $first = $user->currentOrganization;
 
@@ -542,7 +543,7 @@ test('the same role id in two organizations addresses two independent roles', fu
 
     $roleId = $first->run(fn() => Role::query()->where('slug', DefaultOrganizationRoles::MEMBER)->firstOrFail()->id);
 
-    expect($second->run(fn() => Role::query()->whereKey($roleId)->exists()))->toBeTrue();
+    expect($second->run(fn() => Role::query()->whereKey($roleId)->exists()))->toBeFalse();
 
     actingAs($user)
         ->put(route('monitoring.roles.update', ['organization' => $first->slug, 'role' => $roleId]), roleOverridePayload([
@@ -594,7 +595,7 @@ test('the monitoring page lists every role with its effective settings and overr
 function memberOf(Organization $organization, string $role = DefaultOrganizationRoles::MEMBER): User
 {
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => $role]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor($role)]);
 
     return $member;
 }
@@ -858,7 +859,7 @@ test('the monitoring member list can be searched by name or email', function (st
         'email'                   => 'zubeida.karvalho@example.test',
         'current_organization_id' => $organization->id,
     ]);
-    $organization->users()->attach($needle, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($needle, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     memberOf($organization);
 
@@ -948,7 +949,7 @@ test('the same user holds independent monitoring overrides in two organizations'
         ->assertSessionHasNoErrors();
 
     $second = Organization::where('name', 'Second Organization')->firstOrFail();
-    $second->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $second->users()->attach($member, ['role_id' => $second->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     actingAs($owner)
         ->put(route('monitoring.members.update', ['organization' => $first->slug, 'user' => $member->id]), roleOverridePayload([

@@ -188,7 +188,7 @@ test('a member without ManageProjects cannot disconnect Jira', function () {
     ['project' => $project, 'connectionId' => $connectionId] = connectedProject($organization, $owner);
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     actingAs($member)
         ->delete(disconnectUrl($organization->slug, $project->id))

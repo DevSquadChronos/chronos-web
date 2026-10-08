@@ -13,13 +13,16 @@ use Illuminate\Support\Str;
 /** @extends Factory<Task> */
 class TaskFactory extends Factory
 {
+    use InheritsOrganization;
+
     /**
      * @return array<string, mixed>
      */
     public function definition(): array
     {
         return [
-            'project_id'           => Project::factory(),
+            'organization_id'      => fn(array $attributes) => $this->organizationIdFrom(Project::class, $attributes['project_id'] ?? null),
+            'project_id'           => fn(array $attributes) => Project::factory()->state(['organization_id' => $attributes['organization_id']]),
             'title'                => Str::headline(fake()->slug(3)),
             'description'          => fake()->sentence(),
             'requested_by_user_id' => null,

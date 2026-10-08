@@ -31,7 +31,7 @@ test('a user without ManageMembers cannot cancel an invitation', function () {
     $organization = $owner->currentOrganization;
 
     $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role' => DefaultOrganizationRoles::MEMBER]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     $invitation = OrganizationInvitation::factory()->create([
         'organization_id' => $organization->id,

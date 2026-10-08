@@ -8,7 +8,6 @@ use App\Models\Task;
 use App\Models\TimeEntry;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
-use App\Support\Tenancy\TemplateCopyingSqliteDatabaseManager;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -34,12 +33,6 @@ pest()->extend(TestCase::class)
     ->afterEach(function () {
         if (tenancy()->initialized) {
             tenancy()->end();
-        }
-
-        foreach (glob(TemplateCopyingSqliteDatabaseManager::directory() . '/*') as $path) {
-            if (!is_dir($path)) {
-                @unlink($path);
-            }
         }
     })
     ->in('Feature');
@@ -114,7 +107,7 @@ function activeMemberOf(Organization $organization, string $role = DefaultOrgani
 {
     $user = User::factory()->create();
 
-    $organization->users()->attach($user, ['role' => $role]);
+    $organization->users()->attach($user, ['role_id' => $organization->roleIdFor($role)]);
 
     return $user;
 }
@@ -154,12 +147,13 @@ function queriesTouching(array $queries, string $table): int
 
 function attachToProject(Organization $organization, Project $project, User $member): void
 {
-    $organization->run(function () use ($project, $member): void {
+    $organization->run(function () use ($organization, $project, $member): void {
         DB::table('project_user')->insert([
-            'project_id' => $project->id,
-            'user_id'    => $member->id,
-            'created_at' => now(),
-            'updated_at' => now(),
+            'organization_id' => $organization->id,
+            'project_id'      => $project->id,
+            'user_id'         => $member->id,
+            'created_at'      => now(),
+            'updated_at'      => now(),
         ]);
     });
 }
@@ -174,14 +168,15 @@ function editTimeUrl(Organization | string $organization, array $query = []): st
 
 function editTimeProjectFor(Organization $organization, User $member, string $name = 'Notion: DevSquad'): Project
 {
-    return $organization->run(function () use ($member, $name): Project {
+    return $organization->run(function () use ($organization, $member, $name): Project {
         $project = Project::factory()->create(['name' => $name]);
 
         DB::table('project_user')->insert([
-            'project_id' => $project->id,
-            'user_id'    => $member->id,
-            'created_at' => now(),
-            'updated_at' => now(),
+            'organization_id' => $organization->id,
+            'project_id'      => $project->id,
+            'user_id'         => $member->id,
+            'created_at'      => now(),
+            'updated_at'      => now(),
         ]);
 
         return $project;
