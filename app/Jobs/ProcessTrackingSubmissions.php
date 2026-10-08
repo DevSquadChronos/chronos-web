@@ -96,12 +96,7 @@ class ProcessTrackingSubmissions implements ShouldQueue
             $head = TrackingSubmission::query()->pendingForSession($this->clientSessionId)->first();
 
             if ($head instanceof TrackingSubmission) {
-                app(FailTrackingSubmission::class)->handle(
-                    $head,
-                    $exception instanceof TrackingSubmissionRejected
-                        ? $exception->getMessage()
-                        : $exception::class . ': ' . mb_substr($exception->getMessage(), 0, 500),
-                );
+                app(FailTrackingSubmission::class)->handle($head, $exception);
             }
 
             if ($exception instanceof TrackingSubmissionRejected) {
@@ -122,10 +117,29 @@ class ProcessTrackingSubmissions implements ShouldQueue
     private function process(TrackingSubmission $submission): void
     {
         DB::transaction(function () use ($submission): void {
-            $member = User::query()->find($submission->user_id) ?? throw new TrackingSubmissionRejected('member_missing');
+            $member       = User::query()->find($submission->user_id) ?? throw new TrackingSubmissionRejected('member_missing');
+            $organization = Organization::query()->find($submission->organization_id);
 
-            $this->guard($submission, $member);
-            $this->apply($submission, $member);
+            if (!$organization instanceof Organization || !$member->isMemberOf($organization)) {
+                throw new TrackingSubmissionRejected('not_a_member');
+            }
+
+            $session = TrackingSession::query()->forClientSession($submission->client_session_id)->first();
+
+            if ($session instanceof TrackingSession && $session->user_id !== $member->id) {
+                throw new TrackingSubmissionRejected('session_owner_mismatch');
+            }
+
+            if ($submission->type === TrackingSubmissionType::Session) {
+                $this->applySession($submission, $member);
+            } else {
+                $this->applyToSession(
+                    $submission,
+                    $member,
+                    $organization,
+                    $session ?? throw new TrackingSubmissionRejected('session_missing'),
+                );
+            }
 
             $submission->forceFill([
                 'status'       => TrackingSubmissionStatus::Processed,
@@ -134,56 +148,37 @@ class ProcessTrackingSubmissions implements ShouldQueue
         });
     }
 
-    private function apply(TrackingSubmission $submission, User $member): void
-    {
-        match ($submission->type) {
-            TrackingSubmissionType::Session    => $this->applySession($submission, $member),
-            TrackingSubmissionType::Activity   => $this->applyActivity($submission),
-            TrackingSubmissionType::Screenshot => $this->applyScreenshot($submission, $member),
-            TrackingSubmissionType::TimeReport => $this->applyTimeReport($submission),
-        };
-    }
-
-    private function guard(TrackingSubmission $submission, User $member): void
-    {
-        $organization = Organization::query()->find($submission->organization_id);
-
-        if (!$organization instanceof Organization || !$member->isMemberOf($organization)) {
-            throw new TrackingSubmissionRejected('not_a_member');
-        }
-
-        $session = $this->sessionOf($submission);
-
-        if ($session instanceof TrackingSession && $session->user_id !== $member->id) {
-            throw new TrackingSubmissionRejected('session_owner_mismatch');
-        }
-
-        if ($submission->type === TrackingSubmissionType::Session) {
-            $taskIsReachable = Task::query()
-                ->whereKey((int) $submission->payload['task_id'])
-                ->inProjectsForMember($member->id)
-                ->exists();
-
-            throw_unless($taskIsReachable, new TrackingSubmissionRejected('task_unavailable'));
-
-            return;
-        }
-
-        throw_unless($session instanceof TrackingSession, new TrackingSubmissionRejected('session_missing'));
-    }
-
     private function applySession(TrackingSubmission $submission, User $member): void
     {
+        $taskIsReachable = Task::query()
+            ->whereKey((int) $submission->payload['task_id'])
+            ->inProjectsForMember($member->id)
+            ->exists();
+
+        throw_unless($taskIsReachable, new TrackingSubmissionRejected('task_unavailable'));
+
         /** @var array{client_session_id: string, task_id: int|string, started_at: string, status: string, periods: array<int, array{started_at: string, ended_at?: ?string}>} $payload */
         $payload = $submission->payload;
 
         app(UpsertTrackingSession::class)->handle($member, TrackingSessionSyncDTO::fromArray($payload));
     }
 
-    private function applyActivity(TrackingSubmission $submission): void
-    {
-        $session = $this->requireSession($submission);
+    private function applyToSession(
+        TrackingSubmission $submission,
+        User $member,
+        Organization $organization,
+        TrackingSession $session,
+    ): void {
+        match ($submission->type) {
+            TrackingSubmissionType::Activity   => $this->applyActivity($submission, $session),
+            TrackingSubmissionType::Screenshot => $this->applyScreenshot($submission, $member, $organization, $session),
+            TrackingSubmissionType::TimeReport => $session->increment('unsynced_elapsed_ms', (int) $submission->payload['elapsed_ms']),
+            TrackingSubmissionType::Session    => throw new \LogicException('Session submissions are applied without an existing session.'),
+        };
+    }
 
+    private function applyActivity(TrackingSubmission $submission, TrackingSession $session): void
+    {
         Activity::query()->firstOrCreate(
             [
                 'tracking_session_id' => $session->id,
@@ -196,13 +191,16 @@ class ProcessTrackingSubmissions implements ShouldQueue
         );
     }
 
-    private function applyScreenshot(TrackingSubmission $submission, User $member): void
-    {
-        $payload      = $submission->payload;
-        $organization = Organization::query()->findOrFail($submission->organization_id);
+    private function applyScreenshot(
+        TrackingSubmission $submission,
+        User $member,
+        Organization $organization,
+        TrackingSession $session,
+    ): void {
+        $payload = $submission->payload;
 
         $screenshot = app(RecordScreenshot::class)->handle(
-            $this->requireSession($submission),
+            $session,
             $member,
             $member->organizationRole($organization),
             $payload['disk'],
@@ -213,20 +211,5 @@ class ProcessTrackingSubmissions implements ShouldQueue
         );
 
         throw_unless($screenshot instanceof Screenshot, new TrackingSubmissionRejected('no_covering_period'));
-    }
-
-    private function applyTimeReport(TrackingSubmission $submission): void
-    {
-        $this->requireSession($submission)->increment('unsynced_elapsed_ms', (int) $submission->payload['elapsed_ms']);
-    }
-
-    private function sessionOf(TrackingSubmission $submission): ?TrackingSession
-    {
-        return TrackingSession::query()->forClientSession($submission->client_session_id)->first();
-    }
-
-    private function requireSession(TrackingSubmission $submission): TrackingSession
-    {
-        return $this->sessionOf($submission) ?? throw new \LogicException('Tracking session missing after the guard passed.');
     }
 }

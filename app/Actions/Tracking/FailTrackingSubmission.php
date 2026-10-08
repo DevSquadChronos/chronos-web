@@ -6,15 +6,21 @@ namespace App\Actions\Tracking;
 
 use App\Enums\TrackingSubmissionStatus;
 use App\Enums\TrackingSubmissionType;
+use App\Exceptions\Tracking\TrackingSubmissionRejected;
 use App\Models\Screenshot;
 use App\Models\TrackingSubmission;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Throwable;
 
 class FailTrackingSubmission
 {
-    public function handle(TrackingSubmission $submission, string $reason): void
+    public function handle(TrackingSubmission $submission, Throwable $exception): void
     {
+        $reason = $exception instanceof TrackingSubmissionRejected
+            ? $exception->getMessage()
+            : $exception::class . ': ' . mb_substr($exception->getMessage(), 0, 500);
+
         if ($submission->type === TrackingSubmissionType::Screenshot) {
             $this->discardStoredImage($submission);
         }
