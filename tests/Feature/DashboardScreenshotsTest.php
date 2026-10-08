@@ -2,7 +2,7 @@
 
 declare(strict_types = 1);
 
-use App\Actions\Tracking\DeleteScreenshot;
+use App\Actions\Screencasts\DeleteScreencasts;
 use App\Models\Organization;
 use App\Models\Project;
 use App\Models\Screenshot;
@@ -296,8 +296,8 @@ test('deleting one capture lowers the count by exactly one', function () {
 
     $before = screenshotsPayload($user)['count'];
 
-    $user->currentOrganization->run(function () {
-        app(DeleteScreenshot::class)->handle(Screenshot::query()->firstOrFail());
+    $user->currentOrganization->run(function () use ($user) {
+        app(DeleteScreencasts::class)->handle($user, $user, [Screenshot::query()->firstOrFail()->id]);
     });
 
     expect($before - screenshotsPayload($user)['count'])->toBe(1);

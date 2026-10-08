@@ -6,6 +6,8 @@ namespace App\Models;
 
 use Database\Factories\ScreenshotFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -20,6 +22,8 @@ use Illuminate\Support\Carbon;
  * @property Carbon $captured_at
  * @property int $duration_seconds
  * @property ?int $activity_percent
+ * @property ?int $keyboard_activity_percent
+ * @property ?int $mouse_activity_percent
  * @property ?string $disk
  * @property ?string $path
  * @property ?int $display_index
@@ -32,6 +36,8 @@ use Illuminate\Support\Carbon;
     'captured_at',
     'duration_seconds',
     'activity_percent',
+    'keyboard_activity_percent',
+    'mouse_activity_percent',
     'disk',
     'path',
     'display_index',
@@ -52,6 +58,13 @@ class Screenshot extends Model
     public function timeEntry(): BelongsTo
     {
         return $this->belongsTo(TimeEntry::class);
+    }
+
+    /** @param Builder<Screenshot> $query */
+    #[Scope]
+    protected function lowActivity(Builder $query, int $threshold = 30): void
+    {
+        $query->whereRaw('COALESCE(ROUND((keyboard_activity_percent + mouse_activity_percent) / 2), activity_percent) < ?', [$threshold]);
     }
 
     protected function casts(): array

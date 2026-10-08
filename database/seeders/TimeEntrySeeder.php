@@ -4,7 +4,6 @@ declare(strict_types = 1);
 
 namespace Database\Seeders;
 
-use App\Actions\Tracking\DeleteScreenshot;
 use App\Models\Organization;
 use App\Models\Project;
 use App\Models\Screenshot;
@@ -95,14 +94,10 @@ class TimeEntrySeeder extends Seeder
         $captureCount = intdiv($entry->tracked_seconds, self::SCREENSHOT_INTERVAL_SECONDS);
 
         for ($capture = 0; $capture < $captureCount; $capture++) {
-            $screenshot = Screenshot::factory()->lasting(self::SCREENSHOT_INTERVAL_SECONDS)->create([
+            Screenshot::factory()->lasting(self::SCREENSHOT_INTERVAL_SECONDS)->create([
                 'time_entry_id' => $entry->id,
                 'captured_at'   => $entry->started_at->copy()->addSeconds($capture * self::SCREENSHOT_INTERVAL_SECONDS),
             ]);
-
-            if (random_int(1, 20) === 1) {
-                app(DeleteScreenshot::class)->handle($screenshot);
-            }
         }
     }
 }
