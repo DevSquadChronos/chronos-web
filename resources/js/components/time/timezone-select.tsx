@@ -1,5 +1,5 @@
 import { router } from '@inertiajs/react';
-import { CheckIcon, ChevronDownIcon, GlobeIcon } from 'lucide-react';
+import { CheckIcon, ChevronsUpDownIcon, GlobeIcon } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import {
     Command,
@@ -61,7 +61,7 @@ export default function TimezoneSelect({
         return (
             <span
                 aria-label="Time zone of the member being viewed"
-                className="flex h-9 max-w-64 items-center gap-2 rounded-md border border-slate-200 bg-slate-50 px-3 text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400"
+                className="select select-sm max-w-64 cursor-not-allowed border-slate-200 bg-slate-50 text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400"
             >
                 <GlobeIcon className="size-4 shrink-0 text-slate-400" />
                 <span className="truncate">{describeTimezone(timezone)}</span>
@@ -74,20 +74,26 @@ export default function TimezoneSelect({
             <PopoverTrigger asChild>
                 <button
                     type="button"
+                    data-slot="select-trigger"
+                    data-size="sm"
+                    role="combobox"
+                    aria-expanded={open}
                     aria-label="Time zone"
-                    className="flex h-9 max-w-64 items-center gap-2 rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-700 transition-colors hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:outline-none dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 dark:focus-visible:ring-indigo-400"
+                    className="select select-sm max-w-64 justify-between font-normal"
                 >
-                    <GlobeIcon className="size-4 shrink-0 text-slate-400" />
-                    <span className="truncate">
-                        {describeTimezone(timezone)}
+                    <span className="flex min-w-0 items-center gap-2">
+                        <GlobeIcon className="size-4 shrink-0 text-slate-400" />
+                        <span className="truncate">
+                            {describeTimezone(timezone)}
+                        </span>
                     </span>
-                    <ChevronDownIcon className="size-4 shrink-0 text-slate-400" />
+                    <ChevronsUpDownIcon className="ml-2 size-4 shrink-0 opacity-50" />
                 </button>
             </PopoverTrigger>
 
             <PopoverContent
                 container={portalContainer}
-                align="end"
+                align="start"
                 className="w-80 p-0"
             >
                 <Command filter={matchesSearch}>
@@ -98,18 +104,11 @@ export default function TimezoneSelect({
                             {options.map((option) => (
                                 <CommandItem
                                     key={option.value}
+                                    className="flex items-center justify-between gap-2"
                                     value={`${option.label} ${option.value}`}
                                     onSelect={() => select(option.value)}
                                 >
-                                    <CheckIcon
-                                        className={cn(
-                                            'size-4',
-                                            option.value === timezone
-                                                ? 'opacity-100'
-                                                : 'opacity-0',
-                                        )}
-                                    />
-                                    <span className="truncate">
+                                    <span className="min-w-0 flex-1 truncate">
                                         {option.label}
                                         {option.value === browserTimezone && (
                                             <span className="text-slate-400 dark:text-slate-500">
@@ -118,6 +117,14 @@ export default function TimezoneSelect({
                                             </span>
                                         )}
                                     </span>
+                                    <CheckIcon
+                                        className={cn(
+                                            'ml-2 size-4 shrink-0',
+                                            option.value === timezone
+                                                ? 'opacity-100'
+                                                : 'opacity-0',
+                                        )}
+                                    />
                                 </CommandItem>
                             ))}
                         </CommandGroup>
