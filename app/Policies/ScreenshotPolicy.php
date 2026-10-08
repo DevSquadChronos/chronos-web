@@ -43,7 +43,7 @@ class ScreenshotPolicy
         /** @var Organization $organization */
         $organization = tenant();
 
-        $role = OrganizationUser::query()->forMember($organization, $user)->value('role');
+        $role = OrganizationUser::roleSlugOf($organization, $user);
 
         return in_array($role, [DefaultOrganizationRoles::OWNER, DefaultOrganizationRoles::ADMIN], true)
             || $this->resolveMonitoringSettings->handle()['membersCanDeleteScreenshots'];

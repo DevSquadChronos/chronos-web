@@ -808,7 +808,7 @@ test('a later upsert does not restore the seconds a discarded screenshot took aw
         new MonitoringSetting()
             ->forceFill([
                 'scope_type'                     => MonitoringScope::Organization,
-                'scope_id'                       => MonitoringSetting::ORGANIZATION_SCOPE_ID,
+                'scope_id'                       => tenant()->getTenantKey(),
                 'members_can_delete_screenshots' => true,
             ])
             ->save();
