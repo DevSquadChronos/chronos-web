@@ -140,6 +140,43 @@ test('the open period of a running session does not count towards the duration',
     expect($response->json('session.duration_seconds'))->toBe(25 * 60);
 });
 
+test('an upsert resets the unsynced elapsed time accumulated by time reports', function () {
+    $organization = Organization::factory()->create();
+    $member       = trackingMemberOf($organization);
+    $taskId       = trackingTaskFor($organization, $member);
+    $clientId     = Str::uuid()->toString();
+
+    $running = trackingPayload($taskId, 'running', [
+        ['2026-09-04T13:00:00Z', null],
+    ], clientSessionId: $clientId);
+
+    $created = $this->withHeaders(tokenHeaderFor($member))->postJson(trackingSessionsUrl($organization), $running);
+    $created->assertCreated();
+
+    $this->withHeaders(tokenHeaderFor($member))->patchJson(
+        "/api/organizations/{$organization->slug}/tracking/sessions/{$clientId}/time",
+        ['elapsed_ms' => 60000, 'captured_at' => now()->toIso8601String()],
+    )->assertNoContent();
+
+    $organization->run(function () use ($clientId) {
+        expect(TrackingSession::query()->forClientSession($clientId)->first()->unsynced_elapsed_ms)->toBe(60000);
+    });
+
+    $paused = trackingPayload($taskId, 'paused', [
+        ['2026-09-04T13:00:00Z', '2026-09-04T13:25:00Z'],
+    ], clientSessionId: $clientId);
+
+    $updated = $this->withHeaders(tokenHeaderFor($member))->postJson(trackingSessionsUrl($organization), $paused);
+    $updated->assertOk();
+
+    $organization->run(function () use ($clientId) {
+        $session = TrackingSession::query()->forClientSession($clientId)->first();
+
+        expect($session->unsynced_elapsed_ms)->toBe(0);
+        expect($session->duration_seconds)->toBe(25 * 60);
+    });
+});
+
 test('a task that belongs to another tenant is rejected', function () {
     $organization = Organization::factory()->create();
     $other        = Organization::factory()->create();

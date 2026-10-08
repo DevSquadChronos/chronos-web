@@ -199,7 +199,7 @@ function editTimeEntryFor(
     return $organization->run(function () use ($member, $project, $startedAt, $endedAt, $task): TimeEntry {
         $started = CarbonImmutable::parse($startedAt);
         $ended   = $endedAt === null ? null : CarbonImmutable::parse($endedAt);
-        $seconds = $ended === null ? 0 : (int) $started->diffInSeconds($ended);
+        $seconds = $ended instanceof CarbonImmutable ? (int) $started->diffInSeconds($ended) : 0;
 
         return TimeEntry::factory()->create([
             'project_id'       => $project->id,
