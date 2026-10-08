@@ -59,14 +59,15 @@ export default function HourGroup({
     return (
         <section className="flex flex-col gap-3">
             <div className="flex items-center gap-2">
-                <Checkbox
-                    checked={groupChecked}
-                    disabled={!selectable}
-                    onCheckedChange={(checked) =>
-                        onSelectChange(captureIds, checked !== false)
-                    }
-                    aria-label="Select all captures in this hour"
-                />
+                {selectable && (
+                    <Checkbox
+                        checked={groupChecked}
+                        onCheckedChange={(checked) =>
+                            onSelectChange(captureIds, checked !== false)
+                        }
+                        aria-label="Select all captures in this hour"
+                    />
+                )}
                 <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                     {formatHourHeading(groups[0].capturedAt, timezone)}
                 </h2>

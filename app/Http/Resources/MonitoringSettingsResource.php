@@ -16,7 +16,7 @@ class MonitoringSettingsResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
-        /** @var array{screenshotCapture: bool, blurScreenshots: bool, screenshotInterval: ScreenshotInterval, idleReminder: IdleReminder, membersCanDeleteScreenshots: bool} $settings */
+        /** @var array{screenshotCapture: bool, blurScreenshots: bool, screenshotInterval: ScreenshotInterval, idleReminder: IdleReminder, usbMonitoring: bool, membersCanDeleteScreenshots: bool} $settings */
         $settings = $this->resource;
 
         return [
@@ -24,6 +24,7 @@ class MonitoringSettingsResource extends JsonResource
             'blurScreenshots'             => $settings['blurScreenshots'],
             'screenshotInterval'          => $settings['screenshotInterval']->value,
             'idleReminder'                => $settings['idleReminder']->value,
+            'usbMonitoring'               => $settings['usbMonitoring'],
             'membersCanDeleteScreenshots' => $settings['membersCanDeleteScreenshots'],
         ];
     }

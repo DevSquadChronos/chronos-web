@@ -15,6 +15,8 @@ use App\Models\TaskTemplate;
 use App\Models\TimeEntry;
 use App\Models\TrackingSession;
 use App\Models\TrackingSessionPeriod;
+use App\Models\UsbDeviceEvent;
+use App\Models\UsbVolumeFile;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Illuminate\Support\Facades\DB;
@@ -66,6 +68,9 @@ test('deleting an organization removes its data and screenshot files and leaves 
             TaskTemplate::factory()->create();
             Task::factory()->create(['project_id' => $project->id]);
             MonitoringSetting::factory()->create();
+
+            $usbEvent = UsbDeviceEvent::factory()->by($member)->withFileSnapshot(1)->create();
+            UsbVolumeFile::factory()->for($usbEvent, 'usbDeviceEvent')->create();
         });
     };
 
@@ -80,13 +85,20 @@ test('deleting an organization removes its data and screenshot files and leaves 
 
     $organizationTables = [
         'roles', 'organization_user', 'projects', 'project_user', 'tasks', 'task_templates', 'time_entries',
-        'tracking_sessions', 'activities', 'screenshots', 'monitoring_settings',
+        'tracking_sessions', 'activities', 'screenshots', 'monitoring_settings', 'usb_device_events',
     ];
 
     foreach ($organizationTables as $table) {
         expect(DB::table($table)->where('organization_id', $organization->id)->count())->toBe(0, $table)
             ->and(DB::table($table)->where('organization_id', $other->id)->count())->toBeGreaterThan(0, $table);
     }
+
+    $usbVolumeFilesOf = fn(Organization $organization): int => DB::table('usb_volume_files')
+        ->whereIn('usb_device_event_id', DB::table('usb_device_events')->where('organization_id', $organization->id)->select('id'))
+        ->count();
+
+    expect(DB::table('usb_volume_files')->count())->toBe(1)
+        ->and($usbVolumeFilesOf($other))->toBe(1);
 
     Storage::disk('local')->assertMissing("{$organization->slug}/screenshot/{$owner->id}/shot.png");
     expect(Storage::disk('local')->allFiles($other->slug))->toHaveCount(1);

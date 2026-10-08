@@ -21,15 +21,11 @@ class ValidatePayloadSignature
     {
         $failure = $this->failureCode($request);
 
-        if ($failure === null) {
+        if ($failure === null || !config('signing.enforce')) {
             return $next($request);
         }
 
-        if (config('signing.enforce')) {
-            return $this->reject($failure['code'], $failure['status']);
-        }
-
-        return $next($request);
+        return $this->reject($failure['code'], $failure['status']);
     }
 
     /**
