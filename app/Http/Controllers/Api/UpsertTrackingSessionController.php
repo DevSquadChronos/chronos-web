@@ -9,11 +9,13 @@ use App\Enums\TrackingSubmissionType;
 use App\Http\Requests\Api\UpsertTrackingSessionRequest;
 use App\Models\Organization;
 use App\Models\TrackingSession;
-use Illuminate\Support\Facades\Gate;
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Symfony\Component\HttpFoundation\Response;
 
 class UpsertTrackingSessionController
 {
+    use AuthorizesRequests;
+
     public function __invoke(
         UpsertTrackingSessionRequest $request,
         Organization $organization,
@@ -25,7 +27,7 @@ class UpsertTrackingSessionController
         $existing = TrackingSession::query()->forClientSession($clientSessionId)->first();
 
         if ($existing instanceof TrackingSession) {
-            Gate::forUser($member)->authorize('update', $existing);
+            $this->authorize('update', $existing);
         }
 
         $acceptTrackingSubmission->handle(
