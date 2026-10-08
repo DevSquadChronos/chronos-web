@@ -576,7 +576,7 @@ function screencastsMembersCanDelete(Organization $organization, bool $allowed):
     $organization->run(fn() => new App\Models\MonitoringSetting()
         ->forceFill([
             'scope_type'                     => App\Enums\MonitoringScope::Organization,
-            'scope_id'                       => App\Models\MonitoringSetting::ORGANIZATION_SCOPE_ID,
+            'scope_id'                       => tenant()->getTenantKey(),
             'members_can_delete_screenshots' => $allowed,
         ])
         ->save());
