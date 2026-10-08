@@ -75,7 +75,7 @@ class EditTimeController
             'timezone'           => $request->timezone(),
             'highlightedEntryId' => $linked?->id,
             'summary'            => $this->summarize($day, $unsynced),
-            'entries'            => $this->entryRows($entries),
+            'entries'            => $this->entryRows($entries, $unsynced),
             'notWorking'         => $notWorking,
             'timeline'           => $this->timeline($day),
             'projects'           => $this->trackableProjects($member, $subject->projectIds),
@@ -168,9 +168,10 @@ class EditTimeController
 
     /**
      * @param  LengthAwarePaginator<int, TimeEntry> $entries
+     * @param  array<int, int>                      $unsynced
      * @return LengthAwarePaginator<int, array<mixed>>
      */
-    private function entryRows(LengthAwarePaginator $entries): LengthAwarePaginator
+    private function entryRows(LengthAwarePaginator $entries, array $unsynced): LengthAwarePaginator
     {
         $actorIds = $entries
             ->getCollection()
@@ -187,7 +188,9 @@ class EditTimeController
             ? collect()
             : User::query()->whereIn('id', $actorIds->all())->pluck('name', 'id');
 
-        $entries->getCollection()->each(function (TimeEntry $entry) use ($names): void {
+        $entries->getCollection()->each(function (TimeEntry $entry) use ($names, $unsynced): void {
+            $entry->setAttribute('unsynced_seconds', $unsynced[$entry->id] ?? 0);
+
             $actorId = $entry->getAttribute('latest_adjustment_user_id');
 
             $entry->setAttribute(

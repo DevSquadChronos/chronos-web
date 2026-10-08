@@ -209,7 +209,9 @@ test('the worked total adds the partially synced time of a running entry', funct
         ->get(editTimeUrl($organization))
         ->assertOk()
         ->assertInertia(fn(Assert $page) => $page
-            ->where('summary.trackedSeconds', 3600 + 125));
+            ->where('summary.trackedSeconds', 3600 + 125)
+            ->where('entries.data.0.trackedSeconds', 3600)
+            ->where('entries.data.1.trackedSeconds', 125));
 });
 
 test('the partially synced time of a session that is no longer running is not added again', function () {
