@@ -4,14 +4,11 @@ declare(strict_types = 1);
 
 namespace App\Http\Controllers\Api;
 
-use App\Actions\Monitoring\ResolveMonitoringSettings;
 use App\Actions\Tracking\AcceptTrackingSubmission;
 use App\Actions\Tracking\UploadScreenshot;
 use App\Enums\TrackingSubmissionType;
 use App\Http\Requests\Api\UploadScreenshotRequest;
-use App\Http\Resources\Api\MonitoringSettingsResource;
 use App\Models\Organization;
-use Illuminate\Http\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 class UploadScreenshotController
@@ -20,12 +17,10 @@ class UploadScreenshotController
         UploadScreenshotRequest $request,
         Organization $organization,
         UploadScreenshot $uploadScreenshot,
-        ResolveMonitoringSettings $resolveMonitoringSettings,
         AcceptTrackingSubmission $acceptTrackingSubmission,
-    ): JsonResponse {
+    ): Response {
         $user  = $request->user();
-        $role  = $user->organizationRole($organization);
-        $image = $uploadScreenshot->store($organization, $user, $request->file('image'), $request->clientId());
+        $image = $uploadScreenshot->handle($organization, $user, $request->file('image'), $request->clientId());
 
         $acceptTrackingSubmission->handle(
             $user,
@@ -40,12 +35,6 @@ class UploadScreenshotController
             ],
         );
 
-        return response()->json(
-            [
-                'client_id'          => $request->clientId(),
-                'monitoringSettings' => new MonitoringSettingsResource($resolveMonitoringSettings->handle($role, $user)),
-            ],
-            Response::HTTP_ACCEPTED,
-        );
+        return response()->noContent(Response::HTTP_ACCEPTED);
     }
 }

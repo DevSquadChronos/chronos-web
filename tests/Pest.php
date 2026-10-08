@@ -114,7 +114,6 @@ function activeMemberOf(Organization $organization, string $role = DefaultOrgani
     return $user;
 }
 
-/** A task the member can track time on: assigned to them, in a project they belong to. */
 function taskReachableBy(Organization $organization, User $member): int
 {
     return $organization->run(function () use ($member): int {

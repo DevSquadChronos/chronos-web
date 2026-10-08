@@ -52,7 +52,7 @@ test('draining a session does not touch the same client session id in another or
     $session = $first->run(fn(): TrackingSession => TrackingSession::factory()->startedBy($member)->create(['client_session_id' => $clientId]));
     $mine    = $first->run(fn(): TrackingSubmission => TrackingSubmission::factory()->timeReport()->forSession($clientId)->create(['user_id' => $member->id]));
 
-    $first->run(fn() => new App\Jobs\ProcessTrackingSubmissions($first->id, $clientId)->handle(app(App\Actions\Tracking\ProcessTrackingSubmission::class)));
+    $first->run(fn() => new App\Jobs\ProcessTrackingSubmissions($first->id, $clientId)->handle());
 
     $first->run(fn() => expect($mine->fresh()->status)->toBe(TrackingSubmissionStatus::Processed)
         ->and($session->fresh()->unsynced_elapsed_ms)->toBe(5000));

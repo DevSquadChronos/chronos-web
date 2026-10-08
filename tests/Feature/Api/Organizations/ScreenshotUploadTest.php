@@ -2,11 +2,8 @@
 
 declare(strict_types = 1);
 
-use App\Enums\IdleReminder;
-use App\Enums\ScreenshotInterval;
 use App\Enums\TrackingSubmissionStatus;
 use App\Models\Activity;
-use App\Models\MonitoringSetting;
 use App\Models\Organization;
 use App\Models\Screenshot;
 use App\Models\TimeEntry;
@@ -64,7 +61,6 @@ test('a successful upload persists the file and creates a screenshot for the ope
     );
 
     $response->assertAccepted();
-    $response->assertJsonPath('client_id', $clientId);
 
     $organization->run(function () use ($clientId, $period) {
         $screenshot = Screenshot::query()->where('client_id', $clientId)->sole();
@@ -76,75 +72,6 @@ test('a successful upload persists the file and creates a screenshot for the ope
 
         Storage::disk(config('filesystems.default'))->assertExists($screenshot->path);
     });
-});
-
-test('a successful upload response includes the effective monitoring settings', function () {
-    Storage::fake(config('filesystems.default'));
-
-    $organization           = Organization::factory()->create();
-    $member                 = activeMemberOf($organization);
-    ['session' => $session] = openTrackingPeriodFor($organization, $member);
-
-    $organization->run(function () {
-        MonitoringSetting::storeForOrganization([
-            'screenshot_interval_minutes' => ScreenshotInterval::FiveMinutes->value,
-            'blur_screenshots'            => false,
-            'idle_reminder_minutes'       => IdleReminder::ThreeMinutes->value,
-        ]);
-    });
-
-    $response = $this->withHeaders(tokenHeaderFor($member))->post(
-        screenshotUploadUrl($organization, $session->client_session_id),
-        [
-            'image'         => UploadedFile::fake()->image('screenshot.png'),
-            'captured_at'   => now()->toIso8601String(),
-            'display_index' => 0,
-            'client_id'     => newClientId(),
-        ],
-    );
-
-    $response->assertAccepted();
-    $response->assertJsonPath('monitoringSettings.screenshotInterval', ScreenshotInterval::FiveMinutes->value);
-    $response->assertJsonPath('monitoringSettings.blurScreenshots', false);
-    $response->assertJsonPath('monitoringSettings.idleReminder', IdleReminder::ThreeMinutes->value);
-});
-
-test('a configuration change between two uploads is reflected in the next response', function () {
-    Storage::fake(config('filesystems.default'));
-
-    $organization           = Organization::factory()->create();
-    $member                 = activeMemberOf($organization);
-    ['session' => $session] = openTrackingPeriodFor($organization, $member);
-
-    $first = $this->withHeaders(tokenHeaderFor($member))->post(
-        screenshotUploadUrl($organization, $session->client_session_id),
-        [
-            'image'         => UploadedFile::fake()->image('first.png'),
-            'captured_at'   => now()->toIso8601String(),
-            'display_index' => 0,
-            'client_id'     => newClientId(),
-        ],
-    );
-
-    $first->assertAccepted();
-    $first->assertJsonPath('monitoringSettings.blurScreenshots', false);
-
-    $organization->run(function () use ($member) {
-        MonitoringSetting::storeForUser($member, ['blur_screenshots' => true]);
-    });
-
-    $second = $this->withHeaders(tokenHeaderFor($member))->post(
-        screenshotUploadUrl($organization, $session->client_session_id),
-        [
-            'image'         => UploadedFile::fake()->image('second.png'),
-            'captured_at'   => now()->addMinute()->toIso8601String(),
-            'display_index' => 0,
-            'client_id'     => newClientId(),
-        ],
-    );
-
-    $second->assertAccepted();
-    $second->assertJsonPath('monitoringSettings.blurScreenshots', true);
 });
 
 test('a capture outside every tracking period is accepted, then discarded without an error', function () {
@@ -427,7 +354,6 @@ test('the keyboard and mouse activity percentages are averaged from activity row
     );
 
     $response->assertAccepted();
-    $response->assertJsonPath('client_id', $clientId);
 
     $organization->run(function () use ($clientId) {
         $screenshot = Screenshot::query()->where('client_id', $clientId)->sole();
@@ -457,7 +383,6 @@ test('the activity split is null when no activity rows fall within the capture w
     );
 
     $response->assertAccepted();
-    $response->assertJsonPath('client_id', $clientId);
 
     $organization->run(function () use ($clientId) {
         $screenshot = Screenshot::query()->where('client_id', $clientId)->sole();

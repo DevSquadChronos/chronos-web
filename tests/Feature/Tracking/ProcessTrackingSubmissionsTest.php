@@ -2,7 +2,6 @@
 
 declare(strict_types = 1);
 
-use App\Actions\Tracking\ProcessTrackingSubmission;
 use App\Enums\TrackingSessionStatus;
 use App\Enums\TrackingSubmissionStatus;
 use App\Jobs\ProcessTrackingSubmissions;
@@ -21,8 +20,7 @@ use Illuminate\Support\Str;
 
 function processDrain(Organization $organization, string $clientSessionId): void
 {
-    $organization->run(fn() => new ProcessTrackingSubmissions($organization->id, $clientSessionId)
-        ->handle(app(ProcessTrackingSubmission::class)));
+    $organization->run(fn() => new ProcessTrackingSubmissions($organization->id, $clientSessionId)->handle());
 }
 
 /** @return array<string, mixed> */
