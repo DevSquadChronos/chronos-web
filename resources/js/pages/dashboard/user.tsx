@@ -43,7 +43,6 @@ export default function UserDashboard() {
         window,
         timezone,
         hasStoredTimezone,
-        canViewTeamDashboard,
     } = usePage<PageProps>().props;
     const organization =
         organizations.find(
@@ -63,7 +62,6 @@ export default function UserDashboard() {
 
             <DashboardHeader
                 current="user"
-                canViewTeam={canViewTeamDashboard}
                 organization={organization}
                 href={dashboardIndex.url({ organization })}
                 exportHref={dashboardExport.url(

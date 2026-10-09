@@ -4,15 +4,22 @@ declare(strict_types = 1);
 
 namespace App\Http\Requests\Dashboard;
 
+use App\Http\Requests\Dashboard\Concerns\RedirectsToPermittedDashboard;
+use App\Models\Organization;
 use Illuminate\Foundation\Http\FormRequest;
 
 class AdminDashboardRequest extends FormRequest
 {
+    use RedirectsToPermittedDashboard;
+
     private const array VALID_RANGES = [7, 14, 30];
 
     public function authorize(): bool
     {
-        return true;
+        /** @var Organization $organization */
+        $organization = tenant();
+
+        return $this->user()->can('viewAdminDashboard', $organization);
     }
 
     protected function prepareForValidation(): void

@@ -2,7 +2,9 @@
 
 declare(strict_types = 1);
 
+use App\Enums\OrganizationPermission;
 use App\Models\Organization;
+use App\Models\OrganizationUserPermissionOverride;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\TimeEntry;
@@ -270,6 +272,22 @@ function teamDashboardUrl(Organization $organization, array $query = []): string
 function teamDashboardExportUrl(Organization $organization, array $query = []): string
 {
     return route('dashboard.team.export', ['organization' => $organization->slug, ...$query]);
+}
+
+/** @param array<string, mixed> $query */
+function adminDashboardUrl(Organization $organization, array $query = []): string
+{
+    return route('dashboard.admin', ['organization' => $organization->slug, ...$query]);
+}
+
+function overrideOrganizationPermission(Organization $organization, User $user, OrganizationPermission $permission, bool $granted): void
+{
+    OrganizationUserPermissionOverride::forceCreate([
+        'organization_id' => $organization->id,
+        'user_id'         => $user->id,
+        'permission'      => $permission,
+        'granted'         => $granted,
+    ]);
 }
 
 /** @param array<string, mixed> $attributes */

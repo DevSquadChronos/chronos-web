@@ -28,20 +28,50 @@ test('owners, admins and managers open the team dashboard', function (string $ro
     DefaultOrganizationRoles::MANAGER,
 ]);
 
-test('a member is refused the team dashboard and receives none of its data', function (string $role) {
+test('a member is sent to their user dashboard and receives none of the team data', function (string $role) {
     $owner        = User::factory()->withOrganization()->create(['name' => 'Olivia Owner']);
     $organization = $owner->currentOrganization;
     $member       = activeMemberOf($organization, $role);
 
     actingAs($member)
         ->get(teamDashboardUrl($organization))
-        ->assertForbidden()
+        ->assertRedirect(userDashboardUrl($organization))
         ->assertDontSee('personOptions')
         ->assertDontSee('Olivia Owner');
 })->with([
     'member'      => DefaultOrganizationRoles::MEMBER,
     'custom role' => DefaultOrganizationRoles::CUSTOM,
 ]);
+
+test('a member granted the team dashboard permission opens it scoped to themselves', function () {
+    $member = User::factory()
+        ->withOrganization(role: DefaultOrganizationRoles::MEMBER)
+        ->withOrganizationPermission(OrganizationPermission::ViewTeamDashboard)
+        ->create();
+
+    actingAs($member)
+        ->get(teamDashboardUrl($member->currentOrganization))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->component('dashboard/team')
+            ->where('scope', 'self'));
+});
+
+test('a manager whose team dashboard permission is revoked is sent to their user dashboard', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $manager      = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
+
+    overrideOrganizationPermission($organization, $manager, OrganizationPermission::ViewTeamDashboard, granted: false);
+
+    actingAs($manager)
+        ->get(teamDashboardUrl($organization))
+        ->assertRedirect(userDashboardUrl($organization));
+
+    actingAs($manager)
+        ->get(teamDashboardExportUrl($organization))
+        ->assertRedirect(userDashboardUrl($organization));
+});
 
 test('the page sends the period, the window in the viewer timezone, the scope, the filters and the options', function () {
     $this->travelTo(CarbonImmutable::parse('2026-10-07 02:00:00', 'UTC'));

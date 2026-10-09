@@ -2,6 +2,7 @@
 
 declare(strict_types = 1);
 
+use App\Enums\OrganizationPermission;
 use App\Models\Role;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
@@ -18,7 +19,7 @@ test('a user with ManageRoles can view the roles page', function () {
         ->assertInertia(
             fn(Assert $page) => $page
                 ->component('roles')
-                ->has('permissions', 6)
+                ->has('permissions', count(OrganizationPermission::cases()))
                 ->has('roles', 4)
         );
 });

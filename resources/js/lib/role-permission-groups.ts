@@ -1,6 +1,7 @@
 export type PermissionGroupName =
     | 'Organization'
     | 'Projects & Time'
+    | 'Dashboards'
     | 'Destructive';
 
 const PERMISSION_GROUPS: Record<string, PermissionGroupName> = {
@@ -10,12 +11,16 @@ const PERMISSION_GROUPS: Record<string, PermissionGroupName> = {
     'manage projects': 'Projects & Time',
     'manage team time': 'Projects & Time',
     'view team screencasts': 'Projects & Time',
+    'view admin dashboard': 'Dashboards',
+    'view team dashboard': 'Dashboards',
+    'view user dashboard': 'Dashboards',
     'delete organization': 'Destructive',
 };
 
 export const PERMISSION_GROUP_ORDER: PermissionGroupName[] = [
     'Organization',
     'Projects & Time',
+    'Dashboards',
     'Destructive',
 ];
 

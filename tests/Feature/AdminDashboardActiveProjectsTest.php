@@ -2,6 +2,7 @@
 
 declare(strict_types = 1);
 
+use App\Enums\OrganizationPermission;
 use App\Models\Organization;
 use App\Models\Project;
 use App\Models\TimeEntry;
@@ -308,7 +309,7 @@ test('the active count is reported unclamped when it exceeds the organization to
 });
 
 test('a developer is denied the active projects figure and sees only their own projects', function () {
-    $developer = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create();
+    $developer = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->withOrganizationPermission(OrganizationPermission::ViewAdminDashboard)->create();
     $teammate  = User::factory()->create();
     $developer->currentOrganization->users()->attach($teammate, ['role_id' => $developer->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
@@ -342,7 +343,7 @@ test('a developer is denied the active projects figure and sees only their own p
 });
 
 test('a teammate work on a developer own project is neither counted nor exposed to them', function () {
-    $developer = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create();
+    $developer = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->withOrganizationPermission(OrganizationPermission::ViewAdminDashboard)->create();
     $teammate  = User::factory()->create();
     $developer->currentOrganization->users()->attach($teammate, ['role_id' => $developer->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
@@ -365,7 +366,7 @@ test('a teammate work on a developer own project is neither counted nor exposed 
 });
 
 test('a product manager counts their own projects and the work every member did on them', function () {
-    $manager  = User::factory()->withOrganization(role: DefaultOrganizationRoles::MANAGER)->create();
+    $manager  = User::factory()->withOrganization(role: DefaultOrganizationRoles::MANAGER)->withOrganizationPermission(OrganizationPermission::ViewAdminDashboard)->create();
     $teammate = User::factory()->create();
     $manager->currentOrganization->users()->attach($teammate, ['role_id' => $manager->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
@@ -409,7 +410,7 @@ test('an owner still counts against every project the organization has', functio
 });
 
 test('a developer on no project is denied the figure rather than shown the organization count', function () {
-    $developer = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create();
+    $developer = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->withOrganizationPermission(OrganizationPermission::ViewAdminDashboard)->create();
     $teammate  = User::factory()->create();
     $developer->currentOrganization->users()->attach($teammate, ['role_id' => $developer->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 

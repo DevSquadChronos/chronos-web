@@ -3,6 +3,7 @@
 declare(strict_types = 1);
 
 use App\Actions\Dashboard\UserDashboardWidgets;
+use App\Enums\OrganizationPermission;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Carbon\CarbonImmutable;
@@ -24,7 +25,25 @@ test('every role opens the user dashboard', function (string $role) {
     DefaultOrganizationRoles::ADMIN,
     DefaultOrganizationRoles::MANAGER,
     DefaultOrganizationRoles::MEMBER,
+    DefaultOrganizationRoles::CUSTOM,
 ]);
+
+test('a member whose user dashboard permission is revoked still opens the dashboard and its export', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $member       = activeMemberOf($organization);
+
+    overrideOrganizationPermission($organization, $member, OrganizationPermission::ViewUserDashboard, granted: false);
+
+    actingAs($member)
+        ->get(userDashboardUrl($organization))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page->component('dashboard/user'));
+
+    actingAs($member)
+        ->get(userDashboardExportUrl($organization))
+        ->assertOk();
+});
 
 test('signing in lands on the user dashboard', function () {
     $user = User::factory()->withOrganization()->create();

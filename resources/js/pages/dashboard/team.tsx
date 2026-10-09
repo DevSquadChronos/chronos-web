@@ -68,7 +68,6 @@ export default function TeamDashboard() {
 
             <DashboardHeader
                 current="team"
-                canViewTeam
                 organization={organization}
                 href={teamDashboard.url({ organization })}
                 exportHref={teamExport.url({ organization }, { query })}

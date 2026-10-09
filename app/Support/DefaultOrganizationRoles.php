@@ -43,6 +43,9 @@ class DefaultOrganizationRoles
                     OrganizationPermission::ManageProjects,
                     OrganizationPermission::ManageTeamTime,
                     OrganizationPermission::ViewTeamScreencasts,
+                    OrganizationPermission::ViewAdminDashboard,
+                    OrganizationPermission::ViewTeamDashboard,
+                    OrganizationPermission::ViewUserDashboard,
                 ],
             ],
             self::MANAGER => [
@@ -51,15 +54,21 @@ class DefaultOrganizationRoles
                     OrganizationPermission::ManageMembers,
                     OrganizationPermission::ManageTeamTime,
                     OrganizationPermission::ViewTeamScreencasts,
+                    OrganizationPermission::ViewTeamDashboard,
+                    OrganizationPermission::ViewUserDashboard,
                 ],
             ],
             self::MEMBER => [
                 'name'        => 'Developer',
-                'permissions' => [],
+                'permissions' => [
+                    OrganizationPermission::ViewUserDashboard,
+                ],
             ],
             self::CUSTOM => [
                 'name'        => 'Custom Role',
-                'permissions' => [],
+                'permissions' => [
+                    OrganizationPermission::ViewUserDashboard,
+                ],
             ],
         ];
     }

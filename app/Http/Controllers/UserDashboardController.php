@@ -5,11 +5,9 @@ declare(strict_types = 1);
 namespace App\Http\Controllers;
 
 use App\Actions\Dashboard\BuildDashboardExportRows;
-use App\Actions\Dashboard\ResolveDashboardVisibility;
 use App\Actions\Dashboard\ResolveGetStartedChecklist;
 use App\Actions\Dashboard\UserDashboardWidgets;
 use App\DTO\Dashboard\DashboardWindowDTO;
-use App\Enums\DashboardScope;
 use App\Enums\UserDashboardWidget;
 use App\Http\Requests\Dashboard\DismissGetStartedRequest;
 use App\Http\Requests\Dashboard\UserDashboardRequest;
@@ -26,7 +24,6 @@ class UserDashboardController
     public function index(
         UserDashboardRequest $request,
         UserDashboardWidgets $widgets,
-        ResolveDashboardVisibility $visibility,
         ResolveGetStartedChecklist $checklist,
     ): Response {
         /** @var Organization $organization */
@@ -46,8 +43,7 @@ class UserDashboardController
                 'name'   => $user->name,
                 'avatar' => $user->avatar,
             ],
-            'canViewTeamDashboard' => $visibility->scopeFor($organization, $user) !== DashboardScope::Self,
-            'getStarted'           => $checklist->handle($user, $organization),
+            'getStarted' => $checklist->handle($user, $organization),
             ...$this->deferredWidgets($widgets, $user, $window),
         ]);
     }

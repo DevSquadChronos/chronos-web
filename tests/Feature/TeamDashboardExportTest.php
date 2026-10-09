@@ -141,11 +141,13 @@ test('a manager only exports project peers on their own projects, whatever peopl
         ->and($rows[1][5])->toBe('Own');
 });
 
-test('a member cannot export the team', function () {
+test('a member cannot export the team and is sent to their user dashboard', function () {
     $owner  = teamExportOwner();
     $member = teamExportPerson($owner->currentOrganization, 'Mia Member');
 
-    actingAs($member)->get(teamDashboardExportUrl($owner->currentOrganization))->assertForbidden();
+    actingAs($member)
+        ->get(teamDashboardExportUrl($owner->currentOrganization))
+        ->assertRedirect(userDashboardUrl($owner->currentOrganization));
 });
 
 test('text cells that look like formulas are neutralized, person names included', function () {

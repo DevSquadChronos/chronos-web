@@ -91,7 +91,7 @@ test('can.organization.updateMonitoring is true for a non-owner member holding o
     $organization->users()->attach($member, ['role_id' => $organization->roleIdFor($role->slug)]);
 
     actingAs($member)
-        ->get(route('dashboard.index', ['organization' => $organization->slug]))
+        ->get(editTimeUrl($organization))
         ->assertInertia(
             fn(Assert $page) => $page
                 ->where('can.organization.manageOrganization', true)

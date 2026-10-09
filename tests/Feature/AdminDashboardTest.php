@@ -6,6 +6,7 @@ use App\Actions\Dashboard\AdminDashboardWidgets;
 use App\DTO\Dashboard\AdminDashboardQueryDTO;
 use App\Enums\AdminDashboardWidget;
 use App\Enums\DashboardScope;
+use App\Enums\OrganizationPermission;
 use App\Models\Organization;
 use App\Models\Project;
 use App\Models\Role;
@@ -66,7 +67,7 @@ test('guests are redirected from the admin dashboard to the login page', functio
         ->assertRedirect(route('login'));
 });
 
-test('every role can open the admin dashboard', function (string $role) {
+test('owners and workspace admins open the admin dashboard', function (string $role) {
     $user = User::factory()->withOrganization(role: $role)->create();
 
     actingAs($user)
@@ -76,9 +77,48 @@ test('every role can open the admin dashboard', function (string $role) {
 })->with([
     DefaultOrganizationRoles::OWNER,
     DefaultOrganizationRoles::ADMIN,
-    DefaultOrganizationRoles::MANAGER,
-    DefaultOrganizationRoles::MEMBER,
 ]);
+
+test('a role without the admin dashboard permission is sent to their user dashboard', function (string $role) {
+    $owner        = User::factory()->withOrganization()->create(['name' => 'Olivia Owner']);
+    $organization = $owner->currentOrganization;
+    $member       = activeMemberOf($organization, $role);
+
+    actingAs($member)
+        ->get(adminDashboardUrl($organization))
+        ->assertRedirect(userDashboardUrl($organization))
+        ->assertDontSee('Olivia Owner');
+})->with([
+    'manager'     => DefaultOrganizationRoles::MANAGER,
+    'member'      => DefaultOrganizationRoles::MEMBER,
+    'custom role' => DefaultOrganizationRoles::CUSTOM,
+]);
+
+test('a member granted the admin dashboard permission opens it scoped to their own data', function () {
+    $member = User::factory()
+        ->withOrganization(role: DefaultOrganizationRoles::MEMBER)
+        ->withOrganizationPermission(OrganizationPermission::ViewAdminDashboard)
+        ->create();
+
+    actingAs($member)
+        ->get(route('dashboard.admin', ['organization' => $member->currentOrganization->slug]))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->component('dashboard/admin')
+            ->where('scope', DashboardScope::Self->value));
+});
+
+test('a workspace admin whose admin dashboard permission is revoked is sent to their user dashboard', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $admin        = activeMemberOf($organization, DefaultOrganizationRoles::ADMIN);
+
+    overrideOrganizationPermission($organization, $admin, OrganizationPermission::ViewAdminDashboard, granted: false);
+
+    actingAs($admin)
+        ->get(adminDashboardUrl($organization))
+        ->assertRedirect(userDashboardUrl($organization));
+});
 
 test('the dashboard defaults the range prop to 7 when no query param is given', function () {
     $user = User::factory()->withOrganization()->create();
@@ -506,7 +546,7 @@ test('selecting a project resets an already-selected person who does not belong 
 });
 
 test('owners and workspace admins see every project and every member regardless of project membership', function (string $role) {
-    $user         = User::factory()->withOrganization(role: $role)->create();
+    $user         = User::factory()->withOrganization(role: $role)->withOrganizationPermission(OrganizationPermission::ViewAdminDashboard)->create();
     $organization = $user->currentOrganization;
 
     $organization->run(fn() => Project::factory()->create(['name' => 'Project A']));
@@ -535,7 +575,7 @@ test('owners and workspace admins see every project and every member regardless 
 })->with([DefaultOrganizationRoles::OWNER, DefaultOrganizationRoles::ADMIN]);
 
 test('product managers only see projects they belong to and teammates who share those projects', function () {
-    $manager      = User::factory()->withOrganization(role: DefaultOrganizationRoles::MANAGER)->create();
+    $manager      = User::factory()->withOrganization(role: DefaultOrganizationRoles::MANAGER)->withOrganizationPermission(OrganizationPermission::ViewAdminDashboard)->create();
     $organization = $manager->currentOrganization;
 
     $sharedProject    = $organization->run(fn() => Project::factory()->create(['name' => 'Shared Project']));
@@ -568,7 +608,7 @@ test('product managers only see projects they belong to and teammates who share 
 });
 
 test('developers only see their own projects and only themselves', function () {
-    $developer    = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create();
+    $developer    = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->withOrganizationPermission(OrganizationPermission::ViewAdminDashboard)->create();
     $organization = $developer->currentOrganization;
 
     $ownProject   = $organization->run(fn() => Project::factory()->create(['name' => 'Own Project']));
@@ -596,7 +636,7 @@ test('developers only see their own projects and only themselves', function () {
 });
 
 test('developers cannot select a project or person outside their own scope via query params', function () {
-    $developer    = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create();
+    $developer    = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->withOrganizationPermission(OrganizationPermission::ViewAdminDashboard)->create();
     $organization = $developer->currentOrganization;
 
     $otherProject = $organization->run(fn() => Project::factory()->create());
@@ -615,7 +655,7 @@ test('developers cannot select a project or person outside their own scope via q
 });
 
 test('product managers cannot select a project or person outside their own projects via query params', function () {
-    $manager      = User::factory()->withOrganization(role: DefaultOrganizationRoles::MANAGER)->create();
+    $manager      = User::factory()->withOrganization(role: DefaultOrganizationRoles::MANAGER)->withOrganizationPermission(OrganizationPermission::ViewAdminDashboard)->create();
     $organization = $manager->currentOrganization;
 
     $unrelatedProject = $organization->run(fn() => Project::factory()->create());
@@ -641,7 +681,7 @@ test('product managers cannot select a project or person outside their own proje
 });
 
 test('only owners and workspace admins can select a role via query params', function (string $role, bool $expectRoleApplied) {
-    $user = User::factory()->withOrganization(role: $role)->create();
+    $user = User::factory()->withOrganization(role: $role)->withOrganizationPermission(OrganizationPermission::ViewAdminDashboard)->create();
 
     actingAs($user)
         ->get(route('dashboard.admin', [
@@ -676,7 +716,7 @@ test('the dashboard does not rewrite asset urls to the tenant asset route', func
 });
 
 test('the dashboard states the visibility scope it resolved the data for', function (string $role, DashboardScope $scope) {
-    $user = User::factory()->withOrganization(role: $role)->create();
+    $user = User::factory()->withOrganization(role: $role)->withOrganizationPermission(OrganizationPermission::ViewAdminDashboard)->create();
 
     actingAs($user)
         ->get(route('dashboard.admin', ['organization' => $user->currentOrganization->slug]))
@@ -689,7 +729,7 @@ test('the dashboard states the visibility scope it resolved the data for', funct
 ]);
 
 test('the widgets read organization wide when the caller is an owner or workspace admin', function (string $role) {
-    $user = User::factory()->withOrganization(role: $role)->create();
+    $user = User::factory()->withOrganization(role: $role)->withOrganizationPermission(OrganizationPermission::ViewAdminDashboard)->create();
 
     $captured = captureDashboardQuery($user);
 
@@ -698,7 +738,7 @@ test('the widgets read organization wide when the caller is an owner or workspac
 })->with([DefaultOrganizationRoles::OWNER, DefaultOrganizationRoles::ADMIN]);
 
 test('the widgets are confined to a product manager own projects and the members on them', function () {
-    $manager      = User::factory()->withOrganization(role: DefaultOrganizationRoles::MANAGER)->create();
+    $manager      = User::factory()->withOrganization(role: DefaultOrganizationRoles::MANAGER)->withOrganizationPermission(OrganizationPermission::ViewAdminDashboard)->create();
     $organization = $manager->currentOrganization;
 
     $teammate = User::factory()->create();
@@ -728,7 +768,7 @@ test('the widgets are confined to a product manager own projects and the members
 });
 
 test('a project the developer worked on joins their visible projects even without membership', function () {
-    $developer    = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create();
+    $developer    = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->withOrganizationPermission(OrganizationPermission::ViewAdminDashboard)->create();
     $organization = $developer->currentOrganization;
 
     [$assignedId, $workedId] = $organization->run(function () use ($developer) {
@@ -762,7 +802,7 @@ test('a project the developer worked on joins their visible projects even withou
 });
 
 test('the widgets are confined to a developer own tracked time', function () {
-    $developer    = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create();
+    $developer    = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->withOrganizationPermission(OrganizationPermission::ViewAdminDashboard)->create();
     $organization = $developer->currentOrganization;
 
     $teammate = User::factory()->create();
@@ -802,7 +842,7 @@ test('the dashboard defers every widget slot instead of resolving them on first 
 });
 
 test('a developer never receives the widgets that describe other people', function () {
-    $developer = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create();
+    $developer = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->withOrganizationPermission(OrganizationPermission::ViewAdminDashboard)->create();
 
     $page = actingAs($developer)
         ->get(route('dashboard.admin', ['organization' => $developer->currentOrganization->slug]))
@@ -825,7 +865,7 @@ test('a developer never receives the widgets that describe other people', functi
 });
 
 test('owners, workspace admins and product managers still receive every widget slot', function (string $role) {
-    $user = User::factory()->withOrganization(role: $role)->create();
+    $user = User::factory()->withOrganization(role: $role)->withOrganizationPermission(OrganizationPermission::ViewAdminDashboard)->create();
 
     $page = actingAs($user)
         ->get(route('dashboard.admin', ['organization' => $user->currentOrganization->slug]))
@@ -947,7 +987,7 @@ test('every widget resolves against the same range and filters the page reports'
 });
 
 test('the widgets resolve against the filters visibility allowed, not the ones the url asked for', function () {
-    $developer    = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create();
+    $developer    = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->withOrganizationPermission(OrganizationPermission::ViewAdminDashboard)->create();
     $organization = $developer->currentOrganization;
 
     $otherProject = $organization->run(fn() => Project::factory()->create());
@@ -1014,7 +1054,7 @@ function optionLabels(array $options): array
 }
 
 test('a manager reassigned to another project sees the new assignment and nothing of the old', function () {
-    $manager      = User::factory()->withOrganization(role: DefaultOrganizationRoles::MANAGER)->create();
+    $manager      = User::factory()->withOrganization(role: DefaultOrganizationRoles::MANAGER)->withOrganizationPermission(OrganizationPermission::ViewAdminDashboard)->create();
     $onAlpha      = User::factory()->create();
     $onBeta       = User::factory()->create();
     $organization = $manager->currentOrganization;
@@ -1054,7 +1094,7 @@ test('a manager reassigned to another project sees the new assignment and nothin
 });
 
 test('a developer removed from every project keeps their own tracked history and nothing else', function () {
-    $developer    = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create();
+    $developer    = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->withOrganizationPermission(OrganizationPermission::ViewAdminDashboard)->create();
     $teammate     = User::factory()->create();
     $organization = $developer->currentOrganization;
     $organization->users()->attach($teammate, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
@@ -1081,7 +1121,7 @@ test('a developer removed from every project keeps their own tracked history and
 });
 
 test('each scope receives exactly the widget slots it is entitled to', function (string $role, DashboardScope $scope) {
-    $user = User::factory()->withOrganization(role: $role)->create();
+    $user = User::factory()->withOrganization(role: $role)->withOrganizationPermission(OrganizationPermission::ViewAdminDashboard)->create();
     $page = dashboardPageFor($user);
 
     $expected = array_map(
@@ -1099,7 +1139,7 @@ test('each scope receives exactly the widget slots it is entitled to', function 
 ]);
 
 test('naming a slot self scope is denied does not produce it', function (string $slot) {
-    $developer = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create();
+    $developer = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->withOrganizationPermission(OrganizationPermission::ViewAdminDashboard)->create();
 
     $page = dashboardPartialFor($developer, $slot);
 
