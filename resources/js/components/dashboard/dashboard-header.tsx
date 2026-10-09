@@ -18,7 +18,7 @@ type Props = {
     readonly period: DashboardPeriod;
     readonly window: Readonly<DashboardWindow>;
     readonly timezone: string;
-    readonly children: ReactNode;
+    readonly children?: ReactNode;
 };
 
 export default function DashboardHeader({

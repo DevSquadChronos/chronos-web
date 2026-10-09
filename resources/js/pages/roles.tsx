@@ -295,7 +295,8 @@ export default function Roles({ permissions, roles }: Props) {
                             colSpan={roles.length + 1}
                             className="text-xs text-slate-500 dark:text-slate-400"
                         >
-                            Owners always have every permission.
+                            Owner permissions are fixed: every permission except
+                            the user and team dashboards.
                         </TableCell>
                     </TableRow>
                 </TableBody>

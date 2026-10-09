@@ -9,7 +9,6 @@ import SummarySection from '@/components/dashboard/user/summary-section';
 import TimelineSection, {
     TimelineReadout,
 } from '@/components/dashboard/user/timeline-section';
-import ViewerSelect from '@/components/dashboard/user/viewer-select';
 import { useAutoSaveTimezone } from '@/hooks/use-auto-save-timezone';
 import {
     UNAVAILABLE_METRICS,
@@ -70,9 +69,7 @@ export default function UserDashboard() {
                 period={period}
                 window={window}
                 timezone={timezone}
-            >
-                <ViewerSelect viewer={viewer} />
-            </DashboardHeader>
+            />
 
             <div className="flex flex-col gap-6 p-6">
                 <SectionCard slot="summary">
