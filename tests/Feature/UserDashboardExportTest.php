@@ -7,6 +7,7 @@ use App\Models\Project;
 use App\Models\Task;
 use App\Models\TimeEntry;
 use App\Models\User;
+use App\Support\DefaultOrganizationRoles;
 use Carbon\CarbonImmutable;
 use Illuminate\Testing\TestResponse;
 
@@ -38,7 +39,7 @@ function exportHeader(): array
 
 function exportUser(): User
 {
-    return User::factory()->withOrganization()->create(['timezone' => 'America/Sao_Paulo']);
+    return User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create(['timezone' => 'America/Sao_Paulo']);
 }
 
 function exportLocal(string $dateTime): CarbonImmutable

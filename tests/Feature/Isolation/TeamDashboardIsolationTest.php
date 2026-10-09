@@ -2,6 +2,7 @@
 
 declare(strict_types = 1);
 
+use App\Enums\OrganizationPermission;
 use App\Models\Activity;
 use App\Models\Organization;
 use App\Models\Project;
@@ -63,9 +64,9 @@ beforeEach(function () {
 });
 
 test('every section of one organization team dashboard shows none of another organization data', function () {
-    $owner  = User::factory()->withOrganization()->create(['name' => 'Olivia Owner', 'timezone' => 'UTC']);
+    $owner  = User::factory()->withOrganization()->withOrganizationPermission(OrganizationPermission::ViewTeamDashboard)->create(['name' => 'Olivia Owner', 'timezone' => 'UTC']);
     $a      = $owner->currentOrganization;
-    $b      = User::factory()->withOrganization()->create(['name' => 'Bravo owner'])->currentOrganization;
+    $b      = User::factory()->withOrganization()->withOrganizationPermission(OrganizationPermission::ViewTeamDashboard)->create(['name' => 'Bravo owner'])->currentOrganization;
     $shared = activeMemberOf($a);
     $shared->update(['name' => 'Sam Shared']);
     $b->users()->attach($shared, ['role_id' => $b->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
@@ -110,9 +111,9 @@ test('every section of one organization team dashboard shows none of another org
 });
 
 test('another organization project and people passed as filters are dropped', function () {
-    $owner = User::factory()->withOrganization()->create(['timezone' => 'UTC']);
+    $owner = User::factory()->withOrganization()->withOrganizationPermission(OrganizationPermission::ViewTeamDashboard)->create(['timezone' => 'UTC']);
     $a     = $owner->currentOrganization;
-    $b     = User::factory()->withOrganization()->create()->currentOrganization;
+    $b     = User::factory()->withOrganization()->withOrganizationPermission(OrganizationPermission::ViewTeamDashboard)->create()->currentOrganization;
 
     $other = seedTeamDashboardOrganization($b, User::factory()->create(), 'Bravo', 1800, 2);
 

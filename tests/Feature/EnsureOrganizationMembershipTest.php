@@ -12,7 +12,7 @@ test('a member can visit an organization they belong to', function () {
     $user = User::factory()->withOrganization()->create();
 
     actingAs($user)
-        ->get(route('dashboard.index', ['organization' => $user->currentOrganization->slug]))
+        ->get(route('dashboard.admin', ['organization' => $user->currentOrganization->slug]))
         ->assertOk();
 });
 
@@ -24,7 +24,7 @@ test('a non-member gets a not found response, not a forbidden one', function () 
     $otherOrganization = Organization::factory()->create();
 
     actingAs($user)
-        ->get(route('dashboard.index', ['organization' => $otherOrganization->slug]))
+        ->get(route('dashboard.admin', ['organization' => $otherOrganization->slug]))
         ->assertNotFound();
 });
 
@@ -33,7 +33,7 @@ test('visiting a different organization updates current_organization_id', functi
     $otherOrganization = Organization::factory()->create();
     $otherOrganization->addOwner($user);
 
-    actingAs($user)->get(route('dashboard.index', ['organization' => $otherOrganization->slug]));
+    actingAs($user)->get(route('dashboard.admin', ['organization' => $otherOrganization->slug]));
 
     expect($user->refresh()->current_organization_id)->toBe($otherOrganization->id);
 });
@@ -49,7 +49,7 @@ test('the response for the switched-to organization already reports it as curren
     $otherOrganization->addOwner($user);
 
     actingAs($user)
-        ->get(route('dashboard.index', ['organization' => $otherOrganization->slug]))
+        ->get(route('dashboard.admin', ['organization' => $otherOrganization->slug]))
         ->assertOk()
         ->assertInertia(
             fn(Assert $page) => $page

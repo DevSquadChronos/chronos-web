@@ -15,17 +15,28 @@ use Mockery\MockInterface;
 
 use function Pest\Laravel\actingAs;
 
-test('owners, admins and managers open the team dashboard', function (string $role) {
-    $user = User::factory()->withOrganization(role: $role)->create();
+test('managers open the team dashboard', function () {
+    $user = User::factory()->withOrganization(role: DefaultOrganizationRoles::MANAGER)->create();
 
     actingAs($user)
         ->get(teamDashboardUrl($user->currentOrganization))
         ->assertOk()
         ->assertInertia(fn(Assert $page) => $page->component('dashboard/team'));
+});
+
+test('owners and workspace admins are sent from the team dashboard to the admin dashboard', function (string $role) {
+    $user = User::factory()->withOrganization(role: $role)->create();
+
+    actingAs($user)
+        ->get(teamDashboardUrl($user->currentOrganization))
+        ->assertRedirect(adminDashboardUrl($user->currentOrganization));
+
+    actingAs($user)
+        ->get(teamDashboardExportUrl($user->currentOrganization))
+        ->assertRedirect(adminDashboardUrl($user->currentOrganization));
 })->with([
     DefaultOrganizationRoles::OWNER,
     DefaultOrganizationRoles::ADMIN,
-    DefaultOrganizationRoles::MANAGER,
 ]);
 
 test('a member is sent to their user dashboard and receives none of the team data', function (string $role) {
@@ -76,7 +87,7 @@ test('a manager whose team dashboard permission is revoked is sent to their user
 test('the page sends the period, the window in the viewer timezone, the scope, the filters and the options', function () {
     $this->travelTo(CarbonImmutable::parse('2026-10-07 02:00:00', 'UTC'));
 
-    $owner = User::factory()->withOrganization()->create([
+    $owner = User::factory()->withOrganization()->withOrganizationPermission(OrganizationPermission::ViewTeamDashboard)->create([
         'name'     => 'Olivia Owner',
         'timezone' => 'America/Sao_Paulo',
         'avatar'   => 'https://example.com/olivia.png',
@@ -108,7 +119,7 @@ test('the page sends the period, the window in the viewer timezone, the scope, t
 });
 
 test('a viewer without a stored timezone is reported so the browser can save one', function () {
-    $owner = User::factory()->withOrganization()->create(['timezone' => null]);
+    $owner = User::factory()->withOrganization()->withOrganizationPermission(OrganizationPermission::ViewTeamDashboard)->create(['timezone' => null]);
 
     actingAs($owner)
         ->get(teamDashboardUrl($owner->currentOrganization))
@@ -116,7 +127,7 @@ test('a viewer without a stored timezone is reported so the browser can save one
 });
 
 test('the scope and the role filter follow the viewer role', function (string $role, string $scope, bool $canFilterByRole) {
-    $user = User::factory()->withOrganization(role: $role)->create();
+    $user = User::factory()->withOrganization(role: $role)->withOrganizationPermission(OrganizationPermission::ViewTeamDashboard)->create();
 
     actingAs($user)
         ->get(teamDashboardUrl($user->currentOrganization))
@@ -130,7 +141,7 @@ test('the scope and the role filter follow the viewer role', function (string $r
 ]);
 
 test('the people sections share one deferred group and the others each get their own', function () {
-    $owner = User::factory()->withOrganization()->create();
+    $owner = User::factory()->withOrganization()->withOrganizationPermission(OrganizationPermission::ViewTeamDashboard)->create();
 
     $page = actingAs($owner)
         ->get(teamDashboardUrl($owner->currentOrganization))
@@ -154,6 +165,8 @@ test('recent screencasts are only offered to a viewer who may see team screencas
     $admin        = activeMemberOf($organization, DefaultOrganizationRoles::ADMIN);
     activeMemberOf($organization);
 
+    overrideOrganizationPermission($organization, $admin, OrganizationPermission::ViewTeamDashboard, granted: true);
+
     $withPermission = actingAs($admin)->get(teamDashboardUrl($organization))->viewData('page');
 
     expect($withPermission['props']['canViewTeamScreencasts'])->toBeTrue()
@@ -173,7 +186,7 @@ test('recent screencasts are only offered to a viewer who may see team screencas
 });
 
 test('a section whose resolver throws is rescued while the others still resolve', function () {
-    $owner = User::factory()->withOrganization()->create();
+    $owner = User::factory()->withOrganization()->withOrganizationPermission(OrganizationPermission::ViewTeamDashboard)->create();
 
     Exceptions::fake();
 
@@ -204,7 +217,7 @@ test('a section whose resolver throws is rescued while the others still resolve'
 test('the team dashboard does not rewrite asset urls to the tenant asset route', function () {
     app(Vite::class)->useHotFile(storage_path('framework/testing/definitely-not-hot'));
 
-    $owner = User::factory()->withOrganization()->create();
+    $owner = User::factory()->withOrganization()->withOrganizationPermission(OrganizationPermission::ViewTeamDashboard)->create();
 
     actingAs($owner)
         ->get(teamDashboardUrl($owner->currentOrganization))

@@ -4,28 +4,36 @@ declare(strict_types = 1);
 
 use App\Enums\OrganizationPermission;
 use App\Models\Organization;
+use App\Models\Role;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
 
-/** @param array<int, OrganizationPermission> $revoked */
-function workspaceAdminWithout(Organization $organization, array $revoked): User
+/** @param array<int, OrganizationPermission> $dashboards */
+function viewerWithDashboards(Organization $organization, array $dashboards): User
 {
-    $admin = activeMemberOf($organization, DefaultOrganizationRoles::ADMIN);
+    $role = $organization->run(function () use ($dashboards) {
+        $role = Role::factory()->create(['name' => 'Dashboard Viewer', 'slug' => 'dashboard-viewer']);
 
-    foreach ($revoked as $permission) {
-        overrideOrganizationPermission($organization, $admin, $permission, granted: false);
-    }
+        foreach ($dashboards as $permission) {
+            $role->rolePermissions()->create(['permission' => $permission->value]);
+        }
 
-    return $admin;
+        return $role;
+    });
+
+    $viewer = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($viewer, ['role_id' => $organization->roleIdFor($role->slug)]);
+
+    return $viewer;
 }
 
-test('a refused dashboard sends the viewer to the first dashboard they can open, user then team then admin', function (string $requested, array $revoked, string $expected) {
+test('a refused dashboard sends the viewer to the first dashboard they can open, user then team then admin', function (string $requested, array $dashboards, string $expected) {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
-    $admin        = workspaceAdminWithout($organization, $revoked);
+    $viewer       = viewerWithDashboards($organization, $dashboards);
 
     $urls = [
         'user'  => userDashboardUrl($organization),
@@ -33,31 +41,46 @@ test('a refused dashboard sends the viewer to the first dashboard they can open,
         'admin' => adminDashboardUrl($organization),
     ];
 
-    actingAs($admin)
+    actingAs($viewer)
         ->get($urls[$requested])
         ->assertRedirect($urls[$expected]);
 })->with([
-    'user refused, team allowed'         => ['user', [OrganizationPermission::ViewUserDashboard], 'team'],
-    'user and team refused'              => ['user', [OrganizationPermission::ViewUserDashboard, OrganizationPermission::ViewTeamDashboard], 'admin'],
-    'team refused'                       => ['team', [OrganizationPermission::ViewTeamDashboard], 'user'],
-    'team and user refused'              => ['team', [OrganizationPermission::ViewTeamDashboard, OrganizationPermission::ViewUserDashboard], 'admin'],
-    'admin refused'                      => ['admin', [OrganizationPermission::ViewAdminDashboard], 'user'],
-    'admin and user refused, user kept'  => ['admin', [OrganizationPermission::ViewAdminDashboard, OrganizationPermission::ViewUserDashboard], 'user'],
-    'every dashboard refused, user kept' => ['admin', [OrganizationPermission::ViewUserDashboard, OrganizationPermission::ViewTeamDashboard, OrganizationPermission::ViewAdminDashboard], 'user'],
+    'user refused, team and admin allowed' => ['user', [OrganizationPermission::ViewTeamDashboard, OrganizationPermission::ViewAdminDashboard], 'team'],
+    'user refused, admin allowed'          => ['user', [OrganizationPermission::ViewAdminDashboard], 'admin'],
+    'team refused, user and admin allowed' => ['team', [OrganizationPermission::ViewUserDashboard, OrganizationPermission::ViewAdminDashboard], 'user'],
+    'team refused, admin allowed'          => ['team', [OrganizationPermission::ViewAdminDashboard], 'admin'],
+    'admin refused, user and team allowed' => ['admin', [OrganizationPermission::ViewUserDashboard, OrganizationPermission::ViewTeamDashboard], 'user'],
+    'admin refused, only team granted'     => ['admin', [OrganizationPermission::ViewTeamDashboard], 'user'],
+    'admin refused, nothing granted'       => ['admin', [], 'user'],
+    'team refused, nothing granted'        => ['team', [], 'user'],
 ]);
 
 test('signing in without the user dashboard lands on the team dashboard', function () {
-    $owner = User::factory()->withOrganization()->create();
-    $admin = workspaceAdminWithout($owner->currentOrganization, [OrganizationPermission::ViewUserDashboard]);
+    $owner  = User::factory()->withOrganization()->create();
+    $viewer = viewerWithDashboards($owner->currentOrganization, [OrganizationPermission::ViewTeamDashboard, OrganizationPermission::ViewAdminDashboard]);
 
-    $admin->update(['current_organization_id' => $owner->currentOrganization->id]);
-
-    actingAs($admin)
+    actingAs($viewer)
         ->followingRedirects()
         ->get(route('home'))
         ->assertOk()
         ->assertInertia(fn(Assert $page) => $page->component('dashboard/team'));
 });
+
+test('each default role lands on its own dashboard after signing in', function (string $role, string $component) {
+    $user = User::factory()->withOrganization(role: $role)->create();
+
+    actingAs($user)
+        ->followingRedirects()
+        ->get(route('home'))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page->component($component));
+})->with([
+    'owner'       => [DefaultOrganizationRoles::OWNER, 'dashboard/admin'],
+    'admin'       => [DefaultOrganizationRoles::ADMIN, 'dashboard/admin'],
+    'manager'     => [DefaultOrganizationRoles::MANAGER, 'dashboard/user'],
+    'member'      => [DefaultOrganizationRoles::MEMBER, 'dashboard/user'],
+    'custom role' => [DefaultOrganizationRoles::CUSTOM, 'dashboard/user'],
+]);
 
 test('no default role is ever refused a dashboard page it reaches from the app', function (string $role) {
     $user         = User::factory()->withOrganization(role: $role)->create();

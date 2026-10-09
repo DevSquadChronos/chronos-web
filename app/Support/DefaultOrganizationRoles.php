@@ -32,7 +32,10 @@ class DefaultOrganizationRoles
         return [
             self::OWNER => [
                 'name'        => 'Owner',
-                'permissions' => OrganizationPermission::cases(),
+                'permissions' => array_values(array_filter(
+                    OrganizationPermission::cases(),
+                    fn(OrganizationPermission $permission) => !in_array($permission, self::memberDashboards(), true)
+                )),
             ],
             self::ADMIN => [
                 'name'        => 'Workspace Admin',
@@ -44,8 +47,6 @@ class DefaultOrganizationRoles
                     OrganizationPermission::ManageTeamTime,
                     OrganizationPermission::ViewTeamScreencasts,
                     OrganizationPermission::ViewAdminDashboard,
-                    OrganizationPermission::ViewTeamDashboard,
-                    OrganizationPermission::ViewUserDashboard,
                 ],
             ],
             self::MANAGER => [
@@ -71,5 +72,11 @@ class DefaultOrganizationRoles
                 ],
             ],
         ];
+    }
+
+    /** @return array<int, OrganizationPermission> */
+    private static function memberDashboards(): array
+    {
+        return [OrganizationPermission::ViewTeamDashboard, OrganizationPermission::ViewUserDashboard];
     }
 }

@@ -2,6 +2,7 @@
 
 declare(strict_types = 1);
 
+use App\Enums\OrganizationPermission;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
@@ -10,7 +11,7 @@ use Carbon\CarbonImmutable;
 
 function teamProjectsOwner(): User
 {
-    return User::factory()->withOrganization()->create(['timezone' => 'UTC']);
+    return User::factory()->withOrganization()->withOrganizationPermission(OrganizationPermission::ViewTeamDashboard)->create(['timezone' => 'UTC']);
 }
 
 beforeEach(function () {

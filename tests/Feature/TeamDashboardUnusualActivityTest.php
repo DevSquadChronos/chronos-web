@@ -2,6 +2,7 @@
 
 declare(strict_types = 1);
 
+use App\Enums\OrganizationPermission;
 use App\Models\Activity;
 use App\Models\Organization;
 use App\Models\TrackingSession;
@@ -23,7 +24,7 @@ function unusualMember(Organization $organization, string $name): User
 
 function unusualOwner(): User
 {
-    $owner = User::factory()->withOrganization()->create(['name' => 'Olivia Owner', 'timezone' => 'UTC']);
+    $owner = User::factory()->withOrganization()->withOrganizationPermission(OrganizationPermission::ViewTeamDashboard)->create(['name' => 'Olivia Owner', 'timezone' => 'UTC']);
 
     $owner->currentOrganization->users()->updateExistingPivot($owner->id, ['created_at' => CarbonImmutable::parse('2026-09-01 12:00:00', 'UTC')]);
 

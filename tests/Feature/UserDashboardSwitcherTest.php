@@ -10,18 +10,30 @@ use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
 
-test('owners, admins and managers can switch to the team dashboard, members cannot', function (string $role, bool $canViewTeam) {
+test('managers can switch to the team dashboard, members cannot', function (string $role, bool $canViewTeam) {
     $user = User::factory()->withOrganization(role: $role)->create();
 
     actingAs($user)
         ->get(userDashboardUrl($user->currentOrganization))
         ->assertInertia(fn(Assert $page) => $page->where('can.organization.viewTeamDashboard', $canViewTeam));
 })->with([
-    'owner'       => [DefaultOrganizationRoles::OWNER, true],
-    'admin'       => [DefaultOrganizationRoles::ADMIN, true],
     'manager'     => [DefaultOrganizationRoles::MANAGER, true],
     'member'      => [DefaultOrganizationRoles::MEMBER, false],
     'custom role' => [DefaultOrganizationRoles::CUSTOM, false],
+]);
+
+test('owners and workspace admins get neither the user nor the team dashboard to switch between', function (string $role) {
+    $user = User::factory()->withOrganization(role: $role)->create();
+
+    actingAs($user)
+        ->get(adminDashboardUrl($user->currentOrganization))
+        ->assertInertia(fn(Assert $page) => $page
+            ->where('can.organization.viewAdminDashboard', true)
+            ->where('can.organization.viewUserDashboard', false)
+            ->where('can.organization.viewTeamDashboard', false));
+})->with([
+    DefaultOrganizationRoles::OWNER,
+    DefaultOrganizationRoles::ADMIN,
 ]);
 
 test('the switcher follows the team dashboard permission rather than the role', function () {
@@ -35,8 +47,8 @@ test('the switcher follows the team dashboard permission rather than the role', 
         ->assertInertia(fn(Assert $page) => $page->where('can.organization.viewTeamDashboard', true));
 });
 
-test('the team dashboard renders for every role that can switch to it', function (string $role, DashboardScope $scope) {
-    $user = User::factory()->withOrganization(role: $role)->create();
+test('the team dashboard scope follows the role of whoever may open it', function (string $role, DashboardScope $scope) {
+    $user = User::factory()->withOrganization(role: $role)->withOrganizationPermission(OrganizationPermission::ViewTeamDashboard)->create();
 
     actingAs($user)
         ->get(teamDashboardUrl($user->currentOrganization))

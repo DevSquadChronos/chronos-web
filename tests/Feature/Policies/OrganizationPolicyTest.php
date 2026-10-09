@@ -216,8 +216,8 @@ test('the dashboards each role can view follow its permissions', function (strin
         ->and($member->can('viewTeamDashboard', $organization))->toBe($team)
         ->and($member->can('viewUserDashboard', $organization))->toBe($user);
 })->with([
-    'owner'   => [DefaultOrganizationRoles::OWNER, true, true, true],
-    'admin'   => [DefaultOrganizationRoles::ADMIN, true, true, true],
+    'owner'   => [DefaultOrganizationRoles::OWNER, true, false, false],
+    'admin'   => [DefaultOrganizationRoles::ADMIN, true, false, false],
     'manager' => [DefaultOrganizationRoles::MANAGER, false, true, true],
     'member'  => [DefaultOrganizationRoles::MEMBER, false, false, true],
     'custom'  => [DefaultOrganizationRoles::CUSTOM, false, false, true],

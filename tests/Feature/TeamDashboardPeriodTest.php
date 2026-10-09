@@ -2,6 +2,7 @@
 
 declare(strict_types = 1);
 
+use App\Enums\OrganizationPermission;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -10,7 +11,7 @@ use function Pest\Laravel\actingAs;
 
 function teamPeriodOwner(string $timezone = 'America/Sao_Paulo'): User
 {
-    return User::factory()->withOrganization()->create(['timezone' => $timezone]);
+    return User::factory()->withOrganization()->withOrganizationPermission(OrganizationPermission::ViewTeamDashboard)->create(['timezone' => $timezone]);
 }
 
 function teamPeriodMidnight(string $date, string $timezone = 'America/Sao_Paulo'): CarbonImmutable

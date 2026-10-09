@@ -11,6 +11,7 @@ import TeamActivityList from '@/components/dashboard/admin/team-activity-list';
 import TeamMembersValue from '@/components/dashboard/admin/team-members-value';
 import TimeByProjectChart from '@/components/dashboard/admin/time-by-project-chart';
 import TotalTrackedValue from '@/components/dashboard/admin/total-tracked-value';
+import GetStartedCard from '@/components/get-started-card';
 import { useAdminDashboardView } from '@/hooks/use-admin-dashboard-view';
 import { resolveDateRange } from '@/lib/resolve-date-range';
 import { cn } from '@/lib/utils';
@@ -77,6 +78,8 @@ export default function AdminDashboard() {
                     className="w-full @min-[1024px]:w-fit"
                 />
             </div>
+
+            <GetStartedCard />
 
             <DashboardFilterBar
                 filters={filters}

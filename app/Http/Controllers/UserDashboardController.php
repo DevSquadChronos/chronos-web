@@ -5,15 +5,12 @@ declare(strict_types = 1);
 namespace App\Http\Controllers;
 
 use App\Actions\Dashboard\BuildDashboardExportRows;
-use App\Actions\Dashboard\ResolveGetStartedChecklist;
 use App\Actions\Dashboard\UserDashboardWidgets;
 use App\DTO\Dashboard\DashboardWindowDTO;
 use App\Enums\UserDashboardWidget;
-use App\Http\Requests\Dashboard\DismissGetStartedRequest;
 use App\Http\Requests\Dashboard\UserDashboardRequest;
 use App\Models\Organization;
 use App\Models\User;
-use Illuminate\Http\RedirectResponse;
 use Inertia\DeferProp;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -24,11 +21,7 @@ class UserDashboardController
     public function index(
         UserDashboardRequest $request,
         UserDashboardWidgets $widgets,
-        ResolveGetStartedChecklist $checklist,
     ): Response {
-        /** @var Organization $organization */
-        $organization = tenant();
-
         /** @var User $user */
         $user   = $request->user();
         $window = $request->window();
@@ -43,7 +36,6 @@ class UserDashboardController
                 'name'   => $user->name,
                 'avatar' => $user->avatar,
             ],
-            'getStarted' => $checklist->handle($user, $organization),
             ...$this->deferredWidgets($widgets, $user, $window),
         ]);
     }
@@ -65,23 +57,6 @@ class UserDashboardController
             $window,
             includePerson: false,
         );
-    }
-
-    public function destroyGetStarted(
-        DismissGetStartedRequest $request,
-        ResolveGetStartedChecklist $checklist,
-    ): RedirectResponse {
-        /** @var Organization $organization */
-        $organization = tenant();
-
-        /** @var User $user */
-        $user = $request->user();
-
-        $checklist->ownerMembership($user, $organization)?->dismissGetStarted();
-
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('Checklist dismissed.')]);
-
-        return back();
     }
 
     /** @return array<string, DeferProp> */

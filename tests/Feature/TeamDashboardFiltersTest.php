@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 use App\Actions\Dashboard\TeamDashboardWidgets;
 use App\DTO\Dashboard\TeamDashboardQueryDTO;
+use App\Enums\OrganizationPermission;
 use App\Models\Organization;
 use App\Models\Project;
 use App\Models\Role;
@@ -89,7 +90,7 @@ function teamMemberOn(Organization $organization, Project $project, string $name
 }
 
 test('the filters default to empty when no query params are given', function () {
-    $user = User::factory()->withOrganization()->create();
+    $user = User::factory()->withOrganization()->withOrganizationPermission(OrganizationPermission::ViewTeamDashboard)->create();
 
     actingAs($user)
         ->get(teamDashboardUrl($user->currentOrganization))
@@ -100,7 +101,7 @@ test('the filters default to empty when no query params are given', function () 
 });
 
 test('the project filter accepts a project belonging to the current organization', function () {
-    $user         = User::factory()->withOrganization()->create();
+    $user         = User::factory()->withOrganization()->withOrganizationPermission(OrganizationPermission::ViewTeamDashboard)->create();
     $organization = $user->currentOrganization;
 
     $project = $organization->run(fn() => Project::factory()->create());
@@ -111,7 +112,7 @@ test('the project filter accepts a project belonging to the current organization
 });
 
 test('the project filter accepts a legacy scalar project param', function () {
-    $user         = User::factory()->withOrganization()->create();
+    $user         = User::factory()->withOrganization()->withOrganizationPermission(OrganizationPermission::ViewTeamDashboard)->create();
     $organization = $user->currentOrganization;
 
     $project = $organization->run(fn() => Project::factory()->create());
@@ -123,7 +124,7 @@ test('the project filter accepts a legacy scalar project param', function () {
 });
 
 test('the project filter drops a nonexistent or cross-organization project', function () {
-    $user           = User::factory()->withOrganization()->create();
+    $user           = User::factory()->withOrganization()->withOrganizationPermission(OrganizationPermission::ViewTeamDashboard)->create();
     $organization   = $user->currentOrganization;
     $otherOrg       = Organization::factory()->create();
     $foreignProject = $otherOrg->run(fn() => Project::factory()->create());
@@ -138,7 +139,7 @@ test('the project filter drops a nonexistent or cross-organization project', fun
 });
 
 test('selecting multiple projects narrows the person options to members of any of them', function () {
-    $user         = User::factory()->withOrganization()->create();
+    $user         = User::factory()->withOrganization()->withOrganizationPermission(OrganizationPermission::ViewTeamDashboard)->create();
     $organization = $user->currentOrganization;
 
     [$projectA, $projectB, $projectC] = $organization->run(fn() => Project::factory()->count(3)->create()->all());
@@ -158,7 +159,7 @@ test('selecting multiple projects narrows the person options to members of any o
 });
 
 test('the role filter accepts a built-in role slug', function (string $role) {
-    $user = User::factory()->withOrganization()->create();
+    $user = User::factory()->withOrganization()->withOrganizationPermission(OrganizationPermission::ViewTeamDashboard)->create();
 
     actingAs($user)
         ->get(teamDashboardUrl($user->currentOrganization, ['role' => [$role]]))
@@ -171,7 +172,7 @@ test('the role filter accepts a built-in role slug', function (string $role) {
 ]);
 
 test('the role filter accepts a legacy scalar role param', function () {
-    $user = User::factory()->withOrganization()->create();
+    $user = User::factory()->withOrganization()->withOrganizationPermission(OrganizationPermission::ViewTeamDashboard)->create();
 
     actingAs($user)
         ->get(teamDashboardUrl($user->currentOrganization, ['role' => DefaultOrganizationRoles::MEMBER]))
@@ -180,7 +181,7 @@ test('the role filter accepts a legacy scalar role param', function () {
 });
 
 test('the role filter drops the custom-role sentinel and unknown slugs', function (string $role) {
-    $user = User::factory()->withOrganization()->create();
+    $user = User::factory()->withOrganization()->withOrganizationPermission(OrganizationPermission::ViewTeamDashboard)->create();
 
     actingAs($user)
         ->get(teamDashboardUrl($user->currentOrganization, ['role' => [$role]]))
@@ -188,7 +189,7 @@ test('the role filter drops the custom-role sentinel and unknown slugs', functio
 })->with([DefaultOrganizationRoles::CUSTOM, 'not-a-role']);
 
 test('the role filter accepts an organization-defined custom role', function () {
-    $user         = User::factory()->withOrganization()->create();
+    $user         = User::factory()->withOrganization()->withOrganizationPermission(OrganizationPermission::ViewTeamDashboard)->create();
     $organization = $user->currentOrganization;
 
     $slug = $organization->run(
@@ -209,7 +210,7 @@ test('the role filter accepts an organization-defined custom role', function () 
 });
 
 test('the role filter drops invalid slugs and deduplicates valid ones', function () {
-    $user = User::factory()->withOrganization()->create();
+    $user = User::factory()->withOrganization()->withOrganizationPermission(OrganizationPermission::ViewTeamDashboard)->create();
 
     actingAs($user)
         ->get(teamDashboardUrl($user->currentOrganization, [
@@ -219,7 +220,7 @@ test('the role filter drops invalid slugs and deduplicates valid ones', function
 });
 
 test('selecting multiple roles narrows the person options to members holding any of them', function () {
-    $user         = User::factory()->withOrganization()->create();
+    $user         = User::factory()->withOrganization()->withOrganizationPermission(OrganizationPermission::ViewTeamDashboard)->create();
     $organization = $user->currentOrganization;
 
     $manager = User::factory()->create(['name' => 'Manager Person']);
@@ -240,7 +241,7 @@ test('selecting multiple roles narrows the person options to members holding any
 });
 
 test('combining a project and role filter narrows to members matching both', function () {
-    $user         = User::factory()->withOrganization()->create();
+    $user         = User::factory()->withOrganization()->withOrganizationPermission(OrganizationPermission::ViewTeamDashboard)->create();
     $organization = $user->currentOrganization;
 
     $project = $organization->run(fn() => Project::factory()->create());
@@ -260,7 +261,7 @@ test('combining a project and role filter narrows to members matching both', fun
 });
 
 test('the people filter accepts a member of the current organization, active or deactivated', function () {
-    $user         = User::factory()->withOrganization()->create();
+    $user         = User::factory()->withOrganization()->withOrganizationPermission(OrganizationPermission::ViewTeamDashboard)->create();
     $organization = $user->currentOrganization;
     $member       = activeMemberOf($organization);
 
@@ -276,7 +277,7 @@ test('the people filter accepts a member of the current organization, active or 
 });
 
 test('the people filter accepts a legacy scalar people param', function () {
-    $user         = User::factory()->withOrganization()->create();
+    $user         = User::factory()->withOrganization()->withOrganizationPermission(OrganizationPermission::ViewTeamDashboard)->create();
     $organization = $user->currentOrganization;
     $member       = activeMemberOf($organization);
 
@@ -287,9 +288,9 @@ test('the people filter accepts a legacy scalar people param', function () {
 });
 
 test('the people filter drops a nonexistent or cross-organization person', function () {
-    $user          = User::factory()->withOrganization()->create();
+    $user          = User::factory()->withOrganization()->withOrganizationPermission(OrganizationPermission::ViewTeamDashboard)->create();
     $organization  = $user->currentOrganization;
-    $foreignPerson = User::factory()->withOrganization()->create();
+    $foreignPerson = User::factory()->withOrganization()->withOrganizationPermission(OrganizationPermission::ViewTeamDashboard)->create();
 
     actingAs($user)
         ->get(teamDashboardUrl($organization, ['people' => [$foreignPerson->id]]))
@@ -303,7 +304,7 @@ test('the people filter drops a nonexistent or cross-organization person', funct
 });
 
 test('the dashboard combines project, role and people filters simultaneously', function () {
-    $user         = User::factory()->withOrganization()->create();
+    $user         = User::factory()->withOrganization()->withOrganizationPermission(OrganizationPermission::ViewTeamDashboard)->create();
     $organization = $user->currentOrganization;
     $project      = $organization->run(fn() => Project::factory()->create());
     $member       = teamMemberOn($organization, $project, 'Project Member');
@@ -322,7 +323,7 @@ test('the dashboard combines project, role and people filters simultaneously', f
 });
 
 test('the dashboard exposes project, role and person options shaped for the filter dropdowns', function () {
-    $user         = User::factory()->withOrganization()->create();
+    $user         = User::factory()->withOrganization()->withOrganizationPermission(OrganizationPermission::ViewTeamDashboard)->create();
     $organization = $user->currentOrganization;
     $organization->run(fn() => Project::factory()->create(['name' => 'Website Redesign']));
 
@@ -358,7 +359,7 @@ test('the dashboard exposes project, role and person options shaped for the filt
 });
 
 test('roleOptions includes an organization-defined custom role', function () {
-    $user         = User::factory()->withOrganization()->create();
+    $user         = User::factory()->withOrganization()->withOrganizationPermission(OrganizationPermission::ViewTeamDashboard)->create();
     $organization = $user->currentOrganization;
 
     $organization->run(
@@ -377,7 +378,7 @@ test('roleOptions includes an organization-defined custom role', function () {
 });
 
 test('selecting a project narrows the person options to that project\'s members', function () {
-    $user         = User::factory()->withOrganization()->create();
+    $user         = User::factory()->withOrganization()->withOrganizationPermission(OrganizationPermission::ViewTeamDashboard)->create();
     $organization = $user->currentOrganization;
 
     $project      = $organization->run(fn() => Project::factory()->create());
@@ -396,7 +397,7 @@ test('selecting a project narrows the person options to that project\'s members'
 });
 
 test('selecting a project drops a requested person who does not belong to it', function () {
-    $user         = User::factory()->withOrganization()->create();
+    $user         = User::factory()->withOrganization()->withOrganizationPermission(OrganizationPermission::ViewTeamDashboard)->create();
     $organization = $user->currentOrganization;
 
     $project         = $organization->run(fn() => Project::factory()->create());
@@ -413,7 +414,7 @@ test('selecting a project drops a requested person who does not belong to it', f
 });
 
 test('owners and workspace admins see every project and every member regardless of project membership', function (string $role) {
-    $user         = User::factory()->withOrganization(role: $role)->create();
+    $user         = User::factory()->withOrganization(role: $role)->withOrganizationPermission(OrganizationPermission::ViewTeamDashboard)->create();
     $organization = $user->currentOrganization;
 
     $organization->run(fn() => Project::factory()->create(['name' => 'Project A']));
@@ -471,7 +472,7 @@ test('product managers cannot select a project or person outside their own proje
 });
 
 test('only owners and workspace admins can select a role via query params', function (string $role, bool $expectRoleApplied) {
-    $user = User::factory()->withOrganization(role: $role)->create();
+    $user = User::factory()->withOrganization(role: $role)->withOrganizationPermission(OrganizationPermission::ViewTeamDashboard)->create();
 
     actingAs($user)
         ->get(teamDashboardUrl($user->currentOrganization, ['role' => [DefaultOrganizationRoles::MEMBER]]))
@@ -507,7 +508,7 @@ test('the sections resolve against the filters visibility allowed, not the ones 
 });
 
 test('owners and admins read every project unless they filter, managers only their own', function () {
-    $owner        = User::factory()->withOrganization()->create();
+    $owner        = User::factory()->withOrganization()->withOrganizationPermission(OrganizationPermission::ViewTeamDashboard)->create();
     $organization = $owner->currentOrganization;
     $project      = $organization->run(fn() => Project::factory()->create());
     $manager      = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
@@ -520,7 +521,7 @@ test('owners and admins read every project unless they filter, managers only the
 });
 
 test('the people default to every active offered member', function () {
-    $owner        = User::factory()->withOrganization()->create(['name' => 'Olivia Owner']);
+    $owner        = User::factory()->withOrganization()->withOrganizationPermission(OrganizationPermission::ViewTeamDashboard)->create(['name' => 'Olivia Owner']);
     $organization = $owner->currentOrganization;
     $active       = activeMemberOf($organization);
     $deactivated  = activeMemberOf($organization);
@@ -535,7 +536,7 @@ test('the people default to every active offered member', function () {
 });
 
 test('a requested subset of people is honored', function () {
-    $owner        = User::factory()->withOrganization()->create();
+    $owner        = User::factory()->withOrganization()->withOrganizationPermission(OrganizationPermission::ViewTeamDashboard)->create();
     $organization = $owner->currentOrganization;
     $first        = activeMemberOf($organization);
     activeMemberOf($organization);
@@ -545,7 +546,7 @@ test('a requested subset of people is honored', function () {
 });
 
 test('a deactivated member counts only when explicitly requested', function () {
-    $owner        = User::factory()->withOrganization()->create();
+    $owner        = User::factory()->withOrganization()->withOrganizationPermission(OrganizationPermission::ViewTeamDashboard)->create();
     $organization = $owner->currentOrganization;
     $deactivated  = activeMemberOf($organization);
     $organization->users()->updateExistingPivot($deactivated->id, ['deactivated_at' => now()]);

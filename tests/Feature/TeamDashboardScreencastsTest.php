@@ -18,7 +18,7 @@ function teamCapture(Organization $organization, User $person, string $capturedA
 {
     $capturedAt = CarbonImmutable::parse($capturedAtUtc, 'UTC');
 
-    $entry = userDashboardEntry($organization, $person, $capturedAt->subMinutes(5), 1800, $project === null ? [] : ['project_id' => $project->id]);
+    $entry = userDashboardEntry($organization, $person, $capturedAt->subMinutes(5), 1800, $project instanceof Project ? ['project_id' => $project->id] : []);
 
     return $organization->run(fn() => Screenshot::factory()->create([
         'time_entry_id' => $entry->id,
@@ -29,7 +29,7 @@ function teamCapture(Organization $organization, User $person, string $capturedA
 
 function teamScreencastsOwner(): User
 {
-    return User::factory()->withOrganization()->create(['timezone' => 'UTC']);
+    return User::factory()->withOrganization()->withOrganizationPermission(OrganizationPermission::ViewTeamDashboard)->create(['timezone' => 'UTC']);
 }
 
 /**
@@ -124,6 +124,8 @@ test('an admin never receives the owner screencasts', function () {
     $member       = activeMemberOf($organization);
     $admin->update(['current_organization_id' => $organization->id]);
 
+    overrideOrganizationPermission($organization, $admin, OrganizationPermission::ViewTeamDashboard, granted: true);
+
     teamCapture($organization, $owner, '2026-10-07 09:10:00');
     $kept = teamCapture($organization, $member, '2026-10-07 08:10:00');
 
@@ -154,6 +156,8 @@ test('a viewer without team screencast access gets neither the flag nor the sect
     $organization = $owner->currentOrganization;
     $admin        = activeMemberOf($organization, DefaultOrganizationRoles::ADMIN);
     activeMemberOf($organization);
+
+    overrideOrganizationPermission($organization, $admin, OrganizationPermission::ViewTeamDashboard, granted: true);
 
     OrganizationUserPermissionOverride::forceCreate([
         'organization_id' => $organization->id,

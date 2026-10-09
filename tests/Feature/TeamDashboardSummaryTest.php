@@ -2,6 +2,7 @@
 
 declare(strict_types = 1);
 
+use App\Enums\OrganizationPermission;
 use App\Models\Activity;
 use App\Models\Project;
 use App\Models\Task;
@@ -17,7 +18,7 @@ function teamSummaryLocal(string $localDateTime): CarbonImmutable
 
 function teamSummaryOwner(): User
 {
-    return User::factory()->withOrganization()->create(['timezone' => 'America/Sao_Paulo']);
+    return User::factory()->withOrganization()->withOrganizationPermission(OrganizationPermission::ViewTeamDashboard)->create(['timezone' => 'America/Sao_Paulo']);
 }
 
 beforeEach(function () {

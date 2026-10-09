@@ -32,10 +32,10 @@ test('an organization is identified by the slug in the path', function () {
     $organization = $owner->currentOrganization;
 
     actingAs($owner)
-        ->get(route('dashboard.index', ['organization' => $organization->slug]))
+        ->get(route('dashboard.admin', ['organization' => $organization->slug]))
         ->assertOk();
 
     actingAs($owner)
-        ->get(route('dashboard.index', ['organization' => (string) $organization->id]))
+        ->get(route('dashboard.admin', ['organization' => (string) $organization->id]))
         ->assertNotFound();
 });

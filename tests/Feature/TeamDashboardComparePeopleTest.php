@@ -6,6 +6,7 @@ use App\Actions\Dashboard\ResolveTeamDashboardQuery;
 use App\Actions\Dashboard\TeamDashboardWidgets;
 use App\DTO\Dashboard\DashboardWindowDTO;
 use App\Enums\DashboardPeriod;
+use App\Enums\OrganizationPermission;
 use App\Models\Activity;
 use App\Models\Organization;
 use App\Models\Project;
@@ -34,7 +35,7 @@ function compareMember(Organization $organization, string $name, string $joinedL
 
 function compareOwner(string $timezone = 'America/Sao_Paulo'): User
 {
-    $owner = User::factory()->withOrganization()->create(['name' => 'Olivia Owner', 'timezone' => $timezone]);
+    $owner = User::factory()->withOrganization()->withOrganizationPermission(OrganizationPermission::ViewTeamDashboard)->create(['name' => 'Olivia Owner', 'timezone' => $timezone]);
 
     $owner->currentOrganization->users()->updateExistingPivot($owner->id, ['created_at' => compareLocal('2026-09-01 09:00', $timezone)]);
 

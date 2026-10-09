@@ -6,6 +6,7 @@ use App\Models\Organization;
 use App\Models\Screenshot;
 use App\Models\TimeEntry;
 use App\Models\User;
+use App\Support\DefaultOrganizationRoles;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Storage;
 
@@ -24,7 +25,7 @@ beforeEach(function () {
 });
 
 test('the seven newest screencasts of the window come first', function () {
-    $user         = User::factory()->withOrganization()->create(['timezone' => 'UTC']);
+    $user         = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create(['timezone' => 'UTC']);
     $organization = $user->currentOrganization;
     $entry        = userDashboardEntry($organization, $user, CarbonImmutable::parse('2026-10-07 08:00:00', 'UTC'), 8 * 3600);
 
@@ -39,7 +40,7 @@ test('the seven newest screencasts of the window come first', function () {
 });
 
 test('only the user own screencasts inside the window are listed', function () {
-    $user         = User::factory()->withOrganization()->create(['timezone' => 'UTC']);
+    $user         = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create(['timezone' => 'UTC']);
     $organization = $user->currentOrganization;
     $teammate     = activeMemberOf($organization);
 
@@ -55,7 +56,7 @@ test('only the user own screencasts inside the window are listed', function () {
 });
 
 test('deleted screencasts and screencasts of deleted entries are excluded', function () {
-    $user         = User::factory()->withOrganization()->create(['timezone' => 'UTC']);
+    $user         = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create(['timezone' => 'UTC']);
     $organization = $user->currentOrganization;
 
     $entry        = userDashboardEntry($organization, $user, CarbonImmutable::parse('2026-10-07 08:00:00', 'UTC'), 3600);
@@ -74,7 +75,7 @@ test('each screencast has the capture resource shape', function () {
     Storage::fake('local');
     Storage::disk('local')->put('screenshots/example.png', 'fake-bytes');
 
-    $user         = User::factory()->withOrganization()->create(['timezone' => 'UTC']);
+    $user         = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create(['timezone' => 'UTC']);
     $organization = $user->currentOrganization;
     $entry        = userDashboardEntry($organization, $user, CarbonImmutable::parse('2026-10-07 08:00:00', 'UTC'), 3600);
 

@@ -20,7 +20,7 @@ test('a newly created organization has the default roles seeded for it', functio
             DefaultOrganizationRoles::MEMBER,
             DefaultOrganizationRoles::CUSTOM,
         ]))->toBeTrue()
-        ->and($roles[DefaultOrganizationRoles::OWNER]->rolePermissions)->toHaveCount(count(OrganizationPermission::cases()))
+        ->and($roles[DefaultOrganizationRoles::OWNER]->rolePermissions)->toHaveCount(count(OrganizationPermission::cases()) - 2)
         ->and($roles[DefaultOrganizationRoles::ADMIN]->hasPermission(OrganizationPermission::ManageOrganization))->toBeTrue()
         ->and($roles[DefaultOrganizationRoles::ADMIN]->hasPermission(OrganizationPermission::ManageMembers))->toBeTrue()
         ->and($roles[DefaultOrganizationRoles::ADMIN]->hasPermission(OrganizationPermission::ManageRoles))->toBeTrue()
@@ -48,8 +48,8 @@ test('each default role is granted the dashboards it can view', function (string
         ->and($role->hasPermission(OrganizationPermission::ViewTeamDashboard))->toBe($team)
         ->and($role->hasPermission(OrganizationPermission::ViewUserDashboard))->toBe($user);
 })->with([
-    'owner'   => [DefaultOrganizationRoles::OWNER, true, true, true],
-    'admin'   => [DefaultOrganizationRoles::ADMIN, true, true, true],
+    'owner'   => [DefaultOrganizationRoles::OWNER, true, false, false],
+    'admin'   => [DefaultOrganizationRoles::ADMIN, true, false, false],
     'manager' => [DefaultOrganizationRoles::MANAGER, false, true, true],
     'member'  => [DefaultOrganizationRoles::MEMBER, false, false, true],
     'custom'  => [DefaultOrganizationRoles::CUSTOM, false, false, true],

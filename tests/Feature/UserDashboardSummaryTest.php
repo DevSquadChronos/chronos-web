@@ -5,6 +5,7 @@ declare(strict_types = 1);
 use App\Models\Activity;
 use App\Models\TrackingSession;
 use App\Models\User;
+use App\Support\DefaultOrganizationRoles;
 use Carbon\CarbonImmutable;
 
 function summaryLocal(string $localDateTime): CarbonImmutable
@@ -14,7 +15,7 @@ function summaryLocal(string $localDateTime): CarbonImmutable
 
 function summaryUser(): User
 {
-    return User::factory()->withOrganization()->create(['timezone' => 'America/Sao_Paulo']);
+    return User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create(['timezone' => 'America/Sao_Paulo']);
 }
 
 beforeEach(function () {

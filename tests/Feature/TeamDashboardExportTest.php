@@ -2,6 +2,7 @@
 
 declare(strict_types = 1);
 
+use App\Enums\OrganizationPermission;
 use App\Models\Organization;
 use App\Models\Project;
 use App\Models\Task;
@@ -32,7 +33,7 @@ function teamExportRows(TestResponse $response): array
 
 function teamExportOwner(): User
 {
-    return User::factory()->withOrganization()->create(['name' => 'Olivia Owner', 'timezone' => 'America/Sao_Paulo']);
+    return User::factory()->withOrganization()->withOrganizationPermission(OrganizationPermission::ViewTeamDashboard)->create(['name' => 'Olivia Owner', 'timezone' => 'America/Sao_Paulo']);
 }
 
 function teamExportLocal(string $dateTime): CarbonImmutable
