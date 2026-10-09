@@ -49,6 +49,21 @@ class ResolveDashboardFilters
         return $roles === [] ? null : $roles;
     }
 
+    /** @param ?array<int, int> $visibleUserIds */
+    public function person(?int $requestedPersonId, ?array $visibleUserIds, Organization $organization): ?int
+    {
+        if ($requestedPersonId === null) {
+            return null;
+        }
+
+        $exists = $organization->users()
+            ->wherePivot('user_id', $requestedPersonId)
+            ->when($visibleUserIds !== null, fn($query) => $query->whereIn('users.id', $visibleUserIds))
+            ->exists();
+
+        return $exists ? $requestedPersonId : null;
+    }
+
     /**
      * @param array<int, int> $requestedIds
      * @param ?array<int, int> $offeredIds
