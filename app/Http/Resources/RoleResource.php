@@ -21,14 +21,14 @@ class RoleResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            'id'                 => $this->id,
-            'value'              => $this->slug,
-            'label'              => $this->label(),
-            'isLocked'           => $this->slug === DefaultOrganizationRoles::OWNER,
-            'isDefault'          => in_array($this->slug, DefaultOrganizationRoles::builtIn(), true),
-            'blockedPermissions' => array_map(
+            'id'                => $this->id,
+            'value'             => $this->slug,
+            'label'             => $this->label(),
+            'isLocked'          => $this->slug === DefaultOrganizationRoles::OWNER,
+            'isDefault'         => in_array($this->slug, DefaultOrganizationRoles::builtIn(), true),
+            'lockedPermissions' => array_map(
                 fn(OrganizationPermission $permission) => $permission->value,
-                DefaultOrganizationRoles::blockedPermissions($this->slug)
+                DefaultOrganizationRoles::lockedPermissions($this->slug)
             ),
             'permissions' => collect(OrganizationPermission::cases())
                 ->mapWithKeys(fn(OrganizationPermission $permission) => [

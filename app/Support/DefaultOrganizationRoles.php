@@ -77,8 +77,25 @@ class DefaultOrganizationRoles
     /** @return array<int, OrganizationPermission> */
     public static function blockedPermissions(string $slug): array
     {
-        return in_array($slug, [self::OWNER, self::ADMIN], true)
+        return self::seesOnlyTheAdminDashboard($slug)
             ? [OrganizationPermission::ViewTeamDashboard, OrganizationPermission::ViewUserDashboard]
             : [];
+    }
+
+    /** @return array<int, OrganizationPermission> */
+    public static function requiredPermissions(string $slug): array
+    {
+        return self::seesOnlyTheAdminDashboard($slug) ? [OrganizationPermission::ViewAdminDashboard] : [];
+    }
+
+    /** @return array<int, OrganizationPermission> */
+    public static function lockedPermissions(string $slug): array
+    {
+        return [...self::requiredPermissions($slug), ...self::blockedPermissions($slug)];
+    }
+
+    private static function seesOnlyTheAdminDashboard(string $slug): bool
+    {
+        return in_array($slug, [self::OWNER, self::ADMIN], true);
     }
 }

@@ -31,7 +31,7 @@ type Role = {
     label: string;
     isLocked: boolean;
     isDefault: boolean;
-    blockedPermissions: string[];
+    lockedPermissions: string[];
     permissions: Record<string, boolean>;
 };
 
@@ -278,7 +278,7 @@ export default function Roles({ permissions, roles }: Props) {
                                         disabled={
                                             !can.organization.manageRoles ||
                                             role.isLocked ||
-                                            role.blockedPermissions.includes(
+                                            role.lockedPermissions.includes(
                                                 permission.key,
                                             )
                                         }
@@ -300,8 +300,8 @@ export default function Roles({ permissions, roles }: Props) {
                             className="text-xs text-slate-500 dark:text-slate-400"
                         >
                             Owner permissions are fixed. Owners and workspace
-                            admins only see the admin dashboard, so they can't
-                            get the user or team dashboard.
+                            admins always see the admin dashboard, and never the
+                            user or team dashboard.
                         </TableCell>
                     </TableRow>
                 </TableBody>

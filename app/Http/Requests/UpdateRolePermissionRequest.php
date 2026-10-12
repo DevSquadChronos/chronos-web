@@ -35,7 +35,7 @@ class UpdateRolePermissionRequest extends FormRequest
     public function withValidator(Validator $validator): void
     {
         $validator->after(function (Validator $validator): void {
-            if ($validator->errors()->isNotEmpty() || !$this->boolean('granted')) {
+            if ($validator->errors()->isNotEmpty()) {
                 return;
             }
 
@@ -43,9 +43,12 @@ class UpdateRolePermissionRequest extends FormRequest
             $role = $this->route('role');
 
             $permission = $this->enum('permission', OrganizationPermission::class);
+            $locked     = $this->boolean('granted')
+                ? DefaultOrganizationRoles::blockedPermissions($role->slug)
+                : DefaultOrganizationRoles::requiredPermissions($role->slug);
 
-            if (in_array($permission, DefaultOrganizationRoles::blockedPermissions($role->slug), true)) {
-                $validator->errors()->add('permission', __('Owners and workspace admins only see the admin dashboard.'));
+            if (in_array($permission, $locked, true)) {
+                $validator->errors()->add('permission', __('Owners and workspace admins always see the admin dashboard, and only that one.'));
             }
         });
     }
