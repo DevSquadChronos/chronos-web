@@ -29,6 +29,7 @@ test('a member with no override anywhere receives the system defaults', function
             'screenshotInterval' => ScreenshotInterval::TenMinutes->value,
             'blurScreenshots'    => false,
             'idleReminder'       => IdleReminder::FiveMinutes->value,
+            'usbMonitoring'      => true,
         ],
     ]);
 });
@@ -55,6 +56,7 @@ test('a member with no override inherits the organization-level setting', functi
             'screenshotInterval' => ScreenshotInterval::FiveMinutes->value,
             'blurScreenshots'    => true,
             'idleReminder'       => IdleReminder::TenMinutes->value,
+            'usbMonitoring'      => true,
         ],
     ]);
 });
@@ -165,6 +167,67 @@ test('a personal idle reminder override wins over both the role and the organiza
 
     $response->assertOk();
     $response->assertJsonPath('monitoringSettings.idleReminder', IdleReminder::ThreeMinutes->value);
+});
+
+test('a member with no override anywhere has usb monitoring enabled by default', function () {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+
+    $response = $this->withHeaders(tokenHeaderFor($member))->getJson(monitoringSettingsUrl($organization));
+
+    $response->assertOk();
+    $response->assertJsonPath('monitoringSettings.usbMonitoring', true);
+});
+
+test('a member with no override inherits the organization-level usb monitoring', function () {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+
+    $organization->run(function () {
+        MonitoringSetting::storeForOrganization(['usb_monitoring' => false]);
+    });
+
+    $response = $this->withHeaders(tokenHeaderFor($member))->getJson(monitoringSettingsUrl($organization));
+
+    $response->assertOk();
+    $response->assertJsonPath('monitoringSettings.usbMonitoring', false);
+});
+
+test('a role usb monitoring override wins over the organization setting for a member with that role', function () {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization, DefaultOrganizationRoles::MEMBER);
+
+    $organization->run(function () {
+        MonitoringSetting::storeForOrganization(['usb_monitoring' => true]);
+
+        $role = Role::query()->where('slug', DefaultOrganizationRoles::MEMBER)->firstOrFail();
+
+        MonitoringSetting::storeForRole($role, ['usb_monitoring' => false]);
+    });
+
+    $response = $this->withHeaders(tokenHeaderFor($member))->getJson(monitoringSettingsUrl($organization));
+
+    $response->assertOk();
+    $response->assertJsonPath('monitoringSettings.usbMonitoring', false);
+});
+
+test('a personal usb monitoring override wins over both the role and the organization setting', function () {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization, DefaultOrganizationRoles::MEMBER);
+
+    $organization->run(function () use ($member) {
+        MonitoringSetting::storeForOrganization(['usb_monitoring' => false]);
+
+        $role = Role::query()->where('slug', DefaultOrganizationRoles::MEMBER)->firstOrFail();
+        MonitoringSetting::storeForRole($role, ['usb_monitoring' => false]);
+
+        MonitoringSetting::storeForUser($member, ['usb_monitoring' => true]);
+    });
+
+    $response = $this->withHeaders(tokenHeaderFor($member))->getJson(monitoringSettingsUrl($organization));
+
+    $response->assertOk();
+    $response->assertJsonPath('monitoringSettings.usbMonitoring', true);
 });
 
 test('an unauthenticated request is refused', function () {

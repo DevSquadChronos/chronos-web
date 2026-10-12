@@ -3,13 +3,18 @@
 declare(strict_types = 1);
 
 use App\Enums\OrganizationPermission;
+use App\Models\Organization;
 use App\Models\OrganizationInvitation;
 use App\Models\OrganizationUser;
 use App\Models\Role;
+use App\Models\UsbDeviceEvent;
+use App\Models\UsbVolumeFile;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
+use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
+use function Pest\Laravel\get;
 
 test('a user with ManageMembers sees active members and pending invitations', function () {
     $owner        = User::factory()->withOrganization()->create();
@@ -564,4 +569,270 @@ test('an owner is reported as not deactivatable', function () {
                 ->where('members.data.0.id', $owner->id)
                 ->where('members.data.0.canDeactivate', false)
         );
+});
+
+/**
+ * Creates an organization with an owner who can view member details and a regular member.
+ *
+ * @return array{owner: User, organization: Organization, member: User}
+ */
+function memberDetailSetup(): array
+{
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $member       = activeMemberOf($organization);
+
+    return ['owner' => $owner, 'organization' => $organization, 'member' => $member];
+}
+
+/**
+ * @param  array<string, mixed>  $query
+ * @return array<string, mixed>
+ */
+function memberUsbDeviceEventsPayload(User $viewer, Organization $organization, User $member, array $query = []): array
+{
+    $url = route('members.show', ['organization' => $organization->slug, 'user' => $member->id, ...$query]);
+
+    actingAs($viewer);
+
+    $page = get($url)->viewData('page');
+
+    /** @var array<string, mixed> $payload */
+    $payload = get($url, [
+        'X-Inertia-Version'           => $page['version'],
+        'X-Inertia-Partial-Component' => 'members/show',
+        'X-Inertia-Partial-Data'      => 'usbDeviceEvents',
+    ])->viewData('page')['props']['usbDeviceEvents'];
+
+    return $payload;
+}
+
+test('the member detail page opens on the roles and permissions tab by default', function () {
+    ['owner' => $owner, 'organization' => $organization, 'member' => $member] = memberDetailSetup();
+
+    actingAs($owner)
+        ->get(route('members.show', ['organization' => $organization->slug, 'user' => $member->id]))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->where('tab', 'roles-permissions')
+            ->where('usbVolumeFiles', null)
+            ->missing('usbDeviceEvents'));
+});
+
+test('the member detail page keeps the usb devices tab selected', function () {
+    ['owner' => $owner, 'organization' => $organization, 'member' => $member] = memberDetailSetup();
+
+    actingAs($owner)
+        ->get(route('members.show', ['organization' => $organization->slug, 'user' => $member->id, 'tab' => 'usb-devices']))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page->where('tab', 'usb-devices'));
+});
+
+test('an unknown member detail tab is rejected', function () {
+    ['owner' => $owner, 'organization' => $organization, 'member' => $member] = memberDetailSetup();
+
+    actingAs($owner)
+        ->get(route('members.show', ['organization' => $organization->slug, 'user' => $member->id, 'tab' => 'secrets']))
+        ->assertSessionHasErrors('tab');
+});
+
+test('a member with no usb events gets an empty list', function () {
+    ['owner' => $owner, 'organization' => $organization, 'member' => $member] = memberDetailSetup();
+
+    $payload = memberUsbDeviceEventsPayload($owner, $organization, $member);
+
+    expect($payload['data'])->toBe([])
+        ->and($payload['total'])->toBe(0);
+});
+
+test('the usb devices list shows only the member events newest first', function () {
+    ['owner' => $owner, 'organization' => $organization, 'member' => $member] = memberDetailSetup();
+    $other                                                                    = activeMemberOf($organization);
+
+    [$older, $newer, $sameTimeLater] = $organization->run(function () use ($member, $other) {
+        UsbDeviceEvent::factory()->by($other)->create(['occurred_at' => '2026-10-05 10:00:00']);
+
+        return [
+            UsbDeviceEvent::factory()->by($member)->create(['occurred_at' => '2026-10-03 10:00:00']),
+            UsbDeviceEvent::factory()->by($member)->removed()->create(['occurred_at' => '2026-10-04 10:00:00']),
+            UsbDeviceEvent::factory()->by($member)->create(['occurred_at' => '2026-10-03 10:00:00']),
+        ];
+    });
+
+    $payload = memberUsbDeviceEventsPayload($owner, $organization, $member);
+
+    expect(collect($payload['data'])->pluck('id')->all())->toBe([$newer->id, $sameTimeLater->id, $older->id]);
+});
+
+test('each usb event exposes its device details without the volume uuid', function () {
+    ['owner' => $owner, 'organization' => $organization, 'member' => $member] = memberDetailSetup();
+
+    $event = $organization->run(fn() => UsbDeviceEvent::factory()->by($member)->withFileSnapshot(2, true)->create([
+        'volume_name'    => 'KINGSTON',
+        'vendor'         => 'Kingston',
+        'model'          => 'DataTraveler 3.0',
+        'vendor_id'      => 2385,
+        'product_id'     => 5718,
+        'capacity_bytes' => 32_000_000_000,
+        'filesystem'     => 'exfat',
+        'occurred_at'    => '2026-10-05 17:03:12',
+    ]));
+
+    $organization->run(fn() => UsbVolumeFile::factory()->for($event, 'usbDeviceEvent')->create());
+
+    $item = memberUsbDeviceEventsPayload($owner, $organization, $member)['data'][0];
+
+    expect($item)->toBe([
+        'id'                    => $event->id,
+        'action'                => 'connected',
+        'actionLabel'           => 'Connected',
+        'label'                 => 'KINGSTON',
+        'deviceIdentifier'      => $event->device_identifier,
+        'vendor'                => 'Kingston',
+        'model'                 => 'DataTraveler 3.0',
+        'vendorId'              => 2385,
+        'productId'             => 5718,
+        'capacityBytes'         => 32_000_000_000,
+        'filesystem'            => 'exfat',
+        'fileSnapshotTotal'     => 2,
+        'fileSnapshotTruncated' => true,
+        'filesReceived'         => 1,
+        'occurredAt'            => '2026-10-05T17:03:12+00:00',
+    ]);
+});
+
+test('the usb event label falls back to the model and then to a generic name', function () {
+    ['owner' => $owner, 'organization' => $organization, 'member' => $member] = memberDetailSetup();
+
+    $organization->run(function () use ($member) {
+        UsbDeviceEvent::factory()->by($member)->create(['volume_name' => null, 'model' => 'Ultra Fit', 'occurred_at' => now()]);
+        UsbDeviceEvent::factory()->by($member)->withoutDeviceDetails()->create(['occurred_at' => now()->subMinute()]);
+    });
+
+    $labels = collect(memberUsbDeviceEventsPayload($owner, $organization, $member)['data'])->pluck('label')->all();
+
+    expect($labels)->toBe(['Ultra Fit', 'Unnamed device']);
+});
+
+test('the usb devices list is paginated', function () {
+    ['owner' => $owner, 'organization' => $organization, 'member' => $member] = memberDetailSetup();
+
+    $organization->run(fn() => UsbDeviceEvent::factory()->by($member)->count(17)->create());
+
+    $firstPage  = memberUsbDeviceEventsPayload($owner, $organization, $member);
+    $secondPage = memberUsbDeviceEventsPayload($owner, $organization, $member, ['usbPage' => 2]);
+
+    expect($firstPage['data'])->toHaveCount(15)
+        ->and($firstPage['total'])->toBe(17)
+        ->and($secondPage['data'])->toHaveCount(2);
+});
+
+test('a deactivated member keeps their usb history visible', function () {
+    ['owner' => $owner, 'organization' => $organization, 'member' => $member] = memberDetailSetup();
+
+    $organization->run(fn() => UsbDeviceEvent::factory()->by($member)->create());
+    $organization->users()->updateExistingPivot($member->id, ['deactivated_at' => now()]);
+
+    expect(memberUsbDeviceEventsPayload($owner, $organization, $member)['data'])->toHaveCount(1);
+});
+
+test('the files of a usb event are listed in the files sheet', function () {
+    ['owner' => $owner, 'organization' => $organization, 'member' => $member] = memberDetailSetup();
+
+    $event = $organization->run(function () use ($member) {
+        $event = UsbDeviceEvent::factory()->by($member)->withFileSnapshot(3)->create();
+
+        UsbVolumeFile::factory()->for($event, 'usbDeviceEvent')->create(['parent_path' => '/Projects', 'name' => 'budget.xlsx']);
+        UsbVolumeFile::factory()->for($event, 'usbDeviceEvent')->directory()->create(['parent_path' => '/', 'name' => 'Projects']);
+        UsbVolumeFile::factory()->for($event, 'usbDeviceEvent')->create(['parent_path' => '/Projects', 'name' => 'contract.pdf', 'size_bytes' => 482_133]);
+
+        return $event;
+    });
+
+    actingAs($owner)
+        ->get(route('members.show', ['organization' => $organization->slug, 'user' => $member->id, 'tab' => 'usb-devices', 'filesEvent' => $event->id]))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->has('usbVolumeFiles.data', 3)
+            ->where('usbVolumeFiles.data.0.parentPath', '/')
+            ->where('usbVolumeFiles.data.0.name', 'Projects')
+            ->where('usbVolumeFiles.data.0.isDirectory', true)
+            ->where('usbVolumeFiles.data.1.name', 'budget.xlsx')
+            ->where('usbVolumeFiles.data.2.name', 'contract.pdf')
+            ->where('usbVolumeFiles.data.2.sizeBytes', 482_133));
+});
+
+test('the files sheet can be searched by name or path', function () {
+    ['owner' => $owner, 'organization' => $organization, 'member' => $member] = memberDetailSetup();
+
+    $event = $organization->run(function () use ($member) {
+        $event = UsbDeviceEvent::factory()->by($member)->withFileSnapshot(3)->create();
+
+        UsbVolumeFile::factory()->for($event, 'usbDeviceEvent')->create(['parent_path' => '/Finance', 'name' => 'q3.xlsx']);
+        UsbVolumeFile::factory()->for($event, 'usbDeviceEvent')->create(['parent_path' => '/Photos', 'name' => 'finance-party.jpg']);
+        UsbVolumeFile::factory()->for($event, 'usbDeviceEvent')->create(['parent_path' => '/Music', 'name' => 'song.mp3']);
+
+        return $event;
+    });
+
+    actingAs($owner)
+        ->get(route('members.show', ['organization' => $organization->slug, 'user' => $member->id, 'filesEvent' => $event->id, 'filesSearch' => 'finance']))
+        ->assertInertia(fn(Assert $page) => $page
+            ->where('filesSearch', 'finance')
+            ->has('usbVolumeFiles.data', 2));
+});
+
+test('the files sheet treats like wildcards in the search literally', function () {
+    ['owner' => $owner, 'organization' => $organization, 'member' => $member] = memberDetailSetup();
+
+    $event = $organization->run(function () use ($member) {
+        $event = UsbDeviceEvent::factory()->by($member)->withFileSnapshot(2)->create();
+
+        UsbVolumeFile::factory()->for($event, 'usbDeviceEvent')->create(['parent_path' => '/', 'name' => '100%_done.txt']);
+        UsbVolumeFile::factory()->for($event, 'usbDeviceEvent')->create(['parent_path' => '/', 'name' => '100 done.txt']);
+
+        return $event;
+    });
+
+    actingAs($owner)
+        ->get(route('members.show', ['organization' => $organization->slug, 'user' => $member->id, 'filesEvent' => $event->id, 'filesSearch' => '%_']))
+        ->assertInertia(fn(Assert $page) => $page->has('usbVolumeFiles.data', 1));
+});
+
+test('the files sheet is paginated', function () {
+    ['owner' => $owner, 'organization' => $organization, 'member' => $member] = memberDetailSetup();
+
+    $event = $organization->run(function () use ($member) {
+        $event = UsbDeviceEvent::factory()->by($member)->withFileSnapshot(55)->create();
+
+        UsbVolumeFile::factory()->for($event, 'usbDeviceEvent')->count(55)->create();
+
+        return $event;
+    });
+
+    actingAs($owner)
+        ->get(route('members.show', ['organization' => $organization->slug, 'user' => $member->id, 'filesEvent' => $event->id]))
+        ->assertInertia(fn(Assert $page) => $page
+            ->has('usbVolumeFiles.data', 50)
+            ->where('usbVolumeFiles.total', 55));
+});
+
+test('the files of another member usb event cannot be opened', function () {
+    ['owner' => $owner, 'organization' => $organization, 'member' => $member] = memberDetailSetup();
+    $other                                                                    = activeMemberOf($organization);
+
+    $event = $organization->run(fn() => UsbDeviceEvent::factory()->by($other)->withFileSnapshot(1)->create());
+
+    actingAs($owner)
+        ->get(route('members.show', ['organization' => $organization->slug, 'user' => $member->id, 'filesEvent' => $event->id]))
+        ->assertNotFound();
+});
+
+test('a user without ManageRoles cannot open the usb devices tab', function () {
+    ['organization' => $organization, 'member' => $member] = memberDetailSetup();
+    $viewer                                                = activeMemberOf($organization);
+
+    actingAs($viewer)
+        ->get(route('members.show', ['organization' => $organization->slug, 'user' => $member->id, 'tab' => 'usb-devices']))
+        ->assertForbidden();
 });

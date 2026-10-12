@@ -2,12 +2,16 @@
 
 declare(strict_types = 1);
 
+use App\Models\Organization;
 use App\Models\Project;
 use App\Models\Role;
 use App\Models\TaskTemplate;
 use App\Models\TimeEntry;
 use App\Models\TimeEntryAdjustment;
+use App\Models\UsbDeviceEvent;
 use App\Models\User;
+
+use Illuminate\Support\Str;
 
 use function Pest\Laravel\actingAs;
 
@@ -50,3 +54,19 @@ test('names unique within an organization can repeat in another one', function (
     'role'          => ['roles.store', ['name' => 'Shared name']],
     'task template' => ['task-templates.store', ['name' => 'Shared name', 'tasks' => [['title' => 'First']]]],
 ]);
+
+test('usb device events reported by the desktop app are stamped with the route organization', function () {
+    $a      = Organization::factory()->create();
+    $b      = Organization::factory()->create();
+    $member = activeMemberOf($a);
+
+    $this->withHeaders(tokenHeaderFor($member))->postJson("/api/organizations/{$a->slug}/usb-device-events", [
+        'client_event_id'   => Str::uuid()->toString(),
+        'action'            => 'connected',
+        'device_identifier' => 'disk4s1',
+        'occurred_at'       => now()->toIso8601String(),
+        'organization_id'   => $b->id,
+    ])->assertCreated();
+
+    expect(UsbDeviceEvent::query()->withoutGlobalScope(TenantScope::class)->sole()->organization_id)->toBe($a->id);
+});

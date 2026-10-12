@@ -1,0 +1,149 @@
+import { Deferred } from '@inertiajs/react';
+import { FolderOpen, Usb } from 'lucide-react';
+import PaginationFooter from '@/components/pagination-footer';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableEmpty,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
+import { formatBytes, formatOccurredAt, formatUsbId } from '@/lib/usb-devices';
+import type { UsbDeviceEvent } from '@/types/members';
+import type { Paginator } from '@/types/pagination';
+
+type Props = {
+    readonly events: Paginator<UsbDeviceEvent> | undefined;
+    readonly onViewFiles: (event: UsbDeviceEvent) => void;
+};
+
+function UsbDevicesSkeleton() {
+    return (
+        <div className="space-y-3 p-5">
+            {[0, 1, 2].map((row) => (
+                <div key={row} className="flex items-center gap-4">
+                    <Skeleton className="size-9 rounded-full" />
+                    <div className="flex-1 space-y-2">
+                        <Skeleton className="h-4 w-1/3" />
+                        <Skeleton className="h-3 w-1/2" />
+                    </div>
+                    <Skeleton className="h-5 w-20" />
+                </div>
+            ))}
+        </div>
+    );
+}
+
+function deviceDetails(event: UsbDeviceEvent): string {
+    return [
+        event.capacityBytes === null ? null : formatBytes(event.capacityBytes),
+        event.filesystem,
+        event.deviceIdentifier,
+        event.vendorId === null || event.productId === null
+            ? null
+            : formatUsbId(event.vendorId, event.productId),
+    ]
+        .filter((detail): detail is string => detail !== null)
+        .join(' · ');
+}
+
+export default function UsbDevicesTab({ events, onViewFiles }: Props) {
+    return (
+        <Deferred data="usbDeviceEvents" fallback={<UsbDevicesSkeleton />}>
+            {events && (
+                <Table
+                    footer={
+                        <PaginationFooter
+                            paginator={events}
+                            only={['usbDeviceEvents']}
+                        />
+                    }
+                >
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead>Device</TableHead>
+                            <TableHead>Details</TableHead>
+                            <TableHead>Action</TableHead>
+                            <TableHead>When</TableHead>
+                            <TableHead className="w-32" />
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {events.data.length === 0 ? (
+                            <TableEmpty colSpan={5}>
+                                No USB devices detected for this member yet.
+                            </TableEmpty>
+                        ) : (
+                            events.data.map((event) => (
+                                <TableRow key={event.id}>
+                                    <TableCell>
+                                        <div className="flex items-center gap-3">
+                                            <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                                                <Usb className="size-4" />
+                                            </div>
+                                            <div>
+                                                <p className="text-sm font-medium">
+                                                    {event.label}
+                                                </p>
+                                                {(event.vendor ||
+                                                    event.model) && (
+                                                    <p className="text-sm text-muted-foreground">
+                                                        {[
+                                                            event.vendor,
+                                                            event.model,
+                                                        ]
+                                                            .filter(Boolean)
+                                                            .join(' ')}
+                                                    </p>
+                                                )}
+                                            </div>
+                                        </div>
+                                    </TableCell>
+                                    <TableCell className="text-sm text-muted-foreground">
+                                        {deviceDetails(event)}
+                                    </TableCell>
+                                    <TableCell>
+                                        <Badge
+                                            variant={
+                                                event.action === 'connected'
+                                                    ? 'primary'
+                                                    : 'neutral'
+                                            }
+                                        >
+                                            {event.actionLabel}
+                                        </Badge>
+                                    </TableCell>
+                                    <TableCell className="text-sm whitespace-nowrap">
+                                        {formatOccurredAt(event.occurredAt)}
+                                    </TableCell>
+                                    <TableCell className="text-right">
+                                        {event.action === 'connected' &&
+                                            (event.fileSnapshotTotal ?? 0) >
+                                                0 && (
+                                                <Button
+                                                    type="button"
+                                                    variant="outline-neutral"
+                                                    size="sm"
+                                                    onClick={() =>
+                                                        onViewFiles(event)
+                                                    }
+                                                >
+                                                    <FolderOpen />
+                                                    View files
+                                                </Button>
+                                            )}
+                                    </TableCell>
+                                </TableRow>
+                            ))
+                        )}
+                    </TableBody>
+                </Table>
+            )}
+        </Deferred>
+    );
+}
