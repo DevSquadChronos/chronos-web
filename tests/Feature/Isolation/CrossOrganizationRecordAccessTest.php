@@ -14,6 +14,7 @@ use App\Models\UsbDeviceEvent;
 use App\Models\UsbVolumeFile;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
+use Illuminate\Support\Facades\DB;
 
 use function Pest\Laravel\actingAs;
 
@@ -158,6 +159,25 @@ test('a usb event of another organization cannot receive files through an own or
     )->assertNotFound();
 
     expect(UsbVolumeFile::query()->count())->toBe(0);
+});
+
+test('a project of another organization cannot receive a task created through an own organization', function () {
+    $a      = Organization::factory()->create();
+    $b      = Organization::factory()->create();
+    $member = activeMemberOf($a);
+
+    $b->users()->attach($member, ['role_id' => $b->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
+
+    $project = $b->run(fn(): Project => Project::factory()->create());
+    attachToProject($b, $project, $member);
+
+    $this->withHeaders(tokenHeaderFor($member))->postJson(
+        route('api.organizations.tasks.store', ['organization' => $a->slug]),
+        ['title' => 'Cross organization task', 'project_id' => $project->id],
+    )->assertUnprocessable()->assertJsonValidationErrors(['project_id']);
+
+    expect(Task::query()->withoutGlobalScopes()->count())->toBe(0)
+        ->and(DB::table('task_pins')->count())->toBe(0);
 });
 
 test('a usb event of another organization cannot be opened in the files sheet', function () {
