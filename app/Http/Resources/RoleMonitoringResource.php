@@ -36,18 +36,21 @@ class RoleMonitoringResource extends JsonResource
                 'blurScreenshots'    => $effective['blurScreenshots'],
                 'screenshotInterval' => $effective['screenshotInterval']->value,
                 'idleReminder'       => $effective['idleReminder']->value,
+                'usbMonitoring'      => $effective['usbMonitoring'],
             ],
             'overrides' => [
                 'screenshotCapture'  => $override?->screenshot_capture,
                 'blurScreenshots'    => $override?->blur_screenshots,
                 'screenshotInterval' => $override?->screenshot_interval_minutes?->value,
                 'idleReminder'       => $override?->idle_reminder_minutes?->value,
+                'usbMonitoring'      => $override?->usb_monitoring,
             ],
             'inherited' => [
                 'screenshotCapture'  => $inherited['screenshotCapture'],
                 'blurScreenshots'    => $inherited['blurScreenshots'],
                 'screenshotInterval' => $inherited['screenshotInterval']->value,
                 'idleReminder'       => $inherited['idleReminder']->value,
+                'usbMonitoring'      => $inherited['usbMonitoring'],
             ],
         ];
     }

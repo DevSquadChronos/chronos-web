@@ -14,7 +14,7 @@ use App\Models\User;
 class ResolveMonitoringSettings
 {
     /**
-     * @return array{screenshotCapture: bool, blurScreenshots: bool, screenshotInterval: ScreenshotInterval, idleReminder: IdleReminder, membersCanDeleteScreenshots: bool}
+     * @return array{screenshotCapture: bool, blurScreenshots: bool, screenshotInterval: ScreenshotInterval, idleReminder: IdleReminder, usbMonitoring: bool, membersCanDeleteScreenshots: bool}
      */
     public static function defaults(): array
     {
@@ -23,12 +23,13 @@ class ResolveMonitoringSettings
             'blurScreenshots'             => false,
             'screenshotInterval'          => ScreenshotInterval::TenMinutes,
             'idleReminder'                => IdleReminder::FiveMinutes,
+            'usbMonitoring'               => true,
             'membersCanDeleteScreenshots' => false,
         ];
     }
 
     /**
-     * @return array{screenshotCapture: bool, blurScreenshots: bool, screenshotInterval: ScreenshotInterval, idleReminder: IdleReminder, membersCanDeleteScreenshots: bool}
+     * @return array{screenshotCapture: bool, blurScreenshots: bool, screenshotInterval: ScreenshotInterval, idleReminder: IdleReminder, usbMonitoring: bool, membersCanDeleteScreenshots: bool}
      */
     public function handle(?Role $role = null, ?User $user = null): array
     {
@@ -54,13 +55,17 @@ class ResolveMonitoringSettings
                 ?? $roleSetting->idle_reminder_minutes
                 ?? $organization->idle_reminder_minutes
                 ?? $defaults['idleReminder'],
+            'usbMonitoring' => $userSetting->usb_monitoring
+                ?? $roleSetting->usb_monitoring
+                ?? $organization->usb_monitoring
+                ?? $defaults['usbMonitoring'],
             'membersCanDeleteScreenshots' => $organization->members_can_delete_screenshots
                 ?? $defaults['membersCanDeleteScreenshots'],
         ];
     }
 
     /**
-     * @return array{screenshotCapture: MonitoringLayer, blurScreenshots: MonitoringLayer, screenshotInterval: MonitoringLayer, idleReminder: MonitoringLayer}
+     * @return array{screenshotCapture: MonitoringLayer, blurScreenshots: MonitoringLayer, screenshotInterval: MonitoringLayer, idleReminder: MonitoringLayer, usbMonitoring: MonitoringLayer}
      */
     public function sources(?Role $role = null, ?User $user = null): array
     {
@@ -78,6 +83,7 @@ class ResolveMonitoringSettings
             'blurScreenshots'    => $layerFor('blur_screenshots'),
             'screenshotInterval' => $layerFor('screenshot_interval_minutes'),
             'idleReminder'       => $layerFor('idle_reminder_minutes'),
+            'usbMonitoring'      => $layerFor('usb_monitoring'),
         ];
     }
 }

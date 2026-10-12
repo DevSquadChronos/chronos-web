@@ -1,0 +1,44 @@
+<?php
+
+declare(strict_types = 1);
+
+namespace App\Http\Requests\Members;
+
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+class ShowRequest extends FormRequest
+{
+    /** @return array<string, array<int, mixed>> */
+    public function rules(): array
+    {
+        return [
+            'tab'         => ['nullable', Rule::in(['roles-permissions', 'usb-devices'])],
+            'usbPage'     => ['nullable', 'integer', 'min:1'],
+            'filesEvent'  => ['nullable', 'integer'],
+            'filesSearch' => ['nullable', 'string', 'max:255'],
+            'filesPage'   => ['nullable', 'integer', 'min:1'],
+        ];
+    }
+
+    public function tab(): string
+    {
+        /** @var string|null $tab */
+        $tab = $this->validated('tab');
+
+        return $tab ?? 'roles-permissions';
+    }
+
+    public function filesEvent(): ?int
+    {
+        $filesEvent = $this->validated('filesEvent');
+
+        return $filesEvent === null ? null : (int) $filesEvent;
+    }
+
+    public function filesSearch(): ?string
+    {
+        /** @var string|null */
+        return $this->validated('filesSearch');
+    }
+}
