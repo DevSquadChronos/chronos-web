@@ -57,9 +57,8 @@ test('the team dashboard scope follows the role of whoever may open it', functio
             ->component('dashboard/team')
             ->where('scope', $scope->value));
 })->with([
-    'owner'   => [DefaultOrganizationRoles::OWNER, DashboardScope::Organization],
-    'admin'   => [DefaultOrganizationRoles::ADMIN, DashboardScope::Organization],
-    'manager' => [DefaultOrganizationRoles::MANAGER, DashboardScope::Projects],
+    'manager'     => [DefaultOrganizationRoles::MANAGER, DashboardScope::Projects],
+    'custom role' => [DefaultOrganizationRoles::CUSTOM, DashboardScope::Self],
 ]);
 
 test('a member who types the team dashboard url is sent back to their user dashboard', function () {

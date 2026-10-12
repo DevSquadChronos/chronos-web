@@ -31,11 +31,6 @@ class TeamDashboardQueryDTO
         public readonly ?array $visibleProjectIds,
     ) {}
 
-    public function canFilterByRole(): bool
-    {
-        return $this->scope === DashboardScope::Organization;
-    }
-
     public function canViewTeamScreencasts(): bool
     {
         return $this->screencastPeopleIds !== null;

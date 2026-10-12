@@ -2,7 +2,6 @@
 
 declare(strict_types = 1);
 
-use App\Enums\OrganizationPermission;
 use App\Models\Activity;
 use App\Models\Organization;
 use App\Models\TrackingSession;
@@ -22,13 +21,13 @@ function unusualMember(Organization $organization, string $name): User
     return $member;
 }
 
-function unusualOwner(): User
+function unusualLead(): User
 {
-    $owner = User::factory()->withOrganization()->withOrganizationPermission(OrganizationPermission::ViewTeamDashboard)->create(['name' => 'Olivia Owner', 'timezone' => 'UTC']);
+    $lead = teamLead(['name' => 'Olivia Lead', 'timezone' => 'UTC']);
 
-    $owner->currentOrganization->users()->updateExistingPivot($owner->id, ['created_at' => CarbonImmutable::parse('2026-09-01 12:00:00', 'UTC')]);
+    $lead->currentOrganization->users()->updateExistingPivot($lead->id, ['created_at' => CarbonImmutable::parse('2026-09-01 12:00:00', 'UTC')]);
 
-    return $owner;
+    return $lead;
 }
 
 function unusualWork(Organization $organization, User $person, string $startedAt, int $seconds, int $idleMinutes): void
@@ -51,50 +50,56 @@ beforeEach(function () {
 });
 
 test('the person with the highest idle share is flagged when it reaches thirty percent', function () {
-    $owner        = unusualOwner();
-    $organization = $owner->currentOrganization;
+    $lead         = unusualLead();
+    $organization = $lead->currentOrganization;
     $idler        = unusualMember($organization, 'Ivo Idle');
     $busy         = unusualMember($organization, 'Bruno Busy');
 
-    unusualWork($organization, $owner, '2026-10-08 08:00', 6000, 0);
+    unusualWork($organization, $lead, '2026-10-08 08:00', 6000, 0);
     unusualWork($organization, $idler, '2026-10-08 08:00', 6000, 60);
     unusualWork($organization, $busy, '2026-10-08 08:00', 3600, 10);
 
-    expect(teamDashboardSlot($owner, 'unusualActivity')['alerts'])->toBe([
+    leadEveryProject($lead);
+
+    expect(teamDashboardSlot($lead, 'unusualActivity')['alerts'])->toBe([
         ['type' => 'idle', 'userId' => $idler->id, 'name' => 'Ivo Idle', 'idlePercent' => 60, 'idleSeconds' => 3600],
     ]);
 });
 
 test('an idle share under thirty percent raises no alert', function () {
-    $owner        = unusualOwner();
-    $organization = $owner->currentOrganization;
+    $lead         = unusualLead();
+    $organization = $lead->currentOrganization;
 
-    unusualWork($organization, $owner, '2026-10-08 08:00', 6000, 29);
+    unusualWork($organization, $lead, '2026-10-08 08:00', 6000, 29);
 
-    expect(teamDashboardSlot($owner, 'unusualActivity')['alerts'])->toBe([]);
+    leadEveryProject($lead);
+
+    expect(teamDashboardSlot($lead, 'unusualActivity')['alerts'])->toBe([]);
 });
 
 test('a tie on idle share is broken by name', function () {
-    $owner        = unusualOwner();
-    $organization = $owner->currentOrganization;
+    $lead         = unusualLead();
+    $organization = $lead->currentOrganization;
     $bruno        = unusualMember($organization, 'Bruno Idle');
     $ana          = unusualMember($organization, 'Ana Idle');
 
-    unusualWork($organization, $owner, '2026-10-08 08:00', 3600, 0);
+    unusualWork($organization, $lead, '2026-10-08 08:00', 3600, 0);
     unusualWork($organization, $bruno, '2026-10-08 08:00', 3600, 30);
     unusualWork($organization, $ana, '2026-10-08 08:00', 3600, 30);
 
-    expect(teamDashboardSlot($owner, 'unusualActivity')['alerts'][0])->toMatchArray(['userId' => $ana->id, 'idlePercent' => 50]);
+    leadEveryProject($lead);
+
+    expect(teamDashboardSlot($lead, 'unusualActivity')['alerts'][0])->toMatchArray(['userId' => $ana->id, 'idlePercent' => 50]);
 });
 
 test('absences add up into one alert naming everyone absent, after the idle alert', function () {
-    $owner        = unusualOwner();
-    $organization = $owner->currentOrganization;
+    $lead         = unusualLead();
+    $organization = $lead->currentOrganization;
     $zeca         = unusualMember($organization, 'Zeca Away');
     $amanda       = unusualMember($organization, 'Amanda Away');
 
     foreach (['2026-10-02', '2026-10-05', '2026-10-06', '2026-10-07'] as $day) {
-        unusualWork($organization, $owner, "{$day} 09:00", 3600, $day === '2026-10-07' ? 90 : 0);
+        unusualWork($organization, $lead, "{$day} 09:00", 3600, $day === '2026-10-07' ? 90 : 0);
     }
 
     foreach (['2026-10-02', '2026-10-05', '2026-10-06'] as $day) {
@@ -105,17 +110,21 @@ test('absences add up into one alert naming everyone absent, after the idle aler
         userDashboardEntry($organization, $zeca, CarbonImmutable::parse("{$day} 09:00", 'UTC'), 3600);
     }
 
-    expect(teamDashboardSlot($owner, 'unusualActivity', ['period' => '7d'])['alerts'])->toBe([
-        ['type' => 'idle', 'userId' => $owner->id, 'name' => 'Olivia Owner', 'idlePercent' => 38, 'idleSeconds' => 5400],
+    leadEveryProject($lead);
+
+    expect(teamDashboardSlot($lead, 'unusualActivity', ['period' => '7d'])['alerts'])->toBe([
+        ['type' => 'idle', 'userId' => $lead->id, 'name' => 'Olivia Lead', 'idlePercent' => 38, 'idleSeconds' => 5400],
         ['type' => 'absent', 'days' => 3, 'names' => ['Amanda Away', 'Zeca Away']],
     ]);
 });
 
 test('with neither condition there are no alerts', function () {
-    $owner        = unusualOwner();
-    $organization = $owner->currentOrganization;
+    $lead         = unusualLead();
+    $organization = $lead->currentOrganization;
 
-    unusualWork($organization, $owner, '2026-10-08 08:00', 3600, 1);
+    unusualWork($organization, $lead, '2026-10-08 08:00', 3600, 1);
 
-    expect(teamDashboardSlot($owner, 'unusualActivity')['alerts'])->toBe([]);
+    leadEveryProject($lead);
+
+    expect(teamDashboardSlot($lead, 'unusualActivity')['alerts'])->toBe([]);
 });

@@ -109,6 +109,34 @@ function tokenHeaderFor(User $user): array
     return ['Authorization' => 'Bearer ' . $user->createToken('test')->plainTextToken];
 }
 
+/** @param array<string, mixed> $attributes */
+function teamLead(array $attributes = []): User
+{
+    return User::factory()->withOrganization(role: DefaultOrganizationRoles::MANAGER)->create($attributes);
+}
+
+function leadEveryProject(User $lead, ?Organization $organization = null): void
+{
+    $organization ??= $lead->currentOrganization;
+
+    $organization->run(function () use ($organization, $lead): void {
+        $team = Project::factory()->create(['name' => 'Whole team']);
+
+        $rows = [
+            ...Project::query()->pluck('id')->map(fn(int $projectId) => [$projectId, $lead->id]),
+            ...$organization->users()->pluck('users.id')->map(fn(int $userId) => [$team->id, $userId]),
+        ];
+
+        DB::table('project_user')->insertOrIgnore(array_map(fn(array $row) => [
+            'organization_id' => $organization->id,
+            'project_id'      => $row[0],
+            'user_id'         => $row[1],
+            'created_at'      => now(),
+            'updated_at'      => now(),
+        ], $rows));
+    });
+}
+
 function activeMemberOf(Organization $organization, string $role = DefaultOrganizationRoles::MEMBER): User
 {
     $user = User::factory()->create();

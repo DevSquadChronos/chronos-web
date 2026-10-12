@@ -2,7 +2,6 @@
 
 declare(strict_types = 1);
 
-use App\Enums\OrganizationPermission;
 use App\Models\Activity;
 use App\Models\Project;
 use App\Models\Task;
@@ -16,9 +15,9 @@ function teamSummaryLocal(string $localDateTime): CarbonImmutable
     return CarbonImmutable::parse($localDateTime, 'America/Sao_Paulo')->utc();
 }
 
-function teamSummaryOwner(): User
+function teamSummaryLead(): User
 {
-    return User::factory()->withOrganization()->withOrganizationPermission(OrganizationPermission::ViewTeamDashboard)->create(['timezone' => 'America/Sao_Paulo']);
+    return teamLead(['timezone' => 'America/Sao_Paulo']);
 }
 
 beforeEach(function () {
@@ -26,49 +25,53 @@ beforeEach(function () {
 });
 
 test('tracked and manual time sum the selected people over the window', function () {
-    $owner        = teamSummaryOwner();
-    $organization = $owner->currentOrganization;
+    $lead         = teamSummaryLead();
+    $organization = $lead->currentOrganization;
     $first        = activeMemberOf($organization);
     $second       = activeMemberOf($organization);
 
-    userDashboardEntry($organization, $owner, teamSummaryLocal('2026-10-07 08:00'), 3600);
+    userDashboardEntry($organization, $lead, teamSummaryLocal('2026-10-07 08:00'), 3600);
     userDashboardEntry($organization, $first, teamSummaryLocal('2026-10-07 09:00'), 1800);
     userDashboardEntry($organization, $second, teamSummaryLocal('2026-10-07 10:00'), 900, ['manually_adjusted_at' => now()]);
 
-    $summary = teamDashboardSlot($owner, 'summary');
+    leadEveryProject($lead);
+
+    $summary = teamDashboardSlot($lead, 'summary');
 
     expect($summary['trackedSeconds'])->toBe(6300)
         ->and($summary['manualSeconds'])->toBe(900)
         ->and($summary['peopleCount'])->toBe(3);
 
-    expect(teamDashboardSlot($owner, 'summary', ['people' => [$first->id, $second->id]]))
+    expect(teamDashboardSlot($lead, 'summary', ['people' => [$first->id, $second->id]]))
         ->toMatchArray(['trackedSeconds' => 2700, 'manualSeconds' => 900, 'peopleCount' => 2]);
 });
 
 test('soft-deleted entries and entries outside the window are excluded', function () {
-    $owner        = teamSummaryOwner();
-    $organization = $owner->currentOrganization;
+    $lead         = teamSummaryLead();
+    $organization = $lead->currentOrganization;
 
-    userDashboardEntry($organization, $owner, teamSummaryLocal('2026-10-07 00:00'), 600);
-    userDashboardEntry($organization, $owner, teamSummaryLocal('2026-10-06 23:59'), 1200);
-    userDashboardEntry($organization, $owner, teamSummaryLocal('2026-10-08 00:00'), 2400);
-    $deleted = userDashboardEntry($organization, $owner, teamSummaryLocal('2026-10-07 10:00'), 4800);
+    userDashboardEntry($organization, $lead, teamSummaryLocal('2026-10-07 00:00'), 600);
+    userDashboardEntry($organization, $lead, teamSummaryLocal('2026-10-06 23:59'), 1200);
+    userDashboardEntry($organization, $lead, teamSummaryLocal('2026-10-08 00:00'), 2400);
+    $deleted = userDashboardEntry($organization, $lead, teamSummaryLocal('2026-10-07 10:00'), 4800);
 
     $organization->run(fn() => $deleted->delete());
 
-    expect(teamDashboardSlot($owner, 'summary')['trackedSeconds'])->toBe(600);
+    leadEveryProject($lead);
+
+    expect(teamDashboardSlot($lead, 'summary')['trackedSeconds'])->toBe(600);
 });
 
 test('idle time is capped per person at that person tracked time', function () {
-    $owner        = teamSummaryOwner();
-    $organization = $owner->currentOrganization;
+    $lead         = teamSummaryLead();
+    $organization = $lead->currentOrganization;
     $member       = activeMemberOf($organization);
 
-    userDashboardEntry($organization, $owner, teamSummaryLocal('2026-10-07 08:00'), 3600);
+    userDashboardEntry($organization, $lead, teamSummaryLocal('2026-10-07 08:00'), 3600);
     userDashboardEntry($organization, $member, teamSummaryLocal('2026-10-07 08:00'), 120);
 
-    $organization->run(function () use ($owner, $member) {
-        $ownerSession  = TrackingSession::factory()->startedBy($owner)->create();
+    $organization->run(function () use ($lead, $member) {
+        $ownerSession  = TrackingSession::factory()->startedBy($lead)->create();
         $memberSession = TrackingSession::factory()->startedBy($member)->create();
 
         foreach (range(1, 10) as $minute) {
@@ -83,12 +86,14 @@ test('idle time is capped per person at that person tracked time', function () {
         Activity::factory()->forSession($ownerSession)->idle()->at(teamSummaryLocal('2026-10-06 23:59'))->create();
     });
 
-    expect(teamDashboardSlot($owner, 'summary')['idleSeconds'])->toBe(600 + 120);
+    leadEveryProject($lead);
+
+    expect(teamDashboardSlot($lead, 'summary')['idleSeconds'])->toBe(600 + 120);
 });
 
 test('working now counts running sessions synced or active in the last five minutes', function () {
-    $owner        = teamSummaryOwner();
-    $organization = $owner->currentOrganization;
+    $lead         = teamSummaryLead();
+    $organization = $lead->currentOrganization;
     $synced       = activeMemberOf($organization);
     $active       = activeMemberOf($organization);
     $stale        = activeMemberOf($organization);
@@ -106,15 +111,17 @@ test('working now counts running sessions synced or active in the last five minu
         TrackingSession::factory()->startedBy($paused)->paused()->syncedAt(now())->create();
     });
 
-    $summary = teamDashboardSlot($owner, 'summary');
+    leadEveryProject($lead);
+
+    $summary = teamDashboardSlot($lead, 'summary');
 
     expect($summary['workingNowCount'])->toBe(2)
         ->and($summary['peopleCount'])->toBe(5);
 });
 
 test('a manager only counts time on their own projects but sees anyone working now', function () {
-    $owner        = teamSummaryOwner();
-    $organization = $owner->currentOrganization;
+    $lead         = teamSummaryLead();
+    $organization = $lead->currentOrganization;
     $manager      = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
     $member       = activeMemberOf($organization);
     $manager->update(['timezone' => 'America/Sao_Paulo', 'current_organization_id' => $organization->id]);
@@ -145,26 +152,28 @@ test('a manager only counts time on their own projects but sees anyone working n
 });
 
 test('the project filter narrows tracked, manual and idle time to that project', function () {
-    $owner        = teamSummaryOwner();
-    $organization = $owner->currentOrganization;
+    $lead         = teamSummaryLead();
+    $organization = $lead->currentOrganization;
 
     [$alpha, $beta] = $organization->run(fn() => [Project::factory()->create(), Project::factory()->create()]);
 
-    attachToProject($organization, $alpha, $owner);
+    attachToProject($organization, $alpha, $lead);
 
-    userDashboardEntry($organization, $owner, teamSummaryLocal('2026-10-07 08:00'), 3600, ['project_id' => $alpha->id, 'manually_adjusted_at' => now()]);
-    userDashboardEntry($organization, $owner, teamSummaryLocal('2026-10-07 10:00'), 1800, ['project_id' => $beta->id]);
+    userDashboardEntry($organization, $lead, teamSummaryLocal('2026-10-07 08:00'), 3600, ['project_id' => $alpha->id, 'manually_adjusted_at' => now()]);
+    userDashboardEntry($organization, $lead, teamSummaryLocal('2026-10-07 10:00'), 1800, ['project_id' => $beta->id]);
 
-    $organization->run(function () use ($owner, $alpha, $beta) {
-        $alphaSession = TrackingSession::factory()->startedBy($owner)->paused()->create(['task_id' => Task::factory()->create(['project_id' => $alpha->id])->id]);
-        $betaSession  = TrackingSession::factory()->startedBy($owner)->paused()->create(['task_id' => Task::factory()->create(['project_id' => $beta->id])->id]);
+    $organization->run(function () use ($lead, $alpha, $beta) {
+        $alphaSession = TrackingSession::factory()->startedBy($lead)->paused()->create(['task_id' => Task::factory()->create(['project_id' => $alpha->id])->id]);
+        $betaSession  = TrackingSession::factory()->startedBy($lead)->paused()->create(['task_id' => Task::factory()->create(['project_id' => $beta->id])->id]);
 
         Activity::factory()->forSession($alphaSession)->idle()->at(teamSummaryLocal('2026-10-07 08:01'))->create();
         Activity::factory()->forSession($betaSession)->idle()->at(teamSummaryLocal('2026-10-07 10:01'))->create();
         Activity::factory()->forSession($betaSession)->idle()->at(teamSummaryLocal('2026-10-07 10:02'))->create();
     });
 
-    expect(teamDashboardSlot($owner, 'summary', ['project' => [$alpha->id]]))->toMatchArray([
+    leadEveryProject($lead);
+
+    expect(teamDashboardSlot($lead, 'summary', ['project' => [$alpha->id]]))->toMatchArray([
         'trackedSeconds' => 3600,
         'manualSeconds'  => 3600,
         'idleSeconds'    => 60,
@@ -172,10 +181,12 @@ test('the project filter narrows tracked, manual and idle time to that project',
 });
 
 test('a window with no data returns zeros', function () {
-    $owner = teamSummaryOwner();
-    activeMemberOf($owner->currentOrganization);
+    $lead = teamSummaryLead();
+    activeMemberOf($lead->currentOrganization);
 
-    expect(teamDashboardSlot($owner, 'summary'))->toBe([
+    leadEveryProject($lead);
+
+    expect(teamDashboardSlot($lead, 'summary'))->toBe([
         'trackedSeconds'  => 0,
         'manualSeconds'   => 0,
         'idleSeconds'     => 0,

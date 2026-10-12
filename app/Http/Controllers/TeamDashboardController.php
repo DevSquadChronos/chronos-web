@@ -46,7 +46,6 @@ class TeamDashboardController
                 'people'   => array_map(fn(int $id) => (string) $id, $query->selectedPeopleIds),
             ],
             ...$buildDashboardFilterOptions->handle($organization, $query->visibleProjectIds, $query->offeredPeopleIds),
-            'canFilterByRole'        => $query->canFilterByRole(),
             'canViewTeamScreencasts' => $query->canViewTeamScreencasts(),
             ...$this->deferredWidgets($widgets, $query),
         ]);

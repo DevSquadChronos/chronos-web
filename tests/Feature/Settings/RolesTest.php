@@ -102,3 +102,21 @@ test('the roles matrix reflects the real permission mapping', function () {
                 )
         );
 });
+
+test('the roles matrix blocks the user and team dashboards for owners and workspace admins only', function () {
+    $owner = User::factory()->withOrganization()->create();
+
+    $blocked = [OrganizationPermission::ViewTeamDashboard->value, OrganizationPermission::ViewUserDashboard->value];
+
+    actingAs($owner)
+        ->get(route('roles.index', ['organization' => $owner->currentOrganization->slug]))
+        ->assertInertia(
+            fn(Assert $page) => $page
+                ->where('roles', fn($roles) => collect($roles)->pluck('blockedPermissions', 'value')->all() === [
+                    DefaultOrganizationRoles::OWNER   => $blocked,
+                    DefaultOrganizationRoles::ADMIN   => $blocked,
+                    DefaultOrganizationRoles::MANAGER => [],
+                    DefaultOrganizationRoles::MEMBER  => [],
+                ])
+        );
+});

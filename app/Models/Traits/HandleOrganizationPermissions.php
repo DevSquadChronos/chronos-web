@@ -111,10 +111,18 @@ trait HandleOrganizationPermissions
             $permissions = array_values(array_diff($permissions, [$value]));
         }
 
-        $lacksUserAndAdminDashboards = !in_array(OrganizationPermission::ViewAdminDashboard->value, $permissions, true)
-            && !in_array(OrganizationPermission::ViewUserDashboard->value, $permissions, true);
+        if (!$role instanceof Role) {
+            return $permissions;
+        }
 
-        if ($role instanceof Role && $lacksUserAndAdminDashboards) {
+        if (in_array(OrganizationPermission::ViewAdminDashboard->value, $permissions, true)) {
+            return array_values(array_diff($permissions, [
+                OrganizationPermission::ViewTeamDashboard->value,
+                OrganizationPermission::ViewUserDashboard->value,
+            ]));
+        }
+
+        if (!in_array(OrganizationPermission::ViewUserDashboard->value, $permissions, true)) {
             $permissions[] = OrganizationPermission::ViewUserDashboard->value;
         }
 

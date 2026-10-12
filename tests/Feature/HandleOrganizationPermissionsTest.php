@@ -265,3 +265,28 @@ test('a non-member is not given the user dashboard', function () {
 
     expect($stranger->hasOrganizationPermission($owner->currentOrganization, OrganizationPermission::ViewUserDashboard))->toBeFalse();
 });
+
+test('a manager granted the admin dashboard keeps only the admin dashboard', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $manager      = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
+
+    overrideOrganizationPermission($organization, $manager, OrganizationPermission::ViewAdminDashboard, granted: true);
+
+    expect($manager->hasOrganizationPermission($organization, OrganizationPermission::ViewAdminDashboard))->toBeTrue()
+        ->and($manager->hasOrganizationPermission($organization, OrganizationPermission::ViewTeamDashboard))->toBeFalse()
+        ->and($manager->hasOrganizationPermission($organization, OrganizationPermission::ViewUserDashboard))->toBeFalse();
+});
+
+test('a workspace admin granted the user and team dashboards still only gets the admin dashboard', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $admin        = activeMemberOf($organization, DefaultOrganizationRoles::ADMIN);
+
+    overrideOrganizationPermission($organization, $admin, OrganizationPermission::ViewUserDashboard, granted: true);
+    overrideOrganizationPermission($organization, $admin, OrganizationPermission::ViewTeamDashboard, granted: true);
+
+    expect($admin->hasOrganizationPermission($organization, OrganizationPermission::ViewAdminDashboard))->toBeTrue()
+        ->and($admin->hasOrganizationPermission($organization, OrganizationPermission::ViewTeamDashboard))->toBeFalse()
+        ->and($admin->hasOrganizationPermission($organization, OrganizationPermission::ViewUserDashboard))->toBeFalse();
+});

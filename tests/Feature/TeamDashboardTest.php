@@ -4,7 +4,6 @@ declare(strict_types = 1);
 
 use App\Actions\Dashboard\RankTrackedTime;
 use App\Enums\OrganizationPermission;
-use App\Models\OrganizationUserPermissionOverride;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Carbon\CarbonImmutable;
@@ -87,14 +86,14 @@ test('a manager whose team dashboard permission is revoked is sent to their user
 test('the page sends the period, the window in the viewer timezone, the scope, the filters and the options', function () {
     $this->travelTo(CarbonImmutable::parse('2026-10-07 02:00:00', 'UTC'));
 
-    $owner = User::factory()->withOrganization()->withOrganizationPermission(OrganizationPermission::ViewTeamDashboard)->create([
-        'name'     => 'Olivia Owner',
+    $lead = teamLead([
+        'name'     => 'Olivia Lead',
         'timezone' => 'America/Sao_Paulo',
         'avatar'   => 'https://example.com/olivia.png',
     ]);
 
-    actingAs($owner)
-        ->get(teamDashboardUrl($owner->currentOrganization))
+    actingAs($lead)
+        ->get(teamDashboardUrl($lead->currentOrganization))
         ->assertInertia(fn(Assert $page) => $page
             ->where('period', 'today')
             ->where('window', [
@@ -104,47 +103,46 @@ test('the page sends the period, the window in the viewer timezone, the scope, t
             ])
             ->where('timezone', 'America/Sao_Paulo')
             ->where('hasStoredTimezone', true)
-            ->where('scope', 'organization')
+            ->where('scope', 'projects')
             ->where('filters', ['projects' => [], 'roles' => [], 'people' => []])
             ->where('projectOptions', [])
             ->has('roleOptions', 4)
             ->where('personOptions', [
                 'active' => [
-                    ['value' => (string) $owner->id, 'label' => 'Olivia Owner', 'avatar' => 'https://example.com/olivia.png'],
+                    ['value' => (string) $lead->id, 'label' => 'Olivia Lead', 'avatar' => 'https://example.com/olivia.png'],
                 ],
                 'deactivated' => [],
             ])
-            ->where('canFilterByRole', true)
-            ->where('canViewTeamScreencasts', true));
+            ->where('canViewTeamScreencasts', false));
 });
 
 test('a viewer without a stored timezone is reported so the browser can save one', function () {
-    $owner = User::factory()->withOrganization()->withOrganizationPermission(OrganizationPermission::ViewTeamDashboard)->create(['timezone' => null]);
+    $lead = teamLead(['timezone' => null]);
 
-    actingAs($owner)
-        ->get(teamDashboardUrl($owner->currentOrganization))
+    actingAs($lead)
+        ->get(teamDashboardUrl($lead->currentOrganization))
         ->assertInertia(fn(Assert $page) => $page->where('hasStoredTimezone', false));
 });
 
-test('the scope and the role filter follow the viewer role', function (string $role, string $scope, bool $canFilterByRole) {
+test('the scope follows the viewer role', function (string $role, string $scope) {
     $user = User::factory()->withOrganization(role: $role)->withOrganizationPermission(OrganizationPermission::ViewTeamDashboard)->create();
 
     actingAs($user)
         ->get(teamDashboardUrl($user->currentOrganization))
-        ->assertInertia(fn(Assert $page) => $page
-            ->where('scope', $scope)
-            ->where('canFilterByRole', $canFilterByRole));
+        ->assertInertia(fn(Assert $page) => $page->where('scope', $scope));
 })->with([
-    'owner'   => [DefaultOrganizationRoles::OWNER, 'organization', true],
-    'admin'   => [DefaultOrganizationRoles::ADMIN, 'organization', true],
-    'manager' => [DefaultOrganizationRoles::MANAGER, 'projects', false],
+    'manager'     => [DefaultOrganizationRoles::MANAGER, 'projects'],
+    'custom role' => [DefaultOrganizationRoles::CUSTOM, 'self'],
 ]);
 
 test('the people sections share one deferred group and the others each get their own', function () {
-    $owner = User::factory()->withOrganization()->withOrganizationPermission(OrganizationPermission::ViewTeamDashboard)->create();
+    $lead = teamLead();
+    activeMemberOf($lead->currentOrganization);
 
-    $page = actingAs($owner)
-        ->get(teamDashboardUrl($owner->currentOrganization))
+    leadEveryProject($lead);
+
+    $page = actingAs($lead)
+        ->get(teamDashboardUrl($lead->currentOrganization))
         ->assertOk()
         ->viewData('page');
 
@@ -160,33 +158,27 @@ test('the people sections share one deferred group and the others each get their
 });
 
 test('recent screencasts are only offered to a viewer who may see team screencasts', function () {
-    $owner        = User::factory()->withOrganization()->create();
-    $organization = $owner->currentOrganization;
-    $admin        = activeMemberOf($organization, DefaultOrganizationRoles::ADMIN);
+    $lead         = teamLead();
+    $organization = $lead->currentOrganization;
     activeMemberOf($organization);
 
-    overrideOrganizationPermission($organization, $admin, OrganizationPermission::ViewTeamDashboard, granted: true);
+    leadEveryProject($lead);
 
-    $withPermission = actingAs($admin)->get(teamDashboardUrl($organization))->viewData('page');
+    $withPermission = actingAs($lead)->get(teamDashboardUrl($organization))->viewData('page');
 
     expect($withPermission['props']['canViewTeamScreencasts'])->toBeTrue()
         ->and($withPermission['deferredProps'])->toHaveKey('recentScreencasts');
 
-    OrganizationUserPermissionOverride::forceCreate([
-        'organization_id' => $organization->id,
-        'user_id'         => $admin->id,
-        'permission'      => OrganizationPermission::ViewTeamScreencasts,
-        'granted'         => false,
-    ]);
+    overrideOrganizationPermission($organization, $lead, OrganizationPermission::ViewTeamScreencasts, granted: false);
 
-    $withoutPermission = actingAs($admin)->get(teamDashboardUrl($organization))->viewData('page');
+    $withoutPermission = actingAs($lead)->get(teamDashboardUrl($organization))->viewData('page');
 
     expect($withoutPermission['props']['canViewTeamScreencasts'])->toBeFalse()
         ->and($withoutPermission['deferredProps'])->not->toHaveKey('recentScreencasts');
 });
 
 test('a section whose resolver throws is rescued while the others still resolve', function () {
-    $owner = User::factory()->withOrganization()->withOrganizationPermission(OrganizationPermission::ViewTeamDashboard)->create();
+    $lead = teamLead();
 
     Exceptions::fake();
 
@@ -194,10 +186,10 @@ test('a section whose resolver throws is rescued while the others still resolve'
         $mock->shouldReceive('tasks')->andThrow(new RuntimeException('section exploded'));
     });
 
-    $url  = teamDashboardUrl($owner->currentOrganization);
-    $page = actingAs($owner)->get($url)->assertOk()->viewData('page');
+    $url  = teamDashboardUrl($lead->currentOrganization);
+    $page = actingAs($lead)->get($url)->assertOk()->viewData('page');
 
-    $rescued = actingAs($owner)
+    $rescued = actingAs($lead)
         ->withHeaders([
             'X-Inertia-Version'           => $page['version'],
             'X-Inertia-Partial-Component' => 'dashboard/team',
@@ -217,10 +209,10 @@ test('a section whose resolver throws is rescued while the others still resolve'
 test('the team dashboard does not rewrite asset urls to the tenant asset route', function () {
     app(Vite::class)->useHotFile(storage_path('framework/testing/definitely-not-hot'));
 
-    $owner = User::factory()->withOrganization()->withOrganizationPermission(OrganizationPermission::ViewTeamDashboard)->create();
+    $lead = teamLead();
 
-    actingAs($owner)
-        ->get(teamDashboardUrl($owner->currentOrganization))
+    actingAs($lead)
+        ->get(teamDashboardUrl($lead->currentOrganization))
         ->assertOk()
         ->assertSee('/build/', false)
         ->assertDontSee('/tenancy/assets/', false);

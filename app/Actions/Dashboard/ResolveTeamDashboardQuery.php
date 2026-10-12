@@ -37,7 +37,7 @@ class ResolveTeamDashboardQuery
         $visibility = $this->resolveDashboardVisibility->handle($organization, $viewer);
 
         $projects   = $this->resolveDashboardFilters->projects($requestedProjectIds, $visibility->projectIds);
-        $roles      = $this->resolveDashboardFilters->roles($requestedRoleSlugs, $visibility->canFilterByRole);
+        $roles      = $this->resolveDashboardFilters->roles($requestedRoleSlugs, canFilterByRole: true);
         $offeredIds = $this->buildDashboardFilterOptions->roleVisibleIds(
             $organization,
             $this->buildDashboardFilterOptions->personVisibleIds($visibility->userIds, $projects),

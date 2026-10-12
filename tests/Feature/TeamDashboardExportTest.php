@@ -2,7 +2,6 @@
 
 declare(strict_types = 1);
 
-use App\Enums\OrganizationPermission;
 use App\Models\Organization;
 use App\Models\Project;
 use App\Models\Task;
@@ -31,9 +30,9 @@ function teamExportRows(TestResponse $response): array
     return $rows;
 }
 
-function teamExportOwner(): User
+function teamExportLead(): User
 {
-    return User::factory()->withOrganization()->withOrganizationPermission(OrganizationPermission::ViewTeamDashboard)->create(['name' => 'Olivia Owner', 'timezone' => 'America/Sao_Paulo']);
+    return teamLead(['name' => 'Olivia Lead', 'timezone' => 'America/Sao_Paulo']);
 }
 
 function teamExportLocal(string $dateTime): CarbonImmutable
@@ -59,9 +58,11 @@ beforeEach(function () {
 });
 
 test('the export downloads a private csv named after the window', function () {
-    $owner = teamExportOwner();
+    $lead = teamExportLead();
 
-    $response = actingAs($owner)->get(teamDashboardExportUrl($owner->currentOrganization, ['period' => '7d']));
+    leadEveryProject($lead);
+
+    $response = actingAs($lead)->get(teamDashboardExportUrl($lead->currentOrganization, ['period' => '7d']));
 
     $response->assertOk();
 
@@ -72,55 +73,59 @@ test('the export downloads a private csv named after the window', function () {
 });
 
 test('rows list closed entries by person then start, in the viewer local time, adding up to the summary', function () {
-    $owner        = teamExportOwner();
-    $organization = $owner->currentOrganization;
+    $lead         = teamExportLead();
+    $organization = $lead->currentOrganization;
     $bruno        = teamExportPerson($organization, 'Bruno Busy');
     $project      = teamExportProject($organization, 'DevSquad Chronos');
     $task         = $organization->run(fn() => Task::factory()->create(['project_id' => $project->id, 'title' => 'Product Management']));
 
-    userDashboardEntry($organization, $owner, teamExportLocal('2026-10-07 09:26'), 34 * 60, ['project_id' => $project->id, 'task_id' => $task->id]);
+    userDashboardEntry($organization, $lead, teamExportLocal('2026-10-07 09:26'), 34 * 60, ['project_id' => $project->id, 'task_id' => $task->id]);
     userDashboardEntry($organization, $bruno, teamExportLocal('2026-10-07 10:00'), 600, ['project_id' => $project->id, 'manually_adjusted_at' => now()]);
     userDashboardEntry($organization, $bruno, teamExportLocal('2026-10-06 22:30'), 3600 + 5, ['project_id' => $project->id]);
-    userDashboardEntry($organization, $owner, teamExportLocal('2026-10-07 11:00'), 0, ['project_id' => $project->id, 'ended_at' => null]);
+    userDashboardEntry($organization, $lead, teamExportLocal('2026-10-07 11:00'), 0, ['project_id' => $project->id, 'ended_at' => null]);
 
-    $rows = teamExportRows(actingAs($owner)->get(teamDashboardExportUrl($organization, ['period' => '7d'])));
+    leadEveryProject($lead);
+
+    $rows = teamExportRows(actingAs($lead)->get(teamDashboardExportUrl($organization, ['period' => '7d'])));
 
     expect($rows)->toBe([
         ['Person', 'Date', 'Start', 'End', 'Duration', 'Project', 'Task', 'Type'],
         ['Bruno Busy', '2026-10-06', '22:30', '23:30', '1:00:05', 'DevSquad Chronos', 'No task', 'Worked'],
         ['Bruno Busy', '2026-10-07', '10:00', '10:10', '0:10:00', 'DevSquad Chronos', 'No task', 'Manually adjusted'],
-        ['Olivia Owner', '2026-10-07', '09:26', '10:00', '0:34:00', 'DevSquad Chronos', 'Product Management', 'Worked'],
+        ['Olivia Lead', '2026-10-07', '09:26', '10:00', '0:34:00', 'DevSquad Chronos', 'Product Management', 'Worked'],
     ]);
 
-    expect(teamDashboardSlot($owner, 'summary', ['period' => '7d'])['trackedSeconds'])->toBe(3605 + 600 + 34 * 60);
+    expect(teamDashboardSlot($lead, 'summary', ['period' => '7d'])['trackedSeconds'])->toBe(3605 + 600 + 34 * 60);
 });
 
 test('the people, project and role filters apply to the export', function () {
-    $owner        = teamExportOwner();
-    $organization = $owner->currentOrganization;
+    $lead         = teamExportLead();
+    $organization = $lead->currentOrganization;
     $bruno        = teamExportPerson($organization, 'Bruno Busy');
     $alpha        = teamExportProject($organization, 'Alpha');
     $beta         = teamExportProject($organization, 'Beta');
 
-    attachToProject($organization, $alpha, $owner);
+    attachToProject($organization, $alpha, $lead);
     attachToProject($organization, $alpha, $bruno);
 
-    userDashboardEntry($organization, $owner, teamExportLocal('2026-10-07 09:00'), 600, ['project_id' => $alpha->id]);
+    userDashboardEntry($organization, $lead, teamExportLocal('2026-10-07 09:00'), 600, ['project_id' => $alpha->id]);
     userDashboardEntry($organization, $bruno, teamExportLocal('2026-10-07 09:00'), 600, ['project_id' => $alpha->id]);
     userDashboardEntry($organization, $bruno, teamExportLocal('2026-10-07 10:00'), 600, ['project_id' => $beta->id]);
 
-    $people  = teamExportRows(actingAs($owner)->get(teamDashboardExportUrl($organization, ['people' => [$bruno->id]])));
-    $project = teamExportRows(actingAs($owner)->get(teamDashboardExportUrl($organization, ['project' => [$alpha->id]])));
-    $role    = teamExportRows(actingAs($owner)->get(teamDashboardExportUrl($organization, ['role' => [DefaultOrganizationRoles::OWNER]])));
+    leadEveryProject($lead);
+
+    $people  = teamExportRows(actingAs($lead)->get(teamDashboardExportUrl($organization, ['people' => [$bruno->id]])));
+    $project = teamExportRows(actingAs($lead)->get(teamDashboardExportUrl($organization, ['project' => [$alpha->id]])));
+    $role    = teamExportRows(actingAs($lead)->get(teamDashboardExportUrl($organization, ['role' => [DefaultOrganizationRoles::MANAGER]])));
 
     expect(array_column(array_slice($people, 1), 0))->toBe(['Bruno Busy', 'Bruno Busy'])
         ->and(array_column(array_slice($project, 1), 5))->toBe(['Alpha', 'Alpha'])
-        ->and(array_column(array_slice($role, 1), 0))->toBe(['Olivia Owner']);
+        ->and(array_column(array_slice($role, 1), 0))->toBe(['Olivia Lead']);
 });
 
 test('a manager only exports project peers on their own projects, whatever people they ask for', function () {
-    $owner        = teamExportOwner();
-    $organization = $owner->currentOrganization;
+    $lead         = teamExportLead();
+    $organization = $lead->currentOrganization;
     $manager      = teamExportPerson($organization, 'Manny Manager', DefaultOrganizationRoles::MANAGER);
     $peer         = teamExportPerson($organization, 'Paula Peer');
     $stranger     = teamExportPerson($organization, 'Sam Stranger');
@@ -143,24 +148,26 @@ test('a manager only exports project peers on their own projects, whatever peopl
 });
 
 test('a member cannot export the team and is sent to their user dashboard', function () {
-    $owner  = teamExportOwner();
-    $member = teamExportPerson($owner->currentOrganization, 'Mia Member');
+    $lead   = teamExportLead();
+    $member = teamExportPerson($lead->currentOrganization, 'Mia Member');
 
     actingAs($member)
-        ->get(teamDashboardExportUrl($owner->currentOrganization))
-        ->assertRedirect(userDashboardUrl($owner->currentOrganization));
+        ->get(teamDashboardExportUrl($lead->currentOrganization))
+        ->assertRedirect(userDashboardUrl($lead->currentOrganization));
 });
 
 test('text cells that look like formulas are neutralized, person names included', function () {
-    $owner        = teamExportOwner();
-    $organization = $owner->currentOrganization;
-    $owner->update(['name' => '=cmd']);
+    $lead         = teamExportLead();
+    $organization = $lead->currentOrganization;
+    $lead->update(['name' => '=cmd']);
     $project = teamExportProject($organization, '+x');
     $task    = $organization->run(fn() => Task::factory()->create(['project_id' => $project->id, 'title' => '@y']));
 
-    userDashboardEntry($organization, $owner, teamExportLocal('2026-10-07 09:00'), 600, ['project_id' => $project->id, 'task_id' => $task->id]);
+    userDashboardEntry($organization, $lead, teamExportLocal('2026-10-07 09:00'), 600, ['project_id' => $project->id, 'task_id' => $task->id]);
 
-    $rows = teamExportRows(actingAs($owner)->get(teamDashboardExportUrl($organization)));
+    leadEveryProject($lead);
+
+    $rows = teamExportRows(actingAs($lead)->get(teamDashboardExportUrl($organization)));
 
     expect($rows[1][0])->toBe("'=cmd")
         ->and($rows[1][5])->toBe("'+x")
@@ -168,19 +175,23 @@ test('text cells that look like formulas are neutralized, person names included'
 });
 
 test('an empty selection exports only the header row', function () {
-    $owner = teamExportOwner();
+    $lead = teamExportLead();
 
-    expect(teamExportRows(actingAs($owner)->get(teamDashboardExportUrl($owner->currentOrganization))))
+    leadEveryProject($lead);
+
+    expect(teamExportRows(actingAs($lead)->get(teamDashboardExportUrl($lead->currentOrganization))))
         ->toBe([['Person', 'Date', 'Start', 'End', 'Duration', 'Project', 'Task', 'Type']]);
 });
 
 test('the export is throttled to ten requests a minute', function () {
-    $owner = teamExportOwner();
-    $url   = teamDashboardExportUrl($owner->currentOrganization);
+    $lead = teamExportLead();
+    $url  = teamDashboardExportUrl($lead->currentOrganization);
+
+    leadEveryProject($lead);
 
     foreach (range(1, 10) as $_) {
-        actingAs($owner)->get($url)->assertOk();
+        actingAs($lead)->get($url)->assertOk();
     }
 
-    actingAs($owner)->get($url)->assertTooManyRequests();
+    actingAs($lead)->get($url)->assertTooManyRequests();
 });

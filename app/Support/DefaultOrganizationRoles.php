@@ -34,7 +34,7 @@ class DefaultOrganizationRoles
                 'name'        => 'Owner',
                 'permissions' => array_values(array_filter(
                     OrganizationPermission::cases(),
-                    fn(OrganizationPermission $permission) => !in_array($permission, self::memberDashboards(), true)
+                    fn(OrganizationPermission $permission) => !in_array($permission, self::blockedPermissions(self::OWNER), true)
                 )),
             ],
             self::ADMIN => [
@@ -75,8 +75,10 @@ class DefaultOrganizationRoles
     }
 
     /** @return array<int, OrganizationPermission> */
-    private static function memberDashboards(): array
+    public static function blockedPermissions(string $slug): array
     {
-        return [OrganizationPermission::ViewTeamDashboard, OrganizationPermission::ViewUserDashboard];
+        return in_array($slug, [self::OWNER, self::ADMIN], true)
+            ? [OrganizationPermission::ViewTeamDashboard, OrganizationPermission::ViewUserDashboard]
+            : [];
     }
 }
