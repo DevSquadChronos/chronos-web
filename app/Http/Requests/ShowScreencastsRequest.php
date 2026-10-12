@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Http\Requests;
 
+use App\Enums\OrganizationPermission;
 use App\Http\Requests\TimeEntries\Concerns\ResolvesTimeSubject;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
@@ -42,6 +43,11 @@ class ShowScreencastsRequest extends FormRequest
                 $validator->errors()->add('range_end', 'The window cannot span more than 45 days.');
             }
         });
+    }
+
+    protected function teamPermission(): OrganizationPermission
+    {
+        return OrganizationPermission::ViewTeamScreencasts;
     }
 
     public function timezone(): string

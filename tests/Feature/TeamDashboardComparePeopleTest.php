@@ -9,11 +9,16 @@ use App\Enums\DashboardPeriod;
 use App\Models\Activity;
 use App\Models\Organization;
 use App\Models\Project;
+use App\Models\Task;
 use App\Models\TimeEntry;
 use App\Models\TrackingSession;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
+use Carbon\CarbonPeriod;
+use Database\Factories\ActivityFactory;
+use Illuminate\Database\Eloquent\Factories\Sequence;
 
 function compareLocal(string $localDateTime, string $timezone = 'America/Sao_Paulo'): CarbonImmutable
 {
@@ -52,6 +57,188 @@ function compareRows(User $viewer, array $query = []): array
     $rows = teamDashboardSlot($viewer, 'comparePeople', $query)['rows'];
 
     return collect($rows)->keyBy('name')->all();
+}
+
+/** @return array<int, string> */
+function comparePastWorkdays(): array
+{
+    return collect(CarbonPeriod::create('2026-09-09', '2026-10-07')->toArray())
+        ->reject(fn(CarbonInterface $day) => $day->isWeekend())
+        ->map(fn(CarbonInterface $day) => $day->toDateString())
+        ->values()
+        ->all();
+}
+
+/**
+ * @param array<string, mixed> $attributes
+ *
+ * @return array<string, mixed>
+ */
+function compareTime(User $person, Task $task, string $localStart, int $seconds, array $attributes = []): array
+{
+    return TimeEntry::factory()->raw([
+        'organization_id'      => $task->organization_id,
+        'user_id'              => $person->id,
+        'project_id'           => $task->project_id,
+        'started_at'           => compareLocal($localStart),
+        'ended_at'             => compareLocal($localStart)->addSeconds($seconds),
+        'captured_seconds'     => $seconds,
+        'tracked_seconds'      => $seconds,
+        'manually_adjusted_at' => null,
+        'created_at'           => now(),
+        'updated_at'           => now(),
+        ...$attributes,
+    ]);
+}
+
+/** @return array<int, array<string, mixed>> */
+function compareSamples(ActivityFactory $activities, string $localStart, int $count): array
+{
+    return $activities->count($count)
+        ->sequence(fn(Sequence $sequence) => ['captured_at' => compareLocal($localStart)->addMinutes($sequence->index)])
+        ->raw(['organization_id' => tenant()?->getTenantKey(), 'created_at' => now(), 'updated_at' => now()]);
+}
+
+/**
+ * @param array<int, string> $workdays
+ *
+ * @return array{isWorkingNow: bool, trackedSeconds: int, manualSeconds: int, idleSeconds: int, daysAbsent: int}
+ */
+function compareSteadyPerson(User $person, Task $task, array $workdays): array
+{
+    TimeEntry::query()->insert(array_map(
+        fn(string $day) => compareTime($person, $task, "{$day} 09:00", 3600),
+        [...$workdays, '2026-09-12', '2026-10-08', '2026-09-08'],
+    ));
+
+    return ['isWorkingNow' => false, 'trackedSeconds' => (count($workdays) + 2) * 3600, 'manualSeconds' => 0, 'idleSeconds' => 0, 'daysAbsent' => 0];
+}
+
+/**
+ * @param array<int, string> $workdays
+ *
+ * @return array{isWorkingNow: bool, trackedSeconds: int, manualSeconds: int, idleSeconds: int, daysAbsent: int}
+ */
+function compareManualPerson(User $person, Task $task, array $workdays): array
+{
+    $entries = [];
+
+    foreach ($workdays as $position => $day) {
+        $entries[] = compareTime($person, $task, "{$day} 09:00", 1800, $position % 2 === 0 ? ['manually_adjusted_at' => now()] : []);
+    }
+
+    TimeEntry::query()->insert($entries);
+
+    return ['isWorkingNow' => false, 'trackedSeconds' => count($workdays) * 1800, 'manualSeconds' => (int) ceil(count($workdays) / 2) * 1800, 'idleSeconds' => 0, 'daysAbsent' => 0];
+}
+
+/**
+ * @param array<int, string> $workdays
+ *
+ * @return array{isWorkingNow: bool, trackedSeconds: int, manualSeconds: int, idleSeconds: int, daysAbsent: int}
+ */
+function compareIdlePerson(User $person, Task $task, array $workdays, int $idleSamples): array
+{
+    $workedDays = array_values(array_filter($workdays, fn(int $position) => $position % 2 === 0, ARRAY_FILTER_USE_KEY));
+
+    TimeEntry::query()->insert(array_map(fn(string $day) => compareTime($person, $task, "{$day} 09:00", 300), $workedDays));
+
+    $session = TrackingSession::factory()->startedBy($person)->syncedAt(now()->subMinute())->create(['task_id' => $task->id, 'organization_id' => $task->organization_id]);
+
+    Activity::query()->insert([
+        ...compareSamples(Activity::factory()->forSession($session)->idle(), '2026-10-07 09:00', $idleSamples),
+        ...compareSamples(Activity::factory()->forSession($session)->active(), '2026-10-06 09:00', 5),
+        ...compareSamples(Activity::factory()->forSession($session)->idle(), '2026-09-05 09:00', 5),
+    ]);
+
+    return ['isWorkingNow' => true, 'trackedSeconds' => count($workedDays) * 300, 'manualSeconds' => 0, 'idleSeconds' => $idleSamples * 60, 'daysAbsent' => count($workdays) - count($workedDays)];
+}
+
+/**
+ * @param array<int, string> $workdays
+ *
+ * @return array{isWorkingNow: bool, trackedSeconds: int, manualSeconds: int, idleSeconds: int, daysAbsent: int}
+ */
+function compareAbsentPerson(User $person, Task $task, array $workdays): array
+{
+    TimeEntry::query()->insert([
+        compareTime($person, $task, '2026-09-08 09:00', 3600),
+        compareTime($person, $task, '2026-10-07 09:00', 600, ['tracked_seconds' => 0]),
+    ]);
+
+    $session = TrackingSession::factory()->startedBy($person)->paused()->create(['task_id' => $task->id, 'organization_id' => $task->organization_id]);
+
+    Activity::query()->insert(compareSamples(Activity::factory()->forSession($session)->idle(), '2026-10-07 09:00', 3));
+
+    return ['isWorkingNow' => false, 'trackedSeconds' => 0, 'manualSeconds' => 0, 'idleSeconds' => 0, 'daysAbsent' => count($workdays)];
+}
+
+/**
+ * @param array<int, string> $workdays
+ *
+ * @return array{isWorkingNow: bool, trackedSeconds: int, manualSeconds: int, idleSeconds: int, daysAbsent: int}
+ */
+function compareDensePerson(User $person, Task $task, array $workdays): array
+{
+    $entries = [];
+
+    foreach ($workdays as $day) {
+        $entries[] = compareTime($person, $task, "{$day} 09:00", 1800);
+        $entries[] = compareTime($person, $task, "{$day} 14:00", 1800);
+    }
+
+    TimeEntry::query()->insert($entries);
+
+    $session = TrackingSession::factory()->startedBy($person)->syncedAt(now()->subMinutes(30))->create(['task_id' => $task->id, 'organization_id' => $task->organization_id]);
+
+    Activity::factory()->forSession($session)->active()->at(now()->subMinute())->create(['organization_id' => $task->organization_id]);
+
+    return ['isWorkingNow' => true, 'trackedSeconds' => count($workdays) * 3600, 'manualSeconds' => 0, 'idleSeconds' => 0, 'daysAbsent' => 0];
+}
+
+/** @return array<string, mixed> */
+function compareVolumePerson(Organization $organization, Task $task, int $index): array
+{
+    $person   = compareMember($organization, sprintf('Person %02d', $index));
+    $workdays = comparePastWorkdays();
+
+    $stats = $organization->run(fn() => match ($index % 5) {
+        0 => compareSteadyPerson($person, $task, $workdays),
+        1 => compareManualPerson($person, $task, $workdays),
+        2 => compareIdlePerson($person, $task, $workdays, 20 + intdiv($index, 5)),
+        3 => compareAbsentPerson($person, $task, $workdays),
+        4 => compareDensePerson($person, $task, $workdays),
+    });
+
+    return ['userId' => $person->id, 'name' => $person->name, 'avatar' => null, 'isDeactivated' => false, ...$stats];
+}
+
+/** @return array{queries: array<int, string>, summary: array<string, int>, rows: array<int, array<string, mixed>>, alerts: array<int, array<string, mixed>>} */
+function comparePeopleSections(Organization $organization, User $viewer): array
+{
+    return $organization->run(function () use ($organization, $viewer) {
+        $query = app(ResolveTeamDashboardQuery::class)->handle(
+            $organization,
+            $viewer,
+            DashboardWindowDTO::forDates(DashboardPeriod::Past30Days, '2026-09-09', '2026-10-08', 'America/Sao_Paulo'),
+            [],
+            [],
+            [],
+        );
+
+        $widgets  = app(TeamDashboardWidgets::class);
+        $sections = [];
+
+        $queries = capturedQueries(function () use ($widgets, $query, &$sections) {
+            $sections = [
+                'summary' => $widgets->summary($query),
+                'rows'    => $widgets->comparePeople($query)['rows'],
+                'alerts'  => $widgets->unusualActivity($query)['alerts'],
+            ];
+        });
+
+        return [...$sections, 'queries' => $queries];
+    });
 }
 
 beforeEach(function () {
@@ -229,47 +416,49 @@ test('today, and yesterday on a monday, have no absences', function () {
     expect(compareRows($lead, ['period' => 'yesterday'])['Olivia Lead']['daysAbsent'])->toBe(0);
 });
 
-test('the people sections stay within a fixed query budget', function () {
+test('the people sections stay correct and keep the same query count as the team grows', function () {
     $lead         = compareLead();
     $organization = $lead->currentOrganization;
+    $task         = $organization->run(fn() => Task::factory()->create());
 
-    $people = collect(range(1, 19))->map(fn(int $n) => compareMember($organization, "Person {$n}"));
+    $gone = compareMember($organization, 'Dora Gone');
+    userDashboardEntry($organization, $gone, compareLocal('2026-10-07 09:00'), 3600, ['project_id' => $task->project_id]);
+    $organization->users()->updateExistingPivot($gone->id, ['deactivated_at' => now()]);
 
-    $organization->run(function () use ($people) {
-        foreach ($people as $index => $person) {
-            foreach (range(0, 29, 3) as $daysAgo) {
-                TimeEntry::factory()->create([
-                    'user_id'          => $person->id,
-                    'started_at'       => compareLocal('2026-10-08 09:00')->subDays($daysAgo + $index % 3),
-                    'ended_at'         => compareLocal('2026-10-08 10:00')->subDays($daysAgo + $index % 3),
-                    'captured_seconds' => 3600,
-                    'tracked_seconds'  => 3600,
-                ]);
-            }
+    $expected = [
+        'Olivia Lead' => ['userId' => $lead->id, 'name' => 'Olivia Lead', 'avatar' => null, 'isDeactivated' => false, 'isWorkingNow' => false, 'trackedSeconds' => 0, 'manualSeconds' => 0, 'idleSeconds' => 0, 'daysAbsent' => 21],
+    ];
 
-            $session = TrackingSession::factory()->startedBy($person)->create();
-            Activity::factory()->forSession($session)->idle()->at(now()->subMinute())->create();
-        }
-    });
+    foreach (range(1, 5) as $index) {
+        $expected[sprintf('Person %02d', $index)] = compareVolumePerson($organization, $task, $index);
+    }
 
-    $queries = $organization->run(function () use ($organization, $lead) {
-        $query = app(ResolveTeamDashboardQuery::class)->handle(
-            $organization,
-            $lead,
-            DashboardWindowDTO::forDates(DashboardPeriod::Past30Days, '2026-09-09', '2026-10-08', 'America/Sao_Paulo'),
-            [],
-            [],
-            [],
-        );
+    leadEveryProject($lead);
 
-        $widgets = app(TeamDashboardWidgets::class);
+    $smallTeam = comparePeopleSections($organization, $lead);
 
-        return capturedQueries(function () use ($widgets, $query) {
-            $widgets->summary($query);
-            $widgets->comparePeople($query);
-            $widgets->unusualActivity($query);
-        });
-    });
+    foreach (range(6, 60) as $index) {
+        $expected[sprintf('Person %02d', $index)] = compareVolumePerson($organization, $task, $index);
+    }
 
-    expect(count($queries))->toBeLessThanOrEqual(10);
+    leadEveryProject($lead);
+
+    $largeTeam = comparePeopleSections($organization, $lead);
+    $absent    = array_filter($expected, fn(array $row) => $row['daysAbsent'] > 0);
+
+    expect($smallTeam['rows'])->toHaveCount(6)
+        ->and(collect($largeTeam['rows'])->keyBy('name')->all())->toBe($expected)
+        ->and($largeTeam['summary'])->toBe([
+            'trackedSeconds'  => array_sum(array_column($expected, 'trackedSeconds')),
+            'manualSeconds'   => array_sum(array_column($expected, 'manualSeconds')),
+            'idleSeconds'     => array_sum(array_column($expected, 'idleSeconds')),
+            'peopleCount'     => 61,
+            'workingNowCount' => 24,
+        ])
+        ->and($largeTeam['alerts'])->toBe([
+            ['type' => 'idle', 'userId' => $expected['Person 57']['userId'], 'name' => 'Person 57', 'idlePercent' => 56, 'idleSeconds' => 1860],
+            ['type' => 'absent', 'days' => array_sum(array_column($absent, 'daysAbsent')), 'names' => array_keys($absent)],
+        ])
+        ->and($largeTeam['queries'])->toHaveCount(count($smallTeam['queries']), implode(PHP_EOL, $largeTeam['queries']))
+        ->and(count($largeTeam['queries']))->toBeLessThanOrEqual(6, implode(PHP_EOL, $largeTeam['queries']));
 });

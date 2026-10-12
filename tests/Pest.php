@@ -120,7 +120,7 @@ function leadEveryProject(User $lead, ?Organization $organization = null): void
     $organization ??= $lead->currentOrganization;
 
     $organization->run(function () use ($organization, $lead): void {
-        $team = Project::factory()->create(['name' => 'Whole team']);
+        $team = Project::query()->where('name', 'Whole team')->first() ?? Project::factory()->create(['name' => 'Whole team']);
 
         $rows = [
             ...Project::query()->pluck('id')->map(fn(int $projectId) => [$projectId, $lead->id]),

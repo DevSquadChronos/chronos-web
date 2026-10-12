@@ -30,6 +30,7 @@ class MonitoringMemberUpdateRequest extends FormRequest
             'blur_screenshots'            => ['present', 'nullable', 'boolean'],
             'screenshot_interval_minutes' => ['present', 'nullable', Rule::enum(ScreenshotInterval::class)],
             'idle_reminder_minutes'       => ['present', 'nullable', Rule::enum(IdleReminder::class)],
+            'usb_monitoring'              => ['present', 'nullable', 'boolean'],
         ];
     }
 }

@@ -89,6 +89,7 @@ function groupByHour(
 export default function ScreencastsIndex({
     members,
     selectedMemberId,
+    viewerId,
     viewingSelf,
     canDeleteForViewedMember,
     view,
@@ -203,7 +204,7 @@ export default function ScreencastsIndex({
 
         router.get(
             globalThis.location.pathname,
-            { member: memberId ?? selectedMemberId },
+            { member: memberId ?? viewerId },
             { preserveScroll: true, preserveState: false },
         );
     };
