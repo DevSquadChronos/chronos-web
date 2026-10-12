@@ -44,30 +44,35 @@ class MemberMonitoringResource extends JsonResource
                 'blurScreenshots'    => $effective['blurScreenshots'],
                 'screenshotInterval' => $effective['screenshotInterval']->value,
                 'idleReminder'       => $effective['idleReminder']->value,
+                'usbMonitoring'      => $effective['usbMonitoring'],
             ],
             'overrides' => [
                 'screenshotCapture'  => $override?->screenshot_capture,
                 'blurScreenshots'    => $override?->blur_screenshots,
                 'screenshotInterval' => $override?->screenshot_interval_minutes?->value,
                 'idleReminder'       => $override?->idle_reminder_minutes?->value,
+                'usbMonitoring'      => $override?->usb_monitoring,
             ],
             'sources' => [
                 'screenshotCapture'  => $sources['screenshotCapture']->value,
                 'blurScreenshots'    => $sources['blurScreenshots']->value,
                 'screenshotInterval' => $sources['screenshotInterval']->value,
                 'idleReminder'       => $sources['idleReminder']->value,
+                'usbMonitoring'      => $sources['usbMonitoring']->value,
             ],
             'inheritedFrom' => [
                 'screenshotCapture'  => $inherited['screenshotCapture']->value,
                 'blurScreenshots'    => $inherited['blurScreenshots']->value,
                 'screenshotInterval' => $inherited['screenshotInterval']->value,
                 'idleReminder'       => $inherited['idleReminder']->value,
+                'usbMonitoring'      => $inherited['usbMonitoring']->value,
             ],
             'inherited' => [
                 'screenshotCapture'  => $inheritedValue['screenshotCapture'],
                 'blurScreenshots'    => $inheritedValue['blurScreenshots'],
                 'screenshotInterval' => $inheritedValue['screenshotInterval']->value,
                 'idleReminder'       => $inheritedValue['idleReminder']->value,
+                'usbMonitoring'      => $inheritedValue['usbMonitoring'],
             ],
         ];
     }

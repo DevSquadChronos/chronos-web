@@ -42,6 +42,20 @@ test('tracker sync writes are throttled at the configured sync limit', function 
     $this->withHeaders($headers)->postJson($url)->assertTooManyRequests();
 });
 
+test('usb device uploads share the tracker sync limit', function () {
+    $headers = tokenHeaderFor($this->member);
+
+    for ($attempt = 1; $attempt <= 2; $attempt++) {
+        $this->withHeaders($headers)
+            ->postJson("/api/organizations/{$this->organization->slug}/usb-device-events")
+            ->assertUnprocessable();
+    }
+
+    $this->withHeaders($headers)
+        ->postJson("/api/organizations/{$this->organization->slug}/usb-device-events/client-event-id/files")
+        ->assertTooManyRequests();
+});
+
 test('exhausting the sync limit does not block tracker reads', function () {
     $headers = tokenHeaderFor($this->member);
     $url     = "/api/organizations/{$this->organization->slug}/tracking/sessions";

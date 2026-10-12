@@ -61,6 +61,7 @@ export default function ClearMonitoringOverridesSheet({
         blurScreenshots: 'Blur screenshots',
         screenshotInterval: 'Screenshot interval',
         idleReminder: 'Idle reminder after',
+        usbMonitoring: 'USB device monitoring',
     };
 
     const entries = (Object.keys(labels) as FieldKey[])

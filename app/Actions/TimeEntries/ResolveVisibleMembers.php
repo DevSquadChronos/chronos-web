@@ -15,9 +15,12 @@ use Illuminate\Support\Facades\DB;
 class ResolveVisibleMembers
 {
     /** @return ?Collection<int, User> */
-    public function handle(Organization $organization, User $actor): ?Collection
-    {
-        if (!$actor->hasOrganizationPermission($organization, OrganizationPermission::ManageTeamTime)) {
+    public function handle(
+        Organization $organization,
+        User $actor,
+        OrganizationPermission $permission = OrganizationPermission::ManageTeamTime,
+    ): ?Collection {
+        if (!$actor->hasOrganizationPermission($organization, $permission)) {
             return null;
         }
 

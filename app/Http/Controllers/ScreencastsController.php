@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Actions\Screencasts\DeleteScreencasts;
 use App\Actions\TimeEntries\ResolveVisibleMembers;
+use App\Enums\OrganizationPermission;
 use App\Http\Requests\DeleteScreencastsRequest;
 use App\Http\Requests\ShowScreencastsRequest;
 use App\Http\Resources\CaptureResource;
@@ -43,15 +44,19 @@ class ScreencastsController
 
         $tab = $request->tab();
 
-        $members = $actor->can('viewTeam', Screenshot::class)
-            ? $this->memberOptions($resolveVisibleMembers, $organization, $actor)
-            : null;
+        $members = $this->memberOptions($resolveVisibleMembers, $organization, $actor);
 
         $inRange = Screenshot::query()
-            ->whereHas('timeEntry', fn($query) => $query->where('user_id', $subject->member->id))
+            ->whereHas('timeEntry', fn($query) => $query
+                ->where('user_id', $subject->member->id)
+                ->when(
+                    $subject->restrictsProjects(),
+                    fn($query) => $query->whereIn('project_id', $subject->projectIds ?? []),
+                ))
             ->whereBetween('captured_at', [$rangeStart, $rangeEnd]);
 
         $captures = $inRange->clone()
+            ->with('timeEntry')
             ->when($tab === 'low_activity', fn($query) => $query->lowActivity())
             ->orderByDesc('captured_at')
             ->orderBy('display_index')
@@ -62,8 +67,9 @@ class ScreencastsController
         return Inertia::render('screencasts/index', [
             'members'                  => $members,
             'selectedMemberId'         => $subject->member->id,
+            'viewerId'                 => $actor->id,
             'viewingSelf'              => $subject->isSelf,
-            'canDeleteForViewedMember' => $subject->canWrite,
+            'canDeleteForViewedMember' => $subject->canWrite && $this->canDeleteCaptures($actor, $captures->first()),
             'view'                     => $request->view(),
             'rangeStart'               => $rangeStart->setTimezone($timezone)->toDateString(),
             'rangeEnd'                 => $rangeEnd->setTimezone($timezone)->subDay()->toDateString(),
@@ -89,6 +95,11 @@ class ScreencastsController
         return back();
     }
 
+    private function canDeleteCaptures(User $actor, ?Screenshot $firstCapture): bool
+    {
+        return $firstCapture instanceof Screenshot && $actor->can('delete', $firstCapture);
+    }
+
     /**
      * @return ?array{
      *     active: array<int, array{id: int, name: string, avatar: ?string, isDeactivated: bool}>,
@@ -97,7 +108,7 @@ class ScreencastsController
      */
     private function memberOptions(ResolveVisibleMembers $resolveVisibleMembers, Organization $organization, User $actor): ?array
     {
-        $visible = $resolveVisibleMembers->handle($organization, $actor);
+        $visible = $resolveVisibleMembers->handle($organization, $actor, OrganizationPermission::ViewTeamScreencasts);
 
         if (!$visible instanceof Collection) {
             return null;

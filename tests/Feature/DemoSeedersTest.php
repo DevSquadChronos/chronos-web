@@ -9,6 +9,8 @@ use App\Models\Task;
 use App\Models\TaskTemplate;
 use App\Models\TimeEntry;
 use App\Models\TrackingSession;
+use App\Models\UsbDeviceEvent;
+use App\Models\UsbVolumeFile;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Database\Seeders\ProjectSeeder;
@@ -51,6 +53,8 @@ test('the time entry seeder reuses the seeded projects instead of creating new o
         expect(Project::query()->count())->toBe(11)
             ->and(Task::query()->count())->toBe($taskCount)
             ->and(Screenshot::withTrashed()->count())->toBeGreaterThan(0)
+            ->and(UsbDeviceEvent::query()->count())->toBeGreaterThan(0)
+            ->and(UsbVolumeFile::query()->count())->toBeGreaterThan(0)
             ->and(TrackingSession::query()->count())->toBe(TimeEntry::query()->whereNotNull('task_id')->count());
     });
 });

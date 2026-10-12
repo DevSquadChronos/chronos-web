@@ -74,16 +74,17 @@ export default function CaptureCard({
                 multiDisplay && multiDisplaySpan,
             )}
         >
-            <div className="absolute top-2 right-2 z-10">
-                <Checkbox
-                    checked={checked}
-                    disabled={!selectable}
-                    onCheckedChange={(next) =>
-                        onSelectChange(captureIds, next === true)
-                    }
-                    aria-label="Select capture"
-                />
-            </div>
+            {selectable && (
+                <div className="absolute top-2 right-2 z-10">
+                    <Checkbox
+                        checked={checked}
+                        onCheckedChange={(next) =>
+                            onSelectChange(captureIds, next === true)
+                        }
+                        aria-label="Select capture"
+                    />
+                </div>
+            )}
 
             <div
                 className={cn(
