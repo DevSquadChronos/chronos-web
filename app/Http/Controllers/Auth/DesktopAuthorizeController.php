@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Requests\Auth\DesktopAuthorizeRequest;
 use App\Models\User;
+use App\Support\DesktopAuthorizationCode;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
@@ -23,7 +24,7 @@ class DesktopAuthorizeController
         $redirectUri = $request->string('redirect_uri')->toString();
 
         Cache::put(
-            self::cacheKey($code),
+            DesktopAuthorizationCode::cacheKey($code),
             [
                 'user_id'        => $user->id,
                 'code_challenge' => $request->string('code_challenge')->toString(),
@@ -40,15 +41,5 @@ class DesktopAuthorizeController
             ]),
             'error' => null,
         ]);
-    }
-
-    /**
-     * The code itself is never a cache key. The cache store is shared and
-     * durable, so only a digest of the code is written; a read of the store
-     * alone yields nothing redeemable.
-     */
-    public static function cacheKey(string $code): string
-    {
-        return 'desktop-auth-code:' . hash('sha256', $code);
     }
 }
