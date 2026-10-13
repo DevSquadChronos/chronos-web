@@ -30,7 +30,7 @@ class GetMemberDetail
         $role = Role::query()->with('rolePermissions')->whereKey($membership->role_id)->first();
 
         $assignableRoles = Role::query()
-            ->whereNot('slug', DefaultOrganizationRoles::OWNER)
+            ->assignable()
             ->orderBy('slug')
             ->get();
 

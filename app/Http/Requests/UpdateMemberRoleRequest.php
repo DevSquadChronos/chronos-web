@@ -6,7 +6,6 @@ namespace App\Http\Requests;
 
 use App\Http\Requests\Concerns\AuthorizesMemberRoleUpdate;
 use App\Models\Role;
-use App\Support\DefaultOrganizationRoles;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -19,7 +18,7 @@ class UpdateMemberRoleRequest extends FormRequest
      */
     public function rules(): array
     {
-        $assignableRoleSlugs = Role::query()->whereNot('slug', DefaultOrganizationRoles::OWNER)->pluck('slug')->all();
+        $assignableRoleSlugs = Role::query()->assignable()->pluck('slug')->all();
 
         return [
             'role' => ['required', 'string', Rule::in($assignableRoleSlugs)],

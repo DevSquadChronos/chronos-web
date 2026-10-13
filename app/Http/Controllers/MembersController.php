@@ -45,6 +45,10 @@ class MembersController
         /** @var Collection<string, Role> $rolesBySlug */
         $rolesBySlug = $roles->keyBy('slug');
 
+        $assignableRoles = RoleOptionResource::collection(
+            $roles->reject(fn(Role $role) => $role->slug === DefaultOrganizationRoles::OWNER)->sortBy('slug')->values()
+        )->resolve();
+
         $actor = auth()->user();
 
         $membersFilters = $request->membersFilters();
@@ -79,11 +83,7 @@ class MembersController
                 ->withQueryString(),
             'pendingFilters' => $pendingFilters,
             'roles'          => RoleOptionResource::collection($roles->sortBy('slug')->values())->resolve(),
-            'invitableRoles' => RoleOptionResource::collection(
-                $roles->reject(
-                    fn(Role $role) => $role->slug === DefaultOrganizationRoles::OWNER
-                )->sortBy('slug')->values()
-            )->resolve(),
+            'invitableRoles' => $assignableRoles,
             'permissions'    => OrganizationPermissionResource::collection(OrganizationPermission::cases())->resolve(),
             'canCreateRole'  => auth()->user()->can('create', Role::class),
             'allowedDomains' => OrganizationAllowedDomain::query()
@@ -93,12 +93,7 @@ class MembersController
                 ->get()
                 ->map(fn(OrganizationAllowedDomain $allowedDomain) => new AllowedDomainResource($allowedDomain, $rolesBySlug)->resolve())
                 ->all(),
-            'selfJoinRoles' => RoleOptionResource::collection(
-                $roles
-                    ->reject(fn(Role $role) => $role->slug === DefaultOrganizationRoles::OWNER)
-                    ->sortBy('slug')
-                    ->values()
-            )->resolve(),
+            'selfJoinRoles'           => $assignableRoles,
             'canManageAllowedDomains' => $actor->can('manageAllowedDomains', $organization),
         ]);
     }
