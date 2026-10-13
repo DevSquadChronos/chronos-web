@@ -1,5 +1,5 @@
-import { Form } from '@inertiajs/react';
-import { Pencil, Plus, ShieldCheck, X } from 'lucide-react';
+import { Form, router } from '@inertiajs/react';
+import { Plus, X } from 'lucide-react';
 import { Fragment, useState } from 'react';
 import type { ChangeEvent, ClipboardEvent, KeyboardEvent } from 'react';
 import CustomRoleSheet from '@/components/custom-role-sheet';
@@ -26,6 +26,7 @@ import {
 } from '@/components/ui/sheet';
 import { Spinner } from '@/components/ui/spinner';
 import { store } from '@/routes/invitations';
+import { store as storeRole } from '@/routes/roles';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const EMAIL_SPLIT_PATTERN = /[,;\s]+/;
@@ -64,18 +65,46 @@ export default function InviteMemberSheet({
     const [draftEmail, setDraftEmail] = useState('');
     const [emailError, setEmailError] = useState<string | null>(null);
     const [selectedRole, setSelectedRole] = useState<string>('');
-    const [customPermissionKeys, setCustomPermissionKeys] = useState<string[]>(
-        [],
-    );
     const [customRoleDialogOpen, setCustomRoleDialogOpen] = useState(false);
+    const [creatingRole, setCreatingRole] = useState(false);
+    const [createRoleErrors, setCreateRoleErrors] = useState<
+        Partial<Record<string, string>>
+    >({});
 
     function reset() {
         setEmailChips([]);
         setDraftEmail('');
         setEmailError(null);
         setSelectedRole('');
-        setCustomPermissionKeys([]);
         setCustomRoleDialogOpen(false);
+        setCreateRoleErrors({});
+    }
+
+    function createRole(permissionKeys: string[], name?: string) {
+        setCreatingRole(true);
+
+        router.post(
+            storeRole.url({ organization: organization.slug }),
+            { name, permissions: permissionKeys },
+            {
+                preserveState: true,
+                preserveScroll: true,
+                onSuccess: (page) => {
+                    const created = (
+                        page.props.invitableRoles as RoleOption[]
+                    ).find((role) => role.label === name?.trim());
+
+                    if (created) {
+                        setSelectedRole(created.value);
+                    }
+
+                    setCreateRoleErrors({});
+                    setCustomRoleDialogOpen(false);
+                },
+                onError: setCreateRoleErrors,
+                onFinish: () => setCreatingRole(false),
+            },
+        );
     }
 
     function handleOpenChange(next: boolean) {
@@ -281,13 +310,14 @@ export default function InviteMemberSheet({
                                         required
                                         value={selectedRole}
                                         onValueChange={(value) => {
-                                            setSelectedRole(value);
-
                                             if (value === 'custom') {
+                                                setCreateRoleErrors({});
                                                 setCustomRoleDialogOpen(true);
-                                            } else {
-                                                setCustomPermissionKeys([]);
+
+                                                return;
                                             }
+
+                                            setSelectedRole(value);
                                         }}
                                     >
                                         <SelectTrigger
@@ -316,79 +346,15 @@ export default function InviteMemberSheet({
                                     <InputError message={errors.role} />
                                 </div>
 
-                                {selectedRole === 'custom' && (
-                                    <div className="grid gap-2">
-                                        <div className="flex items-center justify-between gap-3 rounded-lg border bg-muted/30 p-3">
-                                            <div className="flex items-center gap-3">
-                                                <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-                                                    <ShieldCheck className="size-4" />
-                                                </div>
-                                                <div>
-                                                    {customPermissionKeys.length >
-                                                    0 ? (
-                                                        <p className="text-sm font-medium">
-                                                            {
-                                                                customPermissionKeys.length
-                                                            }{' '}
-                                                            permission
-                                                            {customPermissionKeys.length ===
-                                                            1
-                                                                ? ''
-                                                                : 's'}{' '}
-                                                            selected
-                                                        </p>
-                                                    ) : (
-                                                        <p className="text-sm text-muted-foreground">
-                                                            No permissions
-                                                            configured yet.
-                                                        </p>
-                                                    )}
-                                                </div>
-                                            </div>
-                                            <Button
-                                                type="button"
-                                                variant="outline"
-                                                size="sm"
-                                                onClick={() =>
-                                                    setCustomRoleDialogOpen(
-                                                        true,
-                                                    )
-                                                }
-                                            >
-                                                {customPermissionKeys.length >
-                                                0 ? (
-                                                    <>
-                                                        <Pencil />
-                                                        Edit
-                                                    </>
-                                                ) : (
-                                                    'Configure'
-                                                )}
-                                            </Button>
-                                        </div>
-                                        <InputError
-                                            message={errors.permissions}
-                                        />
-
-                                        {customPermissionKeys.map((key) => (
-                                            <input
-                                                key={key}
-                                                type="hidden"
-                                                name="permissions[]"
-                                                value={key}
-                                            />
-                                        ))}
-                                    </div>
-                                )}
-
                                 <CustomRoleSheet
                                     open={customRoleDialogOpen}
                                     onOpenChange={setCustomRoleDialogOpen}
                                     permissions={permissions}
-                                    permissionKeys={customPermissionKeys}
-                                    onSave={(permissionKeys) => {
-                                        setCustomPermissionKeys(permissionKeys);
-                                    }}
+                                    name=""
+                                    permissionKeys={[]}
+                                    errors={createRoleErrors}
+                                    processing={creatingRole}
+                                    onSave={createRole}
                                 />
                             </SheetBody>
 

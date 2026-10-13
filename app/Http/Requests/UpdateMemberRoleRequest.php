@@ -19,7 +19,7 @@ class UpdateMemberRoleRequest extends FormRequest
      */
     public function rules(): array
     {
-        $assignableRoleSlugs = Role::query()->whereNotIn('slug', [DefaultOrganizationRoles::OWNER, DefaultOrganizationRoles::CUSTOM])->pluck('slug')->all();
+        $assignableRoleSlugs = Role::query()->whereNot('slug', DefaultOrganizationRoles::OWNER)->pluck('slug')->all();
 
         return [
             'role' => ['required', 'string', Rule::in($assignableRoleSlugs)],

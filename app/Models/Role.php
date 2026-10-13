@@ -5,11 +5,8 @@ declare(strict_types = 1);
 namespace App\Models;
 
 use App\Enums\OrganizationPermission;
-use App\Support\DefaultOrganizationRoles;
 use Database\Factories\RoleFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
-use Illuminate\Database\Eloquent\Attributes\Scope;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -65,12 +62,5 @@ class Role extends Model
         } while (static::query()->where('slug', $slug)->exists());
 
         return $slug;
-    }
-
-    /** @param Builder<Role> $query */
-    #[Scope]
-    protected function assignable(Builder $query): void
-    {
-        $query->whereNot('slug', DefaultOrganizationRoles::CUSTOM);
     }
 }

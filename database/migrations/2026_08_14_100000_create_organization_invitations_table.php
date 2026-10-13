@@ -17,7 +17,6 @@ return new class extends Migration {
             $table->foreignId('organization_id')->constrained()->cascadeOnDelete();
             $table->string('email');
             $table->string('role');
-            $table->json('custom_permissions')->nullable();
             $table->foreignId('invited_by')->constrained('users')->cascadeOnDelete();
             $table->string('token')->unique();
             $table->timestamp('expires_at');

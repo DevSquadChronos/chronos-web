@@ -41,7 +41,6 @@ class ResolveDashboardFilters
         }
 
         $roles = Role::query()
-            ->assignable()
             ->whereIn('slug', $requestedRoleSlugs)
             ->pluck('slug')
             ->all();

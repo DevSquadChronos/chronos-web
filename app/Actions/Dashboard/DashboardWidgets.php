@@ -15,7 +15,6 @@ use App\Models\Role;
 use App\Models\Screenshot;
 use App\Models\TimeEntry;
 use App\Models\User;
-use App\Support\DefaultOrganizationRoles;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator as LengthAwarePaginatorContract;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -342,7 +341,6 @@ class DashboardWidgets
     {
         /** @var array<string, string> $roles */
         $roles = Role::query()
-            ->whereNot('slug', DefaultOrganizationRoles::CUSTOM)
             ->when($roleSlugs, fn(Builder $query, array $slugs) => $query->whereIn('slug', $slugs))
             ->pluck('name', 'slug')
             ->all();

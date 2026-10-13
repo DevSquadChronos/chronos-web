@@ -83,7 +83,6 @@ dataset('routes bound to another organization record', [
     'time.entries.destroy'             => ['delete', fn(array $b, Organization $a) => route('time.entries.destroy', ['organization' => $a->slug, 'timeEntry' => $b['timeEntry']->id])],
     'members.show'                     => ['get', fn(array $b, Organization $a) => route('members.show', ['organization' => $a->slug, 'user' => $b['member']->id])],
     'members.role.update'              => ['patch', fn(array $b, Organization $a) => route('members.role.update', ['organization' => $a->slug, 'user' => $b['member']->id])],
-    'members.permissions.update'       => ['patch', fn(array $b, Organization $a) => route('members.permissions.update', ['organization' => $a->slug, 'user' => $b['member']->id])],
     'members.deactivate'               => ['post', fn(array $b, Organization $a) => route('members.deactivate', ['organization' => $a->slug, 'user' => $b['member']->id])],
     'members.reactivate'               => ['post', fn(array $b, Organization $a) => route('members.reactivate', ['organization' => $a->slug, 'user' => $b['member']->id])],
     'invitations.destroy'              => ['delete', fn(array $b, Organization $a) => route('invitations.destroy', ['organization' => $a->slug, 'invitation' => $b['invitation']->id])],

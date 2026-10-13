@@ -16,8 +16,6 @@ class DefaultOrganizationRoles
 
     public const string MEMBER = 'member';
 
-    public const string CUSTOM = 'custom-role';
-
     /** @return array<int, string> */
     public static function builtIn(): array
     {
@@ -55,10 +53,6 @@ class DefaultOrganizationRoles
             ],
             self::MEMBER => [
                 'name'        => 'Developer',
-                'permissions' => [],
-            ],
-            self::CUSTOM => [
-                'name'        => 'Custom Role',
                 'permissions' => [],
             ],
         ];

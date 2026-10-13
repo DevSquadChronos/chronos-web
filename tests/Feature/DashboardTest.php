@@ -264,7 +264,7 @@ test('the dashboard role filter accepts a legacy scalar role param', function ()
         ->assertInertia(fn(Assert $page) => $page->where('filters.roles', [DefaultOrganizationRoles::MEMBER]));
 });
 
-test('the dashboard role filter drops the custom-role sentinel and unknown slugs', function (string $role) {
+test('the dashboard role filter drops unknown slugs', function (string $role) {
     $user = User::factory()->withOrganization()->create();
 
     actingAs($user)
@@ -273,7 +273,7 @@ test('the dashboard role filter drops the custom-role sentinel and unknown slugs
             'role'         => [$role],
         ]))
         ->assertInertia(fn(Assert $page) => $page->where('filters.roles', []));
-})->with([DefaultOrganizationRoles::CUSTOM, 'not-a-role']);
+})->with(['not-a-role']);
 
 test('the dashboard role filter accepts an organization-defined custom role', function () {
     $user         = User::factory()->withOrganization()->create();

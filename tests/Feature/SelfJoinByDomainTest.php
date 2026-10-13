@@ -7,7 +7,6 @@ use App\Models\Organization;
 use App\Models\OrganizationAllowedDomain;
 use App\Models\OrganizationInvitation;
 use App\Models\OrganizationUser;
-use App\Models\OrganizationUserPermissionOverride;
 use App\Models\Role;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
@@ -373,36 +372,18 @@ test('a domain can admit people into a custom role the organization created', fu
         ->toBeTrue();
 });
 
-test('a domain with one-off permissions grants them to whoever joins', function () {
-    $organization = organizationAllowing('acme.com', DefaultOrganizationRoles::CUSTOM);
-
-    $organization->allowedDomains()->update([
-        'custom_permissions' => [OrganizationPermission::ManageProjects->value],
-    ]);
-
-    $newcomer = googleUser('newcomer@acme.com');
-
-    actingAs($newcomer)->post(route('join.store'), ['organization_id' => $organization->id]);
-
-    $membership = OrganizationUser::query()->forMember($organization, $newcomer)->first();
-
-    expect($membership->roleSlug())->toBe(DefaultOrganizationRoles::CUSTOM)
-        ->and($newcomer->fresh()->hasOrganizationPermission($organization, OrganizationPermission::ManageProjects))
-        ->toBeTrue()
-        ->and($newcomer->fresh()->hasOrganizationPermission($organization, OrganizationPermission::ManageMembers))
-        ->toBeFalse();
-});
-
-test('joining grants no permission overrides of its own', function () {
-    $organization = organizationAllowing('acme.com', DefaultOrganizationRoles::MEMBER);
+test('joining grants exactly the domain role\'s permissions', function () {
+    $organization = organizationAllowing('acme.com', DefaultOrganizationRoles::MANAGER);
     $newcomer     = googleUser('newcomer@acme.com');
 
     actingAs($newcomer)->post(route('join.store'), ['organization_id' => $organization->id]);
 
-    expect(OrganizationUserPermissionOverride::query()
-        ->where('organization_id', $organization->id)
-        ->where('user_id', $newcomer->id)
-        ->count())->toBe(0);
+    $managerPermissions = DefaultOrganizationRoles::definitions()[DefaultOrganizationRoles::MANAGER]['permissions'];
+
+    foreach (OrganizationPermission::cases() as $permission) {
+        expect($newcomer->fresh()->hasOrganizationPermission($organization, $permission))
+            ->toBe(in_array($permission, $managerPermissions, true));
+    }
 });
 
 test('the role comes from the stored domain, never from the request', function () {
@@ -420,10 +401,8 @@ test('the role comes from the stored domain, never from the request', function (
     $membership = OrganizationUser::query()->forMember($organization, $newcomer)->first();
 
     expect($membership->roleSlug())->toBe(DefaultOrganizationRoles::MEMBER)
-        ->and(OrganizationUserPermissionOverride::query()
-            ->where('organization_id', $organization->id)
-            ->where('user_id', $newcomer->id)
-            ->count())->toBe(0);
+        ->and($newcomer->fresh()->hasOrganizationPermission($organization, OrganizationPermission::ManageOrganization))
+        ->toBeFalse();
 });
 
 test('the join endpoint is rate limited', function () {
