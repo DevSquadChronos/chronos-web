@@ -226,3 +226,74 @@ test('the issued code expires within two minutes', function () {
 
     expect(issuedCodeEntry($code))->toBeNull();
 });
+
+test('an authorization request missing a required parameter is refused', function (string $missing) {
+    $user = User::factory()->create();
+
+    $query = [
+        'state'                 => 'client-state-abc',
+        'code_challenge'        => pkcePair()[1],
+        'code_challenge_method' => 'S256',
+        'redirect_uri'          => config('services.dtt_app.callback_uri'),
+    ];
+
+    unset($query[$missing]);
+
+    Cache::spy();
+
+    $response = $this->actingAs($user)->get(route('auth.desktop.authorize', $query));
+
+    $response->assertStatus(400);
+
+    $response->assertInertia(
+        fn(Assert $page) => $page
+            ->component('auth/desktop-authorized')
+            ->where('error', 'invalid_request')
+            ->where('callbackUrl', null)
+            ->where('email', null),
+    );
+
+    Cache::shouldNotHaveReceived('put');
+})->with(['state', 'code_challenge', 'code_challenge_method', 'redirect_uri']);
+
+test('a code challenge method other than S256 is refused', function (string $method) {
+    $user = User::factory()->create();
+
+    $response = $this->actingAs($user)
+        ->get(authorizeUrl(['code_challenge_method' => $method]));
+
+    $response->assertStatus(400);
+    $response->assertInertia(fn(Assert $page) => $page->where('error', 'invalid_request'));
+})->with(['plain', 'S512', 's256']);
+
+test('a malformed code challenge is refused', function (string $challenge) {
+    $user = User::factory()->create();
+
+    $response = $this->actingAs($user)->get(authorizeUrl(['code_challenge' => $challenge]));
+
+    $response->assertStatus(400);
+    $response->assertInertia(fn(Assert $page) => $page->where('error', 'invalid_request'));
+})->with([
+    'too short'            => 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw',
+    'too long'             => 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cMx',
+    'base64 not base64url' => 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw+c=',
+]);
+
+test('a redirect uri that is not the configured callback is refused', function (string $redirectUri) {
+    $user = User::factory()->create();
+
+    Cache::spy();
+
+    $response = $this->actingAs($user)->get(authorizeUrl(['redirect_uri' => $redirectUri]));
+
+    $response->assertStatus(400);
+    $response->assertInertia(fn(Assert $page) => $page->where('error', 'invalid_request'));
+
+    Cache::shouldNotHaveReceived('put');
+})->with([
+    'same scheme, other host'  => 'dtt-app://evil/callback',
+    'same scheme, other path'  => 'dtt-app://auth/callback-evil',
+    'configured uri as prefix' => 'dtt-app://auth/callback.evil.test',
+    'http attacker origin'     => 'https://evil.test/callback',
+    'other scheme'             => 'evil-app://auth/callback',
+]);
