@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\Auth\MeController;
 use App\Http\Controllers\Api\MonitoringSettingsController;
 use App\Http\Controllers\Api\OrganizationsController;
 use App\Http\Controllers\Api\StoreActivityController;
+use App\Http\Controllers\Api\StoreGitRemoteEventController;
 use App\Http\Controllers\Api\StoreUsbDeviceEventController;
 use App\Http\Controllers\Api\StoreUsbVolumeFilesController;
 use App\Http\Controllers\Api\TasksController;
@@ -84,6 +85,10 @@ Route::middleware('auth:sanctum')->group(function (): void {
                 Route::post('{organization:slug}/usb-device-events/{clientEventId}/files', StoreUsbVolumeFilesController::class)
                     ->missing(fn() => abort(404))
                     ->name('usb-device-events.files.store');
+
+                Route::post('{organization:slug}/git-remote-events', StoreGitRemoteEventController::class)
+                    ->missing(fn() => abort(404))
+                    ->name('git-remote-events.store');
             });
         });
 });

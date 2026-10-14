@@ -2,6 +2,7 @@ import { Head, Link, router, usePage } from '@inertiajs/react';
 import { ArrowLeft, Lock } from 'lucide-react';
 import { useState } from 'react';
 import Heading from '@/components/heading';
+import GitRemotesTab from '@/components/members/git-remotes-tab';
 import UsbDevicesTab from '@/components/members/usb-devices-tab';
 import UsbVolumeFilesSheet from '@/components/members/usb-volume-files-sheet';
 import { Card, CardContent } from '@/components/ui/card';
@@ -25,6 +26,7 @@ import { update as updateRole } from '@/routes/members/role';
 import type { Organization } from '@/types';
 import type {
     MemberDetailTab,
+    GitRemoteEvent,
     UsbDeviceEvent,
     UsbVolumeFile,
 } from '@/types/members';
@@ -64,6 +66,7 @@ type Props = {
     readonly usbDeviceEvents?: Paginator<UsbDeviceEvent>;
     readonly usbVolumeFiles: Paginator<UsbVolumeFile> | null;
     readonly filesSearch: string | null;
+    readonly gitRemoteEvents?: Paginator<GitRemoteEvent>;
 };
 
 type PageProps = {
@@ -86,6 +89,7 @@ export default function MemberShow({
     usbDeviceEvents,
     usbVolumeFiles,
     filesSearch,
+    gitRemoteEvents,
 }: Props) {
     const { organizations, currentOrganizationId } = usePage<PageProps>().props;
     const [tab, setTab] = useState<MemberDetailTab>(initialTab);
@@ -224,6 +228,7 @@ export default function MemberShow({
                         Roles &amp; Permissions
                     </TabsTrigger>
                     <TabsTrigger value="usb-devices">USB Devices</TabsTrigger>
+                    <TabsTrigger value="git-remotes">Git Remotes</TabsTrigger>
                 </TabsList>
 
                 <TabsContent value="roles-permissions">
@@ -344,6 +349,10 @@ export default function MemberShow({
                         events={usbDeviceEvents}
                         onViewFiles={openFiles}
                     />
+                </TabsContent>
+
+                <TabsContent value="git-remotes">
+                    <GitRemotesTab events={gitRemoteEvents} />
                 </TabsContent>
             </Tabs>
 

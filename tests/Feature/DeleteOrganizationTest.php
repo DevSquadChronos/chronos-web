@@ -5,6 +5,7 @@ declare(strict_types = 1);
 use App\Actions\Organizations\DeleteOrganization;
 use App\Enums\OrganizationPermission;
 use App\Models\Activity;
+use App\Models\GitRemoteEvent;
 use App\Models\MonitoringSetting;
 use App\Models\Organization;
 use App\Models\Project;
@@ -71,6 +72,8 @@ test('deleting an organization removes its data and screenshot files and leaves 
 
             $usbEvent = UsbDeviceEvent::factory()->by($member)->withFileSnapshot(1)->create();
             UsbVolumeFile::factory()->for($usbEvent, 'usbDeviceEvent')->create();
+
+            GitRemoteEvent::factory()->by($member)->create();
         });
     };
 
@@ -86,6 +89,7 @@ test('deleting an organization removes its data and screenshot files and leaves 
     $organizationTables = [
         'roles', 'organization_user', 'projects', 'project_user', 'tasks', 'task_templates', 'time_entries',
         'tracking_sessions', 'activities', 'screenshots', 'monitoring_settings', 'usb_device_events',
+        'git_remote_events',
     ];
 
     foreach ($organizationTables as $table) {

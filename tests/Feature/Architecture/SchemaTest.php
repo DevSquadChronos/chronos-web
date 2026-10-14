@@ -28,6 +28,7 @@ const ORGANIZATION_TABLES = [
     'screenshots',
     'activities',
     'usb_device_events',
+    'git_remote_events',
 ];
 
 test('there is a single migrations folder', function () {

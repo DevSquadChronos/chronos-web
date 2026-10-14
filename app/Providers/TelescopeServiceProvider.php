@@ -49,7 +49,7 @@ class TelescopeServiceProvider extends TelescopeApplicationServiceProvider
      */
     protected function hideSensitiveRequestDetails(): void
     {
-        Telescope::hideRequestParameters(['password', 'token']);
+        Telescope::hideRequestParameters(['password', 'token', 'url', 'previous_url']);
 
         if ($this->app->environment('local')) {
             return;

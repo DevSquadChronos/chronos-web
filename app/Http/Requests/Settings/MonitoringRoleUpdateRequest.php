@@ -31,6 +31,7 @@ class MonitoringRoleUpdateRequest extends FormRequest
             'screenshot_interval_minutes' => ['present', 'nullable', Rule::enum(ScreenshotInterval::class)],
             'idle_reminder_minutes'       => ['present', 'nullable', Rule::enum(IdleReminder::class)],
             'usb_monitoring'              => ['present', 'nullable', 'boolean'],
+            'git_remote_monitoring'       => ['present', 'nullable', 'boolean'],
         ];
     }
 }
