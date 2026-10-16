@@ -31,6 +31,7 @@ export default function ForgotPassword({
                                 <Label htmlFor="email">Email address</Label>
                                 <Input
                                     id="email"
+                                    variant="brand"
                                     type="email"
                                     name="email"
                                     autoComplete="off"
@@ -38,12 +39,15 @@ export default function ForgotPassword({
                                     placeholder="email@example.com"
                                 />
 
-                                <InputError message={errors.email} />
+                                <InputError
+                                    variant="brand"
+                                    message={errors.email}
+                                />
                             </div>
 
                             <Button
                                 type="submit"
-                                size="lg"
+                                variant="brand"
                                 display="block"
                                 disabled={processing}
                                 data-test="email-password-reset-link-button"
@@ -55,7 +59,7 @@ export default function ForgotPassword({
                     )}
                 </Form>
 
-                <p className="text-center text-sm tracking-[0.3px] text-slate-400">
+                <p className="text-center text-[13px] text-auth-text-3">
                     Or, return to <TextLink href={login()}>log in</TextLink>
                 </p>
             </div>

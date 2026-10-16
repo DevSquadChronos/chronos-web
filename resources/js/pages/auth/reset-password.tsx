@@ -31,18 +31,23 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
                                 <Label htmlFor="email">Email</Label>
                                 <Input
                                     id="email"
+                                    variant="brand"
                                     type="email"
                                     name="email"
                                     autoComplete="email"
                                     value={email}
                                     readOnly
                                 />
-                                <InputError message={errors.email} />
+                                <InputError
+                                    variant="brand"
+                                    message={errors.email}
+                                />
                             </div>
 
                             <div className="grid gap-2">
                                 <Label htmlFor="password">Password</Label>
                                 <PasswordInput
+                                    variant="brand"
                                     id="password"
                                     name="password"
                                     autoComplete="new-password"
@@ -50,7 +55,10 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
                                     placeholder="Password"
                                     passwordrules={passwordRules}
                                 />
-                                <InputError message={errors.password} />
+                                <InputError
+                                    variant="brand"
+                                    message={errors.password}
+                                />
                             </div>
 
                             <div className="grid gap-2">
@@ -58,6 +66,7 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
                                     Confirm password
                                 </Label>
                                 <PasswordInput
+                                    variant="brand"
                                     id="password_confirmation"
                                     name="password_confirmation"
                                     autoComplete="new-password"
@@ -65,6 +74,7 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
                                     passwordrules={passwordRules}
                                 />
                                 <InputError
+                                    variant="brand"
                                     message={errors.password_confirmation}
                                 />
                             </div>
@@ -72,7 +82,7 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
 
                         <Button
                             type="submit"
-                            size="lg"
+                            variant="brand"
                             display="block"
                             disabled={processing}
                             data-test="reset-password-button"

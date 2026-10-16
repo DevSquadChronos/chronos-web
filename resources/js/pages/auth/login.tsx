@@ -1,4 +1,6 @@
+import type { FormComponentRef } from '@inertiajs/core';
 import { Form, Head } from '@inertiajs/react';
+import { useRef } from 'react';
 import Divider from '@/components/divider';
 import GoogleAuthButton from '@/components/google-auth-button';
 import InputError from '@/components/input-error';
@@ -19,78 +21,145 @@ type Props = {
     readonly email?: string;
 };
 
+const EMAIL_PATTERN = /^\S+@\S+\.\S+$/;
+
 export default function Login({ status, canResetPassword, email }: Props) {
+    const formRef = useRef<FormComponentRef>(null);
+    const emailInputRef = useRef<HTMLInputElement>(null);
+    const passwordInputRef = useRef<HTMLInputElement>(null);
+
+    const validateBeforeSubmit = (): false | void => {
+        const form = formRef.current;
+
+        if (!form) {
+            return;
+        }
+
+        const data = form.getData();
+        const errors: { email?: string; password?: string } = {};
+
+        if (!email && !EMAIL_PATTERN.test(String(data.email ?? '').trim())) {
+            errors.email = 'Enter a valid email address';
+        }
+
+        if (!data.password) {
+            errors.password = 'Enter your password';
+        }
+
+        if (!errors.email && !errors.password) {
+            return;
+        }
+
+        form.clearErrors();
+        form.setError(errors);
+        (errors.email ? emailInputRef : passwordInputRef).current?.focus();
+
+        return false;
+    };
+
     return (
         <>
             <Head title="Log in" />
 
             <Form
                 {...store.form()}
+                ref={formRef}
+                noValidate
+                onBefore={validateBeforeSubmit}
                 resetOnSuccess={['password']}
-                className="flex flex-col gap-5"
+                className="flex flex-col"
             >
-                {({ processing, errors }) => (
+                {({ processing, errors, clearErrors }) => (
                     <>
-                        <div className="grid gap-4">
-                            <div className="grid gap-2">
-                                <Label htmlFor="email">Email</Label>
-                                <Input
-                                    id="email"
-                                    type="email"
-                                    name="email"
-                                    required
-                                    autoFocus
-                                    autoComplete="email"
-                                    placeholder="you@company.com"
-                                    defaultValue={email}
-                                    readOnly={!!email}
-                                    aria-invalid={!!errors.email}
-                                />
-                                <InputError message={errors.email} />
-                            </div>
-
-                            <div className="grid gap-2">
-                                <div className="flex items-center">
-                                    <Label htmlFor="password">Password</Label>
-                                    {canResetPassword && (
-                                        <TextLink
-                                            href={request()}
-                                            className="ml-auto text-sm"
-                                        >
-                                            Forgot password?
-                                        </TextLink>
-                                    )}
-                                </div>
-                                <PasswordInput
-                                    id="password"
-                                    name="password"
-                                    required
-                                    autoComplete="current-password"
-                                    placeholder="••••••••"
-                                    aria-invalid={!!errors.password}
-                                />
-                                <InputError message={errors.password} />
-                            </div>
-
-                            <input type="hidden" name="remember" value="1" />
+                        <div className="flex flex-col gap-2">
+                            <Label htmlFor="email" className="font-semibold">
+                                Email
+                            </Label>
+                            <Input
+                                ref={emailInputRef}
+                                id="email"
+                                type="email"
+                                name="email"
+                                variant="brand"
+                                required
+                                autoFocus
+                                autoComplete="email"
+                                placeholder="you@company.com"
+                                defaultValue={email}
+                                readOnly={!!email}
+                                onChange={() => clearErrors('email')}
+                                aria-invalid={!!errors.email}
+                                aria-describedby={
+                                    errors.email ? 'email-error' : undefined
+                                }
+                            />
+                            <InputError
+                                id="email-error"
+                                variant="brand"
+                                message={errors.email}
+                            />
                         </div>
+
+                        <div className="mt-[22px] flex flex-col gap-2">
+                            <div className="flex items-baseline justify-between gap-3">
+                                <Label
+                                    htmlFor="password"
+                                    className="font-semibold"
+                                >
+                                    Password
+                                </Label>
+                                {canResetPassword && (
+                                    <TextLink
+                                        href={request()}
+                                        className="text-[13px]"
+                                    >
+                                        Forgot password?
+                                    </TextLink>
+                                )}
+                            </div>
+                            <PasswordInput
+                                ref={passwordInputRef}
+                                id="password"
+                                name="password"
+                                variant="brand"
+                                required
+                                autoComplete="current-password"
+                                placeholder="••••••••"
+                                onChange={() => clearErrors('password')}
+                                aria-invalid={!!errors.password}
+                                aria-describedby={
+                                    errors.password
+                                        ? 'password-error'
+                                        : undefined
+                                }
+                            />
+                            <InputError
+                                id="password-error"
+                                variant="brand"
+                                message={errors.password}
+                            />
+                        </div>
+
+                        <input type="hidden" name="remember" value="1" />
 
                         <Button
                             type="submit"
-                            size="lg"
+                            variant="brand"
                             display="block"
+                            className="mt-7"
+                            aria-busy={processing}
                             disabled={processing}
                             data-test="login-button"
                         >
                             {processing && <Spinner />}
-                            Sign in
+                            {processing ? 'Signing in…' : 'Sign in'}
                         </Button>
 
-                        <Divider />
+                        <Divider className="my-[22px]" />
 
                         <GoogleAuthButton intent="login" />
 
-                        <p className="text-center text-sm tracking-[0.3px] text-slate-400">
+                        <p className="mt-[22px] text-center text-[13px] text-auth-text-3">
                             Don't have an account?{' '}
                             <TextLink href={register()}>Sign up</TextLink>
                         </p>
@@ -110,6 +179,7 @@ export default function Login({ status, canResetPassword, email }: Props) {
 Login.layout = {
     component: AuthSplitLayout,
     props: {
+        eyebrow: 'Sign in',
         title: 'Welcome back',
         description: 'Sign in to your Chronos workspace.',
     },

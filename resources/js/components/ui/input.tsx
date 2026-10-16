@@ -6,11 +6,13 @@ function Input({
   className,
   type,
   size = "default",
+  variant = "default",
   icon,
   iconTrailing,
   ...props
 }: Omit<React.ComponentProps<"input">, "size"> & {
   size?: "sm" | "default"
+  variant?: "default" | "brand"
   icon?: React.ReactNode
   iconTrailing?: React.ReactNode
 }) {
@@ -20,7 +22,7 @@ function Input({
       data-slot="input"
       data-size={size}
       className={cn(
-        "input",
+        variant === "brand" ? "input-brand" : "input",
         size === "sm" && "input-sm",
         icon && "pl-9",
         iconTrailing && "pr-9",

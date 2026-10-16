@@ -1,3 +1,26 @@
+@property --ang {
+    syntax: '<angle>';
+    inherits: false;
+    initial-value: 0deg;
+}
+
+@keyframes zap {
+    0% {
+        --ang: 0deg;
+        opacity: 0;
+    }
+    8% {
+        opacity: 1;
+    }
+    88% {
+        opacity: 1;
+    }
+    100% {
+        --ang: 360deg;
+        opacity: 0;
+    }
+}
+
 @layer components {
     .btn-primary,
     .btn-neutral,
@@ -128,5 +151,68 @@
     }
     .btn-join-r {
         @apply rounded-r-none!;
+    }
+
+    .btn-brand,
+    .btn-brand-outline {
+        @apply relative border border-solid;
+    }
+    .btn-brand:active,
+    .btn-brand-outline:active {
+        @apply translate-y-px;
+    }
+
+    .btn-brand {
+        @apply border-transparent text-white;
+        background-image: linear-gradient(
+            135deg,
+            var(--color-tekhelet-2),
+            var(--color-tekhelet) 55%,
+            var(--color-violet-deep)
+        );
+    }
+    .btn-brand:hover {
+        @apply brightness-110;
+    }
+    .btn-brand[aria-busy='true'] {
+        @apply pointer-events-none;
+    }
+    .btn-brand[aria-busy='true']::after {
+        content: '';
+        position: absolute;
+        inset: -1px;
+        border-radius: inherit;
+        padding: 1.5px;
+        pointer-events: none;
+        opacity: 0;
+        background: conic-gradient(
+            from var(--ang),
+            transparent 0 70%,
+            rgb(83 244 255 / 0.25) 80%,
+            var(--color-electric) 92%,
+            #fff 95%,
+            transparent 96%
+        );
+        -webkit-mask:
+            linear-gradient(#000 0 0) content-box,
+            linear-gradient(#000 0 0);
+        -webkit-mask-composite: xor;
+        mask:
+            linear-gradient(#000 0 0) content-box exclude,
+            linear-gradient(#000 0 0);
+        filter: drop-shadow(0 0 4px rgb(83 244 255 / 0.9));
+        animation: zap 1.3s cubic-bezier(0.55, 0.1, 0.35, 1) 1 forwards;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .btn-brand[aria-busy='true']::after {
+            animation: none;
+        }
+    }
+
+    .btn-brand-outline {
+        @apply border-auth-ui-border bg-transparent text-auth-text;
+    }
+    .btn-brand-outline:hover {
+        @apply bg-auth-surface-2;
     }
 }

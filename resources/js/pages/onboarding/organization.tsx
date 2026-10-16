@@ -22,6 +22,7 @@ export default function OnboardingOrganization() {
                             <Label htmlFor="name">Organization name</Label>
                             <Input
                                 id="name"
+                                variant="brand"
                                 type="text"
                                 required
                                 minLength={2}
@@ -30,10 +31,10 @@ export default function OnboardingOrganization() {
                                 name="name"
                                 placeholder="Acme Inc"
                             />
-                            <InputError message={errors.name} />
+                            <InputError variant="brand" message={errors.name} />
                         </div>
 
-                        <Button type="submit" className="w-full">
+                        <Button type="submit" variant="brand" display="block">
                             {processing && <Spinner />}
                             Continue
                         </Button>

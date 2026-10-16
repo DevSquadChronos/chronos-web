@@ -27,7 +27,7 @@ export default function VerifyEmail({ status }: { readonly status?: string }) {
                             size="lg"
                             display="block"
                             disabled={processing}
-                            variant="secondary"
+                            variant="brand-outline"
                         >
                             {processing && <Spinner />}
                             Resend verification email
