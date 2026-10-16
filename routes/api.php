@@ -9,12 +9,14 @@ use App\Http\Controllers\Api\Auth\LogoutController;
 use App\Http\Controllers\Api\Auth\MeController;
 use App\Http\Controllers\Api\MonitoringSettingsController;
 use App\Http\Controllers\Api\OrganizationsController;
+use App\Http\Controllers\Api\PinTaskController;
 use App\Http\Controllers\Api\StoreActivityController;
 use App\Http\Controllers\Api\StoreUsbDeviceEventController;
 use App\Http\Controllers\Api\StoreUsbVolumeFilesController;
 use App\Http\Controllers\Api\TasksController;
 use App\Http\Controllers\Api\TimeEntriesController;
 use App\Http\Controllers\Api\TimeSummaryController;
+use App\Http\Controllers\Api\UnpinTaskController;
 use App\Http\Controllers\Api\UpdateTimeReportController;
 use App\Http\Controllers\Api\UploadScreenshotController;
 use App\Http\Controllers\Api\UpsertTrackingSessionController;
@@ -44,6 +46,16 @@ Route::middleware('auth:sanctum')->group(function (): void {
                 Route::get('{organization:slug}/tasks', TasksController::class)
                     ->missing(fn() => abort(404))
                     ->name('tasks.index');
+
+                Route::put('{organization:slug}/tasks/{taskId}/pin', PinTaskController::class)
+                    ->whereNumber('taskId')
+                    ->missing(fn() => abort(404))
+                    ->name('tasks.pin');
+
+                Route::delete('{organization:slug}/tasks/{taskId}/pin', UnpinTaskController::class)
+                    ->whereNumber('taskId')
+                    ->missing(fn() => abort(404))
+                    ->name('tasks.unpin');
 
                 Route::get('{organization:slug}/time-summary', TimeSummaryController::class)
                     ->missing(fn() => abort(404))

@@ -6,6 +6,7 @@ namespace App\Builders;
 
 use App\Models\Project;
 use App\Models\Task;
+use App\Models\TaskPin;
 use App\Models\TimeEntry;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
@@ -48,6 +49,18 @@ class TasksBuilder extends Builder
                 ->whereColumn('time_entries.task_id', 'tasks.id')
                 ->where('time_entries.user_id', $userId)
                 ->startedBetween($from, $to),
+        ]);
+    }
+
+    public function withPinnedForMemberOn(int $userId, string $date): self
+    {
+        return $this->addSelect([
+            'pinned_today' => TaskPin::query()
+                ->selectRaw('1')
+                ->whereColumn('task_pins.task_id', 'tasks.id')
+                ->where('task_pins.user_id', $userId)
+                ->whereDate('task_pins.pinned_on', $date)
+                ->limit(1),
         ]);
     }
 
