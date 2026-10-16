@@ -10,7 +10,9 @@ use App\Http\Controllers\Api\Auth\MeController;
 use App\Http\Controllers\Api\MonitoringSettingsController;
 use App\Http\Controllers\Api\OrganizationsController;
 use App\Http\Controllers\Api\PinTaskController;
+use App\Http\Controllers\Api\ProjectsController;
 use App\Http\Controllers\Api\StoreActivityController;
+use App\Http\Controllers\Api\StoreTaskController;
 use App\Http\Controllers\Api\StoreUsbDeviceEventController;
 use App\Http\Controllers\Api\StoreUsbVolumeFilesController;
 use App\Http\Controllers\Api\TasksController;
@@ -47,6 +49,10 @@ Route::middleware('auth:sanctum')->group(function (): void {
                     ->missing(fn() => abort(404))
                     ->name('tasks.index');
 
+                Route::post('{organization:slug}/tasks', StoreTaskController::class)
+                    ->missing(fn() => abort(404))
+                    ->name('tasks.store');
+
                 Route::put('{organization:slug}/tasks/{taskId}/pin', PinTaskController::class)
                     ->whereNumber('taskId')
                     ->missing(fn() => abort(404))
@@ -56,6 +62,10 @@ Route::middleware('auth:sanctum')->group(function (): void {
                     ->whereNumber('taskId')
                     ->missing(fn() => abort(404))
                     ->name('tasks.unpin');
+
+                Route::get('{organization:slug}/projects', ProjectsController::class)
+                    ->missing(fn() => abort(404))
+                    ->name('projects.index');
 
                 Route::get('{organization:slug}/time-summary', TimeSummaryController::class)
                     ->missing(fn() => abort(404))
