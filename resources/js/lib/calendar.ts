@@ -48,3 +48,32 @@ export const endOfMonth = (date: string): string => {
 
     return new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10);
 };
+
+export const formatDateRange = (
+    rangeStart: string,
+    rangeEnd: string,
+    withYear = true,
+): string => {
+    const start = new Date(`${rangeStart}T00:00:00Z`);
+    const end = new Date(`${rangeEnd}T00:00:00Z`);
+    const sameMonth =
+        start.getUTCMonth() === end.getUTCMonth() &&
+        start.getUTCFullYear() === end.getUTCFullYear();
+    const year = withYear ? `, ${end.getUTCFullYear()}` : '';
+
+    const dayMonth = (date: Date, includeYear: boolean) =>
+        date.toLocaleDateString('en-US', {
+            month: 'short',
+            day: 'numeric',
+            year: includeYear ? 'numeric' : undefined,
+            timeZone: 'UTC',
+        });
+
+    if (rangeStart === rangeEnd) {
+        return dayMonth(start, withYear);
+    }
+
+    return sameMonth
+        ? `${start.toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' })} ${start.getUTCDate()} – ${end.getUTCDate()}${year}`
+        : `${dayMonth(start, false)} – ${dayMonth(end, withYear)}`;
+};

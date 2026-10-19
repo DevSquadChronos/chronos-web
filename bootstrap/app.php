@@ -7,6 +7,7 @@ use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\ImpersonateMiddleware;
 use Illuminate\Auth\Middleware\Authorize;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -70,6 +71,10 @@ return Application::configure(basePath: dirname(__DIR__))
             'Organization not found.',
             $exception,
         ));
+
+        $exceptions->render(fn(NotFoundHttpException $exception, Request $request) => $request->is('api/*') && $exception->getPrevious() instanceof ModelNotFoundException
+            ? response()->json(['message' => ''], 404)
+            : null);
 
         $exceptions->shouldRenderJsonWhen(
             fn(Request $request) => $request->is('api/*'),

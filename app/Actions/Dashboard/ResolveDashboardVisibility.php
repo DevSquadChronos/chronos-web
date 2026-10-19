@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace App\Actions\Dashboard;
 
 use App\DTO\Dashboard\DashboardVisibilityDTO;
+use App\Enums\DashboardScope;
 use App\Models\Organization;
 use App\Models\OrganizationUser;
 use App\Models\TimeEntry;
@@ -16,15 +17,15 @@ class ResolveDashboardVisibility
 {
     public function handle(Organization $organization, User $actor): DashboardVisibilityDTO
     {
-        $role = OrganizationUser::roleSlugOf($organization, $actor);
+        $scope = $this->scopeFor($organization, $actor);
 
-        if (in_array($role, [DefaultOrganizationRoles::OWNER, DefaultOrganizationRoles::ADMIN], true)) {
+        if ($scope === DashboardScope::Organization) {
             return DashboardVisibilityDTO::full();
         }
 
         $projectIds = $actor->visibleProjectsIn($organization);
 
-        if ($role === DefaultOrganizationRoles::MANAGER) {
+        if ($scope === DashboardScope::Projects) {
             $userIds = DB::table('project_user')
                 ->where('organization_id', $organization->id)
                 ->whereIn('project_id', $projectIds)
@@ -41,6 +42,15 @@ class ResolveDashboardVisibility
             $this->projectsVisibleToMember($actor, $projectIds),
             [$actor->id],
         );
+    }
+
+    public function scopeFor(Organization $organization, User $actor): DashboardScope
+    {
+        return match (OrganizationUser::roleSlugOf($organization, $actor)) {
+            DefaultOrganizationRoles::OWNER, DefaultOrganizationRoles::ADMIN => DashboardScope::Organization,
+            DefaultOrganizationRoles::MANAGER                                => DashboardScope::Projects,
+            default                                                          => DashboardScope::Self,
+        };
     }
 
     /**

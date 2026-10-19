@@ -8,6 +8,7 @@ use App\Enums\TrackingSessionStatus;
 use App\Models\Task;
 use App\Models\TrackingSession;
 use App\Models\User;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
 
@@ -40,5 +41,10 @@ class TrackingSessionFactory extends Factory
     public function paused(): static
     {
         return $this->state(fn() => ['status' => TrackingSessionStatus::Paused]);
+    }
+
+    public function syncedAt(CarbonInterface $at): static
+    {
+        return $this->state(fn() => ['updated_at' => $at]);
     }
 }

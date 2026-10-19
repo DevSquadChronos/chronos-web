@@ -3,10 +3,12 @@
 declare(strict_types = 1);
 
 use App\Http\Controllers\Api\ActiveTrackingSessionController;
+use App\Http\Controllers\Api\Auth\DesktopTokenController;
 use App\Http\Controllers\Api\Auth\GoogleExchangeController;
 use App\Http\Controllers\Api\Auth\LoginController;
 use App\Http\Controllers\Api\Auth\LogoutController;
 use App\Http\Controllers\Api\Auth\MeController;
+use App\Http\Controllers\Api\Auth\SigningKeyController;
 use App\Http\Controllers\Api\MonitoringSettingsController;
 use App\Http\Controllers\Api\OrganizationsController;
 use App\Http\Controllers\Api\PinTaskController;
@@ -23,6 +25,7 @@ use App\Http\Controllers\Api\UpdateTimeReportController;
 use App\Http\Controllers\Api\UploadScreenshotController;
 use App\Http\Controllers\Api\UpsertTrackingSessionController;
 use App\Http\Middleware\InitializeTenancyFromRouteOrganization;
+use App\Http\Middleware\ValidatePayloadSignature;
 use Illuminate\Support\Facades\Route;
 
 Route::post('auth/login', LoginController::class)
@@ -33,8 +36,16 @@ Route::post('auth/google/exchange', [GoogleExchangeController::class, 'exchange'
     ->middleware('throttle:google-exchange')
     ->name('api.auth.google.exchange');
 
+Route::post('auth/desktop/token', DesktopTokenController::class)
+    ->middleware('throttle:desktop-token')
+    ->name('api.auth.desktop.token');
+
 Route::middleware('auth:sanctum')->group(function (): void {
     Route::get('auth/me', MeController::class)->name('api.auth.me');
+
+    Route::get('auth/signing-key', SigningKeyController::class)
+        ->middleware('throttle:api')
+        ->name('api.auth.signing-key');
 
     Route::post('auth/logout', LogoutController::class)->name('api.auth.logout');
 
@@ -44,68 +55,61 @@ Route::middleware('auth:sanctum')->group(function (): void {
         ->group(function (): void {
             Route::get('/', OrganizationsController::class)->name('index');
 
-            Route::middleware(InitializeTenancyFromRouteOrganization::class)->group(function (): void {
-                Route::get('{organization:slug}/tasks', TasksController::class)
-                    ->missing(fn() => abort(404))
-                    ->name('tasks.index');
+            Route::prefix('{organization:slug}')
+                ->middleware(InitializeTenancyFromRouteOrganization::class)
+                ->group(function (): void {
+                    Route::get('tasks', TasksController::class)
+                        ->name('tasks.index');
 
-                Route::post('{organization:slug}/tasks', StoreTaskController::class)
-                    ->missing(fn() => abort(404))
-                    ->name('tasks.store');
+                    Route::post('tasks', StoreTaskController::class)
+                        ->name('tasks.store');
 
-                Route::put('{organization:slug}/tasks/{taskId}/pin', PinTaskController::class)
-                    ->whereNumber('taskId')
-                    ->missing(fn() => abort(404))
-                    ->name('tasks.pin');
+                    Route::put('tasks/{taskId}/pin', PinTaskController::class)
+                        ->whereNumber('taskId')
+                        ->name('tasks.pin');
 
-                Route::delete('{organization:slug}/tasks/{taskId}/pin', UnpinTaskController::class)
-                    ->whereNumber('taskId')
-                    ->missing(fn() => abort(404))
-                    ->name('tasks.unpin');
+                    Route::delete('tasks/{taskId}/pin', UnpinTaskController::class)
+                        ->whereNumber('taskId')
+                        ->name('tasks.unpin');
 
-                Route::get('{organization:slug}/projects', ProjectsController::class)
-                    ->missing(fn() => abort(404))
-                    ->name('projects.index');
+                    Route::get('projects', ProjectsController::class)
+                        ->name('projects.index');
 
-                Route::get('{organization:slug}/time-summary', TimeSummaryController::class)
-                    ->missing(fn() => abort(404))
-                    ->name('time-summary.show');
+                    Route::get('time-summary', TimeSummaryController::class)
+                        ->name('time-summary.show');
 
-                Route::get('{organization:slug}/time-entries', TimeEntriesController::class)
-                    ->missing(fn() => abort(404))
-                    ->name('time-entries.index');
+                    Route::get('time-entries', TimeEntriesController::class)
+                        ->name('time-entries.index');
 
-                Route::post('{organization:slug}/tracking/sessions', UpsertTrackingSessionController::class)
-                    ->missing(fn() => abort(404))
-                    ->name('tracking.sessions.upsert');
+                    Route::prefix('tracking/sessions')
+                        ->name('tracking.sessions.')
+                        ->group(function (): void {
+                            Route::get('active', ActiveTrackingSessionController::class)
+                                ->name('active');
 
-                Route::get('{organization:slug}/tracking/sessions/active', ActiveTrackingSessionController::class)
-                    ->missing(fn() => abort(404))
-                    ->name('tracking.sessions.active');
+                            Route::middleware(ValidatePayloadSignature::class)->group(function (): void {
+                                Route::post('/', UpsertTrackingSessionController::class)
+                                    ->name('upsert');
 
-                Route::post('{organization:slug}/tracking/sessions/{clientSessionId}/screenshots', UploadScreenshotController::class)
-                    ->missing(fn() => abort(404))
-                    ->name('tracking.sessions.screenshots.store');
+                                Route::post('{clientSessionId}/screenshots', UploadScreenshotController::class)
+                                    ->name('screenshots.store');
 
-                Route::post('{organization:slug}/tracking/sessions/{clientSessionId}/activity', StoreActivityController::class)
-                    ->missing(fn() => abort(404))
-                    ->name('tracking.sessions.activity.store');
+                                Route::post('{clientSessionId}/activity', StoreActivityController::class)
+                                    ->name('activity.store');
 
-                Route::patch('{organization:slug}/tracking/sessions/{clientSessionId}/time', UpdateTimeReportController::class)
-                    ->missing(fn() => abort(404))
-                    ->name('tracking.sessions.time.update');
+                                Route::patch('{clientSessionId}/time', UpdateTimeReportController::class)
+                                    ->name('time.update');
+                            });
+                        });
 
-                Route::get('{organization:slug}/monitoring-settings', MonitoringSettingsController::class)
-                    ->missing(fn() => abort(404))
-                    ->name('monitoring-settings.show');
+                    Route::get('monitoring-settings', MonitoringSettingsController::class)
+                        ->name('monitoring-settings.show');
 
-                Route::post('{organization:slug}/usb-device-events', StoreUsbDeviceEventController::class)
-                    ->missing(fn() => abort(404))
-                    ->name('usb-device-events.store');
+                    Route::post('usb-device-events', StoreUsbDeviceEventController::class)
+                        ->name('usb-device-events.store');
 
-                Route::post('{organization:slug}/usb-device-events/{clientEventId}/files', StoreUsbVolumeFilesController::class)
-                    ->missing(fn() => abort(404))
-                    ->name('usb-device-events.files.store');
-            });
+                    Route::post('usb-device-events/{clientEventId}/files', StoreUsbVolumeFilesController::class)
+                        ->name('usb-device-events.files.store');
+                });
         });
 });

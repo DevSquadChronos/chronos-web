@@ -23,7 +23,6 @@ use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
  * @property int $time_entry_id
  * @property Carbon $captured_at
  * @property int $duration_seconds
- * @property ?int $activity_percent
  * @property ?int $keyboard_activity_percent
  * @property ?int $mouse_activity_percent
  * @property ?string $disk
@@ -37,7 +36,6 @@ use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
     'time_entry_id',
     'captured_at',
     'duration_seconds',
-    'activity_percent',
     'keyboard_activity_percent',
     'mouse_activity_percent',
     'disk',
@@ -67,7 +65,7 @@ class Screenshot extends Model
     #[Scope]
     protected function lowActivity(Builder $query, int $threshold = 30): void
     {
-        $query->whereRaw('COALESCE(ROUND((keyboard_activity_percent + mouse_activity_percent) / 2), activity_percent) < ?', [$threshold]);
+        $query->whereRaw('ROUND((keyboard_activity_percent + mouse_activity_percent) / 2) < ?', [$threshold]);
     }
 
     protected function casts(): array

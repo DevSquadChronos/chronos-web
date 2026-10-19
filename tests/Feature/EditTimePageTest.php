@@ -547,7 +547,7 @@ test('entries that touch each other leave no stretch between them', function () 
         ->assertInertia(fn(Assert $page) => $page->has('notWorking', 0));
 });
 
-test('a day without entries lists no not working stretch', function () {
+test('a day without entries lists the whole day as a not working stretch', function () {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
 
@@ -555,7 +555,115 @@ test('a day without entries lists no not working stretch', function () {
         ->withSession([ShowDayRequest::SESSION_KEY => '2026-09-15'])
         ->get(editTimeUrl($organization))
         ->assertOk()
-        ->assertInertia(fn(Assert $page) => $page->has('notWorking', 0));
+        ->assertInertia(fn(Assert $page) => $page
+            ->has('notWorking', 1)
+            ->where('notWorking.0.startedAt', '2026-09-15T00:00:00.000Z')
+            ->where('notWorking.0.endedAt', '2026-09-16T00:00:00.000Z')
+            ->where('notWorking.0.seconds', 86400));
+});
+
+test('a day without entries lists today as not working up to the present moment', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-09-15T12:00:00Z'));
+
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+
+    actingAs($member)
+        ->withSession([ShowDayRequest::SESSION_KEY => '2026-09-15'])
+        ->get(editTimeUrl($organization))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->has('notWorking', 1)
+            ->where('notWorking.0.startedAt', '2026-09-15T00:00:00.000Z')
+            ->where('notWorking.0.endedAt', '2026-09-15T12:00:00.000Z')
+            ->where('notWorking.0.seconds', 43200));
+});
+
+test('a future day cannot be opened, so no not working stretch lies in the future', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-09-15T12:00:00Z'));
+
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+
+    actingAs($member)
+        ->withSession([ShowDayRequest::SESSION_KEY => '2026-09-16'])
+        ->get(editTimeUrl($organization))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->where('date', '2026-09-15')
+            ->has('notWorking', 1)
+            ->where('notWorking.0.endedAt', '2026-09-15T12:00:00.000Z'));
+});
+
+test('a day without entries starts its not working stretch where the previous day entry ends', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+
+    editTimeEntryFor($organization, $member, $project, '2026-09-14T22:00:00Z', '2026-09-15T03:00:00Z');
+
+    actingAs($member)
+        ->withSession([ShowDayRequest::SESSION_KEY => '2026-09-15'])
+        ->get(editTimeUrl($organization))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->has('entries.data', 0)
+            ->has('notWorking', 1)
+            ->where('notWorking.0.startedAt', '2026-09-15T03:00:00.000Z')
+            ->where('notWorking.0.endedAt', '2026-09-16T00:00:00.000Z'));
+});
+
+test('a day an entry from the previous day covers entirely lists no not working stretch', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+
+    editTimeEntryFor($organization, $member, $project, '2026-09-14T22:00:00Z', '2026-09-16T02:00:00Z');
+
+    actingAs($member)
+        ->withSession([ShowDayRequest::SESSION_KEY => '2026-09-15'])
+        ->get(editTimeUrl($organization))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->has('entries.data', 0)
+            ->has('notWorking', 0));
+});
+
+test('an entry added inside the not working stretch of an empty day leaves the rest as not working', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+
+    actingAs($member)
+        ->post(timeEntryStoreUrl($organization), timeEntryStorePayload($project))
+        ->assertSessionHasNoErrors();
+
+    actingAs($member)
+        ->withSession([ShowDayRequest::SESSION_KEY => '2026-09-15'])
+        ->get(editTimeUrl($organization))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->has('entries.data', 1)
+            ->has('notWorking', 2)
+            ->where('notWorking.0.startedAt', '2026-09-15T00:00:00.000Z')
+            ->where('notWorking.0.endedAt', '2026-09-15T13:00:00.000Z')
+            ->where('notWorking.1.startedAt', '2026-09-15T14:30:00.000Z')
+            ->where('notWorking.1.endedAt', '2026-09-16T00:00:00.000Z'));
+});
+
+test('an empty day long before the member joined still lists the whole day as not working', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+
+    actingAs($member)
+        ->withSession([ShowDayRequest::SESSION_KEY => '2020-01-10'])
+        ->get(editTimeUrl($organization))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->where('date', '2020-01-10')
+            ->has('notWorking', 1)
+            ->where('notWorking.0.startedAt', '2020-01-10T00:00:00.000Z')
+            ->where('notWorking.0.endedAt', '2020-01-11T00:00:00.000Z'));
 });
 
 test('the not working stretch of today stops at the present moment', function () {

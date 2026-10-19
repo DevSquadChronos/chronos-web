@@ -1,8 +1,11 @@
 import {
     CalendarClock,
+    ChartColumn,
     FolderKanban,
+    LayoutDashboard,
     Settings2,
     ShieldCheck,
+    UserRound,
     Users,
     Video,
 } from 'lucide-react';
@@ -15,6 +18,9 @@ const PERMISSION_ICONS: Record<string, LucideIcon> = {
     'manage projects': FolderKanban,
     'manage team time': CalendarClock,
     'view team screencasts': Video,
+    'view admin dashboard': LayoutDashboard,
+    'view team dashboard': ChartColumn,
+    'view user dashboard': UserRound,
 };
 
 export function getPermissionIcon(key: string): LucideIcon {
