@@ -137,26 +137,21 @@ test('the created task is pinned to the local day of the caller', function (?str
     'no timezone falls back to utc'         => [null, '2026-10-13'],
 ]);
 
-test('assign to me decides whether the caller is the assignee', function (array $extra, array $expectedAssignees) {
+test('the caller is the assignee', function () {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $project      = liveProjectFor($organization, $member);
 
     $this->withHeaders(tokenHeaderFor($member))->postJson(storeTaskUrl($organization), [
-        'title'      => 'Assigned or not',
+        'title'      => 'Assigned task',
         'project_id' => $project->id,
-        ...$extra,
     ])->assertCreated();
 
     $assignees = DB::table('task_user')->pluck('user_id')->map(fn(mixed $id) => (int) $id)->all();
 
-    expect($assignees)->toBe($expectedAssignees === [] ? [] : [$member->id])
+    expect($assignees)->toBe([$member->id])
         ->and(DB::table('task_pins')->count())->toBe(1);
-})->with([
-    'missing defaults to on' => [[], ['caller']],
-    'on'                     => [['assign_to_me' => true], ['caller']],
-    'off'                    => [['assign_to_me' => false], []],
-]);
+});
 
 test('the created task shows up in the task list, pinned only on its creation day', function () {
     $this->travelTo(Carbon::parse('2026-10-12 15:00:00', 'UTC'));
@@ -316,7 +311,6 @@ test('invalid input is rejected and nothing is created', function (Closure $payl
     'description not a string' => [fn(Project $project) => ['title' => 'Task', 'description' => ['nope'], 'project_id' => $project->id], 'description'],
     'missing project'          => [fn() => ['title' => 'Task'], 'project_id'],
     'project not an integer'   => [fn() => ['title' => 'Task', 'project_id' => 'abc'], 'project_id'],
-    'assign to me not boolean' => [fn(Project $project) => ['title' => 'Task', 'project_id' => $project->id, 'assign_to_me' => 'maybe'], 'assign_to_me'],
 ]);
 
 test('a project the caller cannot use is rejected with the same message', function (Closure $makeProjectId) {

@@ -27,10 +27,9 @@ class StoreTaskRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'title'        => ['required', 'string', 'max:255'],
-            'description'  => ['nullable', 'string', 'max:1000'],
-            'project_id'   => ['required', 'integer'],
-            'assign_to_me' => ['sometimes', 'boolean'],
+            'title'       => ['required', 'string', 'max:255'],
+            'description' => ['nullable', 'string', 'max:1000'],
+            'project_id'  => ['required', 'integer'],
         ];
     }
 
@@ -70,11 +69,6 @@ class StoreTaskRequest extends FormRequest
         }
 
         return $this->project;
-    }
-
-    public function assignToMe(): bool
-    {
-        return $this->boolean('assign_to_me', true);
     }
 
     /**
