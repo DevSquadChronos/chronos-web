@@ -7,6 +7,7 @@ use App\Models\Project;
 use App\Models\Role;
 use App\Models\Task;
 use App\Models\TaskTemplate;
+use App\Models\UsbDeviceEvent;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 
@@ -91,6 +92,28 @@ test('the desktop api only returns tasks of the organization in the url, for a m
         ->assertJsonPath('tasks.0.id', $ownTask->id);
 });
 
+test('the desktop project list only returns projects of the organization in the url, for a member of two organizations', function () {
+    $member = User::factory()->create();
+
+    $a = User::factory()->withOrganization()->create()->currentOrganization;
+    $b = User::factory()->withOrganization()->create()->currentOrganization;
+
+    foreach ([$a, $b] as $organization) {
+        $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
+    }
+
+    $ownProject = $a->run(fn(): Project => Project::factory()->create());
+    attachToProject($a, $ownProject, $member);
+
+    $otherProject = $b->run(fn(): Project => Project::factory()->create());
+    attachToProject($b, $otherProject, $member);
+
+    getJson(route('api.organizations.projects.index', ['organization' => $a->slug]), tokenHeaderFor($member))
+        ->assertOk()
+        ->assertJsonCount(1, 'projects')
+        ->assertJsonPath('projects.0.id', $ownProject->id);
+});
+
 test('the desktop organization list returns each organization with the member role slug', function () {
     $member = User::factory()->create();
 
@@ -106,4 +129,30 @@ test('the desktop organization list returns each organization with the member ro
         ->assertJsonPath('organizations.0.slug', $a->slug)
         ->assertJsonPath('organizations.0.role', DefaultOrganizationRoles::MANAGER)
         ->assertJsonPath('organizations.1.role', DefaultOrganizationRoles::MEMBER);
+});
+
+test('the usb devices list of a member of two organizations only shows the current organization events', function () {
+    $owner  = User::factory()->withOrganization()->create();
+    $a      = $owner->currentOrganization;
+    $b      = User::factory()->withOrganization()->create()->currentOrganization;
+    $member = activeMemberOf($a);
+
+    $b->users()->attach($member, ['role_id' => $b->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
+
+    $own = $a->run(fn(): UsbDeviceEvent => UsbDeviceEvent::factory()->by($member)->create());
+    $b->run(fn() => UsbDeviceEvent::factory()->by($member)->count(2)->create());
+
+    $url = route('members.show', ['organization' => $a->slug, 'user' => $member->id]);
+
+    actingAs($owner);
+
+    $version = $this->get($url)->viewData('page')['version'];
+
+    $events = $this->get($url, [
+        'X-Inertia-Version'           => $version,
+        'X-Inertia-Partial-Component' => 'members/show',
+        'X-Inertia-Partial-Data'      => 'usbDeviceEvents',
+    ])->viewData('page')['props']['usbDeviceEvents'];
+
+    expect(collect($events['data'])->pluck('id')->all())->toBe([$own->id]);
 });

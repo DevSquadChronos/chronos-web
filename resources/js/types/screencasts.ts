@@ -34,6 +34,7 @@ export type ScreencastsFilterCounts = {
 export type ScreencastsPageProps = {
     members: EditTimeMemberGroups | null;
     selectedMemberId: number;
+    viewerId: number;
     viewingSelf: boolean;
     canDeleteForViewedMember: boolean;
     view: ScreencastsView;

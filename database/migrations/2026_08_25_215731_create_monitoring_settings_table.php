@@ -18,6 +18,7 @@ return new class extends Migration {
             $table->boolean('blur_screenshots')->nullable();
             $table->unsignedSmallInteger('screenshot_interval_minutes')->nullable();
             $table->unsignedSmallInteger('idle_reminder_minutes')->nullable();
+            $table->boolean('usb_monitoring')->nullable();
             $table->boolean('members_can_delete_screenshots')->nullable();
             $table->timestamps();
 

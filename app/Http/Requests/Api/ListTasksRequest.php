@@ -6,6 +6,7 @@ namespace App\Http\Requests\Api;
 
 use App\Models\Organization;
 use App\Rules\Iso8601Instant;
+use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
@@ -78,5 +79,13 @@ class ListTasksRequest extends FormRequest
         }
 
         return ['from' => $from, 'to' => $to];
+    }
+
+    /**
+     * The caller's current calendar day in their own timezone.
+     */
+    public function today(): string
+    {
+        return CarbonImmutable::now($this->user()->resolvedTimezone())->toDateString();
     }
 }

@@ -6,6 +6,7 @@ namespace App\Http\Requests\TimeEntries\Concerns;
 
 use App\Actions\TimeEntries\ResolveTimeSubject;
 use App\DTO\TimeEntries\TimeSubjectDTO;
+use App\Enums\OrganizationPermission;
 use App\Models\Organization;
 use App\Models\TimeEntry;
 use App\Models\User;
@@ -51,19 +52,24 @@ trait ResolvesTimeSubject
             return TimeSubjectDTO::self($actor);
         }
 
-        return app(ResolveTimeSubject::class)->handle($organization, $actor, $remembered)
+        return app(ResolveTimeSubject::class)->handle($organization, $actor, $remembered, $this->teamPermission())
             ?? TimeSubjectDTO::fallback($actor);
     }
 
     private function resolveRequested(Organization $organization, User $actor, int $requested): TimeSubjectDTO
     {
-        $subject = app(ResolveTimeSubject::class)->handle($organization, $actor, $requested);
+        $subject = app(ResolveTimeSubject::class)->handle($organization, $actor, $requested, $this->teamPermission());
 
         if (!$subject instanceof TimeSubjectDTO) {
             abort(404);
         }
 
         return $subject;
+    }
+
+    protected function teamPermission(): OrganizationPermission
+    {
+        return OrganizationPermission::ManageTeamTime;
     }
 
     protected function rememberedMemberId(): ?int

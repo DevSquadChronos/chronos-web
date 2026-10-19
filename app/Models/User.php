@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -69,6 +70,12 @@ class User extends Authenticatable implements MustVerifyEmail
             ->using(OrganizationUser::class)
             ->withPivot('role_id', 'deactivated_at')
             ->withTimestamps();
+    }
+
+    /** @return HasOne<SigningKey, $this> */
+    public function signingKey(): HasOne
+    {
+        return $this->hasOne(SigningKey::class);
     }
 
     /** @return BelongsTo<Organization, $this> */

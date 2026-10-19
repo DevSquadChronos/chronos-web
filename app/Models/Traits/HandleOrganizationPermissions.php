@@ -84,7 +84,9 @@ trait HandleOrganizationPermissions
     /** @return array<int, string> */
     private function resolveOrganizationPermissions(Organization $organization): array
     {
-        $permissions = $this->organizationRole($organization)?->rolePermissions
+        $role = $this->organizationRole($organization);
+
+        $permissions = $role?->rolePermissions
             ->pluck('permission')
             ->map->value
             ->all() ?? [];
@@ -107,6 +109,21 @@ trait HandleOrganizationPermissions
             }
 
             $permissions = array_values(array_diff($permissions, [$value]));
+        }
+
+        if (!$role instanceof Role) {
+            return $permissions;
+        }
+
+        if (in_array(OrganizationPermission::ViewAdminDashboard->value, $permissions, true)) {
+            return array_values(array_diff($permissions, [
+                OrganizationPermission::ViewTeamDashboard->value,
+                OrganizationPermission::ViewUserDashboard->value,
+            ]));
+        }
+
+        if (!in_array(OrganizationPermission::ViewUserDashboard->value, $permissions, true)) {
+            $permissions[] = OrganizationPermission::ViewUserDashboard->value;
         }
 
         return $permissions;

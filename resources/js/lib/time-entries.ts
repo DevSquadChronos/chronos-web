@@ -3,8 +3,12 @@ export const SECONDS_IN_DAY = 86400;
 export function formatDuration(seconds: number): string {
     const safe = Math.max(0, Math.round(seconds));
 
+    if (safe === 0) {
+        return '0m';
+    }
+
     if (safe < 60) {
-        return `${safe}s`;
+        return '<1m';
     }
 
     const hours = Math.floor(safe / 3600);

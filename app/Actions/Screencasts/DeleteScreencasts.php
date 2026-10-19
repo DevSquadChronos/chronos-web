@@ -36,7 +36,7 @@ class DeleteScreencasts
         $screenshots
             ->unique(fn(Screenshot $screenshot): int => $screenshot->timeEntry->project_id)
             ->each(function (Screenshot $screenshot) use ($actor): void {
-                Gate::forUser($actor)->authorize('manage', $screenshot);
+                Gate::forUser($actor)->authorize('delete', $screenshot);
             });
 
         DB::transaction(function () use ($owner, $screenshots): void {

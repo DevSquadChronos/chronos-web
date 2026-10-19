@@ -5,8 +5,11 @@ declare(strict_types = 1);
 namespace App\Http\Controllers;
 
 use App\Actions\Members\GetMemberDetail;
+use App\Actions\Members\ListMemberUsbDeviceEvents;
+use App\Actions\Members\ListUsbVolumeFiles;
 use App\Enums\OrganizationPermission;
 use App\Http\Requests\Members\IndexRequest;
+use App\Http\Requests\Members\ShowRequest;
 use App\Http\Resources\AllowedDomainResource;
 use App\Http\Resources\MemberResource;
 use App\Http\Resources\OrganizationPermissionResource;
@@ -117,8 +120,13 @@ class MembersController
         ]);
     }
 
-    public function show(User $user, GetMemberDetail $getMemberDetail): Response
-    {
+    public function show(
+        ShowRequest $request,
+        User $user,
+        GetMemberDetail $getMemberDetail,
+        ListMemberUsbDeviceEvents $listMemberUsbDeviceEvents,
+        ListUsbVolumeFiles $listUsbVolumeFiles,
+    ): Response {
         /** @var Organization $organization */
         $organization = tenant();
 
@@ -126,10 +134,17 @@ class MembersController
 
         $this->authorize('viewMemberDetail', [$organization, $membership]);
 
-        return Inertia::render(
-            'members/show',
-            $getMemberDetail->handle($organization, $user, $membership, auth()->user())
-        );
+        $filesEvent = $request->filesEvent();
+
+        return Inertia::render('members/show', [
+            ...$getMemberDetail->handle($organization, $user, $membership, auth()->user()),
+            'tab'             => $request->tab(),
+            'usbDeviceEvents' => Inertia::defer(fn() => $listMemberUsbDeviceEvents->handle($user)),
+            'filesSearch'     => $request->filesSearch(),
+            'usbVolumeFiles'  => $filesEvent === null
+                ? null
+                : Inertia::scroll(fn() => $listUsbVolumeFiles->handle($user, $filesEvent, $request->filesSearch()))->matchOn('data.id'),
+        ]);
     }
 
     public function deactivate(User $user): RedirectResponse
