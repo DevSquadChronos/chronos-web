@@ -6,9 +6,11 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import UserAvatar from '@/components/user-avatar';
 import type { TeamActivityPayload } from '@/types/admin-dashboard';
+import type { DashboardTracker } from '@/types/dashboard';
 
 type PageProps = {
     teamActivity: TeamActivityPayload;
+    tracker: DashboardTracker;
 };
 
 type TeamActivityListProps = {
@@ -81,13 +83,17 @@ function TeamActivityRows() {
 }
 
 export default function TeamActivityList({ title }: TeamActivityListProps) {
+    const { tracker } = usePage<PageProps>().props;
+
     return (
         <Card>
             <CardHeader className="flex items-center justify-between gap-4">
                 <CardTitle>{title}</CardTitle>
-                <Button variant="link" size="sm" className="gap-1">
-                    Open Tracker
-                    <ArrowRight className="size-4" />
+                <Button variant="link" size="sm" className="gap-1" asChild>
+                    <a href={tracker.launchUrl}>
+                        Open Tracker
+                        <ArrowRight className="size-4" />
+                    </a>
                 </Button>
             </CardHeader>
 

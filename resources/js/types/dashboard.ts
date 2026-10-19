@@ -46,6 +46,11 @@ export type PersonOptionGroups = {
     deactivated: PersonOption[];
 };
 
+export type DashboardTracker = {
+    launchUrl: string;
+    downloadUrl: string | null;
+};
+
 export type TeamDashboardFilters = {
     projects: string[];
     roles: string[];

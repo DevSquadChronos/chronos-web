@@ -67,6 +67,39 @@ test('guests are redirected from the admin dashboard to the login page', functio
         ->assertRedirect(route('login'));
 });
 
+test('the admin dashboard exposes the tracker launch url from config', function () {
+    config(['services.dtt_app.launch_uri' => 'dtt-app-test://open']);
+
+    $user = User::factory()->withOrganization()->create();
+
+    actingAs($user)
+        ->get(route('dashboard.admin', ['organization' => $user->currentOrganization->slug]))
+        ->assertInertia(fn(Assert $page) => $page->where('tracker.launchUrl', 'dtt-app-test://open'));
+});
+
+test('the admin dashboard tracker download url is null when not configured', function (?string $downloadUrl) {
+    config(['services.dtt_app.download_url' => $downloadUrl]);
+
+    $user = User::factory()->withOrganization()->create();
+
+    actingAs($user)
+        ->get(route('dashboard.admin', ['organization' => $user->currentOrganization->slug]))
+        ->assertInertia(fn(Assert $page) => $page->where('tracker.downloadUrl', null));
+})->with([
+    'unset' => [null],
+    'empty' => [''],
+]);
+
+test('the admin dashboard exposes the configured tracker download url', function () {
+    config(['services.dtt_app.download_url' => 'https://example.com/chronos']);
+
+    $user = User::factory()->withOrganization()->create();
+
+    actingAs($user)
+        ->get(route('dashboard.admin', ['organization' => $user->currentOrganization->slug]))
+        ->assertInertia(fn(Assert $page) => $page->where('tracker.downloadUrl', 'https://example.com/chronos'));
+});
+
 test('owners and workspace admins open the admin dashboard', function (string $role) {
     $user = User::factory()->withOrganization(role: $role)->create();
 
