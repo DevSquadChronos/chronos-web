@@ -36,7 +36,6 @@ function liveProjectFor(Organization $organization, User $member, array $attribu
 function expectNothingCreated(): void
 {
     expect(DB::table('tasks')->count())->toBe(0)
-        ->and(DB::table('task_user')->count())->toBe(0)
         ->and(DB::table('task_pins')->count())->toBe(0);
 }
 
@@ -136,22 +135,6 @@ test('the created task is pinned to the local day of the caller', function (?str
     'sao paulo, still the previous evening' => ['America/Sao_Paulo', '2026-10-12'],
     'no timezone falls back to utc'         => [null, '2026-10-13'],
 ]);
-
-test('the caller is the assignee', function () {
-    $organization = Organization::factory()->create();
-    $member       = activeMemberOf($organization);
-    $project      = liveProjectFor($organization, $member);
-
-    $this->withHeaders(tokenHeaderFor($member))->postJson(storeTaskUrl($organization), [
-        'title'      => 'Assigned task',
-        'project_id' => $project->id,
-    ])->assertCreated();
-
-    $assignees = DB::table('task_user')->pluck('user_id')->map(fn(mixed $id) => (int) $id)->all();
-
-    expect($assignees)->toBe([$member->id])
-        ->and(DB::table('task_pins')->count())->toBe(1);
-});
 
 test('the created task shows up in the task list, pinned only on its creation day', function () {
     $this->travelTo(Carbon::parse('2026-10-12 15:00:00', 'UTC'));
@@ -271,7 +254,7 @@ test('creating a task never touches logged time or a running session', function 
         ->and(DB::table('tracking_sessions')->get()->toArray())->toEqual($sessionsBefore);
 });
 
-test('a failed pin leaves no task or assignment behind', function () {
+test('a failed pin leaves no task behind', function () {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $project      = liveProjectFor($organization, $member);

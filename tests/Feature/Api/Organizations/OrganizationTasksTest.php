@@ -42,30 +42,29 @@ function joinProject(Project $project, User $user): void
     ]);
 }
 
-test('every task in the projects the caller belongs to is returned, whoever it is assigned to', function () {
+test('every task in the projects the caller belongs to is returned', function () {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
-    $colleague    = activeMemberOf($organization);
 
-    $organization->run(function () use ($member, $colleague) {
+    $organization->run(function () use ($member) {
         $project = Project::factory()->create(['name' => 'Mobile App']);
 
         joinProject($project, $member);
 
-        Task::factory()->assignedTo($member)->create(['project_id' => $project->id, 'title' => 'Offline sync']);
-        Task::factory()->assignedTo($colleague)->create(['project_id' => $project->id, 'title' => 'Retry queue']);
-        Task::factory()->create(['project_id' => $project->id, 'title' => 'Unassigned work']);
+        Task::factory()->create(['project_id' => $project->id, 'title' => 'Offline sync']);
+        Task::factory()->create(['project_id' => $project->id, 'title' => 'Retry queue']);
+        Task::factory()->create(['project_id' => $project->id, 'title' => 'Webhook retries']);
     });
 
     $response = $this->withHeaders(tokenHeaderFor($member))->getJson(organizationTasksUrl($organization));
 
     $response->assertOk();
     $response->assertJsonCount(3, 'tasks');
-    expect($response->json('tasks.*.title'))->toBe(['Offline sync', 'Retry queue', 'Unassigned work']);
+    expect($response->json('tasks.*.title'))->toBe(['Offline sync', 'Retry queue', 'Webhook retries']);
     expect($response->json('tasks.*.project.name'))->toBe(['Mobile App', 'Mobile App', 'Mobile App']);
 });
 
-test('tasks in a project the caller does not belong to are excluded, even when assigned to them', function () {
+test('tasks in a project the caller does not belong to are excluded', function () {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
 
@@ -76,7 +75,7 @@ test('tasks in a project the caller does not belong to are excluded, even when a
         joinProject($joined, $member);
 
         Task::factory()->create(['project_id' => $joined->id, 'title' => 'Offline sync']);
-        Task::factory()->assignedTo($member)->create(['project_id' => $outside->id, 'title' => 'Token refresh']);
+        Task::factory()->create(['project_id' => $outside->id, 'title' => 'Token refresh']);
     });
 
     $response = $this->withHeaders(tokenHeaderFor($member))->getJson(organizationTasksUrl($organization));
@@ -134,14 +133,13 @@ test('tasks are ordered by project name then task title', function () {
 test('a task exposes only its id, title, project and requester', function () {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
-    $colleague    = activeMemberOf($organization);
 
-    [$taskId, $projectId] = $organization->run(function () use ($member, $colleague) {
+    [$taskId, $projectId] = $organization->run(function () use ($member) {
         $project = Project::factory()->create(['name' => 'Mobile App']);
 
         joinProject($project, $member);
 
-        $task = Task::factory()->assignedTo($colleague)->create([
+        $task = Task::factory()->create([
             'project_id'     => $project->id,
             'title'          => 'Offline sync',
             'description'    => 'Sensitive internal notes',
@@ -194,7 +192,7 @@ test('a member of another organization is forbidden', function () {
 
         joinProject($project, $outsider);
 
-        Task::factory()->assignedTo($outsider)->create(['project_id' => $project->id]);
+        Task::factory()->create(['project_id' => $project->id]);
     });
 
     $response = $this->withHeaders(tokenHeaderFor($outsider))->getJson(organizationTasksUrl($organization));
@@ -248,7 +246,7 @@ test('a refused request never queries the tenant tasks table', function () {
 
         joinProject($project, $outsider);
 
-        Task::factory()->assignedTo($outsider)->create(['project_id' => $project->id]);
+        Task::factory()->create(['project_id' => $project->id]);
     });
 
     $queries = capturedQueries(function () use ($outsider, $organization) {
@@ -351,7 +349,7 @@ test('time another member logged on the same task is never counted', function ()
         joinProject($project, $member);
         joinProject($project, $colleague);
 
-        $task = Task::factory()->assignedTo($colleague)->create([
+        $task = Task::factory()->create([
             'project_id' => $project->id,
             'title'      => 'Offline sync',
         ]);

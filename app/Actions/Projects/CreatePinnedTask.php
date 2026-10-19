@@ -11,8 +11,8 @@ use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Creates a custom task on behalf of a member, assigned to them, and pins it to their plan
- * for the given day, all or nothing.
+ * Creates a custom task on behalf of a member and pins it to their plan for the given day,
+ * all or nothing.
  */
 class CreatePinnedTask
 {
@@ -25,7 +25,6 @@ class CreatePinnedTask
                 'title'                => $title,
                 'description'          => $description,
                 'requested_by_user_id' => $member->id,
-                'assignee_ids'         => [$member->id],
             ]);
 
             TaskPin::query()->create([

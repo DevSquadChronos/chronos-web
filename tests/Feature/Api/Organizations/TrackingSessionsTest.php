@@ -39,9 +39,9 @@ function trackingMemberOf(Organization $organization, string $role = DefaultOrga
     return $user;
 }
 
-function trackingTaskFor(Organization $organization, User $member, ?User $assignee = null): int
+function trackingTaskFor(Organization $organization, User $member): int
 {
-    return $organization->run(function () use ($member, $assignee): int {
+    return $organization->run(function () use ($member): int {
         $project = Project::factory()->create();
 
         DB::table('project_user')->insert([
@@ -52,16 +52,16 @@ function trackingTaskFor(Organization $organization, User $member, ?User $assign
             'updated_at'      => now(),
         ]);
 
-        return Task::factory()->assignedTo($assignee ?? $member)->create(['project_id' => $project->id])->id;
+        return Task::factory()->create(['project_id' => $project->id])->id;
     });
 }
 
-function trackingTaskOutsideProjectsOf(Organization $organization, User $member): int
+function trackingTaskOutsideProjectsOf(Organization $organization): int
 {
-    return $organization->run(function () use ($member): int {
+    return $organization->run(function (): int {
         $project = Project::factory()->create();
 
-        return Task::factory()->assignedTo($member)->create(['project_id' => $project->id])->id;
+        return Task::factory()->create(['project_id' => $project->id])->id;
     });
 }
 
@@ -200,11 +200,11 @@ test('a task that belongs to another tenant is rejected', function () {
     $response->assertJsonValidationErrors('task_id');
 });
 
-test('a task in a project the caller does not belong to is rejected, even when assigned to them', function () {
+test('a task in a project the caller does not belong to is rejected', function () {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
 
-    $outsideTaskId = trackingTaskOutsideProjectsOf($organization, $member);
+    $outsideTaskId = trackingTaskOutsideProjectsOf($organization);
 
     $payload = trackingPayload($outsideTaskId, 'running', [['2026-09-04T13:00:00Z', null]]);
 
@@ -239,21 +239,6 @@ test('a session on a task whose project was archived can still be updated', func
     $response->assertOk();
     $response->assertJsonPath('session.status', 'paused');
     $response->assertJsonPath('session.duration_seconds', 25 * 60);
-});
-
-test('a task assigned to a colleague is accepted when the caller shares the project', function () {
-    $organization = Organization::factory()->create();
-    $member       = trackingMemberOf($organization);
-    $colleague    = trackingMemberOf($organization);
-
-    $colleagueTaskId = trackingTaskFor($organization, $member, $colleague);
-
-    $payload = trackingPayload($colleagueTaskId, 'running', [['2026-09-04T13:00:00Z', null]]);
-
-    $response = $this->withHeaders(tokenHeaderFor($member))->postJson(trackingSessionsUrl($organization), $payload);
-
-    $response->assertStatus(201);
-    $response->assertJsonPath('session.task_id', $colleagueTaskId);
 });
 
 test('a non-member is forbidden', function () {
@@ -680,7 +665,7 @@ test('a closed period is mirrored into a time entry the dashboard can aggregate'
             'updated_at'      => now(),
         ]);
 
-        return [Task::factory()->assignedTo($member)->create(['project_id' => $project->id])->id, $project->id];
+        return [Task::factory()->create(['project_id' => $project->id])->id, $project->id];
     });
 
     $this->withHeaders(tokenHeaderFor($member))
