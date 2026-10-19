@@ -28,7 +28,6 @@ Route::prefix('dashboard')->as('dashboard.')->group(function () {
     Route::get('/team/export', [TeamDashboardController::class, 'export'])->middleware('throttle:10,1')->name('team.export');
     Route::get('/admin', [AdminDashboardController::class, 'index'])->name('admin');
     Route::get('/export', [UserDashboardController::class, 'export'])->middleware('throttle:10,1')->name('export');
-    Route::delete('/get-started', [AdminDashboardController::class, 'destroyGetStarted'])->name('getStarted.destroy');
 });
 
 Route::prefix('time')->as('time.')->group(function () {

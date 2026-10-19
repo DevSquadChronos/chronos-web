@@ -263,7 +263,6 @@ class UserDashboardSeeder extends Seeder
                 'tracking_session_period_id' => $period->id,
                 'captured_at'                => $capturedAt->utc(),
                 'display_index'              => 1,
-                'activity_percent'           => (int) round(($mouse + $keyboard) / 2),
                 'mouse_activity_percent'     => $mouse,
                 'keyboard_activity_percent'  => $keyboard,
                 'disk'                       => config('filesystems.default'),
