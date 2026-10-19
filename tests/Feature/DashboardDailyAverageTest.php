@@ -20,7 +20,7 @@ use function Pest\Laravel\actingAs;
  */
 function dailyAveragePayload(User $user, array $query = []): array
 {
-    $url = route('dashboard.index', [
+    $url = route('dashboard.team', [
         'organization' => $user->currentOrganization->slug,
         ...$query,
     ]);
@@ -132,7 +132,7 @@ test('the average reconciles with the total shown by the first card', function (
 
     $activeDays = 3;
 
-    $url  = route('dashboard.index', ['organization' => $user->currentOrganization->slug]);
+    $url  = route('dashboard.team', ['organization' => $user->currentOrganization->slug]);
     $page = actingAs($user)->get($url)->viewData('page');
 
     /** @var array{hours: float} $totalTracked */

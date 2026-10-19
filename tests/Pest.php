@@ -10,6 +10,7 @@ use App\Models\TimeEntry;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -17,6 +18,9 @@ use Illuminate\Testing\TestResponse;
 use Laravel\Socialite\Contracts\User as SocialiteUserContract;
 use Laravel\Socialite\Facades\Socialite;
 use Mockery\MockInterface;
+
+use function Pest\Laravel\actingAs;
+
 use Tests\TestCase;
 
 /*
@@ -244,6 +248,60 @@ function screencastsUrl(Organization | string $organization, array $query = []):
     $slug = $organization instanceof Organization ? $organization->slug : $organization;
 
     return route('screencasts.index', ['organization' => $slug, ...$query]);
+}
+
+/** @param array<string, mixed> $query */
+function userDashboardUrl(Organization $organization, array $query = []): string
+{
+    return route('dashboard.index', ['organization' => $organization->slug, ...$query]);
+}
+
+/** @param array<string, mixed> $query */
+function userDashboardExportUrl(Organization $organization, array $query = []): string
+{
+    return route('dashboard.export', ['organization' => $organization->slug, ...$query]);
+}
+
+/** @param array<string, mixed> $attributes */
+function userDashboardEntry(Organization $organization, User $user, CarbonInterface $startedAt, int $seconds, array $attributes = []): TimeEntry
+{
+    return $organization->run(function () use ($user, $startedAt, $seconds, $attributes): TimeEntry {
+        $started = CarbonImmutable::instance($startedAt)->utc();
+
+        return TimeEntry::factory()->create([
+            'user_id'          => $user->id,
+            'started_at'       => $started,
+            'ended_at'         => $started->addSeconds($seconds),
+            'captured_seconds' => $seconds,
+            'tracked_seconds'  => $seconds,
+            ...$attributes,
+        ]);
+    });
+}
+
+/**
+ * @param array<string, mixed> $query
+ *
+ * @return array<string, mixed>
+ */
+function userDashboardSlot(User $user, string $slot, array $query = [], ?Organization $organization = null): array
+{
+    $url = userDashboardUrl($organization ?? $user->currentOrganization, $query);
+
+    $page = actingAs($user)->get($url)->assertOk()->viewData('page');
+
+    /** @var array<string, mixed> $payload */
+    $payload = actingAs($user)
+        ->withHeaders([
+            'X-Inertia-Version'           => $page['version'],
+            'X-Inertia-Partial-Component' => 'dashboard/user',
+            'X-Inertia-Partial-Data'      => $slot,
+        ])
+        ->get($url)
+        ->assertOk()
+        ->viewData('page')['props'][$slot];
+
+    return $payload;
 }
 
 function screencastsDestroyUrl(Organization | string $organization): string

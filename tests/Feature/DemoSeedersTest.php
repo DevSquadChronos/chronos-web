@@ -2,6 +2,7 @@
 
 declare(strict_types = 1);
 
+use App\Models\Activity;
 use App\Models\Organization;
 use App\Models\Project;
 use App\Models\Screenshot;
@@ -13,9 +14,11 @@ use App\Models\UsbDeviceEvent;
 use App\Models\UsbVolumeFile;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
+use Carbon\CarbonImmutable;
 use Database\Seeders\ProjectSeeder;
 use Database\Seeders\TaskTemplateSeeder;
 use Database\Seeders\TimeEntrySeeder;
+use Database\Seeders\UserDashboardSeeder;
 use Illuminate\Support\Facades\Storage;
 
 beforeEach(function () {
@@ -66,4 +69,46 @@ test('the task template seeder creates named templates with named tasks', functi
         expect(TaskTemplate::query()->pluck('name')->all())
             ->toEqualCanonicalizing(['Standard Squad', 'Discovery Phase', 'Maintenance & Support', 'Design Team', 'Internal']);
     });
+});
+
+test('the user dashboard seeder fills the dev account with tracked time, screencasts and idle samples', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-10-07 22:00:00', 'UTC'));
+    $this->seed(ProjectSeeder::class);
+
+    $dev = User::factory()->create([
+        'email'                   => 'dev@devsquad.com',
+        'timezone'                => 'UTC',
+        'current_organization_id' => $this->organization->id,
+    ]);
+    $this->organization->users()->attach($dev, ['role_id' => $this->organization->roleIdFor(DefaultOrganizationRoles::OWNER)]);
+
+    $this->seed(UserDashboardSeeder::class);
+
+    $totals = fn() => $this->organization->run(fn() => [
+        'entries'     => TimeEntry::query()->where('user_id', $dev->id)->count(),
+        'manual'      => TimeEntry::query()->where('user_id', $dev->id)->whereNotNull('manually_adjusted_at')->count(),
+        'screenshots' => Screenshot::query()->whereNotNull('path')->count(),
+        'idle'        => Activity::query()->where('mouse_activity_percent', 0)->where('keyboard_activity_percent', 0)->count(),
+        'others'      => TimeEntry::query()->where('user_id', '!=', $dev->id)->count(),
+    ]);
+
+    $first = $totals();
+
+    expect($first['entries'])->toBeGreaterThan(0)
+        ->and($first['manual'])->toBeGreaterThan(0)
+        ->and($first['screenshots'])->toBeGreaterThan(0)
+        ->and($first['idle'])->toBeGreaterThan(0)
+        ->and($first['others'])->toBe(0)
+        ->and(Storage::allFiles())->toHaveCount(8);
+
+    $this->seed(UserDashboardSeeder::class);
+
+    expect($totals())->toBe($first);
+});
+
+test('the user dashboard seeder does nothing without the dev account', function () {
+    $this->seed(ProjectSeeder::class);
+    $this->seed(UserDashboardSeeder::class);
+
+    $this->organization->run(fn() => expect(TimeEntry::query()->count())->toBe(0));
 });

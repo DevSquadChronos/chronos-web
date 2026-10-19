@@ -1,0 +1,101 @@
+import { usePage } from '@inertiajs/react';
+import MetricBar from '@/components/dashboard/user/metric-bar';
+import {
+    UNAVAILABLE_METRICS,
+    formatDashboardDuration,
+    formatPercent,
+} from '@/lib/user-dashboard';
+import type { UserDashboardSummary } from '@/types/user-dashboard';
+
+type PageProps = {
+    summary: UserDashboardSummary;
+};
+
+function HeroMetric({
+    label,
+    value,
+    caption,
+    linkText,
+}: {
+    readonly label: string;
+    readonly value: string;
+    readonly caption: string;
+    readonly linkText: string;
+}) {
+    return (
+        <div className="flex min-w-0 flex-[1_1_220px] flex-col gap-1">
+            <p className="text-sm font-medium text-slate-600 dark:text-slate-400">
+                {label}
+            </p>
+            <p className="text-4xl/11 font-semibold tracking-[-0.02em] text-foreground tabular-nums">
+                {value}
+            </p>
+            <p className="text-xs text-slate-600 tabular-nums dark:text-slate-400">
+                {caption}
+            </p>
+            <button
+                type="button"
+                className="mt-3 self-start rounded-sm text-sm font-medium text-indigo-600 hover:text-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:outline-none dark:text-indigo-400 dark:hover:text-indigo-300 dark:focus-visible:ring-indigo-400"
+            >
+                {linkText}
+            </button>
+        </div>
+    );
+}
+
+export default function SummarySection() {
+    const { summary } = usePage<PageProps>().props;
+    const { trackedSeconds } = summary;
+
+    return (
+        <div className="flex flex-wrap gap-x-12 gap-y-8">
+            <HeroMetric
+                label="Time tracked"
+                value={formatDashboardDuration(trackedSeconds)}
+                caption={`${formatDashboardDuration(summary.weekSeconds)} this week · ${formatDashboardDuration(summary.monthSeconds)} this month`}
+                linkText="Compare with peers"
+            />
+            <HeroMetric
+                label="Productive usage"
+                value={formatDashboardDuration(
+                    UNAVAILABLE_METRICS.productiveSeconds,
+                )}
+                caption={`${formatPercent(UNAVAILABLE_METRICS.productiveSeconds, trackedSeconds)} of tracked time`}
+                linkText="Websites & apps"
+            />
+
+            <div className="grid min-w-0 flex-[3_1_520px] grid-cols-[repeat(auto-fit,minmax(140px,1fr))] content-start gap-x-6 gap-y-6">
+                <MetricBar
+                    label="Meeting time"
+                    info="Time in calendar meetings"
+                    seconds={UNAVAILABLE_METRICS.meetingSeconds}
+                    totalSeconds={trackedSeconds}
+                />
+                <MetricBar
+                    label="Idle time"
+                    info="No keyboard or mouse activity"
+                    seconds={summary.idleSeconds}
+                    totalSeconds={trackedSeconds}
+                />
+                <MetricBar
+                    label="Unproductive usage"
+                    info="Apps and sites flagged as unproductive"
+                    seconds={UNAVAILABLE_METRICS.unproductiveSeconds}
+                    totalSeconds={trackedSeconds}
+                    tone="danger"
+                />
+                <MetricBar
+                    label="Manual time"
+                    seconds={summary.manualSeconds}
+                    totalSeconds={trackedSeconds}
+                    tone="warning"
+                />
+                <MetricBar
+                    label="Mobile time"
+                    seconds={UNAVAILABLE_METRICS.mobileSeconds}
+                    totalSeconds={trackedSeconds}
+                />
+            </div>
+        </div>
+    );
+}

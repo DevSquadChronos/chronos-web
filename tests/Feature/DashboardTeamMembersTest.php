@@ -18,7 +18,7 @@ use function Pest\Laravel\get;
  */
 function teamMembersPayload(User $user): array
 {
-    $url = route('dashboard.index', ['organization' => $user->currentOrganization->slug]);
+    $url = route('dashboard.team', ['organization' => $user->currentOrganization->slug]);
 
     actingAs($user);
 
@@ -37,7 +37,7 @@ function teamMembersPayload(User $user): array
 /** @return array{slots: array<int, string>} */
 function teamMembersSurfaceFor(User $user): array
 {
-    $url = route('dashboard.index', ['organization' => $user->currentOrganization->slug]);
+    $url = route('dashboard.team', ['organization' => $user->currentOrganization->slug]);
 
     $page = actingAs($user)->get($url)->viewData('page');
 
@@ -119,7 +119,7 @@ test('online is not affected by the selected date range', function () {
         ]);
     });
 
-    $url = route('dashboard.index', [
+    $url = route('dashboard.team', [
         'organization' => $owner->currentOrganization->slug,
         'range'        => 30,
     ]);
@@ -182,7 +182,7 @@ test('the count reflects a role filter', function () {
     $owner->currentOrganization->users()->attach($memberOne, ['role_id' => $owner->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
     $owner->currentOrganization->users()->attach($memberTwo, ['role_id' => $owner->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
-    $url = route('dashboard.index', [
+    $url = route('dashboard.team', [
         'organization' => $owner->currentOrganization->slug,
         'role'         => [DefaultOrganizationRoles::MEMBER],
     ]);
@@ -222,7 +222,7 @@ test('the count reflects a project filter', function () {
         return $project->id;
     });
 
-    $url = route('dashboard.index', [
+    $url = route('dashboard.team', [
         'organization' => $owner->currentOrganization->slug,
         'project'      => [$projectId],
     ]);
@@ -261,7 +261,7 @@ test('the count reflects a role filter and a project filter combined', function 
         return $project->id;
     });
 
-    $url = route('dashboard.index', [
+    $url = route('dashboard.team', [
         'organization' => $owner->currentOrganization->slug,
         'role'         => [DefaultOrganizationRoles::MEMBER],
         'project'      => [$projectId],
@@ -286,11 +286,11 @@ test('the count returns to the total when filters are cleared', function () {
         fn(User $member) => $owner->currentOrganization->users()->attach($member, ['role_id' => $owner->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)])
     );
 
-    $filteredUrl = route('dashboard.index', [
+    $filteredUrl = route('dashboard.team', [
         'organization' => $owner->currentOrganization->slug,
         'role'         => [DefaultOrganizationRoles::MEMBER],
     ]);
-    $clearedUrl = route('dashboard.index', ['organization' => $owner->currentOrganization->slug]);
+    $clearedUrl = route('dashboard.team', ['organization' => $owner->currentOrganization->slug]);
 
     actingAs($owner);
     $page = get($clearedUrl)->viewData('page');

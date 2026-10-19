@@ -1,15 +1,24 @@
 import { useMemo } from 'react';
 import {
+    Tooltip,
+    TooltipContent,
+    TooltipTrigger,
+} from '@/components/ui/tooltip';
+import {
     SECONDS_IN_DAY,
+    clockToInstant,
     formatClock,
     secondsIntoDay,
+    shiftDate,
 } from '@/lib/time-entries';
+import { cn } from '@/lib/utils';
 import type { TimelineBand } from '@/types/time-entries';
 
 type Props = {
     readonly entries: readonly TimelineBand[];
     readonly date: string;
     readonly timezone: string;
+    readonly showLegend?: boolean;
 };
 
 type Band = {
@@ -20,9 +29,81 @@ type Band = {
     readonly adjusted: boolean;
 };
 
+type Gap = {
+    readonly key: string;
+    readonly left: number;
+    readonly width: number;
+    readonly label: string;
+};
+
 const HOUR_TICKS = [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22];
 
-export default function DayTimeline({ entries, date, timezone }: Props) {
+const TRIGGER_FOCUS_CLASSES =
+    'focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:outline-none dark:focus-visible:ring-indigo-400';
+
+function notWorkingGaps(
+    entries: readonly TimelineBand[],
+    date: string,
+    timezone: string,
+): Gap[] {
+    if (entries.length === 0) {
+        return [];
+    }
+
+    const nextDay = clockToInstant('00:00', shiftDate(date, 1), timezone);
+    const now = new Date().toISOString();
+    const closesAt =
+        nextDay !== null && Date.parse(nextDay) < Date.parse(now)
+            ? nextDay
+            : now;
+
+    const gaps: Gap[] = [];
+    const addGap = (from: string, to: string) => {
+        const start = secondsIntoDay(from, date, timezone);
+        const end = secondsIntoDay(to, date, timezone);
+
+        if (end <= start) {
+            return;
+        }
+
+        gaps.push({
+            key: from,
+            left: (start / SECONDS_IN_DAY) * 100,
+            width: ((end - start) / SECONDS_IN_DAY) * 100,
+            label: `${formatClock(from, timezone)}–${formatClock(to, timezone)} · Not working`,
+        });
+    };
+
+    let cursor =
+        clockToInstant('00:00', date, timezone) ?? entries[0].startedAt;
+
+    for (const entry of [...entries].sort(
+        (a, b) => Date.parse(a.startedAt) - Date.parse(b.startedAt),
+    )) {
+        if (Date.parse(entry.startedAt) > Date.parse(cursor)) {
+            addGap(cursor, entry.startedAt);
+        }
+
+        const endedAt = entry.endedAt ?? closesAt;
+
+        if (Date.parse(endedAt) > Date.parse(cursor)) {
+            cursor = endedAt;
+        }
+    }
+
+    if (Date.parse(closesAt) > Date.parse(cursor)) {
+        addGap(cursor, closesAt);
+    }
+
+    return gaps;
+}
+
+export default function DayTimeline({
+    entries,
+    date,
+    timezone,
+    showLegend = true,
+}: Props) {
     const bands = useMemo<Band[]>(
         () =>
             entries
@@ -46,10 +127,15 @@ export default function DayTimeline({ entries, date, timezone }: Props) {
                             0.2,
                             ((to - from) / SECONDS_IN_DAY) * 100,
                         ),
-                        label: `${formatClock(entry.startedAt, timezone)}–${formatClock(entry.endedAt, timezone)}`,
+                        label: `${formatClock(entry.startedAt, timezone)}–${formatClock(entry.endedAt, timezone)}${entry.label === undefined ? '' : ` · ${entry.label}`}`,
                         adjusted: entry.isManuallyAdjusted,
                     };
                 }),
+        [date, entries, timezone],
+    );
+
+    const gaps = useMemo(
+        () => notWorkingGaps(entries, date, timezone),
         [date, entries, timezone],
     );
 
@@ -66,20 +152,47 @@ export default function DayTimeline({ entries, date, timezone }: Props) {
                     />
                 ))}
 
+                {gaps.map((gap) => (
+                    <Tooltip key={gap.key}>
+                        <TooltipTrigger asChild>
+                            <button
+                                type="button"
+                                aria-label={gap.label}
+                                className={cn(
+                                    'absolute top-3.5 h-11 cursor-default rounded-sm transition-colors hover:bg-slate-200/70 dark:hover:bg-slate-700/60',
+                                    TRIGGER_FOCUS_CLASSES,
+                                )}
+                                style={{
+                                    left: `${gap.left}%`,
+                                    width: `${gap.width}%`,
+                                }}
+                            />
+                        </TooltipTrigger>
+                        <TooltipContent>{gap.label}</TooltipContent>
+                    </Tooltip>
+                ))}
+
                 {bands.map((band) => (
-                    <div
-                        key={band.id}
-                        title={band.label}
-                        className={
-                            band.adjusted
-                                ? 'absolute top-3.5 h-11 rounded-sm border border-white bg-amber-400 dark:border-slate-900 dark:bg-amber-500'
-                                : 'absolute top-3.5 h-11 rounded-sm border border-white bg-emerald-400 dark:border-slate-900 dark:bg-emerald-500'
-                        }
-                        style={{
-                            left: `${band.left}%`,
-                            width: `${band.width}%`,
-                        }}
-                    />
+                    <Tooltip key={band.id}>
+                        <TooltipTrigger asChild>
+                            <button
+                                type="button"
+                                aria-label={band.label}
+                                className={cn(
+                                    'absolute top-3.5 h-11 cursor-default rounded-sm border border-white dark:border-slate-900',
+                                    TRIGGER_FOCUS_CLASSES,
+                                    band.adjusted
+                                        ? 'bg-amber-400 dark:bg-amber-500'
+                                        : 'bg-emerald-400 dark:bg-emerald-500',
+                                )}
+                                style={{
+                                    left: `${band.left}%`,
+                                    width: `${band.width}%`,
+                                }}
+                            />
+                        </TooltipTrigger>
+                        <TooltipContent>{band.label}</TooltipContent>
+                    </Tooltip>
                 ))}
             </div>
 
@@ -95,20 +208,22 @@ export default function DayTimeline({ entries, date, timezone }: Props) {
                 ))}
             </div>
 
-            <div className="flex flex-wrap items-center gap-5 pt-1">
-                <Swatch
-                    className="bg-emerald-400 dark:bg-emerald-500"
-                    label="Worked"
-                />
-                <Swatch
-                    className="bg-amber-400 dark:bg-amber-500"
-                    label="Manually adjusted"
-                />
-                <Swatch
-                    className="bg-slate-200 dark:bg-slate-700"
-                    label="Not working"
-                />
-            </div>
+            {showLegend ? (
+                <div className="flex flex-wrap items-center gap-5 pt-1">
+                    <Swatch
+                        className="bg-emerald-400 dark:bg-emerald-500"
+                        label="Worked"
+                    />
+                    <Swatch
+                        className="bg-amber-400 dark:bg-amber-500"
+                        label="Manually adjusted"
+                    />
+                    <Swatch
+                        className="bg-slate-200 dark:bg-slate-700"
+                        label="Not working"
+                    />
+                </div>
+            ) : null}
         </div>
     );
 }

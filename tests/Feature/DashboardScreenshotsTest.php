@@ -22,7 +22,7 @@ use function Pest\Laravel\get;
  */
 function screenshotsPayload(User $user, array $query = []): array
 {
-    $url = route('dashboard.index', [
+    $url = route('dashboard.team', [
         'organization' => $user->currentOrganization->slug,
         ...$query,
     ]);
