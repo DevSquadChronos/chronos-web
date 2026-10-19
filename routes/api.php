@@ -10,12 +10,16 @@ use App\Http\Controllers\Api\Auth\MeController;
 use App\Http\Controllers\Api\Auth\SigningKeyController;
 use App\Http\Controllers\Api\MonitoringSettingsController;
 use App\Http\Controllers\Api\OrganizationsController;
+use App\Http\Controllers\Api\PinTaskController;
+use App\Http\Controllers\Api\ProjectsController;
 use App\Http\Controllers\Api\StoreActivityController;
+use App\Http\Controllers\Api\StoreTaskController;
 use App\Http\Controllers\Api\StoreUsbDeviceEventController;
 use App\Http\Controllers\Api\StoreUsbVolumeFilesController;
 use App\Http\Controllers\Api\TasksController;
 use App\Http\Controllers\Api\TimeEntriesController;
 use App\Http\Controllers\Api\TimeSummaryController;
+use App\Http\Controllers\Api\UnpinTaskController;
 use App\Http\Controllers\Api\UpdateTimeReportController;
 use App\Http\Controllers\Api\UploadScreenshotController;
 use App\Http\Controllers\Api\UpsertTrackingSessionController;
@@ -51,6 +55,20 @@ Route::middleware('auth:sanctum')->group(function (): void {
                 ->group(function (): void {
                     Route::get('tasks', TasksController::class)
                         ->name('tasks.index');
+
+                    Route::post('tasks', StoreTaskController::class)
+                        ->name('tasks.store');
+
+                    Route::put('tasks/{taskId}/pin', PinTaskController::class)
+                        ->whereNumber('taskId')
+                        ->name('tasks.pin');
+
+                    Route::delete('tasks/{taskId}/pin', UnpinTaskController::class)
+                        ->whereNumber('taskId')
+                        ->name('tasks.unpin');
+
+                    Route::get('projects', ProjectsController::class)
+                        ->name('projects.index');
 
                     Route::get('time-summary', TimeSummaryController::class)
                         ->name('time-summary.show');

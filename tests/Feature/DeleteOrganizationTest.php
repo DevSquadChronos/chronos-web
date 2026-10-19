@@ -11,6 +11,7 @@ use App\Models\Project;
 use App\Models\Role;
 use App\Models\Screenshot;
 use App\Models\Task;
+use App\Models\TaskPin;
 use App\Models\TaskTemplate;
 use App\Models\TimeEntry;
 use App\Models\TrackingSession;
@@ -66,7 +67,8 @@ test('deleting an organization removes its data and screenshot files and leaves 
             ]);
             Activity::factory()->create(['tracking_session_id' => $session->id]);
             TaskTemplate::factory()->create();
-            Task::factory()->create(['project_id' => $project->id]);
+            $task = Task::factory()->create(['project_id' => $project->id]);
+            TaskPin::factory()->create(['user_id' => $member->id, 'task_id' => $task->id]);
             MonitoringSetting::factory()->create();
 
             $usbEvent = UsbDeviceEvent::factory()->by($member)->withFileSnapshot(1)->create();
@@ -85,7 +87,7 @@ test('deleting an organization removes its data and screenshot files and leaves 
 
     $organizationTables = [
         'roles', 'organization_user', 'projects', 'project_user', 'tasks', 'task_templates', 'time_entries',
-        'tracking_sessions', 'activities', 'screenshots', 'monitoring_settings', 'usb_device_events',
+        'tracking_sessions', 'activities', 'screenshots', 'monitoring_settings', 'usb_device_events', 'task_pins',
     ];
 
     foreach ($organizationTables as $table) {

@@ -23,6 +23,7 @@ class TasksController
         /** @var Collection<int, Task> $tasks */
         $tasks = Task::query()
             ->inLiveProjectsForMember($userId)
+            ->withPinnedForMemberOn($userId, $request->today())
             ->when(
                 $window,
                 fn(TasksBuilder $query): TasksBuilder => $query->withTrackedSecondsForMember(
