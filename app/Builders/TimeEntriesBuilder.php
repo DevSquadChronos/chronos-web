@@ -24,6 +24,21 @@ class TimeEntriesBuilder extends Builder
             ->orderBy('id');
     }
 
+    /**
+     * @param array<int, int> $userIds
+     * @param ?array<int, int> $projectIds
+     */
+    public function forPeopleBetween(array $userIds, CarbonInterface $from, CarbonInterface $to, ?array $projectIds = null): self
+    {
+        $format = $this->getModel()->getDateFormat();
+
+        return $this
+            ->whereIn('user_id', $userIds)
+            ->where('started_at', '>=', $from->format($format))
+            ->where('started_at', '<', $to->format($format))
+            ->when($projectIds !== null, fn(self $query) => $query->whereIn('project_id', $projectIds ?? []));
+    }
+
     public function withLatestAdjustment(): self
     {
         $latest = fn(string $column) => TimeEntryAdjustment::query()

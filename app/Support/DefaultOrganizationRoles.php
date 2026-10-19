@@ -30,7 +30,10 @@ class DefaultOrganizationRoles
         return [
             self::OWNER => [
                 'name'        => 'Owner',
-                'permissions' => OrganizationPermission::cases(),
+                'permissions' => array_values(array_filter(
+                    OrganizationPermission::cases(),
+                    fn(OrganizationPermission $permission) => !in_array($permission, self::blockedPermissions(self::OWNER), true)
+                )),
             ],
             self::ADMIN => [
                 'name'        => 'Workspace Admin',
@@ -41,6 +44,7 @@ class DefaultOrganizationRoles
                     OrganizationPermission::ManageProjects,
                     OrganizationPermission::ManageTeamTime,
                     OrganizationPermission::ViewTeamScreencasts,
+                    OrganizationPermission::ViewAdminDashboard,
                 ],
             ],
             self::MANAGER => [
@@ -49,12 +53,41 @@ class DefaultOrganizationRoles
                     OrganizationPermission::ManageMembers,
                     OrganizationPermission::ManageTeamTime,
                     OrganizationPermission::ViewTeamScreencasts,
+                    OrganizationPermission::ViewTeamDashboard,
+                    OrganizationPermission::ViewUserDashboard,
                 ],
             ],
             self::MEMBER => [
                 'name'        => 'Developer',
-                'permissions' => [],
+                'permissions' => [
+                    OrganizationPermission::ViewUserDashboard,
+                ],
             ],
         ];
+    }
+
+    /** @return array<int, OrganizationPermission> */
+    public static function blockedPermissions(string $slug): array
+    {
+        return self::seesOnlyTheAdminDashboard($slug)
+            ? [OrganizationPermission::ViewTeamDashboard, OrganizationPermission::ViewUserDashboard]
+            : [];
+    }
+
+    /** @return array<int, OrganizationPermission> */
+    public static function requiredPermissions(string $slug): array
+    {
+        return self::seesOnlyTheAdminDashboard($slug) ? [OrganizationPermission::ViewAdminDashboard] : [];
+    }
+
+    /** @return array<int, OrganizationPermission> */
+    public static function lockedPermissions(string $slug): array
+    {
+        return [...self::requiredPermissions($slug), ...self::blockedPermissions($slug)];
+    }
+
+    private static function seesOnlyTheAdminDashboard(string $slug): bool
+    {
+        return in_array($slug, [self::OWNER, self::ADMIN], true);
     }
 }

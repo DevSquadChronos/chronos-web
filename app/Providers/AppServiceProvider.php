@@ -79,11 +79,25 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(60)->by($request->user()?->id ?: $request->ip());
         });
 
+        RateLimiter::for('tracker-read', function (Request $request) {
+            return Limit::perMinute(config()->integer('services.dtt_app.rate_limits.read'))
+                ->by($request->user()?->id ?: $request->ip());
+        });
+
+        RateLimiter::for('tracker-sync', function (Request $request) {
+            return Limit::perMinute(config()->integer('services.dtt_app.rate_limits.sync'))
+                ->by($request->user()?->id ?: $request->ip());
+        });
+
         RateLimiter::for('api-login', function (Request $request) {
             return Limit::perMinute(6)->by($request->string('email') . '|' . $request->ip());
         });
 
         RateLimiter::for('google-exchange', function (Request $request) {
+            return Limit::perMinute(10)->by($request->ip());
+        });
+
+        RateLimiter::for('desktop-token', function (Request $request) {
             return Limit::perMinute(10)->by($request->ip());
         });
     }

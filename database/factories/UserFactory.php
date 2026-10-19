@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace Database\Factories;
 
 use App\Enums\Can;
+use App\Enums\OrganizationPermission;
 use App\Models\Organization;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
@@ -58,6 +59,21 @@ class UserFactory extends Factory
             $organization->users()->attach($user, ['role_id' => $organization->roleIdFor($role)]);
 
             $user->update(['current_organization_id' => $organization->id]);
+        });
+    }
+
+    public function withOrganizationPermission(OrganizationPermission $permission): static
+    {
+        return $this->afterCreating(function (User $user) use ($permission) {
+            $organization = Organization::query()->findOrFail($user->current_organization_id);
+
+            $organization->roles()
+                ->whereKey($user->organizationRole($organization)?->id)
+                ->firstOrFail()
+                ->rolePermissions()
+                ->firstOrCreate(['permission' => $permission->value]);
+
+            $user->refreshOrganizationPermissions($organization);
         });
     }
 }

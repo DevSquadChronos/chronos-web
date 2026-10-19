@@ -25,11 +25,10 @@ class UploadScreenshotRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'image'            => ['required', 'image', 'mimes:png,jpeg,jpg', 'max:10240'],
-            'captured_at'      => ['required', 'date_format:Y-m-d\TH:i:sP'],
-            'display_index'    => ['required', 'integer', 'min:0'],
-            'activity_percent' => ['nullable', 'integer', 'min:0', 'max:100'],
-            'client_id'        => ['required', 'uuid'],
+            'image'         => ['required', 'image', 'mimes:png,jpeg,jpg', 'max:10240'],
+            'captured_at'   => ['required', 'date_format:Y-m-d\TH:i:sP'],
+            'display_index' => ['required', 'integer', 'min:0'],
+            'client_id'     => ['required', 'uuid'],
         ];
     }
 
@@ -54,13 +53,6 @@ class UploadScreenshotRequest extends FormRequest
     public function displayIndex(): int
     {
         return $this->integer('display_index');
-    }
-
-    public function activityPercent(): ?int
-    {
-        $activityPercent = $this->validated('activity_percent');
-
-        return $activityPercent === null ? null : (int) $activityPercent;
     }
 
     public function clientId(): string

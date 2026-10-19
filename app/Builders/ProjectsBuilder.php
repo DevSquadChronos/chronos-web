@@ -49,6 +49,19 @@ class ProjectsBuilder extends Builder
             );
     }
 
+    public function liveForMember(int $userId): self
+    {
+        return $this
+            ->whereNull('projects.archived_at')
+            ->whereExists(
+                fn(QueryBuilder $subQuery) => $subQuery
+                    ->selectRaw('1')
+                    ->from('project_user')
+                    ->whereColumn('project_user.project_id', 'projects.id')
+                    ->where('project_user.user_id', $userId)
+            );
+    }
+
     /** @param array<int, int> $memberIds */
     public function forMembers(array $memberIds): self
     {
