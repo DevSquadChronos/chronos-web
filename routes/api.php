@@ -3,6 +3,7 @@
 declare(strict_types = 1);
 
 use App\Http\Controllers\Api\ActiveTrackingSessionController;
+use App\Http\Controllers\Api\Auth\DesktopTokenController;
 use App\Http\Controllers\Api\Auth\GoogleExchangeController;
 use App\Http\Controllers\Api\Auth\LoginController;
 use App\Http\Controllers\Api\Auth\LogoutController;
@@ -34,6 +35,10 @@ Route::post('auth/login', LoginController::class)
 Route::post('auth/google/exchange', [GoogleExchangeController::class, 'exchange'])
     ->middleware('throttle:google-exchange')
     ->name('api.auth.google.exchange');
+
+Route::post('auth/desktop/token', DesktopTokenController::class)
+    ->middleware('throttle:desktop-token')
+    ->name('api.auth.desktop.token');
 
 Route::middleware('auth:sanctum')->group(function (): void {
     Route::get('auth/me', MeController::class)->name('api.auth.me');
