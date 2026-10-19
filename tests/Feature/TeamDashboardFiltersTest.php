@@ -186,13 +186,13 @@ test('the role filter accepts a legacy scalar role param', function () {
         ->assertInertia(fn(Assert $page) => $page->where('filters.roles', [DefaultOrganizationRoles::MEMBER]));
 });
 
-test('the role filter drops the custom-role sentinel and unknown slugs', function (string $role) {
+test('the role filter drops unknown slugs', function (string $role) {
     $lead = teamLead();
 
     actingAs($lead)
         ->get(teamDashboardUrl($lead->currentOrganization, ['role' => [$role]]))
         ->assertInertia(fn(Assert $page) => $page->where('filters.roles', []));
-})->with([DefaultOrganizationRoles::CUSTOM, 'not-a-role']);
+})->with(['not-a-role']);
 
 test('the role filter accepts an organization-defined custom role', function () {
     $lead         = teamLead();
@@ -483,8 +483,7 @@ test('everyone who opens the team dashboard can select a role via query params',
         ->get(teamDashboardUrl($user->currentOrganization, ['role' => [DefaultOrganizationRoles::MEMBER]]))
         ->assertInertia(fn(Assert $page) => $page->where('filters.roles', [DefaultOrganizationRoles::MEMBER]));
 })->with([
-    'manager'     => DefaultOrganizationRoles::MANAGER,
-    'custom role' => DefaultOrganizationRoles::CUSTOM,
+    'manager' => DefaultOrganizationRoles::MANAGER,
 ]);
 
 test('the sections resolve against the filters visibility allowed, not the ones the url asked for', function () {

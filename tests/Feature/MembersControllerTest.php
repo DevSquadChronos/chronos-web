@@ -60,12 +60,11 @@ test('a user with ManageMembers sees active members and pending invitations', fu
                     'pendingInvitations.data.1.permissions',
                     fn($permissions) => collect($permissions)->contains('manage members')
                 )
-                ->has('roles', 6)
+                ->has('roles', 5)
                 ->has('invitableRoles', 4)
                 ->where(
                     'invitableRoles',
-                    fn($roles) => !collect($roles)->pluck('value')->contains(DefaultOrganizationRoles::CUSTOM)
-                        && !collect($roles)->pluck('value')->contains(DefaultOrganizationRoles::OWNER)
+                    fn($roles) => !collect($roles)->pluck('value')->contains(DefaultOrganizationRoles::OWNER)
                 )
                 ->has('permissions', count(OrganizationPermission::cases()))
                 ->where('canCreateRole', true)
@@ -301,19 +300,14 @@ test('a user without ManageMembers cannot view the members page', function () {
         ->assertForbidden();
 });
 
-test('the member detail page shows role, assignable roles, and permission sources', function () {
+test('the member detail page shows role, assignable roles, and the role permissions', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
-    $member = User::factory()->create(['current_organization_id' => $organization->id, 'name' => 'Jamie Rivera']);
-    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
+    $role = $organization->run(fn(): Role => Role::factory()->withPermissions(OrganizationPermission::ManageMembers)->create());
 
-    App\Models\OrganizationUserPermissionOverride::forceCreate([
-        'organization_id' => $organization->id,
-        'user_id'         => $member->id,
-        'permission'      => OrganizationPermission::ManageMembers,
-        'granted'         => true,
-    ]);
+    $member = User::factory()->create(['current_organization_id' => $organization->id, 'name' => 'Jamie Rivera']);
+    $organization->users()->attach($member, ['role_id' => $role->id]);
 
     actingAs($owner)
         ->get(route('members.show', ['organization' => $organization->slug, 'user' => $member->id]))
@@ -322,19 +316,46 @@ test('the member detail page shows role, assignable roles, and permission source
             fn($page) => $page
                 ->component('members/show')
                 ->where('member.name', 'Jamie Rivera')
-                ->where('member.role', DefaultOrganizationRoles::MEMBER)
+                ->where('member.role', $role->slug)
                 ->where('roles', fn($roles) => !collect($roles)->pluck('value')->contains(DefaultOrganizationRoles::OWNER))
-                ->where('roles', fn($roles) => !collect($roles)->pluck('value')->contains(DefaultOrganizationRoles::CUSTOM))
-                ->where(
-                    'permissions',
-                    fn($permissions) => collect($permissions)->firstWhere('key', 'manage members')['granted'] === true
-                        && collect($permissions)->firstWhere('key', 'manage members')['overridden'] === true
-                )
-                ->where(
-                    'permissions',
-                    fn($permissions) => collect($permissions)->firstWhere('key', 'manage roles')['granted'] === false
-                        && collect($permissions)->firstWhere('key', 'manage roles')['overridden'] === false
-                )
+                ->where('permissions', fn($permissions) => collect($permissions)->firstWhere('key', 'manage members')['granted'] === true)
+                ->where('permissions', fn($permissions) => collect($permissions)->firstWhere('key', 'manage roles')['granted'] === false)
+                ->where('permissions', fn($permissions) => collect($permissions)->every(fn($permission) => !array_key_exists('overridden', $permission)))
+        );
+});
+
+test('the per-member permission endpoint no longer exists', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $member = activeMemberOf($organization, DefaultOrganizationRoles::MEMBER);
+
+    actingAs($owner)
+        ->patch("/{$organization->slug}/members/{$member->id}/permissions", ['permission' => 'manage members', 'granted' => true])
+        ->assertNotFound();
+
+    expect($member->refresh()->hasOrganizationPermission($organization, OrganizationPermission::ManageMembers))->toBeFalse();
+});
+
+test('a role created from the members page is offered to invites and self-join domains', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    actingAs($owner)
+        ->from(route('members.index', ['organization' => $organization->slug]))
+        ->post(route('roles.store', ['organization' => $organization->slug]), [
+            'name'        => 'QA Lead',
+            'permissions' => ['manage projects'],
+        ])
+        ->assertRedirect(route('members.index', ['organization' => $organization->slug]));
+
+    actingAs($owner)
+        ->get(route('members.index', ['organization' => $organization->slug]))
+        ->assertOk()
+        ->assertInertia(
+            fn(Assert $page) => $page
+                ->where('invitableRoles', fn($roles) => collect($roles)->pluck('label')->contains('QA Lead'))
+                ->where('selfJoinRoles', fn($roles) => collect($roles)->pluck('label')->contains('QA Lead'))
         );
 });
 

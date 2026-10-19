@@ -4,7 +4,6 @@ declare(strict_types = 1);
 
 use App\Enums\OrganizationPermission;
 use App\Http\Requests\TimeEntries\ShowDayRequest;
-use App\Models\OrganizationUserPermissionOverride;
 use App\Models\Role;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
@@ -473,7 +472,7 @@ test('a custom role holding the permission reaches its project peers only', func
         ->assertNotFound();
 });
 
-test('a developer granted the permission by override reaches their project peers', function () {
+test('a developer moved to a role with the permission reaches their project peers', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -488,12 +487,11 @@ test('a developer granted the permission by override reaches their project peers
         ->assertOk()
         ->assertInertia(fn(Assert $page) => $page->where('members', null));
 
-    OrganizationUserPermissionOverride::forceCreate([
-        'organization_id' => $organization->id,
-        'user_id'         => $developer->id,
-        'permission'      => OrganizationPermission::ManageTeamTime,
-        'granted'         => true,
-    ]);
+    $role = $organization->run(fn(): Role => Role::factory()->withPermissions(OrganizationPermission::ManageTeamTime)->create());
+
+    $organization->users()->updateExistingPivot($developer->id, ['role_id' => $role->id]);
+
+    $developer->refresh()->refreshOrganizationPermissions($organization);
 
     actingAs($developer)
         ->get(editTimeUrl($organization, ['member' => $peer->id]))

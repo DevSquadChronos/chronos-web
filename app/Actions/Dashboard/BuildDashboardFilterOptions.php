@@ -92,7 +92,6 @@ class BuildDashboardFilterOptions
     private function roleOptions(): array
     {
         return Role::query()
-            ->assignable()
             ->orderBy('name')
             ->get()
             ->map(fn(Role $role) => [

@@ -49,8 +49,7 @@ test('a member is sent to their user dashboard and receives none of the team dat
         ->assertDontSee('personOptions')
         ->assertDontSee('Olivia Owner');
 })->with([
-    'member'      => DefaultOrganizationRoles::MEMBER,
-    'custom role' => DefaultOrganizationRoles::CUSTOM,
+    'member' => DefaultOrganizationRoles::MEMBER,
 ]);
 
 test('a member granted the team dashboard permission opens it scoped to themselves', function () {
@@ -131,8 +130,7 @@ test('the scope follows the viewer role', function (string $role, string $scope)
         ->get(teamDashboardUrl($user->currentOrganization))
         ->assertInertia(fn(Assert $page) => $page->where('scope', $scope));
 })->with([
-    'manager'     => [DefaultOrganizationRoles::MANAGER, 'projects'],
-    'custom role' => [DefaultOrganizationRoles::CUSTOM, 'self'],
+    'manager' => [DefaultOrganizationRoles::MANAGER, 'projects'],
 ]);
 
 test('the people sections share one deferred group and the others each get their own', function () {

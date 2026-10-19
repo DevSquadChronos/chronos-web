@@ -6,12 +6,10 @@ namespace App\Models\Traits;
 
 use App\Enums\OrganizationPermission;
 use App\Models\Organization;
-use App\Models\OrganizationUserPermissionOverride;
 use App\Models\Role;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Cache;
 use Stancl\Tenancy\Database\ParentModelScope;
-use Stancl\Tenancy\Database\TenantScope;
 
 trait HandleOrganizationPermissions
 {
@@ -90,26 +88,6 @@ trait HandleOrganizationPermissions
             ->pluck('permission')
             ->map->value
             ->all() ?? [];
-
-        $overrides = OrganizationUserPermissionOverride::query()
-            ->withoutGlobalScope(TenantScope::class)
-            ->where('organization_id', $organization->id)
-            ->where('user_id', $this->id)
-            ->get();
-
-        foreach ($overrides as $override) {
-            $value = $override->permission->value;
-
-            if ($override->granted) {
-                if (!in_array($value, $permissions, true)) {
-                    $permissions[] = $value;
-                }
-
-                continue;
-            }
-
-            $permissions = array_values(array_diff($permissions, [$value]));
-        }
 
         if (!$role instanceof Role) {
             return $permissions;
