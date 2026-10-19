@@ -1,5 +1,4 @@
 import { router } from '@inertiajs/react';
-import { PlusIcon } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import PaginationFooter from '@/components/pagination-footer';
@@ -10,7 +9,6 @@ import {
     TimeEntryReadRow,
 } from '@/components/time/time-entry-row';
 import type { EntryDraft } from '@/components/time/time-entry-row';
-import { Button } from '@/components/ui/button';
 import {
     Table,
     TableBody,
@@ -100,8 +98,8 @@ export default function TimeEntriesTable({
     }, [notWorking, tracked]);
 
     const startAdding = useCallback(
-        (before?: EntryRow) => {
-            const index = before === undefined ? -1 : tracked.indexOf(before);
+        (before: EntryRow) => {
+            const index = tracked.indexOf(before);
             const previous = index > 0 ? tracked[index - 1] : null;
 
             setEditingId(null);
@@ -113,12 +111,8 @@ export default function TimeEntriesTable({
                     previous?.endedAt == null
                         ? ''
                         : formatClock(previous.endedAt, timezone),
-                endedClock:
-                    before === undefined
-                        ? ''
-                        : formatClock(before.startedAt, timezone),
-                projectId:
-                    before === undefined ? null : String(before.project.id),
+                endedClock: formatClock(before.startedAt, timezone),
+                projectId: String(before.project.id),
                 taskId: null,
                 newTaskTitle: null,
                 reason: '',
@@ -403,7 +397,7 @@ export default function TimeEntriesTable({
                                         gap={row.gap}
                                         timezone={timezone}
                                         canEdit={canEdit}
-                                        onAdd={() => startAddingInGap(row.gap)}
+                                        onEdit={() => startAddingInGap(row.gap)}
                                     />
                                 );
                             }
@@ -454,24 +448,11 @@ export default function TimeEntriesTable({
 
             <PaginationFooter paginator={entries} only={ONLY} />
 
-            <div className="pt-4">
-                {canEdit ? (
-                    <Button
-                        variant="outline"
-                        onClick={() => startAdding()}
-                        disabled={adding || editingId !== null}
-                    >
-                        <PlusIcon />
-                        Add entry
-                    </Button>
-                ) : (
-                    readOnlyReason !== null && (
-                        <p className="text-sm text-slate-500 dark:text-slate-400">
-                            {readOnlyReason}
-                        </p>
-                    )
-                )}
-            </div>
+            {!canEdit && readOnlyReason !== null && (
+                <p className="pt-4 text-sm text-slate-500 dark:text-slate-400">
+                    {readOnlyReason}
+                </p>
+            )}
 
             <DeleteTimeEntryDialog
                 key={pendingDelete?.id ?? 'no-pending-delete'}

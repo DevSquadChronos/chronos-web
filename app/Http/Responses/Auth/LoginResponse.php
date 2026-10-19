@@ -21,7 +21,7 @@ class LoginResponse implements LoginResponseContract
         if ($this->completePendingInvitation->handle($request, $request->user())) {
             return $request->wantsJson()
                 ? response()->json(['two_factor' => false])
-                : redirect()->route('home');
+                : redirect()->intended(route('home'));
         }
 
         return $request->wantsJson()

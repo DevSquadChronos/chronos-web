@@ -1,5 +1,6 @@
 import { CalendarIcon } from 'lucide-react';
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 import {
     Popover,
     PopoverContent,
@@ -73,12 +74,16 @@ function buildShortcuts(today: string): readonly ScreencastsShortcut[] {
     ];
 }
 
-type Props = {
+type TriggerProps =
+    | { readonly label: string; readonly trigger?: never }
+    | { readonly trigger: ReactNode; readonly label?: never };
+
+type Props = TriggerProps & {
     readonly view: ScreencastsView;
     readonly rangeStart: string;
     readonly rangeEnd: string;
-    readonly label: string;
     readonly timezone: string;
+    readonly align?: 'start' | 'center' | 'end';
     readonly maxRangeDays: number;
     readonly onSelect: (rangeStart: string, rangeEnd: string) => void;
     readonly onShortcut: (shortcut: ScreencastsShortcut) => void;
@@ -89,7 +94,9 @@ export default function DateRangePicker({
     rangeStart,
     rangeEnd,
     label,
+    trigger,
     timezone,
+    align = 'center',
     maxRangeDays,
     onSelect,
     onShortcut,
@@ -151,19 +158,21 @@ export default function DateRangePicker({
     return (
         <Popover open={open} onOpenChange={toggle}>
             <PopoverTrigger asChild>
-                <button
-                    type="button"
-                    aria-label="Change the date range"
-                    className="flex h-9 items-center gap-2 rounded-md px-2 text-slate-600 transition-colors hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:outline-none dark:text-slate-300 dark:hover:bg-slate-800 dark:focus-visible:ring-indigo-400"
-                >
-                    <CalendarIcon className="size-4 shrink-0 text-slate-400" />
-                    <span className="min-w-32 text-center">{label}</span>
-                </button>
+                {trigger ?? (
+                    <button
+                        type="button"
+                        aria-label="Change the date range"
+                        className="flex h-9 items-center gap-2 rounded-md px-2 text-slate-600 transition-colors hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:outline-none dark:text-slate-300 dark:hover:bg-slate-800 dark:focus-visible:ring-indigo-400"
+                    >
+                        <CalendarIcon className="size-4 shrink-0 text-slate-400" />
+                        <span className="min-w-32 text-center">{label}</span>
+                    </button>
+                )}
             </PopoverTrigger>
 
             <PopoverContent
                 container={portalContainer}
-                align="center"
+                align={align}
                 className="flex w-auto gap-3 p-3"
             >
                 <div className="flex w-36 shrink-0 flex-col gap-1 border-r border-slate-200 pr-3 dark:border-slate-700">

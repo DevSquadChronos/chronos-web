@@ -2,7 +2,9 @@
 
 declare(strict_types = 1);
 
+use App\Enums\OrganizationPermission;
 use App\Models\Organization;
+use App\Models\OrganizationUserPermissionOverride;
 use App\Models\Project;
 use App\Models\SigningKey;
 use App\Models\Task;
@@ -10,6 +12,7 @@ use App\Models\TimeEntry;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -17,6 +20,9 @@ use Illuminate\Testing\TestResponse;
 use Laravel\Socialite\Contracts\User as SocialiteUserContract;
 use Laravel\Socialite\Facades\Socialite;
 use Mockery\MockInterface;
+
+use function Pest\Laravel\actingAs;
+
 use Tests\TestCase;
 
 /*
@@ -103,6 +109,34 @@ function tokenHeaderFor(User $user): array
     app('auth')->forgetGuards();
 
     return ['Authorization' => 'Bearer ' . $user->createToken('test')->plainTextToken];
+}
+
+/** @param array<string, mixed> $attributes */
+function teamLead(array $attributes = []): User
+{
+    return User::factory()->withOrganization(role: DefaultOrganizationRoles::MANAGER)->create($attributes);
+}
+
+function leadEveryProject(User $lead, ?Organization $organization = null): void
+{
+    $organization ??= $lead->currentOrganization;
+
+    $organization->run(function () use ($organization, $lead): void {
+        $team = Project::query()->where('name', 'Whole team')->first() ?? Project::factory()->create(['name' => 'Whole team']);
+
+        $rows = [
+            ...Project::query()->pluck('id')->map(fn(int $projectId) => [$projectId, $lead->id]),
+            ...$organization->users()->pluck('users.id')->map(fn(int $userId) => [$team->id, $userId]),
+        ];
+
+        DB::table('project_user')->insertOrIgnore(array_map(fn(array $row) => [
+            'organization_id' => $organization->id,
+            'project_id'      => $row[0],
+            'user_id'         => $row[1],
+            'created_at'      => now(),
+            'updated_at'      => now(),
+        ], $rows));
+    });
 }
 
 function activeMemberOf(Organization $organization, string $role = DefaultOrganizationRoles::MEMBER): User
@@ -261,6 +295,112 @@ function screencastsUrl(Organization | string $organization, array $query = []):
     $slug = $organization instanceof Organization ? $organization->slug : $organization;
 
     return route('screencasts.index', ['organization' => $slug, ...$query]);
+}
+
+/** @param array<string, mixed> $query */
+function userDashboardUrl(Organization $organization, array $query = []): string
+{
+    return route('dashboard.index', ['organization' => $organization->slug, ...$query]);
+}
+
+/** @param array<string, mixed> $query */
+function userDashboardExportUrl(Organization $organization, array $query = []): string
+{
+    return route('dashboard.export', ['organization' => $organization->slug, ...$query]);
+}
+
+/** @param array<string, mixed> $query */
+function teamDashboardUrl(Organization $organization, array $query = []): string
+{
+    return route('dashboard.team', ['organization' => $organization->slug, ...$query]);
+}
+
+/** @param array<string, mixed> $query */
+function teamDashboardExportUrl(Organization $organization, array $query = []): string
+{
+    return route('dashboard.team.export', ['organization' => $organization->slug, ...$query]);
+}
+
+/** @param array<string, mixed> $query */
+function adminDashboardUrl(Organization $organization, array $query = []): string
+{
+    return route('dashboard.admin', ['organization' => $organization->slug, ...$query]);
+}
+
+function overrideOrganizationPermission(Organization $organization, User $user, OrganizationPermission $permission, bool $granted): void
+{
+    OrganizationUserPermissionOverride::forceCreate([
+        'organization_id' => $organization->id,
+        'user_id'         => $user->id,
+        'permission'      => $permission,
+        'granted'         => $granted,
+    ]);
+}
+
+/** @param array<string, mixed> $attributes */
+function userDashboardEntry(Organization $organization, User $user, CarbonInterface $startedAt, int $seconds, array $attributes = []): TimeEntry
+{
+    return $organization->run(function () use ($user, $startedAt, $seconds, $attributes): TimeEntry {
+        $started = CarbonImmutable::instance($startedAt)->utc();
+
+        return TimeEntry::factory()->create([
+            'user_id'          => $user->id,
+            'started_at'       => $started,
+            'ended_at'         => $started->addSeconds($seconds),
+            'captured_seconds' => $seconds,
+            'tracked_seconds'  => $seconds,
+            ...$attributes,
+        ]);
+    });
+}
+
+/**
+ * @param array<string, mixed> $query
+ *
+ * @return array<string, mixed>
+ */
+function userDashboardSlot(User $user, string $slot, array $query = [], ?Organization $organization = null): array
+{
+    $url = userDashboardUrl($organization ?? $user->currentOrganization, $query);
+
+    $page = actingAs($user)->get($url)->assertOk()->viewData('page');
+
+    /** @var array<string, mixed> $payload */
+    $payload = actingAs($user)
+        ->withHeaders([
+            'X-Inertia-Version'           => $page['version'],
+            'X-Inertia-Partial-Component' => 'dashboard/user',
+            'X-Inertia-Partial-Data'      => $slot,
+        ])
+        ->get($url)
+        ->assertOk()
+        ->viewData('page')['props'][$slot];
+
+    return $payload;
+}
+
+/**
+ * @param array<string, mixed> $query
+ *
+ * @return array<string, mixed>
+ */
+function teamDashboardSlot(User $viewer, string $slot, array $query = [], ?Organization $organization = null): array
+{
+    $url = teamDashboardUrl($organization ?? $viewer->currentOrganization, $query);
+
+    $page = actingAs($viewer)->get($url)->assertOk()->viewData('page');
+
+    /** @var array<string, mixed> $payload */
+    $payload = actingAs($viewer)
+        ->get($url, [
+            'X-Inertia-Version'           => $page['version'],
+            'X-Inertia-Partial-Component' => 'dashboard/team',
+            'X-Inertia-Partial-Data'      => $slot,
+        ])
+        ->assertOk()
+        ->viewData('page')['props'][$slot];
+
+    return $payload;
 }
 
 function screencastsDestroyUrl(Organization | string $organization): string
