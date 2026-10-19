@@ -15,7 +15,6 @@ type Props = {
     readonly personOptions: Readonly<PersonOptionGroups>;
     readonly projectOptions: readonly ProjectOption[];
     readonly roleOptions: readonly RoleOption[];
-    readonly canFilterByRole: boolean;
     readonly onPeopleChange: (people: string[]) => void;
     readonly onProjectsChange: (projects: string[]) => void;
     readonly onRolesChange: (roles: string[]) => void;
@@ -46,7 +45,6 @@ export default function TeamFilters({
     personOptions,
     projectOptions,
     roleOptions,
-    canFilterByRole,
     onPeopleChange,
     onProjectsChange,
     onRolesChange,
@@ -97,17 +95,15 @@ export default function TeamFilters({
                 size="sm"
                 className={PICKER_CLASSES}
             />
-            {canFilterByRole ? (
-                <MultiCombobox
-                    label="Role"
-                    allLabel="All roles"
-                    value={filters.roles}
-                    groups={[{ heading: 'Roles', options: [...roleOptions] }]}
-                    onChange={onRolesChange}
-                    size="sm"
-                    className={PICKER_CLASSES}
-                />
-            ) : null}
+            <MultiCombobox
+                label="Role"
+                allLabel="All roles"
+                value={filters.roles}
+                groups={[{ heading: 'Roles', options: [...roleOptions] }]}
+                onChange={onRolesChange}
+                size="sm"
+                className={PICKER_CLASSES}
+            />
             {hasFilters ? (
                 <Button variant="ghost" size="sm" onClick={onClear}>
                     Clear filters

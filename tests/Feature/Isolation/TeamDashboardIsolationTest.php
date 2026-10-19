@@ -63,26 +63,30 @@ beforeEach(function () {
 });
 
 test('every section of one organization team dashboard shows none of another organization data', function () {
-    $owner  = User::factory()->withOrganization()->create(['name' => 'Olivia Owner', 'timezone' => 'UTC']);
-    $a      = $owner->currentOrganization;
+    $lead   = teamLead(['name' => 'Olivia Lead', 'timezone' => 'UTC']);
+    $a      = $lead->currentOrganization;
     $b      = User::factory()->withOrganization()->create(['name' => 'Bravo owner'])->currentOrganization;
     $shared = activeMemberOf($a);
     $shared->update(['name' => 'Sam Shared']);
     $b->users()->attach($shared, ['role_id' => $b->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
     $a->users()->updateExistingPivot($shared->id, ['created_at' => CarbonImmutable::parse('2026-09-01 12:00:00', 'UTC')]);
-    $a->users()->updateExistingPivot($owner->id, ['created_at' => CarbonImmutable::parse('2026-09-01 12:00:00', 'UTC')]);
+    $a->users()->updateExistingPivot($lead->id, ['created_at' => CarbonImmutable::parse('2026-09-01 12:00:00', 'UTC')]);
 
     $own   = seedTeamDashboardOrganization($a, $shared, 'Alpha', 600, 1);
     $other = seedTeamDashboardOrganization($b, $shared, 'Bravo', 1800, 2);
 
+    foreach ([$lead, $own['person'], $shared] as $teammate) {
+        attachToProject($a, $own['project'], $teammate);
+    }
+
     $query = ['period' => 'yesterday'];
 
-    $props = actingAs($owner)->get(teamDashboardUrl($a, $query))->assertOk()->viewData('page')['props'];
+    $props = actingAs($lead)->get(teamDashboardUrl($a, $query))->assertOk()->viewData('page')['props'];
 
     expect(array_column($props['projectOptions'], 'label'))->toBe(['Alpha project'])
-        ->and(array_column($props['personOptions']['active'], 'label'))->toBe(['Alpha person', 'Olivia Owner', 'Sam Shared']);
+        ->and(array_column($props['personOptions']['active'], 'label'))->toBe(['Alpha person', 'Olivia Lead', 'Sam Shared']);
 
-    expect(teamDashboardSlot($owner, 'summary', $query, $a))->toBe([
+    expect(teamDashboardSlot($lead, 'summary', $query, $a))->toBe([
         'trackedSeconds'  => 1200,
         'manualSeconds'   => 0,
         'idleSeconds'     => 120,
@@ -90,42 +94,42 @@ test('every section of one organization team dashboard shows none of another org
         'workingNowCount' => 2,
     ]);
 
-    expect(collect(teamDashboardSlot($owner, 'comparePeople', $query, $a)['rows'])->pluck('trackedSeconds', 'name')->all())
-        ->toBe(['Alpha person' => 600, 'Olivia Owner' => 0, 'Sam Shared' => 600]);
+    expect(collect(teamDashboardSlot($lead, 'comparePeople', $query, $a)['rows'])->pluck('trackedSeconds', 'name')->all())
+        ->toBe(['Alpha person' => 600, 'Olivia Lead' => 0, 'Sam Shared' => 600]);
 
-    expect(teamDashboardSlot($owner, 'unusualActivity', $query, $a)['alerts'])
-        ->toBe([['type' => 'absent', 'days' => 1, 'names' => ['Olivia Owner']]]);
+    expect(teamDashboardSlot($lead, 'unusualActivity', $query, $a)['alerts'])
+        ->toBe([['type' => 'absent', 'days' => 1, 'names' => ['Olivia Lead']]]);
 
-    expect(array_column(teamDashboardSlot($owner, 'recentScreencasts', $query, $a)['data'], 'id'))
+    expect(array_column(teamDashboardSlot($lead, 'recentScreencasts', $query, $a)['data'], 'id'))
         ->toBe([$own['screenshotId']])
         ->not->toContain($other['screenshotId']);
 
-    expect(array_column(teamDashboardSlot($owner, 'topProjects', $query, $a)['slices'], 'label'))->toBe(['Alpha project'])
-        ->and(array_column(teamDashboardSlot($owner, 'topTasks', $query, $a)['tasks'], 'title'))->toBe(['Alpha task']);
+    expect(array_column(teamDashboardSlot($lead, 'topProjects', $query, $a)['slices'], 'label'))->toBe(['Alpha project'])
+        ->and(array_column(teamDashboardSlot($lead, 'topTasks', $query, $a)['tasks'], 'title'))->toBe(['Alpha task']);
 
-    $content = actingAs($owner)->get(teamDashboardExportUrl($a, $query))->assertOk()->streamedContent();
+    $content = actingAs($lead)->get(teamDashboardExportUrl($a, $query))->assertOk()->streamedContent();
 
     expect($content)->toContain('Alpha project')
         ->and($content)->not->toContain('Bravo');
 });
 
 test('another organization project and people passed as filters are dropped', function () {
-    $owner = User::factory()->withOrganization()->create(['timezone' => 'UTC']);
-    $a     = $owner->currentOrganization;
-    $b     = User::factory()->withOrganization()->create()->currentOrganization;
+    $lead = teamLead(['timezone' => 'UTC']);
+    $a    = $lead->currentOrganization;
+    $b    = User::factory()->withOrganization()->create()->currentOrganization;
 
     $other = seedTeamDashboardOrganization($b, User::factory()->create(), 'Bravo', 1800, 2);
 
-    actingAs($owner)
+    actingAs($lead)
         ->get(teamDashboardUrl($a, ['project' => [$other['project']->id], 'people' => [$other['person']->id]]))
         ->assertOk()
         ->assertInertia(fn($page) => $page
             ->where('filters.projects', [])
             ->where('filters.people', []));
 
-    expect(teamDashboardSlot($owner, 'summary', ['people' => [$other['person']->id]], $a))->toMatchArray(['trackedSeconds' => 0, 'peopleCount' => 1]);
+    expect(teamDashboardSlot($lead, 'summary', ['people' => [$other['person']->id]], $a))->toMatchArray(['trackedSeconds' => 0, 'peopleCount' => 1]);
 
-    $content = actingAs($owner)->get(teamDashboardExportUrl($a, ['people' => [$other['person']->id]]))->assertOk()->streamedContent();
+    $content = actingAs($lead)->get(teamDashboardExportUrl($a, ['people' => [$other['person']->id]]))->assertOk()->streamedContent();
 
     expect($content)->not->toContain('Bravo');
 });

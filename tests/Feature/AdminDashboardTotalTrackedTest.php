@@ -3,6 +3,7 @@
 declare(strict_types = 1);
 
 use App\Actions\Screencasts\DeleteScreencasts;
+use App\Enums\OrganizationPermission;
 use App\Models\Organization;
 use App\Models\Project;
 use App\Models\Screenshot;
@@ -206,7 +207,7 @@ test('filters combine so that only time matching all of them is counted', functi
 });
 
 test('a developer total counts only their own tracked time, not the team\'s', function () {
-    $developer = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create();
+    $developer = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->withOrganizationPermission(OrganizationPermission::ViewAdminDashboard)->create();
     $teammate  = User::factory()->create();
     $developer->currentOrganization->users()->attach($teammate, ['role_id' => $developer->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
@@ -226,7 +227,7 @@ test('a developer total counts only their own tracked time, not the team\'s', fu
 });
 
 test('a developer total omits the contributor count rather than reporting one', function () {
-    $developer = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create();
+    $developer = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->withOrganizationPermission(OrganizationPermission::ViewAdminDashboard)->create();
 
     $developer->currentOrganization->run(function () use ($developer) {
         $project = Project::factory()->create();
@@ -250,7 +251,7 @@ test('a developer total omits the contributor count rather than reporting one', 
 });
 
 test('a developer own time still counts when they were never added to the project they worked on', function () {
-    $developer = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create();
+    $developer = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->withOrganizationPermission(OrganizationPermission::ViewAdminDashboard)->create();
     $teammate  = User::factory()->create();
     $developer->currentOrganization->users()->attach($teammate, ['role_id' => $developer->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
@@ -273,7 +274,7 @@ test('a developer own time still counts when they were never added to the projec
 });
 
 test('a product manager total covers their own projects and every member on them', function () {
-    $manager  = User::factory()->withOrganization(role: DefaultOrganizationRoles::MANAGER)->create();
+    $manager  = User::factory()->withOrganization(role: DefaultOrganizationRoles::MANAGER)->withOrganizationPermission(OrganizationPermission::ViewAdminDashboard)->create();
     $teammate = User::factory()->create();
     $stranger = User::factory()->create();
     $manager->currentOrganization->users()->attach($teammate, ['role_id' => $manager->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
@@ -298,7 +299,7 @@ test('a product manager total covers their own projects and every member on them
 });
 
 test('a teammate time on a project the manager does not own stays out of the manager total', function () {
-    $manager  = User::factory()->withOrganization(role: DefaultOrganizationRoles::MANAGER)->create();
+    $manager  = User::factory()->withOrganization(role: DefaultOrganizationRoles::MANAGER)->withOrganizationPermission(OrganizationPermission::ViewAdminDashboard)->create();
     $teammate = User::factory()->create();
     $manager->currentOrganization->users()->attach($teammate, ['role_id' => $manager->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
@@ -332,7 +333,7 @@ test('an owner total still spans the whole organization', function () {
 });
 
 test('a developer belonging to no project reads zero rather than the organization total', function () {
-    $developer = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create();
+    $developer = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->withOrganizationPermission(OrganizationPermission::ViewAdminDashboard)->create();
     $teammate  = User::factory()->create();
     $developer->currentOrganization->users()->attach($teammate, ['role_id' => $developer->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 

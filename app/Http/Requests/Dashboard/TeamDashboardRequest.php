@@ -4,26 +4,22 @@ declare(strict_types = 1);
 
 namespace App\Http\Requests\Dashboard;
 
-use App\Actions\Dashboard\ResolveDashboardVisibility;
-use App\Enums\DashboardScope;
+use App\Http\Requests\Dashboard\Concerns\RedirectsToPermittedDashboard;
 use App\Http\Requests\Dashboard\Concerns\ResolvesDashboardWindow;
 use App\Models\Organization;
-use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
 
 class TeamDashboardRequest extends FormRequest
 {
+    use RedirectsToPermittedDashboard;
     use ResolvesDashboardWindow;
 
-    public function authorize(ResolveDashboardVisibility $visibility): bool
+    public function authorize(): bool
     {
         /** @var Organization $organization */
         $organization = tenant();
 
-        /** @var User $user */
-        $user = $this->user();
-
-        return $visibility->scopeFor($organization, $user) !== DashboardScope::Self;
+        return $this->user()->can('viewTeamDashboard', $organization);
     }
 
     protected function prepareForValidation(): void

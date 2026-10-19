@@ -8,9 +8,9 @@ use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Carbon\CarbonImmutable;
 
-function teamProjectsOwner(): User
+function teamProjectsLead(): User
 {
-    return User::factory()->withOrganization()->create(['timezone' => 'UTC']);
+    return teamLead(['timezone' => 'UTC']);
 }
 
 beforeEach(function () {
@@ -18,19 +18,21 @@ beforeEach(function () {
 });
 
 test('top projects ranks the selected people time, keeps five and rolls the rest into other', function () {
-    $owner        = teamProjectsOwner();
-    $organization = $owner->currentOrganization;
+    $lead         = teamProjectsLead();
+    $organization = $lead->currentOrganization;
     $member       = activeMemberOf($organization);
 
     $seconds  = ['Alpha' => 7000, 'Bravo' => 6000, 'Charlie' => 5000, 'Delta' => 4000, 'Echo' => 3000, 'Foxtrot' => 2000, 'Golf' => 1000];
     $projects = $organization->run(fn() => collect($seconds)->map(fn(int $_, string $name) => Project::factory()->create(['name' => $name])));
 
     foreach ($seconds as $name => $duration) {
-        userDashboardEntry($organization, $owner, CarbonImmutable::parse('2026-10-07 08:00'), intdiv($duration, 2), ['project_id' => $projects[$name]->id]);
+        userDashboardEntry($organization, $lead, CarbonImmutable::parse('2026-10-07 08:00'), intdiv($duration, 2), ['project_id' => $projects[$name]->id]);
         userDashboardEntry($organization, $member, CarbonImmutable::parse('2026-10-07 09:00'), intdiv($duration, 2), ['project_id' => $projects[$name]->id]);
     }
 
-    expect(teamDashboardSlot($owner, 'topProjects'))->toBe([
+    leadEveryProject($lead);
+
+    expect(teamDashboardSlot($lead, 'topProjects'))->toBe([
         'totalSeconds' => 28000,
         'slices'       => [
             ['key' => (string) $projects['Alpha']->id, 'label' => 'Alpha', 'seconds' => 7000, 'percentage' => 25],
@@ -44,8 +46,8 @@ test('top projects ranks the selected people time, keeps five and rolls the rest
 });
 
 test('top tasks lists the five longest tasks and time without a task has no title', function () {
-    $owner        = teamProjectsOwner();
-    $organization = $owner->currentOrganization;
+    $lead         = teamProjectsLead();
+    $organization = $lead->currentOrganization;
     $member       = activeMemberOf($organization);
 
     $project = $organization->run(fn() => Project::factory()->create(['name' => 'Chronos']));
@@ -58,9 +60,11 @@ test('top tasks lists the five longest tasks and time without a task has no titl
         ]);
     }
 
-    userDashboardEntry($organization, $owner, CarbonImmutable::parse('2026-10-07 11:00'), 900, ['project_id' => $project->id]);
+    userDashboardEntry($organization, $lead, CarbonImmutable::parse('2026-10-07 11:00'), 900, ['project_id' => $project->id]);
 
-    $rows = teamDashboardSlot($owner, 'topTasks')['tasks'];
+    leadEveryProject($lead);
+
+    $rows = teamDashboardSlot($lead, 'topTasks')['tasks'];
 
     expect($rows)->toHaveCount(5)
         ->and(array_column($rows, 'title'))->toBe([null, 'Task 5', 'Task 4', 'Task 3', 'Task 2'])
@@ -74,22 +78,24 @@ test('top tasks lists the five longest tasks and time without a task has no titl
 });
 
 test('only the selected people count', function () {
-    $owner        = teamProjectsOwner();
-    $organization = $owner->currentOrganization;
+    $lead         = teamProjectsLead();
+    $organization = $lead->currentOrganization;
     $member       = activeMemberOf($organization);
 
     $project = $organization->run(fn() => Project::factory()->create(['name' => 'Chronos']));
 
-    userDashboardEntry($organization, $owner, CarbonImmutable::parse('2026-10-07 08:00'), 600, ['project_id' => $project->id]);
+    userDashboardEntry($organization, $lead, CarbonImmutable::parse('2026-10-07 08:00'), 600, ['project_id' => $project->id]);
     userDashboardEntry($organization, $member, CarbonImmutable::parse('2026-10-07 09:00'), 300, ['project_id' => $project->id]);
 
-    expect(teamDashboardSlot($owner, 'topProjects', ['people' => [$member->id]])['totalSeconds'])->toBe(300)
-        ->and(teamDashboardSlot($owner, 'topTasks', ['people' => [$member->id]])['tasks'][0]['seconds'])->toBe(300);
+    leadEveryProject($lead);
+
+    expect(teamDashboardSlot($lead, 'topProjects', ['people' => [$member->id]])['totalSeconds'])->toBe(300)
+        ->and(teamDashboardSlot($lead, 'topTasks', ['people' => [$member->id]])['tasks'][0]['seconds'])->toBe(300);
 });
 
 test('the project filter and the manager restriction narrow the ranking', function () {
-    $owner        = teamProjectsOwner();
-    $organization = $owner->currentOrganization;
+    $lead         = teamProjectsLead();
+    $organization = $lead->currentOrganization;
     $manager      = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
     $member       = activeMemberOf($organization);
     $manager->update(['current_organization_id' => $organization->id]);
@@ -106,15 +112,19 @@ test('the project filter and the manager restriction narrow the ranking', functi
     userDashboardEntry($organization, $member, CarbonImmutable::parse('2026-10-07 08:00'), 600, ['project_id' => $own->id]);
     userDashboardEntry($organization, $member, CarbonImmutable::parse('2026-10-07 09:00'), 1200, ['project_id' => $other->id]);
 
+    leadEveryProject($lead);
+
     expect(array_column(teamDashboardSlot($manager, 'topProjects')['slices'], 'label'))->toBe(['Own'])
         ->and(array_column(teamDashboardSlot($manager, 'topTasks')['tasks'], 'projectName'))->toBe(['Own'])
-        ->and(array_column(teamDashboardSlot($owner, 'topProjects', ['project' => [$other->id]])['slices'], 'label'))->toBe(['Other'])
-        ->and(array_column(teamDashboardSlot($owner, 'topProjects')['slices'], 'label'))->toBe(['Other', 'Own']);
+        ->and(array_column(teamDashboardSlot($lead, 'topProjects', ['project' => [$other->id]])['slices'], 'label'))->toBe(['Other'])
+        ->and(array_column(teamDashboardSlot($lead, 'topProjects')['slices'], 'label'))->toBe(['Other', 'Own']);
 });
 
 test('the payloads are empty for a window with no time', function () {
-    $owner = teamProjectsOwner();
+    $lead = teamProjectsLead();
 
-    expect(teamDashboardSlot($owner, 'topProjects'))->toBe(['totalSeconds' => 0, 'slices' => []])
-        ->and(teamDashboardSlot($owner, 'topTasks'))->toBe(['tasks' => []]);
+    leadEveryProject($lead);
+
+    expect(teamDashboardSlot($lead, 'topProjects'))->toBe(['totalSeconds' => 0, 'slices' => []])
+        ->and(teamDashboardSlot($lead, 'topTasks'))->toBe(['tasks' => []]);
 });

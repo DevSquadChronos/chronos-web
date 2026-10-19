@@ -44,9 +44,9 @@ beforeEach(function () {
 });
 
 test('the user dashboard of one organization shows none of the user data from another', function () {
-    $user = User::factory()->withOrganization()->create(['timezone' => 'UTC']);
+    $user = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create(['timezone' => 'UTC']);
     $a    = $user->currentOrganization;
-    $b    = User::factory()->withOrganization()->create()->currentOrganization;
+    $b    = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create()->currentOrganization;
 
     $b->users()->attach($user, ['role_id' => $b->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
@@ -74,9 +74,9 @@ test('the user dashboard of one organization shows none of the user data from an
 });
 
 test('the export of one organization holds none of the user rows from another', function () {
-    $user = User::factory()->withOrganization()->create(['timezone' => 'UTC']);
+    $user = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create(['timezone' => 'UTC']);
     $a    = $user->currentOrganization;
-    $b    = User::factory()->withOrganization()->create()->currentOrganization;
+    $b    = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create()->currentOrganization;
 
     $b->users()->attach($user, ['role_id' => $b->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 

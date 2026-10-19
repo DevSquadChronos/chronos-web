@@ -3,6 +3,7 @@
 declare(strict_types = 1);
 
 use App\Actions\Screencasts\DeleteScreencasts;
+use App\Enums\OrganizationPermission;
 use App\Models\Project;
 use App\Models\Screenshot;
 use App\Models\TimeEntry;
@@ -150,7 +151,7 @@ test('the average reconciles with the total shown by the first card', function (
 });
 
 test('a developer average divides their own hours by their own active days', function () {
-    $developer = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create();
+    $developer = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->withOrganizationPermission(OrganizationPermission::ViewAdminDashboard)->create();
     $teammate  = User::factory()->create();
     $developer->currentOrganization->users()->attach($teammate, ['role_id' => $developer->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
@@ -177,7 +178,7 @@ test('a developer average divides their own hours by their own active days', fun
 });
 
 test('a day the developer did not work is not an active day for them even if the team worked', function () {
-    $developer = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create();
+    $developer = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->withOrganizationPermission(OrganizationPermission::ViewAdminDashboard)->create();
     $teammate  = User::factory()->create();
     $developer->currentOrganization->users()->attach($teammate, ['role_id' => $developer->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
@@ -199,7 +200,7 @@ test('a day the developer did not work is not an active day for them even if the
 });
 
 test('a product manager average spans every member on their projects', function () {
-    $manager  = User::factory()->withOrganization(role: DefaultOrganizationRoles::MANAGER)->create();
+    $manager  = User::factory()->withOrganization(role: DefaultOrganizationRoles::MANAGER)->withOrganizationPermission(OrganizationPermission::ViewAdminDashboard)->create();
     $teammate = User::factory()->create();
     $manager->currentOrganization->users()->attach($teammate, ['role_id' => $manager->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 

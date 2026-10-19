@@ -4,7 +4,6 @@ declare(strict_types = 1);
 
 use App\Enums\OrganizationPermission;
 use App\Models\Organization;
-use App\Models\OrganizationUserPermissionOverride;
 use App\Models\Project;
 use App\Models\Screenshot;
 use App\Models\TimeEntry;
@@ -18,7 +17,7 @@ function teamCapture(Organization $organization, User $person, string $capturedA
 {
     $capturedAt = CarbonImmutable::parse($capturedAtUtc, 'UTC');
 
-    $entry = userDashboardEntry($organization, $person, $capturedAt->subMinutes(5), 1800, $project === null ? [] : ['project_id' => $project->id]);
+    $entry = userDashboardEntry($organization, $person, $capturedAt->subMinutes(5), 1800, $project instanceof Project ? ['project_id' => $project->id] : []);
 
     return $organization->run(fn() => Screenshot::factory()->create([
         'time_entry_id' => $entry->id,
@@ -27,9 +26,9 @@ function teamCapture(Organization $organization, User $person, string $capturedA
     ]));
 }
 
-function teamScreencastsOwner(): User
+function teamScreencastsLead(): User
 {
-    return User::factory()->withOrganization()->create(['timezone' => 'UTC']);
+    return teamLead(['timezone' => 'UTC']);
 }
 
 /**
@@ -47,8 +46,8 @@ beforeEach(function () {
 });
 
 test('each person shows their latest screencast, newest first, at most five', function () {
-    $owner        = teamScreencastsOwner();
-    $organization = $owner->currentOrganization;
+    $lead         = teamScreencastsLead();
+    $organization = $lead->currentOrganization;
 
     $latest = collect(range(1, 6))->map(function (int $n) use ($organization) {
         $person = activeMemberOf($organization);
@@ -58,15 +57,17 @@ test('each person shows their latest screencast, newest first, at most five', fu
         return teamCapture($organization, $person, sprintf('2026-10-07 %02d:30:00', 8 + $n));
     });
 
-    expect(teamScreencastIds($owner))->toBe($latest->reverse()->take(5)->pluck('id')->values()->all());
+    leadEveryProject($lead);
+
+    expect(teamScreencastIds($lead))->toBe($latest->reverse()->take(5)->pluck('id')->values()->all());
 });
 
 test('a screencast carries the capture fields and the person', function () {
     Storage::fake('local');
     Storage::disk('local')->put('screenshots/example.png', 'fake-bytes');
 
-    $owner        = teamScreencastsOwner();
-    $organization = $owner->currentOrganization;
+    $lead         = teamScreencastsLead();
+    $organization = $lead->currentOrganization;
     $person       = activeMemberOf($organization);
     $person->update(['name' => 'Paula Person', 'avatar' => 'https://example.com/paula.png']);
 
@@ -78,7 +79,9 @@ test('a screencast carries the capture fields and the person', function () {
         'mouse_activity_percent'    => 70,
     ]);
 
-    $item = teamDashboardSlot($owner, 'recentScreencasts')['data'][0];
+    leadEveryProject($lead);
+
+    $item = teamDashboardSlot($lead, 'recentScreencasts')['data'][0];
 
     expect(array_keys($item))->toBe(['id', 'displayIndex', 'capturedAt', 'thumbnailUrl', 'keyboardActivityPercent', 'mouseActivityPercent', 'person'])
         ->and($item['id'])->toBe($capture->id)
@@ -90,8 +93,8 @@ test('a screencast carries the capture fields and the person', function () {
 });
 
 test('deleted screencasts, screencasts of deleted entries and screencasts outside the window are excluded', function () {
-    $owner        = teamScreencastsOwner();
-    $organization = $owner->currentOrganization;
+    $lead         = teamScreencastsLead();
+    $organization = $lead->currentOrganization;
     $first        = activeMemberOf($organization);
     $second       = activeMemberOf($organization);
 
@@ -102,38 +105,44 @@ test('deleted screencasts, screencasts of deleted entries and screencasts outsid
     $orphan = teamCapture($organization, $second, '2026-10-07 10:10:00');
     $organization->run(fn() => TimeEntry::query()->whereKey($orphan->time_entry_id)->delete());
 
-    expect(teamScreencastIds($owner))->toBe([$kept->id]);
+    leadEveryProject($lead);
+
+    expect(teamScreencastIds($lead))->toBe([$kept->id]);
 });
 
 test('only the selected people are listed', function () {
-    $owner        = teamScreencastsOwner();
-    $organization = $owner->currentOrganization;
+    $lead         = teamScreencastsLead();
+    $organization = $lead->currentOrganization;
     $first        = activeMemberOf($organization);
     $second       = activeMemberOf($organization);
 
     $kept = teamCapture($organization, $first, '2026-10-07 08:10:00');
     teamCapture($organization, $second, '2026-10-07 09:10:00');
 
-    expect(teamScreencastIds($owner, ['people' => [$first->id]]))->toBe([$kept->id]);
+    leadEveryProject($lead);
+
+    expect(teamScreencastIds($lead, ['people' => [$first->id]]))->toBe([$kept->id]);
 });
 
-test('an admin never receives the owner screencasts', function () {
-    $owner        = teamScreencastsOwner();
+test('a manager never receives the owner screencasts', function () {
+    $owner        = User::factory()->withOrganization()->create(['timezone' => 'UTC']);
     $organization = $owner->currentOrganization;
-    $admin        = activeMemberOf($organization, DefaultOrganizationRoles::ADMIN);
+    $manager      = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
     $member       = activeMemberOf($organization);
-    $admin->update(['current_organization_id' => $organization->id]);
+    $manager->update(['current_organization_id' => $organization->id]);
 
     teamCapture($organization, $owner, '2026-10-07 09:10:00');
     $kept = teamCapture($organization, $member, '2026-10-07 08:10:00');
 
-    expect(teamScreencastIds($admin))->toBe([$kept->id])
-        ->and(teamScreencastIds($admin, ['people' => [$owner->id]]))->toBe([]);
+    leadEveryProject($manager, $organization);
+
+    expect(teamScreencastIds($manager))->toBe([$kept->id])
+        ->and(teamScreencastIds($manager, ['people' => [$owner->id]]))->toBe([]);
 });
 
 test('a manager never receives screencasts on projects outside their own, even for a project peer', function () {
-    $owner        = teamScreencastsOwner();
-    $organization = $owner->currentOrganization;
+    $lead         = teamScreencastsLead();
+    $organization = $lead->currentOrganization;
     $manager      = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
     $peer         = activeMemberOf($organization);
     $manager->update(['current_organization_id' => $organization->id]);
@@ -150,19 +159,15 @@ test('a manager never receives screencasts on projects outside their own, even f
 });
 
 test('a viewer without team screencast access gets neither the flag nor the section', function (OrganizationPermission $revoked) {
-    $owner        = teamScreencastsOwner();
-    $organization = $owner->currentOrganization;
-    $admin        = activeMemberOf($organization, DefaultOrganizationRoles::ADMIN);
+    $lead         = teamScreencastsLead();
+    $organization = $lead->currentOrganization;
+    $manager      = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
     activeMemberOf($organization);
 
-    OrganizationUserPermissionOverride::forceCreate([
-        'organization_id' => $organization->id,
-        'user_id'         => $admin->id,
-        'permission'      => $revoked,
-        'granted'         => false,
-    ]);
+    overrideOrganizationPermission($organization, $manager, $revoked, granted: false);
+    leadEveryProject($manager, $organization);
 
-    $page = $this->actingAs($admin)->get(teamDashboardUrl($organization))->assertOk()->viewData('page');
+    $page = $this->actingAs($manager)->get(teamDashboardUrl($organization))->assertOk()->viewData('page');
 
     expect($page['props']['canViewTeamScreencasts'])->toBeFalse()
         ->and($page['deferredProps'])->not->toHaveKey('recentScreencasts');
@@ -172,8 +177,8 @@ test('a viewer without team screencast access gets neither the flag nor the sect
 ]);
 
 test('a screencast from another organization never appears, even for a shared user', function () {
-    $owner        = teamScreencastsOwner();
-    $organization = $owner->currentOrganization;
+    $lead         = teamScreencastsLead();
+    $organization = $lead->currentOrganization;
     $shared       = activeMemberOf($organization);
     $other        = Organization::factory()->create();
     $other->users()->attach($shared, ['role_id' => $other->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
@@ -181,5 +186,7 @@ test('a screencast from another organization never appears, even for a shared us
     $kept = teamCapture($organization, $shared, '2026-10-07 08:10:00');
     teamCapture($other, $shared, '2026-10-07 09:10:00');
 
-    expect(teamScreencastIds($owner))->toBe([$kept->id]);
+    leadEveryProject($lead);
+
+    expect(teamScreencastIds($lead))->toBe([$kept->id]);
 });

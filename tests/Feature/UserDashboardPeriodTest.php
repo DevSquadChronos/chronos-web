@@ -3,6 +3,7 @@
 declare(strict_types = 1);
 
 use App\Models\User;
+use App\Support\DefaultOrganizationRoles;
 use Carbon\CarbonImmutable;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -10,7 +11,7 @@ use function Pest\Laravel\actingAs;
 
 function periodTestUser(): User
 {
-    return User::factory()->withOrganization()->create(['timezone' => 'America/Sao_Paulo']);
+    return User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create(['timezone' => 'America/Sao_Paulo']);
 }
 
 function localMidnightUtc(string $date): string

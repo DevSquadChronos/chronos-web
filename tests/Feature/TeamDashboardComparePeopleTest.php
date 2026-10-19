@@ -37,13 +37,13 @@ function compareMember(Organization $organization, string $name, string $joinedL
     return $member;
 }
 
-function compareOwner(string $timezone = 'America/Sao_Paulo'): User
+function compareLead(string $timezone = 'America/Sao_Paulo'): User
 {
-    $owner = User::factory()->withOrganization()->create(['name' => 'Olivia Owner', 'timezone' => $timezone]);
+    $lead = teamLead(['name' => 'Olivia Lead', 'timezone' => $timezone]);
 
-    $owner->currentOrganization->users()->updateExistingPivot($owner->id, ['created_at' => compareLocal('2026-09-01 09:00', $timezone)]);
+    $lead->currentOrganization->users()->updateExistingPivot($lead->id, ['created_at' => compareLocal('2026-09-01 09:00', $timezone)]);
 
-    return $owner;
+    return $lead;
 }
 
 /**
@@ -246,16 +246,16 @@ beforeEach(function () {
 });
 
 test('every selected person gets a row with their tracked, manual and capped idle time', function () {
-    $owner        = compareOwner();
-    $organization = $owner->currentOrganization;
+    $lead         = compareLead();
+    $organization = $lead->currentOrganization;
     $busy         = compareMember($organization, 'Bruno Busy');
     compareMember($organization, 'Carla Quiet');
     $gone = compareMember($organization, 'Dora Gone');
     $organization->users()->updateExistingPivot($gone->id, ['deactivated_at' => now()]);
 
-    $owner->update(['avatar' => 'https://example.com/olivia.png']);
+    $lead->update(['avatar' => 'https://example.com/olivia.png']);
 
-    userDashboardEntry($organization, $owner, compareLocal('2026-10-08 08:00'), 3600);
+    userDashboardEntry($organization, $lead, compareLocal('2026-10-08 08:00'), 3600);
     userDashboardEntry($organization, $busy, compareLocal('2026-10-08 08:00'), 120);
     userDashboardEntry($organization, $busy, compareLocal('2026-10-08 09:00'), 600, ['manually_adjusted_at' => now()]);
 
@@ -267,12 +267,14 @@ test('every selected person gets a row with their tracked, manual and capped idl
         }
     });
 
-    $rows = compareRows($owner);
+    leadEveryProject($lead);
 
-    expect(array_keys($rows))->toBe(['Bruno Busy', 'Carla Quiet', 'Olivia Owner'])
-        ->and($rows['Olivia Owner'])->toBe([
-            'userId'         => $owner->id,
-            'name'           => 'Olivia Owner',
+    $rows = compareRows($lead);
+
+    expect(array_keys($rows))->toBe(['Bruno Busy', 'Carla Quiet', 'Olivia Lead'])
+        ->and($rows['Olivia Lead'])->toBe([
+            'userId'         => $lead->id,
+            'name'           => 'Olivia Lead',
             'avatar'         => 'https://example.com/olivia.png',
             'isDeactivated'  => false,
             'isWorkingNow'   => false,
@@ -284,30 +286,32 @@ test('every selected person gets a row with their tracked, manual and capped idl
         ->and($rows['Bruno Busy'])->toMatchArray(['trackedSeconds' => 720, 'manualSeconds' => 600, 'idleSeconds' => 720])
         ->and($rows['Carla Quiet'])->toMatchArray(['trackedSeconds' => 0, 'manualSeconds' => 0, 'idleSeconds' => 0]);
 
-    $withGone = compareRows($owner, ['people' => [$owner->id, $gone->id]]);
+    $withGone = compareRows($lead, ['people' => [$lead->id, $gone->id]]);
 
-    expect(array_keys($withGone))->toBe(['Dora Gone', 'Olivia Owner'])
+    expect(array_keys($withGone))->toBe(['Dora Gone', 'Olivia Lead'])
         ->and($withGone['Dora Gone']['isDeactivated'])->toBeTrue();
 });
 
 test('the rows add up to the summary', function () {
-    $owner        = compareOwner();
-    $organization = $owner->currentOrganization;
+    $lead         = compareLead();
+    $organization = $lead->currentOrganization;
     $member       = compareMember($organization, 'Bruno Busy');
 
-    userDashboardEntry($organization, $owner, compareLocal('2026-10-08 08:00'), 3600);
+    userDashboardEntry($organization, $lead, compareLocal('2026-10-08 08:00'), 3600);
     userDashboardEntry($organization, $member, compareLocal('2026-10-07 08:00'), 1800);
 
-    $rows    = teamDashboardSlot($owner, 'comparePeople', ['period' => '7d'])['rows'];
-    $summary = teamDashboardSlot($owner, 'summary', ['period' => '7d']);
+    leadEveryProject($lead);
+
+    $rows    = teamDashboardSlot($lead, 'comparePeople', ['period' => '7d'])['rows'];
+    $summary = teamDashboardSlot($lead, 'summary', ['period' => '7d']);
 
     expect(array_sum(array_column($rows, 'trackedSeconds')))->toBe($summary['trackedSeconds'])
         ->and($summary['trackedSeconds'])->toBe(5400);
 });
 
 test('a row shows whether the person is working now', function () {
-    $owner        = compareOwner();
-    $organization = $owner->currentOrganization;
+    $lead         = compareLead();
+    $organization = $lead->currentOrganization;
     $working      = compareMember($organization, 'Wanda Working');
     $resting      = compareMember($organization, 'Ricardo Resting');
 
@@ -316,21 +320,23 @@ test('a row shows whether the person is working now', function () {
         TrackingSession::factory()->startedBy($resting)->syncedAt(now()->subMinutes(30))->create();
     });
 
-    $rows = compareRows($owner);
+    leadEveryProject($lead);
+
+    $rows = compareRows($lead);
 
     expect($rows['Wanda Working']['isWorkingNow'])->toBeTrue()
         ->and($rows['Ricardo Resting']['isWorkingNow'])->toBeFalse();
 });
 
 test('days absent count past weekdays with no time, never the weekend or today, from the joined date', function () {
-    $owner        = compareOwner();
-    $organization = $owner->currentOrganization;
+    $lead         = compareLead();
+    $organization = $lead->currentOrganization;
     $patchy       = compareMember($organization, 'Paula Patchy');
     $newcomer     = compareMember($organization, 'Nina Newcomer', '2026-10-06 10:00');
     compareMember($organization, 'Ivo Idle');
 
     foreach (['2026-10-02', '2026-10-05', '2026-10-06', '2026-10-07'] as $day) {
-        userDashboardEntry($organization, $owner, compareLocal("{$day} 09:00"), 3600);
+        userDashboardEntry($organization, $lead, compareLocal("{$day} 09:00"), 3600);
     }
 
     foreach (['2026-10-02', '2026-10-05', '2026-10-07'] as $day) {
@@ -340,26 +346,30 @@ test('days absent count past weekdays with no time, never the weekend or today, 
     userDashboardEntry($organization, $patchy, compareLocal('2026-10-03 09:00'), 3600);
     userDashboardEntry($organization, $newcomer, compareLocal('2026-10-08 09:00'), 3600);
 
-    $rows = compareRows($owner, ['period' => '7d']);
+    leadEveryProject($lead);
 
-    expect($rows['Olivia Owner']['daysAbsent'])->toBe(0)
+    $rows = compareRows($lead, ['period' => '7d']);
+
+    expect($rows['Olivia Lead']['daysAbsent'])->toBe(0)
         ->and($rows['Paula Patchy']['daysAbsent'])->toBe(1)
         ->and($rows['Nina Newcomer']['daysAbsent'])->toBe(2)
         ->and($rows['Ivo Idle']['daysAbsent'])->toBe(4);
 });
 
 test('an entry with no tracked seconds does not count as a worked day', function () {
-    $owner        = compareOwner();
-    $organization = $owner->currentOrganization;
+    $lead         = compareLead();
+    $organization = $lead->currentOrganization;
 
-    userDashboardEntry($organization, $owner, compareLocal('2026-10-07 09:00'), 3600, ['tracked_seconds' => 0]);
+    userDashboardEntry($organization, $lead, compareLocal('2026-10-07 09:00'), 3600, ['tracked_seconds' => 0]);
 
-    expect(compareRows($owner, ['period' => 'yesterday'])['Olivia Owner']['daysAbsent'])->toBe(1);
+    leadEveryProject($lead);
+
+    expect(compareRows($lead, ['period' => 'yesterday'])['Olivia Lead']['daysAbsent'])->toBe(1);
 });
 
 test('time on any project prevents absence, even outside the manager projects or the project filter', function () {
-    $owner        = compareOwner();
-    $organization = $owner->currentOrganization;
+    $lead         = compareLead();
+    $organization = $lead->currentOrganization;
     $manager      = compareMember($organization, 'Manny Manager');
     $member       = compareMember($organization, 'Bruno Busy');
     $organization->users()->updateExistingPivot($manager->id, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MANAGER)]);
@@ -372,37 +382,43 @@ test('time on any project prevents absence, even outside the manager projects or
 
     userDashboardEntry($organization, $member, compareLocal('2026-10-07 09:00'), 3600, ['project_id' => $other->id]);
 
+    leadEveryProject($lead);
+
     expect(compareRows($manager, ['period' => 'yesterday'])['Bruno Busy'])->toMatchArray(['trackedSeconds' => 0, 'daysAbsent' => 0])
-        ->and(compareRows($owner, ['period' => 'yesterday', 'project' => [$own->id]])['Bruno Busy'])->toMatchArray(['trackedSeconds' => 0, 'daysAbsent' => 0]);
+        ->and(compareRows($lead, ['period' => 'yesterday', 'project' => [$own->id]])['Bruno Busy'])->toMatchArray(['trackedSeconds' => 0, 'daysAbsent' => 0]);
 });
 
 test('days absent follow the viewer local days across a daylight saving change', function () {
     $this->travelTo(CarbonImmutable::parse('2026-11-05 15:00:00', 'UTC'));
 
-    $owner        = compareOwner('America/New_York');
-    $organization = $owner->currentOrganization;
+    $lead         = compareLead('America/New_York');
+    $organization = $lead->currentOrganization;
 
-    userDashboardEntry($organization, $owner, compareLocal('2026-10-30 10:00', 'America/New_York'), 3600);
-    userDashboardEntry($organization, $owner, compareLocal('2026-11-01 23:30', 'America/New_York'), 1800);
-    userDashboardEntry($organization, $owner, compareLocal('2026-11-03 10:00', 'America/New_York'), 3600);
-    userDashboardEntry($organization, $owner, compareLocal('2026-11-04 10:00', 'America/New_York'), 3600);
+    userDashboardEntry($organization, $lead, compareLocal('2026-10-30 10:00', 'America/New_York'), 3600);
+    userDashboardEntry($organization, $lead, compareLocal('2026-11-01 23:30', 'America/New_York'), 1800);
+    userDashboardEntry($organization, $lead, compareLocal('2026-11-03 10:00', 'America/New_York'), 3600);
+    userDashboardEntry($organization, $lead, compareLocal('2026-11-04 10:00', 'America/New_York'), 3600);
 
-    expect(compareRows($owner, ['period' => '7d'])['Olivia Owner']['daysAbsent'])->toBe(1);
+    leadEveryProject($lead);
+
+    expect(compareRows($lead, ['period' => '7d'])['Olivia Lead']['daysAbsent'])->toBe(1);
 });
 
 test('today, and yesterday on a monday, have no absences', function () {
-    $owner = compareOwner();
+    $lead = compareLead();
 
-    expect(compareRows($owner)['Olivia Owner']['daysAbsent'])->toBe(0);
+    leadEveryProject($lead);
+
+    expect(compareRows($lead)['Olivia Lead']['daysAbsent'])->toBe(0);
 
     $this->travelTo(CarbonImmutable::parse('2026-10-05 15:00:00', 'UTC'));
 
-    expect(compareRows($owner, ['period' => 'yesterday'])['Olivia Owner']['daysAbsent'])->toBe(0);
+    expect(compareRows($lead, ['period' => 'yesterday'])['Olivia Lead']['daysAbsent'])->toBe(0);
 });
 
 test('the people sections stay correct and keep the same query count as the team grows', function () {
-    $owner        = compareOwner();
-    $organization = $owner->currentOrganization;
+    $lead         = compareLead();
+    $organization = $lead->currentOrganization;
     $task         = $organization->run(fn() => Task::factory()->create());
 
     $gone = compareMember($organization, 'Dora Gone');
@@ -410,20 +426,24 @@ test('the people sections stay correct and keep the same query count as the team
     $organization->users()->updateExistingPivot($gone->id, ['deactivated_at' => now()]);
 
     $expected = [
-        'Olivia Owner' => ['userId' => $owner->id, 'name' => 'Olivia Owner', 'avatar' => null, 'isDeactivated' => false, 'isWorkingNow' => false, 'trackedSeconds' => 0, 'manualSeconds' => 0, 'idleSeconds' => 0, 'daysAbsent' => 21],
+        'Olivia Lead' => ['userId' => $lead->id, 'name' => 'Olivia Lead', 'avatar' => null, 'isDeactivated' => false, 'isWorkingNow' => false, 'trackedSeconds' => 0, 'manualSeconds' => 0, 'idleSeconds' => 0, 'daysAbsent' => 21],
     ];
 
     foreach (range(1, 5) as $index) {
         $expected[sprintf('Person %02d', $index)] = compareVolumePerson($organization, $task, $index);
     }
 
-    $smallTeam = comparePeopleSections($organization, $owner);
+    leadEveryProject($lead);
+
+    $smallTeam = comparePeopleSections($organization, $lead);
 
     foreach (range(6, 60) as $index) {
         $expected[sprintf('Person %02d', $index)] = compareVolumePerson($organization, $task, $index);
     }
 
-    $largeTeam = comparePeopleSections($organization, $owner);
+    leadEveryProject($lead);
+
+    $largeTeam = comparePeopleSections($organization, $lead);
     $absent    = array_filter($expected, fn(array $row) => $row['daysAbsent'] > 0);
 
     expect($smallTeam['rows'])->toHaveCount(6)

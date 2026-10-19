@@ -1,4 +1,4 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { cn } from '@/lib/utils';
 import {
     index as userDashboard,
@@ -19,17 +19,20 @@ const OPTIONS: readonly { kind: DashboardKind; label: string }[] = [
 
 type Props = {
     readonly current: DashboardKind;
-    readonly canViewTeam: boolean;
     readonly organization: string;
     readonly query?: Readonly<Record<string, string>>;
 };
 
 export default function DashboardSwitcher({
     current,
-    canViewTeam,
     organization,
     query = {},
 }: Props) {
+    const { can } = usePage().props;
+    const canSwitch =
+        can.organization.viewUserDashboard &&
+        can.organization.viewTeamDashboard;
+
     const href = (kind: DashboardKind) =>
         kind === 'user'
             ? userDashboard.url({ organization }, { query })
@@ -37,7 +40,7 @@ export default function DashboardSwitcher({
 
     return (
         <>
-            {canViewTeam ? (
+            {canSwitch ? (
                 <nav
                     aria-label="Dashboard"
                     className="flex h-9 shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white p-1 dark:border-transparent dark:bg-muted"

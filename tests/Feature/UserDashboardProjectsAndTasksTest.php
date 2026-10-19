@@ -5,11 +5,12 @@ declare(strict_types = 1);
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
+use App\Support\DefaultOrganizationRoles;
 use Carbon\CarbonImmutable;
 
 function projectsTasksUser(): User
 {
-    return User::factory()->withOrganization()->create(['timezone' => 'UTC']);
+    return User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create(['timezone' => 'UTC']);
 }
 
 beforeEach(function () {

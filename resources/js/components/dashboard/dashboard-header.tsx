@@ -11,7 +11,6 @@ import type { DashboardPeriod, DashboardWindow } from '@/types/dashboard';
 
 type Props = {
     readonly current: DashboardKind;
-    readonly canViewTeam: boolean;
     readonly organization: string;
     readonly href: string;
     readonly exportHref: string;
@@ -19,12 +18,11 @@ type Props = {
     readonly period: DashboardPeriod;
     readonly window: Readonly<DashboardWindow>;
     readonly timezone: string;
-    readonly children: ReactNode;
+    readonly children?: ReactNode;
 };
 
 export default function DashboardHeader({
     current,
-    canViewTeam,
     organization,
     href,
     exportHref,
@@ -39,7 +37,6 @@ export default function DashboardHeader({
             <div className="flex min-w-0 flex-wrap items-center gap-2.5 @min-[1450px]:shrink-0">
                 <DashboardSwitcher
                     current={current}
-                    canViewTeam={canViewTeam}
                     organization={organization}
                     query={dashboardPeriodQuery(period, window)}
                 />

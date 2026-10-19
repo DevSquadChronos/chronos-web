@@ -206,3 +206,29 @@ test('updateMemberRole is false for a membership belonging to a different organi
 
     expect($ownerA->can('updateMemberRole', [$organizationA, $membershipInB]))->toBeFalse();
 });
+
+test('the dashboards each role can view follow its permissions', function (string $role, bool $admin, bool $team, bool $user) {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $member       = activeMemberOf($organization, $role);
+
+    expect($member->can('viewAdminDashboard', $organization))->toBe($admin)
+        ->and($member->can('viewTeamDashboard', $organization))->toBe($team)
+        ->and($member->can('viewUserDashboard', $organization))->toBe($user);
+})->with([
+    'owner'   => [DefaultOrganizationRoles::OWNER, true, false, false],
+    'admin'   => [DefaultOrganizationRoles::ADMIN, true, false, false],
+    'manager' => [DefaultOrganizationRoles::MANAGER, false, true, true],
+    'member'  => [DefaultOrganizationRoles::MEMBER, false, false, true],
+    'custom'  => [DefaultOrganizationRoles::CUSTOM, false, false, true],
+]);
+
+test('a non-member can view none of the dashboards', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $stranger     = User::factory()->create();
+
+    expect($stranger->can('viewAdminDashboard', $organization))->toBeFalse()
+        ->and($stranger->can('viewTeamDashboard', $organization))->toBeFalse()
+        ->and($stranger->can('viewUserDashboard', $organization))->toBeFalse();
+});

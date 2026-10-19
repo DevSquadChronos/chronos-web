@@ -54,20 +54,20 @@ test('a user removed from their current organization is redirected to onboarding
         ->assertRedirect(route('onboarding.organization.create'));
 });
 
-test('authenticated users can visit their organization dashboard', function () {
+test('an owner can visit their organization admin dashboard', function () {
     $user = User::factory()->withOrganization()->create();
 
     actingAs($user)
-        ->get(route('dashboard.index', ['organization' => $user->currentOrganization->slug]))
+        ->get(route('dashboard.admin', ['organization' => $user->currentOrganization->slug]))
         ->assertOk()
-        ->assertInertia(fn(Assert $page) => $page->component('dashboard/user'));
+        ->assertInertia(fn(Assert $page) => $page->component('dashboard/admin'));
 });
 
 test('the get started checklist reflects an organization with nothing set up yet', function () {
     $user = User::factory()->withOrganization()->create();
 
     actingAs($user)
-        ->get(route('dashboard.index', ['organization' => $user->currentOrganization->slug]))
+        ->get(route('dashboard.admin', ['organization' => $user->currentOrganization->slug]))
         ->assertInertia(fn(Assert $page) => $page
             ->where('getStarted.projectCreated', false)
             ->where('getStarted.taskAdded', false)
@@ -85,7 +85,7 @@ test('the get started checklist marks steps done as the organization fills them 
     OrganizationInvitation::factory()->create(['organization_id' => $organization->id]);
 
     actingAs($user)
-        ->get(route('dashboard.index', ['organization' => $organization->slug]))
+        ->get(route('dashboard.admin', ['organization' => $organization->slug]))
         ->assertInertia(fn(Assert $page) => $page
             ->where('getStarted.projectCreated', true)
             ->where('getStarted.taskAdded', false)
@@ -101,7 +101,7 @@ test('the get started checklist marks a task as done once one exists', function 
     });
 
     actingAs($user)
-        ->get(route('dashboard.index', ['organization' => $organization->slug]))
+        ->get(route('dashboard.admin', ['organization' => $organization->slug]))
         ->assertInertia(fn(Assert $page) => $page->where('getStarted.taskAdded', true));
 });
 
@@ -113,7 +113,7 @@ test('the get started checklist counts a second member as an invited team', func
     $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     actingAs($owner)
-        ->get(route('dashboard.index', ['organization' => $organization->slug]))
+        ->get(route('dashboard.admin', ['organization' => $organization->slug]))
         ->assertInertia(fn(Assert $page) => $page->where('getStarted.teamInvited', true));
 });
 
@@ -125,7 +125,7 @@ test('the get started checklist is hidden from members who are not the organizat
     $organization->users()->attach($admin, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::ADMIN)]);
 
     actingAs($admin)
-        ->get(route('dashboard.index', ['organization' => $organization->slug]))
+        ->get(route('dashboard.admin', ['organization' => $organization->slug]))
         ->assertInertia(fn(Assert $page) => $page->where('getStarted', null));
 });
 
@@ -149,7 +149,7 @@ test('the get started checklist is not dismissible while a step is outstanding',
     $organization = $owner->currentOrganization;
 
     actingAs($owner)
-        ->get(route('dashboard.index', ['organization' => $organization->slug]))
+        ->get(route('dashboard.admin', ['organization' => $organization->slug]))
         ->assertInertia(fn(Assert $page) => $page->where('getStarted.dismissible', false));
 });
 
@@ -160,7 +160,7 @@ test('the get started checklist becomes dismissible once every step is done', fu
     completeGetStartedSteps($organization);
 
     actingAs($owner)
-        ->get(route('dashboard.index', ['organization' => $organization->slug]))
+        ->get(route('dashboard.admin', ['organization' => $organization->slug]))
         ->assertInertia(fn(Assert $page) => $page->where('getStarted.dismissible', true));
 });
 
@@ -173,7 +173,7 @@ test('dismissing the checklist hides it, and it stays hidden on later visits', f
     actingAs($owner)->delete(dismissGetStartedUrl($organization))->assertRedirect();
 
     actingAs($owner)
-        ->get(route('dashboard.index', ['organization' => $organization->slug]))
+        ->get(route('dashboard.admin', ['organization' => $organization->slug]))
         ->assertInertia(fn(Assert $page) => $page->where('getStarted', null));
 });
 
@@ -189,11 +189,11 @@ test('dismissing the checklist in one organization leaves another one alone', fu
     actingAs($owner)->delete(dismissGetStartedUrl($organization))->assertRedirect();
 
     actingAs($owner)
-        ->get(route('dashboard.index', ['organization' => $organization->slug]))
+        ->get(route('dashboard.admin', ['organization' => $organization->slug]))
         ->assertInertia(fn(Assert $page) => $page->where('getStarted', null));
 
     actingAs($owner)
-        ->get(route('dashboard.index', ['organization' => $other->slug]))
+        ->get(route('dashboard.admin', ['organization' => $other->slug]))
         ->assertInertia(fn(Assert $page) => $page->where('getStarted.projectCreated', false));
 });
 
@@ -208,7 +208,7 @@ test('a dismissed checklist stays dismissed even when a finished step becomes un
     $organization->run(fn() => Project::query()->delete());
 
     actingAs($owner)
-        ->get(route('dashboard.index', ['organization' => $organization->slug]))
+        ->get(route('dashboard.admin', ['organization' => $organization->slug]))
         ->assertInertia(fn(Assert $page) => $page->where('getStarted', null));
 });
 

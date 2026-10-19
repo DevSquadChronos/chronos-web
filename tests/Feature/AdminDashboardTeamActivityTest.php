@@ -2,6 +2,7 @@
 
 declare(strict_types = 1);
 
+use App\Enums\OrganizationPermission;
 use App\Models\Organization;
 use App\Models\Project;
 use App\Models\Role;
@@ -240,7 +241,7 @@ test('rows on equal hours are ordered by name so the list does not shuffle', fun
 });
 
 test('a product manager sees only their own team roster and hours', function () {
-    $manager  = User::factory()->withOrganization(role: DefaultOrganizationRoles::MANAGER)->create();
+    $manager  = User::factory()->withOrganization(role: DefaultOrganizationRoles::MANAGER)->withOrganizationPermission(OrganizationPermission::ViewAdminDashboard)->create();
     $teammate = memberHoldingRole($manager, DefaultOrganizationRoles::MEMBER);
     $outsider = memberHoldingRole($manager, DefaultOrganizationRoles::MEMBER);
 
@@ -266,7 +267,7 @@ test('a product manager sees only their own team roster and hours', function () 
 });
 
 test('a developer is denied the team roster and keeps only their own hours', function () {
-    $developer = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create();
+    $developer = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->withOrganizationPermission(OrganizationPermission::ViewAdminDashboard)->create();
     $teammate  = memberHoldingRole($developer, DefaultOrganizationRoles::MEMBER);
 
     $developer->currentOrganization->run(function () use ($developer, $teammate) {

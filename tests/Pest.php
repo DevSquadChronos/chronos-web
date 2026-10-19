@@ -2,7 +2,9 @@
 
 declare(strict_types = 1);
 
+use App\Enums\OrganizationPermission;
 use App\Models\Organization;
+use App\Models\OrganizationUserPermissionOverride;
 use App\Models\Project;
 use App\Models\SigningKey;
 use App\Models\Task;
@@ -107,6 +109,34 @@ function tokenHeaderFor(User $user): array
     app('auth')->forgetGuards();
 
     return ['Authorization' => 'Bearer ' . $user->createToken('test')->plainTextToken];
+}
+
+/** @param array<string, mixed> $attributes */
+function teamLead(array $attributes = []): User
+{
+    return User::factory()->withOrganization(role: DefaultOrganizationRoles::MANAGER)->create($attributes);
+}
+
+function leadEveryProject(User $lead, ?Organization $organization = null): void
+{
+    $organization ??= $lead->currentOrganization;
+
+    $organization->run(function () use ($organization, $lead): void {
+        $team = Project::query()->where('name', 'Whole team')->first() ?? Project::factory()->create(['name' => 'Whole team']);
+
+        $rows = [
+            ...Project::query()->pluck('id')->map(fn(int $projectId) => [$projectId, $lead->id]),
+            ...$organization->users()->pluck('users.id')->map(fn(int $userId) => [$team->id, $userId]),
+        ];
+
+        DB::table('project_user')->insertOrIgnore(array_map(fn(array $row) => [
+            'organization_id' => $organization->id,
+            'project_id'      => $row[0],
+            'user_id'         => $row[1],
+            'created_at'      => now(),
+            'updated_at'      => now(),
+        ], $rows));
+    });
 }
 
 function activeMemberOf(Organization $organization, string $role = DefaultOrganizationRoles::MEMBER): User
@@ -272,6 +302,22 @@ function teamDashboardUrl(Organization $organization, array $query = []): string
 function teamDashboardExportUrl(Organization $organization, array $query = []): string
 {
     return route('dashboard.team.export', ['organization' => $organization->slug, ...$query]);
+}
+
+/** @param array<string, mixed> $query */
+function adminDashboardUrl(Organization $organization, array $query = []): string
+{
+    return route('dashboard.admin', ['organization' => $organization->slug, ...$query]);
+}
+
+function overrideOrganizationPermission(Organization $organization, User $user, OrganizationPermission $permission, bool $granted): void
+{
+    OrganizationUserPermissionOverride::forceCreate([
+        'organization_id' => $organization->id,
+        'user_id'         => $user->id,
+        'permission'      => $permission,
+        'granted'         => $granted,
+    ]);
 }
 
 /** @param array<string, mixed> $attributes */

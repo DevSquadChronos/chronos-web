@@ -38,7 +38,6 @@ export default function TeamDashboard() {
         projectOptions,
         roleOptions,
         personOptions,
-        canFilterByRole,
         canViewTeamScreencasts,
     } = usePage<PageProps>().props;
     const organization =
@@ -68,7 +67,6 @@ export default function TeamDashboard() {
 
             <DashboardHeader
                 current="team"
-                canViewTeam
                 organization={organization}
                 href={teamDashboard.url({ organization })}
                 exportHref={teamExport.url({ organization }, { query })}
@@ -82,7 +80,6 @@ export default function TeamDashboard() {
                     personOptions={personOptions}
                     projectOptions={projectOptions}
                     roleOptions={roleOptions}
-                    canFilterByRole={canFilterByRole}
                     onPeopleChange={setPeople}
                     onProjectsChange={setProjects}
                     onRolesChange={setRoles}

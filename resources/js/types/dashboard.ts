@@ -62,7 +62,6 @@ export type TeamDashboardPageProps = {
     projectOptions: ProjectOption[];
     roleOptions: RoleOption[];
     personOptions: PersonOptionGroups;
-    canFilterByRole: boolean;
     canViewTeamScreencasts: boolean;
 };
 

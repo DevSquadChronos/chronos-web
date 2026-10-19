@@ -5,6 +5,7 @@ declare(strict_types = 1);
 use App\Models\Project;
 use App\Models\TimeEntry;
 use App\Models\User;
+use App\Support\DefaultOrganizationRoles;
 use Carbon\CarbonImmutable;
 
 function timelineLocal(string $dateTime): CarbonImmutable
@@ -17,7 +18,7 @@ beforeEach(function () {
 });
 
 test('the timeline lists every day of the window newest first, including empty days', function () {
-    $user = User::factory()->withOrganization()->create(['timezone' => 'America/Sao_Paulo']);
+    $user = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create(['timezone' => 'America/Sao_Paulo']);
 
     userDashboardEntry($user->currentOrganization, $user, timelineLocal('2026-10-06 09:00'), 600);
 
@@ -30,7 +31,7 @@ test('the timeline lists every day of the window newest first, including empty d
 });
 
 test('bands are the closed entries of the day ordered by start, labelled with the project', function () {
-    $user         = User::factory()->withOrganization()->create(['timezone' => 'America/Sao_Paulo']);
+    $user         = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create(['timezone' => 'America/Sao_Paulo']);
     $organization = $user->currentOrganization;
     $project      = $organization->run(fn() => Project::factory()->create(['name' => 'Chronos']));
 
@@ -64,7 +65,7 @@ test('bands are the closed entries of the day ordered by start, labelled with th
 });
 
 test('the day readout uses the latest end, not the end of the last started entry', function () {
-    $user         = User::factory()->withOrganization()->create(['timezone' => 'America/Sao_Paulo']);
+    $user         = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create(['timezone' => 'America/Sao_Paulo']);
     $organization = $user->currentOrganization;
 
     userDashboardEntry($organization, $user, timelineLocal('2026-10-07 08:00'), 4 * 3600);
@@ -77,7 +78,7 @@ test('the day readout uses the latest end, not the end of the last started entry
 });
 
 test('an entry belongs to the local day it starts on', function () {
-    $user         = User::factory()->withOrganization()->create(['timezone' => 'America/Sao_Paulo']);
+    $user         = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create(['timezone' => 'America/Sao_Paulo']);
     $organization = $user->currentOrganization;
 
     $entry = userDashboardEntry($organization, $user, timelineLocal('2026-10-06 22:30'), 3600);

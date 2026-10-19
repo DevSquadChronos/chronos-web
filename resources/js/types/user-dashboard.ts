@@ -14,7 +14,6 @@ export type UserDashboardPageProps = {
     timezone: string;
     hasStoredTimezone: boolean;
     viewer: UserDashboardViewer;
-    canViewTeamDashboard: boolean;
 };
 
 export type UserDashboardSummary = {
