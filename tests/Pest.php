@@ -147,6 +147,23 @@ function activeMemberOf(Organization $organization, string $role = DefaultOrgani
     return $user;
 }
 
+function taskReachableBy(Organization $organization, User $member): int
+{
+    return $organization->run(function () use ($member): int {
+        $project = Project::factory()->create();
+
+        DB::table('project_user')->insert([
+            'organization_id' => $project->organization_id,
+            'project_id'      => $project->id,
+            'user_id'         => $member->id,
+            'created_at'      => now(),
+            'updated_at'      => now(),
+        ]);
+
+        return Task::factory()->assignedTo($member)->create(['project_id' => $project->id])->id;
+    });
+}
+
 function seedPermissions(): void
 {
     foreach (App\Enums\Can::cases() as $permission) {

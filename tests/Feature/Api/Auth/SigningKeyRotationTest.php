@@ -23,7 +23,7 @@ test('after rotation the old key id is outdated and the new key validates', func
         ...signatureHeaders($key, 'PATCH', $path, jsonBodyDigest($body)),
     ]);
 
-    $send(SigningKey::query()->where('user_id', $member->id)->firstOrFail())->assertNoContent();
+    $send(SigningKey::query()->where('user_id', $member->id)->firstOrFail())->assertAccepted();
 
     app(RotateSigningKey::class)->handle($member);
 
@@ -36,7 +36,7 @@ test('after rotation the old key id is outdated and the new key validates', func
     expect($newKey['key_id'])->not->toBe($oldKey['key_id']);
     expect($newKey['key'])->not->toBe($oldKey['key']);
 
-    $send(SigningKey::factory()->make(['key_id' => $newKey['key_id'], 'key' => $newKey['key']]))->assertNoContent();
+    $send(SigningKey::factory()->make(['key_id' => $newKey['key_id'], 'key' => $newKey['key']]))->assertAccepted();
 });
 
 test('rotating a user without a key does nothing', function () {
