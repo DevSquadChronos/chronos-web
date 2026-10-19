@@ -220,7 +220,6 @@ test('the dashboards each role can view follow its permissions', function (strin
     'admin'   => [DefaultOrganizationRoles::ADMIN, true, false, false],
     'manager' => [DefaultOrganizationRoles::MANAGER, false, true, true],
     'member'  => [DefaultOrganizationRoles::MEMBER, false, false, true],
-    'custom'  => [DefaultOrganizationRoles::CUSTOM, false, false, true],
 ]);
 
 test('a non-member can view none of the dashboards', function () {

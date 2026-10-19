@@ -4,7 +4,6 @@ declare(strict_types = 1);
 
 use App\Enums\OrganizationPermission;
 use App\Models\Organization;
-use App\Models\OrganizationUserPermissionOverride;
 use App\Models\Project;
 use App\Models\SigningKey;
 use App\Models\Task;
@@ -312,12 +311,15 @@ function adminDashboardUrl(Organization $organization, array $query = []): strin
 
 function overrideOrganizationPermission(Organization $organization, User $user, OrganizationPermission $permission, bool $granted): void
 {
-    OrganizationUserPermissionOverride::forceCreate([
-        'organization_id' => $organization->id,
-        'user_id'         => $user->id,
-        'permission'      => $permission,
-        'granted'         => $granted,
-    ]);
+    $permissions = $user->organizationRole($organization)->rolePermissions();
+
+    if ($granted) {
+        $permissions->firstOrCreate(['permission' => $permission->value]);
+    } else {
+        $permissions->where('permission', $permission->value)->delete();
+    }
+
+    $user->refreshOrganizationPermissions($organization);
 }
 
 /** @param array<string, mixed> $attributes */

@@ -1,5 +1,5 @@
-import { useForm } from '@inertiajs/react';
-import { Globe, Pencil, Plus, ShieldCheck, Trash2 } from 'lucide-react';
+import { router, useForm } from '@inertiajs/react';
+import { Globe, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import CustomRoleSheet from '@/components/custom-role-sheet';
 import InputError from '@/components/input-error';
@@ -35,6 +35,7 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import { store } from '@/routes/allowed-domains';
+import { store as storeRole } from '@/routes/roles';
 import type { AllowedDomain, Permission, RoleOption } from '@/types/members';
 
 type Props = {
@@ -57,32 +58,53 @@ export default function AllowedDomainsTab({
     );
     const [removing, setRemoving] = useState<AllowedDomain | null>(null);
     const [customRoleOpen, setCustomRoleOpen] = useState(false);
-    const [customRoleKey, setCustomRoleKey] = useState(0);
-    const [customPermissionKeys, setCustomPermissionKeys] = useState<string[]>(
-        [],
-    );
+    const [creatingRole, setCreatingRole] = useState(false);
+    const [createRoleErrors, setCreateRoleErrors] = useState<
+        Partial<Record<string, string>>
+    >({});
 
     const form = useForm({
         domain: '',
         default_role: '',
-        permissions: [] as string[],
         allow_public: false,
     });
 
-    function openCustomRoleDialog() {
-        setCustomRoleOpen(true);
-        setCustomRoleKey((key) => key + 1);
+    function chooseRole(value: string) {
+        if (value === 'custom') {
+            setCreateRoleErrors({});
+            setCustomRoleOpen(true);
+
+            return;
+        }
+
+        form.setData('default_role', value);
     }
 
-    function chooseRole(value: string) {
-        form.setData('default_role', value);
+    function createRole(permissionKeys: string[], name?: string) {
+        setCreatingRole(true);
 
-        if (value === 'custom') {
-            openCustomRoleDialog();
-        } else {
-            setCustomPermissionKeys([]);
-            form.setData('permissions', []);
-        }
+        router.post(
+            storeRole.url({ organization: organizationSlug }),
+            { name, permissions: permissionKeys },
+            {
+                preserveState: true,
+                preserveScroll: true,
+                onSuccess: (page) => {
+                    const created = (
+                        page.props.selfJoinRoles as RoleOption[]
+                    ).find((role) => role.label === name?.trim());
+
+                    if (created) {
+                        form.setData('default_role', created.value);
+                    }
+
+                    setCreateRoleErrors({});
+                    setCustomRoleOpen(false);
+                },
+                onError: setCreateRoleErrors,
+                onFinish: () => setCreatingRole(false),
+            },
+        );
     }
 
     function submit(allowPublic: boolean) {
@@ -92,7 +114,6 @@ export default function AllowedDomainsTab({
             preserveScroll: true,
             onSuccess: () => {
                 form.reset();
-                setCustomPermissionKeys([]);
                 setConfirmingPublic(null);
             },
             onError: (errors) => {
@@ -237,62 +258,19 @@ export default function AllowedDomainsTab({
                             Approve domain
                         </Button>
                     </div>
-
-                    {form.data.default_role === 'custom' && (
-                        <div className="grid gap-2">
-                            <div className="flex items-center justify-between gap-3 rounded-lg border bg-muted/30 p-3">
-                                <div className="flex items-center gap-3">
-                                    <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-                                        <ShieldCheck className="size-4" />
-                                    </span>
-                                    {customPermissionKeys.length > 0 ? (
-                                        <p className="text-sm font-medium">
-                                            {customPermissionKeys.length}{' '}
-                                            permission
-                                            {customPermissionKeys.length === 1
-                                                ? ''
-                                                : 's'}{' '}
-                                            selected
-                                        </p>
-                                    ) : (
-                                        <p className="text-sm text-muted-foreground">
-                                            No permissions configured yet.
-                                        </p>
-                                    )}
-                                </div>
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={openCustomRoleDialog}
-                                >
-                                    {customPermissionKeys.length > 0 ? (
-                                        <>
-                                            <Pencil />
-                                            Edit
-                                        </>
-                                    ) : (
-                                        'Configure'
-                                    )}
-                                </Button>
-                            </div>
-                            <InputError message={form.errors.permissions} />
-                        </div>
-                    )}
                 </CardContent>
             </Card>
 
             <CustomRoleSheet
-                key={customRoleKey}
                 open={customRoleOpen}
                 onOpenChange={setCustomRoleOpen}
                 permissions={permissions}
-                permissionKeys={customPermissionKeys}
-                description="Choose the permissions everyone joining from this domain gets. They apply only to this domain and aren't saved as a reusable role."
-                onSave={(keys) => {
-                    setCustomPermissionKeys(keys);
-                    form.setData('permissions', keys);
-                }}
+                name=""
+                permissionKeys={[]}
+                description="Create a role for everyone joining from this domain. It's saved on the Roles page and can be reused."
+                errors={createRoleErrors}
+                processing={creatingRole}
+                onSave={createRole}
             />
 
             {removing && (

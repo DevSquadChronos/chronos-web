@@ -6,7 +6,6 @@ use App\Http\Controllers\AdminDashboardController;
 use App\Http\Controllers\AllowedDomainsController;
 use App\Http\Controllers\EditTimeController;
 use App\Http\Controllers\InvitationController;
-use App\Http\Controllers\MemberPermissionController;
 use App\Http\Controllers\MemberRoleController;
 use App\Http\Controllers\MembersController;
 use App\Http\Controllers\ProjectJiraController;
@@ -98,7 +97,6 @@ Route::prefix('members')->as('members.')->group(function () {
     Route::get('/', [MembersController::class, 'index'])->name('index');
     Route::get('/{user}', [MembersController::class, 'show'])->name('show');
     Route::patch('/{user}/role', [MemberRoleController::class, 'update'])->name('role.update');
-    Route::patch('/{user}/permissions', [MemberPermissionController::class, 'update'])->name('permissions.update');
     Route::post('/{user}/deactivate', [MembersController::class, 'deactivate'])->name('deactivate');
     Route::post('/{user}/reactivate', [MembersController::class, 'reactivate'])->name('reactivate');
 });

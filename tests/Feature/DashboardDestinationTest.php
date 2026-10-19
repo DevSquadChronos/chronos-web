@@ -83,11 +83,10 @@ test('each default role lands on its own dashboard after signing in', function (
         ->assertOk()
         ->assertInertia(fn(Assert $page) => $page->component($component));
 })->with([
-    'owner'       => [DefaultOrganizationRoles::OWNER, 'dashboard/admin'],
-    'admin'       => [DefaultOrganizationRoles::ADMIN, 'dashboard/admin'],
-    'manager'     => [DefaultOrganizationRoles::MANAGER, 'dashboard/user'],
-    'member'      => [DefaultOrganizationRoles::MEMBER, 'dashboard/user'],
-    'custom role' => [DefaultOrganizationRoles::CUSTOM, 'dashboard/user'],
+    'owner'   => [DefaultOrganizationRoles::OWNER, 'dashboard/admin'],
+    'admin'   => [DefaultOrganizationRoles::ADMIN, 'dashboard/admin'],
+    'manager' => [DefaultOrganizationRoles::MANAGER, 'dashboard/user'],
+    'member'  => [DefaultOrganizationRoles::MEMBER, 'dashboard/user'],
 ]);
 
 test('no default role is ever refused a dashboard page it reaches from the app', function (string $role) {
@@ -105,5 +104,4 @@ test('no default role is ever refused a dashboard page it reaches from the app',
     DefaultOrganizationRoles::ADMIN,
     DefaultOrganizationRoles::MANAGER,
     DefaultOrganizationRoles::MEMBER,
-    DefaultOrganizationRoles::CUSTOM,
 ]);

@@ -34,7 +34,7 @@ class AllowedDomainResource extends JsonResource
             'id'          => $this->id,
             'domain'      => $this->domain,
             'role'        => $role?->label() ?? $this->default_role,
-            'permissions' => $this->custom_permissions ?? ($role?->permissionKeys() ?? []),
+            'permissions' => $role?->permissionKeys() ?? [],
             'createdAt'   => $this->created_at->toFormattedDateString(),
             'createdBy'   => $this->creator?->name,
         ];

@@ -122,9 +122,8 @@ test('a role without the admin dashboard permission is sent to their user dashbo
         ->assertRedirect(userDashboardUrl($organization))
         ->assertDontSee('Olivia Owner');
 })->with([
-    'manager'     => DefaultOrganizationRoles::MANAGER,
-    'member'      => DefaultOrganizationRoles::MEMBER,
-    'custom role' => DefaultOrganizationRoles::CUSTOM,
+    'manager' => DefaultOrganizationRoles::MANAGER,
+    'member'  => DefaultOrganizationRoles::MEMBER,
 ]);
 
 test('a member granted the admin dashboard permission opens it scoped to their own data', function () {
@@ -306,7 +305,7 @@ test('the dashboard role filter accepts a legacy scalar role param', function ()
         ->assertInertia(fn(Assert $page) => $page->where('filters.roles', [DefaultOrganizationRoles::MEMBER]));
 });
 
-test('the dashboard role filter drops the custom-role sentinel and unknown slugs', function (string $role) {
+test('the dashboard role filter drops unknown slugs', function (string $role) {
     $user = User::factory()->withOrganization()->create();
 
     actingAs($user)
@@ -315,7 +314,7 @@ test('the dashboard role filter drops the custom-role sentinel and unknown slugs
             'role'         => [$role],
         ]))
         ->assertInertia(fn(Assert $page) => $page->where('filters.roles', []));
-})->with([DefaultOrganizationRoles::CUSTOM, 'not-a-role']);
+})->with(['not-a-role']);
 
 test('the dashboard role filter accepts an organization-defined custom role', function () {
     $user         = User::factory()->withOrganization()->create();

@@ -31,7 +31,6 @@ class RolesController
 
         $roles = Role::query()
             ->with('rolePermissions')
-            ->where('slug', '!=', DefaultOrganizationRoles::CUSTOM)
             ->orderByRaw(
                 'CASE slug
                 WHEN ? THEN 0

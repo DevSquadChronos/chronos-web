@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace Database\Factories;
 
+use App\Enums\OrganizationPermission;
 use App\Models\Role;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
@@ -15,12 +16,19 @@ class RoleFactory extends Factory
 
     public function definition(): array
     {
-        $name = fake()->unique()->jobTitle();
-
         return [
             'organization_id' => fn() => $this->currentOrganizationId(),
-            'name'            => $name,
-            'slug'            => Str::slug($name),
+            'name'            => fake()->unique()->jobTitle(),
+            'slug'            => fn(array $attributes) => Str::slug($attributes['name']) . '-' . Str::lower(Str::random(4)),
         ];
+    }
+
+    public function withPermissions(OrganizationPermission ...$permissions): static
+    {
+        return $this->afterCreating(function (Role $role) use ($permissions) {
+            foreach ($permissions as $permission) {
+                $role->rolePermissions()->create(['permission' => $permission->value]);
+            }
+        });
     }
 }
