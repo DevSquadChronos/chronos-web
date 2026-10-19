@@ -27,7 +27,7 @@ function signedSyncContext(): array
     $key          = SigningKey::factory()->for($member)->create();
     $session      = $organization->run(fn(): TrackingSession => TrackingSession::factory()->startedBy($member)->create());
 
-    return compact('organization', 'member', 'key', 'session');
+    return ['organization' => $organization, 'member' => $member, 'key' => $key, 'session' => $session];
 }
 
 function signedSyncTaskFor(Organization $organization, User $member): int
@@ -43,7 +43,7 @@ function signedSyncTaskFor(Organization $organization, User $member): int
             'updated_at'      => now(),
         ]);
 
-        return Task::factory()->assignedTo($member)->create(['project_id' => $project->id])->id;
+        return Task::factory()->create(['project_id' => $project->id])->id;
     });
 }
 
