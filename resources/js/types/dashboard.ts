@@ -1,66 +1,113 @@
-import type { PersonOption } from '@/types/members';
-import type { Paginator } from '@/types/pagination';
+import type { PersonOption, RoleOption } from '@/types/members';
+import type { ProjectOption } from '@/types/projects';
+import type { CaptureResource } from '@/types/screencasts';
+
+export type DashboardPeriod = 'today' | 'yesterday' | '7d' | '30d' | 'range';
+
+export type DashboardWindow = {
+    startDate: string;
+    endDate: string;
+    isSingleDay: boolean;
+};
+
+export type DashboardProjectSlice = {
+    key: string;
+    label: string;
+    seconds: number;
+    percentage: number;
+};
+
+export type DashboardTopProjects = {
+    totalSeconds: number;
+    slices: DashboardProjectSlice[];
+};
+
+export type DashboardTask = {
+    key: string;
+    title: string | null;
+    projectId: number;
+    projectName: string;
+    seconds: number;
+};
+
+export type DashboardTopTasks = {
+    tasks: DashboardTask[];
+};
+
+export type DashboardUsageItem = {
+    key: string;
+    kind: 'website' | 'application';
+    name: string;
+    seconds: number;
+};
 
 export type PersonOptionGroups = {
     active: PersonOption[];
     deactivated: PersonOption[];
 };
 
-export type DashboardRange = 7 | 14 | 30;
-
-export type DashboardFilters = {
+export type TeamDashboardFilters = {
     projects: string[];
     roles: string[];
-    person: string | null;
+    people: string[];
 };
 
-export type DashboardScope = 'organization' | 'projects' | 'self';
-
-export type TotalTrackedPayload = {
-    hours: number;
-    contributors?: number;
+export type TeamDashboardPageProps = {
+    period: DashboardPeriod;
+    window: DashboardWindow;
+    timezone: string;
+    hasStoredTimezone: boolean;
+    scope: 'organization' | 'projects';
+    filters: TeamDashboardFilters;
+    projectOptions: ProjectOption[];
+    roleOptions: RoleOption[];
+    personOptions: PersonOptionGroups;
+    canFilterByRole: boolean;
+    canViewTeamScreencasts: boolean;
 };
 
-export type DailyAveragePayload = {
-    hours: number;
+export type TeamDashboardSummary = {
+    trackedSeconds: number;
+    manualSeconds: number;
+    idleSeconds: number;
+    peopleCount: number;
+    workingNowCount: number;
 };
 
-export type ActiveProjectsPayload = {
-    active: number;
-    total: number;
-};
-
-export type HoursPerDayPoint = {
-    date: string;
-    hours: number;
-};
-
-export type HoursPerDayPayload = HoursPerDayPoint[];
-
-export type TimeByProjectSlice = {
-    key: string;
-    label: string;
-    hours: number;
-    percentage: number;
-};
-
-export type TimeByProjectPayload = TimeByProjectSlice[];
-
-export type ScreenshotsPayload = {
-    count: number;
-};
-
-export type TeamMembersPayload = {
-    count: number;
-    online: number;
-};
-
-export type TeamActivityRow = {
+export type TeamDashboardPersonRow = {
     userId: number;
     name: string;
     avatar: string | null;
-    role: string;
-    hours: number;
+    isDeactivated: boolean;
+    isWorkingNow: boolean;
+    trackedSeconds: number;
+    manualSeconds: number;
+    idleSeconds: number;
+    daysAbsent: number;
 };
 
-export type TeamActivityPayload = Paginator<TeamActivityRow>;
+export type TeamDashboardComparePeople = {
+    rows: TeamDashboardPersonRow[];
+};
+
+export type TeamDashboardAlert =
+    | {
+          type: 'idle';
+          userId: number;
+          name: string;
+          idlePercent: number;
+          idleSeconds: number;
+      }
+    | { type: 'absent'; days: number; names: string[] };
+
+export type TeamDashboardUnusualActivity = {
+    alerts: TeamDashboardAlert[];
+};
+
+export type TeamDashboardScreencast = CaptureResource & {
+    person: { id: number; name: string; avatar: string | null };
+};
+
+export type TeamDashboardRecentScreencasts = {
+    data: TeamDashboardScreencast[];
+};

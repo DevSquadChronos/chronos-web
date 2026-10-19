@@ -262,6 +262,18 @@ function userDashboardExportUrl(Organization $organization, array $query = []): 
     return route('dashboard.export', ['organization' => $organization->slug, ...$query]);
 }
 
+/** @param array<string, mixed> $query */
+function teamDashboardUrl(Organization $organization, array $query = []): string
+{
+    return route('dashboard.team', ['organization' => $organization->slug, ...$query]);
+}
+
+/** @param array<string, mixed> $query */
+function teamDashboardExportUrl(Organization $organization, array $query = []): string
+{
+    return route('dashboard.team.export', ['organization' => $organization->slug, ...$query]);
+}
+
 /** @param array<string, mixed> $attributes */
 function userDashboardEntry(Organization $organization, User $user, CarbonInterface $startedAt, int $seconds, array $attributes = []): TimeEntry
 {
@@ -298,6 +310,30 @@ function userDashboardSlot(User $user, string $slot, array $query = [], ?Organiz
             'X-Inertia-Partial-Data'      => $slot,
         ])
         ->get($url)
+        ->assertOk()
+        ->viewData('page')['props'][$slot];
+
+    return $payload;
+}
+
+/**
+ * @param array<string, mixed> $query
+ *
+ * @return array<string, mixed>
+ */
+function teamDashboardSlot(User $viewer, string $slot, array $query = [], ?Organization $organization = null): array
+{
+    $url = teamDashboardUrl($organization ?? $viewer->currentOrganization, $query);
+
+    $page = actingAs($viewer)->get($url)->assertOk()->viewData('page');
+
+    /** @var array<string, mixed> $payload */
+    $payload = actingAs($viewer)
+        ->get($url, [
+            'X-Inertia-Version'           => $page['version'],
+            'X-Inertia-Partial-Component' => 'dashboard/team',
+            'X-Inertia-Partial-Data'      => $slot,
+        ])
         ->assertOk()
         ->viewData('page')['props'][$slot];
 

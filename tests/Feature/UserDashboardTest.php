@@ -130,9 +130,9 @@ test('the team dashboard moved to its own route', function () {
     $user = User::factory()->withOrganization()->create();
 
     actingAs($user)
-        ->get(route('dashboard.team', ['organization' => $user->currentOrganization->slug]))
+        ->get(teamDashboardUrl($user->currentOrganization))
         ->assertOk()
-        ->assertInertia(fn(Assert $page) => $page->component('dashboard'));
+        ->assertInertia(fn(Assert $page) => $page->component('dashboard/team'));
 });
 
 test('the owner of a fresh organization gets the get-started checklist, a member does not', function (string $role, bool $hasChecklist) {

@@ -23,13 +23,25 @@ test('owners, admins and managers can switch to the team dashboard, members cann
     'custom role' => [DefaultOrganizationRoles::CUSTOM, false],
 ]);
 
-test('the team dashboard keeps its organization scope for an owner', function () {
-    $user = User::factory()->withOrganization()->create();
+test('the team dashboard renders for every role that can switch to it', function (string $role, DashboardScope $scope) {
+    $user = User::factory()->withOrganization(role: $role)->create();
 
     actingAs($user)
-        ->get(route('dashboard.team', ['organization' => $user->currentOrganization->slug]))
+        ->get(teamDashboardUrl($user->currentOrganization))
         ->assertOk()
         ->assertInertia(fn(Assert $page) => $page
-            ->component('dashboard')
-            ->where('scope', DashboardScope::Organization->value));
+            ->component('dashboard/team')
+            ->where('scope', $scope->value));
+})->with([
+    'owner'   => [DefaultOrganizationRoles::OWNER, DashboardScope::Organization],
+    'admin'   => [DefaultOrganizationRoles::ADMIN, DashboardScope::Organization],
+    'manager' => [DefaultOrganizationRoles::MANAGER, DashboardScope::Projects],
+]);
+
+test('a member who types the team dashboard url is refused', function () {
+    $user = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create();
+
+    actingAs($user)
+        ->get(teamDashboardUrl($user->currentOrganization))
+        ->assertForbidden();
 });

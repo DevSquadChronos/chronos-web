@@ -1,28 +1,28 @@
-import { Head, Link, router, usePage } from '@inertiajs/react';
-import { useEffect } from 'react';
-import type { ReactNode } from 'react';
+import { Head, Link, usePage } from '@inertiajs/react';
+import DashboardHeader from '@/components/dashboard/dashboard-header';
+import SectionCard from '@/components/dashboard/section-card';
+import TopProjectsSection from '@/components/dashboard/top-projects-section';
+import TopTasksSection from '@/components/dashboard/top-tasks-section';
+import UsageListSection from '@/components/dashboard/usage-list-section';
 import RecentScreencastsSection from '@/components/dashboard/user/recent-screencasts-section';
 import SummarySection from '@/components/dashboard/user/summary-section';
 import TimelineSection, {
     TimelineReadout,
 } from '@/components/dashboard/user/timeline-section';
-import TopProjectsSection from '@/components/dashboard/user/top-projects-section';
-import TopTasksSection from '@/components/dashboard/user/top-tasks-section';
-import UsageListSection from '@/components/dashboard/user/usage-list-section';
-import UserDashboardHeader from '@/components/dashboard/user/user-dashboard-header';
-import DashboardWidget from '@/components/dashboard-widget';
+import ViewerSelect from '@/components/dashboard/user/viewer-select';
 import GetStartedCard from '@/components/get-started-card';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Skeleton } from '@/components/ui/skeleton';
-import { resolveBrowserTimezone } from '@/lib/timezones';
+import { useAutoSaveTimezone } from '@/hooks/use-auto-save-timezone';
 import {
-    SECTION_CARD_CLASSES,
     UNAVAILABLE_METRICS,
-} from '@/lib/user-dashboard';
-import type { USER_DASHBOARD_SLOTS } from '@/lib/user-dashboard';
+    dashboardPeriodQuery,
+    screencastsPeriodQuery,
+} from '@/lib/dashboard';
+import {
+    exportMethod as dashboardExport,
+    index as dashboardIndex,
+} from '@/routes/dashboard';
 import { index as screencastsIndex } from '@/routes/screencasts';
 import dayRoute from '@/routes/time/day';
-import timezoneRoute from '@/routes/time/timezone';
 import type { Organization } from '@/types';
 import type { UserDashboardPageProps } from '@/types/user-dashboard';
 
@@ -33,54 +33,6 @@ type PageProps = UserDashboardPageProps & {
 
 const SECTION_LINK_CLASSES =
     'text-sm font-semibold text-indigo-600 hover:underline dark:text-indigo-400';
-
-type SectionCardProps = {
-    readonly title?: string;
-    readonly action?: ReactNode;
-    readonly footer?: ReactNode;
-    readonly slot: (typeof USER_DASHBOARD_SLOTS)[number];
-    readonly children: ReactNode;
-};
-
-function SectionCard({
-    title,
-    action,
-    footer,
-    slot,
-    children,
-}: SectionCardProps) {
-    return (
-        <Card className={SECTION_CARD_CLASSES}>
-            {title === undefined ? null : (
-                <CardHeader className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 px-0 pb-4">
-                    <CardTitle className="text-base font-semibold">
-                        {title}
-                    </CardTitle>
-                    {action}
-                </CardHeader>
-            )}
-
-            <CardContent className="flex flex-1 flex-col px-0">
-                <DashboardWidget
-                    slot={slot}
-                    fallback={
-                        <div className="flex flex-col gap-3">
-                            <Skeleton className="h-6 w-40" />
-                            <Skeleton className="h-4 w-full" />
-                            <Skeleton className="h-4 w-2/3" />
-                        </div>
-                    }
-                >
-                    {children}
-                </DashboardWidget>
-            </CardContent>
-
-            {footer === undefined ? null : (
-                <div className="flex justify-end pt-4">{footer}</div>
-            )}
-        </Card>
-    );
-}
 
 export default function UserDashboard() {
     const {
@@ -100,43 +52,30 @@ export default function UserDashboard() {
 
     const screencastsHref = screencastsIndex.url(
         { organization },
-        {
-            query: window.isSingleDay
-                ? { view: 'day', date: window.startDate }
-                : {
-                      view: 'range',
-                      range_start: window.startDate,
-                      range_end: window.endDate,
-                  },
-        },
+        { query: screencastsPeriodQuery(window) },
     );
 
-    const browserTimezone = resolveBrowserTimezone();
-
-    useEffect(() => {
-        if (organization === '' || hasStoredTimezone) {
-            return;
-        }
-
-        router.put(
-            timezoneRoute.update.url({ organization }),
-            { timezone: browserTimezone },
-            { preserveScroll: true },
-        );
-    }, [browserTimezone, hasStoredTimezone, organization]);
+    useAutoSaveTimezone(organization, hasStoredTimezone);
 
     return (
         <>
             <Head title="Dashboard" />
 
-            <UserDashboardHeader
+            <DashboardHeader
+                current="user"
+                canViewTeam={canViewTeamDashboard}
                 organization={organization}
-                canViewTeamDashboard={canViewTeamDashboard}
-                viewer={viewer}
+                href={dashboardIndex.url({ organization })}
+                exportHref={dashboardExport.url(
+                    { organization },
+                    { query: dashboardPeriodQuery(period, window) },
+                )}
                 period={period}
                 window={window}
                 timezone={timezone}
-            />
+            >
+                <ViewerSelect viewer={viewer} />
+            </DashboardHeader>
 
             <div className="flex flex-col gap-6 p-6">
                 <GetStartedCard />

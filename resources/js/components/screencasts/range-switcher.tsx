@@ -1,32 +1,9 @@
 import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
 import DateRangePicker from '@/components/screencasts/date-range-picker';
+import { formatDateRange } from '@/lib/calendar';
 import { todayIn } from '@/lib/time-entries';
 import { cn } from '@/lib/utils';
 import type { ScreencastsShortcut, ScreencastsView } from '@/types/screencasts';
-
-function formatLabel(rangeStart: string, rangeEnd: string): string {
-    const start = new Date(`${rangeStart}T00:00:00Z`);
-    const end = new Date(`${rangeEnd}T00:00:00Z`);
-    const sameMonth =
-        start.getUTCMonth() === end.getUTCMonth() &&
-        start.getUTCFullYear() === end.getUTCFullYear();
-
-    const dayMonth = (date: Date, withYear: boolean) =>
-        date.toLocaleDateString('en-US', {
-            month: 'short',
-            day: 'numeric',
-            year: withYear ? 'numeric' : undefined,
-            timeZone: 'UTC',
-        });
-
-    if (rangeStart === rangeEnd) {
-        return dayMonth(start, true);
-    }
-
-    return sameMonth
-        ? `${start.toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' })} ${start.getUTCDate()} – ${end.getUTCDate()}, ${end.getUTCFullYear()}`
-        : `${dayMonth(start, false)} – ${dayMonth(end, true)}`;
-}
 
 type Props = Readonly<{
     view: ScreencastsView;
@@ -71,7 +48,7 @@ export default function RangeSwitcher({
                     view={view}
                     rangeStart={rangeStart}
                     rangeEnd={rangeEnd}
-                    label={formatLabel(rangeStart, rangeEnd)}
+                    label={formatDateRange(rangeStart, rangeEnd)}
                     timezone={timezone}
                     maxRangeDays={maxRangeDays}
                     onSelect={onRangeSelect}

@@ -1,6 +1,7 @@
-import { Link, usePage } from '@inertiajs/react';
-import { Camera, ImageOff } from 'lucide-react';
-import SectionEmptyState from '@/components/dashboard/user/section-empty-state';
+import { usePage } from '@inertiajs/react';
+import { Camera } from 'lucide-react';
+import ScreencastCard from '@/components/dashboard/screencast-card';
+import SectionEmptyState from '@/components/dashboard/section-empty-state';
 import { formatClock } from '@/lib/time-entries';
 import type { UserDashboardRecentScreencasts } from '@/types/user-dashboard';
 
@@ -36,25 +37,12 @@ export default function RecentScreencastsSection({
                 const time = formatClock(capture.capturedAt, timezone);
 
                 return (
-                    <Link
+                    <ScreencastCard
                         key={capture.id}
                         href={href}
-                        className="group flex flex-col gap-2 rounded-lg focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:outline-none dark:focus-visible:ring-indigo-400"
+                        thumbnailUrl={capture.thumbnailUrl}
+                        alt={`Screencast at ${time}`}
                     >
-                        <div className="aspect-[16/10] overflow-hidden rounded-lg bg-slate-50 ring-1 ring-slate-200 ring-inset dark:bg-slate-800 dark:ring-slate-700">
-                            {capture.thumbnailUrl === null ? (
-                                <div className="flex size-full items-center justify-center text-slate-400 dark:text-slate-500">
-                                    <ImageOff className="size-5" />
-                                </div>
-                            ) : (
-                                <img
-                                    src={capture.thumbnailUrl}
-                                    alt={`Screencast at ${time}`}
-                                    loading="lazy"
-                                    className="size-full object-cover object-top-left transition-opacity group-hover:opacity-90"
-                                />
-                            )}
-                        </div>
                         <div className="flex flex-col">
                             <span className="text-sm font-semibold text-foreground tabular-nums">
                                 {time}
@@ -63,7 +51,7 @@ export default function RecentScreencastsSection({
                                 {viewerName}
                             </span>
                         </div>
-                    </Link>
+                    </ScreencastCard>
                 );
             })}
         </div>

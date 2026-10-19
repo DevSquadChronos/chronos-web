@@ -25,7 +25,12 @@ export type MultiComboboxProps = Readonly<{
     onChange: (values: string[]) => void;
     className?: string;
     size?: 'default' | 'sm';
+    selectedLabel?: (count: number) => string;
 }>;
+
+function defaultSelectedLabel(count: number): string {
+    return `${count} selected`;
+}
 
 export function MultiCombobox({
     label,
@@ -35,6 +40,7 @@ export function MultiCombobox({
     onChange,
     className,
     size = 'default',
+    selectedLabel = defaultSelectedLabel,
 }: MultiComboboxProps) {
     const [open, setOpen] = useState(false);
     const portalContainer = usePortalContainer();
@@ -56,8 +62,8 @@ export function MultiCombobox({
             );
         }
 
-        return `${value.length} selected`;
-    }, [allLabel, allOptions, value]);
+        return selectedLabel(value.length);
+    }, [allLabel, allOptions, selectedLabel, value]);
 
     const toggle = (optionValue: string): void => {
         onChange(
