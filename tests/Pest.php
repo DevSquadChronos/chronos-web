@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 use App\Models\Organization;
 use App\Models\Project;
+use App\Models\SigningKey;
 use App\Models\Task;
 use App\Models\TimeEntry;
 use App\Models\User;
@@ -12,6 +13,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\TestResponse;
 use Laravel\Socialite\Contracts\User as SocialiteUserContract;
 use Laravel\Socialite\Facades\Socialite;
 use Mockery\MockInterface;
@@ -263,4 +265,51 @@ function timeEntryStorePayload(Project $project, array $overrides = []): array
         'reason'     => 'Tracker was closed during the client call',
         ...$overrides,
     ];
+}
+
+function jsonBodyDigest(string $rawBody): string
+{
+    return hash('sha256', $rawBody);
+}
+
+/** @param array<string, string|int> $fields */
+function screenshotBodyDigest(array $fields, string $imageBytes): string
+{
+    ksort($fields);
+
+    $lines = [];
+
+    foreach ($fields as $name => $value) {
+        $lines[] = "{$name}={$value}";
+    }
+
+    $lines[] = 'image_sha256=' . hash('sha256', $imageBytes);
+
+    return hash('sha256', implode("\n", $lines));
+}
+
+/** @return array{X-Signature: string, X-Signature-Key-Id: string} */
+function signatureHeaders(SigningKey $key, string $method, string $path, string $bodyDigest): array
+{
+    $signed = implode("\n", ['v1', $method, $path, $bodyDigest]);
+
+    return [
+        'X-Signature'        => 'v1=' . hash_hmac('sha256', $signed, (string) base64_decode($key->key, true)),
+        'X-Signature-Key-Id' => $key->key_id,
+    ];
+}
+
+/**
+ * @param  array<string, string>  $headers
+ * @return TestResponse<Symfony\Component\HttpFoundation\Response>
+ */
+function sendRawJson(string $method, string $uri, string $rawBody, array $headers = []): TestResponse
+{
+    $server = ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'];
+
+    foreach ($headers as $name => $value) {
+        $server['HTTP_' . strtoupper(str_replace('-', '_', $name))] = $value;
+    }
+
+    return test()->call($method, $uri, [], [], [], $server, $rawBody);
 }
