@@ -1,0 +1,172 @@
+<?php
+
+declare(strict_types = 1);
+
+namespace App\Actions\Dashboard;
+
+use App\Builders\TimeEntriesBuilder;
+use App\DTO\Dashboard\DashboardWindowDTO;
+use App\Enums\UserDashboardWidget;
+use App\Http\Resources\CaptureResource;
+use App\Models\Screenshot;
+use App\Models\TimeEntry;
+use App\Models\User;
+use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
+use Illuminate\Support\Carbon;
+
+class UserDashboardWidgets
+{
+    private const int RECENT_SCREENCASTS = 7;
+
+    private const string TRACKED_BETWEEN = 'COALESCE(SUM(CASE WHEN started_at >= ? AND started_at < ? THEN tracked_seconds ELSE 0 END), 0)';
+
+    public function __construct(
+        private readonly RankTrackedTime $rankTrackedTime,
+        private readonly MeasureTrackedTime $measureTrackedTime,
+    ) {}
+
+    /** @return array<string, mixed> */
+    public function resolve(UserDashboardWidget $widget, User $user, DashboardWindowDTO $window): array
+    {
+        return match ($widget) {
+            UserDashboardWidget::Summary           => $this->summary($user, $window),
+            UserDashboardWidget::Timeline          => $this->timeline($user, $window),
+            UserDashboardWidget::RecentScreencasts => $this->recentScreencasts($user, $window),
+            UserDashboardWidget::TopProjects       => $this->topProjects($user, $window),
+            UserDashboardWidget::TopTasks          => $this->topTasks($user, $window),
+        };
+    }
+
+    /** @return array{trackedSeconds: int, weekSeconds: int, monthSeconds: int, manualSeconds: int, idleSeconds: int} */
+    public function summary(User $user, DashboardWindowDTO $window): array
+    {
+        $today      = CarbonImmutable::now($window->timezone)->startOfDay();
+        $weekStart  = $today->startOfWeek(CarbonInterface::MONDAY)->utc();
+        $monthStart = $today->startOfMonth()->utc();
+        $tomorrow   = $today->addDay()->utc();
+
+        $format = new TimeEntry()->getDateFormat();
+        $range  = fn(CarbonInterface $from, CarbonInterface $to) => [$from->format($format), $to->format($format)];
+
+        /** @var object{week_seconds: int|string, month_seconds: int|string} $toDate */
+        $toDate = $this->entries($user, $weekStart->min($monthStart), $tomorrow)
+            ->toBase()
+            ->selectRaw(self::TRACKED_BETWEEN . ' as week_seconds', $range($weekStart, $tomorrow))
+            ->selectRaw(self::TRACKED_BETWEEN . ' as month_seconds', $range($monthStart, $tomorrow))
+            ->first();
+
+        $measured = $this->measureTrackedTime->perPerson([$user->id], $window)[$user->id];
+
+        return [
+            'trackedSeconds' => $measured['trackedSeconds'],
+            'weekSeconds'    => (int) $toDate->week_seconds,
+            'monthSeconds'   => (int) $toDate->month_seconds,
+            'manualSeconds'  => $measured['manualSeconds'],
+            'idleSeconds'    => $measured['idleSeconds'],
+        ];
+    }
+
+    /**
+     * @return array{days: array<int, array{
+     *     date: string,
+     *     startedAt: ?string,
+     *     finishedAt: ?string,
+     *     bands: array<int, array{id: int, startedAt: string, endedAt: string, isManuallyAdjusted: bool, label: string}>,
+     * }>}
+     */
+    public function timeline(User $user, DashboardWindowDTO $window): array
+    {
+        $entriesByDay = $this->entries($user, $window->from, $window->to)
+            ->whereNotNull('ended_at')
+            ->with('project:id,name')
+            ->orderBy('started_at')
+            ->orderBy('id')
+            ->get(['id', 'project_id', 'started_at', 'ended_at', 'manually_adjusted_at'])
+            ->groupBy(fn(TimeEntry $entry) => $entry->started_at->copy()->setTimezone($window->timezone)->toDateString());
+
+        return [
+            'days' => array_map(
+                fn(string $date) => $this->timelineDay($date, $entriesByDay->get($date, new EloquentCollection())),
+                $window->days(),
+            ),
+        ];
+    }
+
+    /** @return array{data: array<int, array<string, mixed>>} */
+    public function recentScreencasts(User $user, DashboardWindowDTO $window): array
+    {
+        $format = new Screenshot()->getDateFormat();
+
+        $screenshots = Screenshot::query()
+            ->whereHas('timeEntry', fn(Builder $entries) => $entries->where('user_id', $user->id))
+            ->where('captured_at', '>=', $window->from->format($format))
+            ->where('captured_at', '<', $window->to->format($format))
+            ->orderByDesc('captured_at')
+            ->orderBy('display_index')
+            ->orderBy('id')
+            ->limit(self::RECENT_SCREENCASTS)
+            ->get();
+
+        /** @var array<int, array<string, mixed>> $data */
+        $data = CaptureResource::collection($screenshots)->resolve();
+
+        return ['data' => $data];
+    }
+
+    /** @return array{totalSeconds: int, slices: array<int, array{key: string, label: string, seconds: int, percentage: int}>} */
+    public function topProjects(User $user, DashboardWindowDTO $window): array
+    {
+        return $this->rankTrackedTime->projects($this->entries($user, $window->from, $window->to));
+    }
+
+    /** @return array{tasks: array<int, array{key: string, title: ?string, projectId: int, projectName: string, seconds: int}>} */
+    public function topTasks(User $user, DashboardWindowDTO $window): array
+    {
+        return $this->rankTrackedTime->tasks($this->entries($user, $window->from, $window->to));
+    }
+
+    /**
+     * @param EloquentCollection<int, TimeEntry> $entries
+     *
+     * @return array{
+     *     date: string,
+     *     startedAt: ?string,
+     *     finishedAt: ?string,
+     *     bands: array<int, array{id: int, startedAt: string, endedAt: string, isManuallyAdjusted: bool, label: string}>,
+     * }
+     */
+    private function timelineDay(string $date, EloquentCollection $entries): array
+    {
+        $bands      = [];
+        $finishedAt = null;
+
+        foreach ($entries as $entry) {
+            /** @var Carbon $endedAt */
+            $endedAt    = $entry->ended_at;
+            $finishedAt = $finishedAt === null ? $endedAt : $finishedAt->max($endedAt);
+
+            $bands[] = [
+                'id'                 => $entry->id,
+                'startedAt'          => $entry->started_at->toIso8601ZuluString('millisecond'),
+                'endedAt'            => $endedAt->toIso8601ZuluString('millisecond'),
+                'isManuallyAdjusted' => $entry->isManuallyAdjusted(),
+                'label'              => $entry->project->name,
+            ];
+        }
+
+        return [
+            'date'       => $date,
+            'startedAt'  => $entries->first()?->started_at->toIso8601ZuluString('millisecond'),
+            'finishedAt' => $finishedAt?->toIso8601ZuluString('millisecond'),
+            'bands'      => $bands,
+        ];
+    }
+
+    private function entries(User $user, CarbonInterface $from, CarbonInterface $to): TimeEntriesBuilder
+    {
+        return TimeEntry::query()->forPeopleBetween([$user->id], $from, $to);
+    }
+}

@@ -36,7 +36,6 @@ class UploadScreenshot
         UploadedFile $file,
         CarbonImmutable $capturedAt,
         int $displayIndex,
-        ?int $activityPercent,
         string $clientId,
     ): ?array {
         $period = $trackingSession->periods()
@@ -76,10 +75,6 @@ class UploadScreenshot
             'path'                       => $path,
             'duration_seconds'           => $durationSeconds,
         ];
-
-        if ($activityPercent !== null) {
-            $values['activity_percent'] = $activityPercent;
-        }
 
         $activityAverages = Activity::query()
             ->where('tracking_session_id', $trackingSession->id)

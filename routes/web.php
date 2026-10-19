@@ -2,6 +2,7 @@
 
 declare(strict_types = 1);
 
+use App\Http\Controllers\Auth\DesktopAuthorizeController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ImpersonationController;
 use App\Http\Controllers\InvitationAcceptController;
@@ -24,6 +25,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->name('join.store');
 
     Route::post('organizations', OrganizationController::class)->name('organizations.store');
+
+    Route::get('auth/desktop/authorize', DesktopAuthorizeController::class)->name('auth.desktop.authorize');
 
     Route::post('impersonation/{user}', [ImpersonationController::class, 'store'])->name('impersonation.store');
 });

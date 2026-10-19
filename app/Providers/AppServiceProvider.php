@@ -96,6 +96,10 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('google-exchange', function (Request $request) {
             return Limit::perMinute(10)->by($request->ip());
         });
+
+        RateLimiter::for('desktop-token', function (Request $request) {
+            return Limit::perMinute(10)->by($request->ip());
+        });
     }
 
     private function resetDatabaseStickyConnection(): void

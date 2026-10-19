@@ -14,7 +14,7 @@ test('can.organization reflects every permission for a user with all of them', f
     $owner = User::factory()->withOrganization()->create();
 
     actingAs($owner)
-        ->get(route('dashboard.index', ['organization' => $owner->currentOrganization->slug]))
+        ->get(route('dashboard.admin', ['organization' => $owner->currentOrganization->slug]))
         ->assertInertia(
             fn(Assert $page) => $page
                 ->where('can.organization.manageOrganization', true)
@@ -91,7 +91,7 @@ test('can.organization.updateMonitoring is true for a non-owner member holding o
     $organization->users()->attach($member, ['role_id' => $organization->roleIdFor($role->slug)]);
 
     actingAs($member)
-        ->get(route('dashboard.index', ['organization' => $organization->slug]))
+        ->get(editTimeUrl($organization))
         ->assertInertia(
             fn(Assert $page) => $page
                 ->where('can.organization.manageOrganization', true)

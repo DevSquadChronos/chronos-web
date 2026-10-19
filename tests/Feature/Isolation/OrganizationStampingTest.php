@@ -5,6 +5,8 @@ declare(strict_types = 1);
 use App\Models\Organization;
 use App\Models\Project;
 use App\Models\Role;
+use App\Models\Task;
+use App\Models\TaskPin;
 use App\Models\TaskTemplate;
 use App\Models\TimeEntry;
 use App\Models\TimeEntryAdjustment;
@@ -69,4 +71,22 @@ test('usb device events reported by the desktop app are stamped with the route o
     ])->assertCreated();
 
     expect(UsbDeviceEvent::query()->withoutGlobalScope(TenantScope::class)->sole()->organization_id)->toBe($a->id);
+});
+
+test('tasks created from the desktop app are stamped with the route organization, along with their pin', function () {
+    $a      = Organization::factory()->create();
+    $b      = Organization::factory()->create();
+    $member = activeMemberOf($a);
+
+    $project = $a->run(fn(): Project => Project::factory()->create());
+    attachToProject($a, $project, $member);
+
+    $this->withHeaders(tokenHeaderFor($member))->postJson("/api/organizations/{$a->slug}/tasks", [
+        'title'           => 'Stamped task',
+        'project_id'      => $project->id,
+        'organization_id' => $b->id,
+    ])->assertCreated();
+
+    expect(Task::query()->withoutGlobalScope(TenantScope::class)->sole()->organization_id)->toBe($a->id)
+        ->and(TaskPin::query()->withoutGlobalScope(TenantScope::class)->sole()->organization_id)->toBe($a->id);
 });

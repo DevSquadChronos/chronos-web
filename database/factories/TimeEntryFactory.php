@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace Database\Factories;
 
 use App\Models\Project;
+use App\Models\Task;
 use App\Models\TimeEntry;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -51,6 +52,14 @@ class TimeEntryFactory extends Factory
     public function forProject(Project $project): static
     {
         return $this->state(fn() => ['project_id' => $project->id]);
+    }
+
+    public function forTask(Task $task): static
+    {
+        return $this->state(fn() => [
+            'project_id' => $task->project_id,
+            'task_id'    => $task->id,
+        ]);
     }
 
     public function lasting(int $seconds): static
