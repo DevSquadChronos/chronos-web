@@ -59,6 +59,16 @@ class OrganizationUser extends Pivot implements AuditableContract
         return is_string($slug) ? $slug : null;
     }
 
+    public static function roleNameOf(Organization $organization, User $user): ?string
+    {
+        $name = static::query()
+            ->forMember($organization, $user)
+            ->join('roles', 'roles.id', '=', 'organization_user.role_id')
+            ->value('roles.name');
+
+        return is_string($name) ? $name : null;
+    }
+
     public function isDeactivated(): bool
     {
         return $this->deactivated_at !== null;

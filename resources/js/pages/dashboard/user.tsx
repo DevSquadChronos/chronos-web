@@ -1,6 +1,14 @@
 import { Head, Link, usePage } from '@inertiajs/react';
+import { CalendarDays, ShieldCheck } from 'lucide-react';
 import DashboardHeader from '@/components/dashboard/dashboard-header';
-import SectionCard from '@/components/dashboard/section-card';
+import SectionCard, {
+    SectionCardHeader,
+    SectionLink,
+    TileGridSkeleton,
+    TimelineSkeleton,
+} from '@/components/dashboard/section-card';
+import SectionEmptyState from '@/components/dashboard/section-empty-state';
+import SummaryMetrics from '@/components/dashboard/summary-metrics';
 import TopProjectsSection from '@/components/dashboard/top-projects-section';
 import TopTasksSection from '@/components/dashboard/top-tasks-section';
 import UsageListSection from '@/components/dashboard/usage-list-section';
@@ -9,16 +17,21 @@ import SummarySection from '@/components/dashboard/user/summary-section';
 import TimelineSection, {
     TimelineReadout,
 } from '@/components/dashboard/user/timeline-section';
+import DashboardWidget from '@/components/dashboard-widget';
+import { Card } from '@/components/ui/card';
 import { useAutoSaveTimezone } from '@/hooks/use-auto-save-timezone';
 import {
+    SECTION_CARD_CLASSES,
     UNAVAILABLE_METRICS,
     dashboardPeriodQuery,
+    formatPeriodLabel,
     screencastsPeriodQuery,
 } from '@/lib/dashboard';
 import {
     exportMethod as dashboardExport,
     index as dashboardIndex,
 } from '@/routes/dashboard';
+import { index as projectsIndex } from '@/routes/projects';
 import { index as screencastsIndex } from '@/routes/screencasts';
 import dayRoute from '@/routes/time/day';
 import type { Organization } from '@/types';
@@ -29,23 +42,23 @@ type PageProps = UserDashboardPageProps & {
     currentOrganizationId: number | null;
 };
 
-const SECTION_LINK_CLASSES =
-    'text-sm font-semibold text-indigo-600 hover:underline dark:text-indigo-400';
-
 export default function UserDashboard() {
     const {
         organizations,
         currentOrganizationId,
         viewer,
+        tracker,
         period,
         window,
         timezone,
         hasStoredTimezone,
+        can,
     } = usePage<PageProps>().props;
     const organization =
         organizations.find(
             (candidate) => candidate.id === currentOrganizationId,
         )?.slug ?? '';
+    const periodLabel = formatPeriodLabel(period, window);
 
     const screencastsHref = screencastsIndex.url(
         { organization },
@@ -58,79 +71,141 @@ export default function UserDashboard() {
         <>
             <Head title="Dashboard" />
 
-            <DashboardHeader
-                current="user"
-                organization={organization}
-                href={dashboardIndex.url({ organization })}
-                exportHref={dashboardExport.url(
-                    { organization },
-                    { query: dashboardPeriodQuery(period, window) },
-                )}
-                period={period}
-                window={window}
-                timezone={timezone}
-            />
+            <div className="flex flex-col gap-5 pt-7 pr-8 pb-7 pl-5 font-brand">
+                <DashboardHeader
+                    current="user"
+                    organization={organization}
+                    title={viewer.name}
+                    context={[
+                        viewer.role,
+                        viewer.projects.join(', '),
+                        periodLabel,
+                    ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    href={dashboardIndex.url({ organization })}
+                    exportHref={dashboardExport.url(
+                        { organization },
+                        { query: dashboardPeriodQuery(period, window) },
+                    )}
+                    period={period}
+                    window={window}
+                    timezone={timezone}
+                />
 
-            <div className="flex flex-col gap-6 p-6">
-                <SectionCard slot="summary">
-                    <SummarySection />
-                </SectionCard>
-
-                <SectionCard
-                    title="Timeline"
-                    slot="timeline"
-                    action={<TimelineReadout timezone={timezone} />}
-                    footer={
-                        <Link
-                            method="put"
-                            as="button"
-                            href={dayRoute.update.url({ organization })}
-                            data={{ date: window.endDate }}
-                            className={SECTION_LINK_CLASSES}
-                        >
-                            Timeline report
-                        </Link>
+                <DashboardWidget
+                    slot="summary"
+                    fallback={
+                        <SummaryMetrics
+                            isLoading
+                            trackedSeconds={0}
+                            manualSeconds={0}
+                            idleSeconds={0}
+                            trackedCaption=""
+                        />
                     }
                 >
-                    <TimelineSection timezone={timezone} />
-                </SectionCard>
+                    <SummarySection />
+                </DashboardWidget>
+
+                {window.isSingleDay ? (
+                    <SectionCard
+                        title="Timeline"
+                        slot="timeline"
+                        subtitle={<TimelineReadout timezone={timezone} />}
+                        action={
+                            <SectionLink
+                                href={dayRoute.update.url({ organization })}
+                                method="put"
+                                as="button"
+                                data={{ date: window.endDate }}
+                            >
+                                Timeline report
+                            </SectionLink>
+                        }
+                        fallback={<TimelineSkeleton />}
+                    >
+                        <TimelineSection
+                            timezone={timezone}
+                            launchUrl={tracker.launchUrl}
+                        />
+                    </SectionCard>
+                ) : (
+                    <Card className={SECTION_CARD_CLASSES}>
+                        <SectionCardHeader title="Timeline" />
+                        <SectionEmptyState
+                            icon={CalendarDays}
+                            tone="no-results"
+                            title="Timeline shows one day"
+                            body="Pick Today or Yesterday to see the day as a bar."
+                            action={
+                                <Link
+                                    href={dashboardIndex.url(
+                                        { organization },
+                                        { query: { period: 'today' } },
+                                    )}
+                                    className="inline-flex h-8 items-center rounded-full px-3 text-[13px]/[18px] font-semibold text-dash-text transition-colors hover:bg-dash-sunken focus-visible:ring-2 focus-visible:ring-dash-focus focus-visible:outline-none"
+                                >
+                                    Back to today
+                                </Link>
+                            }
+                        />
+                    </Card>
+                )}
 
                 <SectionCard
                     title="Recent screencasts"
+                    subtitle={
+                        tracker.screencastIntervalMinutes === null
+                            ? undefined
+                            : `Captured every ${tracker.screencastIntervalMinutes} minutes while tracking`
+                    }
                     slot="recentScreencasts"
                     action={
-                        <Link
-                            href={screencastsHref}
-                            className={SECTION_LINK_CLASSES}
-                        >
+                        <SectionLink href={screencastsHref}>
                             All screencasts
-                        </Link>
+                        </SectionLink>
                     }
+                    fallback={<TileGridSkeleton />}
                 >
                     <RecentScreencastsSection
-                        href={screencastsHref}
-                        viewerName={viewer.name}
                         timezone={timezone}
+                        organization={organization}
                     />
                 </SectionCard>
 
-                <div className="grid grid-cols-[repeat(auto-fit,minmax(min(420px,100%),1fr))] gap-6">
-                    <UsageListSection
+                <div className="grid grid-cols-[repeat(auto-fit,minmax(min(480px,100%),1fr))] gap-4">
+                    <SectionCard
                         title="Top used websites & applications"
-                        items={UNAVAILABLE_METRICS.topUsage}
-                        emptyTitle="No usage recorded"
-                        emptyBody="Nothing tracked for websites or applications in this period"
-                    />
-                    <UsageListSection
-                        title="Top used unproductive websites & applications"
-                        items={UNAVAILABLE_METRICS.topUnproductiveUsage}
-                        tone="danger"
-                        emptyTitle="No unproductive usage"
-                        emptyBody="Nothing flagged as unproductive in this period"
-                    />
-                    <SectionCard title="Top projects" slot="topProjects">
-                        <TopProjectsSection />
+                        slot="summary"
+                    >
+                        <UsageListSection
+                            items={UNAVAILABLE_METRICS.topUsage}
+                            emptyTitle="No usage recorded"
+                            emptyBody="Nothing tracked for websites or applications in this period"
+                        />
                     </SectionCard>
+                    <SectionCard
+                        title="Top used unproductive websites & applications"
+                        slot="summary"
+                    >
+                        <UsageListSection
+                            items={UNAVAILABLE_METRICS.topUnproductiveUsage}
+                            tone="danger"
+                            emptyIcon={ShieldCheck}
+                            emptyFramed={false}
+                            emptyTitle="No unproductive usage"
+                            emptyBody="Nothing flagged as unproductive in this period."
+                        />
+                    </SectionCard>
+                    <TopProjectsSection
+                        meta={periodLabel}
+                        reportHref={
+                            can.organization.manageProjects
+                                ? projectsIndex.url({ organization })
+                                : undefined
+                        }
+                    />
                     <SectionCard title="Top tasks" slot="topTasks">
                         <TopTasksSection />
                     </SectionCard>
@@ -140,4 +215,4 @@ export default function UserDashboard() {
     );
 }
 
-UserDashboard.layout = { fullWidth: true };
+UserDashboard.layout = { fullWidth: true, scene: true };

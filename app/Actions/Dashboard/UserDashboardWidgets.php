@@ -19,7 +19,7 @@ use Illuminate\Support\Carbon;
 
 class UserDashboardWidgets
 {
-    private const int RECENT_SCREENCASTS = 7;
+    private const int RECENT_SCREENCASTS = 6;
 
     private const string TRACKED_BETWEEN = 'COALESCE(SUM(CASE WHEN started_at >= ? AND started_at < ? THEN tracked_seconds ELSE 0 END), 0)';
 
@@ -40,32 +40,36 @@ class UserDashboardWidgets
         };
     }
 
-    /** @return array{trackedSeconds: int, weekSeconds: int, monthSeconds: int, manualSeconds: int, idleSeconds: int} */
+    /** @return array{trackedSeconds: int, weekSeconds: int, dailyAverageSeconds: int, manualSeconds: int, idleSeconds: int} */
     public function summary(User $user, DashboardWindowDTO $window): array
     {
-        $today      = CarbonImmutable::now($window->timezone)->startOfDay();
-        $weekStart  = $today->startOfWeek(CarbonInterface::MONDAY)->utc();
-        $monthStart = $today->startOfMonth()->utc();
-        $tomorrow   = $today->addDay()->utc();
+        $today     = CarbonImmutable::now($window->timezone)->startOfDay();
+        $weekStart = $today->startOfWeek(CarbonInterface::MONDAY)->utc();
+        $tomorrow  = $today->addDay()->utc();
 
         $format = new TimeEntry()->getDateFormat();
-        $range  = fn(CarbonInterface $from, CarbonInterface $to) => [$from->format($format), $to->format($format)];
 
-        /** @var object{week_seconds: int|string, month_seconds: int|string} $toDate */
-        $toDate = $this->entries($user, $weekStart->min($monthStart), $tomorrow)
+        /** @var object{week_seconds: int|string} $toDate */
+        $toDate = $this->entries($user, $weekStart, $tomorrow)
             ->toBase()
-            ->selectRaw(self::TRACKED_BETWEEN . ' as week_seconds', $range($weekStart, $tomorrow))
-            ->selectRaw(self::TRACKED_BETWEEN . ' as month_seconds', $range($monthStart, $tomorrow))
+            ->selectRaw(self::TRACKED_BETWEEN . ' as week_seconds', [$weekStart->format($format), $tomorrow->format($format)])
             ->first();
 
         $measured = $this->measureTrackedTime->perPerson([$user->id], $window)[$user->id];
 
+        $trackedDays = $this->entries($user, $window->from, $window->to)
+            ->where('tracked_seconds', '>', 0)
+            ->pluck('started_at')
+            ->map(fn(CarbonInterface $startedAt) => $startedAt->copy()->setTimezone($window->timezone)->toDateString())
+            ->unique()
+            ->count();
+
         return [
-            'trackedSeconds' => $measured['trackedSeconds'],
-            'weekSeconds'    => (int) $toDate->week_seconds,
-            'monthSeconds'   => (int) $toDate->month_seconds,
-            'manualSeconds'  => $measured['manualSeconds'],
-            'idleSeconds'    => $measured['idleSeconds'],
+            'trackedSeconds'      => $measured['trackedSeconds'],
+            'weekSeconds'         => (int) $toDate->week_seconds,
+            'dailyAverageSeconds' => $trackedDays === 0 ? 0 : intdiv($measured['trackedSeconds'], $trackedDays),
+            'manualSeconds'       => $measured['manualSeconds'],
+            'idleSeconds'         => $measured['idleSeconds'],
         ];
     }
 
@@ -74,6 +78,7 @@ class UserDashboardWidgets
      *     date: string,
      *     startedAt: ?string,
      *     finishedAt: ?string,
+     *     trackedSeconds: int,
      *     bands: array<int, array{id: int, startedAt: string, endedAt: string, isManuallyAdjusted: bool, label: string}>,
      * }>}
      */
@@ -84,7 +89,7 @@ class UserDashboardWidgets
             ->with('project:id,name')
             ->orderBy('started_at')
             ->orderBy('id')
-            ->get(['id', 'project_id', 'started_at', 'ended_at', 'manually_adjusted_at'])
+            ->get(['id', 'project_id', 'started_at', 'ended_at', 'tracked_seconds', 'manually_adjusted_at'])
             ->groupBy(fn(TimeEntry $entry) => $entry->started_at->copy()->setTimezone($window->timezone)->toDateString());
 
         return [
@@ -135,6 +140,7 @@ class UserDashboardWidgets
      *     date: string,
      *     startedAt: ?string,
      *     finishedAt: ?string,
+     *     trackedSeconds: int,
      *     bands: array<int, array{id: int, startedAt: string, endedAt: string, isManuallyAdjusted: bool, label: string}>,
      * }
      */
@@ -158,10 +164,11 @@ class UserDashboardWidgets
         }
 
         return [
-            'date'       => $date,
-            'startedAt'  => $entries->first()?->started_at->toIso8601ZuluString('millisecond'),
-            'finishedAt' => $finishedAt?->toIso8601ZuluString('millisecond'),
-            'bands'      => $bands,
+            'date'           => $date,
+            'startedAt'      => $entries->first()?->started_at->toIso8601ZuluString('millisecond'),
+            'finishedAt'     => $finishedAt?->toIso8601ZuluString('millisecond'),
+            'trackedSeconds' => (int) $entries->sum('tracked_seconds'),
+            'bands'          => $bands,
         ];
     }
 

@@ -1,7 +1,7 @@
 'use client';
 
 import { Link } from '@inertiajs/react';
-import { Building2, Check, ChevronsUpDown, Plus } from 'lucide-react';
+import { Check, ChevronsUpDown, Plus } from 'lucide-react';
 import { useState } from 'react';
 
 import CreateOrganizationDialog from '@/components/create-organization-dialog';
@@ -23,6 +23,15 @@ import {
 import { cn } from '@/lib/utils';
 import dashboard from '@/routes/dashboard';
 import type { Organization } from '@/types';
+
+function initialsOf(name: string): string {
+    return name
+        .split(/\s+/)
+        .map((word) => word[0])
+        .join('')
+        .slice(0, 2)
+        .toUpperCase();
+}
 
 export function OrganizationSwitcher({
     organizations,
@@ -46,19 +55,19 @@ export function OrganizationSwitcher({
             <SidebarMenuItem>
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                        <SidebarMenuButton size="lg" variant="card">
-                            <div className="flex aspect-square size-8 items-center justify-center rounded-sm bg-sidebar-primary text-sidebar-primary-foreground group-data-[collapsible=icon]:size-10">
-                                <Building2 className="size-5" />
-                            </div>
-                            <div className="grid flex-1 text-left text-sm leading-tight">
-                                <span className="truncate font-medium">
-                                    {activeOrganization.name}
-                                </span>
-                                <span className="truncate text-xs text-slate-500 dark:text-slate-400">
-                                    Organization
-                                </span>
-                            </div>
-                            <ChevronsUpDown className="ml-auto" />
+                        <SidebarMenuButton
+                            size="lg"
+                            variant="card"
+                            aria-label={`Switch organization, current ${activeOrganization.name}`}
+                            className="h-11 gap-2.5 border-transparent bg-sidebar-selected py-0 pr-2.5 pl-[5px] text-sidebar-accent-foreground group-data-[collapsible=icon]:h-11! group-data-[collapsible=icon]:justify-start group-data-[collapsible=icon]:pl-[5px]! hover:bg-white/20 data-[state=open]:bg-white/20"
+                        >
+                            <span className="flex size-[30px] shrink-0 items-center justify-center rounded-[10px] bg-sidebar-primary text-xs font-bold text-sidebar-primary-foreground">
+                                {initialsOf(activeOrganization.name)}
+                            </span>
+                            <span className="flex-1 truncate text-sm font-semibold group-data-[collapsible=icon]:hidden">
+                                {activeOrganization.name}
+                            </span>
+                            <ChevronsUpDown className="ml-auto text-sidebar-faint group-data-[collapsible=icon]:hidden" />
                         </SidebarMenuButton>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent

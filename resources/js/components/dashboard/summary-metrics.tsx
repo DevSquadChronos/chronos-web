@@ -1,51 +1,80 @@
+import { Clock, MonitorCheck } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import MetricBar from '@/components/dashboard/metric-bar';
+import { TextSkeleton } from '@/components/dashboard/section-card';
 import {
+    BRAND_SURFACE_CLASSES,
     UNAVAILABLE_METRICS,
     formatDashboardDuration,
     formatPercent,
 } from '@/lib/dashboard';
+import { cn } from '@/lib/utils';
 
 type Props = {
     readonly trackedSeconds: number;
     readonly manualSeconds: number;
     readonly idleSeconds: number;
     readonly trackedCaption: string;
-    readonly trackedLinkText?: string;
-    readonly productiveLinkText?: string;
+    readonly isLoading?: boolean;
     readonly children?: ReactNode;
 };
 
-function HeroMetric({
+function MetricCard({
     label,
+    icon: Icon,
     value,
-    caption,
-    linkText,
+    meta,
+    isBrand = false,
 }: {
     readonly label: string;
+    readonly icon: LucideIcon;
     readonly value: string;
-    readonly caption: string;
-    readonly linkText?: string;
+    readonly meta: string;
+    readonly isBrand?: boolean;
 }) {
     return (
-        <div className="flex min-w-0 flex-[1_1_220px] flex-col gap-1">
-            <p className="text-sm font-medium text-slate-600 dark:text-slate-400">
-                {label}
-            </p>
-            <p className="text-4xl/11 font-semibold tracking-[-0.02em] text-foreground tabular-nums">
+        <div
+            className={cn(
+                '@container flex min-w-0 flex-col gap-2 rounded-2xl p-6',
+                isBrand
+                    ? BRAND_SURFACE_CLASSES
+                    : 'border border-dash-border bg-dash-surface',
+            )}
+        >
+            <div className="flex items-start justify-between gap-3">
+                <p
+                    className={cn(
+                        'text-xs/4 font-bold tracking-[0.12em] uppercase',
+                        isBrand ? 'text-thistle' : 'text-dash-text-3',
+                    )}
+                >
+                    {label}
+                </p>
+                <Icon
+                    aria-hidden="true"
+                    className={cn(
+                        'size-[18px] shrink-0',
+                        isBrand ? 'text-thistle' : 'text-dash-brand-text',
+                    )}
+                />
+            </div>
+            <p
+                className={cn(
+                    'font-brand text-[clamp(22px,14cqi,30px)]/9 font-extrabold tracking-[-0.03em] whitespace-nowrap tabular-nums',
+                    isBrand ? 'text-white' : 'text-dash-text',
+                )}
+            >
                 {value}
             </p>
-            <p className="text-xs text-slate-600 tabular-nums dark:text-slate-400">
-                {caption}
+            <p
+                className={cn(
+                    'text-[13px]/[18px] font-medium tabular-nums',
+                    isBrand ? 'text-thistle' : 'text-dash-text-3',
+                )}
+            >
+                {meta}
             </p>
-            {linkText === undefined ? null : (
-                <button
-                    type="button"
-                    className="mt-3 self-start rounded-sm text-sm font-medium text-indigo-600 hover:text-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:outline-none dark:text-indigo-400 dark:hover:text-indigo-300 dark:focus-visible:ring-indigo-400"
-                >
-                    {linkText}
-                </button>
-            )}
         </div>
     );
 }
@@ -55,61 +84,77 @@ export default function SummaryMetrics({
     manualSeconds,
     idleSeconds,
     trackedCaption,
-    trackedLinkText,
-    productiveLinkText,
+    isLoading = false,
     children,
 }: Props) {
-    return (
-        <div className="flex flex-wrap gap-x-12 gap-y-8">
-            <HeroMetric
-                label="Time tracked"
-                value={formatDashboardDuration(trackedSeconds)}
-                caption={trackedCaption}
-                linkText={trackedLinkText}
-            />
-            <HeroMetric
-                label="Productive usage"
-                value={formatDashboardDuration(
-                    UNAVAILABLE_METRICS.productiveSeconds,
-                )}
-                caption={`${formatPercent(UNAVAILABLE_METRICS.productiveSeconds, trackedSeconds)} of tracked time`}
-                linkText={productiveLinkText}
-            />
+    const productiveMeta =
+        trackedSeconds === 0
+            ? 'No activity yet'
+            : `${formatPercent(UNAVAILABLE_METRICS.productiveSeconds, trackedSeconds)} of tracked time`;
 
-            <div className="grid min-w-0 flex-[3_1_520px] grid-cols-[repeat(auto-fit,minmax(140px,1fr))] content-start gap-x-6 gap-y-6">
-                <MetricBar
-                    label="Meeting time"
-                    info="Time in calendar meetings"
-                    seconds={UNAVAILABLE_METRICS.meetingSeconds}
-                    totalSeconds={trackedSeconds}
+    return (
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(540px,100%),1fr))] gap-4">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(220px,100%),1fr))] gap-4">
+                <MetricCard
+                    isBrand
+                    label="Time tracked"
+                    icon={Clock}
+                    value={
+                        isLoading
+                            ? '—'
+                            : formatDashboardDuration(trackedSeconds)
+                    }
+                    meta={isLoading ? 'Loading…' : trackedCaption}
                 />
-                <MetricBar
-                    label="Idle time"
-                    info="No keyboard or mouse activity"
-                    seconds={idleSeconds}
-                    totalSeconds={trackedSeconds}
+                <MetricCard
+                    label="Productive usage"
+                    icon={MonitorCheck}
+                    value={
+                        isLoading
+                            ? '—'
+                            : formatDashboardDuration(
+                                  UNAVAILABLE_METRICS.productiveSeconds,
+                              )
+                    }
+                    meta={isLoading ? 'Loading…' : productiveMeta}
                 />
-                <MetricBar
-                    label="Unproductive usage"
-                    info="Apps and sites flagged as unproductive"
-                    seconds={UNAVAILABLE_METRICS.unproductiveSeconds}
-                    totalSeconds={trackedSeconds}
-                    tone="danger"
-                />
-                <MetricBar
-                    label="Manual time"
-                    info="Time added by hand"
-                    seconds={manualSeconds}
-                    totalSeconds={trackedSeconds}
-                    tone="warning"
-                />
-                <MetricBar
-                    label="Mobile time"
-                    info="Time tracked from the mobile app"
-                    seconds={UNAVAILABLE_METRICS.mobileSeconds}
-                    totalSeconds={trackedSeconds}
-                />
-                {children}
+            </div>
+
+            <div className="rounded-2xl border border-dash-border bg-dash-surface p-6">
+                {isLoading ? (
+                    <TextSkeleton />
+                ) : (
+                    <div className="grid grid-cols-[repeat(auto-fit,minmax(160px,1fr))] gap-4">
+                        <MetricBar
+                            label="Meeting time"
+                            seconds={UNAVAILABLE_METRICS.meetingSeconds}
+                            totalSeconds={trackedSeconds}
+                        />
+                        <MetricBar
+                            label="Idle minutes"
+                            seconds={idleSeconds}
+                            totalSeconds={trackedSeconds}
+                        />
+                        <MetricBar
+                            label="Unproductive usage"
+                            seconds={UNAVAILABLE_METRICS.unproductiveSeconds}
+                            totalSeconds={trackedSeconds}
+                            tone="danger"
+                        />
+                        <MetricBar
+                            label="Manual time"
+                            seconds={manualSeconds}
+                            totalSeconds={trackedSeconds}
+                            tone="warning"
+                        />
+                        <MetricBar
+                            label="Mobile time"
+                            seconds={UNAVAILABLE_METRICS.mobileSeconds}
+                            totalSeconds={trackedSeconds}
+                        />
+                        {children}
+                    </div>
+                )}
             </div>
         </div>
     );

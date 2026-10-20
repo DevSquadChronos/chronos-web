@@ -4,14 +4,14 @@ import DashboardSwitcher from '@/components/dashboard/dashboard-switcher';
 import type { DashboardKind } from '@/components/dashboard/dashboard-switcher';
 import PeriodTabs from '@/components/dashboard/period-tabs';
 import TimezoneSelect from '@/components/time/timezone-select';
-import { buttonVariants } from '@/components/ui/button';
 import { dashboardPeriodQuery } from '@/lib/dashboard';
-import { cn } from '@/lib/utils';
 import type { DashboardPeriod, DashboardWindow } from '@/types/dashboard';
 
 type Props = {
     readonly current: DashboardKind;
     readonly organization: string;
+    readonly title: string;
+    readonly context: string;
     readonly href: string;
     readonly exportHref: string;
     readonly query?: Readonly<Record<string, string | string[]>>;
@@ -24,6 +24,8 @@ type Props = {
 export default function DashboardHeader({
     current,
     organization,
+    title,
+    context,
     href,
     exportHref,
     query,
@@ -33,45 +35,59 @@ export default function DashboardHeader({
     children,
 }: Props) {
     return (
-        <header className="flex min-h-18 flex-wrap items-center justify-between gap-x-4 gap-y-3 border-b border-slate-200 bg-card px-6 py-3 @min-[1450px]:flex-nowrap dark:border-slate-700">
-            <div className="flex min-w-0 flex-wrap items-center gap-2.5 @min-[1450px]:shrink-0">
-                <DashboardSwitcher
-                    current={current}
-                    organization={organization}
-                    query={dashboardPeriodQuery(period, window)}
-                />
+        <div className="flex flex-col gap-5 font-brand">
+            <header className="flex flex-wrap items-start justify-between gap-4">
+                <div className="flex min-w-0 flex-col gap-1">
+                    <h1 className="text-3xl/9 font-extrabold tracking-[-0.025em] text-dash-text">
+                        {title}
+                    </h1>
+                    {context === '' ? null : (
+                        <p className="text-sm/5 font-medium text-dash-text-3">
+                            {context}
+                        </p>
+                    )}
+                </div>
 
-                {children}
-            </div>
-
-            <div className="flex min-w-0 flex-wrap items-center gap-2 @min-[1450px]:flex-nowrap">
                 <a
                     href={exportHref}
                     download
-                    className={cn(
-                        buttonVariants({
-                            variant: 'outline-neutral',
-                            size: 'sm',
-                        }),
-                        'h-9 shrink-0',
-                    )}
+                    className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-dash-border-strong px-3 text-[13px]/[18px] font-semibold text-dash-text transition-colors hover:bg-dash-tint focus-visible:ring-2 focus-visible:ring-dash-focus focus-visible:outline-none"
                 >
-                    <CloudDownload />
+                    <CloudDownload className="size-4" aria-hidden="true" />
                     Export
                 </a>
-                <TimezoneSelect
-                    organization={organization}
-                    timezone={timezone}
-                    className="h-9 max-w-80 min-w-36 rounded-[8px]"
-                />
-                <PeriodTabs
-                    href={href}
-                    query={query}
-                    period={period}
-                    window={window}
-                    timezone={timezone}
-                />
+            </header>
+
+            <div
+                role="toolbar"
+                aria-label="Dashboard filters"
+                className="flex flex-wrap items-start gap-3"
+            >
+                <div className="flex min-w-0 flex-wrap items-center gap-3">
+                    <DashboardSwitcher
+                        current={current}
+                        organization={organization}
+                        query={dashboardPeriodQuery(period, window)}
+                    />
+
+                    {children}
+                </div>
+
+                <div className="ms-auto flex min-w-0 flex-wrap items-center gap-3">
+                    <TimezoneSelect
+                        organization={organization}
+                        timezone={timezone}
+                        className="h-10 w-[220px] max-w-full gap-3 rounded-full border-dash-border-strong bg-dash-surface pr-3 pl-4 font-medium text-dash-text [&>span>svg]:hidden"
+                    />
+                    <PeriodTabs
+                        href={href}
+                        query={query}
+                        period={period}
+                        window={window}
+                        timezone={timezone}
+                    />
+                </div>
             </div>
-        </header>
+        </div>
     );
 }

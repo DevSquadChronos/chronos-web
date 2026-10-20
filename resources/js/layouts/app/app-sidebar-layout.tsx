@@ -6,16 +6,18 @@ import { cn } from '@/lib/utils';
 
 type Props = PropsWithChildren<{
     fullWidth?: boolean;
+    scene?: boolean;
 }>;
 
 export default function AppSidebarLayout({
     children,
     fullWidth = false,
+    scene = false,
 }: Readonly<Props>) {
     return (
-        <SidebarProvider>
+        <SidebarProvider className={cn(scene && 'bg-dash-scene')}>
             <AppSidebar />
-            <SidebarInset>
+            <SidebarInset className={cn(scene && 'bg-transparent')}>
                 <Navbar />
                 <div className="min-h-0 flex-1 overflow-y-auto">
                     <div

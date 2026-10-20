@@ -48,6 +48,8 @@
 
     --animate-sheen: sheen 4.8s cubic-bezier(0.45, 0, 0.2, 1) infinite;
     --animate-orbit: orbit 10s cubic-bezier(0.45, 0, 0.25, 1) 2s infinite;
+    --animate-dash-shimmer: dash-shimmer 1.2s linear infinite;
+    --animate-dash-grow: dash-grow 320ms cubic-bezier(0.2, 0, 0, 1) both;
 
     @keyframes sheen {
         0% {
@@ -56,6 +58,24 @@
         55%,
         100% {
             background-position: 0 0;
+        }
+    }
+
+    @keyframes dash-grow {
+        from {
+            transform: scaleX(0);
+        }
+        to {
+            transform: scaleX(1);
+        }
+    }
+
+    @keyframes dash-shimmer {
+        from {
+            background-position: 200% 0;
+        }
+        to {
+            background-position: -200% 0;
         }
     }
 
@@ -104,14 +124,32 @@
     --accent-foreground: var(--text-primary);
     --destructive-foreground: var(--text-white);
     --input: var(--border-primary);
-    --sidebar: var(--bg-secondary);
-    --sidebar-foreground: var(--text-secondary);
-    --sidebar-primary: var(--bg-brand-solid);
-    --sidebar-primary-foreground: var(--text-white);
-    --sidebar-accent: var(--bg-brand-primary);
-    --sidebar-accent-foreground: var(--border-brand);
-    --sidebar-border: var(--border-secondary);
-    --sidebar-ring: var(--border-brand);
+    --sidebar: #0e172a;
+    --sidebar-foreground: #e7e3f0;
+    --sidebar-primary: #d4c4ea;
+    --sidebar-primary-foreground: #5f2087;
+    --sidebar-accent: rgb(255 255 255 / 0.08);
+    --sidebar-accent-foreground: #ffffff;
+    --sidebar-border: rgb(212 196 234 / 0.14);
+    --sidebar-ring: #53f4ff;
+    --sidebar-selected: rgb(255 255 255 / 0.15);
+    --sidebar-item: #a9aec0;
+    --sidebar-icon: #8f95ac;
+    --sidebar-muted: #c9cbd8;
+    --sidebar-faint: #9ea4ba;
+    --sidebar-rule: rgb(212 196 234 / 0.16);
+    --sidebar-material:
+        radial-gradient(
+            120% 60% at 0% 0%,
+            rgb(122 52 173 / 0.55),
+            transparent 60%
+        ),
+        radial-gradient(
+            90% 50% at 100% 100%,
+            rgb(42 11 110 / 0.7),
+            transparent 70%
+        ),
+        linear-gradient(180deg, #140b2e 0%, #0e172a 55%);
 
     --chart-1: oklch(0.86 0.085 230);
     --chart-2: oklch(0.73 0.125 245);
@@ -132,6 +170,25 @@
     --auth-brand-text: #5f2087;
     --auth-focus: #7a34ad;
     --auth-danger: #b42318;
+    --dash-scene: #f6f4f9;
+    --dash-surface: #ffffff;
+    --dash-sunken: #f3f0f7;
+    --dash-tint: #f1ebf8;
+    --dash-border: #c9bedb;
+    --dash-border-soft: #e6e0ee;
+    --dash-border-strong: #8e86a3;
+    --dash-text: #0e172a;
+    --dash-text-2: #4a5168;
+    --dash-text-3: #6b7189;
+    --dash-brand-text: #5f2087;
+    --dash-series-1: #5f2087;
+    --dash-success: #01676e;
+    --dash-warning: #8a5a00;
+    --dash-danger: #b42318;
+    --dash-worked: #4fb3b8;
+    --dash-adjusted: #e8b04a;
+    --dash-segment: #0e172a;
+    --dash-focus: #7a34ad;
     --font-sans: Inter, ui-sans-serif, sans-serif, system-ui;
     --font-serif: Noto Serif Georgian, ui-serif, serif;
     --font-mono: Geist Mono, monospace;
@@ -192,14 +249,18 @@
     --accent-foreground: var(--text-primary);
     --destructive-foreground: oklch(0.97 0.014 254.604);
     --input: var(--border-secondary);
-    --sidebar: var(--bg-primary);
-    --sidebar-foreground: var(--text-secondary);
-    --sidebar-primary: var(--bg-brand-solid);
-    --sidebar-primary-foreground: var(--text-white);
-    --sidebar-accent: var(--bg-brand-primary);
-    --sidebar-accent-foreground: var(--border-brand);
-    --sidebar-border: var(--border-secondary);
-    --sidebar-ring: var(--border-brand);
+    --sidebar-material:
+        radial-gradient(
+            120% 60% at 0% 0%,
+            rgb(122 52 173 / 0.5),
+            transparent 60%
+        ),
+        radial-gradient(
+            90% 50% at 100% 100%,
+            rgb(42 11 110 / 0.55),
+            transparent 70%
+        ),
+        linear-gradient(180deg, #120a2a 0%, #080b17 55%);
 
     --chart-1: oklch(0.9214 0.0248 257.65);
     --chart-2: oklch(0.7597 0.0804 267.01);
@@ -219,6 +280,25 @@
     --auth-brand-text: #c9b3ee;
     --auth-focus: #53f4ff;
     --auth-danger: #fda29b;
+    --dash-scene: #0a0d1c;
+    --dash-surface: rgb(255 255 255 / 0.03);
+    --dash-sunken: rgb(255 255 255 / 0.08);
+    --dash-tint: rgb(212 196 234 / 0.1);
+    --dash-border: rgb(212 196 234 / 0.12);
+    --dash-border-soft: rgb(255 255 255 / 0.12);
+    --dash-border-strong: #7d86a8;
+    --dash-text: #f2f0f7;
+    --dash-text-2: #b8bccb;
+    --dash-text-3: #a3a9be;
+    --dash-brand-text: #c9b3ee;
+    --dash-series-1: #a77be0;
+    --dash-success: #3fb8bf;
+    --dash-warning: #f3c77a;
+    --dash-danger: #f28b82;
+    --dash-worked: #5ccfd4;
+    --dash-adjusted: #f5cf85;
+    --dash-segment: #5f2087;
+    --dash-focus: #53f4ff;
     --font-sans: Inter, ui-sans-serif, sans-serif, system-ui;
     --font-serif: Noto Serif Georgian, ui-serif, serif;
     --font-mono: Geist Mono, monospace;
@@ -285,6 +365,12 @@
     --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-ring: var(--sidebar-ring);
+    --color-sidebar-selected: var(--sidebar-selected);
+    --color-sidebar-item: var(--sidebar-item);
+    --color-sidebar-icon: var(--sidebar-icon);
+    --color-sidebar-muted: var(--sidebar-muted);
+    --color-sidebar-faint: var(--sidebar-faint);
+    --color-sidebar-rule: var(--sidebar-rule);
 
     --color-auth-bg: var(--auth-bg);
     --color-auth-surface: var(--auth-surface);
@@ -298,6 +384,26 @@
     --color-auth-brand-text: var(--auth-brand-text);
     --color-auth-focus: var(--auth-focus);
     --color-auth-danger: var(--auth-danger);
+
+    --color-dash-scene: var(--dash-scene);
+    --color-dash-surface: var(--dash-surface);
+    --color-dash-sunken: var(--dash-sunken);
+    --color-dash-tint: var(--dash-tint);
+    --color-dash-border: var(--dash-border);
+    --color-dash-border-soft: var(--dash-border-soft);
+    --color-dash-border-strong: var(--dash-border-strong);
+    --color-dash-text: var(--dash-text);
+    --color-dash-text-2: var(--dash-text-2);
+    --color-dash-text-3: var(--dash-text-3);
+    --color-dash-brand-text: var(--dash-brand-text);
+    --color-dash-series-1: var(--dash-series-1);
+    --color-dash-success: var(--dash-success);
+    --color-dash-warning: var(--dash-warning);
+    --color-dash-danger: var(--dash-danger);
+    --color-dash-worked: var(--dash-worked);
+    --color-dash-adjusted: var(--dash-adjusted);
+    --color-dash-segment: var(--dash-segment);
+    --color-dash-focus: var(--dash-focus);
 
     --font-sans: var(--font-sans);
     --font-mono: var(--font-mono);

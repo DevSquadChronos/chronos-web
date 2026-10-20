@@ -19,7 +19,7 @@ export default function DashboardWidget({
             fallback={fallback}
             rescue={({ reloading }) => (
                 <div className="flex flex-col items-start gap-2">
-                    <p className="text-sm text-muted-foreground">
+                    <p className="text-sm font-medium text-dash-text-3">
                         This didn't load.
                     </p>
                     <Button

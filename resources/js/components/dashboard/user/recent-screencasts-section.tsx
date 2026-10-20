@@ -1,56 +1,70 @@
 import { usePage } from '@inertiajs/react';
 import { Camera } from 'lucide-react';
 import ScreencastCard from '@/components/dashboard/screencast-card';
-import SectionEmptyState from '@/components/dashboard/section-empty-state';
-import { formatClock } from '@/lib/time-entries';
-import type { UserDashboardRecentScreencasts } from '@/types/user-dashboard';
+import SectionEmptyState, {
+    NothingToShowYet,
+} from '@/components/dashboard/section-empty-state';
+import { formatTimeOfDay, localDateOf } from '@/lib/time-entries';
+import { index as screencastsIndex } from '@/routes/screencasts';
+import type {
+    UserDashboardRecentScreencasts,
+    UserDashboardSummary,
+} from '@/types/user-dashboard';
 
 type PageProps = {
     recentScreencasts: UserDashboardRecentScreencasts;
+    summary?: UserDashboardSummary;
 };
 
 type Props = {
-    readonly href: string;
-    readonly viewerName: string;
     readonly timezone: string;
+    readonly organization: string;
 };
 
 export default function RecentScreencastsSection({
-    href,
-    viewerName,
     timezone,
+    organization,
 }: Props) {
-    const { recentScreencasts } = usePage<PageProps>().props;
+    const { recentScreencasts, summary } = usePage<PageProps>().props;
 
     if (recentScreencasts.data.length === 0) {
-        return (
+        return summary?.trackedSeconds === 0 ? (
+            <NothingToShowYet />
+        ) : (
             <SectionEmptyState
                 icon={Camera}
+                tone="no-results"
                 title="No screencasts in this period"
             />
         );
     }
 
     return (
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-4">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-4">
             {recentScreencasts.data.map((capture) => {
-                const time = formatClock(capture.capturedAt, timezone);
+                const time = formatTimeOfDay(capture.capturedAt, timezone);
 
                 return (
                     <ScreencastCard
                         key={capture.id}
-                        href={href}
+                        href={screencastsIndex.url(
+                            { organization },
+                            {
+                                query: {
+                                    view: 'day',
+                                    date: localDateOf(
+                                        capture.capturedAt,
+                                        timezone,
+                                    ),
+                                },
+                            },
+                        )}
                         thumbnailUrl={capture.thumbnailUrl}
                         alt={`Screencast at ${time}`}
                     >
-                        <div className="flex flex-col">
-                            <span className="text-sm font-semibold text-foreground tabular-nums">
-                                {time}
-                            </span>
-                            <span className="truncate text-xs text-muted-foreground">
-                                {viewerName}
-                            </span>
-                        </div>
+                        <span className="text-sm font-medium text-dash-text-3 tabular-nums">
+                            {time}
+                        </span>
                     </ScreencastCard>
                 );
             })}

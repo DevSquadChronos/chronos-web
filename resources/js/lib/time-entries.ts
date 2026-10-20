@@ -34,6 +34,14 @@ export function formatClock(instant: string | null, timezone: string): string {
     }).format(new Date(instant));
 }
 
+export function formatTimeOfDay(instant: string, timezone: string): string {
+    return new Intl.DateTimeFormat('en-US', {
+        hour: 'numeric',
+        minute: '2-digit',
+        timeZone: timezone,
+    }).format(new Date(instant));
+}
+
 export function formatDayLabel(date: string, timezone: string): string {
     return new Intl.DateTimeFormat('en-US', {
         month: 'short',
@@ -54,10 +62,14 @@ export function shiftDate(date: string, days: number): string {
     return shifted.toISOString().slice(0, 10);
 }
 
-export function todayIn(timezone: string): string {
+export function localDateOf(instant: string, timezone: string): string {
     return new Intl.DateTimeFormat('en-CA', { timeZone: timezone }).format(
-        new Date(),
+        new Date(instant),
     );
+}
+
+export function todayIn(timezone: string): string {
+    return localDateOf(new Date().toISOString(), timezone);
 }
 
 export function secondsIntoDay(
