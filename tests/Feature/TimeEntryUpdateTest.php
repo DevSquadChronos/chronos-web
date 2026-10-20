@@ -141,6 +141,38 @@ test('an entry may keep its own range without tripping the overlap check', funct
         ->assertSessionHasNoErrors();
 });
 
+test('an edit that keeps the exact start does not collide with the entry ending seconds before it', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+
+    editTimeEntryFor($organization, $member, $project, '2026-09-15T18:01:44.994Z', '2026-09-15T18:12:15.589Z');
+    $entry = editTimeEntryFor($organization, $member, $project, '2026-09-15T18:12:16.855Z', '2026-09-15T18:33:15.121Z');
+
+    actingAs($member)
+        ->put(timeEntryUpdateUrl($organization, $entry), timeEntryUpdatePayload($project, $entry, [
+            'started_at' => '2026-09-15T18:12:16.855Z',
+            'ended_at'   => '2026-09-15T18:34:00.000Z',
+        ]))
+        ->assertSessionHasNoErrors();
+});
+
+test('an edit that rounds the start down to the minute overlaps the entry ending seconds before it', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+
+    editTimeEntryFor($organization, $member, $project, '2026-09-15T18:01:44.994Z', '2026-09-15T18:12:15.589Z');
+    $entry = editTimeEntryFor($organization, $member, $project, '2026-09-15T18:12:16.855Z', '2026-09-15T18:33:15.121Z');
+
+    actingAs($member)
+        ->put(timeEntryUpdateUrl($organization, $entry), timeEntryUpdatePayload($project, $entry, [
+            'started_at' => '2026-09-15T18:12:00.000Z',
+            'ended_at'   => '2026-09-15T18:34:00.000Z',
+        ]))
+        ->assertSessionHasErrors('started_at');
+});
+
 test('a range outside the viewed day is rejected', function () {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;

@@ -14,7 +14,12 @@ import {
 import type { EntryDraft } from '@/components/time/time-entry-row';
 import { useTimeEntryShortcuts } from '@/hooks/use-time-entry-shortcuts';
 import { formatDashboardDuration } from '@/lib/dashboard';
-import { clockToInstant, formatClock, localDateOf } from '@/lib/time-entries';
+import {
+    clockToInstant,
+    formatClock,
+    localDateOf,
+    todayIn,
+} from '@/lib/time-entries';
 import { cn } from '@/lib/utils';
 import entryRoutes from '@/routes/time/entries';
 import type { Paginator } from '@/types/pagination';
@@ -56,8 +61,10 @@ function orderedMessages(errors: Readonly<Record<string, string>>): string[] {
 
 function IntervalErrors({
     errors,
+    repeated = false,
 }: {
     readonly errors: Readonly<Record<string, string>>;
+    readonly repeated?: boolean;
 }) {
     const messages = orderedMessages(errors);
 
@@ -67,8 +74,9 @@ function IntervalErrors({
 
     return (
         <div
-            id={INTERVAL_ERRORS_ID}
-            role="alert"
+            id={repeated ? undefined : INTERVAL_ERRORS_ID}
+            role={repeated ? undefined : 'alert'}
+            aria-hidden={repeated || undefined}
             className="flex items-start gap-3 rounded-2xl bg-danger-50 px-3 py-2 text-sm text-danger-700 dark:bg-danger-500/14 dark:text-danger-300"
         >
             <CircleAlertIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
@@ -88,11 +96,11 @@ function startOf(row: Row): string {
     return row.kind === 'worked' ? row.entry.startedAt : row.gap.startedAt;
 }
 
-function lastEndedClock(
+function lastEndedInstant(
     timeline: readonly TimelineBand[],
     date: string,
     timezone: string,
-): string {
+): string | null {
     const lastEnd = timeline.reduce<string | null>(
         (latest, band) =>
             band.endedAt !== null && (latest === null || band.endedAt > latest)
@@ -101,11 +109,27 @@ function lastEndedClock(
         null,
     );
 
-    if (lastEnd === null || localDateOf(lastEnd, timezone) !== date) {
-        return '';
+    return lastEnd === null || localDateOf(lastEnd, timezone) !== date
+        ? null
+        : lastEnd;
+}
+
+/**
+ * The form only shows minutes, so a clock that still matches the instant it
+ * came from sends that instant back with its seconds. Rounding it down to the
+ * minute would overlap the interval right before it by a few seconds.
+ */
+function instantFor(
+    clock: string,
+    exact: string | null,
+    date: string,
+    timezone: string,
+): string | null {
+    if (exact !== null && formatClock(exact, timezone) === clock) {
+        return exact;
     }
 
-    return formatClock(lastEnd, timezone);
+    return clockToInstant(clock, date, timezone);
 }
 
 function freshAddDraft(): EntryDraft {
@@ -152,8 +176,11 @@ export default function TimeEntriesTable({
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [processing, setProcessing] = useState(false);
     const [pendingDelete, setPendingDelete] = useState<EntryRow | null>(null);
-    const suggestedStart = lastEndedClock(timeline, date, timezone);
+    const lastEnd = lastEndedInstant(timeline, date, timezone);
+    const suggestedStart =
+        lastEnd === null ? '' : formatClock(lastEnd, timezone);
     const [addDraft, setAddDraft] = useState(freshAddDraft);
+    const limitToNowIn = date === todayIn(timezone) ? timezone : undefined;
     const [previousTimeline, setPreviousTimeline] = useState(timeline);
     const container = useRef<HTMLDivElement>(null);
 
@@ -193,7 +220,7 @@ export default function TimeEntriesTable({
                 endedClock: formatClock(entry.endedAt, timezone),
                 projectId: String(entry.project.id),
                 taskId: entry.task === null ? null : String(entry.task.id),
-                reason: '',
+                reason: entry.reason ?? '',
             });
         },
         [timezone],
@@ -221,7 +248,12 @@ export default function TimeEntriesTable({
     }, []);
 
     const confirmAdding = useCallback(() => {
-        const startedAt = clockToInstant(addDraft.startedClock, date, timezone);
+        const startedAt = instantFor(
+            addDraft.startedClock,
+            lastEnd,
+            date,
+            timezone,
+        );
         const endedAt = clockToInstant(addDraft.endedClock, date, timezone);
 
         if (startedAt === null || endedAt === null) {
@@ -262,7 +294,7 @@ export default function TimeEntriesTable({
                 onFinish: () => setProcessing(false),
             },
         );
-    }, [addDraft, date, memberId, organization, timezone]);
+    }, [addDraft, date, lastEnd, memberId, organization, timezone]);
 
     const confirmEditing = useCallback(
         (entry: EntryRow) => {
@@ -270,12 +302,18 @@ export default function TimeEntriesTable({
                 return;
             }
 
-            const startedAt = clockToInstant(
+            const startedAt = instantFor(
                 draft.startedClock,
+                entry.startedAt,
                 date,
                 timezone,
             );
-            const endedAt = clockToInstant(draft.endedClock, date, timezone);
+            const endedAt = instantFor(
+                draft.endedClock,
+                entry.endedAt,
+                date,
+                timezone,
+            );
 
             if (startedAt === null || endedAt === null) {
                 setErrors({
@@ -446,6 +484,7 @@ export default function TimeEntriesTable({
                             {canEdit && editingId === null && (
                                 <TimeEntryEditRow
                                     isAddRow
+                                    limitToNowIn={limitToNowIn}
                                     draft={addDraft}
                                     projects={projects}
                                     errors={errors}
@@ -487,6 +526,7 @@ export default function TimeEntriesTable({
                                     draft !== null ? (
                                     <TimeEntryEditRow
                                         key={entry.id}
+                                        limitToNowIn={limitToNowIn}
                                         draft={draft}
                                         projects={projects}
                                         errors={errors}
@@ -526,6 +566,8 @@ export default function TimeEntriesTable({
                     </table>
                 </div>
             </div>
+
+            <IntervalErrors errors={errors} repeated />
 
             <PaginationFooter paginator={entries} only={ONLY} />
 

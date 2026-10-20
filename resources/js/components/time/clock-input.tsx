@@ -10,6 +10,7 @@ import {
 import { usePortalContainer } from '@/hooks/use-portal-container';
 import {
     clockMinutes,
+    formatClock,
     formatClockValue,
     parseClock,
     roundDownToStep,
@@ -41,6 +42,7 @@ type Props = Readonly<{
     invalid?: boolean;
     errorId?: string;
     autoFocus?: boolean;
+    limitToNowIn?: string;
 }>;
 
 function durationHint(minutes: number): string {
@@ -52,6 +54,16 @@ function durationHint(minutes: number): string {
     }
 
     return minutes % 60 === 0 ? `${hours}h` : `${hours}h ${rest}m`;
+}
+
+function optionsUpTo(latest: string | null): readonly string[] {
+    if (latest === null) {
+        return CLOCK_OPTIONS;
+    }
+
+    const earlier = CLOCK_OPTIONS.filter((clock) => clock <= latest);
+
+    return earlier.includes(latest) ? earlier : [...earlier, latest];
 }
 
 function displayOf(value: string, format: TimeFormat): string {
@@ -68,12 +80,15 @@ export default function ClockInput({
     invalid = false,
     errorId,
     autoFocus = false,
+    limitToNowIn,
 }: Props) {
     const [open, setOpen] = useState(false);
     const [highlighted, setHighlighted] = useState(DEFAULT_CLOCK);
     const [text, setText] = useState(() => displayOf(value, format));
     const [focused, setFocused] = useState(false);
     const [previousValue, setPreviousValue] = useState(value);
+    const [latest, setLatest] = useState<string | null>(null);
+    const [typedFuture, setTypedFuture] = useState(false);
     const inputRef = useRef<HTMLInputElement>(null);
     const listRef = useRef<HTMLUListElement | null>(null);
     const listboxId = useId();
@@ -84,30 +99,46 @@ export default function ClockInput({
 
         if (!focused) {
             setText(displayOf(value, format));
+            setTypedFuture(false);
         }
     }
 
     const unreadable = text.trim() !== '' && parseClock(text) === null;
     const anchorMinutes = anchor === undefined ? null : clockMinutes(anchor);
 
+    const options = optionsUpTo(latest);
+
     const optionId = (clock: string) => `${listboxId}-${clock}`;
 
+    const currentClock = (): string | null =>
+        limitToNowIn === undefined
+            ? null
+            : formatClock(new Date().toISOString(), limitToNowIn);
+
     const openList = () => {
-        setHighlighted(
-            roundDownToStep(value, STEP_MINUTES) ?? suggested ?? DEFAULT_CLOCK,
-        );
+        const now = currentClock();
+        const wanted =
+            roundDownToStep(value, STEP_MINUTES) ?? suggested ?? DEFAULT_CLOCK;
+
+        setLatest(now);
+        setHighlighted(now !== null && wanted > now ? now : wanted);
         setOpen(true);
     };
 
     const select = (clock: string) => {
+        setTypedFuture(false);
         setText(displayOf(clock, format));
         onChange(clock);
         setOpen(false);
     };
 
     const type = (next: string) => {
+        const parsed = parseClock(next);
+        const now = currentClock();
+
         setText(next);
-        onChange(parseClock(next) ?? '');
+        setTypedFuture(parsed !== null && now !== null && parsed > now);
+        onChange(parsed ?? '');
     };
 
     const settle = () => {
@@ -119,13 +150,10 @@ export default function ClockInput({
     };
 
     const moveHighlight = (offset: number) => {
-        const index = CLOCK_OPTIONS.indexOf(highlighted);
-        const next = Math.min(
-            CLOCK_OPTIONS.length - 1,
-            Math.max(0, index + offset),
-        );
+        const index = options.indexOf(highlighted);
+        const next = Math.min(options.length - 1, Math.max(0, index + offset));
 
-        setHighlighted(CLOCK_OPTIONS[next]);
+        setHighlighted(options[next]);
     };
 
     const attachList = useCallback((node: HTMLUListElement | null) => {
@@ -225,7 +253,7 @@ export default function ClockInput({
                         aria-activedescendant={
                             open ? optionId(highlighted) : undefined
                         }
-                        aria-invalid={invalid || unreadable}
+                        aria-invalid={invalid || unreadable || typedFuture}
                         aria-describedby={invalid ? errorId : undefined}
                         className="h-10 w-full pr-8 pl-3 font-mono text-[13px] tabular-nums"
                     />
@@ -264,7 +292,7 @@ export default function ClockInput({
                     aria-label={ariaLabel}
                     className="flex max-h-[302px] flex-col gap-0.5 overflow-y-auto p-1.5"
                 >
-                    {CLOCK_OPTIONS.map((clock) => {
+                    {options.map((clock) => {
                         const minutes = clockMinutes(clock) ?? 0;
                         const beforeAnchor =
                             anchorMinutes !== null && minutes <= anchorMinutes;

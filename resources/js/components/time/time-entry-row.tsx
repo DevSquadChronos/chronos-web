@@ -183,6 +183,7 @@ type EditProps = {
     readonly processing: boolean;
     readonly isAddRow?: boolean;
     readonly startedSuggestion?: string;
+    readonly limitToNowIn?: string;
     readonly onChange: (draft: EntryDraft) => void;
     readonly onCancel: () => void;
     readonly onConfirm: () => void;
@@ -195,6 +196,7 @@ export function TimeEntryEditRow({
     processing,
     isAddRow = false,
     startedSuggestion,
+    limitToNowIn,
     onChange,
     onCancel,
     onConfirm,
@@ -236,6 +238,7 @@ export function TimeEntryEditRow({
                         onChange({ ...draft, endedClock })
                     }
                     ariaLabel="Time ended"
+                    limitToNowIn={limitToNowIn}
                     format={EDIT_TIME_FORMAT}
                     anchor={draft.startedClock || undefined}
                     suggested={endedSuggestion}
