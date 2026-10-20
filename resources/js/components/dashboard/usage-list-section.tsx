@@ -57,14 +57,14 @@ export default function UsageListSection({
                 return (
                     <li key={item.key} className="flex items-center gap-3 py-3">
                         <Icon
-                            className="size-5 shrink-0 text-dash-text-3"
+                            className="size-5 shrink-0 text-muted-foreground"
                             aria-hidden="true"
                         />
-                        <span className="basis-2/5 truncate text-sm font-semibold text-dash-text">
+                        <span className="basis-2/5 truncate text-sm font-semibold text-foreground">
                             {item.name}
                         </span>
                         <span
-                            className="h-1.5 min-w-12 flex-1 overflow-hidden rounded-[2px] bg-dash-sunken"
+                            className="h-1.5 min-w-12 flex-1 overflow-hidden rounded-[2px] bg-muted"
                             aria-hidden="true"
                         >
                             <span
@@ -77,7 +77,7 @@ export default function UsageListSection({
                                 }}
                             />
                         </span>
-                        <span className="min-w-[7ch] text-right text-sm font-semibold text-dash-text tabular-nums">
+                        <span className="min-w-[7ch] text-right text-sm font-semibold text-foreground tabular-nums">
                             {formatDashboardDuration(item.seconds)}
                         </span>
                     </li>

@@ -8,7 +8,7 @@ type Props = {
 
 export default function GoogleAuthButton({ intent }: Props) {
     return (
-        <Button variant="brand-outline" display="block" asChild>
+        <Button variant="outline-neutral" size="lg" display="block" asChild>
             <a href={redirect.url({ query: { intent } })}>
                 <GoogleIcon className="size-[18px]" />
                 Continue with Google

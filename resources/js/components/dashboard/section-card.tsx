@@ -37,7 +37,7 @@ export function SectionLink({
             method={method}
             data={data}
             as={as}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-1.5 text-[13px]/[18px] font-semibold text-dash-brand-text transition-colors hover:bg-dash-tint focus-visible:ring-2 focus-visible:ring-dash-focus focus-visible:outline-none"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-1.5 text-[13px]/[18px] font-semibold text-brand transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >
             {children}
             <ArrowRight className="size-4" aria-hidden="true" />
@@ -50,11 +50,11 @@ function SkeletonBlock({ className }: { readonly className: string }) {
         <div
             aria-hidden="true"
             className={cn(
-                'relative overflow-hidden rounded-[6px] bg-dash-sunken',
+                'relative overflow-hidden rounded-[6px] bg-muted',
                 className,
             )}
         >
-            <div className="absolute inset-0 animate-dash-shimmer bg-[linear-gradient(90deg,transparent,rgb(255_255_255/0.55),transparent)] bg-size-[200%_100%] motion-reduce:animate-none dark:opacity-20" />
+            <div className="absolute inset-0 animate-shimmer bg-[linear-gradient(90deg,transparent,rgb(255_255_255/0.55),transparent)] bg-size-[200%_100%] motion-reduce:animate-none dark:opacity-20" />
         </div>
     );
 }
@@ -96,10 +96,10 @@ export function TileGridSkeleton() {
             {TILES.map((tile) => (
                 <div
                     key={tile}
-                    className="overflow-hidden rounded-2xl border border-dash-border"
+                    className="overflow-hidden rounded-2xl border border-border"
                 >
                     <SkeletonBlock className="aspect-[16/10] rounded-none" />
-                    <div className="border-t border-dash-border-soft px-4 py-3">
+                    <div className="border-t border-divider px-4 py-3">
                         <SkeletonBlock className="h-3 w-12" />
                     </div>
                 </div>
@@ -139,16 +139,16 @@ export function SectionCardHeader({
     return (
         <CardHeader className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-0 pb-4">
             <div className="flex min-w-0 flex-col gap-0.5">
-                <h2 className="text-base/6 font-bold text-dash-text">
+                <h2 className="text-base/6 font-bold text-foreground">
                     {title}
                 </h2>
                 {subtitle === undefined ? null : (
-                    <div className="text-sm/5 font-medium text-dash-text-3">
+                    <div className="text-sm/5 font-medium text-muted-foreground">
                         {subtitle}
                     </div>
                 )}
                 {meta === undefined ? null : (
-                    <p className="text-[13px]/[18px] font-medium text-dash-text-3">
+                    <p className="text-[13px]/[18px] font-medium text-muted-foreground">
                         {meta}
                     </p>
                 )}

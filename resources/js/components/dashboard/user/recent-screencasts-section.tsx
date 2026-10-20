@@ -62,7 +62,7 @@ export default function RecentScreencastsSection({
                         thumbnailUrl={capture.thumbnailUrl}
                         alt={`Screencast at ${time}`}
                     >
-                        <span className="text-sm font-medium text-dash-text-3 tabular-nums">
+                        <span className="text-sm font-medium text-muted-foreground tabular-nums">
                             {time}
                         </span>
                     </ScreencastCard>

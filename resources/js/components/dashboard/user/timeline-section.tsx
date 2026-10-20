@@ -2,7 +2,7 @@ import { usePage } from '@inertiajs/react';
 import { Clock } from 'lucide-react';
 import SectionEmptyState from '@/components/dashboard/section-empty-state';
 import TimelineBar from '@/components/dashboard/user/timeline-bar';
-import { BRAND_SURFACE_CLASSES } from '@/lib/dashboard';
+import { FEATURED_SURFACE_CLASSES } from '@/lib/dashboard';
 import { formatTimeOfDay } from '@/lib/time-entries';
 import { cn } from '@/lib/utils';
 import type { UserDashboardTimeline } from '@/types/user-dashboard';
@@ -53,8 +53,8 @@ export default function TimelineSection({ timezone, launchUrl }: Props) {
                     <a
                         href={launchUrl}
                         className={cn(
-                            BRAND_SURFACE_CLASSES,
-                            'inline-flex h-8 items-center rounded-full px-3 text-[13px]/[18px] font-semibold text-white focus-visible:ring-2 focus-visible:ring-dash-focus focus-visible:outline-none',
+                            FEATURED_SURFACE_CLASSES,
+                            'inline-flex h-8 items-center rounded-full px-3 text-[13px]/[18px] font-semibold text-white focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
                         )}
                     >
                         Open Tracker

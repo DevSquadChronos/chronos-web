@@ -35,14 +35,14 @@ export default function DashboardHeader({
     children,
 }: Props) {
     return (
-        <div className="flex flex-col gap-5 font-brand">
+        <div className="flex flex-col gap-5 font-sans">
             <header className="flex flex-wrap items-start justify-between gap-4">
                 <div className="flex min-w-0 flex-col gap-1">
-                    <h1 className="text-3xl/9 font-extrabold tracking-[-0.025em] text-dash-text">
+                    <h1 className="text-3xl/9 font-extrabold tracking-[-0.025em] text-foreground">
                         {title}
                     </h1>
                     {context === '' ? null : (
-                        <p className="text-sm/5 font-medium text-dash-text-3">
+                        <p className="text-sm/5 font-medium text-muted-foreground">
                             {context}
                         </p>
                     )}
@@ -51,7 +51,7 @@ export default function DashboardHeader({
                 <a
                     href={exportHref}
                     download
-                    className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-dash-border-strong px-3 text-[13px]/[18px] font-semibold text-dash-text transition-colors hover:bg-dash-tint focus-visible:ring-2 focus-visible:ring-dash-focus focus-visible:outline-none"
+                    className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-input px-3 text-[13px]/[18px] font-semibold text-foreground transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 >
                     <CloudDownload className="size-4" aria-hidden="true" />
                     Export
@@ -77,7 +77,7 @@ export default function DashboardHeader({
                     <TimezoneSelect
                         organization={organization}
                         timezone={timezone}
-                        className="h-10 w-[220px] max-w-full gap-3 rounded-full border-dash-border-strong bg-dash-surface pr-3 pl-4 font-medium text-dash-text [&>span>svg]:hidden"
+                        className="h-10 w-[220px] max-w-full gap-3 rounded-full border-input bg-card pr-3 pl-4 font-medium text-foreground [&>span>svg]:hidden"
                     />
                     <PeriodTabs
                         href={href}

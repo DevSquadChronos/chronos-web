@@ -15,7 +15,7 @@ export default function AppSidebarLayout({
     scene = false,
 }: Readonly<Props>) {
     return (
-        <SidebarProvider className={cn(scene && 'bg-dash-scene')}>
+        <SidebarProvider className={cn(scene && 'bg-background')}>
             <AppSidebar />
             <SidebarInset className={cn(scene && 'bg-transparent')}>
                 <Navbar />

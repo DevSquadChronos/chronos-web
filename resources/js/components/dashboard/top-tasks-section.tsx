@@ -18,17 +18,17 @@ export default function TopTasksSection() {
         <ul className="flex flex-col">
             {topTasks.tasks.map((task) => (
                 <li key={task.key} className="flex items-center gap-3 py-3">
-                    <span className="min-w-0 flex-1 truncate text-sm font-semibold text-dash-text">
+                    <span className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">
                         {task.title ?? 'No task'}
                     </span>
-                    <span className="inline-flex h-5 max-w-40 min-w-0 items-center gap-1.5 rounded-full bg-dash-tint px-1.5 text-xs font-bold tracking-[0.08em] text-tekhelet uppercase dark:text-thistle">
+                    <span className="inline-flex h-5 max-w-40 min-w-0 items-center gap-1.5 rounded-full bg-accent px-1.5 text-xs font-bold tracking-[0.08em] text-tekhelet uppercase dark:text-thistle">
                         <span
                             aria-hidden="true"
                             className="size-1.5 shrink-0 rounded-full bg-current"
                         />
                         <span className="truncate">{task.projectName}</span>
                     </span>
-                    <span className="min-w-[7ch] text-right text-sm font-semibold text-dash-text tabular-nums">
+                    <span className="min-w-[7ch] text-right text-sm font-semibold text-foreground tabular-nums">
                         {formatDashboardDuration(task.seconds)}
                     </span>
                 </li>

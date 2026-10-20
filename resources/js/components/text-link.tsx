@@ -12,7 +12,7 @@ export default function TextLink({
     return (
         <Link
             className={cn(
-                'font-semibold text-auth-brand-text no-underline underline-offset-4 transition-colors duration-300 ease-out hover:underline',
+                'font-semibold text-brand no-underline underline-offset-4 transition-colors duration-300 ease-out hover:underline',
                 className,
             )}
             {...props}

@@ -9,11 +9,11 @@ export type MetricTone =
     | 'neutral';
 
 export const METRIC_FILL_COLORS: Record<MetricTone, string> = {
-    series: 'bg-dash-series-1',
-    danger: 'bg-dash-danger',
-    warning: 'bg-dash-warning',
-    success: 'bg-dash-success',
-    neutral: 'bg-dash-border-strong',
+    series: 'bg-series-1',
+    danger: 'bg-destructive',
+    warning: 'bg-warning',
+    success: 'bg-success',
+    neutral: 'bg-input',
 };
 
 type Props = {
@@ -37,11 +37,11 @@ export default function MetricBar({
     return (
         <div className="flex min-w-0 items-start justify-between gap-3">
             <div className="flex min-w-0 flex-col gap-2.5">
-                <p className="truncate text-sm font-semibold text-dash-text">
+                <p className="truncate text-sm font-semibold text-foreground">
                     {label}
                 </p>
                 <div
-                    className="h-1.5 w-[72px] overflow-hidden rounded-[2px] bg-dash-sunken"
+                    className="h-1.5 w-[72px] overflow-hidden rounded-[2px] bg-muted"
                     aria-hidden="true"
                 >
                     <div
@@ -55,10 +55,10 @@ export default function MetricBar({
             </div>
 
             <div className="flex shrink-0 flex-col items-end gap-0.5">
-                <p className="text-sm font-semibold text-dash-text tabular-nums">
+                <p className="text-sm font-semibold text-foreground tabular-nums">
                     {valueLabel ?? formatDashboardDuration(seconds)}
                 </p>
-                <p className="text-[13px]/[18px] font-medium text-dash-text-3 tabular-nums">
+                <p className="text-[13px]/[18px] font-medium text-muted-foreground tabular-nums">
                     {formatPercent(seconds, totalSeconds)}
                 </p>
             </div>

@@ -102,7 +102,7 @@ export default function ProjectDonut({
                         r={RADIUS}
                         fill="none"
                         strokeWidth={THICKNESS}
-                        className="stroke-dash-sunken"
+                        className="stroke-muted"
                     />
 
                     {segments.map(({ slice, length, offset }, rank) => {
@@ -139,19 +139,19 @@ export default function ProjectDonut({
                 <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-6 text-center">
                     {centerLabel !== undefined && hovered === null ? (
                         <>
-                            <p className="max-w-full truncate text-[13px]/[18px] font-medium text-dash-text-3">
+                            <p className="max-w-full truncate text-[13px]/[18px] font-medium text-muted-foreground">
                                 {centerLabel}
                             </p>
-                            <p className="font-brand text-xl font-extrabold text-dash-text tabular-nums">
+                            <p className="font-sans text-xl font-extrabold text-foreground tabular-nums">
                                 {formatDashboardDuration(totalSeconds)}
                             </p>
                         </>
                     ) : (
                         <>
-                            <p className="font-brand text-3xl/9 font-extrabold text-dash-text tabular-nums">
+                            <p className="font-sans text-3xl/9 font-extrabold text-foreground tabular-nums">
                                 {formatPercent(focused.seconds, totalSeconds)}
                             </p>
-                            <p className="max-w-full truncate text-[13px]/[18px] font-medium text-dash-text-3">
+                            <p className="max-w-full truncate text-[13px]/[18px] font-medium text-muted-foreground">
                                 {focused.label}
                             </p>
                         </>
@@ -169,7 +169,7 @@ export default function ProjectDonut({
                             onFocus={() => setHovered(slice.key)}
                             onBlur={() => setHovered(null)}
                             className={cn(
-                                'grid w-full cursor-default grid-cols-[10px_minmax(0,1fr)_auto] items-center gap-2 rounded-sm text-left text-sm font-medium text-dash-text-2 transition-opacity focus-visible:ring-2 focus-visible:ring-dash-focus focus-visible:outline-none',
+                                'grid w-full cursor-default grid-cols-[10px_minmax(0,1fr)_auto] items-center gap-2 rounded-sm text-left text-sm font-medium text-body transition-opacity focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
                                 dims(slice) && 'opacity-50',
                             )}
                         >
@@ -180,7 +180,7 @@ export default function ProjectDonut({
                                 )}
                             />
                             <span className="truncate">{slice.label}</span>
-                            <span className="font-semibold text-dash-text tabular-nums">
+                            <span className="font-semibold text-foreground tabular-nums">
                                 {formatDashboardDuration(slice.seconds)}
                             </span>
                         </button>

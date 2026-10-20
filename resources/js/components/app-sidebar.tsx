@@ -157,7 +157,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         <Sidebar
             variant="floating"
             collapsible="icon"
-            className="font-brand"
+            className="font-sans"
             {...props}
         >
             <span

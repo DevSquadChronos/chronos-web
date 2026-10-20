@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import MetricBar from '@/components/dashboard/metric-bar';
 import { TextSkeleton } from '@/components/dashboard/section-card';
 import {
-    BRAND_SURFACE_CLASSES,
+    FEATURED_SURFACE_CLASSES,
     UNAVAILABLE_METRICS,
     formatDashboardDuration,
     formatPercent,
@@ -25,28 +25,28 @@ function MetricCard({
     icon: Icon,
     value,
     meta,
-    isBrand = false,
+    isFeatured = false,
 }: {
     readonly label: string;
     readonly icon: LucideIcon;
     readonly value: string;
     readonly meta: string;
-    readonly isBrand?: boolean;
+    readonly isFeatured?: boolean;
 }) {
     return (
         <div
             className={cn(
                 '@container flex min-w-0 flex-col gap-2 rounded-2xl p-6',
-                isBrand
-                    ? BRAND_SURFACE_CLASSES
-                    : 'border border-dash-border bg-dash-surface',
+                isFeatured
+                    ? FEATURED_SURFACE_CLASSES
+                    : 'border border-border bg-card',
             )}
         >
             <div className="flex items-start justify-between gap-3">
                 <p
                     className={cn(
                         'text-xs/4 font-bold tracking-[0.12em] uppercase',
-                        isBrand ? 'text-thistle' : 'text-dash-text-3',
+                        isFeatured ? 'text-thistle' : 'text-muted-foreground',
                     )}
                 >
                     {label}
@@ -55,14 +55,14 @@ function MetricCard({
                     aria-hidden="true"
                     className={cn(
                         'size-[18px] shrink-0',
-                        isBrand ? 'text-thistle' : 'text-dash-brand-text',
+                        isFeatured ? 'text-thistle' : 'text-brand',
                     )}
                 />
             </div>
             <p
                 className={cn(
-                    'font-brand text-[clamp(22px,14cqi,30px)]/9 font-extrabold tracking-[-0.03em] whitespace-nowrap tabular-nums',
-                    isBrand ? 'text-white' : 'text-dash-text',
+                    'font-sans text-[clamp(22px,14cqi,30px)]/9 font-extrabold tracking-[-0.03em] whitespace-nowrap tabular-nums',
+                    isFeatured ? 'text-white' : 'text-foreground',
                 )}
             >
                 {value}
@@ -70,7 +70,7 @@ function MetricCard({
             <p
                 className={cn(
                     'text-[13px]/[18px] font-medium tabular-nums',
-                    isBrand ? 'text-thistle' : 'text-dash-text-3',
+                    isFeatured ? 'text-thistle' : 'text-muted-foreground',
                 )}
             >
                 {meta}
@@ -96,7 +96,7 @@ export default function SummaryMetrics({
         <div className="grid grid-cols-[repeat(auto-fit,minmax(min(540px,100%),1fr))] gap-4">
             <div className="grid grid-cols-[repeat(auto-fit,minmax(min(220px,100%),1fr))] gap-4">
                 <MetricCard
-                    isBrand
+                    isFeatured
                     label="Time tracked"
                     icon={Clock}
                     value={
@@ -120,7 +120,7 @@ export default function SummaryMetrics({
                 />
             </div>
 
-            <div className="rounded-2xl border border-dash-border bg-dash-surface p-6">
+            <div className="rounded-2xl border border-border bg-card p-6">
                 {isLoading ? (
                     <TextSkeleton />
                 ) : (

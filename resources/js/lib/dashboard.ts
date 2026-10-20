@@ -101,10 +101,10 @@ export function screencastsPeriodQuery(
 }
 
 export const SECTION_CARD_CLASSES =
-    'gap-0 rounded-2xl border border-dash-border bg-dash-surface p-6 shadow-none';
+    'gap-0 rounded-2xl border border-border bg-card p-6 shadow-none';
 
-export const BRAND_SURFACE_CLASSES =
-    'border border-transparent [--brand-surface:var(--color-oxford)] [background:linear-gradient(180deg,rgb(255_255_255/0.06),transparent_40%)_padding-box,linear-gradient(var(--brand-surface),var(--brand-surface))_padding-box,linear-gradient(135deg,rgb(255_255_255/0.3),#8b6cff_55%,var(--color-electric))_border-box] dark:[--brand-surface:#0b1122]';
+export const FEATURED_SURFACE_CLASSES =
+    'border border-transparent [--featured-surface:var(--color-oxford)] [background:linear-gradient(180deg,rgb(255_255_255/0.06),transparent_40%)_padding-box,linear-gradient(var(--featured-surface),var(--featured-surface))_padding-box,linear-gradient(135deg,rgb(255_255_255/0.3),#8b6cff_55%,var(--color-electric))_border-box] dark:[--featured-surface:#0b1122]';
 
 export const UNAVAILABLE_METRICS: {
     readonly meetingSeconds: number;

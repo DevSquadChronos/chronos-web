@@ -75,7 +75,7 @@ export default function TeamDashboard() {
         <>
             <Head title="Dashboard" />
 
-            <div className="flex flex-col gap-5 pt-7 pr-8 pb-7 pl-5 font-brand">
+            <div className="flex flex-col gap-5 pt-7 pr-8 pb-7 pl-5 font-sans">
                 <DashboardHeader
                     current="team"
                     organization={organization}

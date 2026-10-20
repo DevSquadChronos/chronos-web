@@ -24,24 +24,24 @@ export default function SectionEmptyState({
         <div
             className={cn(
                 'flex flex-1 flex-col items-center justify-center gap-4 px-6 py-8 text-center',
-                framed && 'rounded-2xl border border-dashed border-dash-border',
+                framed && 'rounded-2xl border border-dashed border-border',
             )}
         >
             <div
                 className={cn(
                     'flex size-12 items-center justify-center rounded-full',
                     tone === 'first-run'
-                        ? 'bg-dash-tint text-dash-brand-text'
-                        : 'bg-dash-sunken text-dash-text-3',
+                        ? 'bg-accent text-brand'
+                        : 'bg-muted text-muted-foreground',
                 )}
             >
                 <Icon className="size-6" aria-hidden="true" />
             </div>
 
             <div className="flex max-w-[360px] flex-col gap-1">
-                <p className="text-base font-bold text-dash-text">{title}</p>
+                <p className="text-base font-bold text-foreground">{title}</p>
                 {body === undefined ? null : (
-                    <p className="text-sm font-medium text-dash-text-3">
+                    <p className="text-sm font-medium text-muted-foreground">
                         {body}
                     </p>
                 )}

@@ -40,7 +40,7 @@ export default function DashboardSwitcher({
     return (
         <nav
             aria-label="Dashboard"
-            className="flex h-[42px] shrink-0 items-center gap-0.5 rounded-2xl border border-dash-border-strong bg-dash-surface p-1"
+            className="flex h-[42px] shrink-0 items-center gap-0.5 rounded-2xl border border-input bg-card p-1"
         >
             {OPTIONS.map((option) => {
                 const isCurrent = option.kind === current;
@@ -51,10 +51,10 @@ export default function DashboardSwitcher({
                         href={href(option.kind)}
                         aria-current={isCurrent ? 'page' : undefined}
                         className={cn(
-                            'flex h-8 items-center rounded-lg px-3.5 text-[13px]/[18px] transition-colors focus-visible:ring-2 focus-visible:ring-dash-focus focus-visible:outline-none',
+                            'flex h-8 items-center rounded-lg px-3.5 text-[13px]/[18px] transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
                             isCurrent
-                                ? 'bg-dash-tint font-semibold text-dash-brand-text'
-                                : 'font-medium text-dash-text-3 hover:text-dash-text',
+                                ? 'bg-accent font-semibold text-brand'
+                                : 'font-medium text-muted-foreground hover:text-foreground',
                         )}
                     >
                         {option.label}

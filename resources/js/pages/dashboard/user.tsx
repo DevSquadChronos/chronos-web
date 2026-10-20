@@ -71,7 +71,7 @@ export default function UserDashboard() {
         <>
             <Head title="Dashboard" />
 
-            <div className="flex flex-col gap-5 pt-7 pr-8 pb-7 pl-5 font-brand">
+            <div className="flex flex-col gap-5 pt-7 pr-8 pb-7 pl-5 font-sans">
                 <DashboardHeader
                     current="user"
                     organization={organization}
@@ -144,7 +144,7 @@ export default function UserDashboard() {
                                         { organization },
                                         { query: { period: 'today' } },
                                     )}
-                                    className="inline-flex h-8 items-center rounded-full px-3 text-[13px]/[18px] font-semibold text-dash-text transition-colors hover:bg-dash-sunken focus-visible:ring-2 focus-visible:ring-dash-focus focus-visible:outline-none"
+                                    className="inline-flex h-8 items-center rounded-full px-3 text-[13px]/[18px] font-semibold text-foreground transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                 >
                                     Back to today
                                 </Link>

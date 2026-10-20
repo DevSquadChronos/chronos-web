@@ -8,13 +8,13 @@ export default function Divider({
     return (
         <div
             className={cn(
-                'flex items-center gap-3 font-brand-mono text-[11px] tracking-[.04em] text-auth-text-3 uppercase',
+                'flex items-center gap-3 font-mono text-[11px] tracking-[.04em] text-muted-foreground uppercase',
                 className,
             )}
         >
-            <div className="h-px flex-1 bg-auth-border-soft" />
+            <div className="h-px flex-1 bg-divider" />
             <span>or</span>
-            <div className="h-px flex-1 bg-auth-border-soft" />
+            <div className="h-px flex-1 bg-divider" />
         </div>
     );
 }

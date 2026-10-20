@@ -13,8 +13,8 @@ const HOUR = 3600;
 const MAX_HOURLY_TICKS = 13;
 
 const KIND_FILLS = {
-    worked: 'bg-dash-worked',
-    adjusted: 'bg-dash-adjusted',
+    worked: 'bg-timeline-worked',
+    adjusted: 'bg-timeline-adjusted',
 } as const;
 
 type Kind = keyof typeof KIND_FILLS;
@@ -100,10 +100,10 @@ export default function TimelineBar({ day, timezone }: Props) {
                             key={item.label}
                             className="inline-flex items-baseline gap-2"
                         >
-                            <dt className="text-lg font-medium text-dash-text-3">
+                            <dt className="text-lg font-medium text-muted-foreground">
                                 {item.label}
                             </dt>
-                            <dd className="text-lg font-extrabold tracking-[-0.02em] text-dash-text tabular-nums">
+                            <dd className="text-lg font-extrabold tracking-[-0.02em] text-foreground tabular-nums">
                                 {item.value}
                             </dd>
                         </div>
@@ -114,7 +114,7 @@ export default function TimelineBar({ day, timezone }: Props) {
                     {kinds.map((kind) => (
                         <li
                             key={kind}
-                            className="inline-flex items-center gap-1.5 text-[13px]/[18px] font-medium text-dash-text-3"
+                            className="inline-flex items-center gap-1.5 text-[13px]/[18px] font-medium text-muted-foreground"
                         >
                             <span
                                 aria-hidden="true"
@@ -133,13 +133,13 @@ export default function TimelineBar({ day, timezone }: Props) {
                 <div
                     role="group"
                     aria-label="Day timeline"
-                    className="relative h-7 rounded-lg bg-dash-sunken"
+                    className="relative h-7 rounded-lg bg-muted"
                 >
                     {hours.slice(1, -1).map((hour) => (
                         <span
                             key={hour}
                             aria-hidden="true"
-                            className="absolute inset-y-0 w-px bg-dash-border-soft"
+                            className="absolute inset-y-0 w-px bg-divider"
                             style={{ left: `${percent(hour)}%` }}
                         />
                     ))}
@@ -160,7 +160,7 @@ export default function TimelineBar({ day, timezone }: Props) {
                                         onFocus={() => setHovered(segment.id)}
                                         onBlur={() => setHovered(null)}
                                         className={cn(
-                                            'absolute inset-y-0 origin-left animate-dash-grow cursor-default rounded-[6px] ring-1 ring-dash-surface transition-opacity ring-inset focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-dash-focus focus-visible:outline-none motion-reduce:animate-none',
+                                            'absolute inset-y-0 origin-left animate-grow cursor-default rounded-[6px] ring-1 ring-card transition-opacity ring-inset focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:animate-none',
                                             KIND_FILLS[segment.kind],
                                             hovered !== null &&
                                                 hovered !== segment.id &&
@@ -175,7 +175,7 @@ export default function TimelineBar({ day, timezone }: Props) {
                                 </TooltipTrigger>
                                 <TooltipContent>
                                     {segment.label} ·{' '}
-                                    <span className="font-brand-mono">
+                                    <span className="font-mono">
                                         {segment.clockRange}
                                     </span>{' '}
                                     · {segment.duration}
@@ -193,7 +193,7 @@ export default function TimelineBar({ day, timezone }: Props) {
                         <span
                             key={hour}
                             className={cn(
-                                'absolute font-brand-mono text-xs/[18px] font-medium text-dash-text-3',
+                                'absolute font-mono text-xs/[18px] font-medium text-muted-foreground',
                                 hour === rangeStart && 'translate-x-0',
                                 hour === rangeEnd && '-translate-x-full',
                                 hour !== rangeStart &&

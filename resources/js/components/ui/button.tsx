@@ -5,7 +5,7 @@ import { Slot } from "radix-ui"
 import { cn } from "@/lib/utils"
 
 const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center rounded-md font-medium whitespace-nowrap transition-all outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "inline-flex shrink-0 items-center justify-center whitespace-nowrap transition-[background-color,border-color,color,box-shadow,filter] outline-none focus-visible:shadow-[0_0_0_2px_var(--color-background),0_0_0_4px_var(--color-ring)] active:translate-y-px disabled:pointer-events-none disabled:opacity-40 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
@@ -13,19 +13,17 @@ const buttonVariants = cva(
         neutral: "btn-neutral",
         danger: "btn-danger",
         secondary: "btn-secondary",
-        "outline-neutral": "btn-neutral btn-outline",
-        outline: "btn-primary btn-outline",
-        ghost: "btn-primary btn-ghost",
-        link: "btn-primary btn-link",
-        brand: "btn-brand",
-        "brand-outline": "btn-brand-outline",
+        "outline-neutral": "btn-outline-neutral",
+        outline: "btn-outline",
+        ghost: "btn-ghost",
+        link: "btn-link",
       },
       size: {
         default:
-          "gap-2 pl-[12px] pr-[14px] py-[12px] text-base leading-5 [&_svg:not([class*='size-'])]:size-5",
-        xs: "gap-1.5 pl-[8px] pr-[10px] py-[8px] text-xs [&_svg:not([class*='size-'])]:size-4",
-        sm: "gap-1.5 pl-[10px] pr-[12px] py-[9px] text-sm [&_svg:not([class*='size-'])]:size-[18px]",
-        lg: "gap-2 pl-[14px] pr-[16px] py-[12px] text-base [&_svg:not([class*='size-'])]:size-6",
+          "h-10 gap-2 px-4 text-sm [&_svg:not([class*='size-'])]:size-[18px]",
+        xs: "h-[30px] gap-1.5 px-2.5 text-[13px] [&_svg:not([class*='size-'])]:size-4",
+        sm: "h-8 gap-1.5 px-3 text-[13px] [&_svg:not([class*='size-'])]:size-4",
+        lg: "h-11 gap-2.5 px-5 text-sm [&_svg:not([class*='size-'])]:size-[18px]",
         icon: "size-9",
         "icon-xs": "size-6 [&_svg:not([class*='size-'])]:size-3",
         "icon-sm": "size-8",

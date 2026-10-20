@@ -31,8 +31,8 @@ function ProjectsTable({
     readonly topProjects: Readonly<DashboardTopProjects>;
 }) {
     return (
-        <div className="overflow-hidden rounded-lg border border-dash-border-soft">
-            <table className="w-full text-[13px]/[18px] font-medium text-dash-text-2">
+        <div className="overflow-hidden rounded-lg border border-divider">
+            <table className="w-full text-[13px]/[18px] font-medium text-body">
                 <caption className="sr-only">Time by project</caption>
                 <thead className="[--band-end:var(--color-oxford)] [background:radial-gradient(60%_260%_at_0_0,rgb(122_52_173/0.55),transparent_60%),linear-gradient(180deg,#140b2e,var(--band-end))] dark:[--band-end:#0b1122]">
                     <tr className="h-11 text-xs font-bold tracking-[0.08em] text-white uppercase">
@@ -48,7 +48,7 @@ function ProjectsTable({
                     {topProjects.slices.map((slice, rank) => (
                         <tr
                             key={slice.key}
-                            className="h-11 border-t border-dash-border-soft"
+                            className="h-11 border-t border-divider"
                         >
                             <td className="max-w-0 px-4">
                                 <span className="flex items-center gap-2">
@@ -67,7 +67,7 @@ function ProjectsTable({
                                     </span>
                                 </span>
                             </td>
-                            <td className="px-4 text-right font-semibold whitespace-nowrap text-dash-text tabular-nums">
+                            <td className="px-4 text-right font-semibold whitespace-nowrap text-foreground tabular-nums">
                                 {formatDashboardDuration(slice.seconds)}
                             </td>
                         </tr>
@@ -129,7 +129,7 @@ export default function TopProjectsSection({
                         aria-pressed={isTable}
                         aria-label={isTable ? 'Show as chart' : 'Show as table'}
                         onClick={() => setView(isTable ? 'chart' : 'table')}
-                        className="flex size-[30px] items-center justify-center rounded-full text-dash-text-2 transition-colors hover:bg-dash-sunken focus-visible:ring-2 focus-visible:ring-dash-focus focus-visible:outline-none"
+                        className="flex size-[30px] items-center justify-center rounded-full text-body transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                     >
                         <ToggleIcon className="size-4" aria-hidden="true" />
                     </button>
