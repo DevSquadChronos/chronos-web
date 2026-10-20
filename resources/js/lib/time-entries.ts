@@ -1,4 +1,4 @@
-export const SECONDS_IN_DAY = 86400;
+const SECONDS_IN_DAY = 86400;
 
 export function formatDuration(seconds: number): string {
     const safe = Math.max(0, Math.round(seconds));
@@ -175,27 +175,6 @@ export function secondsIntoDay(
 
     return Math.min(SECONDS_IN_DAY, Math.max(0, elapsed));
 }
-export function maskClock(value: string): string {
-    const cleaned = value.replace(/[^\d:]/g, '');
-    const separator = cleaned.indexOf(':');
-
-    if (separator === -1) {
-        const digits = cleaned.slice(0, 4);
-
-        return digits.length > 2
-            ? `${digits.slice(0, 2)}:${digits.slice(2)}`
-            : digits;
-    }
-
-    const hours = cleaned.slice(0, separator).slice(0, 2);
-    const minutes = cleaned
-        .slice(separator + 1)
-        .replace(/:/g, '')
-        .slice(0, 2);
-
-    return `${hours}:${minutes}`;
-}
-
 export function roundDownToStep(
     clock: string,
     stepMinutes: number,
