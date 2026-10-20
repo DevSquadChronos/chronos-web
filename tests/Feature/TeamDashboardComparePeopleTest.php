@@ -317,9 +317,9 @@ test('the rows add up to the summary', function () {
     expect(array_sum(array_column($rows, 'trackedSeconds')))->toBe($summary['trackedSeconds'])
         ->and($summary['trackedSeconds'])->toBe(6000)
         ->and(array_sum(array_column($rows, 'manualSeconds')))->toBe($summary['manualSeconds'])
-        ->and($summary['manualSeconds'])->toBeGreaterThan(0)
+        ->and($summary['manualSeconds'])->toBe(600)
         ->and(array_sum(array_column($rows, 'idleSeconds')))->toBe($summary['idleSeconds'])
-        ->and($summary['idleSeconds'])->toBeGreaterThan(0);
+        ->and($summary['idleSeconds'])->toBe(300);
 });
 
 test('a row shows whether the person is working now', function () {

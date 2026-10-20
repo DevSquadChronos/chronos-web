@@ -6,7 +6,9 @@ import SectionEmptyState, {
     TEAM_NOTHING_TO_SHOW_BODY,
 } from '@/components/dashboard/section-empty-state';
 import UserAvatar from '@/components/user-avatar';
+import { AVATAR_INITIALS_CLASSES } from '@/lib/dashboard';
 import { formatTimeOfDay, localDateOf } from '@/lib/time-entries';
+import { cn } from '@/lib/utils';
 import { index as screencastsIndex } from '@/routes/screencasts';
 import type {
     TeamDashboardRecentScreencasts,
@@ -69,9 +71,12 @@ export default function TeamScreencastsSection({
                             <UserAvatar
                                 user={capture.person}
                                 className="size-7"
-                                fallbackClassName="text-xs"
+                                fallbackClassName={cn(
+                                    AVATAR_INITIALS_CLASSES,
+                                    'text-[11px]',
+                                )}
                             />
-                            <div className="flex min-w-0 flex-col">
+                            <div className="flex min-w-0 flex-col gap-0.5">
                                 <span className="truncate text-[13px]/[18px] font-medium text-foreground">
                                     {capture.person.name}
                                 </span>

@@ -16,6 +16,7 @@ import {
 } from '@/components/ui/popover';
 import UserAvatar from '@/components/user-avatar';
 import { usePortalContainer } from '@/hooks/use-portal-container';
+import { AVATAR_INITIALS_CLASSES } from '@/lib/dashboard';
 import { cn } from '@/lib/utils';
 import type { PersonOptionGroups } from '@/types/dashboard';
 
@@ -73,7 +74,14 @@ export default function PeoplePicker({
         .filter((group) => group.options.length > 0);
 
     useLayoutEffect(() => {
-        inputRef.current?.setAttribute('aria-expanded', String(open));
+        const input = inputRef.current;
+
+        if (input === null || fieldRef.current === null) {
+            return;
+        }
+
+        fieldRef.current.htmlFor = input.id;
+        input.setAttribute('aria-expanded', String(open));
     }, [open]);
 
     const changeOpen = (next: boolean) => {
@@ -128,7 +136,7 @@ export default function PeoplePicker({
                                 return (
                                     <span
                                         key={id}
-                                        className="inline-flex h-6 max-w-full items-center gap-1 rounded-full bg-accent pr-1.5 pl-2.5 text-xs font-semibold text-brand"
+                                        className="inline-flex h-6 max-w-full items-center gap-1 rounded-full bg-accent pr-1.5 pl-2.5 text-xs font-semibold text-tekhelet dark:text-thistle"
                                     >
                                         <span className="truncate">{name}</span>
                                         <button
@@ -154,7 +162,6 @@ export default function PeoplePicker({
                             })}
                             <CommandPrimitive.Input
                                 ref={inputRef}
-                                aria-label={LABEL}
                                 value={search}
                                 onValueChange={(next) => {
                                     setSearch(next);
@@ -167,7 +174,7 @@ export default function PeoplePicker({
                                         ? undefined
                                         : `All people (${personOptions.active.length})`
                                 }
-                                className="h-7 min-w-0 flex-[1_0_80px] bg-transparent text-sm/5 font-medium text-foreground outline-none placeholder:text-muted-foreground"
+                                className="h-5 min-w-0 flex-[1_0_80px] bg-transparent text-sm/5 font-medium text-foreground outline-none placeholder:text-muted-foreground"
                             />
                         </span>
                         <ChevronDown
@@ -182,7 +189,7 @@ export default function PeoplePicker({
                 <PopoverContent
                     align="start"
                     container={portalContainer}
-                    className="w-(--radix-popover-trigger-width) rounded-2xl p-1.5"
+                    className="w-(--radix-popover-trigger-width) rounded-2xl border-divider p-1.5 shadow-[0_24px_56px_-20px_rgb(14_23_42/0.35),0_2px_8px_-2px_rgb(14_23_42/0.08)] dark:shadow-[0_24px_48px_-16px_rgb(0_0_0/0.6)]"
                     onOpenAutoFocus={(event) => event.preventDefault()}
                     onCloseAutoFocus={(event) => event.preventDefault()}
                     onMouseDown={(event) => event.preventDefault()}
@@ -199,7 +206,12 @@ export default function PeoplePicker({
                         {groups.map((group) => (
                             <CommandGroup
                                 key={group.heading}
-                                heading={group.heading}
+                                heading={
+                                    groups.length > 1
+                                        ? group.heading
+                                        : undefined
+                                }
+                                className="p-0 [&_[cmdk-group-items]]:flex [&_[cmdk-group-items]]:flex-col [&_[cmdk-group-items]]:gap-0.5"
                             >
                                 {group.options.map((person) => (
                                     <CommandItem
@@ -207,14 +219,18 @@ export default function PeoplePicker({
                                         value={person.value}
                                         keywords={[person.label]}
                                         onSelect={() => pick(person.value)}
-                                        className="min-h-9 gap-2 rounded-xl px-2 text-sm/5 font-medium data-[selected=true]:bg-muted data-[selected=true]:text-foreground"
+                                        className="min-h-9 gap-2 rounded-lg px-2 py-0 text-sm/5 font-medium data-[selected=true]:bg-muted data-[selected=true]:text-foreground"
                                     >
                                         <UserAvatar
                                             user={{
                                                 name: person.label,
                                                 avatar: person.avatar,
                                             }}
-                                            size="sm"
+                                            className="size-6"
+                                            fallbackClassName={cn(
+                                                AVATAR_INITIALS_CLASSES,
+                                                'text-[10px]',
+                                            )}
                                         />
                                         <span className="truncate">
                                             {person.label}

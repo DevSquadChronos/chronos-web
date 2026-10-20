@@ -3,10 +3,12 @@ import { ArrowDown, ArrowUp, ChevronsUpDown, Users } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useMemo, useState } from 'react';
 import ClientPaginationFooter from '@/components/client-pagination-footer';
-import { TableRowsSkeleton } from '@/components/dashboard/section-card';
+import { DataTableSkeleton } from '@/components/dashboard/section-card';
 import SectionEmptyState from '@/components/dashboard/section-empty-state';
 import UserAvatar from '@/components/user-avatar';
 import {
+    AVATAR_INITIALS_CLASSES,
+    TABLE_HEAD_BAND_CLASSES,
     UNAVAILABLE_METRICS,
     formatDashboardDuration,
     formatPercent,
@@ -209,12 +211,15 @@ function PersonCell({
     readonly row: Readonly<TeamDashboardPersonRow>;
 }) {
     return (
-        <div role="cell" className="flex min-w-0 items-center gap-3">
+        <div role="cell" className="flex min-w-0 items-center gap-2">
             <span className="relative flex shrink-0">
                 <UserAvatar
                     user={{ name: row.name, avatar: row.avatar }}
                     className="size-7"
-                    fallbackClassName="text-xs"
+                    fallbackClassName={cn(
+                        AVATAR_INITIALS_CLASSES,
+                        'text-[11px]',
+                    )}
                 />
                 <span
                     aria-hidden="true"
@@ -224,7 +229,7 @@ function PersonCell({
                     )}
                 />
             </span>
-            <span className="flex min-w-0 flex-col">
+            <span className="flex min-w-0 flex-col gap-0.5">
                 <span className="truncate text-foreground">{row.name}</span>
                 <span className="truncate text-xs/4 font-medium text-muted-foreground">
                     {row.isWorkingNow ? 'Working' : 'Offline'}
@@ -274,7 +279,7 @@ export function ComparePeopleSkeleton() {
         <section className="flex flex-col gap-3">
             <ComparePeopleHeading />
             <div className={FRAME_CLASSES}>
-                <TableRowsSkeleton />
+                <DataTableSkeleton />
             </div>
         </section>
     );
@@ -344,7 +349,8 @@ export default function ComparePeopleSection() {
                                 role="row"
                                 className={cn(
                                     ROW_CLASSES,
-                                    'h-11 text-xs/4 font-bold tracking-[0.04em] uppercase [--band-end:var(--color-oxford)] [background:radial-gradient(60%_260%_at_0_0,rgb(122_52_173/0.55),transparent_60%),linear-gradient(180deg,#140b2e,var(--band-end))] dark:[--band-end:#0b1122]',
+                                    TABLE_HEAD_BAND_CLASSES,
+                                    'h-11 text-xs/4 font-bold tracking-[0.04em] uppercase',
                                 )}
                             >
                                 {COLUMNS.map((column) => {
@@ -376,7 +382,7 @@ export default function ComparePeopleSection() {
                                                     rankBy(column.key)
                                                 }
                                                 className={cn(
-                                                    'inline-flex items-center gap-1 rounded-sm whitespace-nowrap uppercase transition-colors hover:text-white focus-visible:ring-2 focus-visible:ring-electric focus-visible:outline-none dark:hover:text-white',
+                                                    '-mx-1 inline-flex items-center gap-1 rounded-[2px] px-1 py-0.5 whitespace-nowrap uppercase transition-colors hover:text-white focus-visible:ring-2 focus-visible:ring-electric focus-visible:outline-none dark:hover:text-white',
                                                     isActive
                                                         ? 'text-white'
                                                         : 'text-[#e7e3f0] dark:text-[#f2f0f7]',
@@ -407,7 +413,7 @@ export default function ComparePeopleSection() {
                                             role="row"
                                             className={cn(
                                                 ROW_CLASSES,
-                                                'min-h-[52px] py-2 text-[13px]/[18px] font-medium text-body not-last:border-b not-last:border-divider odd:bg-muted/45 hover:bg-muted dark:odd:bg-white/[0.025] dark:hover:bg-muted',
+                                                'min-h-[52px] py-2 text-[13px]/[18px] font-medium text-body transition-colors not-last:border-b not-last:border-divider even:bg-muted/45 hover:bg-muted dark:even:bg-white/[0.025] dark:hover:bg-thistle/8',
                                             )}
                                         >
                                             <PersonCell row={row} />
