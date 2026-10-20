@@ -200,7 +200,9 @@ export function TimeEntryEditRow({
     onConfirm,
 }: EditProps) {
     const endedSuggestion =
-        addMinutesToClock(draft.startedClock, 60) || undefined;
+        addMinutesToClock(draft.startedClock, 60) ||
+        addMinutesToClock(startedSuggestion ?? '', 60) ||
+        undefined;
 
     const project =
         projects.find((option) => String(option.id) === draft.projectId) ??

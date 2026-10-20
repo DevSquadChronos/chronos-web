@@ -14,12 +14,7 @@ import {
 import type { EntryDraft } from '@/components/time/time-entry-row';
 import { useTimeEntryShortcuts } from '@/hooks/use-time-entry-shortcuts';
 import { formatDashboardDuration } from '@/lib/dashboard';
-import {
-    addMinutesToClock,
-    clockToInstant,
-    formatClock,
-    localDateOf,
-} from '@/lib/time-entries';
+import { clockToInstant, formatClock, localDateOf } from '@/lib/time-entries';
 import { cn } from '@/lib/utils';
 import entryRoutes from '@/routes/time/entries';
 import type { Paginator } from '@/types/pagination';
@@ -113,10 +108,10 @@ function lastEndedClock(
     return formatClock(lastEnd, timezone);
 }
 
-function freshAddDraft(startedClock: string): EntryDraft {
+function freshAddDraft(): EntryDraft {
     return {
-        startedClock,
-        endedClock: addMinutesToClock(startedClock, 60),
+        startedClock: '',
+        endedClock: '',
         projectId: null,
         taskId: null,
         reason: '',
@@ -158,15 +153,13 @@ export default function TimeEntriesTable({
     const [processing, setProcessing] = useState(false);
     const [pendingDelete, setPendingDelete] = useState<EntryRow | null>(null);
     const suggestedStart = lastEndedClock(timeline, date, timezone);
-    const [addDraft, setAddDraft] = useState(() =>
-        freshAddDraft(suggestedStart),
-    );
+    const [addDraft, setAddDraft] = useState(freshAddDraft);
     const [previousTimeline, setPreviousTimeline] = useState(timeline);
     const container = useRef<HTMLDivElement>(null);
 
     if (timeline !== previousTimeline) {
         setPreviousTimeline(timeline);
-        setAddDraft(freshAddDraft(suggestedStart));
+        setAddDraft(freshAddDraft());
     }
 
     const tracked = entries.data;
@@ -193,7 +186,7 @@ export default function TimeEntriesTable({
     const startEditing = useCallback(
         (entry: EntryRow) => {
             setEditingId(entry.id);
-            setAddDraft(freshAddDraft(suggestedStart));
+            setAddDraft(freshAddDraft());
             setErrors({});
             setDraft({
                 startedClock: formatClock(entry.startedAt, timezone),
@@ -203,7 +196,7 @@ export default function TimeEntriesTable({
                 reason: '',
             });
         },
-        [suggestedStart, timezone],
+        [timezone],
     );
 
     const cancelEditing = useCallback(() => {
@@ -223,9 +216,9 @@ export default function TimeEntriesTable({
     }, []);
 
     const resetAdding = useCallback(() => {
-        setAddDraft(freshAddDraft(suggestedStart));
+        setAddDraft(freshAddDraft());
         setErrors({});
-    }, [suggestedStart]);
+    }, []);
 
     const confirmAdding = useCallback(() => {
         const startedAt = clockToInstant(addDraft.startedClock, date, timezone);

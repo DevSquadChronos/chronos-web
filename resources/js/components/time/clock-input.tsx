@@ -215,7 +215,7 @@ export default function ClockInput({
                             setOpen(false);
                             settle();
                         }}
-                        placeholder={format === '12h' ? '9:00 AM' : '09:00'}
+                        placeholder={format === '12h' ? '--:-- --' : '--:--'}
                         autoComplete="off"
                         role="combobox"
                         aria-label={ariaLabel}
@@ -227,12 +227,12 @@ export default function ClockInput({
                         }
                         aria-invalid={invalid || unreadable}
                         aria-describedby={invalid ? errorId : undefined}
-                        className="h-10 w-full pr-9 font-mono text-[13px] tabular-nums"
+                        className="h-10 w-full pr-8 pl-3 font-mono text-[13px] tabular-nums"
                     />
                     <span
                         aria-hidden="true"
                         className={cn(
-                            'pointer-events-none absolute inset-y-0 right-3 flex items-center',
+                            'pointer-events-none absolute inset-y-0 right-2.5 flex items-center',
                             open ? 'text-brand' : 'text-muted-foreground',
                         )}
                     >

@@ -226,7 +226,7 @@ export default function TimelineBar({
                         <span
                             key={hour}
                             className={cn(
-                                'absolute font-mono text-xs/[18px] font-medium text-muted-foreground',
+                                'absolute font-mono text-xs/[18px] font-medium whitespace-nowrap text-muted-foreground',
                                 hour === rangeStart && 'translate-x-0',
                                 hour === rangeEnd && '-translate-x-full',
                                 hour !== rangeStart &&
