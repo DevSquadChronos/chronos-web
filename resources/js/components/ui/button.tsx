@@ -17,10 +17,8 @@ const buttonVariants = cva(
         outline: "btn-primary btn-outline",
         ghost: "btn-primary btn-ghost",
         link: "btn-primary btn-link",
-        brand:
-          "btn-brand rounded-full font-semibold focus-visible:border-transparent focus-visible:ring-2 focus-visible:ring-auth-focus focus-visible:ring-offset-2 focus-visible:ring-offset-auth-surface disabled:aria-busy:opacity-100",
-        "brand-outline":
-          "btn-brand-outline rounded-full font-semibold focus-visible:border-auth-ui-border focus-visible:ring-2 focus-visible:ring-auth-focus focus-visible:ring-offset-2 focus-visible:ring-offset-auth-surface",
+        brand: "btn-brand",
+        "brand-outline": "btn-brand-outline",
       },
       size: {
         default:
@@ -37,12 +35,6 @@ const buttonVariants = cva(
         block: "w-full",
       },
     },
-    compoundVariants: [
-      {
-        variant: ["brand", "brand-outline"],
-        className: "h-11 gap-2.5 px-5 py-0 text-sm leading-5",
-      },
-    ],
     defaultVariants: {
       variant: "default",
       size: "default",

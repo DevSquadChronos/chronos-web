@@ -155,7 +155,11 @@
 
     .btn-brand,
     .btn-brand-outline {
-        @apply relative border border-solid;
+        @apply relative h-11! gap-2.5! rounded-full! border border-solid px-5! py-0! text-sm! font-semibold!;
+    }
+    .btn-brand:focus-visible,
+    .btn-brand-outline:focus-visible {
+        @apply [box-shadow:0_0_0_2px_var(--color-auth-surface),0_0_0_4px_var(--color-auth-focus)]!;
     }
     .btn-brand:active,
     .btn-brand-outline:active {
@@ -174,8 +178,11 @@
     .btn-brand:hover {
         @apply brightness-110;
     }
+    .btn-brand:focus-visible {
+        @apply border-transparent!;
+    }
     .btn-brand[aria-busy='true'] {
-        @apply pointer-events-none;
+        @apply pointer-events-none opacity-100!;
     }
     .btn-brand[aria-busy='true']::after {
         content: '';
@@ -214,5 +221,8 @@
     }
     .btn-brand-outline:hover {
         @apply bg-auth-surface-2;
+    }
+    .btn-brand-outline:focus-visible {
+        @apply border-auth-ui-border!;
     }
 }
