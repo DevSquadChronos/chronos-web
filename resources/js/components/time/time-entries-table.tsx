@@ -1,9 +1,11 @@
 import { router } from '@inertiajs/react';
+import { CircleAlertIcon } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import PaginationFooter from '@/components/pagination-footer';
 import DeleteTimeEntryDialog from '@/components/time/delete-time-entry-dialog';
 import {
+    INTERVAL_ERRORS_ID,
     NotWorkingReadRow,
     TimeEntryEditRow,
     TimeEntryReadRow,
@@ -34,6 +36,60 @@ import type {
 } from '@/types/time-entries';
 
 const ONLY = ['entries', 'notWorking'];
+
+const ERROR_ORDER = [
+    'started_at',
+    'ended_at',
+    'project_id',
+    'task_id',
+    'new_task_title',
+    'reason',
+    'version',
+];
+
+function orderedMessages(errors: Readonly<Record<string, string>>): string[] {
+    const keys = Object.keys(errors).sort((left, right) => {
+        const leftRank = ERROR_ORDER.indexOf(left);
+        const rightRank = ERROR_ORDER.indexOf(right);
+
+        return (
+            (leftRank === -1 ? ERROR_ORDER.length : leftRank) -
+            (rightRank === -1 ? ERROR_ORDER.length : rightRank)
+        );
+    });
+
+    return [...new Set(keys.map((key) => errors[key]))];
+}
+
+function IntervalErrors({
+    errors,
+}: {
+    readonly errors: Readonly<Record<string, string>>;
+}) {
+    const messages = orderedMessages(errors);
+
+    if (messages.length === 0) {
+        return null;
+    }
+
+    return (
+        <div
+            id={INTERVAL_ERRORS_ID}
+            role="alert"
+            className="mb-4 flex gap-3 rounded-xl border border-danger-200 bg-danger-50 px-4 py-3 text-sm text-danger-700 dark:border-danger-900 dark:bg-danger-950/40 dark:text-danger-300"
+        >
+            <CircleAlertIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
+            <div className="flex flex-col gap-1">
+                <p className="font-semibold">Fix this interval before saving</p>
+                <ul className="flex flex-col gap-0.5">
+                    {messages.map((message) => (
+                        <li key={message}>{message}</li>
+                    ))}
+                </ul>
+            </div>
+        </div>
+    );
+}
 
 type Row =
     | { readonly kind: 'worked'; readonly entry: EntryRow }
@@ -349,6 +405,8 @@ export default function TimeEntriesTable({
 
     return (
         <>
+            <IntervalErrors errors={errors} />
+
             <div ref={container} className="w-full overflow-x-auto">
                 <Table>
                     <TableHeader>

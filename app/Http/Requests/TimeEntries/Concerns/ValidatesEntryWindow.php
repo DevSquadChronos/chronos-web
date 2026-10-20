@@ -24,7 +24,7 @@ trait ValidatesEntryWindow
             'started_at'     => ['required', $instant],
             'ended_at'       => ['required', $instant],
             'project_id'     => ['required', 'integer', 'min:1'],
-            'task_id'        => ['nullable', 'integer', 'min:1'],
+            'task_id'        => ['required', 'integer', 'min:1'],
             'new_task_title' => ['nullable', 'string', 'max:255', 'prohibits:task_id'],
             'reason'         => ['required', 'string', 'max:500'],
         ];
@@ -140,16 +140,34 @@ trait ValidatesEntryWindow
         CarbonImmutable $endedAt,
         ?TimeEntry $ignoring,
     ): void {
-        $overlapping = TimeEntry::query()
+        $conflict = TimeEntry::query()
             ->where('user_id', $this->subjectMember()->id)
             ->when($ignoring instanceof TimeEntry, fn($query) => $query->whereKeyNot($ignoring->id))
             ->overlapping($startedAt, $endedAt)
-            ->exists();
+            ->with('project:id,name')
+            ->orderBy('started_at')
+            ->first();
 
-        if ($overlapping) {
-            $validator->errors()->add('started_at', $this->subject()->isSelf
-                ? __('This range overlaps another entry of yours.')
-                : __('This range overlaps another entry of this member.'));
+        if ($conflict instanceof TimeEntry) {
+            $validator->errors()->add('started_at', $this->overlapMessage($conflict));
         }
+    }
+
+    private function overlapMessage(TimeEntry $conflict): string
+    {
+        $timezone = $this->subjectMember()->resolvedTimezone();
+
+        $replace = [
+            'start' => $conflict->started_at->copy()->setTimezone($timezone)->format('g:i A'),
+            'end'   => $conflict->ended_at?->copy()->setTimezone($timezone)->format('g:i A') ?? __('now'),
+        ];
+
+        $allowedProjectIds = $this->subject()->projectIds;
+
+        if ($allowedProjectIds !== null && !in_array($conflict->project_id, $allowedProjectIds, true)) {
+            return __('Overlaps :start – :end', $replace);
+        }
+
+        return __('Overlaps :start – :end (:project)', [...$replace, 'project' => $conflict->project->name]);
     }
 }

@@ -1,5 +1,4 @@
 import { PencilIcon, Trash2Icon } from 'lucide-react';
-import InputError from '@/components/input-error';
 import ClockInput from '@/components/time/clock-input';
 import EntryCombobox from '@/components/time/entry-combobox';
 import { Button } from '@/components/ui/button';
@@ -18,6 +17,8 @@ import type {
     NotWorkingRow as GapRow,
     TimeEntryRow as EntryRow,
 } from '@/types/time-entries';
+
+export const INTERVAL_ERRORS_ID = 'interval-errors';
 
 export type EntryDraft = {
     startedClock: string;
@@ -225,12 +226,7 @@ export function TimeEntryEditRow({
                     format={EDIT_TIME_FORMAT}
                     suggested={startedSuggestion}
                     invalid={Boolean(errors.started_at)}
-                    errorId="entry-error-started-at"
-                />
-                <InputError
-                    id="entry-error-started-at"
-                    message={errors.started_at}
-                    className="max-w-56 pt-1 text-xs whitespace-normal"
+                    errorId={INTERVAL_ERRORS_ID}
                 />
             </TableCell>
             <TableCell className="align-top">
@@ -245,12 +241,7 @@ export function TimeEntryEditRow({
                     anchor={draft.startedClock || undefined}
                     suggested={endedSuggestion}
                     invalid={Boolean(errors.ended_at)}
-                    errorId="entry-error-ended-at"
-                />
-                <InputError
-                    id="entry-error-ended-at"
-                    message={errors.ended_at}
-                    className="max-w-56 pt-1 text-xs whitespace-normal"
+                    errorId={INTERVAL_ERRORS_ID}
                 />
             </TableCell>
             <TableCell className="align-top text-muted-foreground">
@@ -278,11 +269,6 @@ export function TimeEntryEditRow({
                         })
                     }
                 />
-                <InputError
-                    id="entry-error-project"
-                    message={errors.project_id}
-                    className="max-w-56 pt-1 text-xs whitespace-normal"
-                />
             </TableCell>
             <TableCell className="align-top">
                 <EntryCombobox
@@ -308,11 +294,6 @@ export function TimeEntryEditRow({
                         })
                     }
                 />
-                <InputError
-                    id="entry-error-task"
-                    message={errors.task_id ?? errors.new_task_title}
-                    className="max-w-56 pt-1 text-xs whitespace-normal"
-                />
             </TableCell>
             <TableCell className="align-top">
                 <Input
@@ -327,13 +308,8 @@ export function TimeEntryEditRow({
                     aria-describedby={
                         errors.reason === undefined
                             ? undefined
-                            : 'entry-error-reason'
+                            : INTERVAL_ERRORS_ID
                     }
-                />
-                <InputError
-                    id="entry-error-reason"
-                    message={errors.reason}
-                    className="max-w-56 pt-1 text-xs whitespace-normal"
                 />
             </TableCell>
             <TableCell className="align-top">

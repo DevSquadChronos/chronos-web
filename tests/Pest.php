@@ -235,6 +235,12 @@ function editTimeProjectFor(Organization $organization, User $member, string $na
     });
 }
 
+function editTimeTaskFor(Project $project, string $title = 'Planning'): Task
+{
+    return Task::query()->where('project_id', $project->id)->where('title', $title)->first()
+        ?? Task::factory()->create(['project_id' => $project->id, 'title' => $title]);
+}
+
 function editTimeEntryFor(
     Organization $organization,
     User $member,
@@ -276,7 +282,7 @@ function timeEntryUpdatePayload(Project $project, TimeEntry $entry, array $overr
         'started_at' => '2026-09-15T09:00:00.000Z',
         'ended_at'   => '2026-09-15T10:00:00.000Z',
         'project_id' => $project->id,
-        'task_id'    => null,
+        'task_id'    => array_key_exists('task_id', $overrides) ? null : editTimeTaskFor($project)->id,
         'reason'     => 'The tracker kept running through lunch',
         'version'    => $entry->updated_at->toIso8601ZuluString('millisecond'),
         ...$overrides,
@@ -420,7 +426,7 @@ function timeEntryStorePayload(Project $project, array $overrides = []): array
         'started_at' => '2026-09-15T13:00:00.000Z',
         'ended_at'   => '2026-09-15T14:30:00.000Z',
         'project_id' => $project->id,
-        'task_id'    => null,
+        'task_id'    => array_key_exists('task_id', $overrides) ? null : editTimeTaskFor($project)->id,
         'reason'     => 'Tracker was closed during the client call',
         ...$overrides,
     ];

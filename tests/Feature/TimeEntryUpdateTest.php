@@ -102,6 +102,33 @@ test('an overlap with another entry of the same member is rejected', function ()
         ->assertSessionHasErrors('started_at');
 });
 
+test('a task is required on every edit', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+
+    $entry = editTimeEntryFor($organization, $member, $project, '2026-09-15T09:00:00Z', '2026-09-15T10:00:00Z');
+
+    actingAs($member)
+        ->put(timeEntryUpdateUrl($organization, $entry), timeEntryUpdatePayload($project, $entry, ['task_id' => null]))
+        ->assertSessionHasErrors('task_id');
+});
+
+test('an overlapping edit names the entry it collides with', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+
+    $entry = editTimeEntryFor($organization, $member, $project, '2026-09-15T09:00:00Z', '2026-09-15T10:00:00Z');
+    editTimeEntryFor($organization, $member, $project, '2026-09-15T10:30:00Z', '2026-09-15T11:30:00Z');
+
+    actingAs($member)
+        ->put(timeEntryUpdateUrl($organization, $entry), timeEntryUpdatePayload($project, $entry, [
+            'ended_at' => '2026-09-15T11:00:00.000Z',
+        ]))
+        ->assertSessionHasErrors(['started_at' => 'Overlaps 10:30 AM – 11:30 AM (Notion: DevSquad)']);
+});
+
 test('an entry may keep its own range without tripping the overlap check', function () {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
