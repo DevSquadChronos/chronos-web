@@ -14,28 +14,36 @@ import type { EntryDraft } from '@/components/time/time-entry-row';
 import {
     Table,
     TableBody,
+    TableCell,
     TableEmpty,
+    TableFooter,
     TableHead,
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
 import { useTimeEntryShortcuts } from '@/hooks/use-time-entry-shortcuts';
+import { formatDashboardDuration } from '@/lib/dashboard';
 import {
     addMinutesToClock,
     clockToInstant,
     formatClock,
     localDateOf,
 } from '@/lib/time-entries';
+import { cn } from '@/lib/utils';
 import entryRoutes from '@/routes/time/entries';
 import type { Paginator } from '@/types/pagination';
 import type {
     EditTimeProjectOption,
     NotWorkingRow as GapRow,
+    EditTimeSummary,
     TimeEntryRow as EntryRow,
     TimelineBand,
 } from '@/types/time-entries';
 
 const ONLY = ['entries', 'notWorking'];
+
+const HEAD_CLASSES =
+    'text-xs font-semibold tracking-wide text-muted-foreground uppercase dark:text-muted-foreground';
 
 const ERROR_ORDER = [
     'started_at',
@@ -134,6 +142,7 @@ type Props = {
     readonly entries: Paginator<EntryRow>;
     readonly notWorking: readonly GapRow[];
     readonly timeline: readonly TimelineBand[];
+    readonly summary: Readonly<EditTimeSummary>;
     readonly projects: readonly EditTimeProjectOption[];
     readonly organization: string;
     readonly date: string;
@@ -148,6 +157,7 @@ export default function TimeEntriesTable({
     entries,
     notWorking,
     timeline,
+    summary,
     projects,
     organization,
     date,
@@ -409,21 +419,33 @@ export default function TimeEntriesTable({
 
             <div ref={container} className="w-full overflow-x-auto">
                 <Table>
-                    <TableHeader>
+                    <TableHeader className="bg-muted dark:bg-muted [&_tr]:border-border [&_tr]:hover:bg-muted dark:[&_tr]:border-border dark:[&_tr]:hover:bg-muted">
                         <TableRow>
-                            <TableHead className="text-right">
-                                Time Started
+                            <TableHead
+                                className={cn(HEAD_CLASSES, 'text-right')}
+                            >
+                                Started
                             </TableHead>
-                            <TableHead className="text-right">
-                                Time Ended
+                            <TableHead
+                                className={cn(HEAD_CLASSES, 'text-right')}
+                            >
+                                Ended
                             </TableHead>
-                            <TableHead className="text-right">
-                                Total Time
+                            <TableHead
+                                className={cn(HEAD_CLASSES, 'text-right')}
+                            >
+                                Total
                             </TableHead>
-                            <TableHead>Project</TableHead>
-                            <TableHead>Task</TableHead>
-                            <TableHead>Reason</TableHead>
-                            <TableHead>Action</TableHead>
+                            <TableHead className={HEAD_CLASSES}>
+                                Project
+                            </TableHead>
+                            <TableHead className={HEAD_CLASSES}>Task</TableHead>
+                            <TableHead className={HEAD_CLASSES}>
+                                Reason
+                            </TableHead>
+                            <TableHead className={HEAD_CLASSES}>
+                                Actions
+                            </TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -487,13 +509,29 @@ export default function TimeEntriesTable({
                             );
                         })}
                     </TableBody>
+                    <TableFooter className="border-border bg-muted/60 dark:border-border">
+                        <TableRow className="border-0 hover:bg-transparent">
+                            <TableCell
+                                colSpan={2}
+                                className="text-sm font-semibold text-foreground"
+                            >
+                                Total
+                            </TableCell>
+                            <TableCell className="text-right font-extrabold text-foreground tabular-nums">
+                                {formatDashboardDuration(
+                                    summary.trackedSeconds,
+                                )}
+                            </TableCell>
+                            <TableCell colSpan={4} />
+                        </TableRow>
+                    </TableFooter>
                 </Table>
             </div>
 
             <PaginationFooter paginator={entries} only={ONLY} />
 
             {!canEdit && readOnlyReason !== null && (
-                <p className="pt-4 text-sm text-slate-500 dark:text-slate-400">
+                <p className="pt-4 text-sm text-muted-foreground">
                     {readOnlyReason}
                 </p>
             )}

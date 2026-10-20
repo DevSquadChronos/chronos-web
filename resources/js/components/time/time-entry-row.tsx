@@ -1,6 +1,7 @@
 import { PencilIcon, Trash2Icon } from 'lucide-react';
 import ClockInput from '@/components/time/clock-input';
 import EntryCombobox from '@/components/time/entry-combobox';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { TableCell, TableRow } from '@/components/ui/table';
@@ -19,6 +20,8 @@ import type {
 } from '@/types/time-entries';
 
 export const INTERVAL_ERRORS_ID = 'interval-errors';
+
+const ROW_CLASSES = 'border-border dark:border-border';
 
 export type EntryDraft = {
     startedClock: string;
@@ -46,69 +49,79 @@ export function TimeEntryReadRow({
     onEdit,
     onDelete,
 }: ReadProps) {
-    const muted = entry.isRunning;
+    const muted = entry.isRunning && 'text-muted-foreground';
+    const startedLabel = formatTime(
+        entry.startedAt,
+        timezone,
+        EDIT_TIME_FORMAT,
+    );
 
     return (
         <TableRow
             data-entry-id={entry.id}
             className={cn(
-                entry.isManuallyAdjusted && 'bg-amber-50 dark:bg-amber-950/30',
-                highlighted &&
-                    'ring-2 ring-indigo-500 ring-inset dark:ring-indigo-400',
+                ROW_CLASSES,
+                entry.isManuallyAdjusted &&
+                    'bg-timeline-adjusted/10 hover:bg-timeline-adjusted/15',
+                highlighted && 'ring-2 ring-ring ring-inset',
             )}
         >
-            <TableCell className={cn('text-right', muted && 'text-slate-400')}>
-                {formatTime(entry.startedAt, timezone, EDIT_TIME_FORMAT)}
+            <TableCell className={cn('text-right tabular-nums', muted)}>
+                {startedLabel}
             </TableCell>
-            <TableCell className={cn('text-right', muted && 'text-slate-400')}>
-                {entry.endedAt === null
-                    ? 'Running'
-                    : formatTime(entry.endedAt, timezone, EDIT_TIME_FORMAT)}
+            <TableCell className={cn('text-right tabular-nums', muted)}>
+                {entry.endedAt === null ? (
+                    <Badge variant="neutral">Running</Badge>
+                ) : (
+                    formatTime(entry.endedAt, timezone, EDIT_TIME_FORMAT)
+                )}
             </TableCell>
-            <TableCell className={cn('text-right', muted && 'text-slate-400')}>
+            <TableCell className={cn('text-right tabular-nums', muted)}>
                 {formatDuration(entry.trackedSeconds)}
             </TableCell>
-            <TableCell className={cn(muted && 'text-slate-400')}>
-                {entry.project.name}
+            <TableCell className={cn('max-w-56 truncate', muted)}>
+                <span title={entry.project.name}>{entry.project.name}</span>
             </TableCell>
-            <TableCell className={cn(muted && 'text-slate-400')}>
-                {entry.task?.title ?? '—'}
+            <TableCell className={cn('max-w-56 truncate', muted)}>
+                <span title={entry.task?.title}>
+                    {entry.task?.title ?? '—'}
+                </span>
             </TableCell>
-            <TableCell className={cn(muted && 'text-slate-400')}>
+            <TableCell className={cn(muted)}>
                 {entry.reason ?? '—'}
                 {entry.changedBy !== null && (
-                    <span className="block text-xs text-slate-500 dark:text-slate-400">
+                    <span className="block text-xs text-muted-foreground">
                         Changed by {entry.changedBy.name}
                     </span>
                 )}
             </TableCell>
             <TableCell>
-                {!canEdit && (
-                    <span className="text-slate-400 dark:text-slate-500">
-                        —
-                    </span>
-                )}
+                {!canEdit && <span className="text-muted-foreground">—</span>}
                 {canEdit && (
-                    <div className="flex items-center gap-4">
-                        <button
+                    <div className="flex items-center gap-1">
+                        <Button
                             type="button"
+                            variant="ghost"
+                            size="icon-sm"
                             data-entry-edit
                             onClick={onEdit}
                             disabled={entry.isRunning}
-                            aria-label={`Edit the entry starting at ${formatTime(entry.startedAt, timezone, EDIT_TIME_FORMAT)}`}
-                            className="rounded-sm text-slate-500 transition-colors hover:text-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40 dark:text-slate-400 dark:hover:text-indigo-400 dark:focus-visible:ring-indigo-400"
+                            aria-label={`Edit the interval starting at ${startedLabel}`}
+                            className="text-muted-foreground hover:text-foreground"
                         >
-                            <PencilIcon className="size-5" />
-                        </button>
-                        <button
+                            <PencilIcon className="size-4" />
+                        </Button>
+                        <Button
                             type="button"
+                            variant="ghost"
+                            size="icon-sm"
                             onClick={onDelete}
                             disabled={entry.isRunning}
-                            aria-label={`Remove the entry starting at ${formatTime(entry.startedAt, timezone, EDIT_TIME_FORMAT)}`}
-                            className="rounded-sm text-slate-500 transition-colors hover:text-danger-600 focus-visible:ring-2 focus-visible:ring-danger-500 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40 dark:text-slate-400 dark:hover:text-danger-400 dark:focus-visible:ring-danger-400"
+                            aria-label={`Remove the interval starting at ${startedLabel}`}
+                            className="text-muted-foreground hover:text-danger-600 dark:hover:text-danger-400"
                         >
-                            <Trash2Icon className="size-5" />
-                        </button>
+                            <Trash2Icon className="size-4" />
+                        </Button>
                     </div>
                 )}
             </TableCell>
@@ -126,7 +139,7 @@ export function NotWorkingReadRow({
     return (
         <TableRow
             data-not-working={gap.startedAt}
-            className="text-slate-400 dark:text-slate-500"
+            className={cn(ROW_CLASSES, 'text-muted-foreground')}
         >
             <TableCell className="text-right tabular-nums">
                 {formatTime(gap.startedAt, timezone, EDIT_TIME_FORMAT)}
@@ -137,8 +150,8 @@ export function NotWorkingReadRow({
             <TableCell className="text-right tabular-nums">
                 {formatDuration(gap.seconds)}
             </TableCell>
-            <TableCell>Not Working</TableCell>
-            <TableCell>Not Working</TableCell>
+            <TableCell className="italic">Not working</TableCell>
+            <TableCell className="italic">Not working</TableCell>
             <TableCell>—</TableCell>
             <TableCell />
         </TableRow>
@@ -212,7 +225,7 @@ export function TimeEntryEditRow({
     return (
         <TableRow
             data-add-row={isAddRow || undefined}
-            className="bg-indigo-50/50 dark:bg-indigo-950/20"
+            className={cn(ROW_CLASSES, 'bg-accent/40 hover:bg-accent/40')}
         >
             <TableCell className="align-top">
                 <ClockInput

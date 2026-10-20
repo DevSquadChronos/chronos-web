@@ -5,7 +5,8 @@ import {
     TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { formatDashboardDuration } from '@/lib/dashboard';
-import { formatClock, secondsIntoDay } from '@/lib/time-entries';
+import { formatTime, secondsIntoDay } from '@/lib/time-entries';
+import type { TimeFormat } from '@/lib/time-entries';
 import { cn } from '@/lib/utils';
 import type { UserDashboardTimelineDay } from '@/types/user-dashboard';
 
@@ -32,13 +33,24 @@ type Segment = {
 type Props = {
     readonly day: Readonly<UserDashboardTimelineDay>;
     readonly timezone: string;
+    readonly timeFormat?: TimeFormat;
 };
 
-function hourLabel(seconds: number): string {
-    return `${String(Math.floor(seconds / HOUR)).padStart(2, '0')}:00`;
+function hourLabel(seconds: number, timeFormat: TimeFormat): string {
+    const hour = Math.floor(seconds / HOUR);
+
+    if (timeFormat === '24h') {
+        return `${String(hour).padStart(2, '0')}:00`;
+    }
+
+    return `${hour % 12 || 12} ${hour % 24 < 12 ? 'AM' : 'PM'}`;
 }
 
-export default function TimelineBar({ day, timezone }: Props) {
+export default function TimelineBar({
+    day,
+    timezone,
+    timeFormat = '24h',
+}: Props) {
     const [hovered, setHovered] = useState<number | null>(null);
 
     const segments = useMemo<Segment[]>(
@@ -58,18 +70,23 @@ export default function TimelineBar({ day, timezone }: Props) {
                             timezone,
                         ),
                         to: secondsIntoDay(endedAt, day.date, timezone),
-                        clockRange: `${formatClock(band.startedAt, timezone)} – ${formatClock(endedAt, timezone)}`,
+                        clockRange: `${formatTime(band.startedAt, timezone, timeFormat)} – ${formatTime(endedAt, timezone, timeFormat)}`,
                         duration: formatDashboardDuration(
                             (Date.parse(endedAt) - Date.parse(band.startedAt)) /
                                 1000,
                         ),
                     };
                 }),
-        [day, timezone],
+        [day, timeFormat, timezone],
     );
 
-    const first = Math.min(...segments.map((segment) => segment.from));
-    const last = Math.max(...segments.map((segment) => segment.to));
+    const hasSegments = segments.length > 0;
+    const first = hasSegments
+        ? Math.min(...segments.map((segment) => segment.from))
+        : 0;
+    const last = hasSegments
+        ? Math.max(...segments.map((segment) => segment.to))
+        : HOUR;
     const rangeStart = Math.floor(first / HOUR) * HOUR;
     const rangeEnd = Math.max(rangeStart + HOUR, Math.ceil(last / HOUR) * HOUR);
     const span = rangeEnd - rangeStart;
@@ -87,8 +104,14 @@ export default function TimelineBar({ day, timezone }: Props) {
 
     const summary = [
         { label: 'Worked', value: formatDashboardDuration(day.trackedSeconds) },
-        { label: 'Started', value: formatClock(day.startedAt, timezone) },
-        { label: 'Finished', value: formatClock(day.finishedAt, timezone) },
+        {
+            label: 'Started',
+            value: formatTime(day.startedAt, timezone, timeFormat),
+        },
+        {
+            label: 'Finished',
+            value: formatTime(day.finishedAt, timezone, timeFormat),
+        },
     ];
 
     return (
@@ -135,14 +158,17 @@ export default function TimelineBar({ day, timezone }: Props) {
                     aria-label="Day timeline"
                     className="relative h-7 rounded-lg bg-muted"
                 >
-                    {hours.slice(1, -1).map((hour) => (
-                        <span
-                            key={hour}
-                            aria-hidden="true"
-                            className="absolute inset-y-0 w-px bg-divider"
-                            style={{ left: `${percent(hour)}%` }}
-                        />
-                    ))}
+                    {hasSegments &&
+                        hours
+                            .slice(1, -1)
+                            .map((hour) => (
+                                <span
+                                    key={hour}
+                                    aria-hidden="true"
+                                    className="absolute inset-y-0 w-px bg-divider"
+                                    style={{ left: `${percent(hour)}%` }}
+                                />
+                            ))}
 
                     {segments.map((segment, index) => {
                         const tooltip = `${segment.label} · ${segment.clockRange} · ${segment.duration}${segment.kind === 'adjusted' ? ' · adjusted' : ''}`;
@@ -189,22 +215,23 @@ export default function TimelineBar({ day, timezone }: Props) {
                 </div>
 
                 <div aria-hidden="true" className="relative h-[18px]">
-                    {ticks.map((hour) => (
-                        <span
-                            key={hour}
-                            className={cn(
-                                'absolute font-mono text-xs/[18px] font-medium text-muted-foreground',
-                                hour === rangeStart && 'translate-x-0',
-                                hour === rangeEnd && '-translate-x-full',
-                                hour !== rangeStart &&
-                                    hour !== rangeEnd &&
-                                    '-translate-x-1/2',
-                            )}
-                            style={{ left: `${percent(hour)}%` }}
-                        >
-                            {hourLabel(hour)}
-                        </span>
-                    ))}
+                    {hasSegments &&
+                        ticks.map((hour) => (
+                            <span
+                                key={hour}
+                                className={cn(
+                                    'absolute font-mono text-xs/[18px] font-medium text-muted-foreground',
+                                    hour === rangeStart && 'translate-x-0',
+                                    hour === rangeEnd && '-translate-x-full',
+                                    hour !== rangeStart &&
+                                        hour !== rangeEnd &&
+                                        '-translate-x-1/2',
+                                )}
+                                style={{ left: `${percent(hour)}%` }}
+                            >
+                                {hourLabel(hour, timeFormat)}
+                            </span>
+                        ))}
                 </div>
             </div>
         </div>
