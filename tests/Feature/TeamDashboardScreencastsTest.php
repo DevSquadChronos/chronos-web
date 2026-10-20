@@ -45,11 +45,11 @@ beforeEach(function () {
     $this->travelTo(CarbonImmutable::parse('2026-10-07 20:00:00', 'UTC'));
 });
 
-test('each person shows their latest screencast, newest first, at most five', function () {
+test('each person shows their latest screencast, newest first, at most six', function () {
     $lead         = teamScreencastsLead();
     $organization = $lead->currentOrganization;
 
-    $latest = collect(range(1, 6))->map(function (int $n) use ($organization) {
+    $latest = collect(range(1, 7))->map(function (int $n) use ($organization) {
         $person = activeMemberOf($organization);
 
         teamCapture($organization, $person, sprintf('2026-10-07 %02d:00:00', 8 + $n));
@@ -59,7 +59,7 @@ test('each person shows their latest screencast, newest first, at most five', fu
 
     leadEveryProject($lead);
 
-    expect(teamScreencastIds($lead))->toBe($latest->reverse()->take(5)->pluck('id')->values()->all());
+    expect(teamScreencastIds($lead))->toBe($latest->reverse()->take(6)->pluck('id')->values()->all());
 });
 
 test('a screencast carries the capture fields and the person', function () {

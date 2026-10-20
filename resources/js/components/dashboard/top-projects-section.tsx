@@ -23,6 +23,7 @@ type Props = {
     readonly centerLabel?: string;
     readonly meta: string;
     readonly reportHref?: string;
+    readonly quietBody?: string;
 };
 
 function ProjectsTable({
@@ -81,14 +82,16 @@ function ProjectsTable({
 function TopProjectsContent({
     view,
     centerLabel,
+    quietBody,
 }: {
     readonly view: View;
     readonly centerLabel?: string;
+    readonly quietBody?: string;
 }) {
     const { topProjects } = usePage<PageProps>().props;
 
     if (topProjects.slices.length === 0) {
-        return <NothingToShowYet />;
+        return <NothingToShowYet body={quietBody} />;
     }
 
     return view === 'table' ? (
@@ -106,6 +109,7 @@ export default function TopProjectsSection({
     centerLabel,
     meta,
     reportHref,
+    quietBody,
 }: Props) {
     const [view, setView] = useState<View>('chart');
     const isTable = view === 'table';
@@ -136,7 +140,11 @@ export default function TopProjectsSection({
                 </>
             }
         >
-            <TopProjectsContent view={view} centerLabel={centerLabel} />
+            <TopProjectsContent
+                view={view}
+                centerLabel={centerLabel}
+                quietBody={quietBody}
+            />
         </SectionCard>
     );
 }

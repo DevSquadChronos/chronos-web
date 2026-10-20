@@ -1,13 +1,11 @@
-import { useMemo } from 'react';
+import PeoplePicker from '@/components/dashboard/team/people-picker';
 import { Button } from '@/components/ui/button';
-import type { ComboboxGroup, ComboboxOption } from '@/components/ui/combobox';
 import { MultiCombobox } from '@/components/ui/multi-combobox';
-import UserAvatar from '@/components/user-avatar';
 import type {
     PersonOptionGroups,
     TeamDashboardFilters,
 } from '@/types/dashboard';
-import type { PersonOption, RoleOption } from '@/types/members';
+import type { RoleOption } from '@/types/members';
 import type { ProjectOption } from '@/types/projects';
 
 type Props = {
@@ -23,23 +21,6 @@ type Props = {
 
 const PICKER_CLASSES = 'h-9 w-auto max-w-56 gap-0 sm:w-auto';
 
-function toPersonOption(person: PersonOption): ComboboxOption {
-    return {
-        value: person.value,
-        label: person.label,
-        icon: (
-            <UserAvatar
-                user={{ name: person.label, avatar: person.avatar }}
-                size="sm"
-            />
-        ),
-    };
-}
-
-function peopleLabel(count: number): string {
-    return `${count} people`;
-}
-
 export default function TeamFilters({
     filters,
     personOptions,
@@ -50,21 +31,6 @@ export default function TeamFilters({
     onRolesChange,
     onClear,
 }: Props) {
-    const personGroups: ComboboxGroup[] = useMemo(
-        () =>
-            [
-                {
-                    heading: 'Active',
-                    options: personOptions.active.map(toPersonOption),
-                },
-                {
-                    heading: 'Deactivated',
-                    options: personOptions.deactivated.map(toPersonOption),
-                },
-            ].filter((group) => group.options.length > 0),
-        [personOptions],
-    );
-
     const hasFilters =
         filters.people.length > 0 ||
         filters.projects.length > 0 ||
@@ -72,19 +38,10 @@ export default function TeamFilters({
 
     return (
         <>
-            <MultiCombobox
-                label="People"
-                allLabel={
-                    personOptions.active.length > 0
-                        ? `All people (${personOptions.active.length})`
-                        : 'Select people'
-                }
-                selectedLabel={peopleLabel}
+            <PeoplePicker
                 value={filters.people}
-                groups={personGroups}
+                personOptions={personOptions}
                 onChange={onPeopleChange}
-                size="sm"
-                className={PICKER_CLASSES}
             />
             <MultiCombobox
                 label="Project"

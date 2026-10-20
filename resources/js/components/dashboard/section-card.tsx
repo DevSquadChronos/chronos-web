@@ -130,6 +130,25 @@ export function TableSkeleton() {
     );
 }
 
+const TABLE_ROW_SKELETONS = ['a', 'b', 'c', 'd', 'e'];
+
+export function TableRowsSkeleton() {
+    return (
+        <div className="flex flex-col" role="status" aria-label="Loading">
+            {TABLE_ROW_SKELETONS.map((row) => (
+                <div
+                    key={row}
+                    className="flex min-h-[52px] items-center gap-3 px-6 not-last:border-b not-last:border-divider"
+                >
+                    <SkeletonBlock className="size-7 shrink-0 rounded-full" />
+                    <SkeletonBlock className="h-3 w-[24%]" />
+                    <SkeletonBlock className="ml-auto h-3 w-[48%]" />
+                </div>
+            ))}
+        </div>
+    );
+}
+
 export function SectionCardHeader({
     title,
     subtitle,

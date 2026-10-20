@@ -299,6 +299,15 @@ test('the rows add up to the summary', function () {
 
     userDashboardEntry($organization, $lead, compareLocal('2026-10-08 08:00'), 3600);
     userDashboardEntry($organization, $member, compareLocal('2026-10-07 08:00'), 1800);
+    userDashboardEntry($organization, $member, compareLocal('2026-10-07 09:00'), 600, ['manually_adjusted_at' => now()]);
+
+    $organization->run(function () use ($member) {
+        $session = TrackingSession::factory()->startedBy($member)->paused()->create();
+
+        foreach (range(1, 5) as $minute) {
+            Activity::factory()->forSession($session)->idle()->at(compareLocal('2026-10-07 08:00')->addMinutes($minute))->create();
+        }
+    });
 
     leadEveryProject($lead);
 
@@ -306,7 +315,11 @@ test('the rows add up to the summary', function () {
     $summary = teamDashboardSlot($lead, 'summary', ['period' => '7d']);
 
     expect(array_sum(array_column($rows, 'trackedSeconds')))->toBe($summary['trackedSeconds'])
-        ->and($summary['trackedSeconds'])->toBe(5400);
+        ->and($summary['trackedSeconds'])->toBe(6000)
+        ->and(array_sum(array_column($rows, 'manualSeconds')))->toBe($summary['manualSeconds'])
+        ->and($summary['manualSeconds'])->toBeGreaterThan(0)
+        ->and(array_sum(array_column($rows, 'idleSeconds')))->toBe($summary['idleSeconds'])
+        ->and($summary['idleSeconds'])->toBeGreaterThan(0);
 });
 
 test('a row shows whether the person is working now', function () {

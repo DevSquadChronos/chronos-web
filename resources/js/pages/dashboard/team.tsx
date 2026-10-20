@@ -5,8 +5,11 @@ import SectionCard, {
     SectionLink,
     TileGridSkeleton,
 } from '@/components/dashboard/section-card';
+import { TEAM_NOTHING_TO_SHOW_BODY } from '@/components/dashboard/section-empty-state';
 import SummaryMetrics from '@/components/dashboard/summary-metrics';
-import ComparePeopleSection from '@/components/dashboard/team/compare-people-section';
+import ComparePeopleSection, {
+    ComparePeopleSkeleton,
+} from '@/components/dashboard/team/compare-people-section';
 import TeamFilters from '@/components/dashboard/team/team-filters';
 import TeamScreencastsSection from '@/components/dashboard/team/team-screencasts-section';
 import TeamSummarySection from '@/components/dashboard/team/team-summary-section';
@@ -54,22 +57,20 @@ export default function TeamDashboard() {
             (candidate) => candidate.id === currentOrganizationId,
         )?.slug ?? '';
     const periodLabel = formatPeriodLabel(period, window);
+    const peoplePart =
+        filters.people.length === 0
+            ? 'All people'
+            : `${filters.people.length} of ${personOptions.active.length} people`;
 
     useAutoSaveTimezone(organization, hasStoredTimezone);
 
     const { query, filterQuery, setPeople, setProjects, setRoles, clear } =
         useTeamDashboardQuery(organization, { period, window, filters });
 
-    const screencastsHref = (member?: number) =>
-        screencastsIndex.url(
-            { organization },
-            {
-                query: {
-                    ...(member === undefined ? {} : { member }),
-                    ...screencastsPeriodQuery(window),
-                },
-            },
-        );
+    const screencastsHref = screencastsIndex.url(
+        { organization },
+        { query: screencastsPeriodQuery(window) },
+    );
 
     return (
         <>
@@ -80,7 +81,7 @@ export default function TeamDashboard() {
                     current="team"
                     organization={organization}
                     title="Team dashboard"
-                    context={periodLabel}
+                    context={`${peoplePart} · ${periodLabel}`}
                     href={teamDashboard.url({ organization })}
                     exportHref={teamExport.url({ organization }, { query })}
                     query={filterQuery}
@@ -115,23 +116,27 @@ export default function TeamDashboard() {
                     <TeamSummarySection />
                 </DashboardWidget>
 
-                <SectionCard slot="comparePeople">
+                <DashboardWidget
+                    slot="comparePeople"
+                    fallback={<ComparePeopleSkeleton />}
+                >
                     <ComparePeopleSection />
-                </SectionCard>
+                </DashboardWidget>
 
                 {canViewTeamScreencasts ? (
                     <SectionCard
                         title="Recent screencasts"
+                        subtitle="Latest capture per person"
                         slot="recentScreencasts"
                         action={
-                            <SectionLink href={screencastsHref()}>
+                            <SectionLink href={screencastsHref}>
                                 All screencasts
                             </SectionLink>
                         }
                         fallback={<TileGridSkeleton />}
                     >
                         <TeamScreencastsSection
-                            hrefFor={screencastsHref}
+                            organization={organization}
                             timezone={timezone}
                         />
                     </SectionCard>
@@ -146,6 +151,7 @@ export default function TeamDashboard() {
                             items={UNAVAILABLE_METRICS.topUsage}
                             emptyTitle="No usage recorded"
                             emptyBody="Nothing tracked for websites or applications in this period"
+                            quietBody={TEAM_NOTHING_TO_SHOW_BODY}
                         />
                     </SectionCard>
                     <SectionCard
@@ -159,6 +165,7 @@ export default function TeamDashboard() {
                             emptyFramed={false}
                             emptyTitle="No unproductive usage"
                             emptyBody="Nothing flagged as unproductive in this period."
+                            quietBody={TEAM_NOTHING_TO_SHOW_BODY}
                         />
                     </SectionCard>
                     <SectionCard
@@ -170,6 +177,7 @@ export default function TeamDashboard() {
                             tone="neutral"
                             emptyTitle="No unrated usage"
                             emptyBody="Nothing waiting for a rating in this period"
+                            quietBody={TEAM_NOTHING_TO_SHOW_BODY}
                         />
                     </SectionCard>
                     <SectionCard
@@ -181,6 +189,7 @@ export default function TeamDashboard() {
                     <TopProjectsSection
                         centerLabel="Team"
                         meta={periodLabel}
+                        quietBody={TEAM_NOTHING_TO_SHOW_BODY}
                         reportHref={
                             can.organization.manageProjects
                                 ? projectsIndex.url({ organization })
@@ -188,7 +197,9 @@ export default function TeamDashboard() {
                         }
                     />
                     <SectionCard title="Top tasks" slot="topTasks">
-                        <TopTasksSection />
+                        <TopTasksSection
+                            quietBody={TEAM_NOTHING_TO_SHOW_BODY}
+                        />
                     </SectionCard>
                 </div>
             </div>
