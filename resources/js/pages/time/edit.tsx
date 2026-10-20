@@ -176,6 +176,7 @@ export default function EditTime({
                 <TimeEntriesTable
                     entries={entries}
                     notWorking={notWorking}
+                    timeline={timeline}
                     projects={projects}
                     organization={organization.slug}
                     date={date}

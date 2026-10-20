@@ -1,10 +1,4 @@
-import {
-    ArrowUpFromDotIcon,
-    CheckIcon,
-    PencilIcon,
-    Trash2Icon,
-    XIcon,
-} from 'lucide-react';
+import { CheckIcon, PencilIcon, Trash2Icon, XIcon } from 'lucide-react';
 import InputError from '@/components/input-error';
 import ClockInput from '@/components/time/clock-input';
 import EntryCombobox from '@/components/time/entry-combobox';
@@ -12,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { TableCell, TableRow } from '@/components/ui/table';
 import {
     EDIT_TIME_FORMAT,
+    addMinutesToClock,
     clockMinutes,
     formatDuration,
     formatTime,
@@ -39,7 +34,6 @@ type ReadProps = {
     readonly canEdit: boolean;
     readonly onEdit: () => void;
     readonly onDelete: () => void;
-    readonly onAddAbove: () => void;
 };
 
 export function TimeEntryReadRow({
@@ -49,7 +43,6 @@ export function TimeEntryReadRow({
     canEdit,
     onEdit,
     onDelete,
-    onAddAbove,
 }: ReadProps) {
     const muted = entry.isRunning;
 
@@ -114,14 +107,6 @@ export function TimeEntryReadRow({
                         >
                             <Trash2Icon className="size-5" />
                         </button>
-                        <button
-                            type="button"
-                            onClick={onAddAbove}
-                            aria-label={`Add an entry before ${formatTime(entry.startedAt, timezone, EDIT_TIME_FORMAT)}`}
-                            className="rounded-sm text-slate-500 transition-colors hover:text-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:outline-none dark:text-slate-400 dark:hover:text-indigo-400 dark:focus-visible:ring-indigo-400"
-                        >
-                            <ArrowUpFromDotIcon className="size-5" />
-                        </button>
                     </div>
                 )}
             </TableCell>
@@ -132,13 +117,9 @@ export function TimeEntryReadRow({
 export function NotWorkingReadRow({
     gap,
     timezone,
-    canEdit,
-    onEdit,
 }: {
     readonly gap: GapRow;
     readonly timezone: string;
-    readonly canEdit: boolean;
-    readonly onEdit: () => void;
 }) {
     return (
         <TableRow
@@ -157,25 +138,7 @@ export function NotWorkingReadRow({
             <TableCell>Not Working</TableCell>
             <TableCell>Not Working</TableCell>
             <TableCell>—</TableCell>
-            <TableCell>
-                {!canEdit && (
-                    <span className="text-slate-400 dark:text-slate-500">
-                        —
-                    </span>
-                )}
-                {canEdit && (
-                    <div className="flex items-center gap-4">
-                        <button
-                            type="button"
-                            onClick={onEdit}
-                            aria-label={`Edit the time between ${formatTime(gap.startedAt, timezone, EDIT_TIME_FORMAT)} and ${formatTime(gap.endedAt, timezone, EDIT_TIME_FORMAT)}`}
-                            className="rounded-sm text-slate-500 transition-colors hover:text-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:outline-none dark:text-slate-400 dark:hover:text-indigo-400 dark:focus-visible:ring-indigo-400"
-                        >
-                            <PencilIcon className="size-5" />
-                        </button>
-                    </div>
-                )}
-            </TableCell>
+            <TableCell />
         </TableRow>
     );
 }
@@ -196,6 +159,8 @@ type EditProps = {
     readonly projects: readonly EditTimeProjectOption[];
     readonly errors: Readonly<Record<string, string>>;
     readonly processing: boolean;
+    readonly isAddRow?: boolean;
+    readonly startedSuggestion?: string;
     readonly onChange: (draft: EntryDraft) => void;
     readonly onCancel: () => void;
     readonly onConfirm: () => void;
@@ -206,10 +171,15 @@ export function TimeEntryEditRow({
     projects,
     errors,
     processing,
+    isAddRow = false,
+    startedSuggestion,
     onChange,
     onCancel,
     onConfirm,
 }: EditProps) {
+    const endedSuggestion =
+        addMinutesToClock(draft.startedClock, 60) || undefined;
+
     const project =
         projects.find((option) => String(option.id) === draft.projectId) ??
         null;
@@ -236,16 +206,20 @@ export function TimeEntryEditRow({
               ];
 
     return (
-        <TableRow className="bg-indigo-50/50 dark:bg-indigo-950/20">
+        <TableRow
+            data-add-row={isAddRow || undefined}
+            className="bg-indigo-50/50 dark:bg-indigo-950/20"
+        >
             <TableCell className="align-top">
                 <ClockInput
-                    autoFocus
+                    autoFocus={!isAddRow}
                     value={draft.startedClock}
                     onChange={(startedClock) =>
                         onChange({ ...draft, startedClock })
                     }
                     ariaLabel="Time started"
                     format={EDIT_TIME_FORMAT}
+                    suggested={startedSuggestion}
                     invalid={Boolean(errors.started_at)}
                     errorId="entry-error-started-at"
                 />
@@ -263,6 +237,8 @@ export function TimeEntryEditRow({
                     }
                     ariaLabel="Time ended"
                     format={EDIT_TIME_FORMAT}
+                    anchor={draft.startedClock || undefined}
+                    suggested={endedSuggestion}
                     invalid={Boolean(errors.ended_at)}
                     errorId="entry-error-ended-at"
                 />
@@ -359,7 +335,11 @@ export function TimeEntryEditRow({
                         type="button"
                         onClick={onCancel}
                         disabled={processing}
-                        aria-label="Cancel this edit"
+                        aria-label={
+                            isAddRow
+                                ? 'Clear this new entry'
+                                : 'Cancel this edit'
+                        }
                         className="rounded-sm text-slate-500 transition-colors hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-slate-500 focus-visible:outline-none disabled:opacity-40 dark:text-slate-400 dark:hover:text-slate-100 dark:focus-visible:ring-slate-400"
                     >
                         <XIcon className="size-5" />
