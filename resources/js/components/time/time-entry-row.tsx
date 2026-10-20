@@ -1,15 +1,15 @@
-import { PencilIcon, Trash2Icon } from 'lucide-react';
+import { CheckIcon, PencilIcon, Trash2Icon, XIcon } from 'lucide-react';
+import type { ComponentProps } from 'react';
 import ClockInput from '@/components/time/clock-input';
 import EntryCombobox from '@/components/time/entry-combobox';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { TableCell, TableRow } from '@/components/ui/table';
+import { formatDashboardDuration } from '@/lib/dashboard';
 import {
     EDIT_TIME_FORMAT,
     addMinutesToClock,
     clockMinutes,
-    formatDuration,
     formatTime,
 } from '@/lib/time-entries';
 import { cn } from '@/lib/utils';
@@ -21,7 +21,19 @@ import type {
 
 export const INTERVAL_ERRORS_ID = 'interval-errors';
 
-const ROW_CLASSES = 'border-border dark:border-border';
+const CELL_CLASSES =
+    'px-3 py-2.5 align-middle whitespace-nowrap first:pl-6 last:pr-6';
+
+const ROW_CLASSES =
+    'h-[60px] border-t border-divider text-[13px]/[18px] font-medium text-body first:border-t-0';
+
+export function Cell({ className, ...props }: Readonly<ComponentProps<'td'>>) {
+    return <td className={cn(CELL_CLASSES, className)} {...props} />;
+}
+
+function Row({ className, ...props }: Readonly<ComponentProps<'tr'>>) {
+    return <tr className={cn(ROW_CLASSES, className)} {...props} />;
+}
 
 export type EntryDraft = {
     startedClock: string;
@@ -56,48 +68,47 @@ export function TimeEntryReadRow({
     );
 
     return (
-        <TableRow
+        <Row
             data-entry-id={entry.id}
+            data-adjusted={entry.isManuallyAdjusted || undefined}
             className={cn(
-                ROW_CLASSES,
-                entry.isManuallyAdjusted &&
-                    'bg-timeline-adjusted/10 hover:bg-timeline-adjusted/15',
+                entry.isManuallyAdjusted && 'bg-timeline-adjusted/14',
                 highlighted && 'ring-2 ring-ring ring-inset',
             )}
         >
-            <TableCell className={cn('text-right tabular-nums', muted)}>
+            <Cell className={cn('text-right tabular-nums', muted)}>
                 {startedLabel}
-            </TableCell>
-            <TableCell className={cn('text-right tabular-nums', muted)}>
+            </Cell>
+            <Cell className={cn('text-right tabular-nums', muted)}>
                 {entry.endedAt === null ? (
                     <Badge variant="neutral">Running</Badge>
                 ) : (
                     formatTime(entry.endedAt, timezone, EDIT_TIME_FORMAT)
                 )}
-            </TableCell>
-            <TableCell className={cn('text-right tabular-nums', muted)}>
-                {formatDuration(entry.trackedSeconds)}
-            </TableCell>
-            <TableCell className={cn('max-w-56 truncate', muted)}>
+            </Cell>
+            <Cell className={cn('text-right tabular-nums', muted)}>
+                {formatDashboardDuration(entry.trackedSeconds)}
+            </Cell>
+            <Cell className={cn('max-w-56 truncate', muted)}>
                 <span title={entry.project.name}>{entry.project.name}</span>
-            </TableCell>
-            <TableCell className={cn('max-w-56 truncate', muted)}>
+            </Cell>
+            <Cell className={cn('max-w-56 truncate', muted)}>
                 <span title={entry.task?.title}>
                     {entry.task?.title ?? '—'}
                 </span>
-            </TableCell>
-            <TableCell className={cn(muted)}>
+            </Cell>
+            <Cell className={cn(muted)}>
                 {entry.reason ?? '—'}
                 {entry.changedBy !== null && (
                     <span className="block text-xs text-muted-foreground">
                         Changed by {entry.changedBy.name}
                     </span>
                 )}
-            </TableCell>
-            <TableCell>
+            </Cell>
+            <Cell>
                 {!canEdit && <span className="text-muted-foreground">—</span>}
                 {canEdit && (
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center justify-end gap-1">
                         <Button
                             type="button"
                             variant="ghost"
@@ -123,8 +134,8 @@ export function TimeEntryReadRow({
                         </Button>
                     </div>
                 )}
-            </TableCell>
-        </TableRow>
+            </Cell>
+        </Row>
     );
 }
 
@@ -136,24 +147,21 @@ export function NotWorkingReadRow({
     readonly timezone: string;
 }) {
     return (
-        <TableRow
-            data-not-working={gap.startedAt}
-            className={cn(ROW_CLASSES, 'text-muted-foreground')}
-        >
-            <TableCell className="text-right tabular-nums">
+        <Row data-not-working={gap.startedAt} className="text-muted-foreground">
+            <Cell className="text-right tabular-nums">
                 {formatTime(gap.startedAt, timezone, EDIT_TIME_FORMAT)}
-            </TableCell>
-            <TableCell className="text-right tabular-nums">
+            </Cell>
+            <Cell className="text-right tabular-nums">
                 {formatTime(gap.endedAt, timezone, EDIT_TIME_FORMAT)}
-            </TableCell>
-            <TableCell className="text-right tabular-nums">
-                {formatDuration(gap.seconds)}
-            </TableCell>
-            <TableCell className="italic">Not working</TableCell>
-            <TableCell className="italic">Not working</TableCell>
-            <TableCell>—</TableCell>
-            <TableCell />
-        </TableRow>
+            </Cell>
+            <Cell className="text-right tabular-nums">
+                {formatDashboardDuration(gap.seconds)}
+            </Cell>
+            <Cell>Not working</Cell>
+            <Cell>Not working</Cell>
+            <Cell>—</Cell>
+            <Cell />
+        </Row>
     );
 }
 
@@ -165,7 +173,7 @@ function draftDuration(draft: EntryDraft): string {
         return '—';
     }
 
-    return formatDuration((ended - started) * 60);
+    return formatDashboardDuration((ended - started) * 60);
 }
 
 type EditProps = {
@@ -174,7 +182,6 @@ type EditProps = {
     readonly errors: Readonly<Record<string, string>>;
     readonly processing: boolean;
     readonly isAddRow?: boolean;
-    readonly disabled?: boolean;
     readonly startedSuggestion?: string;
     readonly onChange: (draft: EntryDraft) => void;
     readonly onCancel: () => void;
@@ -187,7 +194,6 @@ export function TimeEntryEditRow({
     errors,
     processing,
     isAddRow = false,
-    disabled = false,
     startedSuggestion,
     onChange,
     onCancel,
@@ -206,14 +212,10 @@ export function TimeEntryEditRow({
     }));
 
     return (
-        <TableRow
-            data-add-row={isAddRow || undefined}
-            className={cn(ROW_CLASSES, 'bg-accent/40 hover:bg-accent/40')}
-        >
-            <TableCell className="align-top">
+        <Row data-add-row={isAddRow || undefined}>
+            <Cell>
                 <ClockInput
                     autoFocus={!isAddRow}
-                    disabled={disabled}
                     value={draft.startedClock}
                     onChange={(startedClock) =>
                         onChange({ ...draft, startedClock })
@@ -224,10 +226,9 @@ export function TimeEntryEditRow({
                     invalid={Boolean(errors.started_at)}
                     errorId={INTERVAL_ERRORS_ID}
                 />
-            </TableCell>
-            <TableCell className="align-top">
+            </Cell>
+            <Cell>
                 <ClockInput
-                    disabled={disabled}
                     value={draft.endedClock}
                     onChange={(endedClock) =>
                         onChange({ ...draft, endedClock })
@@ -236,20 +237,20 @@ export function TimeEntryEditRow({
                     format={EDIT_TIME_FORMAT}
                     anchor={draft.startedClock || undefined}
                     suggested={endedSuggestion}
-                    invalid={Boolean(errors.ended_at)}
+                    invalid={
+                        Boolean(errors.ended_at) ||
+                        Boolean(errors.started_at?.startsWith('Overlaps'))
+                    }
                     errorId={INTERVAL_ERRORS_ID}
                 />
-            </TableCell>
-            <TableCell className="align-top text-muted-foreground">
-                <div className="flex h-11 items-center justify-end tabular-nums">
-                    {draftDuration(draft)}
-                </div>
-            </TableCell>
-            <TableCell className="align-top">
+            </Cell>
+            <Cell className="text-right font-semibold text-muted-foreground tabular-nums">
+                {draftDuration(draft)}
+            </Cell>
+            <Cell>
                 <EntryCombobox
                     ariaLabel="Project"
-                    disabled={disabled}
-                    placeholder="Type to search projects"
+                    placeholder="Search projects"
                     emptyText="No projects match"
                     options={projects.map((option) => ({
                         value: String(option.id),
@@ -265,27 +266,27 @@ export function TimeEntryEditRow({
                         })
                     }
                 />
-            </TableCell>
-            <TableCell className="align-top">
+            </Cell>
+            <Cell>
                 <EntryCombobox
                     ariaLabel="Task"
-                    placeholder="Type to search tasks"
+                    placeholder="Search tasks"
                     emptyText="No tasks match"
                     options={taskOptions}
                     value={draft.taskId}
-                    disabled={disabled || project === null}
+                    disabled={project === null}
                     invalid={Boolean(errors.task_id)}
                     onChange={(value) => onChange({ ...draft, taskId: value })}
                 />
-            </TableCell>
-            <TableCell className="align-top">
+            </Cell>
+            <Cell>
                 <Input
-                    disabled={disabled}
                     value={draft.reason}
                     onChange={(event) =>
                         onChange({ ...draft, reason: event.target.value })
                     }
                     placeholder="Reason (required)"
+                    className="h-10"
                     aria-label="Reason"
                     aria-invalid={Boolean(errors.reason)}
                     aria-describedby={
@@ -294,35 +295,34 @@ export function TimeEntryEditRow({
                             : INTERVAL_ERRORS_ID
                     }
                 />
-            </TableCell>
-            <TableCell className="align-top">
-                <div className="flex h-11 items-center gap-2">
+            </Cell>
+            <Cell>
+                <div className="flex items-center justify-end gap-1">
                     <Button
                         type="button"
-                        variant="outline-neutral"
-                        size="sm"
+                        variant="ghost"
+                        size="icon-sm"
                         onClick={onCancel}
-                        disabled={disabled || processing}
-                        aria-label={
-                            isAddRow
-                                ? 'Clear the new interval'
-                                : 'Cancel editing'
-                        }
+                        disabled={processing}
+                        aria-label={isAddRow ? 'Clear' : 'Cancel edit'}
+                        className="text-muted-foreground hover:text-foreground"
                     >
-                        Cancel
+                        <XIcon className="size-4" />
                     </Button>
                     <Button
                         type="button"
-                        size="sm"
+                        variant="ghost"
+                        size="icon-sm"
                         onClick={onConfirm}
-                        disabled={disabled || processing}
-                        aria-busy={processing && !disabled}
-                        aria-label="Save interval"
+                        disabled={processing}
+                        aria-busy={processing}
+                        aria-label={isAddRow ? 'Add interval' : 'Save changes'}
+                        className="bg-accent text-brand hover:bg-accent/70"
                     >
-                        Save
+                        <CheckIcon className="size-4" />
                     </Button>
                 </div>
-            </TableCell>
-        </TableRow>
+            </Cell>
+        </Row>
     );
 }

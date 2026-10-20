@@ -1,3 +1,4 @@
+import { ChevronUpIcon, ClockIcon } from 'lucide-react';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { Input } from '@/components/ui/input';
@@ -10,7 +11,6 @@ import { usePortalContainer } from '@/hooks/use-portal-container';
 import {
     clockMinutes,
     formatClockValue,
-    formatDuration,
     parseClock,
     roundDownToStep,
 } from '@/lib/time-entries';
@@ -41,8 +41,18 @@ type Props = Readonly<{
     invalid?: boolean;
     errorId?: string;
     autoFocus?: boolean;
-    disabled?: boolean;
 }>;
+
+function durationHint(minutes: number): string {
+    const hours = Math.floor(minutes / 60);
+    const rest = String(minutes % 60).padStart(2, '0');
+
+    if (hours === 0) {
+        return `${minutes}m`;
+    }
+
+    return minutes % 60 === 0 ? `${hours}h` : `${hours}h ${rest}m`;
+}
 
 function displayOf(value: string, format: TimeFormat): string {
     return value === '' ? '' : formatClockValue(value, format);
@@ -58,7 +68,6 @@ export default function ClockInput({
     invalid = false,
     errorId,
     autoFocus = false,
-    disabled = false,
 }: Props) {
     const [open, setOpen] = useState(false);
     const [highlighted, setHighlighted] = useState(DEFAULT_CLOCK);
@@ -84,10 +93,6 @@ export default function ClockInput({
     const optionId = (clock: string) => `${listboxId}-${clock}`;
 
     const openList = () => {
-        if (disabled) {
-            return;
-        }
-
         setHighlighted(
             roundDownToStep(value, STEP_MINUTES) ?? suggested ?? DEFAULT_CLOCK,
         );
@@ -185,51 +190,65 @@ export default function ClockInput({
         }
 
         return minutes > anchorMinutes
-            ? `+${formatDuration((minutes - anchorMinutes) * 60)}`
+            ? durationHint(minutes - anchorMinutes)
             : null;
     };
 
     return (
         <Popover open={open} onOpenChange={setOpen}>
             <PopoverAnchor asChild>
-                <Input
-                    ref={inputRef}
-                    autoFocus={autoFocus}
-                    disabled={disabled}
-                    value={text}
-                    onChange={(event) => type(event.target.value)}
-                    onClick={() => {
-                        if (!open) {
-                            openList();
+                <div className="relative w-full">
+                    <Input
+                        ref={inputRef}
+                        autoFocus={autoFocus}
+                        value={text}
+                        onChange={(event) => type(event.target.value)}
+                        onClick={() => {
+                            if (!open) {
+                                openList();
+                            }
+                        }}
+                        onKeyDown={handleKeyDown}
+                        onFocus={() => setFocused(true)}
+                        onBlur={() => {
+                            setFocused(false);
+                            setOpen(false);
+                            settle();
+                        }}
+                        placeholder={format === '12h' ? '9:00 AM' : '09:00'}
+                        autoComplete="off"
+                        role="combobox"
+                        aria-label={ariaLabel}
+                        aria-expanded={open}
+                        aria-controls={listboxId}
+                        aria-autocomplete="none"
+                        aria-activedescendant={
+                            open ? optionId(highlighted) : undefined
                         }
-                    }}
-                    onKeyDown={handleKeyDown}
-                    onFocus={() => setFocused(true)}
-                    onBlur={() => {
-                        setFocused(false);
-                        setOpen(false);
-                        settle();
-                    }}
-                    placeholder={format === '12h' ? '9:00 AM' : '09:00'}
-                    autoComplete="off"
-                    role="combobox"
-                    aria-label={ariaLabel}
-                    aria-expanded={open}
-                    aria-controls={listboxId}
-                    aria-autocomplete="none"
-                    aria-activedescendant={
-                        open ? optionId(highlighted) : undefined
-                    }
-                    aria-invalid={invalid || unreadable}
-                    aria-describedby={invalid ? errorId : undefined}
-                    className="w-28 text-right tabular-nums"
-                />
+                        aria-invalid={invalid || unreadable}
+                        aria-describedby={invalid ? errorId : undefined}
+                        className="h-10 w-full pr-9 font-mono text-[13px] tabular-nums"
+                    />
+                    <span
+                        aria-hidden="true"
+                        className={cn(
+                            'pointer-events-none absolute inset-y-0 right-3 flex items-center',
+                            open ? 'text-brand' : 'text-muted-foreground',
+                        )}
+                    >
+                        {open ? (
+                            <ChevronUpIcon className="size-4" />
+                        ) : (
+                            <ClockIcon className="size-4" />
+                        )}
+                    </span>
+                </div>
             </PopoverAnchor>
 
             <PopoverContent
                 container={portalContainer}
                 align="start"
-                className={cn('p-1', anchorMinutes === null ? 'w-32' : 'w-44')}
+                className="w-(--radix-popover-trigger-width) min-w-[220px] overflow-hidden p-0"
                 onOpenAutoFocus={(event) => event.preventDefault()}
                 onCloseAutoFocus={(event) => event.preventDefault()}
                 onInteractOutside={(event) => {
@@ -243,7 +262,7 @@ export default function ClockInput({
                     id={listboxId}
                     role="listbox"
                     aria-label={ariaLabel}
-                    className="max-h-64 overflow-y-auto"
+                    className="flex max-h-[302px] flex-col gap-0.5 overflow-y-auto p-1.5"
                 >
                     {CLOCK_OPTIONS.map((clock) => {
                         const minutes = clockMinutes(clock) ?? 0;
@@ -261,12 +280,11 @@ export default function ClockInput({
                                 onMouseMove={() => setHighlighted(clock)}
                                 onClick={() => select(clock)}
                                 className={cn(
-                                    'flex cursor-default items-baseline justify-between gap-3 rounded-sm px-2 py-1.5 text-sm text-foreground tabular-nums',
-                                    beforeAnchor &&
-                                        'text-muted-foreground opacity-50',
-                                    clock === highlighted &&
-                                        'bg-accent text-accent-foreground',
-                                    clock === value && 'font-semibold',
+                                    'flex min-h-9 shrink-0 cursor-pointer items-center justify-between gap-2 rounded-lg px-2 text-sm text-foreground tabular-nums',
+                                    beforeAnchor && 'text-muted-foreground',
+                                    clock === value &&
+                                        'bg-accent font-bold text-brand',
+                                    clock === highlighted && 'bg-muted',
                                 )}
                             >
                                 <span>{formatClockValue(clock, format)}</span>
@@ -279,6 +297,13 @@ export default function ClockInput({
                         );
                     })}
                 </ul>
+                <div
+                    aria-hidden="true"
+                    className="flex justify-between gap-2 border-t border-divider px-3 py-2 text-xs text-muted-foreground"
+                >
+                    <span>↑ ↓ move · Enter pick</span>
+                    <span>Esc close</span>
+                </div>
             </PopoverContent>
         </Popover>
     );

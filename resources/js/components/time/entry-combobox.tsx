@@ -59,7 +59,7 @@ export default function EntryCombobox({
                     disabled={disabled}
                     aria-label={ariaLabel}
                     aria-invalid={invalid}
-                    className="select w-full min-w-44 text-left"
+                    className="select h-10 w-full min-w-0 text-left"
                 >
                     <span
                         className={cn(

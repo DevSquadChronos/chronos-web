@@ -12,6 +12,8 @@ import type { UserDashboardTimelineDay } from '@/types/user-dashboard';
 
 const HOUR = 3600;
 const MAX_HOURLY_TICKS = 13;
+const EMPTY_DAY_FROM = 8 * HOUR;
+const EMPTY_DAY_TO = 18 * HOUR;
 
 const KIND_FILLS = {
     worked: 'bg-timeline-worked',
@@ -83,10 +85,10 @@ export default function TimelineBar({
     const hasSegments = segments.length > 0;
     const first = hasSegments
         ? Math.min(...segments.map((segment) => segment.from))
-        : 0;
+        : EMPTY_DAY_FROM;
     const last = hasSegments
         ? Math.max(...segments.map((segment) => segment.to))
-        : HOUR;
+        : EMPTY_DAY_TO;
     const rangeStart = Math.floor(first / HOUR) * HOUR;
     const rangeEnd = Math.max(rangeStart + HOUR, Math.ceil(last / HOUR) * HOUR);
     const span = rangeEnd - rangeStart;
@@ -102,17 +104,25 @@ export default function TimelineBar({
         segments.some((segment) => segment.kind === kind),
     );
 
-    const summary = [
-        { label: 'Worked', value: formatDashboardDuration(day.trackedSeconds) },
-        {
-            label: 'Started',
-            value: formatTime(day.startedAt, timezone, timeFormat),
-        },
-        {
-            label: 'Finished',
-            value: formatTime(day.finishedAt, timezone, timeFormat),
-        },
-    ];
+    const worked = {
+        label: 'Worked',
+        value: formatDashboardDuration(day.trackedSeconds),
+    };
+
+    const summary =
+        day.startedAt === null
+            ? [worked]
+            : [
+                  worked,
+                  {
+                      label: 'Started',
+                      value: formatTime(day.startedAt, timezone, timeFormat),
+                  },
+                  {
+                      label: 'Finished',
+                      value: formatTime(day.finishedAt, timezone, timeFormat),
+                  },
+              ];
 
     return (
         <div className="flex min-w-0 flex-col gap-4">
@@ -158,17 +168,14 @@ export default function TimelineBar({
                     aria-label="Day timeline"
                     className="relative h-7 rounded-lg bg-muted"
                 >
-                    {hasSegments &&
-                        hours
-                            .slice(1, -1)
-                            .map((hour) => (
-                                <span
-                                    key={hour}
-                                    aria-hidden="true"
-                                    className="absolute inset-y-0 w-px bg-divider"
-                                    style={{ left: `${percent(hour)}%` }}
-                                />
-                            ))}
+                    {hours.slice(1, -1).map((hour) => (
+                        <span
+                            key={hour}
+                            aria-hidden="true"
+                            className="absolute inset-y-0 w-px bg-divider"
+                            style={{ left: `${percent(hour)}%` }}
+                        />
+                    ))}
 
                     {segments.map((segment, index) => {
                         const tooltip = `${segment.label} · ${segment.clockRange} · ${segment.duration}${segment.kind === 'adjusted' ? ' · adjusted' : ''}`;
@@ -215,23 +222,22 @@ export default function TimelineBar({
                 </div>
 
                 <div aria-hidden="true" className="relative h-[18px]">
-                    {hasSegments &&
-                        ticks.map((hour) => (
-                            <span
-                                key={hour}
-                                className={cn(
-                                    'absolute font-mono text-xs/[18px] font-medium text-muted-foreground',
-                                    hour === rangeStart && 'translate-x-0',
-                                    hour === rangeEnd && '-translate-x-full',
-                                    hour !== rangeStart &&
-                                        hour !== rangeEnd &&
-                                        '-translate-x-1/2',
-                                )}
-                                style={{ left: `${percent(hour)}%` }}
-                            >
-                                {hourLabel(hour, timeFormat)}
-                            </span>
-                        ))}
+                    {ticks.map((hour) => (
+                        <span
+                            key={hour}
+                            className={cn(
+                                'absolute font-mono text-xs/[18px] font-medium text-muted-foreground',
+                                hour === rangeStart && 'translate-x-0',
+                                hour === rangeEnd && '-translate-x-full',
+                                hour !== rangeStart &&
+                                    hour !== rangeEnd &&
+                                    '-translate-x-1/2',
+                            )}
+                            style={{ left: `${percent(hour)}%` }}
+                        >
+                            {hourLabel(hour, timeFormat)}
+                        </span>
+                    ))}
                 </div>
             </div>
         </div>

@@ -5,22 +5,13 @@ import { toast } from 'sonner';
 import PaginationFooter from '@/components/pagination-footer';
 import DeleteTimeEntryDialog from '@/components/time/delete-time-entry-dialog';
 import {
+    Cell,
     INTERVAL_ERRORS_ID,
     NotWorkingReadRow,
     TimeEntryEditRow,
     TimeEntryReadRow,
 } from '@/components/time/time-entry-row';
 import type { EntryDraft } from '@/components/time/time-entry-row';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableEmpty,
-    TableFooter,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
 import { useTimeEntryShortcuts } from '@/hooks/use-time-entry-shortcuts';
 import { formatDashboardDuration } from '@/lib/dashboard';
 import {
@@ -43,7 +34,7 @@ import type {
 const ONLY = ['entries', 'notWorking'];
 
 const HEAD_CLASSES =
-    'text-xs font-semibold tracking-wide text-muted-foreground uppercase dark:text-muted-foreground';
+    'px-3 text-left text-xs font-bold tracking-[0.08em] whitespace-nowrap text-white uppercase first:pl-6 last:pr-6';
 
 const ERROR_ORDER = [
     'started_at',
@@ -83,16 +74,12 @@ function IntervalErrors({
         <div
             id={INTERVAL_ERRORS_ID}
             role="alert"
-            className="mb-4 flex gap-3 rounded-xl border border-danger-200 bg-danger-50 px-4 py-3 text-sm text-danger-700 dark:border-danger-900 dark:bg-danger-950/40 dark:text-danger-300"
+            className="flex items-start gap-3 rounded-2xl bg-danger-50 px-3 py-2 text-sm text-danger-700 dark:bg-danger-500/14 dark:text-danger-300"
         >
             <CircleAlertIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
-            <div className="flex flex-col gap-1">
+            <div className="flex min-w-0 flex-col gap-0.5">
                 <p className="font-semibold">Fix this interval before saving</p>
-                <ul className="flex flex-col gap-0.5">
-                    {messages.map((message) => (
-                        <li key={message}>{message}</li>
-                    ))}
-                </ul>
+                <p className="text-pretty">{messages.join(' ')}</p>
             </div>
         </div>
     );
@@ -412,115 +399,139 @@ export default function TimeEntriesTable({
         <>
             <IntervalErrors errors={errors} />
 
-            <div ref={container} className="w-full overflow-x-auto">
-                <Table>
-                    <TableHeader className="bg-muted dark:bg-muted [&_tr]:border-border [&_tr]:hover:bg-muted dark:[&_tr]:border-border dark:[&_tr]:hover:bg-muted">
-                        <TableRow>
-                            <TableHead
-                                className={cn(HEAD_CLASSES, 'text-right')}
-                            >
-                                Started
-                            </TableHead>
-                            <TableHead
-                                className={cn(HEAD_CLASSES, 'text-right')}
-                            >
-                                Ended
-                            </TableHead>
-                            <TableHead
-                                className={cn(HEAD_CLASSES, 'text-right')}
-                            >
-                                Total
-                            </TableHead>
-                            <TableHead className={HEAD_CLASSES}>
-                                Project
-                            </TableHead>
-                            <TableHead className={HEAD_CLASSES}>Task</TableHead>
-                            <TableHead className={HEAD_CLASSES}>
-                                Reason
-                            </TableHead>
-                            <TableHead className={HEAD_CLASSES}>
-                                Actions
-                            </TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {canEdit && (
-                            <TimeEntryEditRow
-                                isAddRow
-                                disabled={editingId !== null}
-                                draft={addDraft}
-                                projects={projects}
-                                errors={editingId === null ? errors : {}}
-                                processing={processing}
-                                startedSuggestion={suggestedStart || undefined}
-                                onChange={changeAddDraft}
-                                onCancel={resetAdding}
-                                onConfirm={confirmAdding}
-                            />
-                        )}
-
-                        {!canEdit && rows.length === 0 && (
-                            <TableEmpty colSpan={7}>
-                                Nothing was tracked on this day.
-                            </TableEmpty>
-                        )}
-
-                        {rows.map((row) => {
-                            if (row.kind === 'notWorking') {
-                                return (
-                                    <NotWorkingReadRow
-                                        key={`gap-${row.gap.startedAt}`}
-                                        gap={row.gap}
-                                        timezone={timezone}
-                                    />
-                                );
-                            }
-
-                            const entry = row.entry;
-
-                            return entry.id === editingId && draft !== null ? (
+            <div
+                ref={container}
+                className="overflow-hidden rounded-2xl border border-border bg-card"
+            >
+                <div className="overflow-x-auto">
+                    <table className="w-full min-w-[1040px] table-fixed">
+                        <caption className="sr-only">Intervals</caption>
+                        <colgroup>
+                            <col className="w-[150px]" />
+                            <col className="w-[150px]" />
+                            <col className="w-[96px]" />
+                            <col />
+                            <col />
+                            <col />
+                            <col className="w-[96px]" />
+                        </colgroup>
+                        <thead className="[--band-end:var(--color-oxford)] [background:radial-gradient(60%_260%_at_0_0,rgb(122_52_173/0.55),transparent_60%),linear-gradient(180deg,#140b2e,var(--band-end))] dark:[--band-end:#0b1122]">
+                            <tr className="h-11">
+                                <th
+                                    scope="col"
+                                    className={cn(HEAD_CLASSES, 'text-right')}
+                                >
+                                    Started
+                                </th>
+                                <th
+                                    scope="col"
+                                    className={cn(HEAD_CLASSES, 'text-right')}
+                                >
+                                    Ended
+                                </th>
+                                <th
+                                    scope="col"
+                                    className={cn(HEAD_CLASSES, 'text-right')}
+                                >
+                                    Total
+                                </th>
+                                <th scope="col" className={HEAD_CLASSES}>
+                                    Project
+                                </th>
+                                <th scope="col" className={HEAD_CLASSES}>
+                                    Task
+                                </th>
+                                <th scope="col" className={HEAD_CLASSES}>
+                                    Reason
+                                </th>
+                                <th scope="col" className={HEAD_CLASSES}>
+                                    <span className="sr-only">Actions</span>
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody className="[&>tr:nth-child(even):not([data-adjusted])]:bg-muted/45 dark:[&>tr:nth-child(even):not([data-adjusted])]:bg-white/[0.025]">
+                            {canEdit && editingId === null && (
                                 <TimeEntryEditRow
-                                    key={entry.id}
-                                    draft={draft}
+                                    isAddRow
+                                    draft={addDraft}
                                     projects={projects}
                                     errors={errors}
                                     processing={processing}
-                                    onChange={changeDraft}
-                                    onCancel={cancelEditing}
-                                    onConfirm={() => confirmEditing(entry)}
-                                />
-                            ) : (
-                                <TimeEntryReadRow
-                                    key={entry.id}
-                                    entry={entry}
-                                    timezone={timezone}
-                                    highlighted={
-                                        entry.id === highlightedEntryId
+                                    startedSuggestion={
+                                        suggestedStart || undefined
                                     }
-                                    canEdit={canEdit}
-                                    onEdit={() => startEditing(entry)}
-                                    onDelete={() => setPendingDelete(entry)}
+                                    onChange={changeAddDraft}
+                                    onCancel={resetAdding}
+                                    onConfirm={confirmAdding}
                                 />
-                            );
-                        })}
-                    </TableBody>
-                    <TableFooter className="border-border bg-muted/60 dark:border-border">
-                        <TableRow className="border-0 hover:bg-transparent">
-                            <TableCell
-                                colSpan={2}
-                                className="text-sm font-semibold text-foreground"
-                            >
-                                Total
-                            </TableCell>
-                            <TableCell className="text-right font-extrabold text-foreground tabular-nums">
-                                {formatDashboardDuration(
-                                    summary.trackedSeconds,
-                                )}
-                            </TableCell>
-                            <TableCell colSpan={4} />
-                        </TableRow>
-                    </TableFooter>
-                </Table>
+                            )}
+
+                            {!canEdit && rows.length === 0 && (
+                                <tr>
+                                    <td
+                                        colSpan={7}
+                                        className="h-24 text-center text-sm text-muted-foreground"
+                                    >
+                                        Nothing was tracked on this day.
+                                    </td>
+                                </tr>
+                            )}
+
+                            {rows.map((row) => {
+                                if (row.kind === 'notWorking') {
+                                    return (
+                                        <NotWorkingReadRow
+                                            key={`gap-${row.gap.startedAt}`}
+                                            gap={row.gap}
+                                            timezone={timezone}
+                                        />
+                                    );
+                                }
+
+                                const entry = row.entry;
+
+                                return entry.id === editingId &&
+                                    draft !== null ? (
+                                    <TimeEntryEditRow
+                                        key={entry.id}
+                                        draft={draft}
+                                        projects={projects}
+                                        errors={errors}
+                                        processing={processing}
+                                        onChange={changeDraft}
+                                        onCancel={cancelEditing}
+                                        onConfirm={() => confirmEditing(entry)}
+                                    />
+                                ) : (
+                                    <TimeEntryReadRow
+                                        key={entry.id}
+                                        entry={entry}
+                                        timezone={timezone}
+                                        highlighted={
+                                            entry.id === highlightedEntryId
+                                        }
+                                        canEdit={canEdit}
+                                        onEdit={() => startEditing(entry)}
+                                        onDelete={() => setPendingDelete(entry)}
+                                    />
+                                );
+                            })}
+                        </tbody>
+                        {timeline.length > 0 && (
+                            <tfoot>
+                                <tr className="h-11 border-t border-input bg-thistle/30 text-sm font-extrabold text-foreground dark:bg-white/[0.06]">
+                                    <Cell colSpan={2}>Total</Cell>
+                                    <Cell className="text-right tabular-nums">
+                                        {formatDashboardDuration(
+                                            summary.trackedSeconds,
+                                        )}
+                                    </Cell>
+                                    <Cell colSpan={4} />
+                                </tr>
+                            </tfoot>
+                        )}
+                    </table>
+                </div>
             </div>
 
             <PaginationFooter paginator={entries} only={ONLY} />

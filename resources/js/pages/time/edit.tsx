@@ -1,6 +1,5 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
-import { SectionCardHeader } from '@/components/dashboard/section-card';
 import TimelineBar from '@/components/dashboard/user/timeline-bar';
 import DatePicker from '@/components/time/date-picker';
 import MemberSelect from '@/components/time/member-select';
@@ -10,7 +9,6 @@ import { Card } from '@/components/ui/card';
 import { useAutoSaveTimezone } from '@/hooks/use-auto-save-timezone';
 import { SECTION_CARD_CLASSES } from '@/lib/dashboard';
 import { EDIT_TIME_FORMAT, shiftDate, todayIn } from '@/lib/time-entries';
-import { cn } from '@/lib/utils';
 import dayRoute from '@/routes/time/day';
 import type { Organization } from '@/types';
 import type { EditTimePageProps } from '@/types/time-entries';
@@ -21,7 +19,7 @@ type PageProps = {
 };
 
 const STEPPER_BUTTON_CLASSES =
-    'flex h-10 w-10 items-center justify-center text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent';
+    'flex size-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent';
 
 function plural(count: number, word: string): string {
     return `${count} ${word}${count === 1 ? '' : 's'}`;
@@ -91,7 +89,7 @@ export default function EditTime({
 
     const intervalsSubtitle = [
         plural(timeline.length, 'interval'),
-        `${adjustedCount} adjusted`,
+        ...(adjustedCount > 0 ? [`${adjustedCount} adjusted`] : []),
         ...(EDIT_TIME_FORMAT === '24h' ? ['times in 24h'] : []),
     ].join(' · ');
 
@@ -104,10 +102,10 @@ export default function EditTime({
                     <h1 className="text-3xl/9 font-extrabold tracking-[-0.025em] text-foreground">
                         Edit time
                     </h1>
-                    <p className="text-sm/5 font-medium text-muted-foreground">
+                    <p className="text-sm/5 font-medium text-pretty text-muted-foreground">
                         {!viewingSelf && selectedMember !== undefined
-                            ? `Viewing ${selectedMember.name}'s day.`
-                            : 'Review and correct your tracked day.'}
+                            ? `Viewing ${selectedMember.name}'s day. Edited rows are marked as adjusted.`
+                            : 'Review the day, then fix or add intervals. Edited rows are marked as adjusted.'}
                     </p>
                 </header>
 
@@ -116,59 +114,49 @@ export default function EditTime({
                     aria-label="Day controls"
                     className="flex flex-wrap items-center gap-3"
                 >
-                    {members !== null && (
-                        <MemberSelect
-                            members={members}
-                            selectedMemberId={selectedMemberId}
-                            viewingSelf={viewingSelf}
-                            onSelect={goToMember}
+                    <div className="flex min-w-0 flex-wrap items-center gap-3">
+                        <button
+                            type="button"
+                            onClick={() => goToDay(shiftDate(date, -1))}
+                            aria-label="Previous day"
+                            className={STEPPER_BUTTON_CLASSES}
+                        >
+                            <ChevronLeftIcon className="size-4" />
+                        </button>
+
+                        <DatePicker
+                            date={date}
+                            timezone={timezone}
+                            onSelect={goToDay}
                         />
-                    )}
+
+                        <button
+                            type="button"
+                            onClick={() => goToDay(shiftDate(date, 1))}
+                            disabled={isToday}
+                            aria-label="Next day"
+                            className={STEPPER_BUTTON_CLASSES}
+                        >
+                            <ChevronRightIcon className="size-4" />
+                        </button>
+                    </div>
 
                     <div className="ms-auto flex min-w-0 flex-wrap items-center gap-3">
+                        {members !== null && (
+                            <MemberSelect
+                                members={members}
+                                selectedMemberId={selectedMemberId}
+                                viewingSelf={viewingSelf}
+                                onSelect={goToMember}
+                            />
+                        )}
+
                         <TimezoneSelect
                             organization={organization.slug}
                             timezone={timezone}
                             readOnly={!viewingSelf}
                             className="h-10 w-[220px] max-w-full gap-3 rounded-full border-input bg-card pr-3 pl-4 font-medium text-foreground [&>span>svg]:hidden"
                         />
-
-                        <div className="flex items-center overflow-hidden rounded-full border border-input bg-card">
-                            <button
-                                type="button"
-                                onClick={() => goToDay(shiftDate(date, -1))}
-                                aria-label="Go to the previous day"
-                                className={STEPPER_BUTTON_CLASSES}
-                            >
-                                <ChevronLeftIcon className="size-5" />
-                            </button>
-
-                            <span
-                                aria-hidden="true"
-                                className="h-6 w-px bg-border"
-                            />
-
-                            <DatePicker
-                                date={date}
-                                timezone={timezone}
-                                onSelect={goToDay}
-                            />
-
-                            <span
-                                aria-hidden="true"
-                                className="h-6 w-px bg-border"
-                            />
-
-                            <button
-                                type="button"
-                                onClick={() => goToDay(shiftDate(date, 1))}
-                                disabled={isToday}
-                                aria-label="Go to the next day"
-                                className={STEPPER_BUTTON_CLASSES}
-                            >
-                                <ChevronRightIcon className="size-5" />
-                            </button>
-                        </div>
                     </div>
                 </div>
 
@@ -186,11 +174,19 @@ export default function EditTime({
                     />
                 </Card>
 
-                <Card className={cn(SECTION_CARD_CLASSES, 'min-w-0')}>
-                    <SectionCardHeader
-                        title="Intervals"
-                        subtitle={intervalsSubtitle}
-                    />
+                <section
+                    aria-labelledby="intervals-heading"
+                    className="flex min-w-0 flex-col gap-3"
+                >
+                    <div>
+                        <h2
+                            id="intervals-heading"
+                            className="mb-0.5 text-xl/tight font-extrabold tracking-[-0.02em] text-foreground"
+                        >
+                            Intervals
+                        </h2>
+                        <p className="text-sm text-body">{intervalsSubtitle}</p>
+                    </div>
 
                     <TimeEntriesTable
                         entries={entries}
@@ -208,7 +204,7 @@ export default function EditTime({
                     />
 
                     {canEdit && <ShortcutLegend />}
-                </Card>
+                </section>
             </div>
         </>
     );
@@ -225,7 +221,7 @@ const SHORTCUTS = [
 
 function ShortcutLegend() {
     return (
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-5 text-xs text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-2 text-xs text-muted-foreground">
             <span className="font-semibold">Keyboard</span>
             {SHORTCUTS.map((shortcut) => (
                 <span

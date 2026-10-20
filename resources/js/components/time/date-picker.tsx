@@ -51,7 +51,7 @@ export default function DatePicker({ date, timezone, onSelect }: Props) {
                 <button
                     type="button"
                     aria-label="Change the day"
-                    className="flex h-10 items-center gap-2 px-3 text-sm font-semibold text-foreground transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset"
+                    className="flex h-10 items-center gap-2 rounded-full border border-input bg-card px-4 text-sm font-semibold text-foreground transition-colors hover:border-body focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 >
                     <CalendarIcon className="size-4 shrink-0 text-muted-foreground" />
                     <span className="min-w-32 text-center">
