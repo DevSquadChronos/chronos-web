@@ -10,7 +10,12 @@ import ClockInput from '@/components/time/clock-input';
 import EntryCombobox from '@/components/time/entry-combobox';
 import { Input } from '@/components/ui/input';
 import { TableCell, TableRow } from '@/components/ui/table';
-import { formatClock, formatDuration } from '@/lib/time-entries';
+import {
+    EDIT_TIME_FORMAT,
+    clockMinutes,
+    formatDuration,
+    formatTime,
+} from '@/lib/time-entries';
 import { cn } from '@/lib/utils';
 import type {
     EditTimeProjectOption,
@@ -58,12 +63,12 @@ export function TimeEntryReadRow({
             )}
         >
             <TableCell className={cn('text-right', muted && 'text-slate-400')}>
-                {formatClock(entry.startedAt, timezone)}
+                {formatTime(entry.startedAt, timezone, EDIT_TIME_FORMAT)}
             </TableCell>
             <TableCell className={cn('text-right', muted && 'text-slate-400')}>
                 {entry.endedAt === null
                     ? 'Running'
-                    : formatClock(entry.endedAt, timezone)}
+                    : formatTime(entry.endedAt, timezone, EDIT_TIME_FORMAT)}
             </TableCell>
             <TableCell className={cn('text-right', muted && 'text-slate-400')}>
                 {formatDuration(entry.trackedSeconds)}
@@ -95,7 +100,7 @@ export function TimeEntryReadRow({
                             data-entry-edit
                             onClick={onEdit}
                             disabled={entry.isRunning}
-                            aria-label={`Edit the entry starting at ${formatClock(entry.startedAt, timezone)}`}
+                            aria-label={`Edit the entry starting at ${formatTime(entry.startedAt, timezone, EDIT_TIME_FORMAT)}`}
                             className="rounded-sm text-slate-500 transition-colors hover:text-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40 dark:text-slate-400 dark:hover:text-indigo-400 dark:focus-visible:ring-indigo-400"
                         >
                             <PencilIcon className="size-5" />
@@ -104,7 +109,7 @@ export function TimeEntryReadRow({
                             type="button"
                             onClick={onDelete}
                             disabled={entry.isRunning}
-                            aria-label={`Remove the entry starting at ${formatClock(entry.startedAt, timezone)}`}
+                            aria-label={`Remove the entry starting at ${formatTime(entry.startedAt, timezone, EDIT_TIME_FORMAT)}`}
                             className="rounded-sm text-slate-500 transition-colors hover:text-danger-600 focus-visible:ring-2 focus-visible:ring-danger-500 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40 dark:text-slate-400 dark:hover:text-danger-400 dark:focus-visible:ring-danger-400"
                         >
                             <Trash2Icon className="size-5" />
@@ -112,7 +117,7 @@ export function TimeEntryReadRow({
                         <button
                             type="button"
                             onClick={onAddAbove}
-                            aria-label={`Add an entry before ${formatClock(entry.startedAt, timezone)}`}
+                            aria-label={`Add an entry before ${formatTime(entry.startedAt, timezone, EDIT_TIME_FORMAT)}`}
                             className="rounded-sm text-slate-500 transition-colors hover:text-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:outline-none dark:text-slate-400 dark:hover:text-indigo-400 dark:focus-visible:ring-indigo-400"
                         >
                             <ArrowUpFromDotIcon className="size-5" />
@@ -141,10 +146,10 @@ export function NotWorkingReadRow({
             className="text-slate-400 dark:text-slate-500"
         >
             <TableCell className="text-right tabular-nums">
-                {formatClock(gap.startedAt, timezone)}
+                {formatTime(gap.startedAt, timezone, EDIT_TIME_FORMAT)}
             </TableCell>
             <TableCell className="text-right tabular-nums">
-                {formatClock(gap.endedAt, timezone)}
+                {formatTime(gap.endedAt, timezone, EDIT_TIME_FORMAT)}
             </TableCell>
             <TableCell className="text-right tabular-nums">
                 {formatDuration(gap.seconds)}
@@ -163,7 +168,7 @@ export function NotWorkingReadRow({
                         <button
                             type="button"
                             onClick={onEdit}
-                            aria-label={`Edit the time between ${formatClock(gap.startedAt, timezone)} and ${formatClock(gap.endedAt, timezone)}`}
+                            aria-label={`Edit the time between ${formatTime(gap.startedAt, timezone, EDIT_TIME_FORMAT)} and ${formatTime(gap.endedAt, timezone, EDIT_TIME_FORMAT)}`}
                             className="rounded-sm text-slate-500 transition-colors hover:text-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:outline-none dark:text-slate-400 dark:hover:text-indigo-400 dark:focus-visible:ring-indigo-400"
                         >
                             <PencilIcon className="size-5" />
@@ -173,6 +178,17 @@ export function NotWorkingReadRow({
             </TableCell>
         </TableRow>
     );
+}
+
+function draftDuration(draft: EntryDraft): string {
+    const started = clockMinutes(draft.startedClock);
+    const ended = clockMinutes(draft.endedClock);
+
+    if (started === null || ended === null || ended <= started) {
+        return '—';
+    }
+
+    return formatDuration((ended - started) * 60);
 }
 
 type EditProps = {
@@ -229,6 +245,7 @@ export function TimeEntryEditRow({
                         onChange({ ...draft, startedClock })
                     }
                     ariaLabel="Time started"
+                    format={EDIT_TIME_FORMAT}
                     invalid={Boolean(errors.started_at)}
                     errorId="entry-error-started-at"
                 />
@@ -245,6 +262,7 @@ export function TimeEntryEditRow({
                         onChange({ ...draft, endedClock })
                     }
                     ariaLabel="Time ended"
+                    format={EDIT_TIME_FORMAT}
                     invalid={Boolean(errors.ended_at)}
                     errorId="entry-error-ended-at"
                 />
@@ -254,8 +272,10 @@ export function TimeEntryEditRow({
                     className="max-w-56 pt-1 text-xs whitespace-normal"
                 />
             </TableCell>
-            <TableCell className="align-top text-slate-400">
-                <div className="flex h-11 items-center justify-end">—</div>
+            <TableCell className="align-top text-muted-foreground">
+                <div className="flex h-11 items-center justify-end tabular-nums">
+                    {draftDuration(draft)}
+                </div>
             </TableCell>
             <TableCell className="align-top">
                 <EntryCombobox

@@ -34,6 +34,98 @@ export function formatClock(instant: string | null, timezone: string): string {
     }).format(new Date(instant));
 }
 
+export type TimeFormat = '12h' | '24h';
+
+export const EDIT_TIME_FORMAT: TimeFormat = '12h';
+
+const LAST_CLOCK_MINUTES = 23 * 60 + 45;
+
+export function formatClockValue(clock: string, format: TimeFormat): string {
+    const minutes = clockMinutes(clock);
+
+    if (minutes === null) {
+        return clock;
+    }
+
+    if (format === '24h') {
+        return minutesToClock(minutes);
+    }
+
+    const hours = Math.floor(minutes / 60);
+    const period = hours < 12 ? 'AM' : 'PM';
+
+    return `${hours % 12 || 12}:${String(minutes % 60).padStart(2, '0')} ${period}`;
+}
+
+export function formatTime(
+    instant: string | null,
+    timezone: string,
+    format: TimeFormat,
+): string {
+    if (instant === null) {
+        return '—';
+    }
+
+    return formatClockValue(formatClock(instant, timezone), format);
+}
+
+export function parseClock(text: string): string | null {
+    const match = /^(\d{1,2})(?::?(\d{2}))?(a|am|p|pm)?$/.exec(
+        text.trim().toLowerCase().replace(/\s+/g, ''),
+    );
+
+    if (!match) {
+        return null;
+    }
+
+    const rawHours = Number(match[1]);
+    const minutes = Number(match[2] ?? '0');
+    const period = match[3]?.charAt(0);
+
+    if (minutes > 59) {
+        return null;
+    }
+
+    if (period === undefined) {
+        return rawHours > 23 ? null : minutesToClock(rawHours * 60 + minutes);
+    }
+
+    if (rawHours < 1 || rawHours > 12) {
+        return null;
+    }
+
+    const hours = (rawHours % 12) + (period === 'p' ? 12 : 0);
+
+    return minutesToClock(hours * 60 + minutes);
+}
+
+export function addMinutesToClock(clock: string, minutes: number): string {
+    const start = clockMinutes(clock);
+
+    if (start === null) {
+        return '';
+    }
+
+    return minutesToClock(Math.min(LAST_CLOCK_MINUTES, start + minutes));
+}
+
+export function clockMinutes(clock: string): number | null {
+    const match = /^(\d{2}):(\d{2})$/.exec(clock);
+
+    if (!match) {
+        return null;
+    }
+
+    const hours = Number(match[1]);
+    const minutes = Number(match[2]);
+
+    return hours > 23 || minutes > 59 ? null : hours * 60 + minutes;
+}
+
+function minutesToClock(minutes: number): string {
+    return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+}
+
 export function formatTimeOfDay(instant: string, timezone: string): string {
     return new Intl.DateTimeFormat('en-US', {
         hour: 'numeric',

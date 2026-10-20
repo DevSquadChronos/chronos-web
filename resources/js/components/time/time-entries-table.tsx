@@ -185,10 +185,10 @@ export default function TimeEntriesTable({
         if (startedAt === null || endedAt === null) {
             setErrors({
                 ...(startedAt === null
-                    ? { started_at: 'Use the HH:MM format.' }
+                    ? { started_at: 'Enter a valid time.' }
                     : {}),
                 ...(endedAt === null
-                    ? { ended_at: 'Use the HH:MM format.' }
+                    ? { ended_at: 'Enter a valid time.' }
                     : {}),
             });
 
@@ -236,10 +236,10 @@ export default function TimeEntriesTable({
             if (startedAt === null || endedAt === null) {
                 setErrors({
                     ...(startedAt === null
-                        ? { started_at: 'Use the HH:MM format.' }
+                        ? { started_at: 'Enter a valid time.' }
                         : {}),
                     ...(endedAt === null
-                        ? { ended_at: 'Use the HH:MM format.' }
+                        ? { ended_at: 'Enter a valid time.' }
                         : {}),
                 });
 
