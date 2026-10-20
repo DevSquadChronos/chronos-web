@@ -10,11 +10,9 @@ use App\Http\Resources\MemberPermissionResource;
 use App\Http\Resources\RoleOptionResource;
 use App\Models\Organization;
 use App\Models\OrganizationUser;
-use App\Models\OrganizationUserPermissionOverride;
 use App\Models\Role;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
-use Illuminate\Support\Collection;
 
 class GetMemberDetail
 {
@@ -32,16 +30,9 @@ class GetMemberDetail
         $role = Role::query()->with('rolePermissions')->whereKey($membership->role_id)->first();
 
         $assignableRoles = Role::query()
-            ->whereNotIn('slug', [DefaultOrganizationRoles::OWNER, DefaultOrganizationRoles::CUSTOM])
+            ->assignable()
             ->orderBy('slug')
             ->get();
-
-        /** @var Collection<string, OrganizationUserPermissionOverride> $overrides */
-        $overrides = OrganizationUserPermissionOverride::query()
-            ->where('organization_id', $organization->id)
-            ->where('user_id', $user->id)
-            ->get()
-            ->keyBy(fn(OrganizationUserPermissionOverride $override) => $override->permission->value);
 
         return [
             'member'       => new MemberDetailResource($user, $membership)->resolve(),
@@ -49,7 +40,7 @@ class GetMemberDetail
             'lockedReason' => $lockedReason,
             'roles'        => RoleOptionResource::collection($assignableRoles)->resolve(),
             'permissions'  => collect(OrganizationPermission::cases())
-                ->map(fn(OrganizationPermission $permission) => new MemberPermissionResource($permission, $role, $overrides)->resolve())
+                ->map(fn(OrganizationPermission $permission) => new MemberPermissionResource($permission, $role)->resolve())
                 ->values(),
         ];
     }

@@ -4,7 +4,7 @@ declare(strict_types = 1);
 
 use App\Enums\OrganizationPermission;
 use App\Models\OrganizationInvitation;
-use App\Models\OrganizationUserPermissionOverride;
+use App\Models\Role;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Illuminate\Support\Facades\URL;
@@ -38,18 +38,19 @@ test('an already-authenticated matching user is attached immediately', function 
     expect($invitee->fresh()->current_organization_id)->toBe($organization->id);
 });
 
-test('accepting an invitation with custom permissions grants them as overrides without creating a role', function () {
+test('accepting an invitation for an organization-created role grants exactly that role', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
+
+    $role = $organization->run(fn(): Role => Role::factory()->withPermissions(OrganizationPermission::ManageMembers)->create());
 
     $invitee = User::factory()->create(['email' => 'invitee@example.com']);
 
     $invitation = OrganizationInvitation::factory()->create([
-        'organization_id'    => $organization->id,
-        'email'              => 'invitee@example.com',
-        'role'               => DefaultOrganizationRoles::CUSTOM,
-        'custom_permissions' => [OrganizationPermission::ManageMembers->value],
-        'invited_by'         => $owner->id,
+        'organization_id' => $organization->id,
+        'email'           => 'invitee@example.com',
+        'role'            => $role->slug,
+        'invited_by'      => $owner->id,
     ]);
 
     actingAs($invitee)
@@ -58,17 +59,9 @@ test('accepting an invitation with custom permissions grants them as overrides w
 
     $membership = $organization->users()->where('users.id', $invitee->id)->first();
 
-    expect($membership->pivot->roleSlug())->toBe(DefaultOrganizationRoles::CUSTOM);
-
-    $override = OrganizationUserPermissionOverride::query()
-        ->where('organization_id', $organization->id)
-        ->where('user_id', $invitee->id)
-        ->sole();
-
-    expect($override->permission)->toBe(OrganizationPermission::ManageMembers);
-    expect($override->granted)->toBeTrue();
-
+    expect($membership->pivot->role_id)->toBe($role->id);
     expect($invitee->fresh()->hasOrganizationPermission($organization, OrganizationPermission::ManageMembers))->toBeTrue();
+    expect($invitee->fresh()->hasOrganizationPermission($organization, OrganizationPermission::ManageRoles))->toBeFalse();
 });
 
 test('an unauthenticated invitee with an existing account is sent to login with the invitation pending', function () {

@@ -49,7 +49,6 @@ test('submitting the onboarding form seeds the default roles for the new organiz
 
     expect($organization->roles()->pluck('slug')->sort()->values()->all())->toBe([
         DefaultOrganizationRoles::ADMIN,
-        DefaultOrganizationRoles::CUSTOM,
         DefaultOrganizationRoles::MANAGER,
         DefaultOrganizationRoles::MEMBER,
         DefaultOrganizationRoles::OWNER,

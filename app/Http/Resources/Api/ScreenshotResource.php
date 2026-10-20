@@ -19,10 +19,9 @@ class ScreenshotResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            'id'              => $this->id,
-            'captured_at'     => $this->captured_at->toIso8601String(),
-            'displayIndex'    => $this->display_index,
-            'activityPercent' => $this->activity_percent,
+            'id'           => $this->id,
+            'captured_at'  => $this->captured_at->toIso8601String(),
+            'displayIndex' => $this->display_index,
         ];
     }
 }

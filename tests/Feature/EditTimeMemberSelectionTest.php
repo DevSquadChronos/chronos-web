@@ -4,7 +4,6 @@ declare(strict_types = 1);
 
 use App\Enums\OrganizationPermission;
 use App\Http\Requests\TimeEntries\ShowDayRequest;
-use App\Models\OrganizationUserPermissionOverride;
 use App\Models\Role;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
@@ -473,7 +472,7 @@ test('a custom role holding the permission reaches its project peers only', func
         ->assertNotFound();
 });
 
-test('a developer granted the permission by override reaches their project peers', function () {
+test('a developer moved to a role with the permission reaches their project peers', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -488,12 +487,11 @@ test('a developer granted the permission by override reaches their project peers
         ->assertOk()
         ->assertInertia(fn(Assert $page) => $page->where('members', null));
 
-    OrganizationUserPermissionOverride::forceCreate([
-        'organization_id' => $organization->id,
-        'user_id'         => $developer->id,
-        'permission'      => OrganizationPermission::ManageTeamTime,
-        'granted'         => true,
-    ]);
+    $role = $organization->run(fn(): Role => Role::factory()->withPermissions(OrganizationPermission::ManageTeamTime)->create());
+
+    $organization->users()->updateExistingPivot($developer->id, ['role_id' => $role->id]);
+
+    $developer->refresh()->refreshOrganizationPermissions($organization);
 
     actingAs($developer)
         ->get(editTimeUrl($organization, ['member' => $peer->id]))
@@ -513,4 +511,78 @@ test('a permission holder with no project peers is shown no selector', function 
         ->get(editTimeUrl($organization))
         ->assertOk()
         ->assertInertia(fn(Assert $page) => $page->where('members', null));
+});
+
+test('a manager sees the whole day as not working on the empty day of a member they share a project with', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $manager = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
+    $member  = activeMemberOf($organization, DefaultOrganizationRoles::MEMBER);
+
+    $shared = editTimeProjectFor($organization, $manager, 'Shared Project');
+    attachToProject($organization, $shared, $member);
+
+    actingAs($manager)
+        ->withSession([ShowDayRequest::SESSION_KEY => '2026-09-15'])
+        ->get(editTimeUrl($organization, ['member' => $member->id]))
+        ->assertOk()
+        ->assertInertia(
+            fn(Assert $page) => $page
+                ->has('entries.data', 0)
+                ->where('canEdit', true)
+                ->has('notWorking', 1)
+                ->where('notWorking.0.startedAt', '2026-09-15T00:00:00.000Z')
+                ->where('notWorking.0.endedAt', '2026-09-16T00:00:00.000Z')
+        );
+});
+
+test('a manager still sees the whole day as not working when the member only logged to projects hidden from them', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $manager = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
+    $member  = activeMemberOf($organization, DefaultOrganizationRoles::MEMBER);
+
+    $shared = editTimeProjectFor($organization, $manager, 'Shared Project');
+    attachToProject($organization, $shared, $member);
+
+    $private = editTimeProjectFor($organization, $member, 'Private Project');
+    editTimeEntryFor($organization, $member, $private, '2026-09-15T11:00:00Z', '2026-09-15T14:00:00Z');
+
+    actingAs($manager)
+        ->withSession([ShowDayRequest::SESSION_KEY => '2026-09-15'])
+        ->get(editTimeUrl($organization, ['member' => $member->id]))
+        ->assertOk()
+        ->assertInertia(
+            fn(Assert $page) => $page
+                ->has('entries.data', 0)
+                ->has('notWorking', 1)
+                ->where('notWorking.0.startedAt', '2026-09-15T00:00:00.000Z')
+                ->where('notWorking.0.endedAt', '2026-09-16T00:00:00.000Z')
+        );
+});
+
+test('a deactivated member empty day lists the not working stretch but cannot be edited', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $admin  = activeMemberOf($organization, DefaultOrganizationRoles::ADMIN);
+    $member = activeMemberOf($organization, DefaultOrganizationRoles::MEMBER);
+
+    $organization->users()->updateExistingPivot($member->id, ['deactivated_at' => now()]);
+
+    actingAs($admin)
+        ->withSession([ShowDayRequest::SESSION_KEY => '2026-09-15'])
+        ->get(editTimeUrl($organization, ['member' => $member->id]))
+        ->assertOk()
+        ->assertInertia(
+            fn(Assert $page) => $page
+                ->has('entries.data', 0)
+                ->where('canEdit', false)
+                ->whereNot('readOnlyReason', null)
+                ->has('notWorking', 1)
+                ->where('notWorking.0.startedAt', '2026-09-15T00:00:00.000Z')
+                ->where('notWorking.0.endedAt', '2026-09-16T00:00:00.000Z')
+        );
 });

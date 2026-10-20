@@ -2,6 +2,7 @@
 
 declare(strict_types = 1);
 
+use App\Enums\OrganizationPermission;
 use App\Models\Role;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
@@ -18,23 +19,8 @@ test('a user with ManageRoles can view the roles page', function () {
         ->assertInertia(
             fn(Assert $page) => $page
                 ->component('roles')
-                ->has('permissions', 6)
+                ->has('permissions', count(OrganizationPermission::cases()))
                 ->has('roles', 4)
-        );
-});
-
-test('the one-off custom permission placeholder is not listed as a role', function () {
-    $owner = User::factory()->withOrganization()->create();
-
-    actingAs($owner)
-        ->get(route('roles.index', ['organization' => $owner->currentOrganization->slug]))
-        ->assertOk()
-        ->assertInertia(
-            fn(Assert $page) => $page
-                ->where(
-                    'roles',
-                    fn($roles) => !collect($roles)->pluck('value')->contains(DefaultOrganizationRoles::CUSTOM)
-                )
         );
 });
 
@@ -99,5 +85,27 @@ test('the roles matrix reflects the real permission mapping', function () {
                     fn($roles) => collect($roles)
                         ->firstWhere('value', 'member')['permissions']['manage roles'] === false
                 )
+        );
+});
+
+test('the roles matrix locks the dashboards of owners and workspace admins only', function () {
+    $owner = User::factory()->withOrganization()->create();
+
+    $locked = [
+        OrganizationPermission::ViewAdminDashboard->value,
+        OrganizationPermission::ViewTeamDashboard->value,
+        OrganizationPermission::ViewUserDashboard->value,
+    ];
+
+    actingAs($owner)
+        ->get(route('roles.index', ['organization' => $owner->currentOrganization->slug]))
+        ->assertInertia(
+            fn(Assert $page) => $page
+                ->where('roles', fn($roles) => collect($roles)->pluck('lockedPermissions', 'value')->all() === [
+                    DefaultOrganizationRoles::OWNER   => $locked,
+                    DefaultOrganizationRoles::ADMIN   => $locked,
+                    DefaultOrganizationRoles::MANAGER => [],
+                    DefaultOrganizationRoles::MEMBER  => [],
+                ])
         );
 });

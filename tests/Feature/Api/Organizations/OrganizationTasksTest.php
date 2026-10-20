@@ -5,6 +5,7 @@ declare(strict_types = 1);
 use App\Models\Organization;
 use App\Models\Project;
 use App\Models\Task;
+use App\Models\TaskPin;
 use App\Models\TimeEntry;
 use App\Models\User;
 use Illuminate\Support\Carbon;
@@ -161,6 +162,7 @@ test('a task exposes only its id, title, project and requester', function () {
                 'title'                 => 'Offline sync',
                 'project'               => ['id' => $projectId, 'name' => 'Mobile App'],
                 'tracked_seconds_today' => 0,
+                'pinned_today'          => false,
                 'requested_by'          => null,
             ],
         ],
@@ -473,6 +475,7 @@ test('the fields the tracker already reads are untouched when a window is given'
                 'title'                 => 'Offline sync',
                 'project'               => ['id' => $projectId, 'name' => 'Mobile App'],
                 'tracked_seconds_today' => 1200,
+                'pinned_today'          => false,
                 'requested_by'          => null,
             ],
         ],
@@ -646,4 +649,136 @@ test('a one-off task created from the Edit Time page is not listed', function ()
     $response->assertOk();
     $response->assertJsonCount(1, 'tasks');
     $response->assertJsonPath('tasks.0.title', 'Planned work');
+});
+
+/**
+ * Creates the Offline sync and Retry queue tasks in a project the member joined.
+ *
+ * @return array{0: Project, 1: Task, 2: Task}
+ */
+function pinScenarioFor(Organization $organization, User $member): array
+{
+    return $organization->run(function () use ($member) {
+        $project = Project::factory()->create(['name' => 'Mobile App']);
+
+        joinProject($project, $member);
+
+        return [
+            $project,
+            Task::factory()->create(['project_id' => $project->id, 'title' => 'Offline sync']),
+            Task::factory()->create(['project_id' => $project->id, 'title' => 'Retry queue']),
+        ];
+    });
+}
+
+function pinTaskOn(Organization $organization, Task $task, User $user, string $day): void
+{
+    $organization->run(fn() => TaskPin::factory()->onDay($day)->create([
+        'user_id' => $user->id,
+        'task_id' => $task->id,
+    ]));
+}
+
+test('only the task the caller pinned today is flagged as pinned', function () {
+    $this->travelTo(Carbon::parse('2026-10-12 15:00:00', 'UTC'));
+
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+
+    [, $offlineSync] = pinScenarioFor($organization, $member);
+
+    pinTaskOn($organization, $offlineSync, $member, '2026-10-12');
+
+    $response = $this->withHeaders(tokenHeaderFor($member))->getJson(organizationTasksUrl($organization));
+
+    $response->assertOk();
+    expect($response->json('tasks.*.title'))->toBe(['Offline sync', 'Retry queue']);
+    expect($response->json('tasks.*.pinned_today'))->toBe([true, false]);
+});
+
+test('a colleague pin does not mark the task as pinned for the caller', function () {
+    $this->travelTo(Carbon::parse('2026-10-12 15:00:00', 'UTC'));
+
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+    $colleague    = activeMemberOf($organization);
+
+    [, $offlineSync] = pinScenarioFor($organization, $member);
+
+    pinTaskOn($organization, $offlineSync, $colleague, '2026-10-12');
+
+    $response = $this->withHeaders(tokenHeaderFor($member))->getJson(organizationTasksUrl($organization));
+
+    $response->assertOk();
+    expect($response->json('tasks.*.pinned_today'))->toBe([false, false]);
+});
+
+test('pinned and tracked time are reported side by side so the app can place each task', function () {
+    $this->travelTo(Carbon::parse('2026-09-08 15:00:00', 'UTC'));
+
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+    $member->forceFill(['timezone' => 'America/Sao_Paulo'])->save();
+
+    [$project, $offlineSync, $retryQueue] = pinScenarioFor($organization, $member);
+
+    $organization->run(fn() => Task::factory()->create(['project_id' => $project->id, 'title' => 'Token refresh']));
+
+    $organization->run(function () use ($project, $offlineSync, $retryQueue, $member) {
+        taskTimeEntry($project, $offlineSync, $member, '2026-09-08T12:00:00Z', 900);
+        taskTimeEntry($project, $retryQueue, $member, '2026-09-08T13:00:00Z', 600);
+    });
+
+    pinTaskOn($organization, $offlineSync, $member, '2026-09-08');
+
+    $window   = memberDayWindow(Carbon::parse('2026-09-08 00:00:00'));
+    $response = $this->withHeaders(tokenHeaderFor($member))->getJson(organizationTasksUrl($organization, $window));
+
+    $response->assertOk();
+    expect(collect($response->json('tasks'))->mapWithKeys(fn(array $task) => [
+        $task['title'] => [$task['pinned_today'], $task['tracked_seconds_today']],
+    ])->all())->toBe([
+        'Offline sync'  => [true, 900],
+        'Retry queue'   => [false, 600],
+        'Token refresh' => [false, 0],
+    ]);
+});
+
+test('a pin from a previous day is not reported as pinned', function () {
+    $this->travelTo(Carbon::parse('2026-10-12 15:00:00', 'UTC'));
+
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+
+    [$project, $offlineSync] = pinScenarioFor($organization, $member);
+
+    $organization->run(fn() => taskTimeEntry($project, $offlineSync, $member, '2026-10-11T12:00:00Z', 900));
+
+    pinTaskOn($organization, $offlineSync, $member, '2026-10-11');
+
+    $response = $this->withHeaders(tokenHeaderFor($member))->getJson(organizationTasksUrl($organization));
+
+    $response->assertOk();
+    expect($response->json('tasks.*.pinned_today'))->toBe([false, false]);
+    expect((int) TimeEntry::query()->withoutGlobalScopes()->sum('tracked_seconds'))->toBe(900);
+});
+
+test('a pin lasts until local midnight of the member, not utc midnight', function () {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+    $member->forceFill(['timezone' => 'America/Sao_Paulo'])->save();
+
+    [, $offlineSync] = pinScenarioFor($organization, $member);
+
+    $this->travelTo(Carbon::parse('2026-10-12 23:30:00', 'America/Sao_Paulo'));
+    $this->withHeaders(tokenHeaderFor($member))->putJson("/api/organizations/{$organization->slug}/tasks/{$offlineSync->id}/pin")->assertOk();
+
+    $this->travelTo(Carbon::parse('2026-10-12 23:59:00', 'America/Sao_Paulo'));
+    $beforeMidnight = $this->withHeaders(tokenHeaderFor($member))->getJson(organizationTasksUrl($organization));
+
+    $this->travelTo(Carbon::parse('2026-10-13 00:05:00', 'America/Sao_Paulo'));
+    $afterMidnight = $this->withHeaders(tokenHeaderFor($member))->getJson(organizationTasksUrl($organization));
+
+    expect($beforeMidnight->json('tasks.0.pinned_today'))->toBeTrue();
+    expect($afterMidnight->json('tasks.0.pinned_today'))->toBeFalse();
 });

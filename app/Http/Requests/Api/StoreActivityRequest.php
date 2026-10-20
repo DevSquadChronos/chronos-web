@@ -7,18 +7,23 @@ namespace App\Http\Requests\Api;
 use App\Models\Activity;
 use App\Models\Organization;
 use App\Models\TrackingSession;
+use App\Models\TrackingSubmission;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreActivityRequest extends FormRequest
 {
-    private ?TrackingSession $trackingSession = null;
-
     public function authorize(): bool
     {
-        $this->trackingSession = TrackingSession::query()->forClientSession($this->route('clientSessionId'))->firstOrFail();
+        $trackingSession = TrackingSession::query()->forClientSession($this->clientSessionId())->first();
 
-        return $this->user()->can('store', [Activity::class, $this->trackingSession, $this->organization()]);
+        if ($trackingSession instanceof TrackingSession) {
+            return $this->user()->can('store', [Activity::class, $trackingSession, $this->organization()]);
+        }
+
+        TrackingSubmission::query()->pendingSessionFor($this->clientSessionId(), $this->user()->id)->firstOrFail();
+
+        return $this->user()->isMemberOf($this->organization());
     }
 
     /** @return array<string, array<int, mixed>> */
@@ -39,9 +44,12 @@ class StoreActivityRequest extends FormRequest
         return $organization;
     }
 
-    public function trackingSession(): TrackingSession
+    public function clientSessionId(): string
     {
-        return $this->trackingSession ?? throw new \RuntimeException('Tracking session not resolved yet.');
+        /** @var string $clientSessionId */
+        $clientSessionId = $this->route('clientSessionId');
+
+        return $clientSessionId;
     }
 
     public function mouseActivityPercent(): int

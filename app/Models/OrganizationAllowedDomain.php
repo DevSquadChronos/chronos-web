@@ -20,24 +20,16 @@ use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
  * @property int $organization_id
  * @property string $domain
  * @property string $default_role
- * @property array<int, string>|null $custom_permissions
  * @property int|null $created_by
  * @property Carbon $created_at
  * @property Carbon $updated_at
  */
-#[Fillable(['domain', 'default_role', 'custom_permissions', 'created_by'])]
+#[Fillable(['domain', 'default_role', 'created_by'])]
 class OrganizationAllowedDomain extends Model
 {
     /** @use HasFactory<OrganizationAllowedDomainFactory> */
     use HasFactory;
     use BelongsToTenant;
-
-    protected function casts(): array
-    {
-        return [
-            'custom_permissions' => 'array',
-        ];
-    }
 
     public static function normalize(string $domain): string
     {

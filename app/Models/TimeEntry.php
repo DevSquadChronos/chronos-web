@@ -66,6 +66,12 @@ class TimeEntry extends Model
         return $this->belongsTo(Task::class);
     }
 
+    /** @return BelongsTo<User, $this> */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
     /** @return HasMany<TimeEntryAdjustment, $this> */
     public function adjustments(): HasMany
     {

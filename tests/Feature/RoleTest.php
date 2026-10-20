@@ -35,3 +35,11 @@ test('a role with no permissions has none', function () {
         expect($role->hasPermission($permission))->toBeFalse();
     }
 });
+
+test('a factory role named like a built-in role gets a slug of its own', function (string $name) {
+    $organization = Organization::factory()->create();
+
+    $role = $organization->run(fn(): Role => Role::factory()->create(['name' => $name]));
+
+    expect($role->slug)->not->toBeIn(App\Support\DefaultOrganizationRoles::builtIn());
+})->with(['Manager', 'Admin', 'Member']);

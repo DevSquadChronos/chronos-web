@@ -20,14 +20,13 @@ use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
  * @property int $organization_id
  * @property string $email
  * @property string $role
- * @property array<int, string>|null $custom_permissions
  * @property int $invited_by
  * @property string $token
  * @property Carbon $expires_at
  * @property Carbon|null $accepted_at
  * @property Carbon|null $last_sent_at
  */
-#[Fillable(['email', 'role', 'custom_permissions', 'invited_by', 'token', 'expires_at', 'accepted_at', 'last_sent_at'])]
+#[Fillable(['email', 'role', 'invited_by', 'token', 'expires_at', 'accepted_at', 'last_sent_at'])]
 class OrganizationInvitation extends Model
 {
     use BelongsToTenant;
@@ -37,10 +36,9 @@ class OrganizationInvitation extends Model
     protected function casts(): array
     {
         return [
-            'custom_permissions' => 'array',
-            'expires_at'         => 'datetime',
-            'accepted_at'        => 'datetime',
-            'last_sent_at'       => 'datetime',
+            'expires_at'   => 'datetime',
+            'accepted_at'  => 'datetime',
+            'last_sent_at' => 'datetime',
         ];
     }
 

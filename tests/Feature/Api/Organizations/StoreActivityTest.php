@@ -28,7 +28,7 @@ test('a successful activity report is stored for the tracking session', function
         ],
     );
 
-    $response->assertCreated();
+    $response->assertAccepted();
 
     $organization->run(function () use ($session) {
         expect(Activity::query()->where('tracking_session_id', $session->id)->count())->toBe(1);
@@ -53,7 +53,7 @@ test('mouse and keyboard activity percent are independent of each other', functi
         ],
     );
 
-    $response->assertCreated();
+    $response->assertAccepted();
 });
 
 test('two reports for the same tracking session are both stored', function () {
@@ -64,12 +64,12 @@ test('two reports for the same tracking session are both stored', function () {
     $this->withHeaders(tokenHeaderFor($member))->postJson(
         activityStoreUrl($organization, $session->client_session_id),
         ['mouse_activity_percent' => 40, 'keyboard_activity_percent' => 71, 'captured_at' => now()->toIso8601String()],
-    )->assertCreated();
+    )->assertAccepted();
 
     $this->withHeaders(tokenHeaderFor($member))->postJson(
         activityStoreUrl($organization, $session->client_session_id),
         ['mouse_activity_percent' => 20, 'keyboard_activity_percent' => 40, 'captured_at' => now()->addMinutes(5)->toIso8601String()],
-    )->assertCreated();
+    )->assertAccepted();
 
     $organization->run(fn() => expect(Activity::query()->count())->toBe(2));
 });

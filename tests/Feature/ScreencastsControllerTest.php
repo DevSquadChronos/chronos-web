@@ -4,7 +4,7 @@ declare(strict_types = 1);
 
 use App\Enums\OrganizationPermission;
 use App\Models\Organization;
-use App\Models\OrganizationUserPermissionOverride;
+use App\Models\Role;
 use App\Models\Screenshot;
 use App\Models\TimeEntry;
 use Carbon\CarbonImmutable;
@@ -425,14 +425,16 @@ test('deleting captures that belong to another member than the managed one is fo
     $organization->run(fn() => expect($theirs->fresh()->trashed())->toBeFalse());
 });
 
-function screencastsOverride(Organization $organization, App\Models\User $user, OrganizationPermission $permission, bool $granted): void
+function screencastsAdminWithout(Organization $organization, App\Models\User $user, OrganizationPermission $permission): void
 {
-    OrganizationUserPermissionOverride::forceCreate([
-        'organization_id' => $organization->id,
-        'user_id'         => $user->id,
-        'permission'      => $permission,
-        'granted'         => $granted,
-    ]);
+    $organization->run(fn() => Role::query()
+        ->where('slug', App\Support\DefaultOrganizationRoles::ADMIN)
+        ->sole()
+        ->rolePermissions()
+        ->where('permission', $permission)
+        ->delete());
+
+    $user->refresh()->refreshOrganizationPermissions($organization);
 }
 
 test('an admin with view team screencasts sees the teammate list and can delete their captures', function () {
@@ -465,7 +467,7 @@ test('without view team screencasts the teammate list is hidden and a teammate p
     $admin        = activeMemberOf($organization, App\Support\DefaultOrganizationRoles::ADMIN);
     $colleague    = activeMemberOf($organization, App\Support\DefaultOrganizationRoles::MEMBER);
 
-    screencastsOverride($organization, $admin, OrganizationPermission::ViewTeamScreencasts, false);
+    screencastsAdminWithout($organization, $admin, OrganizationPermission::ViewTeamScreencasts);
 
     actingAs($admin)
         ->get(screencastsUrl($organization))
@@ -488,7 +490,7 @@ test('without view team screencasts a teammate captures cannot be deleted even w
 
     $capture = screencastsCaptureFor($organization, $colleague, $today . 'T09:00:00Z');
 
-    screencastsOverride($organization, $admin, OrganizationPermission::ViewTeamScreencasts, false);
+    screencastsAdminWithout($organization, $admin, OrganizationPermission::ViewTeamScreencasts);
 
     actingAs($admin)
         ->delete(screencastsDestroyUrl($organization), ['ids' => [$capture->id], 'member' => $colleague->id])
@@ -505,7 +507,7 @@ test('without view team screencasts the actor can still view and delete their ow
 
     $own = screencastsCaptureFor($organization, $admin, $today . 'T09:00:00Z');
 
-    screencastsOverride($organization, $admin, OrganizationPermission::ViewTeamScreencasts, false);
+    screencastsAdminWithout($organization, $admin, OrganizationPermission::ViewTeamScreencasts);
 
     actingAs($admin)
         ->get(screencastsUrl($organization))
@@ -530,7 +532,7 @@ test('view team screencasts alone shows the teammate list and their captures but
 
     $capture = screencastsCaptureFor($organization, $colleague, $today . 'T09:00:00Z');
 
-    screencastsOverride($organization, $admin, OrganizationPermission::ManageTeamTime, false);
+    screencastsAdminWithout($organization, $admin, OrganizationPermission::ManageTeamTime);
 
     actingAs($admin)
         ->get(screencastsUrl($organization))
@@ -559,7 +561,7 @@ test('manage team time alone does not reveal the teammate list', function () {
     $admin        = activeMemberOf($organization, App\Support\DefaultOrganizationRoles::ADMIN);
     $colleague    = activeMemberOf($organization, App\Support\DefaultOrganizationRoles::MEMBER);
 
-    screencastsOverride($organization, $admin, OrganizationPermission::ViewTeamScreencasts, false);
+    screencastsAdminWithout($organization, $admin, OrganizationPermission::ViewTeamScreencasts);
 
     actingAs($admin)
         ->get(screencastsUrl($organization))

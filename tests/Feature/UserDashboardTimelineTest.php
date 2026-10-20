@@ -1,0 +1,91 @@
+<?php
+
+declare(strict_types = 1);
+
+use App\Models\Project;
+use App\Models\TimeEntry;
+use App\Models\User;
+use App\Support\DefaultOrganizationRoles;
+use Carbon\CarbonImmutable;
+
+function timelineLocal(string $dateTime): CarbonImmutable
+{
+    return CarbonImmutable::parse($dateTime, 'America/Sao_Paulo');
+}
+
+beforeEach(function () {
+    $this->travelTo(CarbonImmutable::parse('2026-10-07 15:00:00', 'UTC'));
+});
+
+test('the timeline lists every day of the window newest first, including empty days', function () {
+    $user = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create(['timezone' => 'America/Sao_Paulo']);
+
+    userDashboardEntry($user->currentOrganization, $user, timelineLocal('2026-10-06 09:00'), 600);
+
+    $days = userDashboardSlot($user, 'timeline', ['period' => 'range', 'start' => '2026-10-05', 'end' => '2026-10-07'])['days'];
+
+    expect(array_column($days, 'date'))->toBe(['2026-10-07', '2026-10-06', '2026-10-05'])
+        ->and($days[0])->toBe(['date' => '2026-10-07', 'startedAt' => null, 'finishedAt' => null, 'bands' => []])
+        ->and($days[1]['bands'])->toHaveCount(1)
+        ->and($days[2]['bands'])->toBe([]);
+});
+
+test('bands are the closed entries of the day ordered by start, labelled with the project', function () {
+    $user         = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create(['timezone' => 'America/Sao_Paulo']);
+    $organization = $user->currentOrganization;
+    $project      = $organization->run(fn() => Project::factory()->create(['name' => 'Chronos']));
+
+    $late    = userDashboardEntry($organization, $user, timelineLocal('2026-10-07 10:00'), 1800, ['project_id' => $project->id, 'manually_adjusted_at' => now()]);
+    $early   = userDashboardEntry($organization, $user, timelineLocal('2026-10-07 08:00'), 3600, ['project_id' => $project->id]);
+    $running = $organization->run(fn() => TimeEntry::factory()->forUser($user->id)->forProject($project)->open()->create([
+        'started_at' => timelineLocal('2026-10-07 11:30')->utc(),
+    ]));
+
+    $day = userDashboardSlot($user, 'timeline')['days'][0];
+
+    expect($day['bands'])->toBe([
+        [
+            'id'                 => $early->id,
+            'startedAt'          => '2026-10-07T11:00:00.000Z',
+            'endedAt'            => '2026-10-07T12:00:00.000Z',
+            'isManuallyAdjusted' => false,
+            'label'              => 'Chronos',
+        ],
+        [
+            'id'                 => $late->id,
+            'startedAt'          => '2026-10-07T13:00:00.000Z',
+            'endedAt'            => '2026-10-07T13:30:00.000Z',
+            'isManuallyAdjusted' => true,
+            'label'              => 'Chronos',
+        ],
+    ])
+        ->and(array_column($day['bands'], 'id'))->not->toContain($running->id)
+        ->and($day['startedAt'])->toBe('2026-10-07T11:00:00.000Z')
+        ->and($day['finishedAt'])->toBe('2026-10-07T13:30:00.000Z');
+});
+
+test('the day readout uses the latest end, not the end of the last started entry', function () {
+    $user         = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create(['timezone' => 'America/Sao_Paulo']);
+    $organization = $user->currentOrganization;
+
+    userDashboardEntry($organization, $user, timelineLocal('2026-10-07 08:00'), 4 * 3600);
+    userDashboardEntry($organization, $user, timelineLocal('2026-10-07 09:00'), 600);
+
+    $day = userDashboardSlot($user, 'timeline')['days'][0];
+
+    expect($day['startedAt'])->toBe('2026-10-07T11:00:00.000Z')
+        ->and($day['finishedAt'])->toBe('2026-10-07T15:00:00.000Z');
+});
+
+test('an entry belongs to the local day it starts on', function () {
+    $user         = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create(['timezone' => 'America/Sao_Paulo']);
+    $organization = $user->currentOrganization;
+
+    $entry = userDashboardEntry($organization, $user, timelineLocal('2026-10-06 22:30'), 3600);
+
+    $days   = userDashboardSlot($user, 'timeline', ['period' => '7d'])['days'];
+    $byDate = array_column($days, null, 'date');
+
+    expect(array_column($byDate['2026-10-06']['bands'], 'id'))->toBe([$entry->id])
+        ->and($byDate['2026-10-07']['bands'])->toBe([]);
+});

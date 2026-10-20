@@ -34,7 +34,7 @@ class PendingInvitationResource extends JsonResource
             'id'          => $this->id,
             'email'       => $this->email,
             'role'        => $role?->label() ?? $this->role,
-            'permissions' => $this->custom_permissions ?? ($role?->permissionKeys() ?? []),
+            'permissions' => $role?->permissionKeys() ?? [],
             'invitedBy'   => $this->inviter->name,
             'createdAt'   => $this->created_at->toFormattedDateString(),
             'status'      => $this->isExpired() ? 'expired' : 'pending',

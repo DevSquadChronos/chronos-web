@@ -2,15 +2,15 @@ import {
     ArrowUpFromDotIcon,
     CheckIcon,
     PencilIcon,
-    PlusIcon,
     Trash2Icon,
     XIcon,
 } from 'lucide-react';
 import InputError from '@/components/input-error';
+import ClockInput from '@/components/time/clock-input';
 import EntryCombobox from '@/components/time/entry-combobox';
 import { Input } from '@/components/ui/input';
 import { TableCell, TableRow } from '@/components/ui/table';
-import { formatClock, formatDuration, maskClock } from '@/lib/time-entries';
+import { formatClock, formatDuration } from '@/lib/time-entries';
 import { cn } from '@/lib/utils';
 import type {
     EditTimeProjectOption,
@@ -128,12 +128,12 @@ export function NotWorkingReadRow({
     gap,
     timezone,
     canEdit,
-    onAdd,
+    onEdit,
 }: {
     readonly gap: GapRow;
     readonly timezone: string;
     readonly canEdit: boolean;
-    readonly onAdd: () => void;
+    readonly onEdit: () => void;
 }) {
     return (
         <TableRow
@@ -162,12 +162,11 @@ export function NotWorkingReadRow({
                     <div className="flex items-center gap-4">
                         <button
                             type="button"
-                            data-gap-add
-                            onClick={onAdd}
-                            aria-label={`Add an entry between ${formatClock(gap.startedAt, timezone)} and ${formatClock(gap.endedAt, timezone)}`}
+                            onClick={onEdit}
+                            aria-label={`Edit the time between ${formatClock(gap.startedAt, timezone)} and ${formatClock(gap.endedAt, timezone)}`}
                             className="rounded-sm text-slate-500 transition-colors hover:text-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:outline-none dark:text-slate-400 dark:hover:text-indigo-400 dark:focus-visible:ring-indigo-400"
                         >
-                            <PlusIcon className="size-5" />
+                            <PencilIcon className="size-5" />
                         </button>
                     </div>
                 )}
@@ -222,27 +221,16 @@ export function TimeEntryEditRow({
 
     return (
         <TableRow className="bg-indigo-50/50 dark:bg-indigo-950/20">
-            <TableCell>
-                <Input
+            <TableCell className="align-top">
+                <ClockInput
                     autoFocus
                     value={draft.startedClock}
-                    onChange={(event) =>
-                        onChange({
-                            ...draft,
-                            startedClock: maskClock(event.target.value),
-                        })
+                    onChange={(startedClock) =>
+                        onChange({ ...draft, startedClock })
                     }
-                    placeholder="00:00"
-                    inputMode="numeric"
-                    maxLength={5}
-                    aria-label="Time started"
-                    aria-invalid={Boolean(errors.started_at)}
-                    aria-describedby={
-                        errors.started_at === undefined
-                            ? undefined
-                            : 'entry-error-started-at'
-                    }
-                    className="w-24 text-right"
+                    ariaLabel="Time started"
+                    invalid={Boolean(errors.started_at)}
+                    errorId="entry-error-started-at"
                 />
                 <InputError
                     id="entry-error-started-at"
@@ -250,26 +238,15 @@ export function TimeEntryEditRow({
                     className="max-w-56 pt-1 text-xs whitespace-normal"
                 />
             </TableCell>
-            <TableCell>
-                <Input
+            <TableCell className="align-top">
+                <ClockInput
                     value={draft.endedClock}
-                    onChange={(event) =>
-                        onChange({
-                            ...draft,
-                            endedClock: maskClock(event.target.value),
-                        })
+                    onChange={(endedClock) =>
+                        onChange({ ...draft, endedClock })
                     }
-                    placeholder="00:00"
-                    inputMode="numeric"
-                    maxLength={5}
-                    aria-label="Time ended"
-                    aria-invalid={Boolean(errors.ended_at)}
-                    aria-describedby={
-                        errors.ended_at === undefined
-                            ? undefined
-                            : 'entry-error-ended-at'
-                    }
-                    className="w-24 text-right"
+                    ariaLabel="Time ended"
+                    invalid={Boolean(errors.ended_at)}
+                    errorId="entry-error-ended-at"
                 />
                 <InputError
                     id="entry-error-ended-at"
@@ -277,8 +254,10 @@ export function TimeEntryEditRow({
                     className="max-w-56 pt-1 text-xs whitespace-normal"
                 />
             </TableCell>
-            <TableCell className="text-right text-slate-400">—</TableCell>
-            <TableCell>
+            <TableCell className="align-top text-slate-400">
+                <div className="flex h-11 items-center justify-end">—</div>
+            </TableCell>
+            <TableCell className="align-top">
                 <EntryCombobox
                     ariaLabel="Project"
                     placeholder="Type to search projects"
@@ -303,7 +282,7 @@ export function TimeEntryEditRow({
                     className="max-w-56 pt-1 text-xs whitespace-normal"
                 />
             </TableCell>
-            <TableCell>
+            <TableCell className="align-top">
                 <EntryCombobox
                     ariaLabel="Task"
                     placeholder="Type to search tasks"
@@ -333,7 +312,7 @@ export function TimeEntryEditRow({
                     className="max-w-56 pt-1 text-xs whitespace-normal"
                 />
             </TableCell>
-            <TableCell>
+            <TableCell className="align-top">
                 <Input
                     value={draft.reason}
                     onChange={(event) =>
@@ -354,8 +333,8 @@ export function TimeEntryEditRow({
                     className="max-w-56 pt-1 text-xs whitespace-normal"
                 />
             </TableCell>
-            <TableCell>
-                <div className="flex items-center gap-4">
+            <TableCell className="align-top">
+                <div className="flex h-11 items-center gap-4">
                     <button
                         type="button"
                         onClick={onCancel}

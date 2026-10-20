@@ -4,13 +4,11 @@ declare(strict_types = 1);
 
 namespace App\Http\Requests;
 
-use App\Enums\OrganizationPermission;
 use App\Models\Organization;
 use App\Models\OrganizationInvitation;
 use App\Models\Role;
 use App\Support\DefaultOrganizationRoles;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 class StoreInvitationRequest extends FormRequest
@@ -20,15 +18,7 @@ class StoreInvitationRequest extends FormRequest
         /** @var Organization $organization */
         $organization = tenant();
 
-        if (!$this->user()->can('inviteMember', $organization)) {
-            return false;
-        }
-
-        if ($this->input('role') === 'custom') {
-            return $this->user()->can('create', Role::class);
-        }
-
-        return true;
+        return $this->user()->can('inviteMember', $organization);
     }
 
     /**
@@ -37,11 +27,9 @@ class StoreInvitationRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'emails'        => ['required', 'array', 'min:1'],
-            'emails.*'      => ['required', 'email'],
-            'role'          => ['required', 'string'],
-            'permissions'   => ['array'],
-            'permissions.*' => [Rule::enum(OrganizationPermission::class)],
+            'emails'   => ['required', 'array', 'min:1'],
+            'emails.*' => ['required', 'email'],
+            'role'     => ['required', 'string'],
         ];
     }
 
@@ -60,22 +48,12 @@ class StoreInvitationRequest extends FormRequest
     {
         $role = $this->input('role');
 
-        if ($role === DefaultOrganizationRoles::CUSTOM) {
-            $validator->errors()->add('role', 'The selected role is invalid.');
-
-            return;
-        }
-
         if ($role === DefaultOrganizationRoles::OWNER) {
             $validator->errors()->add(
                 'role',
                 'The Owner role cannot be assigned through an invitation.'
             );
 
-            return;
-        }
-
-        if ($role === 'custom') {
             return;
         }
 
