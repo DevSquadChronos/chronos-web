@@ -1,7 +1,8 @@
-import { CheckIcon, PencilIcon, Trash2Icon, XIcon } from 'lucide-react';
+import { PencilIcon, Trash2Icon } from 'lucide-react';
 import InputError from '@/components/input-error';
 import ClockInput from '@/components/time/clock-input';
 import EntryCombobox from '@/components/time/entry-combobox';
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { TableCell, TableRow } from '@/components/ui/table';
 import {
@@ -160,6 +161,7 @@ type EditProps = {
     readonly errors: Readonly<Record<string, string>>;
     readonly processing: boolean;
     readonly isAddRow?: boolean;
+    readonly disabled?: boolean;
     readonly startedSuggestion?: string;
     readonly onChange: (draft: EntryDraft) => void;
     readonly onCancel: () => void;
@@ -172,6 +174,7 @@ export function TimeEntryEditRow({
     errors,
     processing,
     isAddRow = false,
+    disabled = false,
     startedSuggestion,
     onChange,
     onCancel,
@@ -213,6 +216,7 @@ export function TimeEntryEditRow({
             <TableCell className="align-top">
                 <ClockInput
                     autoFocus={!isAddRow}
+                    disabled={disabled}
                     value={draft.startedClock}
                     onChange={(startedClock) =>
                         onChange({ ...draft, startedClock })
@@ -231,6 +235,7 @@ export function TimeEntryEditRow({
             </TableCell>
             <TableCell className="align-top">
                 <ClockInput
+                    disabled={disabled}
                     value={draft.endedClock}
                     onChange={(endedClock) =>
                         onChange({ ...draft, endedClock })
@@ -256,6 +261,7 @@ export function TimeEntryEditRow({
             <TableCell className="align-top">
                 <EntryCombobox
                     ariaLabel="Project"
+                    disabled={disabled}
                     placeholder="Type to search projects"
                     options={projects.map((option) => ({
                         value: String(option.id),
@@ -284,7 +290,7 @@ export function TimeEntryEditRow({
                     placeholder="Type to search tasks"
                     options={taskWithDraft}
                     value={taskValue}
-                    disabled={project === null}
+                    disabled={disabled || project === null}
                     invalid={Boolean(errors.task_id ?? errors.new_task_title)}
                     createLabel={(search) => `Create one-off task "${search}"`}
                     onCreate={(label) =>
@@ -310,6 +316,7 @@ export function TimeEntryEditRow({
             </TableCell>
             <TableCell className="align-top">
                 <Input
+                    disabled={disabled}
                     value={draft.reason}
                     onChange={(event) =>
                         onChange({ ...draft, reason: event.target.value })
@@ -330,29 +337,31 @@ export function TimeEntryEditRow({
                 />
             </TableCell>
             <TableCell className="align-top">
-                <div className="flex h-11 items-center gap-4">
-                    <button
+                <div className="flex h-11 items-center gap-2">
+                    <Button
                         type="button"
+                        variant="outline-neutral"
+                        size="sm"
                         onClick={onCancel}
-                        disabled={processing}
+                        disabled={disabled || processing}
                         aria-label={
                             isAddRow
-                                ? 'Clear this new entry'
-                                : 'Cancel this edit'
+                                ? 'Clear the new interval'
+                                : 'Cancel editing'
                         }
-                        className="rounded-sm text-slate-500 transition-colors hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-slate-500 focus-visible:outline-none disabled:opacity-40 dark:text-slate-400 dark:hover:text-slate-100 dark:focus-visible:ring-slate-400"
                     >
-                        <XIcon className="size-5" />
-                    </button>
-                    <button
+                        Cancel
+                    </Button>
+                    <Button
                         type="button"
+                        size="sm"
                         onClick={onConfirm}
-                        disabled={processing}
-                        aria-label="Save this entry"
-                        className="rounded-sm text-emerald-600 transition-colors hover:text-emerald-700 focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:outline-none disabled:opacity-40 dark:text-emerald-400 dark:hover:text-emerald-300 dark:focus-visible:ring-emerald-400"
+                        disabled={disabled || processing}
+                        aria-busy={processing && !disabled}
+                        aria-label="Save interval"
                     >
-                        <CheckIcon className="size-5" />
-                    </button>
+                        Save
+                    </Button>
                 </div>
             </TableCell>
         </TableRow>

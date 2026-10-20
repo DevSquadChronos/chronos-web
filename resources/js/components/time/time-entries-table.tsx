@@ -142,6 +142,7 @@ export default function TimeEntriesTable({
     const startEditing = useCallback(
         (entry: EntryRow) => {
             setEditingId(entry.id);
+            setAddDraft(freshAddDraft(suggestedStart));
             setErrors({});
             setDraft({
                 startedClock: formatClock(entry.startedAt, timezone),
@@ -152,7 +153,7 @@ export default function TimeEntriesTable({
                 reason: '',
             });
         },
-        [timezone],
+        [suggestedStart, timezone],
     );
 
     const cancelEditing = useCallback(() => {
@@ -166,13 +167,10 @@ export default function TimeEntriesTable({
         setErrors({});
     }, []);
 
-    const changeAddDraft = useCallback(
-        (next: EntryDraft) => {
-            cancelEditing();
-            setAddDraft(next);
-        },
-        [cancelEditing],
-    );
+    const changeAddDraft = useCallback((next: EntryDraft) => {
+        setAddDraft(next);
+        setErrors({});
+    }, []);
 
     const resetAdding = useCallback(() => {
         setAddDraft(freshAddDraft(suggestedStart));
@@ -374,6 +372,7 @@ export default function TimeEntriesTable({
                         {canEdit && (
                             <TimeEntryEditRow
                                 isAddRow
+                                disabled={editingId !== null}
                                 draft={addDraft}
                                 projects={projects}
                                 errors={editingId === null ? errors : {}}
