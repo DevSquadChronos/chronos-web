@@ -6,30 +6,31 @@ namespace App\Http\Requests\Api;
 
 use App\Models\Organization;
 use App\Models\TrackingSession;
+use App\Models\TrackingSubmission;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UploadScreenshotRequest extends FormRequest
 {
-    private ?TrackingSession $trackingSession = null;
-
     public function authorize(): bool
     {
-        $this->trackingSession = TrackingSession::query()->forClientSession($this->route('clientSessionId'))->first();
+        $trackingSession = TrackingSession::query()->forClientSession($this->clientSessionId())->first();
 
-        return $this->trackingSession instanceof TrackingSession
-            && $this->user()->can('uploadScreenshot', [$this->trackingSession, $this->organization()]);
+        if ($trackingSession instanceof TrackingSession) {
+            return $this->user()->can('uploadScreenshot', [$trackingSession, $this->organization()]);
+        }
+
+        return $this->hasPendingSession() && $this->user()->isMemberOf($this->organization());
     }
 
     /** @return array<string, array<int, mixed>> */
     public function rules(): array
     {
         return [
-            'image'            => ['required', 'image', 'mimes:png,jpeg,jpg', 'max:10240'],
-            'captured_at'      => ['required', 'date_format:Y-m-d\TH:i:sP'],
-            'display_index'    => ['required', 'integer', 'min:0'],
-            'activity_percent' => ['nullable', 'integer', 'min:0', 'max:100'],
-            'client_id'        => ['required', 'uuid'],
+            'image'         => ['required', 'image', 'mimes:png,jpeg,jpg', 'max:10240'],
+            'captured_at'   => ['required', 'date_format:Y-m-d\TH:i:sP'],
+            'display_index' => ['required', 'integer', 'min:0'],
+            'client_id'     => ['required', 'uuid'],
         ];
     }
 
@@ -41,9 +42,12 @@ class UploadScreenshotRequest extends FormRequest
         return $organization;
     }
 
-    public function trackingSession(): TrackingSession
+    public function clientSessionId(): string
     {
-        return $this->trackingSession ?? throw new \RuntimeException('Tracking session not resolved yet.');
+        /** @var string $clientSessionId */
+        $clientSessionId = $this->route('clientSessionId');
+
+        return $clientSessionId;
     }
 
     public function capturedAt(): CarbonImmutable
@@ -56,15 +60,13 @@ class UploadScreenshotRequest extends FormRequest
         return $this->integer('display_index');
     }
 
-    public function activityPercent(): ?int
-    {
-        $activityPercent = $this->validated('activity_percent');
-
-        return $activityPercent === null ? null : (int) $activityPercent;
-    }
-
     public function clientId(): string
     {
         return $this->validated('client_id');
+    }
+
+    private function hasPendingSession(): bool
+    {
+        return TrackingSubmission::query()->pendingSessionFor($this->clientSessionId(), $this->user()->id)->exists();
     }
 }

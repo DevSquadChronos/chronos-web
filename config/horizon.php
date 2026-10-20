@@ -87,7 +87,8 @@ return [
     */
 
     'waits' => [
-        'redis:default' => 60,
+        'redis:default'  => 60,
+        'redis:tracking' => 30,
     ],
 
     /*
@@ -247,6 +248,22 @@ return [
             'timeout'             => 60,
             'nice'                => 0,
         ],
+        'supervisor-tracking' => [
+            'connection'          => 'redis',
+            'queue'               => [QueuePriority::Tracking->value],
+            'balance'             => 'auto',
+            'minProcesses'        => 1,
+            'maxProcesses'        => 8,
+            'balanceMaxShift'     => 1,
+            'balanceCooldown'     => 3,
+            'autoScalingStrategy' => 'size',
+            'maxTime'             => 0,
+            'maxJobs'             => 0,
+            'memory'              => 128,
+            'tries'               => 1,
+            'timeout'             => 30,
+            'nice'                => 0,
+        ],
     ],
 
     'environments' => [
@@ -255,24 +272,28 @@ return [
             'supervisor-low-priority'  => [],
             'supervisor-long-timeout'  => [],
             'supervisor-funnel'        => [],
+            'supervisor-tracking'      => [],
         ],
         'staging' => [
             'supervisor-high-priority' => ['maxProcesses' => 2],
             'supervisor-low-priority'  => ['maxProcesses' => 2],
             'supervisor-long-timeout'  => ['maxProcesses' => 2],
             'supervisor-funnel'        => ['maxProcesses' => 1],
+            'supervisor-tracking'      => ['maxProcesses' => 2],
         ],
         'sandbox' => [
             'supervisor-high-priority' => ['maxProcesses' => 2],
             'supervisor-low-priority'  => ['maxProcesses' => 2],
             'supervisor-long-timeout'  => ['maxProcesses' => 2],
             'supervisor-funnel'        => ['maxProcesses' => 1],
+            'supervisor-tracking'      => ['maxProcesses' => 2],
         ],
         'local' => [
             'supervisor-high-priority' => ['maxProcesses' => 2],
             'supervisor-low-priority'  => ['maxProcesses' => 2],
             'supervisor-long-timeout'  => ['maxProcesses' => 2],
             'supervisor-funnel'        => ['maxProcesses' => 1],
+            'supervisor-tracking'      => ['maxProcesses' => 2],
         ],
     ],
 ];

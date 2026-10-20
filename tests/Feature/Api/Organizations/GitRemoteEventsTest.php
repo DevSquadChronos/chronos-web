@@ -3,11 +3,13 @@
 declare(strict_types = 1);
 
 use App\Enums\GitRemoteAction;
+use App\Jobs\RecordGitRemoteEvent;
 use App\Models\GitRemoteEvent;
 use App\Models\MonitoringSetting;
 use App\Models\Organization;
 use App\Models\Role;
 use App\Support\DefaultOrganizationRoles;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 
 function gitRemoteEventsUrl(Organization | string $organization): string
@@ -34,6 +36,49 @@ function gitRemoteEventPayload(array $overrides = []): array
     ];
 }
 
+test('an event is acknowledged and queued on the tracking queue before it is recorded', function () {
+    Queue::fake();
+
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+    $payload      = gitRemoteEventPayload();
+
+    $this->withHeaders(tokenHeaderFor($member))->postJson(gitRemoteEventsUrl($organization), $payload)
+        ->assertAccepted();
+
+    $organization->run(fn() => expect(GitRemoteEvent::query()->count())->toBe(0));
+
+    Queue::assertPushedOn('tracking', RecordGitRemoteEvent::class, fn(RecordGitRemoteEvent $job): bool => $job->userId === $member->id
+        && $job->clientEventId === $payload['client_event_id']
+        && $job->attributes['url'] === $payload['url']);
+});
+
+test('an invalid event queues nothing', function () {
+    Queue::fake();
+
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+
+    $this->withHeaders(tokenHeaderFor($member))->postJson(gitRemoteEventsUrl($organization), gitRemoteEventPayload(['action' => 'renamed']))
+        ->assertUnprocessable();
+
+    Queue::assertNotPushed(RecordGitRemoteEvent::class);
+});
+
+test('a refused event queues nothing', function () {
+    Queue::fake();
+
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+
+    $organization->run(fn() => MonitoringSetting::storeForOrganization(['git_remote_monitoring' => false]));
+
+    $this->withHeaders(tokenHeaderFor($member))->postJson(gitRemoteEventsUrl($organization), gitRemoteEventPayload())
+        ->assertForbidden();
+
+    Queue::assertNotPushed(RecordGitRemoteEvent::class);
+});
+
 test('an added event is stored for the member and organization', function () {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
@@ -41,14 +86,8 @@ test('an added event is stored for the member and organization', function () {
 
     $response = $this->withHeaders(tokenHeaderFor($member))->postJson(gitRemoteEventsUrl($organization), $payload);
 
-    $response->assertCreated();
-    $response->assertExactJson([
-        'event' => [
-            'clientEventId' => $payload['client_event_id'],
-            'action'        => 'added',
-            'occurredAt'    => '2026-10-14T13:21:44+00:00',
-        ],
-    ]);
+    $response->assertAccepted();
+    $response->assertNoContent(202);
 
     $organization->run(function () use ($member, $organization, $payload) {
         $event = GitRemoteEvent::query()->sole();
@@ -73,7 +112,7 @@ test('a changed event stores the new and the previous url', function () {
         'action'       => 'changed',
         'url'          => 'git@github.com:personal-account/chronos.git',
         'previous_url' => 'https://github.com/DevSquadTimeTracker/chronos.git',
-    ]))->assertCreated();
+    ]))->assertAccepted();
 
     $organization->run(function () {
         $event = GitRemoteEvent::query()->sole();
@@ -91,7 +130,7 @@ test('a removed event stores the url the remote had before removal', function ()
     $this->withHeaders(tokenHeaderFor($member))->postJson(
         gitRemoteEventsUrl($organization),
         gitRemoteEventPayload(['action' => 'removed', 'remote_name' => 'upstream']),
-    )->assertCreated();
+    )->assertAccepted();
 
     $organization->run(function () {
         $event = GitRemoteEvent::query()->sole();
@@ -102,20 +141,19 @@ test('a removed event stores the url the remote had before removal', function ()
     });
 });
 
-test('a replayed event is accepted once and keeps the stored values', function () {
+test('a replayed event is recorded once and keeps the stored values', function () {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $payload      = gitRemoteEventPayload();
 
-    $this->withHeaders(tokenHeaderFor($member))->postJson(gitRemoteEventsUrl($organization), $payload)->assertCreated();
+    $this->withHeaders(tokenHeaderFor($member))->postJson(gitRemoteEventsUrl($organization), $payload)->assertAccepted();
 
     $response = $this->withHeaders(tokenHeaderFor($member))->postJson(
         gitRemoteEventsUrl($organization),
         [...$payload, 'remote_name' => 'renamed'],
     );
 
-    $response->assertOk();
-    $response->assertJsonPath('event.clientEventId', $payload['client_event_id']);
+    $response->assertAccepted();
 
     $organization->run(fn() => expect(GitRemoteEvent::query()->sole()->remote_name)->toBe('origin'));
 });
@@ -127,12 +165,12 @@ test('an event delivered late keeps the time it happened', function () {
     $this->withHeaders(tokenHeaderFor($member))->postJson(
         gitRemoteEventsUrl($organization),
         gitRemoteEventPayload(['occurred_at' => '2026-09-01T08:00:00+02:00']),
-    )->assertCreated();
+    )->assertAccepted();
 
     $organization->run(fn() => expect(GitRemoteEvent::query()->sole()->occurred_at->utc()->toIso8601String())->toBe('2026-09-01T06:00:00+00:00'));
 });
 
-test('credentials are stripped from the url before it is stored or returned', function (string $reported, string $stored) {
+test('credentials are stripped from the url before it is stored', function (string $reported, string $stored) {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
 
@@ -141,7 +179,7 @@ test('credentials are stripped from the url before it is stored or returned', fu
         gitRemoteEventPayload(['url' => $reported]),
     );
 
-    $response->assertCreated();
+    $response->assertAccepted();
     expect($response->getContent())->not->toContain('secret');
 
     $organization->run(fn() => expect(GitRemoteEvent::query()->sole()->url)->toBe($stored));
@@ -155,7 +193,7 @@ test('credentials are stripped from the previous url before it is stored', funct
         'action'       => 'changed',
         'url'          => 'https://gitlab.com/elsewhere/repo.git',
         'previous_url' => $reported,
-    ]))->assertCreated();
+    ]))->assertAccepted();
 
     $organization->run(fn() => expect(GitRemoteEvent::query()->sole()->previous_url)->toBe($stored));
 })->with('git remote urls');
@@ -232,7 +270,7 @@ test('organization and user ids in the body are ignored', function () {
     $this->withHeaders(tokenHeaderFor($member))->postJson(
         gitRemoteEventsUrl($organization),
         gitRemoteEventPayload(['organization_id' => $other->id, 'user_id' => $someoneElse->id]),
-    )->assertCreated();
+    )->assertAccepted();
 
     $organization->run(function () use ($organization, $member) {
         $event = GitRemoteEvent::query()->sole();
@@ -293,7 +331,7 @@ test('a member override enabling git remote monitoring wins over a disabled role
     });
 
     $this->withHeaders(tokenHeaderFor($member))->postJson(gitRemoteEventsUrl($organization), gitRemoteEventPayload())
-        ->assertCreated();
+        ->assertAccepted();
 });
 
 test('disabling usb monitoring does not affect git remote events', function () {
@@ -303,7 +341,7 @@ test('disabling usb monitoring does not affect git remote events', function () {
     $organization->run(fn() => MonitoringSetting::storeForOrganization(['usb_monitoring' => false]));
 
     $this->withHeaders(tokenHeaderFor($member))->postJson(gitRemoteEventsUrl($organization), gitRemoteEventPayload())
-        ->assertCreated();
+        ->assertAccepted();
 });
 
 test('a member of another organization is refused', function () {

@@ -25,7 +25,7 @@ test('the switcher shows the member role name of every organization, on tenant a
     $member->update(['current_organization_id' => $alpha->id]);
 
     $url = $page === 'tenant'
-        ? route('dashboard.index', ['organization' => $alpha->slug])
+        ? route('dashboard.admin', ['organization' => $alpha->slug])
         : route('profile.edit');
 
     actingAs($member)

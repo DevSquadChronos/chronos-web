@@ -1,5 +1,5 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { ArrowLeft, Lock } from 'lucide-react';
+import { ArrowLeft, Check, Lock, Minus } from 'lucide-react';
 import { useState } from 'react';
 import Heading from '@/components/heading';
 import GitRemotesTab from '@/components/members/git-remotes-tab';
@@ -15,13 +15,11 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
-import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import UserAvatar from '@/components/user-avatar';
 import { getPermissionIcon } from '@/lib/permission-icons';
 import { cn } from '@/lib/utils';
 import { index as membersIndex, show } from '@/routes/members';
-import { update as updatePermission } from '@/routes/members/permissions';
 import { update as updateRole } from '@/routes/members/role';
 import type { Organization } from '@/types';
 import type {
@@ -51,7 +49,6 @@ type Permission = {
     label: string;
     description: string;
     granted: boolean;
-    overridden: boolean;
 };
 
 type LockedReason = 'owner' | 'self' | null;
@@ -159,21 +156,6 @@ export default function MemberShow({
             only: ['usbVolumeFiles', 'filesSearch'],
             reset: ['usbVolumeFiles'],
         });
-    }
-
-    function togglePermission(key: string, granted: boolean) {
-        if (!currentOrganization) {
-            return;
-        }
-
-        router.patch(
-            updatePermission.url({
-                organization: currentOrganization.slug,
-                user: member.id,
-            }),
-            { permission: key, granted },
-            { preserveScroll: true },
-        );
     }
 
     return (
@@ -313,28 +295,32 @@ export default function MemberShow({
                                                         )}
                                                     >
                                                         {permission.label}
-                                                        {permission.overridden && (
-                                                            <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-normal text-primary dark:bg-indigo-950 dark:text-indigo-300">
-                                                                Individually set
-                                                            </span>
-                                                        )}
                                                     </p>
                                                     <p className="text-sm text-muted-foreground">
                                                         {permission.description}
                                                     </p>
                                                 </div>
-                                                <Switch
-                                                    checked={permission.granted}
-                                                    disabled={!canEdit}
-                                                    onCheckedChange={(
-                                                        checked,
-                                                    ) =>
-                                                        togglePermission(
-                                                            permission.key,
-                                                            checked,
-                                                        )
-                                                    }
-                                                />
+                                                {permission.granted ? (
+                                                    <>
+                                                        <Check
+                                                            className="size-4 text-primary dark:text-indigo-300"
+                                                            aria-hidden
+                                                        />
+                                                        <span className="sr-only">
+                                                            Granted
+                                                        </span>
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        <Minus
+                                                            className="size-4 text-muted-foreground"
+                                                            aria-hidden
+                                                        />
+                                                        <span className="sr-only">
+                                                            Not granted
+                                                        </span>
+                                                    </>
+                                                )}
                                             </div>
                                         );
                                     })}

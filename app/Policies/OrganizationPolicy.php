@@ -109,6 +109,21 @@ class OrganizationPolicy
         return $user->hasOrganizationPermission($organization, OrganizationPermission::ManageMembers);
     }
 
+    public function viewAdminDashboard(User $user, Organization $organization): bool
+    {
+        return $user->hasOrganizationPermission($organization, OrganizationPermission::ViewAdminDashboard);
+    }
+
+    public function viewTeamDashboard(User $user, Organization $organization): bool
+    {
+        return $user->hasOrganizationPermission($organization, OrganizationPermission::ViewTeamDashboard);
+    }
+
+    public function viewUserDashboard(User $user, Organization $organization): bool
+    {
+        return $user->hasOrganizationPermission($organization, OrganizationPermission::ViewUserDashboard);
+    }
+
     private function manageMembership(User $user, Organization $organization, OrganizationUser $membership): bool
     {
         if ($membership->organization_id !== $organization->id) {

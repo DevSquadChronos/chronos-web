@@ -14,6 +14,7 @@ use App\Models\UsbDeviceEvent;
 use App\Models\UsbVolumeFile;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
+use Illuminate\Support\Facades\DB;
 
 use function Pest\Laravel\actingAs;
 
@@ -83,7 +84,6 @@ dataset('routes bound to another organization record', [
     'time.entries.destroy'             => ['delete', fn(array $b, Organization $a) => route('time.entries.destroy', ['organization' => $a->slug, 'timeEntry' => $b['timeEntry']->id])],
     'members.show'                     => ['get', fn(array $b, Organization $a) => route('members.show', ['organization' => $a->slug, 'user' => $b['member']->id])],
     'members.role.update'              => ['patch', fn(array $b, Organization $a) => route('members.role.update', ['organization' => $a->slug, 'user' => $b['member']->id])],
-    'members.permissions.update'       => ['patch', fn(array $b, Organization $a) => route('members.permissions.update', ['organization' => $a->slug, 'user' => $b['member']->id])],
     'members.deactivate'               => ['post', fn(array $b, Organization $a) => route('members.deactivate', ['organization' => $a->slug, 'user' => $b['member']->id])],
     'members.reactivate'               => ['post', fn(array $b, Organization $a) => route('members.reactivate', ['organization' => $a->slug, 'user' => $b['member']->id])],
     'invitations.destroy'              => ['delete', fn(array $b, Organization $a) => route('invitations.destroy', ['organization' => $a->slug, 'invitation' => $b['invitation']->id])],
@@ -158,6 +158,25 @@ test('a usb event of another organization cannot receive files through an own or
     )->assertNotFound();
 
     expect(UsbVolumeFile::query()->count())->toBe(0);
+});
+
+test('a project of another organization cannot receive a task created through an own organization', function () {
+    $a      = Organization::factory()->create();
+    $b      = Organization::factory()->create();
+    $member = activeMemberOf($a);
+
+    $b->users()->attach($member, ['role_id' => $b->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
+
+    $project = $b->run(fn(): Project => Project::factory()->create());
+    attachToProject($b, $project, $member);
+
+    $this->withHeaders(tokenHeaderFor($member))->postJson(
+        route('api.organizations.tasks.store', ['organization' => $a->slug]),
+        ['title' => 'Cross organization task', 'project_id' => $project->id],
+    )->assertUnprocessable()->assertJsonValidationErrors(['project_id']);
+
+    expect(Task::query()->withoutGlobalScopes()->count())->toBe(0)
+        ->and(DB::table('task_pins')->count())->toBe(0);
 });
 
 test('a usb event of another organization cannot be opened in the files sheet', function () {

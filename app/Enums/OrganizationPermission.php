@@ -12,6 +12,9 @@ enum OrganizationPermission: string
     case ManageProjects      = 'manage projects';
     case ManageTeamTime      = 'manage team time';
     case ViewTeamScreencasts = 'view team screencasts';
+    case ViewAdminDashboard  = 'view admin dashboard';
+    case ViewTeamDashboard   = 'view team dashboard';
+    case ViewUserDashboard   = 'view user dashboard';
 
     public function label(): string
     {
@@ -22,6 +25,9 @@ enum OrganizationPermission: string
             self::ManageProjects      => 'Manage projects',
             self::ManageTeamTime      => 'Manage team time',
             self::ViewTeamScreencasts => 'View team screencasts',
+            self::ViewAdminDashboard  => 'View admin dashboard',
+            self::ViewTeamDashboard   => 'View team dashboard',
+            self::ViewUserDashboard   => 'View user dashboard',
         };
     }
 
@@ -34,6 +40,9 @@ enum OrganizationPermission: string
             self::ManageProjects      => 'Create and manage projects',
             self::ManageTeamTime      => "View and correct other members' time",
             self::ViewTeamScreencasts => "View other members' screencasts",
+            self::ViewAdminDashboard  => 'View organization-wide time and activity',
+            self::ViewTeamDashboard   => "View and compare the team's time and activity",
+            self::ViewUserDashboard   => 'View their own time and activity',
         };
     }
 }

@@ -93,6 +93,28 @@ test('the desktop api only returns tasks of the organization in the url, for a m
         ->assertJsonPath('tasks.0.id', $ownTask->id);
 });
 
+test('the desktop project list only returns projects of the organization in the url, for a member of two organizations', function () {
+    $member = User::factory()->create();
+
+    $a = User::factory()->withOrganization()->create()->currentOrganization;
+    $b = User::factory()->withOrganization()->create()->currentOrganization;
+
+    foreach ([$a, $b] as $organization) {
+        $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
+    }
+
+    $ownProject = $a->run(fn(): Project => Project::factory()->create());
+    attachToProject($a, $ownProject, $member);
+
+    $otherProject = $b->run(fn(): Project => Project::factory()->create());
+    attachToProject($b, $otherProject, $member);
+
+    getJson(route('api.organizations.projects.index', ['organization' => $a->slug]), tokenHeaderFor($member))
+        ->assertOk()
+        ->assertJsonCount(1, 'projects')
+        ->assertJsonPath('projects.0.id', $ownProject->id);
+});
+
 test('the desktop organization list returns each organization with the member role slug', function () {
     $member = User::factory()->create();
 

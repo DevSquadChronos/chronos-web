@@ -17,7 +17,6 @@ return new class extends Migration {
             $table->foreignId('time_entry_id')->constrained()->cascadeOnDelete();
             $table->dateTime('captured_at');
             $table->unsignedInteger('duration_seconds');
-            $table->unsignedTinyInteger('activity_percent')->nullable();
             $table->unsignedTinyInteger('keyboard_activity_percent')->nullable();
             $table->unsignedTinyInteger('mouse_activity_percent')->nullable();
             $table->string('disk')->nullable();

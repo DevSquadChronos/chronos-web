@@ -2,15 +2,14 @@
 
 declare(strict_types = 1);
 
-use App\Enums\IdleReminder;
-use App\Enums\ScreenshotInterval;
+use App\Enums\TrackingSubmissionStatus;
 use App\Models\Activity;
-use App\Models\MonitoringSetting;
 use App\Models\Organization;
 use App\Models\Screenshot;
 use App\Models\TimeEntry;
 use App\Models\TrackingSession;
 use App\Models\TrackingSessionPeriod;
+use App\Models\TrackingSubmission;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -49,21 +48,22 @@ test('a successful upload persists the file and creates a screenshot for the ope
     $member                                      = activeMemberOf($organization);
     ['session' => $session, 'period' => $period] = openTrackingPeriodFor($organization, $member);
 
+    $clientId = newClientId();
+
     $response = $this->withHeaders(tokenHeaderFor($member))->post(
         screenshotUploadUrl($organization, $session->client_session_id),
         [
             'image'         => UploadedFile::fake()->image('screenshot.png'),
             'captured_at'   => now()->toIso8601String(),
             'display_index' => 0,
-            'client_id'     => newClientId(),
+            'client_id'     => $clientId,
         ],
     );
 
-    $response->assertCreated();
-    $screenshotId = $response->json('screenshot.id');
+    $response->assertAccepted();
 
-    $organization->run(function () use ($screenshotId, $period) {
-        $screenshot = Screenshot::query()->findOrFail($screenshotId);
+    $organization->run(function () use ($clientId, $period) {
+        $screenshot = Screenshot::query()->where('client_id', $clientId)->sole();
 
         expect($screenshot->tracking_session_period_id)->toBe($period->id);
         expect($screenshot->time_entry_id)->toBe($period->time_entry_id);
@@ -74,76 +74,7 @@ test('a successful upload persists the file and creates a screenshot for the ope
     });
 });
 
-test('a successful upload response includes the effective monitoring settings', function () {
-    Storage::fake(config('filesystems.default'));
-
-    $organization           = Organization::factory()->create();
-    $member                 = activeMemberOf($organization);
-    ['session' => $session] = openTrackingPeriodFor($organization, $member);
-
-    $organization->run(function () {
-        MonitoringSetting::storeForOrganization([
-            'screenshot_interval_minutes' => ScreenshotInterval::FiveMinutes->value,
-            'blur_screenshots'            => false,
-            'idle_reminder_minutes'       => IdleReminder::ThreeMinutes->value,
-        ]);
-    });
-
-    $response = $this->withHeaders(tokenHeaderFor($member))->post(
-        screenshotUploadUrl($organization, $session->client_session_id),
-        [
-            'image'         => UploadedFile::fake()->image('screenshot.png'),
-            'captured_at'   => now()->toIso8601String(),
-            'display_index' => 0,
-            'client_id'     => newClientId(),
-        ],
-    );
-
-    $response->assertCreated();
-    $response->assertJsonPath('monitoringSettings.screenshotInterval', ScreenshotInterval::FiveMinutes->value);
-    $response->assertJsonPath('monitoringSettings.blurScreenshots', false);
-    $response->assertJsonPath('monitoringSettings.idleReminder', IdleReminder::ThreeMinutes->value);
-});
-
-test('a configuration change between two uploads is reflected in the next response', function () {
-    Storage::fake(config('filesystems.default'));
-
-    $organization           = Organization::factory()->create();
-    $member                 = activeMemberOf($organization);
-    ['session' => $session] = openTrackingPeriodFor($organization, $member);
-
-    $first = $this->withHeaders(tokenHeaderFor($member))->post(
-        screenshotUploadUrl($organization, $session->client_session_id),
-        [
-            'image'         => UploadedFile::fake()->image('first.png'),
-            'captured_at'   => now()->toIso8601String(),
-            'display_index' => 0,
-            'client_id'     => newClientId(),
-        ],
-    );
-
-    $first->assertCreated();
-    $first->assertJsonPath('monitoringSettings.blurScreenshots', false);
-
-    $organization->run(function () use ($member) {
-        MonitoringSetting::storeForUser($member, ['blur_screenshots' => true]);
-    });
-
-    $second = $this->withHeaders(tokenHeaderFor($member))->post(
-        screenshotUploadUrl($organization, $session->client_session_id),
-        [
-            'image'         => UploadedFile::fake()->image('second.png'),
-            'captured_at'   => now()->addMinute()->toIso8601String(),
-            'display_index' => 0,
-            'client_id'     => newClientId(),
-        ],
-    );
-
-    $second->assertCreated();
-    $second->assertJsonPath('monitoringSettings.blurScreenshots', true);
-});
-
-test('a capture outside every tracking period is discarded without an error', function () {
+test('a capture outside every tracking period is accepted, then discarded without an error', function () {
     Storage::fake(config('filesystems.default'));
 
     $organization           = Organization::factory()->create();
@@ -160,9 +91,17 @@ test('a capture outside every tracking period is discarded without an error', fu
         ],
     );
 
-    $response->assertNoContent();
+    $response->assertAccepted();
 
-    $organization->run(fn() => expect(Screenshot::query()->count())->toBe(0));
+    $organization->run(function () {
+        expect(Screenshot::query()->count())->toBe(0);
+
+        $submission = TrackingSubmission::query()->sole();
+        expect($submission->status)->toBe(TrackingSubmissionStatus::Failed)
+            ->and($submission->failure)->toBe('no_covering_period');
+
+        Storage::disk(config('filesystems.default'))->assertMissing($submission->payload['path']);
+    });
 });
 
 test('a session belonging to another organization member is refused', function () {
@@ -265,160 +204,6 @@ test('a file larger than the allowed size is rejected', function () {
     $response->assertJsonValidationErrors('image');
 });
 
-test('an activity percentage sent with the capture is stored on the screenshot', function () {
-    Storage::fake(config('filesystems.default'));
-
-    $organization           = Organization::factory()->create();
-    $member                 = activeMemberOf($organization);
-    ['session' => $session] = openTrackingPeriodFor($organization, $member);
-
-    $response = $this->withHeaders(tokenHeaderFor($member))->post(
-        screenshotUploadUrl($organization, $session->client_session_id),
-        [
-            'image'            => UploadedFile::fake()->image('screenshot.png'),
-            'captured_at'      => now()->toIso8601String(),
-            'display_index'    => 0,
-            'activity_percent' => 87,
-            'client_id'        => newClientId(),
-        ],
-    );
-
-    $response->assertCreated();
-    $response->assertJsonPath('screenshot.activityPercent', 87);
-
-    $screenshotId = $response->json('screenshot.id');
-
-    $organization->run(function () use ($screenshotId) {
-        expect(Screenshot::query()->findOrFail($screenshotId)->activity_percent)->toBe(87);
-    });
-});
-
-test('an activity percentage of zero is stored as zero rather than as not measured', function () {
-    Storage::fake(config('filesystems.default'));
-
-    $organization           = Organization::factory()->create();
-    $member                 = activeMemberOf($organization);
-    ['session' => $session] = openTrackingPeriodFor($organization, $member);
-
-    $response = $this->withHeaders(tokenHeaderFor($member))->post(
-        screenshotUploadUrl($organization, $session->client_session_id),
-        [
-            'image'            => UploadedFile::fake()->image('screenshot.png'),
-            'captured_at'      => now()->toIso8601String(),
-            'display_index'    => 0,
-            'activity_percent' => 0,
-            'client_id'        => newClientId(),
-        ],
-    );
-
-    $response->assertCreated();
-    $response->assertJsonPath('screenshot.activityPercent', 0);
-
-    $screenshotId = $response->json('screenshot.id');
-
-    $organization->run(function () use ($screenshotId) {
-        expect(Screenshot::query()->findOrFail($screenshotId)->activity_percent)->toBe(0);
-    });
-});
-
-test('an upload without an activity percentage is stored as not measured rather than as zero', function () {
-    Storage::fake(config('filesystems.default'));
-
-    $organization           = Organization::factory()->create();
-    $member                 = activeMemberOf($organization);
-    ['session' => $session] = openTrackingPeriodFor($organization, $member);
-
-    $response = $this->withHeaders(tokenHeaderFor($member))->post(
-        screenshotUploadUrl($organization, $session->client_session_id),
-        [
-            'image'         => UploadedFile::fake()->image('screenshot.png'),
-            'captured_at'   => now()->toIso8601String(),
-            'display_index' => 0,
-            'client_id'     => newClientId(),
-        ],
-    );
-
-    $response->assertCreated();
-    $response->assertJsonPath('screenshot.activityPercent', null);
-
-    $screenshotId = $response->json('screenshot.id');
-
-    $organization->run(function () use ($screenshotId) {
-        expect(Screenshot::query()->findOrFail($screenshotId)->activity_percent)->toBeNull();
-    });
-});
-
-test('resending the same client_id without an activity percentage keeps the one already stored', function () {
-    Storage::fake(config('filesystems.default'));
-
-    $organization           = Organization::factory()->create();
-    $member                 = activeMemberOf($organization);
-    ['session' => $session] = openTrackingPeriodFor($organization, $member);
-
-    $capturedAt = now()->toIso8601String();
-    $clientId   = newClientId();
-
-    $first = $this->withHeaders(tokenHeaderFor($member))->post(
-        screenshotUploadUrl($organization, $session->client_session_id),
-        [
-            'image'            => UploadedFile::fake()->image('first.png'),
-            'captured_at'      => $capturedAt,
-            'display_index'    => 0,
-            'activity_percent' => 42,
-            'client_id'        => $clientId,
-        ],
-    );
-
-    $first->assertCreated();
-
-    $second = $this->withHeaders(tokenHeaderFor($member))->post(
-        screenshotUploadUrl($organization, $session->client_session_id),
-        [
-            'image'         => UploadedFile::fake()->image('second.png'),
-            'captured_at'   => $capturedAt,
-            'display_index' => 0,
-            'client_id'     => $clientId,
-        ],
-    );
-
-    $second->assertOk();
-    $second->assertJsonPath('screenshot.activityPercent', 42);
-
-    $organization->run(function () use ($first) {
-        expect(Screenshot::query()->findOrFail($first->json('screenshot.id'))->activity_percent)->toBe(42);
-    });
-});
-
-test('every display of the same capture interval carries the same activity percentage', function () {
-    Storage::fake(config('filesystems.default'));
-
-    $organization           = Organization::factory()->create();
-    $member                 = activeMemberOf($organization);
-    ['session' => $session] = openTrackingPeriodFor($organization, $member);
-
-    $capturedAt = now()->toIso8601String();
-
-    foreach ([0, 1] as $displayIndex) {
-        $response = $this->withHeaders(tokenHeaderFor($member))->post(
-            screenshotUploadUrl($organization, $session->client_session_id),
-            [
-                'image'            => UploadedFile::fake()->image("display-{$displayIndex}.png"),
-                'captured_at'      => $capturedAt,
-                'display_index'    => $displayIndex,
-                'activity_percent' => 63,
-                'client_id'        => newClientId(),
-            ],
-        );
-
-        $response->assertCreated();
-    }
-
-    $organization->run(function () {
-        expect(Screenshot::query()->count())->toBe(2);
-        expect(Screenshot::query()->pluck('activity_percent')->all())->toBe([63, 63]);
-    });
-});
-
 test('resending the same client_id updates the existing row instead of duplicating it (DTT-103)', function () {
     Storage::fake(config('filesystems.default'));
 
@@ -438,7 +223,9 @@ test('resending the same client_id updates the existing row instead of duplicati
         ],
     );
 
-    $first->assertCreated();
+    $first->assertAccepted();
+
+    $firstScreenshotId = $organization->run(fn() => Screenshot::query()->where('client_id', $clientId)->sole()->id);
 
     $second = $this->withHeaders(tokenHeaderFor($member))->post(
         screenshotUploadUrl($organization, $session->client_session_id),
@@ -450,12 +237,12 @@ test('resending the same client_id updates the existing row instead of duplicati
         ],
     );
 
-    $second->assertOk();
-    expect($second->json('screenshot.id'))->toBe($first->json('screenshot.id'));
+    $second->assertAccepted();
 
-    $organization->run(function () use ($clientId) {
+    $organization->run(function () use ($clientId, $firstScreenshotId) {
         expect(Screenshot::query()->count())->toBe(1);
         expect(Screenshot::query()->where('client_id', $clientId)->count())->toBe(1);
+        expect(Screenshot::query()->where('client_id', $clientId)->sole()->id)->toBe($firstScreenshotId);
     });
 });
 
@@ -479,7 +266,7 @@ test('two uploads with different client_ids create two separate rows, even with 
             ],
         );
 
-        $response->assertCreated();
+        $response->assertAccepted();
     }
 
     $organization->run(fn() => expect(Screenshot::query()->count())->toBe(2));
@@ -530,35 +317,6 @@ test('an upload without a client_id is rejected (DTT-103)', function () {
     $organization->run(fn() => expect(Screenshot::query()->count())->toBe(0));
 });
 
-test('an activity percentage outside the allowed range or of the wrong type is rejected', function (mixed $activityPercent) {
-    Storage::fake(config('filesystems.default'));
-
-    $organization           = Organization::factory()->create();
-    $member                 = activeMemberOf($organization);
-    ['session' => $session] = openTrackingPeriodFor($organization, $member);
-
-    $response = $this->withHeaders(tokenHeaderFor($member))->post(
-        screenshotUploadUrl($organization, $session->client_session_id),
-        [
-            'image'            => UploadedFile::fake()->image('screenshot.png'),
-            'captured_at'      => now()->toIso8601String(),
-            'display_index'    => 0,
-            'activity_percent' => $activityPercent,
-            'client_id'        => newClientId(),
-        ],
-    );
-
-    $response->assertStatus(422);
-    $response->assertJsonValidationErrors('activity_percent');
-
-    $organization->run(fn() => expect(Screenshot::query()->count())->toBe(0));
-})->with([
-    'above the maximum' => 101,
-    'below the minimum' => -1,
-    'fractional'        => 50.5,
-    'not a number'      => 'high',
-]);
-
 test('the keyboard and mouse activity percentages are averaged from activity rows within the capture window', function () {
     Storage::fake(config('filesystems.default'));
 
@@ -583,21 +341,22 @@ test('the keyboard and mouse activity percentages are averaged from activity row
         ]);
     });
 
+    $clientId = newClientId();
+
     $response = $this->withHeaders(tokenHeaderFor($member))->post(
         screenshotUploadUrl($organization, $session->client_session_id),
         [
             'image'         => UploadedFile::fake()->image('screenshot.png'),
             'captured_at'   => $capturedAt->toIso8601String(),
             'display_index' => 0,
-            'client_id'     => newClientId(),
+            'client_id'     => $clientId,
         ],
     );
 
-    $response->assertCreated();
-    $screenshotId = $response->json('screenshot.id');
+    $response->assertAccepted();
 
-    $organization->run(function () use ($screenshotId) {
-        $screenshot = Screenshot::query()->findOrFail($screenshotId);
+    $organization->run(function () use ($clientId) {
+        $screenshot = Screenshot::query()->where('client_id', $clientId)->sole();
 
         expect($screenshot->mouse_activity_percent)->toBe(70)
             ->and($screenshot->keyboard_activity_percent)->toBe(30);
@@ -611,21 +370,22 @@ test('the activity split is null when no activity rows fall within the capture w
     $member                 = activeMemberOf($organization);
     ['session' => $session] = openTrackingPeriodFor($organization, $member);
 
+    $clientId = newClientId();
+
     $response = $this->withHeaders(tokenHeaderFor($member))->post(
         screenshotUploadUrl($organization, $session->client_session_id),
         [
             'image'         => UploadedFile::fake()->image('screenshot.png'),
             'captured_at'   => now()->toIso8601String(),
             'display_index' => 0,
-            'client_id'     => newClientId(),
+            'client_id'     => $clientId,
         ],
     );
 
-    $response->assertCreated();
-    $screenshotId = $response->json('screenshot.id');
+    $response->assertAccepted();
 
-    $organization->run(function () use ($screenshotId) {
-        $screenshot = Screenshot::query()->findOrFail($screenshotId);
+    $organization->run(function () use ($clientId) {
+        $screenshot = Screenshot::query()->where('client_id', $clientId)->sole();
 
         expect($screenshot->mouse_activity_percent)->toBeNull()
             ->and($screenshot->keyboard_activity_percent)->toBeNull();

@@ -27,6 +27,7 @@ type Props = {
     readonly organization: string;
     readonly timezone: string;
     readonly readOnly?: boolean;
+    readonly className?: string;
 };
 
 const matchesSearch = (value: string, search: string): number =>
@@ -36,6 +37,7 @@ export default function TimezoneSelect({
     organization,
     timezone,
     readOnly = false,
+    className,
 }: Props) {
     const [open, setOpen] = useState(false);
     const portalContainer = usePortalContainer();
@@ -79,7 +81,10 @@ export default function TimezoneSelect({
                     role="combobox"
                     aria-expanded={open}
                     aria-label="Time zone"
-                    className="select select-sm max-w-64 justify-between font-normal"
+                    className={cn(
+                        'select select-sm max-w-64 justify-between font-normal',
+                        className,
+                    )}
                 >
                     <span className="flex min-w-0 items-center gap-2">
                         <GlobeIcon className="size-4 shrink-0 text-slate-400" />

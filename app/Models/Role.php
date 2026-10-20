@@ -71,6 +71,6 @@ class Role extends Model
     #[Scope]
     protected function assignable(Builder $query): void
     {
-        $query->whereNot('slug', DefaultOrganizationRoles::CUSTOM);
+        $query->whereNot('slug', DefaultOrganizationRoles::OWNER);
     }
 }

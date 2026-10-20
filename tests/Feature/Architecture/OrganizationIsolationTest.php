@@ -6,6 +6,7 @@ use App\Http\Middleware\InitializeTenancyFromRouteOrganization;
 use App\Models\Organization;
 use App\Models\OrganizationUser;
 use App\Models\Permission;
+use App\Models\SigningKey;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Routing\Route as RoutingRoute;
@@ -26,6 +27,7 @@ const UNSCOPED_MODELS = [
     User::class,
     Permission::class,
     OrganizationUser::class,
+    SigningKey::class,
 ];
 
 /** @return array<int, class-string<Model>> */

@@ -5,8 +5,8 @@ declare(strict_types = 1);
 use App\Enums\OrganizationPermission;
 use App\Models\Organization;
 use App\Models\OrganizationUser;
-use App\Models\OrganizationUserPermissionOverride;
 use App\Models\Project;
+use App\Models\Role;
 use App\Models\Task;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
@@ -240,26 +240,21 @@ test('an administrator with ManageMembers can reactivate a deactivated member', 
         ->assertOk();
 });
 
-test('a deactivate and reactivate cycle leaves the role and overrides exactly as they were', function () {
+test('a deactivate and reactivate cycle leaves the role exactly as it was', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
-    $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MANAGER)]);
+    $role = $organization->run(fn(): Role => Role::factory()->withPermissions(OrganizationPermission::ManageProjects)->create());
 
-    OrganizationUserPermissionOverride::query()->forceCreate([
-        'organization_id' => $organization->id,
-        'user_id'         => $member->id,
-        'permission'      => OrganizationPermission::ManageProjects,
-        'granted'         => true,
-    ]);
+    $member = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($member, ['role_id' => $role->id]);
 
     actingAs($owner)->post(route('members.deactivate', ['organization' => $organization->slug, 'user' => $member->id]));
     actingAs($owner)->post(route('members.reactivate', ['organization' => $organization->slug, 'user' => $member->id]));
 
     $membership = OrganizationUser::query()->forMember($organization, $member)->first();
 
-    expect($membership->roleSlug())->toBe(DefaultOrganizationRoles::MANAGER);
+    expect($membership->role_id)->toBe($role->id);
     expect($member->refresh()->hasOrganizationPermission($organization, OrganizationPermission::ManageProjects))->toBeTrue();
 });
 
@@ -413,70 +408,10 @@ test('a deactivated member detail page still opens and reports the state', funct
         );
 });
 
-test('deactivation leaves the permission overrides untouched', function () {
-    $owner        = User::factory()->withOrganization()->create();
-    $organization = $owner->currentOrganization;
-
-    $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
-
-    OrganizationUserPermissionOverride::query()->forceCreate([
-        'organization_id' => $organization->id,
-        'user_id'         => $member->id,
-        'permission'      => OrganizationPermission::ManageProjects,
-        'granted'         => true,
-    ]);
-
-    actingAs($owner)
-        ->post(route('members.deactivate', ['organization' => $organization->slug, 'user' => $member->id]))
-        ->assertRedirect();
-
-    $override = OrganizationUserPermissionOverride::query()
-        ->where('organization_id', $organization->id)
-        ->where('user_id', $member->id)
-        ->first();
-
-    expect($override)->not->toBeNull();
-    expect($override->granted)->toBeTrue();
-    expect(OrganizationUser::query()->forMember($organization, $member)->first()->roleSlug())
-        ->toBe(DefaultOrganizationRoles::MEMBER);
-});
-
 test('the Owner role holds ManageMembers, which is what makes the last-administrator guard unnecessary', function () {
     $ownerPermissions = DefaultOrganizationRoles::definitions()[DefaultOrganizationRoles::OWNER]['permissions'];
 
     expect($ownerPermissions)->toContain(OrganizationPermission::ManageMembers);
-});
-
-test('an owner cannot have ManageMembers taken away by another member', function () {
-    $owner        = User::factory()->withOrganization()->create();
-    $organization = $owner->currentOrganization;
-
-    $admin = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($admin, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::ADMIN)]);
-
-    actingAs($admin)
-        ->patch(route('members.permissions.update', ['organization' => $organization->slug, 'user' => $owner->id]), [
-            'permission' => OrganizationPermission::ManageMembers->value,
-            'granted'    => false,
-        ])
-        ->assertForbidden();
-
-    expect($owner->refresh()->hasOrganizationPermission($organization, OrganizationPermission::ManageMembers))->toBeTrue();
-});
-
-test('an owner cannot take ManageMembers away from themselves either', function () {
-    $owner        = User::factory()->withOrganization()->create();
-    $organization = $owner->currentOrganization;
-
-    actingAs($owner)
-        ->patch(route('members.permissions.update', ['organization' => $organization->slug, 'user' => $owner->id]), [
-            'permission' => OrganizationPermission::ManageMembers->value,
-            'granted'    => false,
-        ])
-        ->assertForbidden();
-
-    expect($owner->refresh()->hasOrganizationPermission($organization, OrganizationPermission::ManageMembers))->toBeTrue();
 });
 
 test('a deactivated member is signed out and sent to the login screen', function () {

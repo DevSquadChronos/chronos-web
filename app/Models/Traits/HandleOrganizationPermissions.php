@@ -6,12 +6,10 @@ namespace App\Models\Traits;
 
 use App\Enums\OrganizationPermission;
 use App\Models\Organization;
-use App\Models\OrganizationUserPermissionOverride;
 use App\Models\Role;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Cache;
 use Stancl\Tenancy\Database\ParentModelScope;
-use Stancl\Tenancy\Database\TenantScope;
 
 trait HandleOrganizationPermissions
 {
@@ -84,29 +82,26 @@ trait HandleOrganizationPermissions
     /** @return array<int, string> */
     private function resolveOrganizationPermissions(Organization $organization): array
     {
-        $permissions = $this->organizationRole($organization)?->rolePermissions
+        $role = $this->organizationRole($organization);
+
+        $permissions = $role?->rolePermissions
             ->pluck('permission')
             ->map->value
             ->all() ?? [];
 
-        $overrides = OrganizationUserPermissionOverride::query()
-            ->withoutGlobalScope(TenantScope::class)
-            ->where('organization_id', $organization->id)
-            ->where('user_id', $this->id)
-            ->get();
+        if (!$role instanceof Role) {
+            return $permissions;
+        }
 
-        foreach ($overrides as $override) {
-            $value = $override->permission->value;
+        if (in_array(OrganizationPermission::ViewAdminDashboard->value, $permissions, true)) {
+            return array_values(array_diff($permissions, [
+                OrganizationPermission::ViewTeamDashboard->value,
+                OrganizationPermission::ViewUserDashboard->value,
+            ]));
+        }
 
-            if ($override->granted) {
-                if (!in_array($value, $permissions, true)) {
-                    $permissions[] = $value;
-                }
-
-                continue;
-            }
-
-            $permissions = array_values(array_diff($permissions, [$value]));
+        if (!in_array(OrganizationPermission::ViewUserDashboard->value, $permissions, true)) {
+            $permissions[] = OrganizationPermission::ViewUserDashboard->value;
         }
 
         return $permissions;

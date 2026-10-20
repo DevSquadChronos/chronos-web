@@ -57,6 +57,6 @@ class SelfJoinController
 
         $join->handle($organization, $user, $allowedDomain);
 
-        return redirect($organization->dashboardUrl());
+        return redirect()->intended($organization->dashboardUrl());
     }
 }
