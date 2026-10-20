@@ -1,5 +1,6 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap');
 @import url('https://fonts.googleapis.com/css2?family=Montserrat+Alternates:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import './components/button.css';
@@ -37,6 +38,45 @@
     --color-danger-800: #661a26;
     --color-danger-900: #42121a;
     --color-danger-950: #21090d;
+
+    --color-tekhelet: #5f2087;
+    --color-tekhelet-2: #7a34ad;
+    --color-violet-deep: #2a0b6e;
+    --color-oxford: #0e172a;
+    --color-thistle: #d4c4ea;
+    --color-electric: #53f4ff;
+
+    --animate-sheen: sheen 4.8s cubic-bezier(0.45, 0, 0.2, 1) infinite;
+    --animate-orbit: orbit 10s cubic-bezier(0.45, 0, 0.25, 1) 2s infinite;
+
+    @keyframes sheen {
+        0% {
+            background-position: 100% 0;
+        }
+        55%,
+        100% {
+            background-position: 0 0;
+        }
+    }
+
+    @keyframes orbit {
+        0% {
+            transform: rotateY(0) scale(1);
+            filter: none;
+        }
+        14% {
+            transform: rotateY(360deg) scale(1);
+        }
+        17% {
+            transform: rotateY(360deg) scale(1.1);
+            filter: brightness(1.25);
+        }
+        22%,
+        100% {
+            transform: rotateY(360deg) scale(1);
+            filter: none;
+        }
+    }
 }
 
 :root {
@@ -79,10 +119,25 @@
     --chart-4: oklch(0.52 0.175 275);
     --chart-5: oklch(0.43 0.165 292);
     --chart-6: oklch(0.34 0.145 310);
+
+    --auth-bg: #f6f4f9;
+    --auth-surface: #ffffff;
+    --auth-surface-2: #f3f0f7;
+    --auth-border: #c9bedb;
+    --auth-border-soft: #e6e0ee;
+    --auth-ui-border: #8e86a3;
+    --auth-text: #0e172a;
+    --auth-text-2: #4a5168;
+    --auth-text-3: #6b7189;
+    --auth-brand-text: #5f2087;
+    --auth-focus: #7a34ad;
+    --auth-danger: #b42318;
     --font-sans: Inter, ui-sans-serif, sans-serif, system-ui;
     --font-serif: Noto Serif Georgian, ui-serif, serif;
     --font-mono: Geist Mono, monospace;
     --font-logo: 'Montserrat Alternates', ui-sans-serif, sans-serif;
+    --font-brand: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+    --font-brand-mono: 'JetBrains Mono', ui-monospace, monospace;
     --radius: 0.75rem;
     --shadow-x: 0.25px;
     --shadow-y: 1px;
@@ -151,10 +206,25 @@
     --chart-3: oklch(0.6083 0.1247 272.72);
     --chart-4: oklch(0.5144 0.1605 267.44);
     --chart-5: oklch(0.2571 0.1161 272.24);
+
+    --auth-bg: #0a1020;
+    --auth-surface: #111a2e;
+    --auth-surface-2: #162038;
+    --auth-border: #3a4670;
+    --auth-border-soft: #232e4a;
+    --auth-ui-border: #7d86a8;
+    --auth-text: #f2f0f7;
+    --auth-text-2: #b8bccb;
+    --auth-text-3: #a3a9be;
+    --auth-brand-text: #c9b3ee;
+    --auth-focus: #53f4ff;
+    --auth-danger: #fda29b;
     --font-sans: Inter, ui-sans-serif, sans-serif, system-ui;
     --font-serif: Noto Serif Georgian, ui-serif, serif;
     --font-mono: Geist Mono, monospace;
     --font-logo: 'Montserrat Alternates', ui-sans-serif, sans-serif;
+    --font-brand: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+    --font-brand-mono: 'JetBrains Mono', ui-monospace, monospace;
     --radius: 0.75rem;
     --shadow-x: 0.25px;
     --shadow-y: 1px;
@@ -216,10 +286,25 @@
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-ring: var(--sidebar-ring);
 
+    --color-auth-bg: var(--auth-bg);
+    --color-auth-surface: var(--auth-surface);
+    --color-auth-surface-2: var(--auth-surface-2);
+    --color-auth-border: var(--auth-border);
+    --color-auth-border-soft: var(--auth-border-soft);
+    --color-auth-ui-border: var(--auth-ui-border);
+    --color-auth-text: var(--auth-text);
+    --color-auth-text-2: var(--auth-text-2);
+    --color-auth-text-3: var(--auth-text-3);
+    --color-auth-brand-text: var(--auth-brand-text);
+    --color-auth-focus: var(--auth-focus);
+    --color-auth-danger: var(--auth-danger);
+
     --font-sans: var(--font-sans);
     --font-mono: var(--font-mono);
     --font-serif: var(--font-serif);
     --font-logo: var(--font-logo);
+    --font-brand: var(--font-brand);
+    --font-brand-mono: var(--font-brand-mono);
 
     --radius-sm: calc(var(--radius) - 4px);
     --radius-md: calc(var(--radius) - 2px);
