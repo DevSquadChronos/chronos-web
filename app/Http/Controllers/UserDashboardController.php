@@ -11,7 +11,6 @@ use App\DTO\Dashboard\DashboardWindowDTO;
 use App\Enums\UserDashboardWidget;
 use App\Http\Requests\Dashboard\UserDashboardRequest;
 use App\Models\Organization;
-use App\Models\OrganizationUser;
 use App\Models\Project;
 use App\Models\User;
 use Inertia\DeferProp;
@@ -33,7 +32,8 @@ class UserDashboardController
         $user   = $request->user();
         $window = $request->window();
 
-        $monitoring = $resolveMonitoringSettings->handle($user->organizationRole($organization), $user);
+        $role       = $user->organizationRole($organization);
+        $monitoring = $resolveMonitoringSettings->handle($role, $user);
 
         return Inertia::render('dashboard/user', [
             'period'            => $window->period,
@@ -44,7 +44,7 @@ class UserDashboardController
                 'id'       => $user->id,
                 'name'     => $user->name,
                 'avatar'   => $user->avatar,
-                'role'     => OrganizationUser::roleNameOf($organization, $user),
+                'role'     => $role?->name,
                 'projects' => Project::query()
                     ->active()
                     ->whereKey($user->visibleProjectsIn($organization))
