@@ -3,8 +3,12 @@ export const SECONDS_IN_DAY = 86400;
 export function formatDuration(seconds: number): string {
     const safe = Math.max(0, Math.round(seconds));
 
+    if (safe === 0) {
+        return '0m';
+    }
+
     if (safe < 60) {
-        return `${safe}s`;
+        return '<1m';
     }
 
     const hours = Math.floor(safe / 3600);
@@ -86,6 +90,28 @@ export function maskClock(value: string): string {
         .slice(0, 2);
 
     return `${hours}:${minutes}`;
+}
+
+export function roundDownToStep(
+    clock: string,
+    stepMinutes: number,
+): string | null {
+    const match = /^(\d{1,2}):(\d{2})$/.exec(clock.trim());
+
+    if (!match) {
+        return null;
+    }
+
+    const hours = Number(match[1]);
+    const minutes = Number(match[2]);
+
+    if (hours > 23 || minutes > 59) {
+        return null;
+    }
+
+    const rounded = minutes - (minutes % stepMinutes);
+
+    return `${String(hours).padStart(2, '0')}:${String(rounded).padStart(2, '0')}`;
 }
 
 export function clockToInstant(

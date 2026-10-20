@@ -73,12 +73,12 @@ test('a second device recovers after the first one signs out', function () {
 
     $staleKey = $fetchKey($deviceB);
 
-    $send($deviceB, $staleKey)->assertNoContent();
+    $send($deviceB, $staleKey)->assertAccepted();
 
     Auth::forgetGuards();
     $this->withHeader('Authorization', "Bearer {$deviceA}")->postJson('/api/auth/logout')->assertOk();
 
     $send($deviceB, $staleKey)->assertStatus(409);
 
-    $send($deviceB, $fetchKey($deviceB))->assertNoContent();
+    $send($deviceB, $fetchKey($deviceB))->assertAccepted();
 });

@@ -7,7 +7,6 @@ namespace Database\Factories;
 use App\Enums\Can;
 use App\Enums\OrganizationPermission;
 use App\Models\Organization;
-use App\Models\OrganizationUserPermissionOverride;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -65,11 +64,16 @@ class UserFactory extends Factory
 
     public function withOrganizationPermission(OrganizationPermission $permission): static
     {
-        return $this->afterCreating(fn(User $user) => OrganizationUserPermissionOverride::forceCreate([
-            'organization_id' => $user->current_organization_id,
-            'user_id'         => $user->id,
-            'permission'      => $permission,
-            'granted'         => true,
-        ]));
+        return $this->afterCreating(function (User $user) use ($permission) {
+            $organization = Organization::query()->findOrFail($user->current_organization_id);
+
+            $organization->roles()
+                ->whereKey($user->organizationRole($organization)?->id)
+                ->firstOrFail()
+                ->rolePermissions()
+                ->firstOrCreate(['permission' => $permission->value]);
+
+            $user->refreshOrganizationPermissions($organization);
+        });
     }
 }

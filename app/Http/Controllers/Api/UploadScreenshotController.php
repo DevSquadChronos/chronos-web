@@ -4,10 +4,10 @@ declare(strict_types = 1);
 
 namespace App\Http\Controllers\Api;
 
+use App\Actions\Tracking\AcceptTrackingSubmission;
 use App\Actions\Tracking\UploadScreenshot;
+use App\Enums\TrackingSubmissionType;
 use App\Http\Requests\Api\UploadScreenshotRequest;
-use App\Http\Resources\Api\MonitoringSettingsResource;
-use App\Http\Resources\Api\ScreenshotResource;
 use App\Models\Organization;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -17,33 +17,24 @@ class UploadScreenshotController
         UploadScreenshotRequest $request,
         Organization $organization,
         UploadScreenshot $uploadScreenshot,
+        AcceptTrackingSubmission $acceptTrackingSubmission,
     ): Response {
-        $user = $request->user();
-        $role = $user->organizationRole($organization);
+        $user  = $request->user();
+        $image = $uploadScreenshot->handle($organization, $user, $request->file('image'), $request->clientId());
 
-        $result = $uploadScreenshot->handle(
-            $organization,
-            $request->trackingSession(),
+        $acceptTrackingSubmission->handle(
             $user,
-            $role,
-            $request->file('image'),
-            $request->capturedAt(),
-            $request->displayIndex(),
-            $request->clientId(),
-        );
-
-        if ($result === null) {
-            return response()->noContent();
-        }
-
-        [$screenshot, $existed, $settings] = $result;
-
-        return response()->json(
+            TrackingSubmissionType::Screenshot,
+            $request->clientSessionId(),
             [
-                'screenshot'         => new ScreenshotResource($screenshot),
-                'monitoringSettings' => new MonitoringSettingsResource($settings),
+                'client_id'     => $request->clientId(),
+                'captured_at'   => $request->capturedAt()->toIso8601String(),
+                'display_index' => $request->displayIndex(),
+                'disk'          => $image['disk'],
+                'path'          => $image['path'],
             ],
-            $existed ? Response::HTTP_OK : Response::HTTP_CREATED,
         );
+
+        return response()->noContent(Response::HTTP_ACCEPTED);
     }
 }

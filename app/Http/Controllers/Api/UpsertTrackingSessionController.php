@@ -4,36 +4,39 @@ declare(strict_types = 1);
 
 namespace App\Http\Controllers\Api;
 
-use App\Actions\Tracking\UpsertTrackingSession;
+use App\Actions\Tracking\AcceptTrackingSubmission;
+use App\Enums\TrackingSubmissionType;
 use App\Http\Requests\Api\UpsertTrackingSessionRequest;
-use App\Http\Resources\Api\TrackingSessionResource;
 use App\Models\Organization;
 use App\Models\TrackingSession;
-use Illuminate\Http\JsonResponse;
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Symfony\Component\HttpFoundation\Response;
 
 class UpsertTrackingSessionController
 {
+    use AuthorizesRequests;
+
     public function __invoke(
         UpsertTrackingSessionRequest $request,
         Organization $organization,
-        UpsertTrackingSession $upsertTrackingSession,
-    ): JsonResponse {
-        $member = $request->user();
-        $sync   = $request->toDTO();
+        AcceptTrackingSubmission $acceptTrackingSubmission,
+    ): Response {
+        $member          = $request->user();
+        $clientSessionId = $request->validated('client_session_id');
 
-        $existing = TrackingSession::query()->forClientSession($sync->clientSessionId)->first();
+        $existing = TrackingSession::query()->forClientSession($clientSessionId)->first();
 
         if ($existing instanceof TrackingSession) {
-            abort_unless($member->can('update', $existing), 404);
+            $this->authorize('update', $existing);
         }
 
-        $existed = $existing instanceof TrackingSession;
-        $session = new TrackingSessionResource($upsertTrackingSession->handle($member, $sync))->resolve($request);
-
-        return response()->json(
-            ['session' => $session],
-            $existed ? Response::HTTP_OK : Response::HTTP_CREATED,
+        $acceptTrackingSubmission->handle(
+            $member,
+            TrackingSubmissionType::Session,
+            $clientSessionId,
+            $request->submittedPayload(),
         );
+
+        return response()->noContent(Response::HTTP_ACCEPTED);
     }
 }

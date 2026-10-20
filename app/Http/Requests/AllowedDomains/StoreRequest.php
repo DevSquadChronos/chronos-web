@@ -4,7 +4,6 @@ declare(strict_types = 1);
 
 namespace App\Http\Requests\AllowedDomains;
 
-use App\Enums\OrganizationPermission;
 use App\Models\Organization;
 use App\Models\OrganizationAllowedDomain;
 use App\Models\Role;
@@ -19,15 +18,7 @@ class StoreRequest extends FormRequest
 
     public function authorize(): bool
     {
-        if (!$this->user()->can('manageAllowedDomains', $this->organization())) {
-            return false;
-        }
-
-        if ($this->isCustomRole()) {
-            return $this->user()->can('create', Role::class);
-        }
-
-        return true;
+        return $this->user()->can('manageAllowedDomains', $this->organization());
     }
 
     protected function prepareForValidation(): void
@@ -53,10 +44,8 @@ class StoreRequest extends FormRequest
                 'regex:' . self::HOSTNAME_PATTERN,
                 Rule::unique(OrganizationAllowedDomain::class)->where('organization_id', $this->organization()->id),
             ],
-            'default_role'  => ['required', 'string'],
-            'permissions'   => ['array'],
-            'permissions.*' => [Rule::enum(OrganizationPermission::class)],
-            'allow_public'  => ['sometimes', 'boolean'],
+            'default_role' => ['required', 'string'],
+            'allow_public' => ['sometimes', 'boolean'],
         ];
     }
 
@@ -79,11 +68,6 @@ class StoreRequest extends FormRequest
         });
     }
 
-    public function isCustomRole(): bool
-    {
-        return $this->string('default_role')->value() === 'custom';
-    }
-
     public function normalizedDomain(): string
     {
         return OrganizationAllowedDomain::normalize($this->string('domain')->value());
@@ -95,14 +79,6 @@ class StoreRequest extends FormRequest
             return;
         }
 
-        if ($this->isCustomRole()) {
-            if ($this->array('permissions') === []) {
-                $validator->errors()->add('permissions', 'Choose at least one permission for this domain.');
-            }
-
-            return;
-        }
-
         $role = $this->string('default_role')->value();
 
         if ($role === DefaultOrganizationRoles::OWNER) {
@@ -111,7 +87,7 @@ class StoreRequest extends FormRequest
             return;
         }
 
-        if ($role === DefaultOrganizationRoles::CUSTOM || !$this->roleExists($role)) {
+        if (!$this->roleExists($role)) {
             $validator->errors()->add('default_role', 'The selected role is invalid.');
         }
     }

@@ -4,10 +4,8 @@ declare(strict_types = 1);
 
 namespace Database\Seeders;
 
-use App\Enums\OrganizationPermission;
 use App\Models\Organization;
 use App\Models\OrganizationInvitation;
-use App\Models\OrganizationUserPermissionOverride;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Illuminate\Database\Seeder;
@@ -23,8 +21,6 @@ class MemberSeeder extends Seeder
     ];
 
     private const int MEMBER_COUNT = 50;
-
-    private const int PERMISSION_OVERRIDE_COUNT = 6;
 
     private const int PENDING_INVITATION_COUNT = 15;
 
@@ -52,20 +48,7 @@ class MemberSeeder extends Seeder
             )
         );
 
-        $members->random(min(self::PERMISSION_OVERRIDE_COUNT, $members->count()))
-            ->each(fn(User $member) => $this->seedPermissionOverride($organization, $member));
-
         $this->seedPendingInvitations($organization);
-    }
-
-    private function seedPermissionOverride(Organization $organization, User $member): void
-    {
-        OrganizationUserPermissionOverride::query()->forceCreate([
-            'organization_id' => $organization->id,
-            'user_id'         => $member->id,
-            'permission'      => fake()->randomElement(OrganizationPermission::cases()),
-            'granted'         => fake()->boolean(),
-        ]);
     }
 
     private function seedPendingInvitations(Organization $organization): void

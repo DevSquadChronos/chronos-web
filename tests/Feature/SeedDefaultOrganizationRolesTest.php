@@ -12,13 +12,12 @@ test('a newly created organization has the default roles seeded for it', functio
 
     $roles = $organization->run(fn() => Role::with('rolePermissions')->get()->keyBy('slug'));
 
-    expect($roles)->toHaveCount(5)
+    expect($roles)->toHaveCount(4)
         ->and($roles->has([
             DefaultOrganizationRoles::OWNER,
             DefaultOrganizationRoles::ADMIN,
             DefaultOrganizationRoles::MANAGER,
             DefaultOrganizationRoles::MEMBER,
-            DefaultOrganizationRoles::CUSTOM,
         ]))->toBeTrue()
         ->and($roles[DefaultOrganizationRoles::OWNER]->rolePermissions)->toHaveCount(count(OrganizationPermission::cases()) - 2)
         ->and($roles[DefaultOrganizationRoles::ADMIN]->hasPermission(OrganizationPermission::ManageOrganization))->toBeTrue()
@@ -35,7 +34,6 @@ test('a newly created organization has the default roles seeded for it', functio
 
     foreach (OrganizationPermission::cases() as $permission) {
         expect($roles[DefaultOrganizationRoles::MEMBER]->hasPermission($permission))->toBe($permission === OrganizationPermission::ViewUserDashboard);
-        expect($roles[DefaultOrganizationRoles::CUSTOM]->hasPermission($permission))->toBe($permission === OrganizationPermission::ViewUserDashboard);
     }
 });
 
@@ -52,15 +50,14 @@ test('each default role is granted the dashboards it can view', function (string
     'admin'   => [DefaultOrganizationRoles::ADMIN, true, false, false],
     'manager' => [DefaultOrganizationRoles::MANAGER, false, true, true],
     'member'  => [DefaultOrganizationRoles::MEMBER, false, false, true],
-    'custom'  => [DefaultOrganizationRoles::CUSTOM, false, false, true],
 ]);
 
 test('every organization gets its own copy of the default roles', function () {
     $first  = Organization::factory()->create();
     $second = Organization::factory()->create();
 
-    expect($first->roles()->count())->toBe(5)
-        ->and($second->roles()->count())->toBe(5)
+    expect($first->roles()->count())->toBe(4)
+        ->and($second->roles()->count())->toBe(4)
         ->and($first->roles()->pluck('id')->intersect($second->roles()->pluck('id')))->toBeEmpty()
         ->and($first->roleIdFor(DefaultOrganizationRoles::OWNER))->not->toBe($second->roleIdFor(DefaultOrganizationRoles::OWNER));
 });

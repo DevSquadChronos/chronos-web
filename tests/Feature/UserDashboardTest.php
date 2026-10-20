@@ -23,7 +23,6 @@ test('managers, developers and custom roles open the user dashboard', function (
 })->with([
     DefaultOrganizationRoles::MANAGER,
     DefaultOrganizationRoles::MEMBER,
-    DefaultOrganizationRoles::CUSTOM,
 ]);
 
 test('owners and workspace admins are sent from the user dashboard to the admin dashboard', function (string $role) {

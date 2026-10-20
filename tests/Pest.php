@@ -4,7 +4,6 @@ declare(strict_types = 1);
 
 use App\Enums\OrganizationPermission;
 use App\Models\Organization;
-use App\Models\OrganizationUserPermissionOverride;
 use App\Models\Project;
 use App\Models\SigningKey;
 use App\Models\Task;
@@ -146,6 +145,23 @@ function activeMemberOf(Organization $organization, string $role = DefaultOrgani
     $organization->users()->attach($user, ['role_id' => $organization->roleIdFor($role)]);
 
     return $user;
+}
+
+function taskReachableBy(Organization $organization, User $member): int
+{
+    return $organization->run(function () use ($member): int {
+        $project = Project::factory()->create();
+
+        DB::table('project_user')->insert([
+            'organization_id' => $project->organization_id,
+            'project_id'      => $project->id,
+            'user_id'         => $member->id,
+            'created_at'      => now(),
+            'updated_at'      => now(),
+        ]);
+
+        return Task::factory()->create(['project_id' => $project->id])->id;
+    });
 }
 
 function seedPermissions(): void
@@ -312,12 +328,15 @@ function adminDashboardUrl(Organization $organization, array $query = []): strin
 
 function overrideOrganizationPermission(Organization $organization, User $user, OrganizationPermission $permission, bool $granted): void
 {
-    OrganizationUserPermissionOverride::forceCreate([
-        'organization_id' => $organization->id,
-        'user_id'         => $user->id,
-        'permission'      => $permission,
-        'granted'         => $granted,
-    ]);
+    $permissions = $user->organizationRole($organization)->rolePermissions();
+
+    if ($granted) {
+        $permissions->firstOrCreate(['permission' => $permission->value]);
+    } else {
+        $permissions->where('permission', $permission->value)->delete();
+    }
+
+    $user->refreshOrganizationPermissions($organization);
 }
 
 /** @param array<string, mixed> $attributes */

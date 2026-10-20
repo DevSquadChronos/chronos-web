@@ -4,22 +4,30 @@ declare(strict_types = 1);
 
 namespace App\Http\Controllers\Api;
 
+use App\Actions\Tracking\AcceptTrackingSubmission;
+use App\Enums\TrackingSubmissionType;
 use App\Http\Requests\Api\StoreActivityRequest;
-use App\Models\Activity;
 use App\Models\Organization;
 use Symfony\Component\HttpFoundation\Response;
 
 class StoreActivityController
 {
-    public function __invoke(StoreActivityRequest $request, Organization $organization): Response
-    {
-        Activity::query()->create([
-            'tracking_session_id'       => $request->trackingSession()->id,
-            'mouse_activity_percent'    => $request->mouseActivityPercent(),
-            'keyboard_activity_percent' => $request->keyboardActivityPercent(),
-            'captured_at'               => $request->capturedAt(),
-        ]);
+    public function __invoke(
+        StoreActivityRequest $request,
+        Organization $organization,
+        AcceptTrackingSubmission $acceptTrackingSubmission,
+    ): Response {
+        $acceptTrackingSubmission->handle(
+            $request->user(),
+            TrackingSubmissionType::Activity,
+            $request->clientSessionId(),
+            [
+                'mouse_activity_percent'    => $request->mouseActivityPercent(),
+                'keyboard_activity_percent' => $request->keyboardActivityPercent(),
+                'captured_at'               => $request->capturedAt()->toIso8601String(),
+            ],
+        );
 
-        return response()->noContent(Response::HTTP_CREATED);
+        return response()->noContent(Response::HTTP_ACCEPTED);
     }
 }

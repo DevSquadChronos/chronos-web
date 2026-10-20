@@ -13,7 +13,6 @@ const ORGANIZATION_TABLES = [
     'roles',
     'organization_user',
     'organization_invitations',
-    'organization_user_permission_overrides',
     'organization_allowed_domains',
     'projects',
     'project_user',

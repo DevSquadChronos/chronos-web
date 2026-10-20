@@ -17,9 +17,8 @@ test('managers can switch to the team dashboard, members cannot', function (stri
         ->get(userDashboardUrl($user->currentOrganization))
         ->assertInertia(fn(Assert $page) => $page->where('can.organization.viewTeamDashboard', $canViewTeam));
 })->with([
-    'manager'     => [DefaultOrganizationRoles::MANAGER, true],
-    'member'      => [DefaultOrganizationRoles::MEMBER, false],
-    'custom role' => [DefaultOrganizationRoles::CUSTOM, false],
+    'manager' => [DefaultOrganizationRoles::MANAGER, true],
+    'member'  => [DefaultOrganizationRoles::MEMBER, false],
 ]);
 
 test('owners and workspace admins get neither the user nor the team dashboard to switch between', function (string $role) {
@@ -57,8 +56,7 @@ test('the team dashboard scope follows the role of whoever may open it', functio
             ->component('dashboard/team')
             ->where('scope', $scope->value));
 })->with([
-    'manager'     => [DefaultOrganizationRoles::MANAGER, DashboardScope::Projects],
-    'custom role' => [DefaultOrganizationRoles::CUSTOM, DashboardScope::Self],
+    'manager' => [DefaultOrganizationRoles::MANAGER, DashboardScope::Projects],
 ]);
 
 test('a member who types the team dashboard url is sent back to their user dashboard', function () {

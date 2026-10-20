@@ -12,4 +12,5 @@ enum QueuePriority: string
     case LongTimeout         = 'long-timeout';
     case Audits              = 'audits';
     case Logs                = 'logs';
+    case Tracking            = 'tracking';
 }
