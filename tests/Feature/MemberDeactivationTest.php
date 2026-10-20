@@ -7,7 +7,6 @@ use App\Models\Organization;
 use App\Models\OrganizationUser;
 use App\Models\Project;
 use App\Models\Role;
-use App\Models\Task;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Illuminate\Support\Facades\DB;
@@ -301,32 +300,6 @@ test('reactivating an already active member reports success and changes nothing'
         ->assertRedirect();
 
     expect(OrganizationUser::query()->forMember($organization, $member)->first()->isDeactivated())->toBeFalse();
-});
-
-test('deactivation leaves the task assignments intact', function () {
-    $owner        = User::factory()->withOrganization()->create();
-    $organization = $owner->currentOrganization;
-
-    $member = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
-
-    $taskId = $organization->run(function () use ($member) {
-        $project = Project::factory()->create();
-
-        $task = Task::factory()->create(['project_id' => $project->id]);
-        $task->syncAssignees([$member->id]);
-
-        return $task->id;
-    });
-
-    actingAs($owner)
-        ->post(route('members.deactivate', ['organization' => $organization->slug, 'user' => $member->id]))
-        ->assertRedirect();
-
-    $task = $organization->run(fn() => Task::query()->find($taskId));
-
-    expect($task)->not->toBeNull();
-    expect($task->assigneeIds())->toBe([$member->id]);
 });
 
 test('deactivation leaves the project participation intact', function () {

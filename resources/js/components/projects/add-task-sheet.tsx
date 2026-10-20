@@ -7,14 +7,12 @@ import {
     SheetTitle,
 } from '@/components/ui/sheet';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import type { ProjectMember } from '@/types/projects';
 
 type Props = {
     readonly open: boolean;
     readonly onOpenChange: (open: boolean) => void;
     readonly organization: { slug: string };
     readonly project: { id: number };
-    readonly members: ProjectMember[];
 };
 
 export default function AddTaskSheet({
@@ -22,7 +20,6 @@ export default function AddTaskSheet({
     onOpenChange,
     organization,
     project,
-    members,
 }: Props) {
     return (
         <Sheet open={open} onOpenChange={onOpenChange}>
@@ -50,7 +47,6 @@ export default function AddTaskSheet({
                             onOpenChange={onOpenChange}
                             organization={organization}
                             project={project}
-                            members={members}
                         />
                     </TabsContent>
 

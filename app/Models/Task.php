@@ -13,7 +13,6 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
 
 /**
@@ -34,50 +33,6 @@ class Task extends Model
     use BelongsToTenant;
     /** @use HasFactory<TaskFactory> */
     use HasFactory;
-
-    public function isAssigned(): bool
-    {
-        return DB::table('task_user')->where('task_id', $this->id)->exists();
-    }
-
-    /**
-     * @return array<int, int>
-     */
-    public function assigneeIds(): array
-    {
-        /** @var array<int, int> $ids */
-        $ids = DB::table('task_user')->where('task_id', $this->id)->pluck('user_id')->all();
-
-        return $ids;
-    }
-
-    /**
-     * @param array<int, int> $userIds
-     */
-    public function syncAssignees(array $userIds): void
-    {
-        DB::transaction(function () use ($userIds) {
-            DB::table('task_user')->where('task_id', $this->id)->delete();
-
-            $userIds = array_values(array_unique($userIds));
-
-            if ($userIds === []) {
-                return;
-            }
-
-            $now = now();
-
-            DB::table('task_user')->insert(array_map(
-                fn(int $userId) => [
-                    'task_id'    => $this->id,
-                    'user_id'    => $userId,
-                    'created_at' => $now,
-                    'updated_at' => $now,
-                ],
-                $userIds,
-            ));
-        });
-    }
 
     /** @param QueryBuilder $query */
     public function newEloquentBuilder($query): TasksBuilder
