@@ -50,7 +50,6 @@ const ERROR_ORDER = [
     'ended_at',
     'project_id',
     'task_id',
-    'new_task_title',
     'reason',
     'version',
 ];
@@ -133,7 +132,6 @@ function freshAddDraft(startedClock: string): EntryDraft {
         endedClock: addMinutesToClock(startedClock, 60),
         projectId: null,
         taskId: null,
-        newTaskTitle: null,
         reason: '',
     };
 }
@@ -215,7 +213,6 @@ export default function TimeEntriesTable({
                 endedClock: formatClock(entry.endedAt, timezone),
                 projectId: String(entry.project.id),
                 taskId: entry.task === null ? null : String(entry.task.id),
-                newTaskTitle: null,
                 reason: '',
             });
         },
@@ -274,7 +271,6 @@ export default function TimeEntriesTable({
                         : Number(addDraft.projectId),
                 task_id:
                     addDraft.taskId === null ? null : Number(addDraft.taskId),
-                new_task_title: addDraft.newTaskTitle,
                 reason: addDraft.reason,
                 member: memberId,
             },
@@ -325,7 +321,6 @@ export default function TimeEntriesTable({
                     project_id: Number(draft.projectId),
                     task_id:
                         draft.taskId === null ? null : Number(draft.taskId),
-                    new_task_title: draft.newTaskTitle,
                     reason: draft.reason,
                     version: entry.version,
                     member: memberId,

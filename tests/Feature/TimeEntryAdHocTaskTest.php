@@ -29,7 +29,7 @@ test('a one-off task can no longer be named while creating an entry', function (
     });
 });
 
-test('a one-off task cannot be named alongside an existing task', function () {
+test('a one-off task name sent alongside an existing task is ignored', function () {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -41,7 +41,12 @@ test('a one-off task cannot be named alongside an existing task', function () {
             'task_id'        => $task->id,
             'new_task_title' => 'Unplanned client call',
         ]))
-        ->assertSessionHasErrors('new_task_title');
+        ->assertSessionHasNoErrors();
+
+    $organization->run(function () use ($task) {
+        expect(Task::query()->count())->toBe(1)
+            ->and(TimeEntry::query()->sole()->task_id)->toBe($task->id);
+    });
 });
 
 test('a one-off task is not offered as a selectable task', function () {

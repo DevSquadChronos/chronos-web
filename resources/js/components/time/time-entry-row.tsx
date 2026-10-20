@@ -28,7 +28,6 @@ export type EntryDraft = {
     endedClock: string;
     projectId: string | null;
     taskId: string | null;
-    newTaskTitle: string | null;
     reason: string;
 };
 
@@ -206,22 +205,6 @@ export function TimeEntryEditRow({
         label: task.title,
     }));
 
-    const taskValue =
-        draft.newTaskTitle === null
-            ? draft.taskId
-            : `new:${draft.newTaskTitle}`;
-
-    const taskWithDraft =
-        draft.newTaskTitle === null
-            ? taskOptions
-            : [
-                  ...taskOptions,
-                  {
-                      value: `new:${draft.newTaskTitle}`,
-                      label: `${draft.newTaskTitle} (one-off)`,
-                  },
-              ];
-
     return (
         <TableRow
             data-add-row={isAddRow || undefined}
@@ -267,6 +250,7 @@ export function TimeEntryEditRow({
                     ariaLabel="Project"
                     disabled={disabled}
                     placeholder="Type to search projects"
+                    emptyText="No projects match"
                     options={projects.map((option) => ({
                         value: String(option.id),
                         label: option.name,
@@ -278,7 +262,6 @@ export function TimeEntryEditRow({
                             ...draft,
                             projectId: value,
                             taskId: null,
-                            newTaskTitle: null,
                         })
                     }
                 />
@@ -287,25 +270,12 @@ export function TimeEntryEditRow({
                 <EntryCombobox
                     ariaLabel="Task"
                     placeholder="Type to search tasks"
-                    options={taskWithDraft}
-                    value={taskValue}
+                    emptyText="No tasks match"
+                    options={taskOptions}
+                    value={draft.taskId}
                     disabled={disabled || project === null}
-                    invalid={Boolean(errors.task_id ?? errors.new_task_title)}
-                    createLabel={(search) => `Create one-off task "${search}"`}
-                    onCreate={(label) =>
-                        onChange({
-                            ...draft,
-                            taskId: null,
-                            newTaskTitle: label,
-                        })
-                    }
-                    onChange={(value) =>
-                        onChange({
-                            ...draft,
-                            taskId: value?.startsWith('new:') ? null : value,
-                            newTaskTitle: null,
-                        })
-                    }
+                    invalid={Boolean(errors.task_id)}
+                    onChange={(value) => onChange({ ...draft, taskId: value })}
                 />
             </TableCell>
             <TableCell className="align-top">

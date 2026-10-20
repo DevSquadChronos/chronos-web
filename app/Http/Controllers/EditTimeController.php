@@ -97,12 +97,11 @@ class EditTimeController
         $actor = $request->user();
 
         $createTimeEntry->handle($request->subjectMember(), $actor, [
-            'started_at'     => $request->startedAt(),
-            'ended_at'       => $request->endedAt(),
-            'project_id'     => $request->integer('project_id'),
-            'task_id'        => $request->integer('task_id'),
-            'new_task_title' => $request->string('new_task_title')->toString(),
-            'reason'         => $request->string('reason')->toString(),
+            'started_at' => $request->startedAt(),
+            'ended_at'   => $request->endedAt(),
+            'project_id' => $request->integer('project_id'),
+            'task_id'    => $request->integer('task_id'),
+            'reason'     => $request->string('reason')->toString(),
         ]);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Time entry added.')]);
@@ -116,12 +115,11 @@ class EditTimeController
         $actor = $request->user();
 
         $updateTimeEntry->handle($timeEntry, $actor, [
-            'started_at'     => $request->startedAt(),
-            'ended_at'       => $request->endedAt(),
-            'project_id'     => $request->integer('project_id'),
-            'task_id'        => $request->integer('task_id'),
-            'new_task_title' => $request->string('new_task_title')->toString(),
-            'reason'         => $request->string('reason')->toString(),
+            'started_at' => $request->startedAt(),
+            'ended_at'   => $request->endedAt(),
+            'project_id' => $request->integer('project_id'),
+            'task_id'    => $request->integer('task_id'),
+            'reason'     => $request->string('reason')->toString(),
         ]);
 
         $uncovered = $this->screenshotsOutsideRange($timeEntry);

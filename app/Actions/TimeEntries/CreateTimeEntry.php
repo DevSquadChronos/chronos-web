@@ -16,7 +16,6 @@ class CreateTimeEntry
 {
     public function __construct(
         private readonly RecordTimeEntryAdjustment $recordAdjustment,
-        private readonly ResolveEntryTask $resolveTask,
     ) {}
 
     /**
@@ -24,8 +23,7 @@ class CreateTimeEntry
      *     started_at: CarbonImmutable,
      *     ended_at: CarbonImmutable,
      *     project_id: int,
-     *     task_id: ?int,
-     *     new_task_title: ?string,
+     *     task_id: int,
      *     reason: string
      * } $attributes
      */
@@ -37,7 +35,7 @@ class CreateTimeEntry
             /** @var TimeEntry $entry */
             $entry = TimeEntry::query()->create([
                 'project_id'           => $attributes['project_id'],
-                'task_id'              => $this->resolveTask->handle($attributes['project_id'], $attributes['task_id'], $attributes['new_task_title']),
+                'task_id'              => $attributes['task_id'],
                 'user_id'              => $owner->id,
                 'started_at'           => $attributes['started_at'],
                 'ended_at'             => $attributes['ended_at'],

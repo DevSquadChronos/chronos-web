@@ -1,4 +1,4 @@
-import { CheckIcon, ChevronDownIcon, PlusIcon } from 'lucide-react';
+import { CheckIcon, ChevronDownIcon } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import {
     Command,
@@ -25,9 +25,8 @@ type Props = {
     readonly options: readonly EntryComboboxOption[];
     readonly value: string | null;
     readonly placeholder: string;
+    readonly emptyText: string;
     readonly onChange: (value: string | null) => void;
-    readonly onCreate?: (label: string) => void;
-    readonly createLabel?: (search: string) => string;
     readonly disabled?: boolean;
     readonly invalid?: boolean;
     readonly ariaLabel: string;
@@ -37,9 +36,8 @@ export default function EntryCombobox({
     options,
     value,
     placeholder,
+    emptyText,
     onChange,
-    onCreate,
-    createLabel,
     disabled = false,
     invalid = false,
     ariaLabel,
@@ -53,15 +51,6 @@ export default function EntryCombobox({
         [options, value],
     );
 
-    const trimmed = search.trim();
-
-    const canCreate =
-        onCreate !== undefined &&
-        trimmed !== '' &&
-        !options.some(
-            (option) => option.label.toLowerCase() === trimmed.toLowerCase(),
-        );
-
     return (
         <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger asChild>
@@ -70,27 +59,17 @@ export default function EntryCombobox({
                     disabled={disabled}
                     aria-label={ariaLabel}
                     aria-invalid={invalid}
-                    className={cn(
-                        'flex h-11 w-full items-center justify-between gap-1.5 rounded-lg border px-3 text-left text-sm shadow-xs',
-                        'border-slate-300 bg-white text-slate-700',
-                        'dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200',
-                        'focus-visible:border-indigo-600 focus-visible:ring-2 focus-visible:ring-indigo-600/20 focus-visible:outline-none',
-                        'dark:focus-visible:border-indigo-400',
-                        'disabled:cursor-not-allowed disabled:opacity-60',
-                        invalid &&
-                            'border-danger-500 aria-invalid:border-danger-500 dark:border-danger-400',
-                    )}
+                    className="select w-full min-w-44 text-left"
                 >
                     <span
                         className={cn(
                             'truncate',
-                            selected === null &&
-                                'text-slate-400 dark:text-slate-500',
+                            selected === null && 'text-muted-foreground',
                         )}
                     >
                         {selected?.label ?? placeholder}
                     </span>
-                    <ChevronDownIcon className="size-4 shrink-0 text-slate-400" />
+                    <ChevronDownIcon className="size-4 shrink-0 text-muted-foreground" />
                 </button>
             </PopoverTrigger>
 
@@ -106,9 +85,7 @@ export default function EntryCombobox({
                         onValueChange={setSearch}
                     />
                     <CommandList>
-                        {!canCreate && (
-                            <CommandEmpty>No match found.</CommandEmpty>
-                        )}
+                        <CommandEmpty>{emptyText}</CommandEmpty>
 
                         <CommandGroup>
                             {options.map((option) => (
@@ -133,23 +110,6 @@ export default function EntryCombobox({
                                 </CommandItem>
                             ))}
                         </CommandGroup>
-
-                        {canCreate && (
-                            <CommandGroup>
-                                <CommandItem
-                                    value={`create-${trimmed}`}
-                                    onSelect={() => {
-                                        onCreate?.(trimmed);
-                                        setSearch('');
-                                        setOpen(false);
-                                    }}
-                                >
-                                    <PlusIcon className="size-4" />
-                                    {createLabel?.(trimmed) ??
-                                        `Create "${trimmed}"`}
-                                </CommandItem>
-                            </CommandGroup>
-                        )}
                     </CommandList>
                 </Command>
             </PopoverContent>
