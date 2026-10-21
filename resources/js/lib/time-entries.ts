@@ -175,28 +175,6 @@ export function secondsIntoDay(
 
     return Math.min(SECONDS_IN_DAY, Math.max(0, elapsed));
 }
-export function roundDownToStep(
-    clock: string,
-    stepMinutes: number,
-): string | null {
-    const match = /^(\d{1,2}):(\d{2})$/.exec(clock.trim());
-
-    if (!match) {
-        return null;
-    }
-
-    const hours = Number(match[1]);
-    const minutes = Number(match[2]);
-
-    if (hours > 23 || minutes > 59) {
-        return null;
-    }
-
-    const rounded = minutes - (minutes % stepMinutes);
-
-    return `${String(hours).padStart(2, '0')}:${String(rounded).padStart(2, '0')}`;
-}
-
 export function clockToInstant(
     clock: string,
     date: string,

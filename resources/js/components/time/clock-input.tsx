@@ -13,7 +13,6 @@ import {
     formatClock,
     formatClockValue,
     parseClock,
-    roundDownToStep,
 } from '@/lib/time-entries';
 import type { TimeFormat } from '@/lib/time-entries';
 import { cn } from '@/lib/utils';
@@ -56,12 +55,20 @@ function durationHint(minutes: number): string {
     return minutes % 60 === 0 ? `${hours}h` : `${hours}h ${rest}m`;
 }
 
-function optionsUpTo(latest: string | null): readonly string[] {
+function optionsUpTo(
+    latest: string | null,
+    pinned: string | null,
+): readonly string[] {
+    const clocks =
+        pinned === null || CLOCK_OPTIONS.includes(pinned)
+            ? CLOCK_OPTIONS
+            : [...CLOCK_OPTIONS, pinned].sort();
+
     if (latest === null) {
-        return CLOCK_OPTIONS;
+        return clocks;
     }
 
-    const earlier = CLOCK_OPTIONS.filter((clock) => clock <= latest);
+    const earlier = clocks.filter((clock) => clock <= latest);
 
     return earlier.includes(latest) ? earlier : [...earlier, latest];
 }
@@ -97,7 +104,7 @@ export default function ClockInput({
     if (value !== previousValue) {
         setPreviousValue(value);
 
-        if (!focused) {
+        if (!focused || (parseClock(text) ?? '') !== value) {
             setText(displayOf(value, format));
             setTypedFuture(false);
         }
@@ -106,7 +113,8 @@ export default function ClockInput({
     const unreadable = text.trim() !== '' && parseClock(text) === null;
     const anchorMinutes = anchor === undefined ? null : clockMinutes(anchor);
 
-    const options = optionsUpTo(latest);
+    const pinned = clockMinutes(value) === null ? (suggested ?? null) : value;
+    const options = optionsUpTo(latest, pinned);
 
     const optionId = (clock: string) => `${listboxId}-${clock}`;
 
@@ -115,10 +123,15 @@ export default function ClockInput({
             ? null
             : formatClock(new Date().toISOString(), limitToNowIn);
 
+    const isFuture = (clock: string): boolean => {
+        const now = currentClock();
+
+        return now !== null && clock > now;
+    };
+
     const openList = () => {
         const now = currentClock();
-        const wanted =
-            roundDownToStep(value, STEP_MINUTES) ?? suggested ?? DEFAULT_CLOCK;
+        const wanted = pinned ?? DEFAULT_CLOCK;
 
         setLatest(now);
         setHighlighted(now !== null && wanted > now ? now : wanted);
@@ -126,7 +139,7 @@ export default function ClockInput({
     };
 
     const select = (clock: string) => {
-        setTypedFuture(false);
+        setTypedFuture(isFuture(clock));
         setText(displayOf(clock, format));
         onChange(clock);
         setOpen(false);
@@ -134,11 +147,14 @@ export default function ClockInput({
 
     const type = (next: string) => {
         const parsed = parseClock(next);
-        const now = currentClock();
 
         setText(next);
-        setTypedFuture(parsed !== null && now !== null && parsed > now);
+        setTypedFuture(parsed !== null && isFuture(parsed));
         onChange(parsed ?? '');
+
+        if (parsed !== null) {
+            setHighlighted(parsed);
+        }
     };
 
     const settle = () => {

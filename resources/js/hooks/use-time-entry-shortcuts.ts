@@ -108,7 +108,10 @@ function handleWhileEditing(
     onCommit: () => void,
     onCancel: () => void,
 ) {
-    if (target.getAttribute('aria-expanded') === 'true') {
+    if (
+        event.defaultPrevented ||
+        target.getAttribute('aria-expanded') === 'true'
+    ) {
         return;
     }
 
