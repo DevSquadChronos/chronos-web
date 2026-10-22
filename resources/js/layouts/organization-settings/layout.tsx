@@ -3,6 +3,7 @@ import type { PropsWithChildren } from 'react';
 import Heading from '@/components/heading';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useCurrentUrl } from '@/hooks/use-current-url';
+import { index as integrationsIndex } from '@/routes/integrations';
 import { edit as editMonitoring } from '@/routes/monitoring';
 import { dangerZone, edit as editGeneral } from '@/routes/organization';
 import type { Organization } from '@/types';
@@ -15,6 +16,7 @@ type PageProps = {
             manageOrganization: boolean;
             deleteOrganization: boolean;
             updateMonitoring: boolean;
+            manageIntegrations: boolean;
         };
     };
 };
@@ -45,6 +47,11 @@ export default function OrganizationSettingsLayout({
             title: 'Monitoring',
             href: editMonitoring(args),
             visible: can.organization.updateMonitoring,
+        },
+        {
+            title: 'Integrations',
+            href: integrationsIndex(args),
+            visible: can.organization.manageIntegrations,
         },
         {
             title: 'Danger zone',

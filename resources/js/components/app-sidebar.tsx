@@ -27,6 +27,7 @@ import {
     SidebarTrigger,
 } from '@/components/ui/sidebar';
 import dashboard from '@/routes/dashboard';
+import { index as integrationsIndex } from '@/routes/integrations';
 import { index as membersIndex } from '@/routes/members';
 import {
     dangerZone,
@@ -49,6 +50,7 @@ type PageProps = {
             manageProjects: boolean;
             manageOrganization: boolean;
             deleteOrganization: boolean;
+            manageIntegrations: boolean;
         };
     };
 };
@@ -59,6 +61,12 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     const currentOrganization = organizations.find(
         (organization) => organization.id === currentOrganizationId,
     );
+
+    const settingsHome = can.organization.manageOrganization
+        ? organizationSettings
+        : can.organization.deleteOrganization
+          ? dangerZone
+          : integrationsIndex;
 
     const navMain = currentOrganization
         ? [
@@ -133,17 +141,14 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     const navSecondary = currentOrganization
         ? [
               ...(can.organization.manageOrganization ||
-              can.organization.deleteOrganization
+              can.organization.deleteOrganization ||
+              can.organization.manageIntegrations
                   ? [
                         {
                             title: 'Settings',
-                            url: can.organization.manageOrganization
-                                ? organizationSettings({
-                                      organization: currentOrganization.slug,
-                                  }).url
-                                : dangerZone({
-                                      organization: currentOrganization.slug,
-                                  }).url,
+                            url: settingsHome({
+                                organization: currentOrganization.slug,
+                            }).url,
                             icon: Settings,
                         },
                     ]
