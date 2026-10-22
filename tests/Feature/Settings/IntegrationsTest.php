@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 use App\Enums\OrganizationPermission;
 use App\Models\JiraConnection;
+use App\Models\JiraProject;
 use App\Models\Role;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
@@ -17,14 +18,25 @@ dataset('integration pages', [
     'jira page' => ['integrations.jira.show', 'organization-settings/jira-integration'],
 ]);
 
-test('the owner sees the page with jira not connected', function (string $routeName, string $component) {
+test('the owner sees the catalog with jira not connected', function () {
     $owner = User::factory()->withOrganization()->create();
 
     actingAs($owner)
-        ->get(route($routeName, ['organization' => $owner->currentOrganization->slug]))
+        ->get(route('integrations.index', ['organization' => $owner->currentOrganization->slug]))
         ->assertOk()
-        ->assertInertia(fn(Assert $page) => $page->component($component)->where('jiraConnected', false));
-})->with('integration pages');
+        ->assertInertia(fn(Assert $page) => $page->component('organization-settings/integrations')->where('jiraConnected', false));
+});
+
+test('the owner sees the jira page with jira not connected', function () {
+    $owner = User::factory()->withOrganization()->create();
+
+    actingAs($owner)
+        ->get(route('integrations.jira.show', ['organization' => $owner->currentOrganization->slug]))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page->component('organization-settings/jira-integration')
+            ->where('jira', null)
+            ->where('jiraProjects', []));
+});
 
 test('a workspace admin sees the page', function (string $routeName, string $component) {
     $owner        = User::factory()->withOrganization()->create();
@@ -36,16 +48,58 @@ test('a workspace admin sees the page', function (string $routeName, string $com
         ->assertInertia(fn(Assert $page) => $page->component($component));
 })->with('integration pages');
 
-test('jira shows as connected once the organization has a jira connection', function (string $routeName) {
+test('the catalog shows jira as connected once the organization has a jira connection', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
     $organization->run(fn() => JiraConnection::factory()->create(['connected_by_user_id' => $owner->id]));
 
     actingAs($owner)
-        ->get(route($routeName, ['organization' => $organization->slug]))
+        ->get(route('integrations.index', ['organization' => $organization->slug]))
         ->assertInertia(fn(Assert $page) => $page->where('jiraConnected', true));
-})->with('integration pages');
+});
+
+test('the jira page shows the connection and its projects without credentials', function () {
+    $owner        = User::factory()->withOrganization()->create(['name' => 'Tracy Nice']);
+    $organization = $owner->currentOrganization;
+
+    $projects = $organization->run(function () use ($owner) {
+        $connection = JiraConnection::factory()->synced()->create([
+            'connected_by_user_id' => $owner->id,
+            'site'                 => 'devsquad.atlassian.net',
+            'access_token'         => 'secret-access',
+            'refresh_token'        => 'secret-refresh',
+        ]);
+
+        return [
+            JiraProject::factory()->for($connection)->create(['key' => 'WEB', 'name' => 'Website']),
+            JiraProject::factory()->for($connection)->newlySynced()->create(['key' => 'API', 'name' => 'Api platform']),
+        ];
+    });
+
+    $response = actingAs($owner)
+        ->get(route('integrations.jira.show', ['organization' => $organization->slug]))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->has('jira', 6)
+            ->where('jira.site', 'devsquad.atlassian.net')
+            ->where('jira.connectedBy', 'Tracy Nice')
+            ->where('jira.syncStatus', 'completed')
+            ->where('jira.lastSyncError', null)
+            ->whereType('jira.connectedAt', 'string')
+            ->whereType('jira.lastSyncedAt', 'string')
+            ->where('jiraProjects', [
+                ['id' => $projects[1]->id, 'key' => 'API', 'name' => 'Api platform', 'isNew' => true],
+                ['id' => $projects[0]->id, 'key' => 'WEB', 'name' => 'Website', 'isNew' => false],
+            ]));
+
+    $props = $response->viewData('page')['props'];
+
+    expect(json_encode([$props['jira'], $props['jiraProjects']]))->not->toContain('secret-access')
+        ->not->toContain('secret-refresh')
+        ->not->toContain('cloud_id')
+        ->not->toContain('organization_id');
+});
 
 test('managers, developers and custom roles holding ManageOrganization are forbidden', function (string $routeName) {
     $owner        = User::factory()->withOrganization()->create();

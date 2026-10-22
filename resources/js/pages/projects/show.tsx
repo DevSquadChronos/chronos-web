@@ -1,5 +1,5 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import { ArrowLeft, Plus, Settings } from 'lucide-react';
+import { ArrowLeft, Plus } from 'lucide-react';
 import { useState } from 'react';
 import AddProjectMembersSheet from '@/components/projects/add-project-members-sheet';
 import AddTaskSheet from '@/components/projects/add-task-sheet';
@@ -12,7 +12,6 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { index as projectsIndex } from '@/routes/projects';
-import { edit as projectSettings } from '@/routes/projects/settings';
 import type { Organization } from '@/types';
 import type { Project, ProjectMember } from '@/types/projects';
 import type { ProjectTask } from '@/types/tasks';
@@ -24,7 +23,6 @@ type Props = {
     readonly availableSearch: string | null;
     readonly canAddMembers: boolean;
     readonly canManageTasks: boolean;
-    readonly canManageIntegrations: boolean;
 };
 
 type PageProps = {
@@ -39,7 +37,6 @@ export default function ProjectShow({
     availableSearch,
     canAddMembers,
     canManageTasks,
-    canManageIntegrations,
 }: Props) {
     const { organizations, currentOrganizationId } = usePage<PageProps>().props;
     const currentOrganization = organizations.find(
@@ -93,20 +90,6 @@ export default function ProjectShow({
                         {project.description ?? 'No description.'}
                     </p>
                 </div>
-
-                {currentOrganization && canManageIntegrations && (
-                    <Button asChild type="button" variant="outline" size="sm">
-                        <Link
-                            href={projectSettings.url({
-                                organization: currentOrganization.slug,
-                                project: project.id,
-                            })}
-                        >
-                            <Settings />
-                            Settings
-                        </Link>
-                    </Button>
-                )}
             </div>
 
             <div className="grid grid-cols-1 items-start gap-6 @min-[1024px]:grid-cols-8">

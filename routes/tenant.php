@@ -8,7 +8,6 @@ use App\Http\Controllers\EditTimeController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\MemberRoleController;
 use App\Http\Controllers\MembersController;
-use App\Http\Controllers\ProjectJiraController;
 use App\Http\Controllers\ProjectMembersController;
 use App\Http\Controllers\ProjectsController;
 use App\Http\Controllers\ProjectTasksController;
@@ -64,6 +63,10 @@ Route::prefix('settings/monitoring')->as('monitoring.')->group(function () {
 Route::prefix('settings/integrations')->as('integrations.')->group(function () {
     Route::get('/', [IntegrationsController::class, 'index'])->name('index');
     Route::get('/jira', [JiraIntegrationController::class, 'show'])->name('jira.show');
+    Route::delete('/jira', [JiraIntegrationController::class, 'destroy'])->name('jira.destroy');
+    Route::post('/jira/connect', [JiraIntegrationController::class, 'connect'])->middleware('throttle:10,1')->name('jira.connect');
+    Route::get('/jira/callback', [JiraIntegrationController::class, 'callback'])->middleware('throttle:10,1')->name('jira.callback');
+    Route::post('/jira/sync', [JiraIntegrationController::class, 'sync'])->middleware('throttle:10,1')->name('jira.sync');
 });
 
 Route::prefix('roles')->as('roles.')->group(function () {
@@ -87,11 +90,6 @@ Route::prefix('projects')->as('projects.')->group(function () {
     Route::post('/{project}/tasks/from-template', [ProjectTasksController::class, 'storeFromTemplate'])->name('tasks.storeFromTemplate');
     Route::put('/{project}/tasks/{task}', [ProjectTasksController::class, 'update'])->name('tasks.update');
     Route::delete('/{project}/tasks/{task}', [ProjectTasksController::class, 'destroy'])->name('tasks.destroy');
-    Route::get('/{project}/settings', [ProjectJiraController::class, 'edit'])->name('settings.edit');
-    Route::post('/{project}/jira', [ProjectJiraController::class, 'store'])->name('jira.store');
-    Route::post('/{project}/jira/board', [ProjectJiraController::class, 'selectBoard'])->name('jira.board.store');
-    Route::post('/{project}/jira/sprint-import', [ProjectJiraController::class, 'startSprintImport'])->name('jira.sprintImport.store');
-    Route::delete('/{project}/jira', [ProjectJiraController::class, 'destroy'])->name('jira.destroy');
 });
 
 Route::prefix('invitations')->as('invitations.')->group(function () {
