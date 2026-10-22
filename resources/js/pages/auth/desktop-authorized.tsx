@@ -41,7 +41,7 @@ export default function DesktopAuthorized({
                 <Head title="Desktop sign-in" />
 
                 <div className="flex flex-col gap-5">
-                    <p className="text-sm text-muted-foreground">
+                    <p className="text-sm text-body">
                         {(error !== null && ERROR_MESSAGES[error]) ||
                             FALLBACK_ERROR_MESSAGE}
                     </p>
@@ -59,7 +59,7 @@ export default function DesktopAuthorized({
             <Head title="Desktop sign-in" />
 
             <div className="flex flex-col gap-5">
-                <p className="text-sm text-muted-foreground">
+                <p className="text-sm text-body">
                     You&apos;re signed in as{' '}
                     <span className="font-medium text-foreground">{email}</span>
                     . Taking you back to the Chronos app now.

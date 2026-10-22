@@ -1,12 +1,12 @@
 export const PROJECT_COLORS = [
-    'bg-indigo-500',
-    'bg-yellow-400',
-    'bg-emerald-200 dark:bg-emerald-400',
-    'bg-sky-400',
-    'bg-rose-400',
+    'bg-series-1',
+    'bg-success',
+    'bg-[#8a6cc0]',
+    'bg-[#b07cc6]',
+    'bg-timeline-worked',
 ];
 
-export const OTHER_PROJECT_COLOR = 'bg-slate-400';
+export const OTHER_PROJECT_COLOR = 'bg-input';
 
 export function colorForProjectRank(key: string, rank: number): string {
     if (key === 'other' || rank < 0) {
@@ -17,14 +17,14 @@ export function colorForProjectRank(key: string, rank: number): string {
 }
 
 export const PROJECT_STROKE_COLORS = [
-    'stroke-indigo-500',
-    'stroke-yellow-400',
-    'stroke-emerald-200 dark:stroke-emerald-400',
-    'stroke-sky-400',
-    'stroke-rose-400',
+    'stroke-series-1',
+    'stroke-success',
+    'stroke-[#8a6cc0]',
+    'stroke-[#b07cc6]',
+    'stroke-timeline-worked',
 ];
 
-export const OTHER_PROJECT_STROKE_COLOR = 'stroke-slate-400';
+export const OTHER_PROJECT_STROKE_COLOR = 'stroke-input';
 
 export function strokeColorForProjectRank(key: string, rank: number): string {
     if (key === 'other' || rank < 0) {

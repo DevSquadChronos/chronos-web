@@ -129,7 +129,7 @@ export default function Register({
 
                         <GoogleAuthButton intent="register" />
 
-                        <p className="text-center text-sm tracking-[0.3px] text-slate-400">
+                        <p className="text-center text-[13px] text-muted-foreground">
                             Already have an account?{' '}
                             <TextLink href={login()}>Log in</TextLink>
                         </p>
