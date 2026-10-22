@@ -160,7 +160,7 @@ function taskReachableBy(Organization $organization, User $member): int
             'updated_at'      => now(),
         ]);
 
-        return Task::factory()->assignedTo($member)->create(['project_id' => $project->id])->id;
+        return Task::factory()->create(['project_id' => $project->id])->id;
     });
 }
 
