@@ -24,7 +24,6 @@ class StoreTaskController
             $member,
             $request->string('title')->toString(),
             $request->validated('description'),
-            $request->assignToMe(),
             $request->today(),
         );
 

@@ -180,7 +180,6 @@ export default function ProjectShow({
                         onOpenChange={setAddTaskOpen}
                         organization={{ slug: currentOrganization.slug }}
                         project={{ id: project.id }}
-                        members={members}
                     />
 
                     {editingTask && (
@@ -193,7 +192,6 @@ export default function ProjectShow({
                             organization={{ slug: currentOrganization.slug }}
                             project={{ id: project.id }}
                             task={editingTask}
-                            members={members}
                         />
                     )}
 

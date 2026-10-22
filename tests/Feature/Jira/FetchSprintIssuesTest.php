@@ -29,7 +29,6 @@ test('it maps issue fields including an ADF description into plain fields', func
                                 ],
                             ],
                         ],
-                        'assignee' => ['emailAddress' => 'ada@acme.com'],
                         'reporter' => ['emailAddress' => 'grace@acme.com'],
                     ],
                 ],
@@ -47,7 +46,6 @@ test('it maps issue fields including an ADF description into plain fields', func
             key: 'HSP-42',
             title: 'Fix the login bug',
             description: 'Users cannot log in.',
-            assigneeEmail: 'ada@acme.com',
             reporterEmail: 'grace@acme.com',
         ),
     ]);

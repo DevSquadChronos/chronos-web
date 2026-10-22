@@ -13,7 +13,6 @@ use App\Http\Requests\Projects\UpdateTaskRequest;
 use App\Models\Project;
 use App\Models\Task;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Arr;
 use Inertia\Inertia;
 
 class ProjectTasksController
@@ -38,12 +37,7 @@ class ProjectTasksController
 
     public function update(UpdateTaskRequest $request, Project $project, Task $task): RedirectResponse
     {
-        $validated = $request->validated();
-
-        $assigneeIds = Arr::pull($validated, 'assignee_ids', []);
-
-        $task->update($validated);
-        $task->syncAssignees($assigneeIds);
+        $task->update($request->validated());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Task updated.')]);
 

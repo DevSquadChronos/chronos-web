@@ -39,18 +39,6 @@ class TaskFactory extends Factory
         return $this->state(fn() => ['description' => null]);
     }
 
-    public function assignedTo(User $user): static
-    {
-        return $this->afterCreating(function (Task $task) use ($user) {
-            $task->getConnection()->table('task_user')->insert([
-                'task_id'    => $task->id,
-                'user_id'    => $user->id,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
-        });
-    }
-
     public function requestedBy(User $user): static
     {
         return $this->state(fn() => ['requested_by_user_id' => $user->id]);
