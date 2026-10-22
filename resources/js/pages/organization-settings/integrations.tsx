@@ -1,5 +1,7 @@
 import { Head, Link, usePage } from '@inertiajs/react';
 import { ChevronRight } from 'lucide-react';
+import { useState } from 'react';
+import ConnectJiraSheet from '@/components/organization-settings/connect-jira-sheet';
 import IntegrationCard from '@/components/organization-settings/integration-card';
 import { Button } from '@/components/ui/button';
 import { integrations } from '@/lib/integrations';
@@ -17,6 +19,7 @@ type PageProps = {
 
 export default function Integrations({ jiraConnected }: Props) {
     const { organizations, currentOrganizationId } = usePage<PageProps>().props;
+    const [connectJiraOpen, setConnectJiraOpen] = useState(false);
     const currentOrganization = organizations.find(
         (organization) => organization.id === currentOrganizationId,
     );
@@ -37,8 +40,12 @@ export default function Integrations({ jiraConnected }: Props) {
             </Link>
         </Button>
     ) : (
-        <Button size="sm" variant="outline-neutral" asChild>
-            <Link href={jiraHref}>Connect</Link>
+        <Button
+            size="sm"
+            variant="outline-neutral"
+            onClick={() => setConnectJiraOpen(true)}
+        >
+            Connect
         </Button>
     );
 
@@ -69,6 +76,12 @@ export default function Integrations({ jiraConnected }: Props) {
                     ))}
                 </div>
             </div>
+
+            <ConnectJiraSheet
+                open={connectJiraOpen}
+                onOpenChange={setConnectJiraOpen}
+                organization={currentOrganization}
+            />
         </>
     );
 }
