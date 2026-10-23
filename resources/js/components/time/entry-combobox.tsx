@@ -1,4 +1,4 @@
-import { CheckIcon, ChevronDownIcon } from 'lucide-react';
+import { CheckIcon, ChevronDownIcon, PlusIcon } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import {
     Command,
@@ -27,6 +27,8 @@ type Props = {
     readonly placeholder: string;
     readonly emptyText: string;
     readonly onChange: (value: string | null) => void;
+    readonly onCreate?: (label: string) => void;
+    readonly createLabel?: (search: string) => string;
     readonly disabled?: boolean;
     readonly invalid?: boolean;
     readonly ariaLabel: string;
@@ -38,6 +40,8 @@ export default function EntryCombobox({
     placeholder,
     emptyText,
     onChange,
+    onCreate,
+    createLabel,
     disabled = false,
     invalid = false,
     ariaLabel,
@@ -50,6 +54,15 @@ export default function EntryCombobox({
         () => options.find((option) => option.value === value) ?? null,
         [options, value],
     );
+
+    const trimmed = search.trim();
+
+    const canCreate =
+        onCreate !== undefined &&
+        trimmed !== '' &&
+        !options.some(
+            (option) => option.label.toLowerCase() === trimmed.toLowerCase(),
+        );
 
     return (
         <Popover open={open} onOpenChange={setOpen}>
@@ -85,7 +98,7 @@ export default function EntryCombobox({
                         onValueChange={setSearch}
                     />
                     <CommandList>
-                        <CommandEmpty>{emptyText}</CommandEmpty>
+                        {!canCreate && <CommandEmpty>{emptyText}</CommandEmpty>}
 
                         <CommandGroup>
                             {options.map((option) => (
@@ -110,6 +123,23 @@ export default function EntryCombobox({
                                 </CommandItem>
                             ))}
                         </CommandGroup>
+
+                        {canCreate && (
+                            <CommandGroup>
+                                <CommandItem
+                                    value={`create-${trimmed}`}
+                                    onSelect={() => {
+                                        onCreate?.(trimmed);
+                                        setSearch('');
+                                        setOpen(false);
+                                    }}
+                                >
+                                    <PlusIcon className="size-4" />
+                                    {createLabel?.(trimmed) ??
+                                        `Create "${trimmed}"`}
+                                </CommandItem>
+                            </CommandGroup>
+                        )}
                     </CommandList>
                 </Command>
             </PopoverContent>

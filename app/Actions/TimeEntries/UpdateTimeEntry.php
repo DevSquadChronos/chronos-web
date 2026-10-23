@@ -18,6 +18,7 @@ class UpdateTimeEntry
     public function __construct(
         private readonly RecordTimeEntryAdjustment $recordAdjustment,
         private readonly SnapshotTimeEntry $snapshot,
+        private readonly ResolveEntryTask $resolveTask,
     ) {}
 
     /**
@@ -25,7 +26,8 @@ class UpdateTimeEntry
      *     started_at: CarbonImmutable,
      *     ended_at: CarbonImmutable,
      *     project_id: int,
-     *     task_id: int,
+     *     task_id: ?int,
+     *     new_task_title: ?string,
      *     reason: string
      * } $attributes
      */
@@ -39,7 +41,7 @@ class UpdateTimeEntry
 
             $entry->fill([
                 'project_id'           => $attributes['project_id'],
-                'task_id'              => $attributes['task_id'],
+                'task_id'              => $this->resolveTask->handle($attributes['project_id'], $attributes['task_id'], $attributes['new_task_title']),
                 'started_at'           => $attributes['started_at'],
                 'ended_at'             => $attributes['ended_at'],
                 'captured_seconds'     => $seconds,

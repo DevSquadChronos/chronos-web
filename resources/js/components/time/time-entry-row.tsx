@@ -1,4 +1,11 @@
-import { CheckIcon, PencilIcon, Trash2Icon, XIcon } from 'lucide-react';
+import {
+    ArrowDownIcon,
+    ArrowUpIcon,
+    CheckIcon,
+    PencilIcon,
+    Trash2Icon,
+    XIcon,
+} from 'lucide-react';
 import type { ComponentProps } from 'react';
 import ClockInput from '@/components/time/clock-input';
 import EntryCombobox from '@/components/time/entry-combobox';
@@ -17,6 +24,7 @@ import type {
     EditTimeProjectOption,
     NotWorkingRow as GapRow,
     TimeEntryRow as EntryRow,
+    TimeEntryTask,
 } from '@/types/time-entries';
 
 export const INTERVAL_ERRORS_ID = 'interval-errors';
@@ -40,6 +48,7 @@ export type EntryDraft = {
     endedClock: string;
     projectId: string | null;
     taskId: string | null;
+    newTaskTitle: string | null;
     reason: string;
 };
 
@@ -142,15 +151,19 @@ export function TimeEntryReadRow({
 export function NotWorkingReadRow({
     gap,
     timezone,
+    canEdit,
+    onEdit,
 }: {
     readonly gap: GapRow;
     readonly timezone: string;
+    readonly canEdit: boolean;
+    readonly onEdit: () => void;
 }) {
+    const startedLabel = formatTime(gap.startedAt, timezone, EDIT_TIME_FORMAT);
+
     return (
         <Row data-not-working={gap.startedAt} className="text-muted-foreground">
-            <Cell className="text-right tabular-nums">
-                {formatTime(gap.startedAt, timezone, EDIT_TIME_FORMAT)}
-            </Cell>
+            <Cell className="text-right tabular-nums">{startedLabel}</Cell>
             <Cell className="text-right tabular-nums">
                 {formatTime(gap.endedAt, timezone, EDIT_TIME_FORMAT)}
             </Cell>
@@ -160,7 +173,23 @@ export function NotWorkingReadRow({
             <Cell>Not working</Cell>
             <Cell>Not working</Cell>
             <Cell>—</Cell>
-            <Cell />
+            <Cell>
+                {canEdit && (
+                    <div className="flex items-center justify-end gap-1">
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-sm"
+                            data-gap-edit
+                            onClick={onEdit}
+                            aria-label={`Add time in the not working gap starting at ${startedLabel}`}
+                            className="text-muted-foreground hover:text-foreground"
+                        >
+                            <PencilIcon className="size-4" />
+                        </Button>
+                    </div>
+                )}
+            </Cell>
         </Row>
     );
 }
@@ -182,8 +211,13 @@ type EditProps = {
     readonly errors: Readonly<Record<string, string>>;
     readonly processing: boolean;
     readonly isAddRow?: boolean;
+    readonly currentTask?: TimeEntryTask | null;
     readonly startedSuggestion?: string;
     readonly limitToNowIn?: string;
+    readonly earliest?: string;
+    readonly latest?: string;
+    readonly above?: EntryRow | null;
+    readonly below?: EntryRow | null;
     readonly onChange: (draft: EntryDraft) => void;
     readonly onCancel: () => void;
     readonly onConfirm: () => void;
@@ -195,12 +229,40 @@ export function TimeEntryEditRow({
     errors,
     processing,
     isAddRow = false,
+    currentTask = null,
     startedSuggestion,
     limitToNowIn,
+    earliest,
+    latest,
+    above = null,
+    below = null,
     onChange,
     onCancel,
     onConfirm,
 }: EditProps) {
+    const copyFrom = (neighbor: EntryRow | null): (() => void) | undefined => {
+        if (
+            neighbor === null ||
+            !projects.some((option) => option.id === neighbor.project.id)
+        ) {
+            return undefined;
+        }
+
+        return () =>
+            onChange({
+                ...draft,
+                projectId: String(neighbor.project.id),
+                taskId:
+                    neighbor.task === null || neighbor.task.isAdHoc
+                        ? null
+                        : String(neighbor.task.id),
+                newTaskTitle: null,
+            });
+    };
+
+    const copyAbove = copyFrom(above);
+    const copyBelow = copyFrom(below);
+
     const endedSuggestion =
         addMinutesToClock(draft.startedClock, 60) ||
         addMinutesToClock(startedSuggestion ?? '', 60) ||
@@ -215,6 +277,28 @@ export function TimeEntryEditRow({
         label: task.title,
     }));
 
+    if (
+        currentTask?.isAdHoc === true &&
+        String(currentTask.id) === draft.taskId
+    ) {
+        taskOptions.push({
+            value: String(currentTask.id),
+            label: `${currentTask.title} (one-off)`,
+        });
+    }
+
+    if (draft.newTaskTitle !== null) {
+        taskOptions.push({
+            value: `new:${draft.newTaskTitle}`,
+            label: `${draft.newTaskTitle} (one-off)`,
+        });
+    }
+
+    const taskValue =
+        draft.newTaskTitle === null
+            ? draft.taskId
+            : `new:${draft.newTaskTitle}`;
+
     return (
         <Row data-add-row={isAddRow || undefined}>
             <Cell>
@@ -227,6 +311,8 @@ export function TimeEntryEditRow({
                     ariaLabel="Time started"
                     format={EDIT_TIME_FORMAT}
                     suggested={startedSuggestion}
+                    earliest={earliest}
+                    latest={latest}
                     invalid={Boolean(errors.started_at)}
                     errorId={INTERVAL_ERRORS_ID}
                 />
@@ -239,6 +325,8 @@ export function TimeEntryEditRow({
                     }
                     ariaLabel="Time ended"
                     limitToNowIn={limitToNowIn}
+                    earliest={earliest}
+                    latest={latest}
                     format={EDIT_TIME_FORMAT}
                     anchor={draft.startedClock || undefined}
                     suggested={endedSuggestion}
@@ -268,6 +356,7 @@ export function TimeEntryEditRow({
                             ...draft,
                             projectId: value,
                             taskId: null,
+                            newTaskTitle: null,
                         })
                     }
                 />
@@ -278,10 +367,24 @@ export function TimeEntryEditRow({
                     placeholder="Search tasks"
                     emptyText="No tasks match"
                     options={taskOptions}
-                    value={draft.taskId}
+                    value={taskValue}
                     disabled={project === null}
-                    invalid={Boolean(errors.task_id)}
-                    onChange={(value) => onChange({ ...draft, taskId: value })}
+                    invalid={Boolean(errors.task_id ?? errors.new_task_title)}
+                    createLabel={(search) => `Create one-off task "${search}"`}
+                    onCreate={(label) =>
+                        onChange({
+                            ...draft,
+                            taskId: null,
+                            newTaskTitle: label,
+                        })
+                    }
+                    onChange={(value) =>
+                        onChange({
+                            ...draft,
+                            taskId: value?.startsWith('new:') ? null : value,
+                            newTaskTitle: null,
+                        })
+                    }
                 />
             </Cell>
             <Cell>
@@ -303,6 +406,34 @@ export function TimeEntryEditRow({
             </Cell>
             <Cell>
                 <div className="flex items-center justify-end gap-1">
+                    {copyAbove !== undefined && (
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-sm"
+                            onClick={copyAbove}
+                            disabled={processing}
+                            aria-label="Copy project and task from the interval above"
+                            title="Copy project and task from above"
+                            className="text-muted-foreground hover:text-foreground"
+                        >
+                            <ArrowUpIcon className="size-4" />
+                        </Button>
+                    )}
+                    {copyBelow !== undefined && (
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-sm"
+                            onClick={copyBelow}
+                            disabled={processing}
+                            aria-label="Copy project and task from the interval below"
+                            title="Copy project and task from below"
+                            className="text-muted-foreground hover:text-foreground"
+                        >
+                            <ArrowDownIcon className="size-4" />
+                        </Button>
+                    )}
                     <Button
                         type="button"
                         variant="ghost"

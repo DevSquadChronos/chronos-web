@@ -42,6 +42,8 @@ type Props = Readonly<{
     errorId?: string;
     autoFocus?: boolean;
     limitToNowIn?: string;
+    earliest?: string;
+    latest?: string;
 }>;
 
 function durationHint(minutes: number): string {
@@ -55,22 +57,45 @@ function durationHint(minutes: number): string {
     return minutes % 60 === 0 ? `${hours}h` : `${hours}h ${rest}m`;
 }
 
-function optionsUpTo(
+function optionsBetween(
+    earliest: string | null,
     latest: string | null,
     pinned: string | null,
 ): readonly string[] {
-    const clocks =
-        pinned === null || CLOCK_OPTIONS.includes(pinned)
-            ? CLOCK_OPTIONS
-            : [...CLOCK_OPTIONS, pinned].sort();
+    const clocks = [
+        ...new Set([
+            ...CLOCK_OPTIONS,
+            ...[pinned, earliest, latest].filter(
+                (clock): clock is string => clock !== null,
+            ),
+        ]),
+    ].sort();
 
-    if (latest === null) {
-        return clocks;
+    return clocks.filter(
+        (clock) =>
+            (earliest === null || clock >= earliest) &&
+            (latest === null || clock <= latest),
+    );
+}
+
+function earlierOf(left: string | null, right: string | null): string | null {
+    if (left === null || right === null) {
+        return left ?? right;
     }
 
-    const earlier = clocks.filter((clock) => clock <= latest);
+    return left < right ? left : right;
+}
 
-    return earlier.includes(latest) ? earlier : [...earlier, latest];
+function clamp(
+    clock: string,
+    earliest: string | null,
+    latest: string | null,
+): string {
+    if (earliest !== null && clock < earliest) {
+        return earliest;
+    }
+
+    return latest !== null && clock > latest ? latest : clock;
 }
 
 function displayOf(value: string, format: TimeFormat): string {
@@ -88,6 +113,8 @@ export default function ClockInput({
     errorId,
     autoFocus = false,
     limitToNowIn,
+    earliest,
+    latest: latestAllowed,
 }: Props) {
     const [open, setOpen] = useState(false);
     const [highlighted, setHighlighted] = useState(DEFAULT_CLOCK);
@@ -114,7 +141,8 @@ export default function ClockInput({
     const anchorMinutes = anchor === undefined ? null : clockMinutes(anchor);
 
     const pinned = clockMinutes(value) === null ? (suggested ?? null) : value;
-    const options = optionsUpTo(latest, pinned);
+    const lowest = earliest ?? null;
+    const options = optionsBetween(lowest, latest, pinned);
 
     const optionId = (clock: string) => `${listboxId}-${clock}`;
 
@@ -130,11 +158,10 @@ export default function ClockInput({
     };
 
     const openList = () => {
-        const now = currentClock();
-        const wanted = pinned ?? DEFAULT_CLOCK;
+        const highest = earlierOf(currentClock(), latestAllowed ?? null);
 
-        setLatest(now);
-        setHighlighted(now !== null && wanted > now ? now : wanted);
+        setLatest(highest);
+        setHighlighted(clamp(pinned ?? DEFAULT_CLOCK, lowest, highest));
         setOpen(true);
     };
 

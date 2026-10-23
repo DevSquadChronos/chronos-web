@@ -171,6 +171,7 @@ export default function EditTime({
                         }}
                         timezone={timezone}
                         timeFormat={EDIT_TIME_FORMAT}
+                        fullDay
                     />
                 </Card>
 

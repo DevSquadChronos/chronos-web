@@ -20,12 +20,14 @@ trait ValidatesEntryWindow
         $instant = new Iso8601Instant();
 
         return [
-            'date'       => ['required', 'date_format:Y-m-d'],
-            'started_at' => ['required', $instant],
-            'ended_at'   => ['required', $instant],
-            'project_id' => ['required', 'integer', 'min:1'],
-            'task_id'    => ['required', 'integer', 'min:1'],
-            'reason'     => ['required', 'string', 'max:500'],
+            'date'           => ['required', 'date_format:Y-m-d'],
+            'started_at'     => ['required', $instant],
+            'ended_at'       => ['required', $instant],
+            'project_id'     => ['required', 'integer', 'min:1'],
+            'task_id'        => ['required_without:new_task_title', 'nullable', 'integer', 'min:1'],
+            'new_task_title' => ['nullable', 'string', 'max:255', 'prohibits:task_id'],
+            'reason'         => ['required', 'string', 'max:500'],
+            'overwrite'      => ['sometimes', 'boolean'],
         ];
     }
 
@@ -33,12 +35,21 @@ trait ValidatesEntryWindow
     public function attributes(): array
     {
         return [
-            'started_at' => __('start time'),
-            'ended_at'   => __('end time'),
-            'project_id' => __('project'),
-            'task_id'    => __('task'),
-            'reason'     => __('reason'),
+            'started_at'     => __('start time'),
+            'ended_at'       => __('end time'),
+            'project_id'     => __('project'),
+            'task_id'        => __('task'),
+            'new_task_title' => __('one-off task name'),
+            'reason'         => __('reason'),
         ];
+    }
+
+    /**
+     * Whether the member confirmed the entry may overwrite the time it overlaps.
+     */
+    public function overwrites(): bool
+    {
+        return $this->boolean('overwrite');
     }
 
     public function startedAt(): CarbonImmutable
@@ -94,7 +105,10 @@ trait ValidatesEntryWindow
         $this->validateNoOverlap($validator, $startedAt, $endedAt, $ignoring);
     }
 
-    protected function validateProjectAndTask(Validator $validator): void
+    /**
+     * An entry being edited may keep the one-off task it already has, even though one-off tasks are never offered.
+     */
+    protected function validateProjectAndTask(Validator $validator, ?TimeEntry $editing = null): void
     {
         $projectId = $this->integer('project_id');
 
@@ -117,6 +131,14 @@ trait ValidatesEntryWindow
 
         $taskId = $this->integer('task_id');
 
+        if ($taskId === 0) {
+            return;
+        }
+
+        if ($editing instanceof TimeEntry && $editing->task_id === $taskId && $editing->project_id === $projectId) {
+            return;
+        }
+
         $taskBelongsToProject = Task::query()
             ->whereKey($taskId)
             ->where('project_id', $projectId)
@@ -134,10 +156,17 @@ trait ValidatesEntryWindow
         CarbonImmutable $endedAt,
         ?TimeEntry $ignoring,
     ): void {
+        $allowedProjectIds = $this->subject()->projectIds;
+
         $conflict = TimeEntry::query()
             ->where('user_id', $this->subjectMember()->id)
             ->when($ignoring instanceof TimeEntry, fn($query) => $query->whereKeyNot($ignoring->id))
             ->overlapping($startedAt, $endedAt)
+            ->when($this->overwrites(), fn($query) => $query->where(function ($query) use ($allowedProjectIds): void {
+                $query
+                    ->whereNull('ended_at')
+                    ->when($allowedProjectIds !== null, fn($query) => $query->orWhereNotIn('project_id', $allowedProjectIds ?? []));
+            }))
             ->with('project:id,name')
             ->orderBy('started_at')
             ->first();

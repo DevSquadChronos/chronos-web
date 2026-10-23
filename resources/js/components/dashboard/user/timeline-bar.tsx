@@ -14,6 +14,7 @@ const HOUR = 3600;
 const MAX_HOURLY_TICKS = 13;
 const EMPTY_DAY_FROM = 8 * HOUR;
 const EMPTY_DAY_TO = 18 * HOUR;
+const DAY = 24 * HOUR;
 
 const KIND_FILLS = {
     worked: 'bg-timeline-worked',
@@ -36,6 +37,7 @@ type Props = {
     readonly day: Readonly<UserDashboardTimelineDay>;
     readonly timezone: string;
     readonly timeFormat?: TimeFormat;
+    readonly fullDay?: boolean;
 };
 
 function hourLabel(seconds: number, timeFormat: TimeFormat): string {
@@ -52,6 +54,7 @@ export default function TimelineBar({
     day,
     timezone,
     timeFormat = '24h',
+    fullDay = false,
 }: Props) {
     const [hovered, setHovered] = useState<number | null>(null);
 
@@ -89,8 +92,10 @@ export default function TimelineBar({
     const last = hasSegments
         ? Math.max(...segments.map((segment) => segment.to))
         : EMPTY_DAY_TO;
-    const rangeStart = Math.floor(first / HOUR) * HOUR;
-    const rangeEnd = Math.max(rangeStart + HOUR, Math.ceil(last / HOUR) * HOUR);
+    const rangeStart = fullDay ? 0 : Math.floor(first / HOUR) * HOUR;
+    const rangeEnd = fullDay
+        ? DAY
+        : Math.max(rangeStart + HOUR, Math.ceil(last / HOUR) * HOUR);
     const span = rangeEnd - rangeStart;
     const percent = (seconds: number) => ((seconds - rangeStart) / span) * 100;
 

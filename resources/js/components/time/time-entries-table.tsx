@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import PaginationFooter from '@/components/pagination-footer';
 import DeleteTimeEntryDialog from '@/components/time/delete-time-entry-dialog';
+import OverwriteTimeDialog from '@/components/time/overwrite-time-dialog';
 import {
     Cell,
     INTERVAL_ERRORS_ID,
@@ -41,48 +42,57 @@ const ERROR_ORDER = [
     'ended_at',
     'project_id',
     'task_id',
+    'new_task_title',
     'reason',
     'version',
 ];
 
-function orderedMessages(errors: Readonly<Record<string, string>>): string[] {
-    const keys = Object.keys(errors).sort((left, right) => {
-        const leftRank = ERROR_ORDER.indexOf(left);
-        const rightRank = ERROR_ORDER.indexOf(right);
+function firstMessage(errors: Readonly<Record<string, string>>): string | null {
+    const rank = (key: string): number => {
+        const index = ERROR_ORDER.indexOf(key);
 
-        return (
-            (leftRank === -1 ? ERROR_ORDER.length : leftRank) -
-            (rightRank === -1 ? ERROR_ORDER.length : rightRank)
-        );
-    });
+        return index === -1 ? ERROR_ORDER.length : index;
+    };
 
-    return [...new Set(keys.map((key) => errors[key]))];
+    const [first] = Object.keys(errors).sort(
+        (left, right) => rank(left) - rank(right),
+    );
+
+    return first === undefined ? null : errors[first];
 }
 
 function IntervalErrors({
     errors,
-    repeated = false,
 }: {
     readonly errors: Readonly<Record<string, string>>;
-    readonly repeated?: boolean;
 }) {
-    const messages = orderedMessages(errors);
+    const message = firstMessage(errors);
+    const banner = useRef<HTMLDivElement>(null);
 
-    if (messages.length === 0) {
+    useEffect(() => {
+        if (message !== null) {
+            banner.current?.scrollIntoView({
+                behavior: 'smooth',
+                block: 'center',
+            });
+        }
+    }, [errors, message]);
+
+    if (message === null) {
         return null;
     }
 
     return (
         <div
-            id={repeated ? undefined : INTERVAL_ERRORS_ID}
-            role={repeated ? undefined : 'alert'}
-            aria-hidden={repeated || undefined}
-            className="flex items-start gap-3 rounded-2xl bg-danger-50 px-3 py-2 text-sm text-danger-700 dark:bg-danger-500/14 dark:text-danger-300"
+            ref={banner}
+            id={INTERVAL_ERRORS_ID}
+            role="alert"
+            className="flex scroll-mt-24 items-start gap-3 rounded-2xl bg-danger-50 px-3 py-2 text-sm text-danger-700 dark:bg-danger-500/14 dark:text-danger-300"
         >
             <CircleAlertIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
             <div className="flex min-w-0 flex-col gap-0.5">
                 <p className="font-semibold">Fix this interval before saving</p>
-                <p className="text-pretty">{messages.join(' ')}</p>
+                <p className="text-pretty">{message}</p>
             </div>
         </div>
     );
@@ -115,6 +125,16 @@ function lastEndedInstant(
 }
 
 /**
+ * The clock an instant shows on the viewed day. The midnight that closes the
+ * day reads as 11:59 PM so it still sorts after every other time of the day.
+ */
+function clockOnDay(instant: string, date: string, timezone: string): string {
+    return localDateOf(instant, timezone) === date
+        ? formatClock(instant, timezone)
+        : LAST_CLOCK_OF_DAY;
+}
+
+/**
  * The form only shows minutes, so a clock that still matches the instant it
  * came from sends that instant back with its seconds. Rounding it down to the
  * minute would overlap the interval right before it by a few seconds.
@@ -125,12 +145,111 @@ function instantFor(
     date: string,
     timezone: string,
 ): string | null {
-    if (exact !== null && formatClock(exact, timezone) === clock) {
+    if (exact !== null && clockOnDay(exact, date, timezone) === clock) {
         return exact;
     }
 
     return clockToInstant(clock, date, timezone);
 }
+
+/**
+ * Closed intervals the new times would overwrite. A running interval is left
+ * out on purpose: the server refuses to overwrite it and explains why.
+ */
+function overlappedBands(
+    timeline: readonly TimelineBand[],
+    startedAt: string,
+    endedAt: string,
+    ignoringId: number | null,
+): TimelineBand[] {
+    const start = Date.parse(startedAt);
+    const end = Date.parse(endedAt);
+
+    if (end <= start) {
+        return [];
+    }
+
+    return timeline.filter(
+        (band) =>
+            band.id !== ignoringId &&
+            Date.parse(band.startedAt) < end &&
+            (band.endedAt === null || Date.parse(band.endedAt) > start),
+    );
+}
+
+/**
+ * The free stretch around an interval: from the end of the interval before it
+ * to the start of the one after it.
+ */
+function freeAround(
+    entry: EntryRow,
+    timeline: readonly TimelineBand[],
+    date: string,
+    timezone: string,
+): { earliest?: string; latest?: string } {
+    const others = timeline.filter((band) => band.id !== entry.id);
+
+    const previousEnd = others.reduce<string | null>(
+        (latest, band) =>
+            band.endedAt !== null &&
+            band.endedAt <= entry.startedAt &&
+            (latest === null || band.endedAt > latest)
+                ? band.endedAt
+                : latest,
+        null,
+    );
+
+    const nextStart = others.reduce<string | null>(
+        (earliest, band) =>
+            entry.endedAt !== null &&
+            band.startedAt >= entry.endedAt &&
+            (earliest === null || band.startedAt < earliest)
+                ? band.startedAt
+                : earliest,
+        null,
+    );
+
+    return {
+        earliest:
+            previousEnd === null || localDateOf(previousEnd, timezone) !== date
+                ? undefined
+                : formatClock(previousEnd, timezone),
+        latest:
+            nextStart === null
+                ? undefined
+                : clockOnDay(nextStart, date, timezone),
+    };
+}
+
+function workedNeighbors(
+    rows: readonly Row[],
+    index: number,
+): { above: EntryRow | null; below: EntryRow | null } {
+    const workedAt = (row: Row | undefined): EntryRow | null =>
+        row?.kind === 'worked' ? row.entry : null;
+
+    const above =
+        rows
+            .slice(0, index)
+            .reverse()
+            .map(workedAt)
+            .find((entry) => entry !== null) ?? null;
+
+    const below =
+        rows
+            .slice(index + 1)
+            .map(workedAt)
+            .find((entry) => entry !== null) ?? null;
+
+    return { above, below };
+}
+
+type PendingOverwrite = {
+    readonly conflicts: readonly TimelineBand[];
+    readonly proceed: () => void;
+};
+
+const LAST_CLOCK_OF_DAY = '23:59';
 
 function freshAddDraft(): EntryDraft {
     return {
@@ -138,6 +257,7 @@ function freshAddDraft(): EntryDraft {
         endedClock: '',
         projectId: null,
         taskId: null,
+        newTaskTitle: null,
         reason: '',
     };
 }
@@ -172,6 +292,9 @@ export default function TimeEntriesTable({
     memberId,
 }: Props) {
     const [editingId, setEditingId] = useState<number | null>(null);
+    const [fillingGap, setFillingGap] = useState<GapRow | null>(null);
+    const [pendingOverwrite, setPendingOverwrite] =
+        useState<PendingOverwrite | null>(null);
     const [draft, setDraft] = useState<EntryDraft | null>(null);
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [processing, setProcessing] = useState(false);
@@ -210,8 +333,61 @@ export default function TimeEntriesTable({
         });
     }, [notWorking, tracked]);
 
+    const guardOverwrite = useCallback(
+        (
+            startedAt: string,
+            endedAt: string,
+            ignoringId: number | null,
+            send: (overwrite: boolean) => void,
+        ) => {
+            const conflicts = overlappedBands(
+                timeline,
+                startedAt,
+                endedAt,
+                ignoringId,
+            );
+
+            if (
+                conflicts.length === 0 ||
+                conflicts.some((band) => band.endedAt === null)
+            ) {
+                send(false);
+
+                return;
+            }
+
+            setPendingOverwrite({
+                conflicts,
+                proceed: () => {
+                    setPendingOverwrite(null);
+                    send(true);
+                },
+            });
+        },
+        [timeline],
+    );
+
+    const startFillingGap = useCallback(
+        (gap: GapRow) => {
+            setEditingId(null);
+            setFillingGap(gap);
+            setAddDraft(freshAddDraft());
+            setErrors({});
+            setDraft({
+                startedClock: clockOnDay(gap.startedAt, date, timezone),
+                endedClock: clockOnDay(gap.endedAt, date, timezone),
+                projectId: null,
+                taskId: null,
+                newTaskTitle: null,
+                reason: '',
+            });
+        },
+        [date, timezone],
+    );
+
     const startEditing = useCallback(
         (entry: EntryRow) => {
+            setFillingGap(null);
             setEditingId(entry.id);
             setAddDraft(freshAddDraft());
             setErrors({});
@@ -220,6 +396,7 @@ export default function TimeEntriesTable({
                 endedClock: formatClock(entry.endedAt, timezone),
                 projectId: String(entry.project.id),
                 taskId: entry.task === null ? null : String(entry.task.id),
+                newTaskTitle: null,
                 reason: entry.reason ?? '',
             });
         },
@@ -228,6 +405,7 @@ export default function TimeEntriesTable({
 
     const cancelEditing = useCallback(() => {
         setEditingId(null);
+        setFillingGap(null);
         setDraft(null);
         setErrors({});
     }, []);
@@ -247,54 +425,87 @@ export default function TimeEntriesTable({
         setErrors({});
     }, []);
 
-    const confirmAdding = useCallback(() => {
-        const startedAt = instantFor(
-            addDraft.startedClock,
-            lastEnd,
-            date,
-            timezone,
-        );
-        const endedAt = clockToInstant(addDraft.endedClock, date, timezone);
+    const storeEntry = useCallback(
+        (
+            entryDraft: EntryDraft,
+            exactStart: string | null,
+            exactEnd: string | null,
+            onStored: () => void,
+        ) => {
+            const startedAt = instantFor(
+                entryDraft.startedClock,
+                exactStart,
+                date,
+                timezone,
+            );
+            const endedAt = instantFor(
+                entryDraft.endedClock,
+                exactEnd,
+                date,
+                timezone,
+            );
 
-        if (startedAt === null || endedAt === null) {
-            setErrors({
-                ...(startedAt === null
-                    ? { started_at: 'Enter a valid time.' }
-                    : {}),
-                ...(endedAt === null
-                    ? { ended_at: 'Enter a valid time.' }
-                    : {}),
+            if (startedAt === null || endedAt === null) {
+                setErrors({
+                    ...(startedAt === null
+                        ? { started_at: 'Enter a valid time.' }
+                        : {}),
+                    ...(endedAt === null
+                        ? { ended_at: 'Enter a valid time.' }
+                        : {}),
+                });
+
+                return;
+            }
+
+            guardOverwrite(startedAt, endedAt, null, (overwrite) => {
+                setProcessing(true);
+
+                router.post(
+                    entryRoutes.store.url({ organization }),
+                    {
+                        date,
+                        started_at: startedAt,
+                        ended_at: endedAt,
+                        project_id:
+                            entryDraft.projectId === null
+                                ? null
+                                : Number(entryDraft.projectId),
+                        task_id:
+                            entryDraft.taskId === null
+                                ? null
+                                : Number(entryDraft.taskId),
+                        new_task_title: entryDraft.newTaskTitle,
+                        reason: entryDraft.reason,
+                        overwrite,
+                        member: memberId,
+                    },
+                    {
+                        preserveScroll: true,
+                        onSuccess: onStored,
+                        onError: (received) =>
+                            setErrors(received as Record<string, string>),
+                        onFinish: () => setProcessing(false),
+                    },
+                );
             });
+        },
+        [date, guardOverwrite, memberId, organization, timezone],
+    );
 
+    const confirmAdding = useCallback(() => {
+        storeEntry(addDraft, lastEnd, null, () => setErrors({}));
+    }, [addDraft, lastEnd, storeEntry]);
+
+    const confirmFillingGap = useCallback(() => {
+        if (fillingGap === null || draft === null) {
             return;
         }
 
-        setProcessing(true);
-
-        router.post(
-            entryRoutes.store.url({ organization }),
-            {
-                date,
-                started_at: startedAt,
-                ended_at: endedAt,
-                project_id:
-                    addDraft.projectId === null
-                        ? null
-                        : Number(addDraft.projectId),
-                task_id:
-                    addDraft.taskId === null ? null : Number(addDraft.taskId),
-                reason: addDraft.reason,
-                member: memberId,
-            },
-            {
-                preserveScroll: true,
-                onSuccess: () => setErrors({}),
-                onError: (received) =>
-                    setErrors(received as Record<string, string>),
-                onFinish: () => setProcessing(false),
-            },
+        storeEntry(draft, fillingGap.startedAt, fillingGap.endedAt, () =>
+            cancelEditing(),
         );
-    }, [addDraft, date, lastEnd, memberId, organization, timezone]);
+    }, [cancelEditing, draft, fillingGap, storeEntry]);
 
     const confirmEditing = useCallback(
         (entry: EntryRow) => {
@@ -328,40 +539,55 @@ export default function TimeEntriesTable({
                 return;
             }
 
-            setProcessing(true);
+            guardOverwrite(startedAt, endedAt, entry.id, (overwrite) => {
+                setProcessing(true);
 
-            router.put(
-                entryRoutes.update.url({ organization, timeEntry: entry.id }),
-                {
-                    date,
-                    started_at: startedAt,
-                    ended_at: endedAt,
-                    project_id: Number(draft.projectId),
-                    task_id:
-                        draft.taskId === null ? null : Number(draft.taskId),
-                    reason: draft.reason,
-                    version: entry.version,
-                    member: memberId,
-                },
-                {
-                    preserveScroll: true,
-                    onSuccess: () => {
-                        cancelEditing();
+                router.put(
+                    entryRoutes.update.url({
+                        organization,
+                        timeEntry: entry.id,
+                    }),
+                    {
+                        date,
+                        started_at: startedAt,
+                        ended_at: endedAt,
+                        project_id: Number(draft.projectId),
+                        task_id:
+                            draft.taskId === null ? null : Number(draft.taskId),
+                        new_task_title: draft.newTaskTitle,
+                        reason: draft.reason,
+                        version: entry.version,
+                        overwrite,
+                        member: memberId,
                     },
-                    onError: (received) => {
-                        const failures = received as Record<string, string>;
+                    {
+                        preserveScroll: true,
+                        onSuccess: () => {
+                            cancelEditing();
+                        },
+                        onError: (received) => {
+                            const failures = received as Record<string, string>;
 
-                        setErrors(failures);
+                            setErrors(failures);
 
-                        if (failures.version !== undefined) {
-                            toast.error(failures.version);
-                        }
+                            if (failures.version !== undefined) {
+                                toast.error(failures.version);
+                            }
+                        },
+                        onFinish: () => setProcessing(false),
                     },
-                    onFinish: () => setProcessing(false),
-                },
-            );
+                );
+            });
         },
-        [cancelEditing, date, draft, memberId, organization, timezone],
+        [
+            cancelEditing,
+            date,
+            draft,
+            guardOverwrite,
+            memberId,
+            organization,
+            timezone,
+        ],
     );
 
     const confirmDelete = useCallback(
@@ -408,7 +634,7 @@ export default function TimeEntriesTable({
 
     useTimeEntryShortcuts({
         container,
-        editing: editingEntry !== null,
+        editing: editingEntry !== null || fillingGap !== null,
         onEditFocused: (entryId) => {
             const entry = tracked.find((row) => row.id === entryId);
 
@@ -419,6 +645,8 @@ export default function TimeEntriesTable({
         onCommit: () => {
             if (editingEntry !== null) {
                 confirmEditing(editingEntry);
+            } else {
+                confirmFillingGap();
             }
         },
         onCancel: cancelEditing,
@@ -444,7 +672,7 @@ export default function TimeEntriesTable({
                             <col />
                             <col />
                             <col />
-                            <col className="w-[96px]" />
+                            <col className="w-[168px]" />
                         </colgroup>
                         <thead className="[--band-end:var(--color-oxford)] [background:radial-gradient(60%_260%_at_0_0,rgb(122_52_173/0.55),transparent_60%),linear-gradient(180deg,#140b2e,var(--band-end))] dark:[--band-end:#0b1122]">
                             <tr className="h-11">
@@ -481,22 +709,24 @@ export default function TimeEntriesTable({
                             </tr>
                         </thead>
                         <tbody className="[&>tr:nth-child(even):not([data-adjusted])]:bg-muted/45 dark:[&>tr:nth-child(even):not([data-adjusted])]:bg-white/[0.025]">
-                            {canEdit && editingId === null && (
-                                <TimeEntryEditRow
-                                    isAddRow
-                                    limitToNowIn={limitToNowIn}
-                                    draft={addDraft}
-                                    projects={projects}
-                                    errors={errors}
-                                    processing={processing}
-                                    startedSuggestion={
-                                        suggestedStart || undefined
-                                    }
-                                    onChange={changeAddDraft}
-                                    onCancel={resetAdding}
-                                    onConfirm={confirmAdding}
-                                />
-                            )}
+                            {canEdit &&
+                                editingId === null &&
+                                fillingGap === null && (
+                                    <TimeEntryEditRow
+                                        isAddRow
+                                        limitToNowIn={limitToNowIn}
+                                        draft={addDraft}
+                                        projects={projects}
+                                        errors={errors}
+                                        processing={processing}
+                                        startedSuggestion={
+                                            suggestedStart || undefined
+                                        }
+                                        onChange={changeAddDraft}
+                                        onCancel={resetAdding}
+                                        onConfirm={confirmAdding}
+                                    />
+                                )}
 
                             {!canEdit && rows.length === 0 && (
                                 <tr>
@@ -509,13 +739,41 @@ export default function TimeEntriesTable({
                                 </tr>
                             )}
 
-                            {rows.map((row) => {
+                            {rows.map((row, index) => {
                                 if (row.kind === 'notWorking') {
-                                    return (
+                                    const gap = row.gap;
+
+                                    return fillingGap?.startedAt ===
+                                        gap.startedAt && draft !== null ? (
+                                        <TimeEntryEditRow
+                                            key={`gap-${gap.startedAt}`}
+                                            limitToNowIn={limitToNowIn}
+                                            earliest={clockOnDay(
+                                                gap.startedAt,
+                                                date,
+                                                timezone,
+                                            )}
+                                            latest={clockOnDay(
+                                                gap.endedAt,
+                                                date,
+                                                timezone,
+                                            )}
+                                            {...workedNeighbors(rows, index)}
+                                            draft={draft}
+                                            projects={projects}
+                                            errors={errors}
+                                            processing={processing}
+                                            onChange={changeDraft}
+                                            onCancel={cancelEditing}
+                                            onConfirm={confirmFillingGap}
+                                        />
+                                    ) : (
                                         <NotWorkingReadRow
-                                            key={`gap-${row.gap.startedAt}`}
-                                            gap={row.gap}
+                                            key={`gap-${gap.startedAt}`}
+                                            gap={gap}
                                             timezone={timezone}
+                                            canEdit={canEdit}
+                                            onEdit={() => startFillingGap(gap)}
                                         />
                                     );
                                 }
@@ -527,6 +785,14 @@ export default function TimeEntriesTable({
                                     <TimeEntryEditRow
                                         key={entry.id}
                                         limitToNowIn={limitToNowIn}
+                                        {...freeAround(
+                                            entry,
+                                            timeline,
+                                            date,
+                                            timezone,
+                                        )}
+                                        {...workedNeighbors(rows, index)}
+                                        currentTask={entry.task}
                                         draft={draft}
                                         projects={projects}
                                         errors={errors}
@@ -567,8 +833,6 @@ export default function TimeEntriesTable({
                 </div>
             </div>
 
-            <IntervalErrors errors={errors} repeated />
-
             <PaginationFooter paginator={entries} only={ONLY} />
 
             {!canEdit && readOnlyReason !== null && (
@@ -576,6 +840,14 @@ export default function TimeEntriesTable({
                     {readOnlyReason}
                 </p>
             )}
+
+            <OverwriteTimeDialog
+                conflicts={pendingOverwrite?.conflicts ?? []}
+                timezone={timezone}
+                processing={processing}
+                onCancel={() => setPendingOverwrite(null)}
+                onConfirm={() => pendingOverwrite?.proceed()}
+            />
 
             <DeleteTimeEntryDialog
                 key={pendingDelete?.id ?? 'no-pending-delete'}
