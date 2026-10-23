@@ -1,4 +1,4 @@
-import { Head } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import { BellRing, Plus, SearchX } from 'lucide-react';
 import { useRef, useState } from 'react';
 import AlertsSkeletonRows from '@/components/alerts/alerts-skeleton-rows';
@@ -9,6 +9,8 @@ import { Button } from '@/components/ui/button';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { updateQuery } from '@/lib/query-string';
 import type { QueryValue } from '@/lib/query-string';
+import { create as alertsCreate } from '@/routes/alerts';
+import type { Organization } from '@/types';
 import type {
     AlertStatusFilter,
     AlertTypeValue,
@@ -16,6 +18,11 @@ import type {
 } from '@/types/alerts';
 
 const ONLY = ['alerts', 'filters'];
+
+type PageProps = {
+    organizations: Organization[];
+    currentOrganizationId: number | null;
+};
 
 export default function Alerts({
     alerts,
@@ -63,6 +70,18 @@ export default function Alerts({
         applyFilters({ status: null, type: null, search: null });
     };
 
+    const { organizations, currentOrganizationId } = usePage<PageProps>().props;
+
+    const organization = organizations.find(
+        (candidate) => candidate.id === currentOrganizationId,
+    );
+
+    if (organization === undefined) {
+        return null;
+    }
+
+    const newAlertUrl = alertsCreate({ organization: organization.slug }).url;
+
     return (
         <>
             <Head title="Alerts" />
@@ -78,9 +97,11 @@ export default function Alerts({
                         </p>
                     </div>
                     <div className="ms-auto flex items-center gap-2">
-                        <Button size="sm">
-                            <Plus aria-hidden="true" />
-                            New alert
+                        <Button size="sm" asChild>
+                            <Link href={newAlertUrl}>
+                                <Plus aria-hidden="true" />
+                                New alert
+                            </Link>
                         </Button>
                     </div>
                 </header>
@@ -96,6 +117,7 @@ export default function Alerts({
 
                 <AlertsTable
                     alerts={alerts}
+                    organization={organization.slug}
                     body={isFiltering ? <AlertsSkeletonRows /> : undefined}
                     empty={
                         counts.all === 0 ? (
@@ -105,9 +127,11 @@ export default function Alerts({
                                 title="No alerts yet"
                                 body="Create an alert to remind people when a task runs long, nears its estimate or idle time builds up."
                                 action={
-                                    <Button variant="outline" size="sm">
-                                        <Plus aria-hidden="true" />
-                                        New alert
+                                    <Button variant="outline" size="sm" asChild>
+                                        <Link href={newAlertUrl}>
+                                            <Plus aria-hidden="true" />
+                                            New alert
+                                        </Link>
                                     </Button>
                                 }
                             />

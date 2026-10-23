@@ -43,6 +43,26 @@ class AlertsController
         ]);
     }
 
+    public function create(): Response
+    {
+        $this->authorize('create', Alert::class);
+
+        return Inertia::render('alerts/placeholder', [
+            'title'     => 'New alert',
+            'alertName' => null,
+        ]);
+    }
+
+    public function edit(Alert $alert): Response
+    {
+        $this->authorize('update', $alert);
+
+        return Inertia::render('alerts/placeholder', [
+            'title'     => 'Edit alert',
+            'alertName' => $alert->name,
+        ]);
+    }
+
     /** @return array{all: int, active: int, paused: int} */
     private function statusCounts(): array
     {

@@ -8,11 +8,17 @@ const HEAD_CLASSES =
 
 type Props = {
     readonly alerts: Alert[];
+    readonly organization: string;
     readonly empty?: ReactNode;
     readonly body?: ReactNode;
 };
 
-export default function AlertsTable({ alerts, empty, body }: Props) {
+export default function AlertsTable({
+    alerts,
+    organization,
+    empty,
+    body,
+}: Props) {
     const showEmpty = body === undefined && alerts.length === 0;
 
     return (
@@ -62,7 +68,11 @@ export default function AlertsTable({ alerts, empty, body }: Props) {
                         {body}
                         {body === undefined &&
                             alerts.map((alert) => (
-                                <AlertRow key={alert.id} alert={alert} />
+                                <AlertRow
+                                    key={alert.id}
+                                    alert={alert}
+                                    organization={organization}
+                                />
                             ))}
                         {showEmpty && (
                             <tr>

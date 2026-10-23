@@ -1,7 +1,9 @@
+import { Link } from '@inertiajs/react';
 import { Clock, Gauge, Hourglass } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
+import { edit as alertsEdit } from '@/routes/alerts';
 import type { AlertRow as Alert, AlertTypeValue } from '@/types/alerts';
 
 const TYPE_ICONS: Record<AlertTypeValue, LucideIcon> = {
@@ -31,13 +33,23 @@ function TwoLine({
     );
 }
 
-export default function AlertRow({ alert }: { readonly alert: Alert }) {
+type Props = {
+    readonly alert: Alert;
+    readonly organization: string;
+};
+
+export default function AlertRow({ alert, organization }: Props) {
     const TypeIcon = TYPE_ICONS[alert.type];
 
     return (
-        <tr className="h-[68px] border-t border-divider text-[13px]/[18px] font-medium text-body first:border-t-0">
+        <tr className="relative h-[68px] border-t border-divider text-[13px]/[18px] font-medium text-body transition-colors first:border-t-0 focus-within:bg-accent/60 hover:bg-accent/60">
             <td className={ALERT_CELL_CLASSES}>
-                <TwoLine title={alert.name} meta={alert.triggerSummary} />
+                <Link
+                    href={alertsEdit({ organization, alert: alert.id }).url}
+                    className="block rounded-sm after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:rounded-sm focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset"
+                >
+                    <TwoLine title={alert.name} meta={alert.triggerSummary} />
+                </Link>
             </td>
             <td className={ALERT_CELL_CLASSES}>
                 <Badge variant="tint">
@@ -54,7 +66,7 @@ export default function AlertRow({ alert }: { readonly alert: Alert }) {
             <td className={ALERT_CELL_CLASSES}>
                 <span className="block truncate">{alert.notifiesLabel}</span>
             </td>
-            <td className={ALERT_CELL_CLASSES}>
+            <td className={`${ALERT_CELL_CLASSES} relative z-10`}>
                 <Switch
                     checked={alert.active}
                     disabled

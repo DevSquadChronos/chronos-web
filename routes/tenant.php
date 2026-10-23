@@ -119,4 +119,6 @@ Route::prefix('task-templates')->as('task-templates.')->group(function () {
 
 Route::prefix('alerts')->as('alerts.')->group(function () {
     Route::get('/', [AlertsController::class, 'index'])->name('index');
+    Route::get('/create', [AlertsController::class, 'create'])->name('create');
+    Route::get('/{alert}/edit', [AlertsController::class, 'edit'])->name('edit');
 });

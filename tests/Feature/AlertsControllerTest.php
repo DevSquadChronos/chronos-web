@@ -371,3 +371,48 @@ test('an organization with no alerts gets an empty list and zero counts', functi
             ->has('alerts', 0)
             ->where('counts', ['all' => 0, 'active' => 0, 'paused' => 0]));
 });
+
+test('new alert and edit alert open the DTT-212 placeholder', function () {
+    [$owner, $organization] = alertsOwner();
+
+    $alert = $organization->run(fn() => Alert::factory()->create(['name' => 'Hourly check-in']));
+
+    actingAs($owner)
+        ->get(route('alerts.create', ['organization' => $organization->slug]))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->component('alerts/placeholder')
+            ->where('title', 'New alert')
+            ->where('alertName', null));
+
+    actingAs($owner)
+        ->get(route('alerts.edit', ['organization' => $organization->slug, 'alert' => $alert->id]))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->component('alerts/placeholder')
+            ->where('title', 'Edit alert')
+            ->where('alertName', 'Hourly check-in'));
+});
+
+test('the placeholders are forbidden without the manage alerts permission', function () {
+    [, $organization] = alertsOwner();
+    $member           = activeMemberOf($organization);
+
+    $alert = $organization->run(fn() => Alert::factory()->create());
+
+    actingAs($member)
+        ->get(route('alerts.create', ['organization' => $organization->slug]))
+        ->assertForbidden();
+
+    actingAs($member)
+        ->get(route('alerts.edit', ['organization' => $organization->slug, 'alert' => $alert->id]))
+        ->assertForbidden();
+});
+
+test('editing an alert that does not exist is not found', function () {
+    [$owner, $organization] = alertsOwner();
+
+    actingAs($owner)
+        ->get(route('alerts.edit', ['organization' => $organization->slug, 'alert' => 999999]))
+        ->assertNotFound();
+});
