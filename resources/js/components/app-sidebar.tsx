@@ -52,6 +52,7 @@ type PageProps = {
             manageRoles: boolean;
             manageMembers: boolean;
             manageProjects: boolean;
+            manageAlerts: boolean;
             manageOrganization: boolean;
             deleteOrganization: boolean;
         };

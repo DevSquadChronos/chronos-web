@@ -61,6 +61,22 @@ test('can.organization.viewTeamScreencasts follows the role default permissions'
         ->assertInertia(fn(Assert $page) => $page->where('can.organization.viewTeamScreencasts', false));
 });
 
+test('can.organization.manageAlerts is granted to owners and not to members', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $member = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
+
+    actingAs($owner)
+        ->get(route('time.edit', ['organization' => $organization->slug]))
+        ->assertInertia(fn(Assert $page) => $page->where('can.organization.manageAlerts', true));
+
+    actingAs($member)
+        ->get(route('time.edit', ['organization' => $organization->slug]))
+        ->assertInertia(fn(Assert $page) => $page->where('can.organization.manageAlerts', false));
+});
+
 test('organizations prop exposes the role display name instead of the raw slug', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
