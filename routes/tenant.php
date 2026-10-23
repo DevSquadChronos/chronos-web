@@ -67,6 +67,7 @@ Route::prefix('settings/integrations')->as('integrations.')->group(function () {
     Route::post('/jira/connect', [JiraIntegrationController::class, 'connect'])->middleware('throttle:10,1')->name('jira.connect');
     Route::get('/jira/callback', [JiraIntegrationController::class, 'callback'])->middleware('throttle:10,1')->name('jira.callback');
     Route::post('/jira/sync', [JiraIntegrationController::class, 'sync'])->middleware('throttle:10,1')->name('jira.sync');
+    Route::put('/jira/projects/{jiraProject}', [JiraIntegrationController::class, 'link'])->middleware('throttle:60,1')->name('jira.projects.link');
 });
 
 Route::prefix('roles')->as('roles.')->group(function () {

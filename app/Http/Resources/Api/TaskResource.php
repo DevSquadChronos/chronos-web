@@ -22,9 +22,10 @@ class TaskResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            'id'      => $this->id,
-            'title'   => $this->title,
-            'project' => [
+            'id'       => $this->id,
+            'title'    => $this->title,
+            'jira_key' => $this->jiraKey(),
+            'project'  => [
                 'id'   => $this->project_id,
                 'name' => $this->getAttribute('project_name'),
             ],

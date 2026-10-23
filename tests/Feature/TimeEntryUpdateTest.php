@@ -5,6 +5,7 @@ declare(strict_types = 1);
 use App\Enums\TimeEntryAdjustmentAction;
 use App\Models\Project;
 use App\Models\Screenshot;
+use App\Models\Task;
 use App\Models\TimeEntry;
 use App\Models\TimeEntryAdjustment;
 use App\Models\User;
@@ -284,4 +285,29 @@ test('a correction that still covers every screenshot is confirmed without a war
         ->assertSessionHasNoErrors()
         ->assertInertiaFlash('toast.type', 'success')
         ->assertInertiaFlash('toast.message', 'Time entry updated.');
+});
+
+test('an entry keeps its retired jira task on update, but no other entry can switch to it', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+    $retired      = $organization->run(fn() => Task::factory()->retiredFromJira()->create(['project_id' => $project->id]));
+    $entry        = editTimeEntryFor($organization, $member, $project, '2026-09-15T09:00:00Z', '2026-09-15T11:00:00Z', $retired);
+    $other        = editTimeEntryFor($organization, $member, $project, '2026-09-15T12:00:00Z', '2026-09-15T13:00:00Z');
+
+    actingAs($member)
+        ->put(timeEntryUpdateUrl($organization, $entry), timeEntryUpdatePayload($project, $entry, ['task_id' => $retired->id]))
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    actingAs($member)
+        ->put(timeEntryUpdateUrl($organization, $other), timeEntryUpdatePayload($project, $other, [
+            'started_at' => '2026-09-15T12:00:00.000Z',
+            'ended_at'   => '2026-09-15T12:30:00.000Z',
+            'task_id'    => $retired->id,
+        ]))
+        ->assertSessionHasErrors(['task_id' => 'Pick a task that belongs to the selected project.']);
+
+    expect($organization->run(fn() => $entry->fresh()->task_id))->toBe($retired->id)
+        ->and($organization->run(fn() => $other->fresh()->task_id))->toBeNull();
 });

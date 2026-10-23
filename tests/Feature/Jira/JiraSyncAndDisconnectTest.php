@@ -8,6 +8,7 @@ use App\Jobs\SyncJiraProjectsJob;
 use App\Models\JiraConnection;
 use App\Models\JiraProject;
 use App\Models\JiraTask;
+use App\Models\Project;
 use App\Models\Task;
 use App\Models\TimeEntry;
 use App\Models\User;
@@ -113,6 +114,29 @@ test('disconnect removes the connection and its synced copy only', function () {
     actingAs($owner)
         ->get(route('integrations.index', ['organization' => $organization->slug]))
         ->assertInertia(fn(Assert $page) => $page->where('jiraConnected', false));
+});
+
+test('disconnect retires every live jira task and keeps their time entries', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    [$task, $timeEntry] = $organization->run(function () {
+        $project  = Project::factory()->create();
+        $jiraTask = JiraTask::factory()->for(JiraProject::factory()->linkedTo($project))->create();
+        $task     = Task::factory()->fromJira($jiraTask)->create(['project_id' => $project->id]);
+
+        return [$task, TimeEntry::factory()->forTask($task)->create()];
+    });
+
+    actingAs($owner)
+        ->delete(route('integrations.jira.destroy', ['organization' => $organization->slug]))
+        ->assertRedirect();
+
+    $organization->run(function () use ($task, $timeEntry) {
+        expect($task->refresh()->jira_task_id)->toBeNull()
+            ->and($task->is_from_jira)->toBeTrue()
+            ->and($timeEntry->refresh()->task_id)->toBe($task->id);
+    });
 });
 
 test('disconnect needs a connection', function () {

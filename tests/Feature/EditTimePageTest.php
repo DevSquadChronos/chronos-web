@@ -3,6 +3,8 @@
 declare(strict_types = 1);
 
 use App\Http\Requests\TimeEntries\ShowDayRequest;
+use App\Models\JiraProject;
+use App\Models\JiraTask;
 use App\Models\Organization;
 use App\Models\Project;
 use App\Models\Task;
@@ -391,8 +393,8 @@ test('the day is read with a flat number of queries however many entries it hold
                 'project_id'       => $project->id,
                 'task_id'          => $task->id,
                 'user_id'          => $member->id,
-                'started_at'       => CarbonImmutable::parse('2026-09-15T08:00:00Z')->addHour($index),
-                'ended_at'         => CarbonImmutable::parse('2026-09-15T08:30:00Z')->addHour($index),
+                'started_at'       => CarbonImmutable::parse('2026-09-15T08:00:00Z')->addHour(),
+                'ended_at'         => CarbonImmutable::parse('2026-09-15T08:30:00Z')->addHour(),
                 'captured_seconds' => 1800,
                 'tracked_seconds'  => 1800,
             ]);
@@ -1094,4 +1096,34 @@ test('an entry the owner changed themselves carries no attribution', function ()
                 ->where('entries.data.0.reason', 'Fixed it myself')
                 ->where('entries.data.0.changedBy', null)
         );
+});
+
+test('the page offers live jira tasks with their key and shows the key on entries', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+
+    [$live, $ordinary] = $organization->run(function () use ($project) {
+        $jiraTask = JiraTask::factory()->for(JiraProject::factory()->linkedTo($project))->create(['key' => 'MOB-1', 'name' => 'Login screen']);
+
+        Task::factory()->retiredFromJira()->create(['project_id' => $project->id, 'title' => 'Done issue']);
+
+        return [
+            Task::factory()->fromJira($jiraTask)->create(['project_id' => $project->id]),
+            Task::factory()->create(['project_id' => $project->id, 'title' => 'Ordinary task']),
+        ];
+    });
+
+    editTimeEntryFor($organization, $member, $project, '2026-09-15T09:00:00Z', '2026-09-15T10:00:00Z', $live);
+
+    actingAs($member)
+        ->withSession([ShowDayRequest::SESSION_KEY => '2026-09-15'])
+        ->get(editTimeUrl($organization))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->where('projects.0.tasks', [
+                ['id' => $live->id, 'title' => 'Login screen', 'jiraKey' => 'MOB-1'],
+                ['id' => $ordinary->id, 'title' => 'Ordinary task', 'jiraKey' => null],
+            ])
+            ->where('entries.data.0.task.jiraKey', 'MOB-1'));
 });

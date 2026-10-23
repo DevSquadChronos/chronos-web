@@ -6,6 +6,7 @@ namespace Database\Factories;
 
 use App\Models\JiraConnection;
 use App\Models\JiraProject;
+use App\Models\Project;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
 
@@ -30,5 +31,10 @@ class JiraProjectFactory extends Factory
     public function newlySynced(): static
     {
         return $this->state(fn() => ['is_new' => true]);
+    }
+
+    public function linkedTo(Project $project): static
+    {
+        return $this->state(fn() => ['project_id' => $project->id]);
     }
 }

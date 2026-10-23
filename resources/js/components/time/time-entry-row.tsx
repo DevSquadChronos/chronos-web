@@ -14,6 +14,7 @@ import { formatClock, formatDuration } from '@/lib/time-entries';
 import { cn } from '@/lib/utils';
 import type {
     EditTimeProjectOption,
+    EditTimeTaskOption,
     NotWorkingRow as GapRow,
     TimeEntryRow as EntryRow,
 } from '@/types/time-entries';
@@ -175,8 +176,15 @@ export function NotWorkingReadRow({
     );
 }
 
+function taskLabel(task: Readonly<EditTimeTaskOption>): string {
+    return task.jiraKey === null
+        ? task.title
+        : `${task.jiraKey} · ${task.title}`;
+}
+
 type EditProps = {
     readonly draft: EntryDraft;
+    readonly entry?: EntryRow;
     readonly projects: readonly EditTimeProjectOption[];
     readonly errors: Readonly<Record<string, string>>;
     readonly processing: boolean;
@@ -187,6 +195,7 @@ type EditProps = {
 
 export function TimeEntryEditRow({
     draft,
+    entry,
     projects,
     errors,
     processing,
@@ -198,9 +207,19 @@ export function TimeEntryEditRow({
         projects.find((option) => String(option.id) === draft.projectId) ??
         null;
 
-    const taskOptions = (project?.tasks ?? []).map((task) => ({
+    const currentTask = entry?.task ?? null;
+    const projectTasks = project?.tasks ?? [];
+    const keepsCurrentTask =
+        currentTask !== null &&
+        !currentTask.isAdHoc &&
+        String(entry?.project.id) === draft.projectId &&
+        !projectTasks.some((task) => task.id === currentTask.id);
+
+    const taskOptions = (
+        keepsCurrentTask ? [...projectTasks, currentTask] : projectTasks
+    ).map((task) => ({
         value: String(task.id),
-        label: task.title,
+        label: taskLabel(task),
     }));
 
     const taskValue =

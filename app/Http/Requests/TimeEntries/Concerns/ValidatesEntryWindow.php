@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Http\Requests\TimeEntries\Concerns;
 
+use App\Builders\TasksBuilder;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\TimeEntry;
@@ -123,10 +124,16 @@ trait ValidatesEntryWindow
             return;
         }
 
+        $timeEntry = $this->route('timeEntry');
+
         $taskBelongsToProject = Task::query()
             ->whereKey($taskId)
             ->where('project_id', $projectId)
-            ->where('is_ad_hoc', false)
+            ->when(
+                $timeEntry instanceof TimeEntry && $timeEntry->task_id === $taskId,
+                fn(TasksBuilder $query) => $query->where('is_ad_hoc', false),
+                fn(TasksBuilder $query) => $query->offered(),
+            )
             ->exists();
 
         if (!$taskBelongsToProject) {

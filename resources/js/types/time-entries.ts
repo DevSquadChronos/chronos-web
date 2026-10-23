@@ -4,6 +4,7 @@ export type TimeEntryTask = {
     id: number;
     title: string;
     isAdHoc: boolean;
+    jiraKey: string | null;
 };
 
 export type TimeEntryProject = {
@@ -28,6 +29,7 @@ export type TimeEntryRow = {
 export type EditTimeTaskOption = {
     id: number;
     title: string;
+    jiraKey: string | null;
 };
 
 export type EditTimeProjectOption = {

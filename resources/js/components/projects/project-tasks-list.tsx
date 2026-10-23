@@ -1,4 +1,5 @@
 import { MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -34,11 +35,15 @@ export default function ProjectTasksList({
                     className="flex items-center gap-2 px-2 py-2.5"
                 >
                     <div className="min-w-0 flex-1">
-                        <p
-                            className="truncate text-sm font-medium"
-                            title={task.title}
-                        >
-                            {task.title}
+                        <p className="flex min-w-0 items-center gap-2 text-sm font-medium">
+                            <span className="truncate" title={task.title}>
+                                {task.title}
+                            </span>
+                            {task.jiraKey !== null && (
+                                <Badge variant="primary" className="shrink-0">
+                                    Jira {task.jiraKey}
+                                </Badge>
+                            )}
                         </p>
                         <p
                             className="truncate text-sm text-muted-foreground"
@@ -48,7 +53,7 @@ export default function ProjectTasksList({
                         </p>
                     </div>
 
-                    {canManageTasks && (
+                    {canManageTasks && task.jiraKey === null && (
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
                                 <Button

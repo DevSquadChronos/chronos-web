@@ -241,7 +241,7 @@ class EditTimeController
 
     /**
      * @param  ?array<int, int> $allowedProjectIds
-     * @return array<int, array{id: int, name: string, tasks: array<int, array{id: int, title: string}>}>
+     * @return array<int, array{id: int, name: string, tasks: array<int, array{id: int, title: string, jiraKey: ?string}>}>
      */
     private function trackableProjects(User $member, ?array $allowedProjectIds = null): array
     {
@@ -251,7 +251,7 @@ class EditTimeController
             ->whereNull('archived_at')
             ->whereIn('id', DB::table('project_user')->where('organization_id', tenant()?->getTenantKey())->where('user_id', $member->id)->select('project_id'))
             ->when($allowedProjectIds !== null, fn($query) => $query->whereIn('id', $allowedProjectIds ?? []))
-            ->with(['tasks' => fn($query) => $query->where('is_ad_hoc', false)->select(['id', 'project_id', 'title'])->orderBy('title')])
+            ->with(['tasks' => fn($query) => $query->offered()->select(['id', 'project_id', 'title', 'jira_issue_key', 'is_from_jira'])->orderBy('title')])
             ->orderBy('name')
             ->get();
 
@@ -260,7 +260,7 @@ class EditTimeController
                 'id'    => $project->id,
                 'name'  => $project->name,
                 'tasks' => $project->tasks
-                    ->map(fn(Task $task): array => ['id' => $task->id, 'title' => $task->title])
+                    ->map(fn(Task $task): array => ['id' => $task->id, 'title' => $task->title, 'jiraKey' => $task->jiraKey()])
                     ->values()
                     ->all(),
             ])

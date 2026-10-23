@@ -3,7 +3,10 @@
 declare(strict_types = 1);
 
 use App\Enums\TimeEntryAdjustmentAction;
+use App\Models\JiraProject;
+use App\Models\JiraTask;
 use App\Models\Project;
+use App\Models\Task;
 use App\Models\TimeEntry;
 use App\Models\TimeEntryAdjustment;
 use App\Models\User;
@@ -172,4 +175,26 @@ test('a store with no member still belongs to whoever created it', function () {
     $organization->run(function () use ($member): void {
         expect(TimeEntry::query()->where('user_id', $member->id)->count())->toBe(1);
     });
+});
+
+test('a live jira task can be picked and a retired one is rejected', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+
+    [$live, $retired] = $organization->run(fn() => [
+        Task::factory()->fromJira(JiraTask::factory()->for(JiraProject::factory()->linkedTo($project))->create())->create(['project_id' => $project->id]),
+        Task::factory()->retiredFromJira()->create(['project_id' => $project->id]),
+    ]);
+
+    actingAs($member)
+        ->post(timeEntryStoreUrl($organization), timeEntryStorePayload($project, ['task_id' => $retired->id]))
+        ->assertSessionHasErrors(['task_id' => 'Pick a task that belongs to the selected project.']);
+
+    actingAs($member)
+        ->post(timeEntryStoreUrl($organization), timeEntryStorePayload($project, ['task_id' => $live->id]))
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    expect($organization->run(fn() => TimeEntry::query()->sole()->task_id))->toBe($live->id);
 });

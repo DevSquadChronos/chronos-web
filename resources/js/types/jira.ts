@@ -14,9 +14,17 @@ export type JiraProjectRow = {
     readonly key: string;
     readonly name: string;
     readonly isNew: boolean;
+    readonly chronosProjectId: number | null;
+};
+
+export type ChronosProjectOption = {
+    readonly id: number;
+    readonly name: string;
+    readonly archived: boolean;
 };
 
 export type JiraIntegrationPageProps = {
     readonly jira: JiraConnectionProps | null;
     readonly jiraProjects: JiraProjectRow[];
+    readonly chronosProjects: ChronosProjectOption[];
 };

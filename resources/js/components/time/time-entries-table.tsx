@@ -408,6 +408,7 @@ export default function TimeEntriesTable({
                                 <TimeEntryEditRow
                                     key={entry.id}
                                     draft={draft}
+                                    entry={entry}
                                     projects={projects}
                                     errors={errors}
                                     processing={processing}

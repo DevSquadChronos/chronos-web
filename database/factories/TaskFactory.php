@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace Database\Factories;
 
+use App\Models\JiraTask;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
@@ -42,5 +43,26 @@ class TaskFactory extends Factory
     public function requestedBy(User $user): static
     {
         return $this->state(fn() => ['requested_by_user_id' => $user->id]);
+    }
+
+    public function fromJira(JiraTask $jiraTask): static
+    {
+        return $this->state(fn() => [
+            'is_from_jira'   => true,
+            'jira_task_id'   => $jiraTask->id,
+            'jira_issue_id'  => $jiraTask->jira_id,
+            'jira_issue_key' => $jiraTask->key,
+            'title'          => $jiraTask->name,
+        ]);
+    }
+
+    public function retiredFromJira(): static
+    {
+        return $this->state(fn() => [
+            'is_from_jira'   => true,
+            'jira_task_id'   => null,
+            'jira_issue_id'  => (string) fake()->unique()->numberBetween(100000, 999999),
+            'jira_issue_key' => Str::upper(fake()->lexify('???')) . '-' . fake()->unique()->numberBetween(1, 9999),
+        ]);
     }
 }

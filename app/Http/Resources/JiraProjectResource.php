@@ -19,10 +19,11 @@ class JiraProjectResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            'id'    => $this->id,
-            'key'   => $this->key,
-            'name'  => $this->name,
-            'isNew' => $this->is_new,
+            'id'               => $this->id,
+            'key'              => $this->key,
+            'name'             => $this->name,
+            'isNew'            => $this->is_new,
+            'chronosProjectId' => $this->project_id,
         ];
     }
 }
