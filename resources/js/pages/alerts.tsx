@@ -1,5 +1,5 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import { BellRing, Plus, SearchX } from 'lucide-react';
+import { BellRing, MonitorSmartphone, Plus, SearchX } from 'lucide-react';
 import { useRef, useState } from 'react';
 import AlertsSkeletonRows from '@/components/alerts/alerts-skeleton-rows';
 import AlertsTable from '@/components/alerts/alerts-table';
@@ -155,6 +155,17 @@ export default function Alerts({
                         )
                     }
                 />
+
+                <p className="flex items-start gap-2 text-[13px]/[18px] font-medium text-pretty text-muted-foreground">
+                    <MonitorSmartphone
+                        className="mt-px size-4 shrink-0 text-brand"
+                        aria-hidden="true"
+                    />
+                    <span>
+                        Alerts arrive as desktop app notifications. People who
+                        are not running the desktop app don&apos;t receive them.
+                    </span>
+                </p>
             </div>
         </>
     );
