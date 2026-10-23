@@ -18,6 +18,7 @@ const ORGANIZATION_TABLES = [
     'project_user',
     'tasks',
     'task_templates',
+    'alerts',
     'jira_connections',
     'project_jira_links',
     'monitoring_settings',
