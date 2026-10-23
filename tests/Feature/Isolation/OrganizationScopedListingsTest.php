@@ -2,6 +2,7 @@
 
 declare(strict_types = 1);
 
+use App\Models\Alert;
 use App\Models\OrganizationInvitation;
 use App\Models\Project;
 use App\Models\Role;
@@ -155,4 +156,21 @@ test('the usb devices list of a member of two organizations only shows the curre
     ])->viewData('page')['props']['usbDeviceEvents'];
 
     expect(collect($events['data'])->pluck('id')->all())->toBe([$own->id]);
+});
+
+test('the alerts list only shows and counts the current organization alerts', function () {
+    $owner = User::factory()->withOrganization()->create();
+    $a     = $owner->currentOrganization;
+
+    $b = User::factory()->withOrganization()->create()->currentOrganization;
+
+    $a->run(fn() => Alert::factory()->create(['name' => 'Own alert']));
+    $b->run(fn() => Alert::factory()->count(3)->paused()->create());
+
+    actingAs($owner)
+        ->get(alertsUrl($a))
+        ->assertInertia(fn($page) => $page
+            ->has('alerts', 1)
+            ->where('alerts.0.name', 'Own alert')
+            ->where('counts', ['all' => 1, 'active' => 1, 'paused' => 0]));
 });

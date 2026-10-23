@@ -303,6 +303,14 @@ function screencastsUrl(Organization | string $organization, array $query = []):
 }
 
 /** @param array<string, mixed> $query */
+function alertsUrl(Organization | string $organization, array $query = []): string
+{
+    $slug = $organization instanceof Organization ? $organization->slug : $organization;
+
+    return route('alerts.index', ['organization' => $slug, ...$query]);
+}
+
+/** @param array<string, mixed> $query */
 function userDashboardUrl(Organization $organization, array $query = []): string
 {
     return route('dashboard.index', ['organization' => $organization->slug, ...$query]);

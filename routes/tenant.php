@@ -3,6 +3,7 @@
 declare(strict_types = 1);
 
 use App\Http\Controllers\AdminDashboardController;
+use App\Http\Controllers\AlertsController;
 use App\Http\Controllers\AllowedDomainsController;
 use App\Http\Controllers\EditTimeController;
 use App\Http\Controllers\InvitationController;
@@ -114,4 +115,8 @@ Route::prefix('task-templates')->as('task-templates.')->group(function () {
     Route::post('/', [TaskTemplatesController::class, 'store'])->name('store');
     Route::put('/{taskTemplate}', [TaskTemplatesController::class, 'update'])->name('update');
     Route::delete('/{taskTemplate}', [TaskTemplatesController::class, 'destroy'])->name('destroy');
+});
+
+Route::prefix('alerts')->as('alerts.')->group(function () {
+    Route::get('/', [AlertsController::class, 'index'])->name('index');
 });

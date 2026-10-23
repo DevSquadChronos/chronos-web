@@ -1,0 +1,294 @@
+<?php
+
+declare(strict_types = 1);
+
+use App\Enums\AlertRecipient;
+use App\Enums\OrganizationPermission;
+use App\Models\Alert;
+use App\Models\Organization;
+use App\Models\Project;
+use App\Models\Role;
+use App\Models\User;
+use Inertia\Testing\AssertableInertia as Assert;
+
+use function Pest\Laravel\actingAs;
+
+/** @return array{0: User, 1: Organization} */
+function alertsOwner(): array
+{
+    $owner = User::factory()->withOrganization()->create();
+
+    return [$owner, $owner->currentOrganization];
+}
+
+/** @return array<string, mixed> */
+function alertRow(User $viewer, Organization $organization, Alert $alert): array
+{
+    $rows = [];
+
+    actingAs($viewer)
+        ->get(alertsUrl($organization))
+        ->assertOk()
+        ->assertInertia(function (Assert $page) use (&$rows) {
+            $rows = $page->toArray()['props']['alerts'];
+
+            return $page;
+        });
+
+    return collect($rows)->firstWhere('id', $alert->id);
+}
+
+test('an owner sees every alert with the active and paused counts', function () {
+    [$owner, $organization] = alertsOwner();
+
+    $organization->run(function () {
+        Alert::factory()->count(3)->create();
+        Alert::factory()->paused()->create();
+    });
+
+    actingAs($owner)
+        ->get(alertsUrl($organization))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->component('alerts')
+            ->has('alerts', 4)
+            ->where('counts', ['all' => 4, 'active' => 3, 'paused' => 1])
+            ->where('filters', ['status' => 'all', 'type' => null, 'search' => null]));
+});
+
+test('alerts are listed newest first', function () {
+    [$owner, $organization] = alertsOwner();
+
+    $organization->run(function () {
+        Alert::factory()->create(['name' => 'Oldest', 'created_at' => now()->subDays(2)]);
+        Alert::factory()->create(['name' => 'Newest', 'created_at' => now()]);
+        Alert::factory()->create(['name' => 'Middle', 'created_at' => now()->subDay()]);
+    });
+
+    actingAs($owner)
+        ->get(alertsUrl($organization))
+        ->assertInertia(fn(Assert $page) => $page
+            ->where('alerts.0.name', 'Newest')
+            ->where('alerts.1.name', 'Middle')
+            ->where('alerts.2.name', 'Oldest'));
+});
+
+test('a member without the manage alerts permission is forbidden', function () {
+    [, $organization] = alertsOwner();
+
+    actingAs(activeMemberOf($organization))
+        ->get(alertsUrl($organization))
+        ->assertForbidden();
+});
+
+test('a custom role holding the manage alerts permission can open the alerts page', function () {
+    [, $organization] = alertsOwner();
+
+    $role = $organization->run(fn() => Role::factory()->withPermissions(OrganizationPermission::ManageAlerts)->create());
+    $user = User::factory()->create();
+    $organization->users()->attach($user, ['role_id' => $role->id]);
+
+    actingAs($user)
+        ->get(alertsUrl($organization))
+        ->assertOk();
+});
+
+test('each row carries the type label, trigger summary and notifies label', function (Closure $factory, string $typeLabel, string $summary) {
+    [$owner, $organization] = alertsOwner();
+
+    $alert = $organization->run(fn() => $factory()->create());
+
+    expect(alertRow($owner, $organization, $alert))
+        ->toMatchArray([
+            'typeLabel'      => $typeLabel,
+            'triggerSummary' => $summary,
+            'active'         => true,
+        ]);
+})->with([
+    'every hour'           => [fn() => Alert::factory()->hourly(1), 'Hours on a task', 'Every 1h added to a task'],
+    'every half hour'      => [fn() => Alert::factory()->hourly(0.5), 'Hours on a task', 'Every 0.5h added to a task'],
+    'unsorted thresholds'  => [fn() => Alert::factory()->estimate([100, 50, 80]), 'Task estimate', 'At 50 · 80 · 100% of the estimate'],
+    'idle after two hours' => [fn() => Alert::factory()->idle(20, 2), 'Idle time', 'Idle above 20% · after 2h tracked'],
+]);
+
+test('notifies lists the recipients in a fixed order', function (array $recipients, string $label) {
+    [$owner, $organization] = alertsOwner();
+
+    $alert = $organization->run(fn() => Alert::factory()->notifying(...$recipients)->create());
+
+    expect(alertRow($owner, $organization, $alert)['notifiesLabel'])->toBe($label);
+})->with([
+    'member and manager' => [[AlertRecipient::Manager, AlertRecipient::Member], 'Member · Manager'],
+    'everyone'           => [[AlertRecipient::Admin, AlertRecipient::Member, AlertRecipient::Manager], 'Member · Manager · Admins'],
+    'no one'             => [[], 'No one'],
+]);
+
+test('a paused alert reports itself as inactive', function () {
+    [$owner, $organization] = alertsOwner();
+
+    $alert = $organization->run(fn() => Alert::factory()->paused()->create());
+
+    expect(alertRow($owner, $organization, $alert)['active'])->toBeFalse();
+});
+
+test('applies to names the scope of projects', function () {
+    [$owner, $organization] = alertsOwner();
+
+    [$all, $single, $several] = $organization->run(function () {
+        $chronos   = Project::factory()->create(['name' => 'Chronos Redesign']);
+        $marketing = Project::factory()->create(['name' => 'Marketing Site']);
+
+        return [
+            Alert::factory()->create(),
+            Alert::factory()->forProjects($chronos)->create(),
+            Alert::factory()->forProjects($chronos, $marketing)->create(),
+        ];
+    });
+
+    expect(alertRow($owner, $organization, $all)['projectsLabel'])->toBe('All active projects')
+        ->and(alertRow($owner, $organization, $single)['projectsLabel'])->toBe('Chronos Redesign')
+        ->and(alertRow($owner, $organization, $several)['projectsLabel'])->toBe('2 projects');
+});
+
+test('archived projects drop out of the scope and the reach', function () {
+    [$owner, $organization] = alertsOwner();
+    $member                 = activeMemberOf($organization);
+
+    [$partly, $fully] = $organization->run(function () use ($organization, $member) {
+        $active   = Project::factory()->create(['name' => 'Still active']);
+        $archived = Project::factory()->archived()->create();
+        attachToProject($organization, $archived, $member);
+
+        return [
+            Alert::factory()->forProjects($active, $archived)->create(),
+            Alert::factory()->forProjects($archived)->create(),
+        ];
+    });
+
+    expect(alertRow($owner, $organization, $partly))->toMatchArray(['projectsLabel' => 'Still active', 'reach' => 0])
+        ->and(alertRow($owner, $organization, $fully))->toMatchArray([
+            'projectsLabel' => 'No active projects',
+            'reach'         => 0,
+            'reachLabel'    => '0 people',
+        ]);
+});
+
+test('reach counts each active member of the scoped projects once', function () {
+    [$owner, $organization] = alertsOwner();
+    $both                   = activeMemberOf($organization);
+    $onlyFirst              = activeMemberOf($organization);
+    $deactivated            = activeMemberOf($organization);
+    $outsider               = activeMemberOf($organization);
+    $organization->users()->updateExistingPivot($deactivated->id, ['deactivated_at' => now()]);
+
+    $alert = $organization->run(function () use ($organization, $both, $onlyFirst, $deactivated, $outsider) {
+        $first  = Project::factory()->create();
+        $second = Project::factory()->create();
+        $other  = Project::factory()->create();
+
+        attachToProject($organization, $first, $both);
+        attachToProject($organization, $second, $both);
+        attachToProject($organization, $first, $onlyFirst);
+        attachToProject($organization, $first, $deactivated);
+        attachToProject($organization, $other, $outsider);
+
+        return Alert::factory()->forProjects($first, $second)->create();
+    });
+
+    expect(alertRow($owner, $organization, $alert))->toMatchArray([
+        'peopleLabel' => 'Everyone',
+        'reach'       => 2,
+        'reachLabel'  => '2 people',
+    ]);
+});
+
+test('teams filter the reach by role and show the current role names', function () {
+    [$owner, $organization] = alertsOwner();
+    activeMemberOf($organization);
+    activeMemberOf($organization);
+
+    $alert = $organization->run(function () use ($organization) {
+        $project = Project::factory()->create();
+
+        foreach ($organization->users as $user) {
+            attachToProject($organization, $project, $user);
+        }
+
+        $role = Role::query()->where('slug', 'member')->firstOrFail();
+        $role->update(['name' => 'Engineer']);
+
+        $manager = Role::query()->where('slug', 'manager')->firstOrFail();
+
+        return Alert::factory()->forTeams($role, $manager)->create();
+    });
+
+    expect(alertRow($owner, $organization, $alert))->toMatchArray([
+        'peopleLabel' => 'Engineer, Product Manager',
+        'reach'       => 2,
+        'reachLabel'  => '2 people',
+    ]);
+});
+
+test('a team whose role was deleted drops out of the label and the reach', function () {
+    [$owner, $organization] = alertsOwner();
+
+    $alert = $organization->run(function () {
+        $role  = Role::factory()->create(['name' => 'Contractors']);
+        $alert = Alert::factory()->forTeams($role)->create();
+        $role->delete();
+
+        return $alert;
+    });
+
+    expect(alertRow($owner, $organization, $alert))->toMatchArray([
+        'peopleLabel' => 'No teams',
+        'reach'       => 0,
+    ]);
+});
+
+test('people filter the reach to the chosen members', function () {
+    [$owner, $organization] = alertsOwner();
+    $chosen                 = activeMemberOf($organization);
+    $other                  = activeMemberOf($organization);
+
+    [$one, $two] = $organization->run(function () use ($organization, $owner, $chosen, $other) {
+        $project = Project::factory()->create();
+        attachToProject($organization, $project, $chosen);
+        attachToProject($organization, $project, $other);
+
+        return [
+            Alert::factory()->forPeople($chosen)->create(),
+            Alert::factory()->forPeople($chosen, $owner)->create(),
+        ];
+    });
+
+    expect(alertRow($owner, $organization, $one))->toMatchArray([
+        'peopleLabel' => '1 person',
+        'reach'       => 1,
+        'reachLabel'  => '1 person',
+    ])->and(alertRow($owner, $organization, $two))->toMatchArray([
+        'peopleLabel' => '2 people',
+        'reach'       => 1,
+    ]);
+});
+
+test('the listing runs the same number of queries for one alert or twenty', function () {
+    [$owner, $organization] = alertsOwner();
+
+    $organization->run(fn() => Alert::factory()->create());
+
+    $one = count(capturedQueries(fn() => actingAs($owner->fresh())->get(alertsUrl($organization))->assertOk()));
+
+    $organization->run(function () {
+        $project = Project::factory()->create();
+        $role    = Role::factory()->create();
+
+        Alert::factory()->count(7)->forProjects($project)->create();
+        Alert::factory()->count(6)->forTeams($role)->create();
+        Alert::factory()->count(6)->forPeople(User::factory()->create())->create();
+    });
+
+    $twenty = count(capturedQueries(fn() => actingAs($owner->fresh())->get(alertsUrl($organization))->assertOk()));
+
+    expect($twenty)->toBe($one);
+});

@@ -2,6 +2,7 @@
 
 import { usePage } from '@inertiajs/react';
 import {
+    BellRing,
     ClipboardList,
     Clock,
     Folder,
@@ -31,6 +32,7 @@ import {
     SidebarTrigger,
 } from '@/components/ui/sidebar';
 import { useAppearance } from '@/hooks/use-appearance';
+import { index as alertsIndex } from '@/routes/alerts';
 import dashboard from '@/routes/dashboard';
 import { index as membersIndex } from '@/routes/members';
 import {
@@ -132,6 +134,17 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                                 organization: currentOrganization.slug,
                             }).url,
                             icon: ClipboardList,
+                        },
+                    ]
+                  : []),
+              ...(can.organization.manageAlerts
+                  ? [
+                        {
+                            title: 'Alerts',
+                            url: alertsIndex({
+                                organization: currentOrganization.slug,
+                            }).url,
+                            icon: BellRing,
                         },
                     ]
                   : []),
