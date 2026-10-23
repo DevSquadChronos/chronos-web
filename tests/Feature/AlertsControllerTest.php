@@ -292,3 +292,70 @@ test('the listing runs the same number of queries for one alert or twenty', func
 
     expect($twenty)->toBe($one);
 });
+
+test('status, type and search combine to narrow the list', function () {
+    [$owner, $organization] = alertsOwner();
+
+    $organization->run(function () {
+        Alert::factory()->estimate()->create(['name' => 'Estimate warning']);
+        Alert::factory()->estimate()->paused()->create(['name' => 'Paused estimate warning']);
+        Alert::factory()->estimate()->create(['name' => 'Budget guard', 'message' => 'You are over budget on {task}.']);
+        Alert::factory()->hourly()->create(['name' => 'Hourly estimate nudge']);
+    });
+
+    actingAs($owner)
+        ->get(alertsUrl($organization, ['status' => 'active', 'type' => 'estimate', 'search' => 'estimate']))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->has('alerts', 1)
+            ->where('alerts.0.name', 'Estimate warning')
+            ->where('filters', ['status' => 'active', 'type' => 'estimate', 'search' => 'estimate'])
+            ->where('counts', ['all' => 4, 'active' => 3, 'paused' => 1]));
+});
+
+test('the paused tab only lists paused alerts', function () {
+    [$owner, $organization] = alertsOwner();
+
+    $organization->run(function () {
+        Alert::factory()->create(['name' => 'Running']);
+        Alert::factory()->paused()->create(['name' => 'On hold']);
+    });
+
+    actingAs($owner)
+        ->get(alertsUrl($organization, ['status' => 'paused']))
+        ->assertInertia(fn(Assert $page) => $page->has('alerts', 1)->where('alerts.0.name', 'On hold'));
+});
+
+test('the search matches the message and ignores case', function () {
+    [$owner, $organization] = alertsOwner();
+
+    $organization->run(function () {
+        Alert::factory()->idle()->create(['name' => 'Away check', 'message' => 'Your idle time today is {idle}.']);
+        Alert::factory()->hourly()->create(['name' => 'Hourly check-in', 'message' => 'You have added {hours} to {task}.']);
+    });
+
+    actingAs($owner)
+        ->get(alertsUrl($organization, ['search' => 'IDLE']))
+        ->assertInertia(fn(Assert $page) => $page->has('alerts', 1)->where('alerts.0.name', 'Away check'));
+});
+
+test('unknown status and type values fall back to the defaults', function () {
+    [$owner, $organization] = alertsOwner();
+
+    $organization->run(fn() => Alert::factory()->count(2)->create());
+
+    actingAs($owner)
+        ->get(alertsUrl($organization, ['status' => 'archived', 'type' => 'weekly']))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->has('alerts', 2)
+            ->where('filters', ['status' => 'all', 'type' => null, 'search' => null]));
+});
+
+test('a search longer than one hundred characters is rejected', function () {
+    [$owner, $organization] = alertsOwner();
+
+    actingAs($owner)
+        ->get(alertsUrl($organization, ['search' => str_repeat('a', 101)]))
+        ->assertSessionHasErrors('search');
+});

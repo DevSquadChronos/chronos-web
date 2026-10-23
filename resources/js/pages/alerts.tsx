@@ -1,10 +1,68 @@
 import { Head } from '@inertiajs/react';
-import { Plus } from 'lucide-react';
+import { Plus, SearchX } from 'lucide-react';
+import { useRef, useState } from 'react';
+import AlertsSkeletonRows from '@/components/alerts/alerts-skeleton-rows';
 import AlertsTable from '@/components/alerts/alerts-table';
+import AlertsToolbar from '@/components/alerts/alerts-toolbar';
+import SectionEmptyState from '@/components/dashboard/section-empty-state';
 import { Button } from '@/components/ui/button';
-import type { AlertsPageProps } from '@/types/alerts';
+import { useDebouncedValue } from '@/hooks/use-debounced-value';
+import { updateQuery } from '@/lib/query-string';
+import type { QueryValue } from '@/lib/query-string';
+import type {
+    AlertStatusFilter,
+    AlertTypeValue,
+    AlertsPageProps,
+} from '@/types/alerts';
 
-export default function Alerts({ alerts, counts }: Readonly<AlertsPageProps>) {
+const ONLY = ['alerts', 'filters'];
+
+export default function Alerts({
+    alerts,
+    filters,
+    counts,
+}: Readonly<AlertsPageProps>) {
+    const [status, setStatus] = useState<AlertStatusFilter>(filters.status);
+    const [type, setType] = useState<AlertTypeValue | null>(filters.type);
+    const [isFiltering, setIsFiltering] = useState(false);
+    const committedSearch = useRef(filters.search ?? '');
+
+    const applyFilters = (updates: Record<string, QueryValue>) =>
+        updateQuery(updates, null, ONLY, {
+            onStart: () => setIsFiltering(true),
+            onFinish: () => setIsFiltering(false),
+        });
+
+    const [search, setSearch] = useDebouncedValue(
+        filters.search ?? '',
+        (value) => {
+            if (value === committedSearch.current) {
+                return;
+            }
+
+            committedSearch.current = value;
+            applyFilters({ search: value || null });
+        },
+    );
+
+    const changeStatus = (next: AlertStatusFilter) => {
+        setStatus(next);
+        applyFilters({ status: next === 'all' ? null : next });
+    };
+
+    const changeType = (next: AlertTypeValue | null) => {
+        setType(next);
+        applyFilters({ type: next });
+    };
+
+    const clearFilters = () => {
+        setStatus('all');
+        setType(null);
+        setSearch('');
+        committedSearch.current = '';
+        applyFilters({ status: null, type: null, search: null });
+    };
+
     return (
         <>
             <Head title="Alerts" />
@@ -27,7 +85,37 @@ export default function Alerts({ alerts, counts }: Readonly<AlertsPageProps>) {
                     </div>
                 </header>
 
-                <AlertsTable alerts={alerts} />
+                <AlertsToolbar
+                    status={status}
+                    onStatusChange={changeStatus}
+                    type={type}
+                    onTypeChange={changeType}
+                    search={search}
+                    onSearchChange={setSearch}
+                />
+
+                <AlertsTable
+                    alerts={alerts}
+                    body={isFiltering ? <AlertsSkeletonRows /> : undefined}
+                    empty={
+                        <SectionEmptyState
+                            icon={SearchX}
+                            tone="no-results"
+                            framed={false}
+                            title="No alerts match"
+                            body="Try another status, type or search."
+                            action={
+                                <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={clearFilters}
+                                >
+                                    Clear filters
+                                </Button>
+                            }
+                        />
+                    }
+                />
             </div>
         </>
     );

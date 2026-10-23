@@ -174,3 +174,17 @@ test('the alerts list only shows and counts the current organization alerts', fu
             ->where('alerts.0.name', 'Own alert')
             ->where('counts', ['all' => 1, 'active' => 1, 'paused' => 0]));
 });
+
+test('the alerts search never matches another organization alerts', function () {
+    $owner = User::factory()->withOrganization()->create();
+    $a     = $owner->currentOrganization;
+
+    $b = User::factory()->withOrganization()->create()->currentOrganization;
+
+    $a->run(fn() => Alert::factory()->create(['name' => 'Hourly check-in']));
+    $b->run(fn() => Alert::factory()->create(['name' => 'Foreign estimate']));
+
+    actingAs($owner)
+        ->get(alertsUrl($a, ['search' => 'Foreign']))
+        ->assertInertia(fn($page) => $page->has('alerts', 0));
+});
