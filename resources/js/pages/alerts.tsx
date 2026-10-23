@@ -1,5 +1,5 @@
 import { Head } from '@inertiajs/react';
-import { Plus, SearchX } from 'lucide-react';
+import { BellRing, Plus, SearchX } from 'lucide-react';
 import { useRef, useState } from 'react';
 import AlertsSkeletonRows from '@/components/alerts/alerts-skeleton-rows';
 import AlertsTable from '@/components/alerts/alerts-table';
@@ -98,22 +98,37 @@ export default function Alerts({
                     alerts={alerts}
                     body={isFiltering ? <AlertsSkeletonRows /> : undefined}
                     empty={
-                        <SectionEmptyState
-                            icon={SearchX}
-                            tone="no-results"
-                            framed={false}
-                            title="No alerts match"
-                            body="Try another status, type or search."
-                            action={
-                                <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    onClick={clearFilters}
-                                >
-                                    Clear filters
-                                </Button>
-                            }
-                        />
+                        counts.all === 0 ? (
+                            <SectionEmptyState
+                                icon={BellRing}
+                                framed={false}
+                                title="No alerts yet"
+                                body="Create an alert to remind people when a task runs long, nears its estimate or idle time builds up."
+                                action={
+                                    <Button variant="outline" size="sm">
+                                        <Plus aria-hidden="true" />
+                                        New alert
+                                    </Button>
+                                }
+                            />
+                        ) : (
+                            <SectionEmptyState
+                                icon={SearchX}
+                                tone="no-results"
+                                framed={false}
+                                title="No alerts match"
+                                body="Try another status, type or search."
+                                action={
+                                    <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={clearFilters}
+                                    >
+                                        Clear filters
+                                    </Button>
+                                }
+                            />
+                        )
                     }
                 />
             </div>

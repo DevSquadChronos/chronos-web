@@ -359,3 +359,15 @@ test('a search longer than one hundred characters is rejected', function () {
         ->get(alertsUrl($organization, ['search' => str_repeat('a', 101)]))
         ->assertSessionHasErrors('search');
 });
+
+test('an organization with no alerts gets an empty list and zero counts', function () {
+    [$owner, $organization] = alertsOwner();
+
+    actingAs($owner)
+        ->get(alertsUrl($organization))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->component('alerts')
+            ->has('alerts', 0)
+            ->where('counts', ['all' => 0, 'active' => 0, 'paused' => 0]));
+});
