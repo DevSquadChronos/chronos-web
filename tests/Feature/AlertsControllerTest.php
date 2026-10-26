@@ -472,6 +472,19 @@ test('edit alert opens the alert sheet with the stored values', function () {
             ->where('editor.summary.notifiesLabel', 'Member · Manager'));
 });
 
+test('the alert sheet summary of an alert matches its list row', function () {
+    [$owner, $organization] = alertsOwner();
+
+    $alert = $organization->run(fn() => Alert::factory()->idle(25, 3)->notifying(AlertRecipient::Admin)->create());
+    $row   = alertRow($owner, $organization, $alert);
+
+    actingAs($owner)
+        ->get(route('alerts.edit', ['organization' => $organization->slug, 'alert' => $alert->id]))
+        ->assertInertia(fn(Assert $page) => $page->where('editor.summary', collect($row)->only([
+            'triggerSummary', 'notifiesLabel', 'projectsLabel', 'peopleLabel', 'reach', 'reachLabel',
+        ])->all()));
+});
+
 test('the alert sheet offers active projects, active members and the organization roles', function () {
     [$owner, $organization] = alertsOwner();
     $member                 = activeMemberOf($organization);

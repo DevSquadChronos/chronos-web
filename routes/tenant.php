@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 use App\Http\Controllers\AdminDashboardController;
 use App\Http\Controllers\AlertsController;
+use App\Http\Controllers\AlertSummaryController;
 use App\Http\Controllers\AllowedDomainsController;
 use App\Http\Controllers\EditTimeController;
 use App\Http\Controllers\InvitationController;
@@ -121,5 +122,6 @@ Route::prefix('alerts')->as('alerts.')->group(function () {
     Route::get('/', [AlertsController::class, 'index'])->name('index');
     Route::get('/create', [AlertsController::class, 'create'])->name('create');
     Route::post('/', [AlertsController::class, 'store'])->name('store');
+    Route::post('/summary', AlertSummaryController::class)->middleware('throttle:120,1')->name('summary');
     Route::get('/{alert}/edit', [AlertsController::class, 'edit'])->name('edit');
 });

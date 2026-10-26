@@ -4,6 +4,7 @@ import type { FormEvent } from 'react';
 import AlertAppliesToFields from '@/components/alerts/alert-applies-to-fields';
 import AlertFormSection from '@/components/alerts/alert-form-section';
 import AlertMessageField from '@/components/alerts/alert-message-field';
+import AlertNotificationPreview from '@/components/alerts/alert-notification-preview';
 import AlertNotifyFields from '@/components/alerts/alert-notify-fields';
 import AlertTriggerFields from '@/components/alerts/alert-trigger-fields';
 import AlertTypeField from '@/components/alerts/alert-type-field';
@@ -21,6 +22,7 @@ import {
     SheetTitle,
 } from '@/components/ui/sheet';
 import { Spinner } from '@/components/ui/spinner';
+import { useAlertSummary } from '@/hooks/use-alert-summary';
 import { store } from '@/routes/alerts';
 import type { AlertDraft, AlertEditor, AlertFormOptions } from '@/types/alerts';
 
@@ -53,6 +55,7 @@ export default function AlertSheet({
     const [draft, setDraft] = useState<AlertDraft>(editor.alert);
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [processing, setProcessing] = useState(false);
+    const summary = useAlertSummary(organization, draft, editor.summary);
 
     const type =
         formOptions.types.find((option) => option.value === draft.type) ??
@@ -157,6 +160,11 @@ export default function AlertSheet({
                                 error={errors.message}
                                 onChange={(message) => update({ message })}
                             />
+                            <AlertNotificationPreview
+                                title={draft.name.trim() || type.label}
+                                message={draft.message}
+                                summary={summary}
+                            />
                         </AlertFormSection>
 
                         <AlertFormSection title="Notify">
@@ -172,6 +180,12 @@ export default function AlertSheet({
                     </SheetBody>
 
                     <SheetFooter>
+                        <p
+                            aria-live="polite"
+                            className="me-auto text-[13px]/[18px] font-medium text-muted-foreground"
+                        >
+                            {`Reaches ${summary.reachLabel}`}
+                        </p>
                         <Button
                             type="button"
                             variant="outline-neutral"
