@@ -9,7 +9,7 @@ use App\Models\User;
 use App\Services\Jira\Data\JiraIssue;
 use Illuminate\Support\Facades\DB;
 
-/** @param array{id?: string, key?: string, title?: string, description?: ?string, assigneeEmail?: ?string, reporterEmail?: ?string} $overrides */
+/** @param array{id?: string, key?: string, title?: string, description?: ?string, reporterEmail?: ?string} $overrides */
 function sprintIssue(array $overrides = []): JiraIssue
 {
     return new JiraIssue(
@@ -17,7 +17,6 @@ function sprintIssue(array $overrides = []): JiraIssue
         key: $overrides['key'] ?? 'HSP-42',
         title: $overrides['title'] ?? 'Fix the login bug',
         description: $overrides['description'] ?? 'Users cannot log in.',
-        assigneeEmail: $overrides['assigneeEmail'] ?? null,
         reporterEmail: $overrides['reporterEmail'] ?? null,
     );
 }
@@ -54,28 +53,6 @@ test('re-importing the same issue does not duplicate it and counts as skipped', 
         expect($summary)->toBe(['imported' => 0, 'skipped' => 1])
             ->and(Task::query()->where('project_id', $project->id)->count())->toBe(1)
             ->and(Task::query()->where('project_id', $project->id)->sole()->title)->toBe('Updated title');
-    });
-});
-
-test('it maps the assignee by case-insensitive e-mail match', function () {
-    $owner        = User::factory()->withOrganization()->create();
-    $organization = $owner->currentOrganization;
-
-    $organization->run(function () {
-        $project = Project::factory()->create();
-        $user    = User::factory()->create(['email' => 'Ada@Acme.com']);
-
-        DB::table('project_user')->insert([
-            'organization_id' => $project->organization_id,
-            'project_id'      => $project->id,
-            'user_id'         => $user->id,
-            'created_at'      => now(),
-            'updated_at'      => now(),
-        ]);
-
-        new ImportSprintTasks()->handle($project, [sprintIssue(['assigneeEmail' => 'ada@acme.com'])]);
-
-        expect(Task::query()->where('project_id', $project->id)->sole()->assigneeIds())->toBe([$user->id]);
     });
 });
 
@@ -116,35 +93,5 @@ test('an issue reported by a user who is not a project member imports without a 
 
         expect($task->requested_by_user_id)->toBeNull()
             ->and($task->requested_by_user_id)->not->toBe($outsider->id);
-    });
-});
-
-test('an issue assigned to a user who is not a project member imports without an assignee', function () {
-    $owner        = User::factory()->withOrganization()->create();
-    $organization = $owner->currentOrganization;
-
-    $outsider = User::factory()->create(['email' => 'outsider@other-org.com']);
-
-    $organization->run(function () use ($outsider) {
-        $project = Project::factory()->create();
-
-        new ImportSprintTasks()->handle($project, [sprintIssue(['assigneeEmail' => 'outsider@other-org.com'])]);
-
-        $task = Task::query()->where('project_id', $project->id)->sole();
-
-        expect($task->assigneeIds())->toBe([]);
-    });
-});
-
-test('an issue with no matching local user imports without an assignee', function () {
-    $owner        = User::factory()->withOrganization()->create();
-    $organization = $owner->currentOrganization;
-
-    $organization->run(function () {
-        $project = Project::factory()->create();
-
-        new ImportSprintTasks()->handle($project, [sprintIssue(['assigneeEmail' => 'nobody@acme.com'])]);
-
-        expect(Task::query()->where('project_id', $project->id)->sole()->assigneeIds())->toBe([]);
     });
 });

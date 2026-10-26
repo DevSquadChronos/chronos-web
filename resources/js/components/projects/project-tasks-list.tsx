@@ -7,7 +7,6 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { UserCoins } from '@/components/ui/user-coins';
 import type { ProjectTask } from '@/types/tasks';
 
 type Props = {
@@ -48,16 +47,6 @@ export default function ProjectTasksList({
                             {task.description ?? 'No description.'}
                         </p>
                     </div>
-
-                    {task.assignees.length > 0 && (
-                        <div className="shrink-0 pl-2">
-                            <UserCoins
-                                members={task.assignees}
-                                total={task.assignees.length}
-                                max={2}
-                            />
-                        </div>
-                    )}
 
                     {canManageTasks && (
                         <DropdownMenu>

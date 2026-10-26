@@ -18,14 +18,13 @@ class CreatePinnedTask
 {
     public function __construct(private readonly CreateProjectTask $createProjectTask) {}
 
-    public function handle(Project $project, User $member, string $title, ?string $description, bool $assignToMe, string $today): Task
+    public function handle(Project $project, User $member, string $title, ?string $description, string $today): Task
     {
-        return DB::transaction(function () use ($project, $member, $title, $description, $assignToMe, $today): Task {
+        return DB::transaction(function () use ($project, $member, $title, $description, $today): Task {
             $task = $this->createProjectTask->handle($project, [
                 'title'                => $title,
                 'description'          => $description,
                 'requested_by_user_id' => $member->id,
-                'assignee_ids'         => $assignToMe ? [$member->id] : [],
             ]);
 
             TaskPin::query()->create([
