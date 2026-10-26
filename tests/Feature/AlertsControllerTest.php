@@ -845,3 +845,40 @@ test('each alert type offers its default message and variables in order', functi
             ->where('formOptions.types.2.defaultMessage', 'Your idle time today is {idle}. Pause the timer when you step away.')
             ->where('formOptions.types.2.variables', ['{member}', '{idle}', '{tracked}']));
 });
+
+test('an incomplete alert shows the message for what is missing and is not saved', function (string $method, array $overrides, string $field, string $message) {
+    [$owner, $organization] = alertsOwner();
+
+    $alert = $organization->run(fn() => Alert::factory()->create(['name' => 'Untouched']));
+    $url   = $method === 'post' ? storeAlertUrl($organization) : updateAlertUrl($organization, $alert);
+
+    actingAs($owner)
+        ->{$method}($url, alertPayload($overrides))
+        ->assertSessionHasErrors([$field => $message]);
+
+    $alerts = $organization->run(fn() => Alert::query()->get());
+
+    expect($alerts)->toHaveCount(1)
+        ->and($alerts->first()->name)->toBe('Untouched');
+})->with(['post', 'put'])->with([
+    'no name'          => [['name' => '   '], 'name', 'Give the alert a name.'],
+    'no threshold'     => [['type' => 'estimate', 'thresholds' => []], 'thresholds', 'Pick at least one threshold.'],
+    'no team'          => [['audience' => 'teams', 'role_ids' => []], 'role_ids', 'Choose at least one team.'],
+    'no member'        => [['audience' => 'people', 'member_ids' => []], 'member_ids', 'Choose at least one member.'],
+    'message of space' => [['message' => '   '], 'message', 'Write the message people will see.'],
+    'no recipient'     => [['recipients' => []], 'recipients', 'Pick at least one recipient.'],
+]);
+
+test('fields the chosen type and audience do not use are not validated', function () {
+    [$owner, $organization] = alertsOwner();
+
+    actingAs($owner)
+        ->post(storeAlertUrl($organization), alertPayload([
+            'type'       => 'hourly',
+            'thresholds' => [],
+            'audience'   => 'everyone',
+            'role_ids'   => [],
+            'member_ids' => [],
+        ]))
+        ->assertSessionHasNoErrors();
+});

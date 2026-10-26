@@ -57,6 +57,28 @@ function withoutRemovedChoices(
     };
 }
 
+/** Fields whose errors a change resolves: the field itself, plus the ones a new type or audience hides. */
+const ERRORS_CLEARED_BY: Partial<Record<keyof AlertDraft, string[]>> = {
+    type: ['thresholds', 'every_hours', 'idle_percent', 'idle_after_hours'],
+    audience: ['role_ids', 'member_ids'],
+};
+
+function withoutFixedErrors(
+    errors: Record<string, string>,
+    patch: Partial<AlertDraft>,
+): Record<string, string> {
+    const fixed = new Set(
+        (Object.keys(patch) as (keyof AlertDraft)[]).flatMap((field) => [
+            field,
+            ...(ERRORS_CLEARED_BY[field] ?? []),
+        ]),
+    );
+
+    return Object.fromEntries(
+        Object.entries(errors).filter(([field]) => !fixed.has(field)),
+    );
+}
+
 /** Errors on array items (`thresholds.0`) are shown once, under the field itself. */
 function fieldErrors(errors: Record<string, string>): Record<string, string> {
     return Object.entries(errors).reduce<Record<string, string>>(
@@ -88,8 +110,10 @@ export default function AlertSheet({
         formOptions.types.find((option) => option.value === draft.type) ??
         formOptions.types[0];
 
-    const update = (patch: Partial<AlertDraft>) =>
+    const update = (patch: Partial<AlertDraft>) => {
         setDraft((current) => ({ ...current, ...patch }));
+        setErrors((current) => withoutFixedErrors(current, patch));
+    };
 
     const changeType = (next: AlertTypeValue) => {
         const nextType = formOptions.types.find(
