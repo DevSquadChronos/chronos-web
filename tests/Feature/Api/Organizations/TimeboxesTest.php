@@ -8,6 +8,7 @@ use App\Models\Task;
 use App\Models\Timebox;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 function timeboxUrl(Organization | string $organization, int | string $taskId): string
@@ -195,27 +196,16 @@ test('each member keeps their own timebox on the same task', function () {
         ->toBe([[$member->id, 10800], [$colleague->id, 3600]]);
 });
 
-test('an invalid timebox is refused', function (array $overrides, string $field) {
-    $organization = Organization::factory()->create();
-    $member       = activeMemberOf($organization);
-    $task         = timeboxableTaskFor($organization, $member);
+/**
+ * @param array<string, mixed> $overrides  'missing' drops the field from the payload.
+ * @return array<string, mixed>
+ */
+function invalidTimeboxPayload(array $overrides): array
+{
+    return array_filter(timeboxPayload($overrides), fn(mixed $value): bool => $value !== 'missing');
+}
 
-    $payload = timeboxPayload($overrides);
-
-    if (($overrides['limit_seconds'] ?? '') === 'missing') {
-        unset($payload['limit_seconds']);
-    }
-
-    if (($overrides['warn_before_limit'] ?? '') === 'missing') {
-        unset($payload['warn_before_limit']);
-    }
-
-    $response = $this->withHeaders(tokenHeaderFor($member))->postJson(timeboxUrl($organization, $task->id), $payload);
-
-    $response->assertUnprocessable();
-    $response->assertJsonValidationErrors($field);
-    expect(storedTimeboxes())->toBe([]);
-})->with([
+dataset('invalid timeboxes', [
     'no limit'                         => [['limit_seconds' => 'missing'], 'limit_seconds'],
     'a zero limit'                     => [['limit_seconds' => 0], 'limit_seconds'],
     'under a minute'                   => [['limit_seconds' => 59], 'limit_seconds'],
@@ -228,6 +218,18 @@ test('an invalid timebox is refused', function (array $overrides, string $field)
     'no warning choice'                => [['warn_before_limit' => 'missing'], 'warn_before_limit'],
     'a warning choice that is no bool' => [['warn_before_limit' => 'sometimes'], 'warn_before_limit'],
 ]);
+
+test('an invalid timebox is refused', function (array $overrides, string $field) {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+    $task         = timeboxableTaskFor($organization, $member);
+
+    $response = $this->withHeaders(tokenHeaderFor($member))->postJson(timeboxUrl($organization, $task->id), invalidTimeboxPayload($overrides));
+
+    $response->assertUnprocessable();
+    $response->assertJsonValidationErrors($field);
+    expect(storedTimeboxes())->toBe([]);
+})->with('invalid timeboxes');
 
 test('the largest limits are accepted', function (array $overrides) {
     $organization = Organization::factory()->create();
@@ -326,3 +328,145 @@ test('an unauthenticated request is refused', function () {
 
     expect(storedTimeboxes())->toBe([]);
 });
+
+test('editing a timebox replaces its settings and arms its notifications again', function (array $overrides) {
+    $this->travelTo(Carbon::parse('2026-10-26 15:00:00', 'UTC'));
+
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+    $task         = timeboxableTaskFor($organization, $member);
+
+    $organization->run(fn() => Timebox::factory()->warningSentOn('2026-10-26')->limitSentOn('2026-10-26')->create([
+        'user_id'       => $member->id,
+        'task_id'       => $task->id,
+        'limit_seconds' => 7200,
+    ]));
+
+    $payload  = timeboxPayload(['limit_seconds' => 7200, ...$overrides]);
+    $response = $this->withHeaders(tokenHeaderFor($member))->patchJson(timeboxUrl($organization, $task->id), $payload);
+
+    $response->assertOk();
+    $response->assertJsonPath('timebox.limit_seconds', $payload['limit_seconds'])
+        ->assertJsonPath('timebox.on_limit', $payload['on_limit'])
+        ->assertJsonPath('timebox.warning_sent', false)
+        ->assertJsonPath('timebox.limit_sent', false);
+    expect(storedTimeboxes())->toHaveCount(1)
+        ->and(storedTimeboxes()[0])->toMatchArray([
+            'limit_seconds'   => $payload['limit_seconds'],
+            'on_limit'        => $payload['on_limit'],
+            'warning_sent_on' => null,
+            'limit_sent_on'   => null,
+        ]);
+})->with([
+    'a longer limit'        => [['limit_seconds' => 10800]],
+    'only the limit action' => [['on_limit' => 'notify_and_pause']],
+]);
+
+test('an invalid edit is refused and leaves the timebox untouched', function (array $overrides, string $field) {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+    $task         = timeboxableTaskFor($organization, $member);
+
+    $organization->run(fn() => Timebox::factory()->create(['user_id' => $member->id, 'task_id' => $task->id, 'limit_seconds' => 7200]));
+
+    $response = $this->withHeaders(tokenHeaderFor($member))
+        ->patchJson(timeboxUrl($organization, $task->id), invalidTimeboxPayload($overrides));
+
+    $response->assertUnprocessable();
+    $response->assertJsonValidationErrors($field);
+    expect(array_column(storedTimeboxes(), 'limit_seconds'))->toBe([7200]);
+})->with('invalid timeboxes');
+
+test('removing a timebox deletes it', function () {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+    $task         = timeboxableTaskFor($organization, $member);
+
+    $organization->run(fn() => Timebox::factory()->create(['user_id' => $member->id, 'task_id' => $task->id]));
+
+    $this->withHeaders(tokenHeaderFor($member))->deleteJson(timeboxUrl($organization, $task->id))->assertNoContent();
+
+    expect(storedTimeboxes())->toBe([]);
+});
+
+test('a task without a timebox of the caller has nothing to edit or remove', function (string $method) {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+    $task         = timeboxableTaskFor($organization, $member);
+
+    $this->withHeaders(tokenHeaderFor($member))
+        ->json($method, timeboxUrl($organization, $task->id), timeboxPayload())
+        ->assertNotFound();
+})->with(['edit' => ['PATCH'], 'remove' => ['DELETE']]);
+
+test('a member cannot edit or remove a colleague timebox', function (string $method) {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+    $colleague    = activeMemberOf($organization);
+    $task         = timeboxableTaskFor($organization, $member);
+
+    $organization->run(function () use ($organization, $task, $colleague, $member) {
+        DB::table('project_user')->insert([
+            'organization_id' => $organization->id,
+            'project_id'      => $task->project_id,
+            'user_id'         => $colleague->id,
+            'created_at'      => now(),
+            'updated_at'      => now(),
+        ]);
+
+        Timebox::factory()->create(['user_id' => $member->id, 'task_id' => $task->id, 'limit_seconds' => 7200]);
+    });
+
+    $before = storedTimeboxes();
+
+    $this->withHeaders(tokenHeaderFor($colleague))
+        ->json($method, timeboxUrl($organization, $task->id), timeboxPayload(['limit_seconds' => 60]))
+        ->assertNotFound();
+
+    expect(storedTimeboxes())->toBe($before);
+})->with(['edit' => ['PATCH'], 'remove' => ['DELETE']]);
+
+test('editing or removing on a task the caller cannot see is not found', function (string $method) {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+    $task         = timeboxableTaskFor($organization, $member, projectAttributes: ['archived_at' => now()]);
+
+    $organization->run(fn() => Timebox::factory()->create(['user_id' => $member->id, 'task_id' => $task->id]));
+
+    $before = storedTimeboxes();
+
+    $this->withHeaders(tokenHeaderFor($member))
+        ->json($method, timeboxUrl($organization, $task->id), timeboxPayload())
+        ->assertNotFound();
+
+    expect(storedTimeboxes())->toBe($before);
+})->with(['edit' => ['PATCH'], 'remove' => ['DELETE']]);
+
+test('a deactivated member can neither edit nor remove', function (string $method) {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+    $task         = timeboxableTaskFor($organization, $member);
+
+    $organization->run(fn() => Timebox::factory()->create(['user_id' => $member->id, 'task_id' => $task->id]));
+    $organization->users()->updateExistingPivot($member->id, ['deactivated_at' => now()]);
+
+    $this->withHeaders(tokenHeaderFor($member))
+        ->json($method, timeboxUrl($organization, $task->id), timeboxPayload())
+        ->assertForbidden();
+
+    expect(storedTimeboxes())->toHaveCount(1);
+})->with(['edit' => ['PATCH'], 'remove' => ['DELETE']]);
+
+test('a timebox goes away with its task or its member', function (string $deleted) {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+    $task         = timeboxableTaskFor($organization, $member);
+
+    $organization->run(fn() => Timebox::factory()->create(['user_id' => $member->id, 'task_id' => $task->id]));
+
+    $deleted === 'task'
+        ? $organization->run(fn() => $task->delete())
+        : $member->delete();
+
+    expect(storedTimeboxes())->toBe([]);
+})->with(['task' => ['task'], 'member' => ['member']]);

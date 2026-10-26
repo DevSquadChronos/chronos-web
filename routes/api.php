@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\Auth\LoginController;
 use App\Http\Controllers\Api\Auth\LogoutController;
 use App\Http\Controllers\Api\Auth\MeController;
 use App\Http\Controllers\Api\Auth\SigningKeyController;
+use App\Http\Controllers\Api\DestroyTimeboxController;
 use App\Http\Controllers\Api\MonitoringSettingsController;
 use App\Http\Controllers\Api\OrganizationsController;
 use App\Http\Controllers\Api\PinTaskController;
@@ -22,6 +23,7 @@ use App\Http\Controllers\Api\TasksController;
 use App\Http\Controllers\Api\TimeEntriesController;
 use App\Http\Controllers\Api\TimeSummaryController;
 use App\Http\Controllers\Api\UnpinTaskController;
+use App\Http\Controllers\Api\UpdateTimeboxController;
 use App\Http\Controllers\Api\UpdateTimeReportController;
 use App\Http\Controllers\Api\UploadScreenshotController;
 use App\Http\Controllers\Api\UpsertTrackingSessionController;
@@ -95,6 +97,14 @@ Route::middleware('auth:sanctum')->group(function (): void {
                         Route::post('tasks/{taskId}/timebox', StoreTimeboxController::class)
                             ->whereNumber('taskId')
                             ->name('tasks.timebox.store');
+
+                        Route::patch('tasks/{taskId}/timebox', UpdateTimeboxController::class)
+                            ->whereNumber('taskId')
+                            ->name('tasks.timebox.update');
+
+                        Route::delete('tasks/{taskId}/timebox', DestroyTimeboxController::class)
+                            ->whereNumber('taskId')
+                            ->name('tasks.timebox.destroy');
 
                         Route::prefix('tracking/sessions')
                             ->name('tracking.sessions.')
