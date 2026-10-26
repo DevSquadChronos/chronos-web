@@ -39,3 +39,22 @@ export function hoursLabel(hours: string): string {
 
     return hours === '1' ? '1 hour' : `${hours} hours`;
 }
+
+/** Adds a variable at the end of the message, separated by a space, without going over the limit. */
+export function appendVariable(message: string, token: string): string {
+    const trimmed = message.trimEnd();
+
+    return (trimmed === '' ? token : `${trimmed} ${token}`).slice(
+        0,
+        MESSAGE_MAX,
+    );
+}
+
+/** A message still on the previous type's default follows the new type; an edited one is kept. */
+export function messageAfterTypeChange(
+    message: string,
+    previousDefault: string,
+    nextDefault: string,
+): string {
+    return message === previousDefault ? nextDefault : message;
+}

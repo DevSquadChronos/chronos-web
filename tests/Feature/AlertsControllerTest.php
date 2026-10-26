@@ -831,3 +831,17 @@ test('saving another organization alert is not found and saving without permissi
 
     expect($organization->run(fn() => $alert->fresh()->name))->toBe('Untouched');
 });
+
+test('each alert type offers its default message and variables in order', function () {
+    [$owner, $organization] = alertsOwner();
+
+    actingAs($owner)
+        ->get(route('alerts.create', ['organization' => $organization->slug]))
+        ->assertInertia(fn(Assert $page) => $page
+            ->where('formOptions.types.0.defaultMessage', 'You have added {hours} to {task}. Check the description is still accurate.')
+            ->where('formOptions.types.0.variables', ['{member}', '{task}', '{project}', '{hours}'])
+            ->where('formOptions.types.1.defaultMessage', 'You have used {percent} of the {estimate} estimate for {task}.')
+            ->where('formOptions.types.1.variables', ['{member}', '{task}', '{project}', '{percent}', '{estimate}', '{tracked}'])
+            ->where('formOptions.types.2.defaultMessage', 'Your idle time today is {idle}. Pause the timer when you step away.')
+            ->where('formOptions.types.2.variables', ['{member}', '{idle}', '{tracked}']));
+});

@@ -23,8 +23,14 @@ import {
 } from '@/components/ui/sheet';
 import { Spinner } from '@/components/ui/spinner';
 import { useAlertSummary } from '@/hooks/use-alert-summary';
+import { messageAfterTypeChange } from '@/lib/alerts';
 import { store, update as updateRoute } from '@/routes/alerts';
-import type { AlertDraft, AlertEditor, AlertFormOptions } from '@/types/alerts';
+import type {
+    AlertDraft,
+    AlertEditor,
+    AlertFormOptions,
+    AlertTypeValue,
+} from '@/types/alerts';
 
 type Props = {
     readonly organization: string;
@@ -84,6 +90,23 @@ export default function AlertSheet({
 
     const update = (patch: Partial<AlertDraft>) =>
         setDraft((current) => ({ ...current, ...patch }));
+
+    const changeType = (next: AlertTypeValue) => {
+        const nextType = formOptions.types.find(
+            (option) => option.value === next,
+        );
+
+        update({
+            type: next,
+            message: nextType
+                ? messageAfterTypeChange(
+                      draft.message,
+                      type.defaultMessage,
+                      nextType.defaultMessage,
+                  )
+                : draft.message,
+        });
+    };
 
     const handleOpenChange = (open: boolean) => {
         if (!open && !processing) {
@@ -162,7 +185,7 @@ export default function AlertSheet({
                             <AlertTypeField
                                 value={draft.type}
                                 options={formOptions.types}
-                                onChange={(next) => update({ type: next })}
+                                onChange={changeType}
                             />
                         </AlertFormSection>
 
@@ -193,8 +216,12 @@ export default function AlertSheet({
                         >
                             <AlertMessageField
                                 value={draft.message}
+                                variables={type.variables}
                                 error={errors.message}
                                 onChange={(message) => update({ message })}
+                                onReset={() =>
+                                    update({ message: type.defaultMessage })
+                                }
                             />
                             <AlertNotificationPreview
                                 title={draft.name.trim() || type.label}
