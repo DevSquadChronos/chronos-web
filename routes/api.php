@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\MonitoringSettingsController;
 use App\Http\Controllers\Api\OrganizationsController;
 use App\Http\Controllers\Api\PinTaskController;
 use App\Http\Controllers\Api\ProjectsController;
+use App\Http\Controllers\Api\RecordTimeboxNotificationController;
 use App\Http\Controllers\Api\StoreActivityController;
 use App\Http\Controllers\Api\StoreTaskController;
 use App\Http\Controllers\Api\StoreTimeboxController;
@@ -105,6 +106,10 @@ Route::middleware('auth:sanctum')->group(function (): void {
                         Route::delete('tasks/{taskId}/timebox', DestroyTimeboxController::class)
                             ->whereNumber('taskId')
                             ->name('tasks.timebox.destroy');
+
+                        Route::post('tasks/{taskId}/timebox/notifications', RecordTimeboxNotificationController::class)
+                            ->whereNumber('taskId')
+                            ->name('tasks.timebox.notifications.store');
 
                         Route::prefix('tracking/sessions')
                             ->name('tracking.sessions.')
