@@ -1,4 +1,5 @@
 import InputError from '@/components/input-error';
+import type { ComboboxGroup } from '@/components/ui/combobox';
 import { Label } from '@/components/ui/label';
 import { MultiCombobox } from '@/components/ui/multi-combobox';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -22,6 +23,7 @@ const AUDIENCES: { value: AlertAudienceValue; label: string }[] = [
 type Props = {
     readonly draft: AlertDraft;
     readonly options: Pick<AlertFormOptions, 'projects' | 'roles' | 'members'>;
+    readonly archivedProjects: AlertFormOption[];
     readonly errors: Partial<Record<string, string>>;
     readonly onChange: (patch: Partial<AlertDraft>) => void;
 };
@@ -29,17 +31,15 @@ type Props = {
 function IdsSelect({
     label,
     placeholder,
-    heading,
+    groups,
     ids,
-    options,
     error,
     onChange,
 }: {
     readonly label: string;
     readonly placeholder: string;
-    readonly heading: string;
+    readonly groups: ComboboxGroup[];
     readonly ids: number[];
-    readonly options: AlertFormOption[];
     readonly error?: string;
     readonly onChange: (ids: number[]) => void;
 }) {
@@ -50,7 +50,7 @@ function IdsSelect({
                 label={label}
                 allLabel={placeholder}
                 value={ids.map(String)}
-                groups={[{ heading, options }]}
+                groups={groups}
                 onChange={(values) => onChange(values.map(Number))}
                 className="w-full sm:w-full"
             />
@@ -62,30 +62,33 @@ function IdsSelect({
 export default function AlertAppliesToFields({
     draft,
     options,
+    archivedProjects,
     errors,
     onChange,
 }: Props) {
-    const offeredProjectIds = new Set(
-        options.projects.map((project) => Number(project.value)),
-    );
-    const visibleProjectIds = draft.project_ids.filter((id) =>
-        offeredProjectIds.has(id),
-    );
-    const hiddenProjectIds = draft.project_ids.filter(
-        (id) => !offeredProjectIds.has(id),
-    );
+    const projectGroups: ComboboxGroup[] = [
+        { heading: 'Active projects', options: options.projects },
+        ...(archivedProjects.length > 0
+            ? [
+                  {
+                      heading: 'Archived projects',
+                      options: archivedProjects.map((project) => ({
+                          ...project,
+                          label: `${project.label} (archived)`,
+                      })),
+                  },
+              ]
+            : []),
+    ];
 
     return (
         <div className="grid gap-4">
             <IdsSelect
                 label="Projects"
                 placeholder="All active projects"
-                heading="Active projects"
-                ids={visibleProjectIds}
-                options={options.projects}
-                onChange={(ids) =>
-                    onChange({ project_ids: [...hiddenProjectIds, ...ids] })
-                }
+                groups={projectGroups}
+                ids={draft.project_ids}
+                onChange={(project_ids) => onChange({ project_ids })}
             />
 
             <div className="grid gap-2">
@@ -117,9 +120,8 @@ export default function AlertAppliesToFields({
                 <IdsSelect
                     label="Teams"
                     placeholder="Choose teams"
-                    heading="Teams"
+                    groups={[{ heading: 'Teams', options: options.roles }]}
                     ids={draft.role_ids}
-                    options={options.roles}
                     error={errors.role_ids}
                     onChange={(role_ids) => onChange({ role_ids })}
                 />
@@ -129,9 +131,8 @@ export default function AlertAppliesToFields({
                 <IdsSelect
                     label="Members"
                     placeholder="Choose members"
-                    heading="Members"
+                    groups={[{ heading: 'Members', options: options.members }]}
                     ids={draft.member_ids}
-                    options={options.members}
                     error={errors.member_ids}
                     onChange={(member_ids) => onChange({ member_ids })}
                 />

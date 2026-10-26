@@ -882,3 +882,30 @@ test('fields the chosen type and audience do not use are not validated', functio
         ]))
         ->assertSessionHasNoErrors();
 });
+
+test('the alert sheet offers the archived projects an alert still has so they can be removed', function () {
+    [$owner, $organization] = alertsOwner();
+
+    [$archived, $otherArchived] = $organization->run(fn() => [
+        Project::factory()->archived()->create(['name' => 'Old website']),
+        Project::factory()->archived()->create(),
+    ]);
+    $alert = $organization->run(fn() => Alert::factory()->forProjects($archived)->create());
+
+    actingAs($owner)
+        ->get(route('alerts.edit', ['organization' => $organization->slug, 'alert' => $alert->id]))
+        ->assertInertia(fn(Assert $page) => $page
+            ->where('editor.alert.project_ids', [$archived->id])
+            ->where('editor.archivedProjects', [['value' => (string) $archived->id, 'label' => 'Old website']])
+            ->where('editor.summary.projectsLabel', 'No active projects'));
+
+    actingAs($owner)
+        ->get(route('alerts.create', ['organization' => $organization->slug]))
+        ->assertInertia(fn(Assert $page) => $page->where('editor.archivedProjects', []));
+
+    actingAs($owner)
+        ->put(updateAlertUrl($organization, $alert), alertPayload(['project_ids' => []]))
+        ->assertSessionHasNoErrors();
+
+    expect(alertRow($owner, $organization, $alert)['projectsLabel'])->toBe('All active projects');
+});

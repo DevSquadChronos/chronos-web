@@ -59,6 +59,7 @@ export type AlertSummary = {
 export type AlertEditor = {
     mode: 'create' | 'edit';
     alert: AlertDraft & { id: number | null };
+    archivedProjects: AlertFormOption[];
     summary: AlertSummary;
 };
 

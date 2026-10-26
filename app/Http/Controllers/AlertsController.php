@@ -124,7 +124,7 @@ class AlertsController
     /**
      * The alert being created or edited, with the defaults filling every field its type or audience leaves unused.
      *
-     * @return array{mode: 'create'|'edit', alert: array<string, mixed>, summary: array<string, mixed>}
+     * @return array{mode: 'create'|'edit', alert: array<string, mixed>, archivedProjects: array<int, array{value: string, label: string}>, summary: array<string, mixed>}
      */
     private function editorFor(?Alert $alert, SummarizeAlert $summarizeAlert): array
     {
@@ -152,8 +152,25 @@ class AlertsController
                 'recipients'       => $draft->recipients->map(fn(AlertRecipient $recipient) => $recipient->value)->values()->all(),
                 'message'          => $draft->message,
             ],
-            'summary' => $summarizeAlert->handle($draft),
+            'archivedProjects' => $this->archivedProjects($draft),
+            'summary'          => $summarizeAlert->handle($draft),
         ];
+    }
+
+    /**
+     * Projects archived after the alert picked them. The sheet still lists them, so the admin can see and remove them.
+     *
+     * @return array<int, array{value: string, label: string}>
+     */
+    private function archivedProjects(Alert $alert): array
+    {
+        if ($alert->project_ids === []) {
+            return [];
+        }
+
+        return Project::query()->archived()->whereIn('id', $alert->project_ids)->orderBy('name')->get(['id', 'name'])
+            ->map(fn(Project $project) => ['value' => (string) $project->id, 'label' => $project->name])
+            ->all();
     }
 
     /** Stored hours read back as the option values, e.g. "1.0" → "1". */
