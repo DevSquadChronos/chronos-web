@@ -91,6 +91,7 @@ dataset('routes bound to another organization record', [
     'invitations.destroy'              => ['delete', fn(array $b, Organization $a) => route('invitations.destroy', ['organization' => $a->slug, 'invitation' => $b['invitation']->id])],
     'invitations.resend'               => ['post', fn(array $b, Organization $a) => route('invitations.resend', ['organization' => $a->slug, 'invitation' => $b['invitation']->id])],
     'alerts.edit'                      => ['get', fn(array $b, Organization $a) => route('alerts.edit', ['organization' => $a->slug, 'alert' => $b['alert']->id])],
+    'alerts.update'                    => ['put', fn(array $b, Organization $a) => route('alerts.update', ['organization' => $a->slug, 'alert' => $b['alert']->id])],
     'allowed-domains.destroy'          => ['delete', fn(array $b, Organization $a) => route('allowed-domains.destroy', ['organization' => $a->slug, 'allowedDomain' => $b['allowedDomain']->id])],
 ]);
 
