@@ -9,6 +9,7 @@ const HEAD_CLASSES =
 type Props = {
     readonly alerts: Alert[];
     readonly organization: string;
+    readonly query: Record<string, string>;
     readonly empty?: ReactNode;
     readonly body?: ReactNode;
 };
@@ -16,6 +17,7 @@ type Props = {
 export default function AlertsTable({
     alerts,
     organization,
+    query,
     empty,
     body,
 }: Props) {
@@ -72,6 +74,7 @@ export default function AlertsTable({
                                     key={alert.id}
                                     alert={alert}
                                     organization={organization}
+                                    query={query}
                                 />
                             ))}
                         {showEmpty && (

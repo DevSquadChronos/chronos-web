@@ -372,29 +372,158 @@ test('an organization with no alerts gets an empty list and zero counts', functi
             ->where('counts', ['all' => 0, 'active' => 0, 'paused' => 0]));
 });
 
-test('new alert and edit alert open the DTT-212 placeholder', function () {
+test('the alerts list has no open alert sheet', function () {
     [$owner, $organization] = alertsOwner();
 
-    $alert = $organization->run(fn() => Alert::factory()->create(['name' => 'Hourly check-in']));
+    actingAs($owner)
+        ->get(alertsUrl($organization))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->component('alerts')
+            ->where('editor', null)
+            ->missing('formOptions'));
+});
+
+test('new alert opens the alert sheet over the list with the defaults', function () {
+    [$owner, $organization] = alertsOwner();
+
+    $organization->run(fn() => Alert::factory()->create());
+
+    actingAs($owner)
+        ->get(route('alerts.create', ['organization' => $organization->slug, 'status' => 'paused']))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->component('alerts')
+            ->has('alerts', 0)
+            ->where('counts.all', 1)
+            ->where('filters.status', 'paused')
+            ->where('editor.mode', 'create')
+            ->where('editor.alert', [
+                'id'               => null,
+                'name'             => '',
+                'type'             => 'hourly',
+                'every_hours'      => '1',
+                'thresholds'       => [50, 80, 100],
+                'idle_percent'     => 20,
+                'idle_after_hours' => '2',
+                'project_ids'      => [],
+                'audience'         => 'everyone',
+                'role_ids'         => [],
+                'member_ids'       => [],
+                'recipients'       => ['member'],
+                'message'          => 'You have added {hours} to {task}. Check the description is still accurate.',
+            ])
+            ->where('editor.summary.triggerSummary', 'Every 1h added to a task')
+            ->where('editor.summary.projectsLabel', 'All active projects')
+            ->where('editor.summary.peopleLabel', 'Everyone')
+            ->where('editor.summary.notifiesLabel', 'Member')
+            ->has('formOptions'));
+});
+
+test('opening the alert sheet from the list reloads only the sheet props', function () {
+    [$owner, $organization] = alertsOwner();
+
+    $organization->run(fn() => Alert::factory()->create());
 
     actingAs($owner)
         ->get(route('alerts.create', ['organization' => $organization->slug]))
         ->assertOk()
         ->assertInertia(fn(Assert $page) => $page
-            ->component('alerts/placeholder')
-            ->where('title', 'New alert')
-            ->where('alertName', null));
+            ->reloadOnly(['editor', 'formOptions'], fn(Assert $reload) => $reload
+                ->where('editor.mode', 'create')
+                ->has('formOptions')
+                ->missing('alerts')
+                ->missing('counts')
+                ->missing('filters')));
+});
+
+test('edit alert opens the alert sheet with the stored values', function () {
+    [$owner, $organization] = alertsOwner();
+
+    $alert = $organization->run(fn() => Alert::factory()
+        ->estimate([100, 50])
+        ->paused()
+        ->notifying(AlertRecipient::Member, AlertRecipient::Manager)
+        ->create(['name' => 'Estimate warning', 'message' => 'Watch {task}.']));
 
     actingAs($owner)
         ->get(route('alerts.edit', ['organization' => $organization->slug, 'alert' => $alert->id]))
         ->assertOk()
         ->assertInertia(fn(Assert $page) => $page
-            ->component('alerts/placeholder')
-            ->where('title', 'Edit alert')
-            ->where('alertName', 'Hourly check-in'));
+            ->component('alerts')
+            ->has('alerts', 1)
+            ->where('editor.mode', 'edit')
+            ->where('editor.alert', [
+                'id'               => $alert->id,
+                'name'             => 'Estimate warning',
+                'type'             => 'estimate',
+                'every_hours'      => '1',
+                'thresholds'       => [100, 50],
+                'idle_percent'     => 20,
+                'idle_after_hours' => '2',
+                'project_ids'      => [],
+                'audience'         => 'everyone',
+                'role_ids'         => [],
+                'member_ids'       => [],
+                'recipients'       => ['member', 'manager'],
+                'message'          => 'Watch {task}.',
+            ])
+            ->where('editor.summary.triggerSummary', 'At 50 · 100% of the estimate')
+            ->where('editor.summary.notifiesLabel', 'Member · Manager'));
 });
 
-test('the placeholders are forbidden without the manage alerts permission', function () {
+test('the alert sheet offers active projects, active members and the organization roles', function () {
+    [$owner, $organization] = alertsOwner();
+    $member                 = activeMemberOf($organization);
+    $deactivated            = activeMemberOf($organization);
+    $organization->users()->updateExistingPivot($deactivated->id, ['deactivated_at' => now()]);
+
+    [$active, $archived, $role] = $organization->run(fn() => [
+        Project::factory()->create(['name' => 'Chronos Redesign']),
+        Project::factory()->archived()->create(),
+        Role::factory()->create(['name' => 'QA']),
+    ]);
+
+    [, $otherOrganization] = alertsOwner();
+    $otherOrganization->run(fn() => [Project::factory()->create(), Role::factory()->create(['name' => 'Elsewhere'])]);
+
+    actingAs($owner)
+        ->get(route('alerts.create', ['organization' => $organization->slug]))
+        ->assertOk()
+        ->assertInertia(function (Assert $page) use ($owner, $member, $deactivated, $active, $archived, $role) {
+            $options = $page->toArray()['props']['formOptions'];
+
+            expect($options['projects'])->toBe([['value' => (string) $active->id, 'label' => 'Chronos Redesign']])
+                ->and(collect($options['projects'])->pluck('value'))->not->toContain((string) $archived->id)
+                ->and(collect($options['members'])->pluck('value')->all())->toEqualCanonicalizing([(string) $owner->id, (string) $member->id])
+                ->and(collect($options['members'])->pluck('value'))->not->toContain((string) $deactivated->id)
+                ->and($options['members'][0])->toHaveKeys(['value', 'label'])->not->toHaveKey('avatar')
+                ->and(collect($options['roles'])->pluck('value'))->toContain((string) $role->id)
+                ->and(collect($options['roles'])->pluck('label'))->not->toContain('Elsewhere')
+                ->and($options['triggers'])->toBe([
+                    'everyHours'     => ['0.5', '1', '2', '3', '4', '6', '8', '12', '16', '20'],
+                    'thresholds'     => [10, 25, 50, 75, 80, 90, 100, 110, 125, 150, 200],
+                    'idlePercents'   => [20, 25, 30, 40, 50],
+                    'idleAfterHours' => ['0.5', '1', '2', '3', '4', '6'],
+                ])
+                ->and($options['types'][1])->toBe([
+                    'value'          => 'estimate',
+                    'label'          => 'Task estimate',
+                    'description'    => 'When tracked time reaches a share of the task estimate.',
+                    'defaultMessage' => 'You have used {percent} of the {estimate} estimate for {task}.',
+                    'variables'      => ['{member}', '{task}', '{project}', '{percent}', '{estimate}', '{tracked}'],
+                ])
+                ->and($options['recipients'])->toBe([
+                    ['value' => 'member', 'label' => 'The person tracking', 'description' => 'Gets the notification on their desktop.'],
+                    ['value' => 'manager', 'label' => 'Project manager', 'description' => 'Gets a copy for the people on their projects.'],
+                    ['value' => 'admin', 'label' => 'Admins', 'description' => 'Everyone with the Admin role gets a copy.'],
+                ]);
+
+            return $page;
+        });
+});
+
+test('the alert sheet is forbidden without the manage alerts permission', function () {
     [, $organization] = alertsOwner();
     $member           = activeMemberOf($organization);
 
@@ -407,6 +536,17 @@ test('the placeholders are forbidden without the manage alerts permission', func
     actingAs($member)
         ->get(route('alerts.edit', ['organization' => $organization->slug, 'alert' => $alert->id]))
         ->assertForbidden();
+});
+
+test('editing another organization alert is not found', function () {
+    [$owner, $organization] = alertsOwner();
+    [, $otherOrganization]  = alertsOwner();
+
+    $foreignAlert = $otherOrganization->run(fn() => Alert::factory()->create());
+
+    actingAs($owner)
+        ->get(route('alerts.edit', ['organization' => $organization->slug, 'alert' => $foreignAlert->id]))
+        ->assertNotFound();
 });
 
 test('editing an alert that does not exist is not found', function () {

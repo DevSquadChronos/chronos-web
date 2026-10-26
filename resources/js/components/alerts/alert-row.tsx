@@ -3,6 +3,7 @@ import { Clock, Gauge, Hourglass } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
+import { SHEET_VISIT } from '@/lib/alerts';
 import { edit as alertsEdit } from '@/routes/alerts';
 import type { AlertRow as Alert, AlertTypeValue } from '@/types/alerts';
 
@@ -36,16 +37,21 @@ function TwoLine({
 type Props = {
     readonly alert: Alert;
     readonly organization: string;
+    readonly query: Record<string, string>;
 };
 
-export default function AlertRow({ alert, organization }: Props) {
+export default function AlertRow({ alert, organization, query }: Props) {
     const TypeIcon = TYPE_ICONS[alert.type];
 
     return (
         <tr className="relative h-[68px] border-t border-divider text-[13px]/[18px] font-medium text-body transition-colors first:border-t-0 focus-within:bg-accent/60 hover:bg-accent/60">
             <td className={ALERT_CELL_CLASSES}>
                 <Link
-                    href={alertsEdit({ organization, alert: alert.id }).url}
+                    href={
+                        alertsEdit({ organization, alert: alert.id }, { query })
+                            .url
+                    }
+                    {...SHEET_VISIT}
                     className="block rounded-sm after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:rounded-sm focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset"
                 >
                     <TwoLine title={alert.name} meta={alert.triggerSummary} />
