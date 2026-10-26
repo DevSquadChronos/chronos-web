@@ -125,4 +125,8 @@ Route::prefix('alerts')->as('alerts.')->group(function () {
     Route::post('/summary', AlertSummaryController::class)->middleware('throttle:120,1')->name('summary');
     Route::get('/{alert}/edit', [AlertsController::class, 'edit'])->name('edit');
     Route::put('/{alert}', [AlertsController::class, 'update'])->name('update');
+    Route::post('/{alert}/pause', [AlertsController::class, 'pause'])->name('pause');
+    Route::post('/{alert}/resume', [AlertsController::class, 'resume'])->name('resume');
+    Route::post('/{alert}/duplicate', [AlertsController::class, 'duplicate'])->name('duplicate');
+    Route::delete('/{alert}', [AlertsController::class, 'destroy'])->name('destroy');
 });

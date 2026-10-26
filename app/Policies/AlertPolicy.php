@@ -27,4 +27,9 @@ class AlertPolicy
     {
         return $this->hasCurrentOrganizationPermission($user, OrganizationPermission::ManageAlerts);
     }
+
+    public function delete(User $user, Alert $alert): bool
+    {
+        return $this->hasCurrentOrganizationPermission($user, OrganizationPermission::ManageAlerts);
+    }
 }

@@ -5,6 +5,7 @@ import AlertSheet from '@/components/alerts/alert-sheet';
 import AlertsSkeletonRows from '@/components/alerts/alerts-skeleton-rows';
 import AlertsTable from '@/components/alerts/alerts-table';
 import AlertsToolbar from '@/components/alerts/alerts-toolbar';
+import DeleteAlertDialog from '@/components/alerts/delete-alert-dialog';
 import SectionEmptyState from '@/components/dashboard/section-empty-state';
 import { Button } from '@/components/ui/button';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
@@ -14,6 +15,7 @@ import type { QueryValue } from '@/lib/query-string';
 import { create as alertsCreate, index as alertsIndex } from '@/routes/alerts';
 import type { Organization } from '@/types';
 import type {
+    AlertRow,
     AlertStatusFilter,
     AlertTypeValue,
     AlertsPageProps,
@@ -36,6 +38,7 @@ export default function Alerts({
     const [status, setStatus] = useState<AlertStatusFilter>(filters.status);
     const [type, setType] = useState<AlertTypeValue | null>(filters.type);
     const [isFiltering, setIsFiltering] = useState(false);
+    const [alertToDelete, setAlertToDelete] = useState<AlertRow | null>(null);
     const committedSearch = useRef(filters.search ?? '');
 
     const applyFilters = (updates: Record<string, QueryValue>) =>
@@ -141,6 +144,7 @@ export default function Alerts({
                     alerts={alerts}
                     organization={organization.slug}
                     query={listQuery}
+                    onDelete={setAlertToDelete}
                     body={isFiltering ? <AlertsSkeletonRows /> : undefined}
                     empty={
                         counts.all === 0 ? (
@@ -193,6 +197,15 @@ export default function Alerts({
                     </span>
                 </p>
             </div>
+
+            {alertToDelete && (
+                <DeleteAlertDialog
+                    open
+                    onOpenChange={(open) => !open && setAlertToDelete(null)}
+                    organization={organization.slug}
+                    alert={alertToDelete}
+                />
+            )}
 
             {editor && formOptions && (
                 <AlertSheet

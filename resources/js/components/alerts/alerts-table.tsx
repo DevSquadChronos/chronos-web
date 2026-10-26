@@ -10,6 +10,7 @@ type Props = {
     readonly alerts: Alert[];
     readonly organization: string;
     readonly query: Record<string, string>;
+    readonly onDelete: (alert: Alert) => void;
     readonly empty?: ReactNode;
     readonly body?: ReactNode;
 };
@@ -18,6 +19,7 @@ export default function AlertsTable({
     alerts,
     organization,
     query,
+    onDelete,
     empty,
     body,
 }: Props) {
@@ -37,7 +39,7 @@ export default function AlertsTable({
                         <col className="w-[26%]" />
                         <col className="w-[20%]" />
                         <col className="w-[88px]" />
-                        <col className="w-[40px]" />
+                        <col className="w-[68px]" />
                     </colgroup>
                     <thead className="[--band-end:var(--color-oxford)] [background:radial-gradient(60%_260%_at_0_0,rgb(122_52_173/0.55),transparent_60%),linear-gradient(180deg,#140b2e,var(--band-end))] dark:[--band-end:#0b1122]">
                         <tr className="h-11">
@@ -75,6 +77,7 @@ export default function AlertsTable({
                                     alert={alert}
                                     organization={organization}
                                     query={query}
+                                    onDelete={onDelete}
                                 />
                             ))}
                         {showEmpty && (
