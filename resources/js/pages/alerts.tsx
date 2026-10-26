@@ -200,6 +200,7 @@ export default function Alerts({
                     organization={organization.slug}
                     editor={editor}
                     formOptions={formOptions}
+                    listQuery={listQuery}
                     onClose={closeSheet}
                 />
             )}

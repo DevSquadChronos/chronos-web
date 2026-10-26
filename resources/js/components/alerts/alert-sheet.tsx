@@ -23,15 +23,33 @@ import {
 } from '@/components/ui/sheet';
 import { Spinner } from '@/components/ui/spinner';
 import { useAlertSummary } from '@/hooks/use-alert-summary';
-import { store } from '@/routes/alerts';
+import { store, update as updateRoute } from '@/routes/alerts';
 import type { AlertDraft, AlertEditor, AlertFormOptions } from '@/types/alerts';
 
 type Props = {
     readonly organization: string;
     readonly editor: AlertEditor;
     readonly formOptions: AlertFormOptions;
+    readonly listQuery: Record<string, string>;
     readonly onClose: () => void;
 };
+
+/** Teams or members removed since the alert was saved are no longer offered, so they drop out of the draft. */
+function withoutRemovedChoices(
+    alert: AlertDraft,
+    formOptions: AlertFormOptions,
+): AlertDraft {
+    const offered = (options: { value: string }[]) =>
+        new Set(options.map((option) => Number(option.value)));
+    const roles = offered(formOptions.roles);
+    const members = offered(formOptions.members);
+
+    return {
+        ...alert,
+        role_ids: alert.role_ids.filter((id) => roles.has(id)),
+        member_ids: alert.member_ids.filter((id) => members.has(id)),
+    };
+}
 
 /** Errors on array items (`thresholds.0`) are shown once, under the field itself. */
 function fieldErrors(errors: Record<string, string>): Record<string, string> {
@@ -49,10 +67,13 @@ export default function AlertSheet({
     organization,
     editor,
     formOptions,
+    listQuery,
     onClose,
 }: Props) {
     const isEditing = editor.mode === 'edit';
-    const [draft, setDraft] = useState<AlertDraft>(editor.alert);
+    const [draft, setDraft] = useState<AlertDraft>(() =>
+        withoutRemovedChoices(editor.alert, formOptions),
+    );
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [processing, setProcessing] = useState(false);
     const summary = useAlertSummary(organization, draft, editor.summary);
@@ -72,18 +93,33 @@ export default function AlertSheet({
 
     const submit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
+        setProcessing(true);
 
-        if (isEditing) {
+        const options = {
+            onError: (formErrors: Record<string, string>) =>
+                setErrors(fieldErrors(formErrors)),
+            onFinish: () => setProcessing(false),
+        };
+
+        if (editor.alert.id === null) {
+            router.post(store.url({ organization }), draft, {
+                ...options,
+                // A new alert resets the list filters, so the page restarts from the new props. On a
+                // validation error the sheet keeps the admin's draft.
+                preserveState: 'errors',
+            });
+
             return;
         }
 
-        setProcessing(true);
-
-        router.post(store.url({ organization }), draft, {
-            preserveState: false,
-            onError: (formErrors) => setErrors(fieldErrors(formErrors)),
-            onFinish: () => setProcessing(false),
-        });
+        router.put(
+            updateRoute.url(
+                { organization, alert: editor.alert.id },
+                { query: listQuery },
+            ),
+            draft,
+            { ...options, preserveState: true, preserveScroll: true },
+        );
     };
 
     return (
@@ -193,10 +229,7 @@ export default function AlertSheet({
                         >
                             Cancel
                         </Button>
-                        <Button
-                            type="submit"
-                            disabled={processing || isEditing}
-                        >
+                        <Button type="submit" disabled={processing}>
                             {processing && <Spinner />}
                             {isEditing ? 'Save changes' : 'Create alert'}
                         </Button>

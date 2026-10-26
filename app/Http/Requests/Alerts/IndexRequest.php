@@ -26,9 +26,13 @@ class IndexRequest extends FormRequest
      */
     public function filters(): array
     {
-        $status = $this->validated('status');
-        $type   = $this->validated('type');
-        $search = $this->string('search')->trim()->value();
+        return self::normalizeFilters($this->validated('status'), $this->validated('type'), $this->string('search')->value());
+    }
+
+    /** @return array{status: 'all'|'active'|'paused', type: ?AlertType, search: ?string} */
+    public static function normalizeFilters(mixed $status, mixed $type, mixed $search): array
+    {
+        $search = is_string($search) ? trim($search) : '';
 
         return [
             'status' => in_array($status, ['active', 'paused'], true) ? $status : 'all',

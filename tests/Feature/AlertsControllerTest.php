@@ -727,3 +727,107 @@ test('creating an alert refuses values outside the options or the organization',
         return ['audience' => 'people', 'member_ids' => [$member->id]];
     }, 'member_ids.0'],
 ]);
+
+/** @param array<string, string> $query */
+function updateAlertUrl(Organization $organization, Alert $alert, array $query = []): string
+{
+    return route('alerts.update', ['organization' => $organization->slug, 'alert' => $alert->id, ...$query]);
+}
+
+test('saving an alert updates its trigger summary and confirms the change', function () {
+    [$owner, $organization] = alertsOwner();
+
+    $alert = $organization->run(fn() => Alert::factory()->hourly(1)->create(['name' => 'Hourly check-in']));
+
+    actingAs($owner)
+        ->put(updateAlertUrl($organization, $alert), alertPayload(['name' => 'Hourly check-in', 'every_hours' => '4']))
+        ->assertRedirect(alertsUrl($organization))
+        ->assertSessionHasNoErrors()
+        ->assertInertiaFlash('toast.type', 'success')
+        ->assertInertiaFlash('toast.message', 'Changes saved');
+
+    expect(alertRow($owner, $organization, $alert)['triggerSummary'])->toBe('Every 4h added to a task');
+});
+
+test('saving an alert returns to the list with its filters', function () {
+    [$owner, $organization] = alertsOwner();
+
+    $alert = $organization->run(fn() => Alert::factory()->create());
+
+    actingAs($owner)
+        ->put(updateAlertUrl($organization, $alert, ['status' => 'paused', 'type' => 'estimate', 'search' => 'foo']), alertPayload())
+        ->assertRedirect(alertsUrl($organization, ['status' => 'paused', 'type' => 'estimate', 'search' => 'foo']));
+
+    actingAs($owner)
+        ->put(updateAlertUrl($organization, $alert, ['status' => 'all', 'type' => 'weekly', 'search' => '  ']), alertPayload())
+        ->assertRedirect(alertsUrl($organization));
+});
+
+test('saving an alert never changes whether it is active', function () {
+    [$owner, $organization] = alertsOwner();
+
+    $alert = $organization->run(fn() => Alert::factory()->paused()->create());
+
+    actingAs($owner)
+        ->put(updateAlertUrl($organization, $alert), alertPayload(['active' => true]))
+        ->assertSessionHasNoErrors();
+
+    expect($organization->run(fn() => $alert->fresh()->active))->toBeFalse();
+});
+
+test('saving an alert clears the settings its new type and audience no longer use', function () {
+    [$owner, $organization] = alertsOwner();
+
+    $role  = $organization->run(fn() => Role::factory()->create());
+    $alert = $organization->run(fn() => Alert::factory()->estimate([50, 80])->forTeams($role)->create());
+
+    actingAs($owner)
+        ->put(updateAlertUrl($organization, $alert), alertPayload(['type' => 'idle', 'role_ids' => [$role->id]]))
+        ->assertSessionHasNoErrors();
+
+    $alert = $organization->run(fn() => $alert->fresh());
+
+    expect($alert->type->value)->toBe('idle')
+        ->and($alert->thresholds)->toBeNull()
+        ->and($alert->idle_percent)->toBe(20)
+        ->and($alert->audience->value)->toBe('everyone')
+        ->and($alert->role_ids)->toBe([]);
+});
+
+test('saving an alert keeps an archived project it already had but refuses a new one', function () {
+    [$owner, $organization] = alertsOwner();
+
+    [$picked, $other] = $organization->run(fn() => [
+        Project::factory()->archived()->create(),
+        Project::factory()->archived()->create(),
+    ]);
+    $alert = $organization->run(fn() => Alert::factory()->forProjects($picked)->create());
+
+    actingAs($owner)
+        ->put(updateAlertUrl($organization, $alert), alertPayload(['project_ids' => [$picked->id]]))
+        ->assertSessionHasNoErrors();
+
+    actingAs($owner)
+        ->put(updateAlertUrl($organization, $alert), alertPayload(['project_ids' => [$picked->id, $other->id]]))
+        ->assertSessionHasErrors('project_ids.1');
+
+    expect($organization->run(fn() => $alert->fresh()->project_ids))->toBe([$picked->id]);
+});
+
+test('saving another organization alert is not found and saving without permission is forbidden', function () {
+    [$owner, $organization] = alertsOwner();
+    [, $otherOrganization]  = alertsOwner();
+
+    $foreignAlert = $otherOrganization->run(fn() => Alert::factory()->create());
+    $alert        = $organization->run(fn() => Alert::factory()->create(['name' => 'Untouched']));
+
+    actingAs($owner)
+        ->put(updateAlertUrl($organization, $foreignAlert), alertPayload())
+        ->assertNotFound();
+
+    actingAs(activeMemberOf($organization))
+        ->put(updateAlertUrl($organization, $alert), alertPayload(['name' => 'Changed']))
+        ->assertForbidden();
+
+    expect($organization->run(fn() => $alert->fresh()->name))->toBe('Untouched');
+});

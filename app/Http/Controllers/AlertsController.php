@@ -7,10 +7,12 @@ namespace App\Http\Controllers;
 use App\Actions\Alerts\CreateAlert;
 use App\Actions\Alerts\ResolveAlertAudiences;
 use App\Actions\Alerts\SummarizeAlert;
+use App\Actions\Alerts\UpdateAlert;
 use App\Enums\AlertRecipient;
 use App\Enums\AlertType;
 use App\Http\Requests\Alerts\IndexRequest;
 use App\Http\Requests\Alerts\StoreRequest;
+use App\Http\Requests\Alerts\UpdateRequest;
 use App\Http\Resources\AlertResource;
 use App\Models\Alert;
 use App\Models\Organization;
@@ -59,6 +61,18 @@ class AlertsController
         $this->authorize('update', $alert);
 
         return $this->renderAlertsPage($request, $resolveAlertAudiences, fn() => $this->editorFor($alert, $summarizeAlert));
+    }
+
+    public function update(UpdateRequest $request, Alert $alert, UpdateAlert $updateAlert): RedirectResponse
+    {
+        $updateAlert->handle($alert, $request->validated());
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Changes saved']);
+
+        /** @var Organization $organization */
+        $organization = tenant();
+
+        return to_route('alerts.index', ['organization' => $organization->slug, ...$request->listFilters()]);
     }
 
     /**

@@ -124,4 +124,5 @@ Route::prefix('alerts')->as('alerts.')->group(function () {
     Route::post('/', [AlertsController::class, 'store'])->name('store');
     Route::post('/summary', AlertSummaryController::class)->middleware('throttle:120,1')->name('summary');
     Route::get('/{alert}/edit', [AlertsController::class, 'edit'])->name('edit');
+    Route::put('/{alert}', [AlertsController::class, 'update'])->name('update');
 });
