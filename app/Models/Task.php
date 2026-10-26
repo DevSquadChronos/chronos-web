@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -26,14 +27,21 @@ use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
  * @property ?string $jira_issue_id
  * @property ?string $jira_issue_key
  * @property bool $is_ad_hoc
+ * @property ?int $estimate_seconds
  * @property ?Carbon $created_at
  */
-#[Fillable(['project_id', 'title', 'description', 'requested_by_user_id', 'jira_issue_id', 'jira_issue_key', 'is_ad_hoc'])]
+#[Fillable(['project_id', 'title', 'description', 'requested_by_user_id', 'jira_issue_id', 'jira_issue_key', 'is_ad_hoc', 'estimate_seconds'])]
 class Task extends Model
 {
     use BelongsToTenant;
     /** @use HasFactory<TaskFactory> */
     use HasFactory;
+
+    /** @return BelongsTo<Project, $this> */
+    public function project(): BelongsTo
+    {
+        return $this->belongsTo(Project::class);
+    }
 
     public function isAssigned(): bool
     {
