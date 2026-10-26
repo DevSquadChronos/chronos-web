@@ -556,3 +556,161 @@ test('editing an alert that does not exist is not found', function () {
         ->get(route('alerts.edit', ['organization' => $organization->slug, 'alert' => 999999]))
         ->assertNotFound();
 });
+
+/**
+ * @param array<string, mixed> $overrides
+ * @return array<string, mixed>
+ */
+function alertPayload(array $overrides = []): array
+{
+    return [
+        'name'             => 'Hourly check-in',
+        'type'             => 'hourly',
+        'every_hours'      => '1',
+        'thresholds'       => [50, 80, 100],
+        'idle_percent'     => 20,
+        'idle_after_hours' => '2',
+        'project_ids'      => [],
+        'audience'         => 'everyone',
+        'role_ids'         => [],
+        'member_ids'       => [],
+        'recipients'       => ['member'],
+        'message'          => 'You have added {hours} to {task}. Check the description is still accurate.',
+        ...$overrides,
+    ];
+}
+
+function storeAlertUrl(Organization $organization): string
+{
+    return route('alerts.store', ['organization' => $organization->slug]);
+}
+
+test('creating an alert saves only the chosen type trigger and redirects to the unfiltered list', function (array $overrides, array $expected) {
+    [$owner, $organization] = alertsOwner();
+
+    actingAs($owner)
+        ->post(storeAlertUrl($organization), alertPayload(['name' => 'Estimate warning', ...$overrides]))
+        ->assertRedirect(alertsUrl($organization))
+        ->assertSessionHasNoErrors()
+        ->assertInertiaFlash('toast.type', 'success')
+        ->assertInertiaFlash('toast.message', 'Estimate warning created');
+
+    $alert = $organization->run(fn() => Alert::query()->sole());
+
+    expect($alert->active)->toBeTrue()
+        ->and($alert->only(array_keys($expected)))->toEqual($expected);
+})->with([
+    'hours on a task' => [
+        ['type' => 'hourly', 'every_hours' => '0.5'],
+        ['every_hours' => '0.5', 'thresholds' => null, 'idle_percent' => null, 'idle_after_hours' => null],
+    ],
+    'task estimate' => [
+        ['type' => 'estimate'],
+        ['every_hours' => null, 'thresholds' => [50, 80, 100], 'idle_percent' => null, 'idle_after_hours' => null],
+    ],
+    'idle time' => [
+        ['type' => 'idle', 'idle_percent' => 25, 'idle_after_hours' => '3'],
+        ['every_hours' => null, 'thresholds' => null, 'idle_percent' => 25, 'idle_after_hours' => '3.0'],
+    ],
+]);
+
+test('creating an alert keeps only the chosen audience ids', function () {
+    [$owner, $organization] = alertsOwner();
+    $member                 = activeMemberOf($organization);
+    $role                   = $organization->run(fn() => Role::factory()->create());
+
+    actingAs($owner)
+        ->post(storeAlertUrl($organization), alertPayload([
+            'audience'   => 'teams',
+            'role_ids'   => [$role->id],
+            'member_ids' => [$member->id],
+        ]))
+        ->assertSessionHasNoErrors();
+
+    actingAs($owner)
+        ->post(storeAlertUrl($organization), alertPayload([
+            'name'       => 'People alert',
+            'audience'   => 'people',
+            'role_ids'   => [$role->id],
+            'member_ids' => [$member->id],
+        ]))
+        ->assertSessionHasNoErrors();
+
+    actingAs($owner)
+        ->post(storeAlertUrl($organization), alertPayload([
+            'name'       => 'Everyone alert',
+            'role_ids'   => [$role->id],
+            'member_ids' => [$member->id],
+        ]))
+        ->assertSessionHasNoErrors();
+
+    $alerts = $organization->run(fn() => Alert::query()->orderBy('id')->get());
+
+    expect($alerts->map->only(['role_ids', 'member_ids'])->all())->toBe([
+        ['role_ids' => [$role->id], 'member_ids' => []],
+        ['role_ids' => [], 'member_ids' => [$member->id]],
+        ['role_ids' => [], 'member_ids' => []],
+    ]);
+});
+
+test('a new alert is trimmed, always active and listed first', function () {
+    [$owner, $organization] = alertsOwner();
+
+    $this->travel(-1)->days();
+    $organization->run(fn() => Alert::factory()->create(['name' => 'Older alert']));
+    $this->travelBack();
+
+    actingAs($owner)
+        ->post(storeAlertUrl($organization), alertPayload(['name' => '  Estimate warning  ', 'active' => false]))
+        ->assertSessionHasNoErrors();
+
+    $alert = $organization->run(fn() => Alert::query()->latest('id')->first());
+
+    expect($alert->name)->toBe('Estimate warning')
+        ->and($alert->active)->toBeTrue();
+
+    actingAs($owner)
+        ->get(alertsUrl($organization))
+        ->assertInertia(fn(Assert $page) => $page->where('alerts.0.name', 'Estimate warning'));
+});
+
+test('creating an alert is forbidden without the manage alerts permission', function () {
+    [, $organization] = alertsOwner();
+    $member           = activeMemberOf($organization);
+
+    actingAs($member)
+        ->post(storeAlertUrl($organization), alertPayload())
+        ->assertForbidden();
+
+    expect($organization->run(fn() => Alert::query()->count()))->toBe(0);
+});
+
+test('creating an alert refuses values outside the options or the organization', function (Closure $payload, string $field) {
+    [$owner, $organization] = alertsOwner();
+    [, $otherOrganization]  = alertsOwner();
+
+    actingAs($owner)
+        ->post(storeAlertUrl($organization), alertPayload($payload($organization, $otherOrganization)))
+        ->assertSessionHasErrors($field);
+
+    expect($organization->run(fn() => Alert::query()->count()))->toBe(0);
+})->with([
+    'repeat every not offered'     => [fn() => ['every_hours' => '5'], 'every_hours'],
+    'threshold not offered'        => [fn() => ['type' => 'estimate', 'thresholds' => [33]], 'thresholds.0'],
+    'idle percent not offered'     => [fn() => ['type' => 'idle', 'idle_percent' => 35], 'idle_percent'],
+    'idle after not offered'       => [fn() => ['type' => 'idle', 'idle_after_hours' => '8'], 'idle_after_hours'],
+    'name too long'                => [fn() => ['name' => str_repeat('a', 121)], 'name'],
+    'message too long'             => [fn() => ['message' => str_repeat('a', 201)], 'message'],
+    'unknown recipient'            => [fn() => ['recipients' => ['client']], 'recipients.0'],
+    'too many projects'            => [fn() => ['project_ids' => range(1, 501)], 'project_ids'],
+    'archived project'             => [fn(Organization $organization) => ['project_ids' => [$organization->run(fn() => Project::factory()->archived()->create()->id)]], 'project_ids.0'],
+    'another organization project' => [fn(Organization $organization, Organization $other) => ['project_ids' => [$other->run(fn() => Project::factory()->create()->id)]], 'project_ids.0'],
+    'another organization role'    => [fn(Organization $organization, Organization $other) => ['audience' => 'teams', 'role_ids' => [$other->run(fn() => Role::factory()->create()->id)]], 'role_ids.0'],
+    'another organization member'  => [fn(Organization $organization, Organization $other) => ['audience' => 'people', 'member_ids' => [activeMemberOf($other)->id]], 'member_ids.0'],
+    'deactivated member'           => [function (Organization $organization) {
+        $member = activeMemberOf($organization);
+        $organization->users()->updateExistingPivot($member->id, ['deactivated_at' => now()]);
+
+        return ['audience' => 'people', 'member_ids' => [$member->id]];
+    }, 'member_ids.0'],
+]);

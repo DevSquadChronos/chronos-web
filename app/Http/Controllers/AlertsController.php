@@ -4,11 +4,13 @@ declare(strict_types = 1);
 
 namespace App\Http\Controllers;
 
+use App\Actions\Alerts\CreateAlert;
 use App\Actions\Alerts\ResolveAlertAudiences;
 use App\Actions\Alerts\SummarizeAlert;
 use App\Enums\AlertRecipient;
 use App\Enums\AlertType;
 use App\Http\Requests\Alerts\IndexRequest;
+use App\Http\Requests\Alerts\StoreRequest;
 use App\Http\Resources\AlertResource;
 use App\Models\Alert;
 use App\Models\Organization;
@@ -18,6 +20,7 @@ use App\Models\User;
 use App\Support\AlertTriggerOptions;
 use Closure;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
+use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -37,6 +40,18 @@ class AlertsController
         $this->authorize('create', Alert::class);
 
         return $this->renderAlertsPage($request, $resolveAlertAudiences, fn() => $this->editorFor(null, $summarizeAlert));
+    }
+
+    public function store(StoreRequest $request, CreateAlert $createAlert): RedirectResponse
+    {
+        $alert = $createAlert->handle($request->validated());
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => $alert->name . ' created']);
+
+        /** @var Organization $organization */
+        $organization = tenant();
+
+        return to_route('alerts.index', ['organization' => $organization->slug]);
     }
 
     public function edit(IndexRequest $request, ResolveAlertAudiences $resolveAlertAudiences, SummarizeAlert $summarizeAlert, Alert $alert): Response

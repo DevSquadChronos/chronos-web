@@ -31,6 +31,7 @@ export default function Alerts({
     filters,
     counts,
     editor,
+    formOptions,
 }: Readonly<AlertsPageProps>) {
     const [status, setStatus] = useState<AlertStatusFilter>(filters.status);
     const [type, setType] = useState<AlertTypeValue | null>(filters.type);
@@ -193,7 +194,15 @@ export default function Alerts({
                 </p>
             </div>
 
-            {editor && <AlertSheet editor={editor} onClose={closeSheet} />}
+            {editor && formOptions && (
+                <AlertSheet
+                    key={`${editor.mode}-${editor.alert.id ?? 'new'}`}
+                    organization={organization.slug}
+                    editor={editor}
+                    formOptions={formOptions}
+                    onClose={closeSheet}
+                />
+            )}
         </>
     );
 }

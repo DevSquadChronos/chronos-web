@@ -1,30 +1,91 @@
+import { router } from '@inertiajs/react';
+import { useState } from 'react';
+import type { FormEvent } from 'react';
+import AlertAppliesToFields from '@/components/alerts/alert-applies-to-fields';
+import AlertFormSection from '@/components/alerts/alert-form-section';
+import AlertMessageField from '@/components/alerts/alert-message-field';
+import AlertNotifyFields from '@/components/alerts/alert-notify-fields';
+import AlertTriggerFields from '@/components/alerts/alert-trigger-fields';
+import AlertTypeField from '@/components/alerts/alert-type-field';
+import InputError from '@/components/input-error';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import {
     Sheet,
+    SheetBody,
     SheetContent,
     SheetDescription,
+    SheetFooter,
     SheetHeader,
     SheetTitle,
 } from '@/components/ui/sheet';
-import type { AlertEditor } from '@/types/alerts';
+import { Spinner } from '@/components/ui/spinner';
+import { store } from '@/routes/alerts';
+import type { AlertDraft, AlertEditor, AlertFormOptions } from '@/types/alerts';
 
 type Props = {
+    readonly organization: string;
     readonly editor: AlertEditor;
+    readonly formOptions: AlertFormOptions;
     readonly onClose: () => void;
 };
 
-export default function AlertSheet({ editor, onClose }: Props) {
+/** Errors on array items (`thresholds.0`) are shown once, under the field itself. */
+function fieldErrors(errors: Record<string, string>): Record<string, string> {
+    return Object.entries(errors).reduce<Record<string, string>>(
+        (fields, [key, message]) => {
+            const field = key.replace(/\.\d+$/, '');
+
+            return field in fields ? fields : { ...fields, [field]: message };
+        },
+        {},
+    );
+}
+
+export default function AlertSheet({
+    organization,
+    editor,
+    formOptions,
+    onClose,
+}: Props) {
     const isEditing = editor.mode === 'edit';
+    const [draft, setDraft] = useState<AlertDraft>(editor.alert);
+    const [errors, setErrors] = useState<Record<string, string>>({});
+    const [processing, setProcessing] = useState(false);
+
+    const type =
+        formOptions.types.find((option) => option.value === draft.type) ??
+        formOptions.types[0];
+
+    const update = (patch: Partial<AlertDraft>) =>
+        setDraft((current) => ({ ...current, ...patch }));
+
+    const handleOpenChange = (open: boolean) => {
+        if (!open && !processing) {
+            onClose();
+        }
+    };
+
+    const submit = (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+
+        if (isEditing) {
+            return;
+        }
+
+        setProcessing(true);
+
+        router.post(store.url({ organization }), draft, {
+            preserveState: false,
+            onError: (formErrors) => setErrors(fieldErrors(formErrors)),
+            onFinish: () => setProcessing(false),
+        });
+    };
 
     return (
-        <Sheet
-            open
-            onOpenChange={(open) => {
-                if (!open) {
-                    onClose();
-                }
-            }}
-        >
-            <SheetContent className="flex w-full flex-col gap-0 p-0 sm:max-w-[480px]">
+        <Sheet open onOpenChange={handleOpenChange}>
+            <SheetContent className="flex w-full flex-col gap-0 p-0 sm:max-w-120">
                 <SheetHeader className="p-6">
                     <SheetTitle>
                         {isEditing ? 'Edit alert' : 'New alert'}
@@ -35,6 +96,98 @@ export default function AlertSheet({ editor, onClose }: Props) {
                             : 'Remind people with a message of your own when something on their time needs attention.'}
                     </SheetDescription>
                 </SheetHeader>
+
+                <form
+                    onSubmit={submit}
+                    noValidate
+                    className="flex min-h-0 flex-1 flex-col"
+                >
+                    <SheetBody className="gap-8">
+                        <AlertFormSection title="Alert">
+                            <div className="grid gap-2">
+                                <Label htmlFor="alert-name">Alert name</Label>
+                                <Input
+                                    id="alert-name"
+                                    type="text"
+                                    required
+                                    maxLength={120}
+                                    value={draft.name}
+                                    onChange={(event) =>
+                                        update({ name: event.target.value })
+                                    }
+                                    placeholder="e.g. Hourly check-in"
+                                    aria-invalid={Boolean(errors.name)}
+                                />
+                                <InputError message={errors.name} />
+                            </div>
+                            <AlertTypeField
+                                value={draft.type}
+                                options={formOptions.types}
+                                onChange={(next) => update({ type: next })}
+                            />
+                        </AlertFormSection>
+
+                        <AlertFormSection
+                            title="Trigger"
+                            description={type.description}
+                        >
+                            <AlertTriggerFields
+                                draft={draft}
+                                triggers={formOptions.triggers}
+                                errors={errors}
+                                onChange={update}
+                            />
+                        </AlertFormSection>
+
+                        <AlertFormSection title="Applies to">
+                            <AlertAppliesToFields
+                                draft={draft}
+                                options={formOptions}
+                                errors={errors}
+                                onChange={update}
+                            />
+                        </AlertFormSection>
+
+                        <AlertFormSection
+                            title="Message"
+                            description="Starts from a default for the type. Variables fill in when it is sent."
+                        >
+                            <AlertMessageField
+                                value={draft.message}
+                                error={errors.message}
+                                onChange={(message) => update({ message })}
+                            />
+                        </AlertFormSection>
+
+                        <AlertFormSection title="Notify">
+                            <AlertNotifyFields
+                                value={draft.recipients}
+                                options={formOptions.recipients}
+                                error={errors.recipients}
+                                onChange={(recipients) =>
+                                    update({ recipients })
+                                }
+                            />
+                        </AlertFormSection>
+                    </SheetBody>
+
+                    <SheetFooter>
+                        <Button
+                            type="button"
+                            variant="outline-neutral"
+                            onClick={() => handleOpenChange(false)}
+                        >
+                            Cancel
+                        </Button>
+                        <Button
+                            type="submit"
+                            disabled={processing || isEditing}
+                        >
+                            {processing && <Spinner />}
+                            {isEditing ? 'Save changes' : 'Create alert'}
+                        </Button>
+                    </SheetFooter>
+                </form>
             </SheetContent>
         </Sheet>
     );
