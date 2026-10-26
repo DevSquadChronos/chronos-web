@@ -229,6 +229,7 @@ export default function AlertSheet({
                             <AlertAppliesToFields
                                 draft={draft}
                                 options={formOptions}
+                                archivedProjects={editor.archivedProjects}
                                 errors={errors}
                                 onChange={update}
                             />
