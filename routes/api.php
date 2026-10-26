@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\PinTaskController;
 use App\Http\Controllers\Api\ProjectsController;
 use App\Http\Controllers\Api\StoreActivityController;
 use App\Http\Controllers\Api\StoreTaskController;
+use App\Http\Controllers\Api\StoreTimeboxController;
 use App\Http\Controllers\Api\StoreUsbDeviceEventController;
 use App\Http\Controllers\Api\StoreUsbVolumeFilesController;
 use App\Http\Controllers\Api\TasksController;
@@ -90,6 +91,10 @@ Route::middleware('auth:sanctum')->group(function (): void {
                         Route::delete('tasks/{taskId}/pin', UnpinTaskController::class)
                             ->whereNumber('taskId')
                             ->name('tasks.unpin');
+
+                        Route::post('tasks/{taskId}/timebox', StoreTimeboxController::class)
+                            ->whereNumber('taskId')
+                            ->name('tasks.timebox.store');
 
                         Route::prefix('tracking/sessions')
                             ->name('tracking.sessions.')

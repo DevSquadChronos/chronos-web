@@ -8,6 +8,7 @@ use App\Models\Role;
 use App\Models\Task;
 use App\Models\TaskPin;
 use App\Models\TaskTemplate;
+use App\Models\Timebox;
 use App\Models\TimeEntry;
 use App\Models\TimeEntryAdjustment;
 use App\Models\UsbDeviceEvent;
@@ -89,4 +90,24 @@ test('tasks created from the desktop app are stamped with the route organization
 
     expect(Task::query()->withoutGlobalScope(TenantScope::class)->sole()->organization_id)->toBe($a->id)
         ->and(TaskPin::query()->withoutGlobalScope(TenantScope::class)->sole()->organization_id)->toBe($a->id);
+});
+
+test('timeboxes set from the desktop app are stamped with the route organization', function () {
+    $a      = Organization::factory()->create();
+    $b      = Organization::factory()->create();
+    $member = activeMemberOf($a);
+
+    $project = $a->run(fn(): Project => Project::factory()->create());
+    attachToProject($a, $project, $member);
+    $task = $a->run(fn(): Task => Task::factory()->create(['project_id' => $project->id]));
+
+    $this->withHeaders(tokenHeaderFor($member))->postJson("/api/organizations/{$a->slug}/tasks/{$task->id}/timebox", [
+        'limit_seconds'     => 10800,
+        'counts'            => 'today',
+        'on_limit'          => 'notify',
+        'warn_before_limit' => true,
+        'organization_id'   => $b->id,
+    ])->assertCreated();
+
+    expect(Timebox::query()->withoutGlobalScope(TenantScope::class)->sole()->organization_id)->toBe($a->id);
 });
