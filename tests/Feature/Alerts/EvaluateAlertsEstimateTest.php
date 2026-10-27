@@ -59,7 +59,7 @@ function estimateFixture(int $trackedSeconds, ?int $estimateSeconds, array $thre
 }
 
 test('fires at the reached threshold with the filled body and task id', function () {
-    [$organization, $member, , $task] = estimateFixture(28800, 36000, [80]); // 8h of a 10h estimate -> 80%
+    [$organization, $member, , $task] = estimateFixture(28800, 36000, [80]);
 
     Event::fake([AlertNotification::class]);
 
@@ -73,7 +73,7 @@ test('fires at the reached threshold with the filled body and task id', function
 });
 
 test('fires once for each threshold crossed', function () {
-    [$organization] = estimateFixture(30600, 36000, [50, 80, 100]); // 85% -> 50 and 80 cross, 100 does not
+    [$organization] = estimateFixture(30600, 36000, [50, 80, 100]);
 
     Event::fake([AlertNotification::class]);
 

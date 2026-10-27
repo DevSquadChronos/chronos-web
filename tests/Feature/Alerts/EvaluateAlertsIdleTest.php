@@ -65,7 +65,7 @@ function idleFixture(int $trackedSeconds, int $idleSamples): array
 }
 
 test('fires once above the threshold after enough tracked time, with no task id', function () {
-    [$organization, $member] = idleFixture(14400, 50); // 4h tracked, 50m idle -> ~20.8%
+    [$organization, $member] = idleFixture(14400, 50);
 
     Event::fake([AlertNotification::class]);
 
@@ -79,7 +79,7 @@ test('fires once above the threshold after enough tracked time, with no task id'
 });
 
 test('stays silent below the start-checking-after floor', function () {
-    [$organization] = idleFixture(3600, 50); // only 1h tracked (< 2h)
+    [$organization] = idleFixture(3600, 50);
 
     Event::fake([AlertNotification::class]);
 
@@ -89,7 +89,7 @@ test('stays silent below the start-checking-after floor', function () {
 });
 
 test('stays silent below the idle threshold', function () {
-    [$organization] = idleFixture(14400, 10); // 4h tracked, 10m idle -> ~4%
+    [$organization] = idleFixture(14400, 10);
 
     Event::fake([AlertNotification::class]);
 
