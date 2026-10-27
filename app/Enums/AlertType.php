@@ -37,11 +37,7 @@ enum AlertType: string
         };
     }
 
-    /**
-     * The placeholders the message can use, in the order they are offered.
-     *
-     * @return array<int, string>
-     */
+    /** @return array<int, string> */
     public function variables(): array
     {
         return match ($this) {

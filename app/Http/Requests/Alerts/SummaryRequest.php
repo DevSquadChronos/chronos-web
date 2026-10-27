@@ -12,10 +12,6 @@ use App\Support\AlertTriggerOptions;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-/**
- * The alert sheet's draft, which may still be incomplete. Ids outside the organization need no check:
- * the summary only counts the organization's own projects, roles and members.
- */
 class SummaryRequest extends FormRequest
 {
     public function authorize(): bool

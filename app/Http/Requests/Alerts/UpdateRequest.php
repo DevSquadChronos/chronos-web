@@ -17,11 +17,7 @@ class UpdateRequest extends StoreRequest
         return $this->user()->can('update', $alert);
     }
 
-    /**
-     * The alerts list filters sent along in the query string, without their defaults, so saving returns to the same list.
-     *
-     * @return array<string, string>
-     */
+    /** @return array<string, string> */
     public function listFilters(): array
     {
         $filters = IndexRequest::normalizeFilters($this->query('status'), $this->query('type'), $this->query('search'));

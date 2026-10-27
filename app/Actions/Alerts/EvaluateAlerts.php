@@ -22,11 +22,6 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
-/**
- * Evaluates the current organization's active alerts against tracked time,
- * recording each crossing once and broadcasting it to the resolved recipients.
- * Runs inside an initialized tenancy (the command wraps it in $organization->run()).
- */
 class EvaluateAlerts
 {
     private int $dispatched = 0;
@@ -37,7 +32,6 @@ class EvaluateAlerts
         private readonly MeasureTrackedTime $measureTrackedTime,
     ) {}
 
-    /** @return int The number of notification events dispatched. */
     public function handle(): int
     {
         $this->dispatched = 0;
@@ -219,8 +213,6 @@ class EvaluateAlerts
     }
 
     /**
-     * Per (member, task) tracked totals, scoped to the alert's members and projects.
-     *
      * @param Collection<int, int> $memberIds
      * @param Collection<int, int> $projectIds
      * @return Collection<int, object{user_id: int, task_id: int, total: int|string}>
@@ -254,11 +246,7 @@ class EvaluateAlerts
             ->keyBy('id');
     }
 
-    /**
-     * The alert's in-scope member ids and project ids.
-     *
-     * @return array{0: Collection<int, int>, 1: Collection<int, int>}
-     */
+    /** @return array{0: Collection<int, int>, 1: Collection<int, int>} */
     private function scope(Alert $alert): array
     {
         $organization = $this->organization();

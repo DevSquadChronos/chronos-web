@@ -6,11 +6,6 @@ namespace App\Actions\Alerts;
 
 use App\Models\Alert;
 
-/**
- * Substitutes an alert message's variables with final, display-ready values.
- * Durations are given in seconds and rendered compactly (2h, 1h30, 45m); the
- * percentage is given as an integer. The desktop app does no further formatting.
- */
 class FillAlertMessage
 {
     /**

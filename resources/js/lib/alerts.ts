@@ -3,7 +3,6 @@ import { toast } from 'sonner';
 
 export const MESSAGE_MAX = 200;
 
-/** Opening or closing the alert sheet reloads only the sheet's props, so the list stays as it is. */
 export const SHEET_VISIT: {
     only: string[];
     preserveState: true;
@@ -14,7 +13,6 @@ export const SHEET_VISIT: {
     preserveScroll: true,
 };
 
-/** Pause, resume and duplicate reload only the list; a failure shows an error toast and reloads it instead of opening the error page. */
 export function alertActionVisit(name: string) {
     const fail = () => {
         toast.error(`Couldn't update ${name}. Try again.`);
@@ -32,7 +30,6 @@ export function alertActionVisit(name: string) {
     };
 }
 
-/** Example values the preview fills the message variables with. */
 export const EXAMPLE_VALUES: Record<string, string> = {
     '{member}': 'Emily',
     '{task}': 'Design system audit',
@@ -61,7 +58,6 @@ export function hoursLabel(hours: string): string {
     return hours === '1' ? '1 hour' : `${hours} hours`;
 }
 
-/** Adds a variable at the end of the message, separated by a space, without going over the limit. */
 export function appendVariable(message: string, token: string): string {
     const trimmed = message.trimEnd();
 
@@ -71,7 +67,6 @@ export function appendVariable(message: string, token: string): string {
     );
 }
 
-/** A message still on the previous type's default follows the new type; an edited one is kept. */
 export function messageAfterTypeChange(
     message: string,
     previousDefault: string,

@@ -9,9 +9,6 @@ use Illuminate\Support\Str;
 
 class DuplicateAlert
 {
-    /**
-     * Creates a paused copy of the alert with every setting, named "<name> copy" within the 120 character limit.
-     */
     public function handle(Alert $alert): Alert
     {
         $copy         = $alert->replicate();

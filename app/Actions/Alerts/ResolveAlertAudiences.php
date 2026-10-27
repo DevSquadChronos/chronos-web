@@ -15,8 +15,6 @@ use Illuminate\Support\Facades\DB;
 class ResolveAlertAudiences
 {
     /**
-     * Resolves who each alert applies to, with a fixed number of queries for the whole list.
-     *
      * @param Collection<int, Alert> $alerts
      * @return array<int, array{projectsLabel: string, peopleLabel: string, reach: int, reachLabel: string}>
      */

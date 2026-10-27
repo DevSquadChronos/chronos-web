@@ -11,10 +11,6 @@ use App\Support\DefaultOrganizationRoles;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
-/**
- * Resolves the de-duplicated user ids that should receive one alert's crossing
- * for a given member, honoring the alert's own recipients set.
- */
 class ResolveAlertRecipients
 {
     /** @return Collection<int, int> */
@@ -40,11 +36,7 @@ class ResolveAlertRecipients
         return $recipients->map(fn(mixed $id) => (int) $id)->unique()->values();
     }
 
-    /**
-     * Managers (role slug `manager`) who share an in-scope project with the member.
-     *
-     * @return Collection<int, int>
-     */
+    /** @return Collection<int, int> */
     private function managers(Alert $alert, Organization $organization, int $memberId): Collection
     {
         $memberProjectIds = DB::table('project_user')
@@ -74,11 +66,7 @@ class ResolveAlertRecipients
         return $managerIds;
     }
 
-    /**
-     * Everyone with the `admin` role in the organization.
-     *
-     * @return Collection<int, int>
-     */
+    /** @return Collection<int, int> */
     private function admins(Organization $organization): Collection
     {
         /** @var Collection<int, int> $adminIds */

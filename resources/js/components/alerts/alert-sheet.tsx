@@ -40,7 +40,6 @@ type Props = {
     readonly onClose: () => void;
 };
 
-/** Teams or members removed since the alert was saved are no longer offered, so they drop out of the draft. */
 function withoutRemovedChoices(
     alert: AlertDraft,
     formOptions: AlertFormOptions,
@@ -57,7 +56,6 @@ function withoutRemovedChoices(
     };
 }
 
-/** Fields whose errors a change resolves: the field itself, plus the ones a new type or audience hides. */
 const ERRORS_CLEARED_BY: Partial<Record<keyof AlertDraft, string[]>> = {
     type: ['thresholds', 'every_hours', 'idle_percent', 'idle_after_hours'],
     audience: ['role_ids', 'member_ids'],
@@ -79,7 +77,6 @@ function withoutFixedErrors(
     );
 }
 
-/** Errors on array items (`thresholds.0`) are shown once, under the field itself. */
 function fieldErrors(errors: Record<string, string>): Record<string, string> {
     return Object.entries(errors).reduce<Record<string, string>>(
         (fields, [key, message]) => {
@@ -151,8 +148,6 @@ export default function AlertSheet({
         if (editor.alert.id === null) {
             router.post(store.url({ organization }), draft, {
                 ...options,
-                // A new alert resets the list filters, so the page restarts from the new props. On a
-                // validation error the sheet keeps the admin's draft.
                 preserveState: 'errors',
             });
 
