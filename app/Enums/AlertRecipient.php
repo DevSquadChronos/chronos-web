@@ -4,6 +4,9 @@ declare(strict_types = 1);
 
 namespace App\Enums;
 
+/**
+ * Case order is the order recipients are listed in.
+ */
 enum AlertRecipient: string
 {
     case Member  = 'member';

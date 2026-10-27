@@ -19,7 +19,11 @@ class IndexRequest extends FormRequest
         ];
     }
 
-    /** @return array{status: 'all'|'active'|'paused', type: ?AlertType, search: ?string} */
+    /**
+     * Unknown status or type values fall back to the defaults instead of failing.
+     *
+     * @return array{status: 'all'|'active'|'paused', type: ?AlertType, search: ?string}
+     */
     public function filters(): array
     {
         return self::normalizeFilters($this->validated('status'), $this->validated('type'), $this->string('search')->value());

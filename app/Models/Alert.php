@@ -61,7 +61,11 @@ class Alert extends Model
     /** @use HasFactory<AlertFactory> */
     use HasFactory;
 
-    /** @var array<string, mixed> */
+    /**
+     * Columns reset when the alert's type or audience leaves them unused.
+     *
+     * @var array<string, mixed>
+     */
     public const array CLEARED_TRIGGER_AND_AUDIENCE = [
         'every_hours'      => null,
         'thresholds'       => null,

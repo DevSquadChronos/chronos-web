@@ -21,7 +21,11 @@ class StoreRequest extends FormRequest
         return $this->user()->can('create', Alert::class);
     }
 
-    /** @return array<string, array<int, mixed>> */
+    /**
+     * Fields the chosen type or audience doesn't use are excluded, so they are neither validated nor saved.
+     *
+     * @return array<string, array<int, mixed>>
+     */
     public function rules(): array
     {
         /** @var Organization $organization */
@@ -66,7 +70,11 @@ class StoreRequest extends FormRequest
         ];
     }
 
-    /** @return array<int, int> */
+    /**
+     * Active projects, plus any project the edited alert already has, so an archived pick isn't dropped on save.
+     *
+     * @return array<int, int>
+     */
     protected function allowedProjectIds(): array
     {
         $alert = $this->route('alert');

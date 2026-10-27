@@ -7,6 +7,7 @@ const DEBOUNCE_MS = 250;
 
 type SummaryPayload = Omit<AlertDraft, 'name' | 'message'>;
 
+/** The name and message don't change the summary, so typing them sends nothing. */
 function summaryPayload(draft: AlertDraft): SummaryPayload {
     return {
         type: draft.type,
@@ -22,6 +23,10 @@ function summaryPayload(draft: AlertDraft): SummaryPayload {
     };
 }
 
+/**
+ * Keeps the alert sheet's summary and reach in step with the draft. The server works them out with the
+ * same code as the alerts list, so the sheet always shows what the list will show after saving.
+ */
 export function useAlertSummary(
     organization: string,
     draft: AlertDraft,
@@ -49,6 +54,7 @@ export function useAlertSummary(
             const request = httpRef.current;
             request.cancel();
             request.transform(() => JSON.parse(payloadKey) as SummaryPayload);
+            // Failures keep the last summary on screen; Inertia reports them through its own events.
             request
                 .post(summaryRoute.url({ organization }), {
                     onSuccess: (response) => setSummary(response),

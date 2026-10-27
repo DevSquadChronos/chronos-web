@@ -120,7 +120,11 @@ class AlertsController
         return back();
     }
 
-    /** @param ?Closure(): array<string, mixed> $editor */
+    /**
+     * The list props are closures, so opening or closing the alert sheet with a partial visit skips them.
+     *
+     * @param ?Closure(): array<string, mixed> $editor
+     */
     private function renderAlertsPage(IndexRequest $request, ResolveAlertAudiences $resolveAlertAudiences, ?Closure $editor = null): Response
     {
         $filters = $request->filters();
@@ -162,7 +166,11 @@ class AlertsController
         return $alerts->map(fn(Alert $alert) => [...new AlertResource($alert)->resolve(), ...$audiences[$alert->id]])->all();
     }
 
-    /** @return array{mode: 'create'|'edit', alert: array<string, mixed>, archivedProjects: array<int, array{value: string, label: string}>, summary: array<string, mixed>} */
+    /**
+     * The alert being created or edited, with the defaults filling every field its type or audience leaves unused.
+     *
+     * @return array{mode: 'create'|'edit', alert: array<string, mixed>, archivedProjects: array<int, array{value: string, label: string}>, summary: array<string, mixed>}
+     */
     private function editorFor(?Alert $alert, SummarizeAlert $summarizeAlert): array
     {
         $draft = $alert ?? new Alert([
@@ -194,7 +202,11 @@ class AlertsController
         ];
     }
 
-    /** @return array<int, array{value: string, label: string}> */
+    /**
+     * Projects archived after the alert picked them. The sheet still lists them, so the admin can see and remove them.
+     *
+     * @return array<int, array{value: string, label: string}>
+     */
     private function archivedProjects(Alert $alert): array
     {
         if ($alert->project_ids === []) {
@@ -206,6 +218,7 @@ class AlertsController
             ->all();
     }
 
+    /** Stored hours read back as the option values, e.g. "1.0" → "1". */
     private function hours(?string $hours): ?string
     {
         return $hours === null ? null : rtrim(rtrim($hours, '0'), '.');
