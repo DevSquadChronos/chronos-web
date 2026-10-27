@@ -126,6 +126,25 @@ export default function JiraIntegration({
     }, [isRunning, start, stop]);
 
     useEffect(() => {
+        function refreshChronosProjects() {
+            if (globalThis.document.visibilityState === 'visible') {
+                router.reload({ only: ['chronosProjects'] });
+            }
+        }
+
+        globalThis.document.addEventListener(
+            'visibilitychange',
+            refreshChronosProjects,
+        );
+
+        return () =>
+            globalThis.document.removeEventListener(
+                'visibilitychange',
+                refreshChronosProjects,
+            );
+    }, []);
+
+    useEffect(() => {
         const previous = previousSync.current;
 
         previousSync.current = {

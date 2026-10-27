@@ -151,6 +151,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                             url: settingsHome({
                                 organization: currentOrganization.slug,
                             }).url,
+                            activeUrl: `/${currentOrganization.slug}/settings`,
                             icon: Settings,
                         },
                     ]
