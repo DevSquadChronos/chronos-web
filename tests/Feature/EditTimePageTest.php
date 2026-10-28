@@ -382,13 +382,15 @@ test('the day is read with a flat number of queries however many entries it hold
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
+    $other        = editTimeProjectFor($organization, $member, 'Linear: Platform');
 
-    $organization->run(function () use ($project, $member) {
+    $organization->run(function () use ($project, $other, $member) {
         foreach (range(0, 9) as $index) {
-            $task = Task::factory()->create(['project_id' => $project->id]);
+            $owner = $index % 2 === 0 ? $project : $other;
+            $task  = Task::factory()->create(['project_id' => $owner->id]);
 
             TimeEntry::factory()->create([
-                'project_id'       => $project->id,
+                'project_id'       => $owner->id,
                 'task_id'          => $task->id,
                 'user_id'          => $member->id,
                 'started_at'       => CarbonImmutable::parse('2026-09-15T08:00:00Z')->addHour($index),
@@ -407,7 +409,8 @@ test('the day is read with a flat number of queries however many entries it hold
     });
 
     expect(queriesTouching($queries, 'time_entries'))->toBe(4)
-        ->and(queriesTouching($queries, '"tasks"'))->toBeLessThanOrEqual(2);
+        ->and(queriesTouching($queries, '"tasks"'))->toBeLessThanOrEqual(2)
+        ->and(queriesTouching($queries, 'from `projects`'))->toBe(3);
 });
 
 test('the entries of a long day are split into pages', function () {
@@ -475,6 +478,24 @@ test('the summary and the timeline cover the whole day, not only the page it ope
             ->where('summary.trackedSeconds', 16 * 1800)
             ->where('summary.startedAt', '2026-09-15T06:00:00.000Z')
             ->where('summary.finishedAt', '2026-09-15T21:30:00.000Z'));
+});
+
+test('every timeline band is labeled with its project name', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+    $other        = editTimeProjectFor($organization, $member, 'Linear: Platform');
+
+    editTimeEntryFor($organization, $member, $project, '2026-09-15T09:00:00Z', '2026-09-15T10:00:00Z');
+    editTimeEntryFor($organization, $member, $other, '2026-09-15T11:00:00Z', '2026-09-15T12:00:00Z');
+
+    actingAs($member)
+        ->withSession([ShowDayRequest::SESSION_KEY => '2026-09-15'])
+        ->get(editTimeUrl($organization))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->where('timeline.0.label', 'Notion: DevSquad')
+            ->where('timeline.1.label', 'Linear: Platform'));
 });
 
 test('a deep link opens the page holding the entry it names', function () {

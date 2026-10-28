@@ -1,22 +1,47 @@
 import {
-    ArrowUpFromDotIcon,
+    ArrowDownIcon,
+    ArrowUpIcon,
     CheckIcon,
     PencilIcon,
     Trash2Icon,
     XIcon,
 } from 'lucide-react';
-import InputError from '@/components/input-error';
+import type { ComponentProps } from 'react';
 import ClockInput from '@/components/time/clock-input';
 import EntryCombobox from '@/components/time/entry-combobox';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { TableCell, TableRow } from '@/components/ui/table';
-import { formatClock, formatDuration } from '@/lib/time-entries';
+import { formatDashboardDuration } from '@/lib/dashboard';
+import {
+    EDIT_TIME_FORMAT,
+    addMinutesToClock,
+    clockMinutes,
+    formatTime,
+} from '@/lib/time-entries';
 import { cn } from '@/lib/utils';
 import type {
     EditTimeProjectOption,
     NotWorkingRow as GapRow,
     TimeEntryRow as EntryRow,
+    TimeEntryTask,
 } from '@/types/time-entries';
+
+export const INTERVAL_ERRORS_ID = 'interval-errors';
+
+const CELL_CLASSES =
+    'px-3 py-2.5 align-middle whitespace-nowrap first:pl-6 last:pr-6';
+
+const ROW_CLASSES =
+    'h-[60px] border-t border-divider text-[13px]/[18px] font-medium text-body first:border-t-0';
+
+export function Cell({ className, ...props }: Readonly<ComponentProps<'td'>>) {
+    return <td className={cn(CELL_CLASSES, className)} {...props} />;
+}
+
+function Row({ className, ...props }: Readonly<ComponentProps<'tr'>>) {
+    return <tr className={cn(ROW_CLASSES, className)} {...props} />;
+}
 
 export type EntryDraft = {
     startedClock: string;
@@ -34,7 +59,6 @@ type ReadProps = {
     readonly canEdit: boolean;
     readonly onEdit: () => void;
     readonly onDelete: () => void;
-    readonly onAddAbove: () => void;
 };
 
 export function TimeEntryReadRow({
@@ -44,83 +68,83 @@ export function TimeEntryReadRow({
     canEdit,
     onEdit,
     onDelete,
-    onAddAbove,
 }: ReadProps) {
-    const muted = entry.isRunning;
+    const muted = entry.isRunning && 'text-muted-foreground';
+    const startedLabel = formatTime(
+        entry.startedAt,
+        timezone,
+        EDIT_TIME_FORMAT,
+    );
 
     return (
-        <TableRow
+        <Row
             data-entry-id={entry.id}
+            data-adjusted={entry.isManuallyAdjusted || undefined}
             className={cn(
-                entry.isManuallyAdjusted && 'bg-amber-50 dark:bg-amber-950/30',
-                highlighted &&
-                    'ring-2 ring-indigo-500 ring-inset dark:ring-indigo-400',
+                entry.isManuallyAdjusted && 'bg-timeline-adjusted/14',
+                highlighted && 'ring-2 ring-ring ring-inset',
             )}
         >
-            <TableCell className={cn('text-right', muted && 'text-slate-400')}>
-                {formatClock(entry.startedAt, timezone)}
-            </TableCell>
-            <TableCell className={cn('text-right', muted && 'text-slate-400')}>
-                {entry.endedAt === null
-                    ? 'Running'
-                    : formatClock(entry.endedAt, timezone)}
-            </TableCell>
-            <TableCell className={cn('text-right', muted && 'text-slate-400')}>
-                {formatDuration(entry.trackedSeconds)}
-            </TableCell>
-            <TableCell className={cn(muted && 'text-slate-400')}>
-                {entry.project.name}
-            </TableCell>
-            <TableCell className={cn(muted && 'text-slate-400')}>
-                {entry.task?.title ?? '—'}
-            </TableCell>
-            <TableCell className={cn(muted && 'text-slate-400')}>
+            <Cell className={cn('text-right tabular-nums', muted)}>
+                {startedLabel}
+            </Cell>
+            <Cell className={cn('text-right tabular-nums', muted)}>
+                {entry.endedAt === null ? (
+                    <Badge variant="neutral">Running</Badge>
+                ) : (
+                    formatTime(entry.endedAt, timezone, EDIT_TIME_FORMAT)
+                )}
+            </Cell>
+            <Cell className={cn('text-right tabular-nums', muted)}>
+                {formatDashboardDuration(entry.trackedSeconds)}
+            </Cell>
+            <Cell className={cn('max-w-56 truncate', muted)}>
+                <span title={entry.project.name}>{entry.project.name}</span>
+            </Cell>
+            <Cell className={cn('max-w-56 truncate', muted)}>
+                <span title={entry.task?.title}>
+                    {entry.task?.title ?? '—'}
+                </span>
+            </Cell>
+            <Cell className={cn(muted)}>
                 {entry.reason ?? '—'}
                 {entry.changedBy !== null && (
-                    <span className="block text-xs text-slate-500 dark:text-slate-400">
+                    <span className="block text-xs text-muted-foreground">
                         Changed by {entry.changedBy.name}
                     </span>
                 )}
-            </TableCell>
-            <TableCell>
-                {!canEdit && (
-                    <span className="text-slate-400 dark:text-slate-500">
-                        —
-                    </span>
-                )}
+            </Cell>
+            <Cell>
+                {!canEdit && <span className="text-muted-foreground">—</span>}
                 {canEdit && (
-                    <div className="flex items-center gap-4">
-                        <button
+                    <div className="flex items-center justify-end gap-1">
+                        <Button
                             type="button"
+                            variant="ghost"
+                            size="icon-sm"
                             data-entry-edit
                             onClick={onEdit}
                             disabled={entry.isRunning}
-                            aria-label={`Edit the entry starting at ${formatClock(entry.startedAt, timezone)}`}
-                            className="rounded-sm text-slate-500 transition-colors hover:text-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40 dark:text-slate-400 dark:hover:text-indigo-400 dark:focus-visible:ring-indigo-400"
+                            aria-label={`Edit the interval starting at ${startedLabel}`}
+                            className="text-muted-foreground hover:text-foreground"
                         >
-                            <PencilIcon className="size-5" />
-                        </button>
-                        <button
+                            <PencilIcon className="size-4" />
+                        </Button>
+                        <Button
                             type="button"
+                            variant="ghost"
+                            size="icon-sm"
                             onClick={onDelete}
                             disabled={entry.isRunning}
-                            aria-label={`Remove the entry starting at ${formatClock(entry.startedAt, timezone)}`}
-                            className="rounded-sm text-slate-500 transition-colors hover:text-danger-600 focus-visible:ring-2 focus-visible:ring-danger-500 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40 dark:text-slate-400 dark:hover:text-danger-400 dark:focus-visible:ring-danger-400"
+                            aria-label={`Remove the interval starting at ${startedLabel}`}
+                            className="text-muted-foreground hover:text-danger-600 dark:hover:text-danger-400"
                         >
-                            <Trash2Icon className="size-5" />
-                        </button>
-                        <button
-                            type="button"
-                            onClick={onAddAbove}
-                            aria-label={`Add an entry before ${formatClock(entry.startedAt, timezone)}`}
-                            className="rounded-sm text-slate-500 transition-colors hover:text-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:outline-none dark:text-slate-400 dark:hover:text-indigo-400 dark:focus-visible:ring-indigo-400"
-                        >
-                            <ArrowUpFromDotIcon className="size-5" />
-                        </button>
+                            <Trash2Icon className="size-4" />
+                        </Button>
                     </div>
                 )}
-            </TableCell>
-        </TableRow>
+            </Cell>
+        </Row>
     );
 }
 
@@ -135,44 +159,50 @@ export function NotWorkingReadRow({
     readonly canEdit: boolean;
     readonly onEdit: () => void;
 }) {
+    const startedLabel = formatTime(gap.startedAt, timezone, EDIT_TIME_FORMAT);
+
     return (
-        <TableRow
-            data-not-working={gap.startedAt}
-            className="text-slate-400 dark:text-slate-500"
-        >
-            <TableCell className="text-right tabular-nums">
-                {formatClock(gap.startedAt, timezone)}
-            </TableCell>
-            <TableCell className="text-right tabular-nums">
-                {formatClock(gap.endedAt, timezone)}
-            </TableCell>
-            <TableCell className="text-right tabular-nums">
-                {formatDuration(gap.seconds)}
-            </TableCell>
-            <TableCell>Not Working</TableCell>
-            <TableCell>Not Working</TableCell>
-            <TableCell>—</TableCell>
-            <TableCell>
-                {!canEdit && (
-                    <span className="text-slate-400 dark:text-slate-500">
-                        —
-                    </span>
-                )}
+        <Row data-not-working={gap.startedAt} className="text-muted-foreground">
+            <Cell className="text-right tabular-nums">{startedLabel}</Cell>
+            <Cell className="text-right tabular-nums">
+                {formatTime(gap.endedAt, timezone, EDIT_TIME_FORMAT)}
+            </Cell>
+            <Cell className="text-right tabular-nums">
+                {formatDashboardDuration(gap.seconds)}
+            </Cell>
+            <Cell>Not working</Cell>
+            <Cell>Not working</Cell>
+            <Cell>—</Cell>
+            <Cell>
                 {canEdit && (
-                    <div className="flex items-center gap-4">
-                        <button
+                    <div className="flex items-center justify-end gap-1">
+                        <Button
                             type="button"
+                            variant="ghost"
+                            size="icon-sm"
+                            data-gap-edit
                             onClick={onEdit}
-                            aria-label={`Edit the time between ${formatClock(gap.startedAt, timezone)} and ${formatClock(gap.endedAt, timezone)}`}
-                            className="rounded-sm text-slate-500 transition-colors hover:text-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:outline-none dark:text-slate-400 dark:hover:text-indigo-400 dark:focus-visible:ring-indigo-400"
+                            aria-label={`Add time in the not working gap starting at ${startedLabel}`}
+                            className="text-muted-foreground hover:text-foreground"
                         >
-                            <PencilIcon className="size-5" />
-                        </button>
+                            <PencilIcon className="size-4" />
+                        </Button>
                     </div>
                 )}
-            </TableCell>
-        </TableRow>
+            </Cell>
+        </Row>
     );
+}
+
+function draftDuration(draft: EntryDraft): string {
+    const started = clockMinutes(draft.startedClock);
+    const ended = clockMinutes(draft.endedClock);
+
+    if (started === null || ended === null || ended <= started) {
+        return '—';
+    }
+
+    return formatDashboardDuration((ended - started) * 60);
 }
 
 type EditProps = {
@@ -180,6 +210,14 @@ type EditProps = {
     readonly projects: readonly EditTimeProjectOption[];
     readonly errors: Readonly<Record<string, string>>;
     readonly processing: boolean;
+    readonly isAddRow?: boolean;
+    readonly currentTask?: TimeEntryTask | null;
+    readonly startedSuggestion?: string;
+    readonly limitToNowIn?: string;
+    readonly earliest?: string;
+    readonly latest?: string;
+    readonly above?: EntryRow | null;
+    readonly below?: EntryRow | null;
     readonly onChange: (draft: EntryDraft) => void;
     readonly onCancel: () => void;
     readonly onConfirm: () => void;
@@ -190,10 +228,46 @@ export function TimeEntryEditRow({
     projects,
     errors,
     processing,
+    isAddRow = false,
+    currentTask = null,
+    startedSuggestion,
+    limitToNowIn,
+    earliest,
+    latest,
+    above = null,
+    below = null,
     onChange,
     onCancel,
     onConfirm,
 }: EditProps) {
+    const copyFrom = (neighbor: EntryRow | null): (() => void) | undefined => {
+        if (
+            neighbor === null ||
+            !projects.some((option) => option.id === neighbor.project.id)
+        ) {
+            return undefined;
+        }
+
+        return () =>
+            onChange({
+                ...draft,
+                projectId: String(neighbor.project.id),
+                taskId:
+                    neighbor.task === null || neighbor.task.isAdHoc
+                        ? null
+                        : String(neighbor.task.id),
+                newTaskTitle: null,
+            });
+    };
+
+    const copyAbove = copyFrom(above);
+    const copyBelow = copyFrom(below);
+
+    const endedSuggestion =
+        addMinutesToClock(draft.startedClock, 60) ||
+        addMinutesToClock(startedSuggestion ?? '', 60) ||
+        undefined;
+
     const project =
         projects.find((option) => String(option.id) === draft.projectId) ??
         null;
@@ -203,64 +277,74 @@ export function TimeEntryEditRow({
         label: task.title,
     }));
 
+    if (
+        currentTask?.isAdHoc === true &&
+        String(currentTask.id) === draft.taskId
+    ) {
+        taskOptions.push({
+            value: String(currentTask.id),
+            label: `${currentTask.title} (one-off)`,
+        });
+    }
+
+    if (draft.newTaskTitle !== null) {
+        taskOptions.push({
+            value: `new:${draft.newTaskTitle}`,
+            label: `${draft.newTaskTitle} (one-off)`,
+        });
+    }
+
     const taskValue =
         draft.newTaskTitle === null
             ? draft.taskId
             : `new:${draft.newTaskTitle}`;
 
-    const taskWithDraft =
-        draft.newTaskTitle === null
-            ? taskOptions
-            : [
-                  ...taskOptions,
-                  {
-                      value: `new:${draft.newTaskTitle}`,
-                      label: `${draft.newTaskTitle} (one-off)`,
-                  },
-              ];
-
     return (
-        <TableRow className="bg-indigo-50/50 dark:bg-indigo-950/20">
-            <TableCell className="align-top">
+        <Row data-add-row={isAddRow || undefined}>
+            <Cell>
                 <ClockInput
-                    autoFocus
+                    autoFocus={!isAddRow}
                     value={draft.startedClock}
                     onChange={(startedClock) =>
                         onChange({ ...draft, startedClock })
                     }
                     ariaLabel="Time started"
+                    format={EDIT_TIME_FORMAT}
+                    suggested={startedSuggestion}
+                    earliest={earliest}
+                    latest={latest}
                     invalid={Boolean(errors.started_at)}
-                    errorId="entry-error-started-at"
+                    errorId={INTERVAL_ERRORS_ID}
                 />
-                <InputError
-                    id="entry-error-started-at"
-                    message={errors.started_at}
-                    className="max-w-56 pt-1 text-xs whitespace-normal"
-                />
-            </TableCell>
-            <TableCell className="align-top">
+            </Cell>
+            <Cell>
                 <ClockInput
                     value={draft.endedClock}
                     onChange={(endedClock) =>
                         onChange({ ...draft, endedClock })
                     }
                     ariaLabel="Time ended"
-                    invalid={Boolean(errors.ended_at)}
-                    errorId="entry-error-ended-at"
+                    limitToNowIn={limitToNowIn}
+                    earliest={earliest}
+                    latest={latest}
+                    format={EDIT_TIME_FORMAT}
+                    anchor={draft.startedClock || undefined}
+                    suggested={endedSuggestion}
+                    invalid={
+                        Boolean(errors.ended_at) ||
+                        Boolean(errors.started_at?.startsWith('Overlaps'))
+                    }
+                    errorId={INTERVAL_ERRORS_ID}
                 />
-                <InputError
-                    id="entry-error-ended-at"
-                    message={errors.ended_at}
-                    className="max-w-56 pt-1 text-xs whitespace-normal"
-                />
-            </TableCell>
-            <TableCell className="align-top text-slate-400">
-                <div className="flex h-11 items-center justify-end">—</div>
-            </TableCell>
-            <TableCell className="align-top">
+            </Cell>
+            <Cell className="text-right font-semibold text-muted-foreground tabular-nums">
+                {draftDuration(draft)}
+            </Cell>
+            <Cell>
                 <EntryCombobox
                     ariaLabel="Project"
-                    placeholder="Type to search projects"
+                    placeholder="Search projects"
+                    emptyText="No projects match"
                     options={projects.map((option) => ({
                         value: String(option.id),
                         label: option.name,
@@ -276,17 +360,13 @@ export function TimeEntryEditRow({
                         })
                     }
                 />
-                <InputError
-                    id="entry-error-project"
-                    message={errors.project_id}
-                    className="max-w-56 pt-1 text-xs whitespace-normal"
-                />
-            </TableCell>
-            <TableCell className="align-top">
+            </Cell>
+            <Cell>
                 <EntryCombobox
                     ariaLabel="Task"
-                    placeholder="Type to search tasks"
-                    options={taskWithDraft}
+                    placeholder="Search tasks"
+                    emptyText="No tasks match"
+                    options={taskOptions}
                     value={taskValue}
                     disabled={project === null}
                     invalid={Boolean(errors.task_id ?? errors.new_task_title)}
@@ -306,55 +386,79 @@ export function TimeEntryEditRow({
                         })
                     }
                 />
-                <InputError
-                    id="entry-error-task"
-                    message={errors.task_id ?? errors.new_task_title}
-                    className="max-w-56 pt-1 text-xs whitespace-normal"
-                />
-            </TableCell>
-            <TableCell className="align-top">
+            </Cell>
+            <Cell>
                 <Input
                     value={draft.reason}
                     onChange={(event) =>
                         onChange({ ...draft, reason: event.target.value })
                     }
                     placeholder="Reason (required)"
+                    className="h-10"
                     aria-label="Reason"
                     aria-invalid={Boolean(errors.reason)}
                     aria-describedby={
                         errors.reason === undefined
                             ? undefined
-                            : 'entry-error-reason'
+                            : INTERVAL_ERRORS_ID
                     }
                 />
-                <InputError
-                    id="entry-error-reason"
-                    message={errors.reason}
-                    className="max-w-56 pt-1 text-xs whitespace-normal"
-                />
-            </TableCell>
-            <TableCell className="align-top">
-                <div className="flex h-11 items-center gap-4">
-                    <button
+            </Cell>
+            <Cell>
+                <div className="flex items-center justify-end gap-1">
+                    {copyAbove !== undefined && (
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-sm"
+                            onClick={copyAbove}
+                            disabled={processing}
+                            aria-label="Copy project and task from the interval above"
+                            title="Copy project and task from above"
+                            className="text-muted-foreground hover:text-foreground"
+                        >
+                            <ArrowUpIcon className="size-4" />
+                        </Button>
+                    )}
+                    {copyBelow !== undefined && (
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-sm"
+                            onClick={copyBelow}
+                            disabled={processing}
+                            aria-label="Copy project and task from the interval below"
+                            title="Copy project and task from below"
+                            className="text-muted-foreground hover:text-foreground"
+                        >
+                            <ArrowDownIcon className="size-4" />
+                        </Button>
+                    )}
+                    <Button
                         type="button"
+                        variant="ghost"
+                        size="icon-sm"
                         onClick={onCancel}
                         disabled={processing}
-                        aria-label="Cancel this edit"
-                        className="rounded-sm text-slate-500 transition-colors hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-slate-500 focus-visible:outline-none disabled:opacity-40 dark:text-slate-400 dark:hover:text-slate-100 dark:focus-visible:ring-slate-400"
+                        aria-label={isAddRow ? 'Clear' : 'Cancel edit'}
+                        className="text-muted-foreground hover:text-foreground"
                     >
-                        <XIcon className="size-5" />
-                    </button>
-                    <button
+                        <XIcon className="size-4" />
+                    </Button>
+                    <Button
                         type="button"
+                        variant="ghost"
+                        size="icon-sm"
                         onClick={onConfirm}
                         disabled={processing}
-                        aria-label="Save this entry"
-                        className="rounded-sm text-emerald-600 transition-colors hover:text-emerald-700 focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:outline-none disabled:opacity-40 dark:text-emerald-400 dark:hover:text-emerald-300 dark:focus-visible:ring-emerald-400"
+                        aria-busy={processing}
+                        aria-label={isAddRow ? 'Add interval' : 'Save changes'}
+                        className="bg-accent text-brand hover:bg-accent/70"
                     >
-                        <CheckIcon className="size-5" />
-                    </button>
+                        <CheckIcon className="size-4" />
+                    </Button>
                 </div>
-            </TableCell>
-        </TableRow>
+            </Cell>
+        </Row>
     );
 }

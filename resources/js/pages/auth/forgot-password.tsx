@@ -55,7 +55,7 @@ export default function ForgotPassword({
                     )}
                 </Form>
 
-                <p className="text-center text-sm tracking-[0.3px] text-slate-400">
+                <p className="text-center text-[13px] text-muted-foreground">
                     Or, return to <TextLink href={login()}>log in</TextLink>
                 </p>
             </div>

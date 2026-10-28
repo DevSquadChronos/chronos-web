@@ -46,8 +46,8 @@ export default function Join({ organizations, emailDomain }: Props) {
                             onClick={() => setSelectedId(organization.id)}
                             className={`flex items-center gap-3 rounded-lg border p-4 text-left transition-colors ${
                                 selectedId === organization.id
-                                    ? 'border-primary bg-accent'
-                                    : 'hover:bg-accent/50'
+                                    ? 'border-ring bg-muted'
+                                    : 'border-border hover:bg-muted'
                             }`}
                         >
                             <Building2 className="size-5 shrink-0 text-muted-foreground" />
@@ -60,6 +60,8 @@ export default function Join({ organizations, emailDomain }: Props) {
 
                 <Button
                     type="button"
+                    size="lg"
+                    display="block"
                     disabled={selectedId === null || form.processing}
                     onClick={join}
                 >

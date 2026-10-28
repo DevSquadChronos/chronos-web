@@ -11,7 +11,7 @@ export default function ZoomControl({ level, onLevelChange }: Props) {
     return (
         <div className="flex items-center gap-2">
             <ZoomOutIcon
-                className="size-4 text-slate-400 dark:text-slate-500"
+                className="size-4 text-muted-foreground"
                 aria-hidden="true"
             />
             <Slider
@@ -24,7 +24,7 @@ export default function ZoomControl({ level, onLevelChange }: Props) {
                 aria-label="Zoom"
             />
             <ZoomInIcon
-                className="size-4 text-slate-400 dark:text-slate-500"
+                className="size-4 text-muted-foreground"
                 aria-hidden="true"
             />
         </div>

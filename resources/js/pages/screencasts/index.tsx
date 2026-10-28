@@ -419,6 +419,7 @@ export default function ScreencastsIndex({
             {!isLoading && hours.length === 0 && tab === 'low_activity' && (
                 <SectionEmptyState
                     icon={Filter}
+                    tone="no-results"
                     title="Nothing flagged"
                     body="No screencasts in this period match this filter."
                     action={
@@ -458,8 +459,10 @@ export default function ScreencastsIndex({
             <Head title="Screencasts" />
 
             <div className="flex flex-col gap-1">
-                <h1 className="text-2xl font-bold">Screencasts</h1>
-                <p className="text-sm text-muted-foreground">
+                <h1 className="text-3xl/9 font-extrabold tracking-[-0.025em] text-foreground">
+                    Screencasts
+                </h1>
+                <p className="text-sm/5 font-medium text-muted-foreground">
                     {memberName} · {periodLabel} ·{' '}
                     {formatDashboardDuration(trackedSeconds)} tracked
                 </p>

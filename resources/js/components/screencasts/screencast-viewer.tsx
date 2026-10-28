@@ -135,7 +135,7 @@ export default function ScreencastViewer({
                     </div>
                 </div>
 
-                <div className="flex min-h-0 items-center justify-center gap-2 overflow-hidden rounded-md border border-slate-200 bg-slate-100 dark:border-slate-700 dark:bg-slate-800">
+                <div className="flex min-h-0 items-center justify-center gap-2 overflow-hidden rounded-xl border border-border bg-muted">
                     {group.captures.map((capture, position) =>
                         capture.thumbnailUrl ? (
                             <img
@@ -152,7 +152,7 @@ export default function ScreencastViewer({
                             <ImageOffIcon
                                 key={capture.id}
                                 aria-label="Screencast image unavailable"
-                                className="m-12 size-10 text-slate-300 dark:text-slate-600"
+                                className="m-12 size-10 text-muted-foreground"
                             />
                         ),
                     )}

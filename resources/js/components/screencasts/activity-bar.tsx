@@ -10,12 +10,12 @@ const KINDS = {
     keyboard: {
         icon: KeyboardIcon,
         unit: 'keystrokes',
-        fill: 'bg-indigo-500 dark:bg-indigo-400',
+        fill: 'bg-series-1',
     },
     mouse: {
         icon: MouseIcon,
         unit: 'mouse movements',
-        fill: 'bg-sky-500 dark:bg-sky-400',
+        fill: 'bg-series-2',
     },
 } as const;
 
@@ -62,7 +62,7 @@ export default function ActivityBar({
                         className="flex min-w-0 flex-1 cursor-default items-center gap-2 rounded-sm text-muted-foreground outline-offset-2"
                     >
                         <Icon className="size-4 shrink-0" />
-                        <span className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
+                        <span className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-muted">
                             <span
                                 className={cn(
                                     'block h-full rounded-full',

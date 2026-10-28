@@ -50,10 +50,10 @@ export default function CaptureCard({
     return (
         <div
             className={cn(
-                'group relative overflow-hidden rounded-2xl border border-slate-200 bg-card transition-[border-color,box-shadow] dark:border-slate-700',
+                'group relative overflow-hidden rounded-2xl border border-border bg-card transition-[border-color,box-shadow] hover:border-input',
                 multiDisplay && multiDisplaySpan,
                 checked === true &&
-                    'border-indigo-500 ring-[3px] ring-indigo-500/25 dark:border-indigo-400 dark:ring-indigo-400/25',
+                    'border-ring ring-[3px] ring-ring/25 hover:border-ring',
             )}
         >
             {selectable && (
@@ -71,7 +71,7 @@ export default function CaptureCard({
 
             <div
                 className={cn(
-                    'flex w-full items-center justify-center border-b border-slate-200 bg-slate-100 dark:border-slate-700 dark:bg-slate-800',
+                    'flex w-full items-center justify-center border-b border-divider bg-muted',
                     multiDisplay ? 'gap-0.5' : 'aspect-[16/10]',
                 )}
                 style={
@@ -108,7 +108,7 @@ export default function CaptureCard({
                             aria-label={`Preview capture from ${time}`}
                             className="flex min-w-0 flex-1 cursor-zoom-in items-center justify-center self-stretch focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none focus-visible:ring-inset"
                         >
-                            <ImageOffIcon className="size-8 text-slate-300 dark:text-slate-600" />
+                            <ImageOffIcon className="size-8 text-muted-foreground" />
                         </button>
                     ),
                 )}

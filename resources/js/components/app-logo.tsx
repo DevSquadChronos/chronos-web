@@ -1,60 +1,27 @@
-import logoDark from '@/images/logo-dark.png';
-import logoWhite from '@/images/logo-white.png';
+import chronosMark from '@/images/chronos-mark.png';
 import { cn } from '@/lib/utils';
 
-type Size = 'sm' | 'md' | 'lg';
+const MARK_MASK = `url(${chronosMark}) center / contain no-repeat`;
 
-const badgeSizeClasses: Record<Size, string> = {
-    sm: 'size-11',
-    md: 'size-[52px]',
-    lg: 'size-[106px]',
-};
-
-const iconSizeClasses: Record<Size, string> = {
-    sm: 'size-7',
-    md: 'size-[33px]',
-    lg: 'size-[67px]',
-};
-
-const textSizeClasses: Record<Size, string> = {
-    sm: 'text-xs',
-    md: 'text-xl',
-    lg: 'text-2xl',
-};
-
-type Props = {
-    readonly variant: 'colored' | 'white';
-    readonly size?: Size;
-    readonly className?: string;
-};
-
-export default function AppLogo({ variant, size = 'md', className }: Props) {
-    const isColored = variant === 'colored';
-
+export default function AppLogo({
+    className,
+}: Readonly<{ className?: string }>) {
     return (
-        <div className={cn('flex items-center gap-3', className)}>
-            <div
-                className={cn(
-                    'flex shrink-0 items-center justify-center rounded-full',
-                    badgeSizeClasses[size],
-                    isColored ? 'bg-indigo-800' : 'bg-white',
-                )}
-            >
-                <img
-                    src={isColored ? logoWhite : logoDark}
-                    alt=""
-                    className={iconSizeClasses[size]}
-                />
-            </div>
+        <span
+            role="img"
+            aria-label="Chronos"
+            className={cn(
+                'flex items-center gap-2 whitespace-nowrap perspective-[260px]',
+                className,
+            )}
+        >
             <span
-                className={cn(
-                    'font-logo font-bold',
-                    textSizeClasses[size],
-                    isColored ? 'text-slate-900' : 'text-white',
-                )}
-            >
+                className="block aspect-[1024/982] w-9 flex-none bg-[linear-gradient(110deg,#C9C9D0_0%,#F7F7F9_20%,#9D9DA7_38%,#E9E9ED_46%,#FFFFFF_50%,#B3B3BC_58%,#EDEDF0_80%,#BDBDC5_100%)] bg-size-[260%_100%] group-data-[collapsible=icon]:w-8 motion-safe:animate-orbit"
+                style={{ mask: MARK_MASK, WebkitMask: MARK_MASK }}
+            />
+            <span className="bg-[linear-gradient(160deg,#FFFFFF_0%,#E4E4E9_18%,#9D9DA7_42%,#F6F6F8_56%,#B3B3BC_74%,#EDEDF0_100%)] bg-clip-text text-lg/5 font-extrabold tracking-[-0.035em] text-transparent group-data-[collapsible=icon]:hidden">
                 Chronos
             </span>
-        </div>
+        </span>
     );
 }

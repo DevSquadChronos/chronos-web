@@ -7,7 +7,7 @@ import {
 import { cn } from '@/lib/utils';
 import type { DashboardProjectSlice } from '@/types/dashboard';
 
-const SIZE = 148;
+const SIZE = 156;
 const THICKNESS = 22;
 const HOVER_THICKNESS = THICKNESS + 4;
 const SEGMENT_GAP = 2;
@@ -88,7 +88,7 @@ export default function ProjectDonut({
 
     return (
         <div className="flex flex-wrap items-center gap-6">
-            <div className="relative size-37 shrink-0">
+            <div className="relative size-39 shrink-0">
                 <svg
                     viewBox={`0 0 ${SIZE} ${SIZE}`}
                     className="size-full -rotate-90 overflow-visible"
@@ -102,7 +102,7 @@ export default function ProjectDonut({
                         r={RADIUS}
                         fill="none"
                         strokeWidth={THICKNESS}
-                        className="stroke-slate-100 dark:stroke-slate-800"
+                        className="stroke-muted"
                     />
 
                     {segments.map(({ slice, length, offset }, rank) => {
@@ -139,19 +139,19 @@ export default function ProjectDonut({
                 <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-6 text-center">
                     {centerLabel !== undefined && hovered === null ? (
                         <>
-                            <p className="max-w-full truncate text-xs text-muted-foreground">
+                            <p className="max-w-full truncate text-[13px]/[18px] font-medium text-muted-foreground">
                                 {centerLabel}
                             </p>
-                            <p className="text-xl font-semibold text-foreground tabular-nums">
+                            <p className="font-sans text-xl font-extrabold text-foreground tabular-nums">
                                 {formatDashboardDuration(totalSeconds)}
                             </p>
                         </>
                     ) : (
                         <>
-                            <p className="text-2xl font-semibold text-foreground tabular-nums">
+                            <p className="font-sans text-3xl/9 font-extrabold text-foreground tabular-nums">
                                 {formatPercent(focused.seconds, totalSeconds)}
                             </p>
-                            <p className="max-w-full truncate text-xs text-muted-foreground">
+                            <p className="max-w-full truncate text-[13px]/[18px] font-medium text-muted-foreground">
                                 {focused.label}
                             </p>
                         </>
@@ -169,13 +169,13 @@ export default function ProjectDonut({
                             onFocus={() => setHovered(slice.key)}
                             onBlur={() => setHovered(null)}
                             className={cn(
-                                'grid w-full cursor-default grid-cols-[10px_minmax(0,1fr)_auto] items-center gap-2 rounded-sm text-left text-sm text-slate-700 transition-opacity focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:outline-none dark:text-slate-300 dark:focus-visible:ring-indigo-400',
+                                'grid w-full cursor-default grid-cols-[10px_minmax(0,1fr)_auto] items-center gap-2 rounded-sm text-left text-sm font-medium text-body transition-opacity focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
                                 dims(slice) && 'opacity-50',
                             )}
                         >
                             <span
                                 className={cn(
-                                    'size-2.5 rounded-xs',
+                                    'size-2.5 rounded-[2px]',
                                     colorForProjectRank(slice.key, rank),
                                 )}
                             />
