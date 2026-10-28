@@ -13,7 +13,7 @@ function trackedCaption({
     peopleCount,
 }: Readonly<TeamDashboardSummary>): string {
     if (peopleCount === 0) {
-        return 'No one selected';
+        return '0 people';
     }
 
     const people = peopleCount === 1 ? 'person' : 'people';
@@ -30,6 +30,7 @@ export default function TeamSummarySection() {
             manualSeconds={summary.manualSeconds}
             idleSeconds={summary.idleSeconds}
             trackedCaption={trackedCaption(summary)}
+            productiveEmptyMeta="0% of tracked time"
         >
             <MetricBar
                 label="Working now"
