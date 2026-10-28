@@ -5,12 +5,16 @@ import {
     TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { formatDashboardDuration } from '@/lib/dashboard';
-import { formatClock, secondsIntoDay } from '@/lib/time-entries';
+import { formatTime, secondsIntoDay } from '@/lib/time-entries';
+import type { TimeFormat } from '@/lib/time-entries';
 import { cn } from '@/lib/utils';
 import type { UserDashboardTimelineDay } from '@/types/user-dashboard';
 
 const HOUR = 3600;
 const MAX_HOURLY_TICKS = 13;
+const EMPTY_DAY_FROM = 8 * HOUR;
+const EMPTY_DAY_TO = 18 * HOUR;
+const DAY = 24 * HOUR;
 
 const KIND_FILLS = {
     worked: 'bg-timeline-worked',
@@ -32,13 +36,26 @@ type Segment = {
 type Props = {
     readonly day: Readonly<UserDashboardTimelineDay>;
     readonly timezone: string;
+    readonly timeFormat?: TimeFormat;
+    readonly fullDay?: boolean;
 };
 
-function hourLabel(seconds: number): string {
-    return `${String(Math.floor(seconds / HOUR)).padStart(2, '0')}:00`;
+function hourLabel(seconds: number, timeFormat: TimeFormat): string {
+    const hour = Math.floor(seconds / HOUR);
+
+    if (timeFormat === '24h') {
+        return `${String(hour).padStart(2, '0')}:00`;
+    }
+
+    return `${hour % 12 || 12} ${hour % 24 < 12 ? 'AM' : 'PM'}`;
 }
 
-export default function TimelineBar({ day, timezone }: Props) {
+export default function TimelineBar({
+    day,
+    timezone,
+    timeFormat = '24h',
+    fullDay = false,
+}: Props) {
     const [hovered, setHovered] = useState<number | null>(null);
 
     const segments = useMemo<Segment[]>(
@@ -58,20 +75,27 @@ export default function TimelineBar({ day, timezone }: Props) {
                             timezone,
                         ),
                         to: secondsIntoDay(endedAt, day.date, timezone),
-                        clockRange: `${formatClock(band.startedAt, timezone)} – ${formatClock(endedAt, timezone)}`,
+                        clockRange: `${formatTime(band.startedAt, timezone, timeFormat)} – ${formatTime(endedAt, timezone, timeFormat)}`,
                         duration: formatDashboardDuration(
                             (Date.parse(endedAt) - Date.parse(band.startedAt)) /
                                 1000,
                         ),
                     };
                 }),
-        [day, timezone],
+        [day, timeFormat, timezone],
     );
 
-    const first = Math.min(...segments.map((segment) => segment.from));
-    const last = Math.max(...segments.map((segment) => segment.to));
-    const rangeStart = Math.floor(first / HOUR) * HOUR;
-    const rangeEnd = Math.max(rangeStart + HOUR, Math.ceil(last / HOUR) * HOUR);
+    const hasSegments = segments.length > 0;
+    const first = hasSegments
+        ? Math.min(...segments.map((segment) => segment.from))
+        : EMPTY_DAY_FROM;
+    const last = hasSegments
+        ? Math.max(...segments.map((segment) => segment.to))
+        : EMPTY_DAY_TO;
+    const rangeStart = fullDay ? 0 : Math.floor(first / HOUR) * HOUR;
+    const rangeEnd = fullDay
+        ? DAY
+        : Math.max(rangeStart + HOUR, Math.ceil(last / HOUR) * HOUR);
     const span = rangeEnd - rangeStart;
     const percent = (seconds: number) => ((seconds - rangeStart) / span) * 100;
 
@@ -85,11 +109,25 @@ export default function TimelineBar({ day, timezone }: Props) {
         segments.some((segment) => segment.kind === kind),
     );
 
-    const summary = [
-        { label: 'Worked', value: formatDashboardDuration(day.trackedSeconds) },
-        { label: 'Started', value: formatClock(day.startedAt, timezone) },
-        { label: 'Finished', value: formatClock(day.finishedAt, timezone) },
-    ];
+    const worked = {
+        label: 'Worked',
+        value: formatDashboardDuration(day.trackedSeconds),
+    };
+
+    const summary =
+        day.startedAt === null
+            ? [worked]
+            : [
+                  worked,
+                  {
+                      label: 'Started',
+                      value: formatTime(day.startedAt, timezone, timeFormat),
+                  },
+                  {
+                      label: 'Finished',
+                      value: formatTime(day.finishedAt, timezone, timeFormat),
+                  },
+              ];
 
     return (
         <div className="flex min-w-0 flex-col gap-4">
@@ -193,7 +231,7 @@ export default function TimelineBar({ day, timezone }: Props) {
                         <span
                             key={hour}
                             className={cn(
-                                'absolute font-mono text-xs/[18px] font-medium text-muted-foreground',
+                                'absolute font-mono text-xs/[18px] font-medium whitespace-nowrap text-muted-foreground',
                                 hour === rangeStart && 'translate-x-0',
                                 hour === rangeEnd && '-translate-x-full',
                                 hour !== rangeStart &&
@@ -202,7 +240,7 @@ export default function TimelineBar({ day, timezone }: Props) {
                             )}
                             style={{ left: `${percent(hour)}%` }}
                         >
-                            {hourLabel(hour)}
+                            {hourLabel(hour, timeFormat)}
                         </span>
                     ))}
                 </div>
