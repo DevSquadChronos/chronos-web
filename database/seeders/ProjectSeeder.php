@@ -133,37 +133,14 @@ class ProjectSeeder extends Seeder
 
     private function seedTasks(Project $project): void
     {
-        /** @var Collection<int, int> $projectMemberIds */
-        $projectMemberIds = DB::table('project_user')->where('project_id', $project->id)->pluck('user_id');
-
         $titles = collect(array_keys(self::TASKS))
             ->random(random_int(self::MIN_TASKS_PER_PROJECT, self::MAX_TASKS_PER_PROJECT));
 
         $titles
-            ->map(fn(string $title) => Task::factory()->createOne([
+            ->each(fn(string $title) => Task::factory()->createOne([
                 'project_id'  => $project->id,
                 'title'       => $title,
                 'description' => self::TASKS[$title],
-            ]))
-            ->each(function (Task $task) use ($projectMemberIds) {
-                $memberCount = $projectMemberIds->count();
-
-                if ($memberCount === 0 || random_int(1, 3) === 1) {
-                    return;
-                }
-
-                $assigneeCount = random_int(1, min(3, $memberCount));
-                $assigneeIds   = $projectMemberIds->random($assigneeCount);
-                $now           = now();
-
-                $task->getConnection()->table('task_user')->insert(
-                    $assigneeIds->map(fn(int $userId) => [
-                        'task_id'    => $task->id,
-                        'user_id'    => $userId,
-                        'created_at' => $now,
-                        'updated_at' => $now,
-                    ])->all()
-                );
-            });
+            ]));
     }
 }

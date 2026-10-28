@@ -112,14 +112,11 @@ test('a user without ManageProjects cannot view a project', function () {
         ->assertForbidden();
 });
 
-test('project tasks are listed newest first with their assignee', function () {
+test('project tasks are listed newest first', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
-    $member = User::factory()->create(['current_organization_id' => $organization->id, 'name' => 'Ada Lovelace']);
-    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
-
-    $project = $organization->run(function () use ($member) {
+    $project = $organization->run(function () {
         $project = Project::factory()->create();
 
         Task::factory()->create([
@@ -128,10 +125,10 @@ test('project tasks are listed newest first with their assignee', function () {
             'created_at' => now()->subDay(),
         ]);
 
-        Task::factory()->assignedTo($member)->create([
+        Task::factory()->create([
             'project_id'  => $project->id,
             'title'       => 'Newer task',
-            'description' => 'Assigned to Ada.',
+            'description' => 'Most recent work.',
             'created_at'  => now(),
         ]);
 
@@ -145,10 +142,8 @@ test('project tasks are listed newest first with their assignee', function () {
             fn($page) => $page
                 ->has('tasks', 2)
                 ->where('tasks.0.title', 'Newer task')
-                ->where('tasks.0.description', 'Assigned to Ada.')
-                ->where('tasks.0.assignees.0.name', 'Ada Lovelace')
+                ->where('tasks.0.description', 'Most recent work.')
                 ->where('tasks.1.title', 'Older task')
-                ->where('tasks.1.assignees', [])
         );
 });
 
