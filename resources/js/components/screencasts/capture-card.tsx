@@ -5,10 +5,10 @@ import { cn } from '@/lib/utils';
 import type { ActivityPeak, CaptureGroup } from '@/types/screencasts';
 
 function formatTime(capturedAt: string, timezone: string): string {
-    return new Intl.DateTimeFormat('en-GB', {
-        hour: '2-digit',
+    return new Intl.DateTimeFormat('en-US', {
+        hour: 'numeric',
         minute: '2-digit',
-        hour12: false,
+        hour12: true,
         timeZone: timezone,
     }).format(new Date(capturedAt));
 }
@@ -57,9 +57,9 @@ export default function CaptureCard({
             )}
         >
             {selectable && (
-                <div className="absolute top-3 right-3 z-10 flex">
+                <div className="absolute top-3 right-3 z-10 flex rounded-[6px] bg-card p-1">
                     <Checkbox
-                        className="size-5 rounded-[6px] [&_svg]:size-3.5"
+                        className="size-5 rounded-[6px] border-input [&_svg]:size-3.5"
                         checked={checked}
                         onCheckedChange={(next) =>
                             onSelectChange(captureIds, next === true)
@@ -71,7 +71,7 @@ export default function CaptureCard({
 
             <div
                 className={cn(
-                    'flex w-full items-center justify-center border-b border-divider bg-muted',
+                    'flex w-full items-center justify-center border-b border-border bg-muted',
                     multiDisplay ? 'gap-0.5' : 'aspect-[16/10]',
                 )}
                 style={
@@ -114,8 +114,10 @@ export default function CaptureCard({
                 )}
             </div>
 
-            <div className="flex flex-col gap-2 px-4 pt-3 pb-4">
-                <span className="text-sm font-medium tabular-nums">{time}</span>
+            <div className="mt-4 flex flex-col gap-2 px-4 pt-3 pb-4">
+                <span className="text-sm/5 font-semibold text-foreground tabular-nums">
+                    {time}
+                </span>
 
                 <div className="grid grid-cols-2 gap-4">
                     <ActivityBar

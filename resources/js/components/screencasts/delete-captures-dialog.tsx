@@ -17,7 +17,7 @@ import { destroy } from '@/routes/screencasts';
 import type { ScreencastsDeletedFlash } from '@/types/screencasts';
 
 export const DANGER_TRIGGER_CLASS_NAME =
-    'text-destructive hover:bg-destructive/10 hover:text-destructive';
+    'h-8 gap-1.5 px-3 py-0 text-sm font-medium text-destructive hover:bg-destructive/10 hover:text-destructive [&_svg:not([class*=size-])]:size-4';
 
 export type DeleteContext = {
     organization: string;

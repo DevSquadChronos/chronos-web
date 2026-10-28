@@ -66,11 +66,12 @@ export default function ScreencastViewer({
         return null;
     }
 
-    const time = formatInZone(group.capturedAt, timezone, {
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: false,
-    });
+    const time = formatInZone(
+        group.capturedAt,
+        timezone,
+        { hour: 'numeric', minute: '2-digit', hour12: true },
+        'en-US',
+    );
     const hour = formatInZone(
         group.capturedAt,
         timezone,

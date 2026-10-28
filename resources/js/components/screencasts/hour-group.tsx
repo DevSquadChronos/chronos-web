@@ -62,12 +62,12 @@ export default function HourGroup({
     const count = groups.length;
 
     return (
-        <section className="grid grid-cols-1 items-start gap-3 pb-1 @min-[768px]:grid-cols-[max-content_minmax(0,1fr)] @min-[768px]:gap-8">
-            <div className="flex flex-col items-start gap-1.5 pt-1 @min-[768px]:w-24">
-                <div className="flex items-center gap-2">
+        <section className="grid grid-cols-1 items-start gap-3 pb-4 @min-[768px]:grid-cols-[max-content_minmax(0,1fr)] @min-[768px]:gap-8">
+            <div className="flex flex-col items-start gap-2 pt-1">
+                <div className="flex items-center gap-3">
                     {selectable && (
                         <Checkbox
-                            className="size-5 rounded-[6px] [&_svg]:size-3.5"
+                            className="size-5 rounded-[6px] border-input [&_svg]:size-3.5"
                             checked={groupChecked}
                             onCheckedChange={(checked) =>
                                 onSelectChange(captureIds, checked !== false)
@@ -75,11 +75,11 @@ export default function HourGroup({
                             aria-label={`Select all screencasts at ${hourHeading}`}
                         />
                     )}
-                    <h2 className="text-base font-semibold whitespace-nowrap">
+                    <h2 className="text-base/6 font-bold whitespace-nowrap text-foreground">
                         {hourHeading}
                     </h2>
                 </div>
-                <span className="text-xs text-muted-foreground">
+                <span className="text-[13px]/[18px] font-medium text-muted-foreground">
                     {count === 1 ? '1 screencast' : `${count} screencasts`}
                 </span>
 
@@ -96,7 +96,7 @@ export default function HourGroup({
                         trigger={
                             <Button
                                 variant="ghost"
-                                size="xs"
+                                size="sm"
                                 className={DANGER_TRIGGER_CLASS_NAME}
                             >
                                 <Trash2 />
@@ -108,7 +108,7 @@ export default function HourGroup({
             </div>
 
             <div className="@container">
-                <div className={cn('grid gap-3', zoom.grid)}>
+                <div className={cn('grid gap-4', zoom.grid)}>
                     {groups.map((group) => (
                         <CaptureCard
                             key={group.capturedAt}

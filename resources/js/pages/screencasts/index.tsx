@@ -1,5 +1,5 @@
 import { Head, router, usePage } from '@inertiajs/react';
-import { Filter, Monitor, Trash2 } from 'lucide-react';
+import { Filter, Monitor, Trash2, UserIcon } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import SectionEmptyState from '@/components/dashboard/section-empty-state';
@@ -13,12 +13,10 @@ import HourGroup from '@/components/screencasts/hour-group';
 import RangeSwitcher from '@/components/screencasts/range-switcher';
 import ScreencastViewer from '@/components/screencasts/screencast-viewer';
 import ZoomControl from '@/components/screencasts/zoom-control';
-import TabCount from '@/components/tab-count';
 import MemberSelect from '@/components/time/member-select';
 import TimezoneSelect from '@/components/time/timezone-select';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { formatDashboardDuration } from '@/lib/dashboard';
@@ -51,6 +49,15 @@ const PAGE_RELOAD_ONLY = [
     'trackedSeconds',
     'activityPeaks',
 ];
+
+const TIMEZONE_SELECT_CLASSES =
+    'h-10 w-[220px] max-w-full gap-3 rounded-full border-input bg-card pr-3 pl-4 font-medium text-foreground [&>span>svg]:hidden';
+
+const FILTER_TAB_CLASSES =
+    'group/filter h-9 flex-none gap-1.5 rounded-full px-3 py-0 text-sm/5 font-semibold text-muted-foreground hover:bg-accent/60 hover:text-foreground dark:text-muted-foreground data-[state=active]:bg-accent data-[state=active]:text-brand dark:data-[state=active]:bg-accent dark:data-[state=active]:text-brand';
+
+const FILTER_COUNT_CLASSES =
+    'rounded-full bg-secondary px-1.5 font-mono text-xs/[18px] font-medium tabular-nums group-data-[state=active]/filter:bg-transparent';
 
 const MONTHS = [
     'Jan',
@@ -392,10 +399,10 @@ export default function ScreencastsIndex({
         canDeleteForViewedMember && !isLoading && allCaptureIds.length > 0;
 
     const capturesPanel = (
-        <div className="flex flex-col gap-8">
+        <div className="flex flex-col gap-5">
             {isLoading && (
                 <div
-                    className={cn('grid gap-3', ZOOM_LEVELS[zoomLevel].grid)}
+                    className={cn('grid gap-4', ZOOM_LEVELS[zoomLevel].grid)}
                     aria-busy="true"
                     aria-label="Loading screencasts"
                 >
@@ -455,10 +462,10 @@ export default function ScreencastsIndex({
     );
 
     return (
-        <>
+        <div className="flex flex-col gap-5">
             <Head title="Screencasts" />
 
-            <div className="flex flex-col gap-1">
+            <header className="flex flex-col gap-1">
                 <h1 className="text-3xl/9 font-extrabold tracking-[-0.025em] text-foreground">
                     Screencasts
                 </h1>
@@ -466,15 +473,19 @@ export default function ScreencastsIndex({
                     {memberName} · {periodLabel} ·{' '}
                     {formatDashboardDuration(trackedSeconds)} tracked
                 </p>
-            </div>
+            </header>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div role="toolbar" className="flex flex-wrap items-center gap-3">
                 {members !== null && (
                     <MemberSelect
                         members={members}
                         selectedMemberId={selectedMemberId}
                         viewingSelf={viewingSelf}
                         onSelect={goToMember}
+                        className="h-10 gap-2 rounded-2xl border-input bg-card px-4 text-[13px]/[13px] font-semibold text-foreground"
+                        triggerIcon={
+                            <UserIcon className="size-4 shrink-0 text-muted-foreground" />
+                        }
                     />
                 )}
 
@@ -482,10 +493,12 @@ export default function ScreencastsIndex({
                     organization={organization.slug}
                     timezone={timezone}
                     readOnly={!viewingSelf}
+                    className={TIMEZONE_SELECT_CLASSES}
                 />
 
                 <RangeSwitcher
                     view={view}
+                    label={periodLabel}
                     rangeStart={rangeStart}
                     rangeEnd={rangeEnd}
                     timezone={timezone}
@@ -500,17 +513,30 @@ export default function ScreencastsIndex({
             <Tabs
                 value={tab}
                 onValueChange={(value) => goToTab(value as ScreencastsTab)}
-                className="gap-4"
+                className="gap-5"
             >
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                    <TabsList>
-                        <TabsTrigger value="all">
+                <div
+                    role="toolbar"
+                    className="flex flex-wrap items-center justify-between gap-3"
+                >
+                    <TabsList
+                        aria-label="Activity filter"
+                        className="h-auto! gap-1 overflow-visible rounded-none border-0 bg-transparent p-0 dark:bg-transparent"
+                    >
+                        <TabsTrigger value="all" className={FILTER_TAB_CLASSES}>
                             All
-                            <TabCount count={filterCounts.all} />
+                            <span className={FILTER_COUNT_CLASSES}>
+                                {filterCounts.all}
+                            </span>
                         </TabsTrigger>
-                        <TabsTrigger value="low_activity">
+                        <TabsTrigger
+                            value="low_activity"
+                            className={FILTER_TAB_CLASSES}
+                        >
                             Low activity
-                            <TabCount count={filterCounts.lowActivity} />
+                            <span className={FILTER_COUNT_CLASSES}>
+                                {filterCounts.lowActivity}
+                            </span>
                         </TabsTrigger>
                     </TabsList>
                     <ZoomControl
@@ -520,11 +546,14 @@ export default function ScreencastsIndex({
                 </div>
 
                 {showSelectionRow && (
-                    <div className="flex min-h-8 items-center gap-3">
+                    <div
+                        role="toolbar"
+                        className="flex min-h-8 items-center gap-3"
+                    >
                         <div className="flex items-center gap-2">
                             <Checkbox
                                 id="select-all-captures"
-                                className="size-5 rounded-[6px] [&_svg]:size-3.5"
+                                className="size-5 rounded-[6px] border-input [&_svg]:size-3.5"
                                 checked={allCapturesChecked}
                                 onCheckedChange={(checked) =>
                                     toggleCaptures(
@@ -535,7 +564,7 @@ export default function ScreencastsIndex({
                             />
                             <label
                                 htmlFor="select-all-captures"
-                                className="text-sm whitespace-nowrap"
+                                className="text-sm/5 font-medium whitespace-nowrap text-foreground"
                             >
                                 Select all
                             </label>
@@ -543,7 +572,7 @@ export default function ScreencastsIndex({
 
                         {selectedGroups.length > 0 && (
                             <>
-                                <span className="text-sm whitespace-nowrap text-muted-foreground tabular-nums">
+                                <span className="text-[13px]/[18px] font-medium whitespace-nowrap text-muted-foreground tabular-nums">
                                     {selectedGroups.length} selected
                                 </span>
                                 <DeleteCapturesDialog
@@ -571,7 +600,7 @@ export default function ScreencastsIndex({
                     </div>
                 )}
 
-                <Separator />
+                <div className="my-1 h-px bg-divider" aria-hidden="true" />
 
                 <TabsContent value="all">{capturesPanel}</TabsContent>
                 <TabsContent value="low_activity">{capturesPanel}</TabsContent>
@@ -596,7 +625,10 @@ export default function ScreencastsIndex({
                                 <Button
                                     variant="outline-neutral"
                                     size="sm"
-                                    className={DANGER_TRIGGER_CLASS_NAME}
+                                    className={cn(
+                                        DANGER_TRIGGER_CLASS_NAME,
+                                        'border-destructive/50 hover:border-destructive',
+                                    )}
                                 >
                                     <Trash2 />
                                     Delete
@@ -627,6 +659,6 @@ export default function ScreencastsIndex({
                     </div>
                 )}
             />
-        </>
+        </div>
     );
 }

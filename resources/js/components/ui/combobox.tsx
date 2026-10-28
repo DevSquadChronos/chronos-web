@@ -37,6 +37,7 @@ export type ComboboxProps = Readonly<{
     onChange: (value: string | null) => void;
     className?: string;
     size?: 'default' | 'sm';
+    triggerIcon?: ReactNode;
 }>;
 
 export function Combobox({
@@ -47,6 +48,7 @@ export function Combobox({
     onChange,
     className,
     size = 'default',
+    triggerIcon,
 }: ComboboxProps) {
     const [open, setOpen] = useState(false);
     const portalContainer = usePortalContainer();
@@ -80,7 +82,7 @@ export function Combobox({
                     )}
                 >
                     <span className="flex min-w-0 items-center gap-2">
-                        {selectedOption?.icon}
+                        {triggerIcon ?? selectedOption?.icon}
                         <span className="truncate">
                             {selectedOption?.label ?? allLabel}
                         </span>
