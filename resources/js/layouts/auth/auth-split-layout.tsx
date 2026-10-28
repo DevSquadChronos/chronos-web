@@ -1,77 +1,107 @@
-import AppLogo from '@/components/app-logo';
+import { Moon, Sun } from 'lucide-react';
+import { useId } from 'react';
+import { useAppearance } from '@/hooks/use-appearance';
+import chronosMark from '@/images/chronos-mark.png';
 import type { AuthLayoutProps } from '@/types';
 
 export default function AuthSplitLayout({
     children,
     title,
     description,
+    eyebrow,
 }: Readonly<AuthLayoutProps>) {
+    const { resolvedAppearance, updateAppearance } = useAppearance();
+    const titleId = useId();
+    const markMask = `url(${chronosMark}) center / contain no-repeat`;
+
     return (
-        <div className="relative isolate flex min-h-screen items-center justify-center overflow-hidden bg-gradient-to-b from-indigo-50 via-indigo-100 to-indigo-200 p-6 dark:from-slate-950 dark:via-indigo-950 dark:to-slate-950">
+        <main className="relative isolate grid min-h-screen place-items-center overflow-hidden bg-[linear-gradient(180deg,var(--color-auth-bg)_0%,#DCD0EE_100%)] px-4 pt-16 pb-8 font-brand text-sm leading-normal text-auth-text tabular-nums antialiased min-[900px]:px-8 min-[900px]:py-[72px] dark:bg-[radial-gradient(70%_60%_at_100%_0%,rgba(95,32,135,.35),transparent_70%),linear-gradient(180deg,#120B2C,#0B0F22)]">
             <div
                 aria-hidden
-                className="absolute inset-[-10%] -z-10 [mask-image:linear-gradient(to_bottom,black,transparent_55%)] opacity-30"
-                style={{
-                    backgroundImage:
-                        'repeating-linear-gradient(to right, rgba(164,152,228,0.6), rgba(164,152,228,0.6) 2px, transparent 2px, transparent 128px), repeating-linear-gradient(to bottom, rgba(164,152,228,0.6), rgba(164,152,228,0.6) 2px, transparent 2px, transparent 128px)',
-                }}
+                className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(to_right,rgba(95,32,135,.07)_1px,transparent_1px),linear-gradient(to_bottom,rgba(95,32,135,.07)_1px,transparent_1px)] [mask-image:linear-gradient(180deg,#000_0%,transparent_30%)] bg-size-[86px_86px] dark:bg-[linear-gradient(to_right,rgba(212,196,234,.06)_1px,transparent_1px),linear-gradient(to_bottom,rgba(212,196,234,.06)_1px,transparent_1px)]"
             />
 
-            <div className="relative flex w-full max-w-5xl overflow-hidden rounded-3xl shadow-2xl">
-                <div className="relative isolate hidden w-[400px] shrink-0 flex-col justify-between overflow-hidden bg-indigo-950 px-10 py-11 text-white lg:flex">
+            <button
+                type="button"
+                onClick={() =>
+                    updateAppearance(
+                        resolvedAppearance === 'dark' ? 'light' : 'dark',
+                    )
+                }
+                className="absolute top-5 right-5 z-10 flex h-8 items-center gap-2 rounded-full px-3.5 text-[13px] font-semibold text-auth-text-2 transition-colors hover:bg-auth-surface hover:text-auth-text focus-visible:ring-2 focus-visible:ring-auth-focus focus-visible:outline-none"
+            >
+                <span className="flex items-center gap-2 dark:hidden">
+                    <Moon className="size-4" />
+                    Dark mode
+                </span>
+                <span className="hidden items-center gap-2 dark:flex">
+                    <Sun className="size-4" />
+                    Light mode
+                </span>
+            </button>
+
+            <div className="relative grid w-full max-w-[1126px] grid-cols-1 overflow-hidden rounded-[20px] border border-auth-border bg-auth-surface shadow-[0_32px_64px_-32px_rgba(42,11,110,.35)] min-[900px]:min-h-[690px] min-[900px]:grid-cols-[minmax(0,460fr)_minmax(0,666fr)] dark:border-[rgba(212,196,234,.14)] dark:bg-[rgba(17,26,46,.72)] dark:shadow-[0_32px_64px_-24px_rgba(0,0,0,.6)] dark:backdrop-blur-[18px]">
+                <aside className="relative isolate flex flex-col gap-10 overflow-hidden bg-[radial-gradient(120%_60%_at_0%_0%,rgba(122,52,173,.55),transparent_60%),radial-gradient(90%_50%_at_100%_100%,rgba(42,11,110,.7),transparent_70%),linear-gradient(180deg,#140B2E_0%,var(--color-oxford)_55%)] p-7 text-[#E7E3F0] min-[900px]:gap-0 min-[900px]:px-[42px] min-[900px]:pt-[42px] min-[900px]:pb-10">
                     <div
                         aria-hidden
-                        className="absolute -top-[150px] left-[170px] -z-10 size-[380px] rounded-full bg-indigo-700 opacity-55 blur-[40px]"
-                    />
-                    <div
-                        aria-hidden
-                        className="absolute top-[430px] -left-[110px] -z-10 size-[240px] rounded-full bg-indigo-600 opacity-40 blur-[28px]"
-                    />
-                    <div
-                        aria-hidden
-                        className="absolute top-[360px] left-[300px] -z-10 size-[120px] rounded-full bg-indigo-500 opacity-25 blur-[20px]"
+                        className="pointer-events-none absolute top-[58%] -right-[40%] -left-[40%] -z-10 h-[420px] -rotate-12 rounded-[50%] border-t border-[rgba(212,196,234,.12)] bg-[linear-gradient(180deg,rgba(95,32,135,.2),transparent_60%)]"
                     />
 
-                    <AppLogo variant="white" />
+                    <span
+                        role="img"
+                        aria-label="Chronos"
+                        className="flex items-center gap-3 whitespace-nowrap perspective-[260px]"
+                    >
+                        <span
+                            className="block aspect-[1024/982] w-11 flex-none bg-[linear-gradient(110deg,#C9C9D0_0%,#F7F7F9_20%,#9D9DA7_38%,#E9E9ED_46%,#FFFFFF_50%,#B3B3BC_58%,#EDEDF0_80%,#BDBDC5_100%)] bg-size-[260%_100%] motion-safe:animate-[var(--animate-sheen),var(--animate-orbit)]"
+                            style={{ mask: markMask, WebkitMask: markMask }}
+                        />
+                        <span className="bg-[linear-gradient(160deg,#FFFFFF_0%,#E4E4E9_18%,#9D9DA7_42%,#F6F6F8_56%,#B3B3BC_74%,#EDEDF0_100%)] bg-clip-text text-[26px] leading-none font-extrabold tracking-[-.035em] text-transparent">
+                            Chronos
+                        </span>
+                    </span>
 
-                    <div className="flex flex-col gap-4">
-                        <h1 className="text-3xl leading-tight font-semibold tracking-tight">
-                            Every hour,
-                            <br />
-                            accounted for.
-                        </h1>
-                        <p className="text-base text-white/70">
+                    <div className="flex flex-col gap-[18px] min-[900px]:my-auto">
+                        <h2 className="text-[34px] leading-[1.08] font-extrabold tracking-[-.035em] text-balance text-white min-[900px]:text-[46px]">
+                            Every hour, accounted for.
+                        </h2>
+                        <span
+                            aria-hidden
+                            className="h-0.5 w-14 bg-electric shadow-[0_0_12px_rgba(83,244,255,.7)]"
+                        />
+                        <p className="max-w-[34ch] text-[17px] leading-[1.6] text-pretty text-[#D9D4E6]">
                             Chronos turns tracked time into clarity — for you
                             and your whole team.
                         </p>
                     </div>
 
-                    <div className="flex flex-col gap-3.5">
-                        <div className="h-px w-full bg-white/15" />
-                        <p className="text-sm font-medium text-white/70">
-                            Built for teams like DevSquad
-                        </p>
+                    <div className="border-t border-[rgba(212,196,234,.14)] pt-6 text-[13px] text-[#B8BCCB]">
+                        Built for teams like DevSquad
                     </div>
-                </div>
+                </aside>
 
-                <div className="flex w-full flex-col justify-center gap-5 bg-white px-8 pt-10 pb-8 sm:px-14 sm:py-20 dark:bg-slate-950">
-                    <div className="mb-4 flex lg:hidden">
-                        <AppLogo variant="colored" className="dark:hidden" />
-                        <AppLogo variant="white" className="hidden dark:flex" />
-                    </div>
-
-                    <div className="flex flex-col gap-1.5">
-                        <h2 className="text-2xl font-semibold tracking-tight text-foreground">
+                <section
+                    aria-labelledby={titleId}
+                    className="grid place-items-center px-6 pt-9 pb-10 min-[900px]:px-12 min-[900px]:py-14"
+                >
+                    <div className="flex w-full max-w-[432px] flex-col">
+                        {eyebrow && (
+                            <span className="text-[11px] font-bold tracking-[.14em] text-auth-brand-text uppercase">
+                                {eyebrow}
+                            </span>
+                        )}
+                        <h1
+                            id={titleId}
+                            className="mt-1.5 mb-1 text-[30px] leading-[1.15] font-extrabold tracking-[-.025em] text-auth-text"
+                        >
                             {title}
-                        </h2>
-                        <p className="text-sm text-muted-foreground">
-                            {description}
-                        </p>
-                    </div>
+                        </h1>
+                        <p className="text-auth-text-2">{description}</p>
 
-                    {children}
-                </div>
+                        <div className="mt-8">{children}</div>
+                    </div>
+                </section>
             </div>
-        </div>
+        </main>
     );
 }

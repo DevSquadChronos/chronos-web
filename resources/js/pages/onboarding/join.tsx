@@ -46,8 +46,8 @@ export default function Join({ organizations, emailDomain }: Props) {
                             onClick={() => setSelectedId(organization.id)}
                             className={`flex items-center gap-3 rounded-lg border p-4 text-left transition-colors ${
                                 selectedId === organization.id
-                                    ? 'border-primary bg-accent'
-                                    : 'hover:bg-accent/50'
+                                    ? 'border-auth-focus bg-auth-surface-2'
+                                    : 'border-auth-border hover:bg-auth-surface-2'
                             }`}
                         >
                             <Building2 className="size-5 shrink-0 text-muted-foreground" />
@@ -60,6 +60,8 @@ export default function Join({ organizations, emailDomain }: Props) {
 
                 <Button
                     type="button"
+                    variant="brand"
+                    display="block"
                     disabled={selectedId === null || form.processing}
                     onClick={join}
                 >
@@ -67,7 +69,7 @@ export default function Join({ organizations, emailDomain }: Props) {
                     Join organization
                 </Button>
 
-                <p className="text-center text-sm text-muted-foreground">
+                <p className="text-center text-sm text-auth-text-3">
                     You are seeing these because they allow anyone with an{' '}
                     <span className="font-medium">@{emailDomain}</span> address
                     to join.

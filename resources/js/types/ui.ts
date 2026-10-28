@@ -18,4 +18,5 @@ export type AuthLayoutProps = {
     readonly name?: string;
     readonly title?: string;
     readonly description?: string;
+    readonly eyebrow?: string;
 };
