@@ -64,25 +64,23 @@ test('an entry reduced by deleted screencasts counts its reduced value', functio
     expect(userDashboardSlot($user, 'summary')['trackedSeconds'])->toBe(3000);
 });
 
-test('week and month to date start on local Monday and on the local first of the month', function () {
+test('week to date starts on local Monday', function () {
     $user         = summaryUser();
     $organization = $user->currentOrganization;
 
     userDashboardEntry($organization, $user, summaryLocal('2026-10-07 09:00'), 100);
     userDashboardEntry($organization, $user, summaryLocal('2026-10-05 00:00'), 200);
     userDashboardEntry($organization, $user, summaryLocal('2026-10-04 23:59'), 400);
-    userDashboardEntry($organization, $user, summaryLocal('2026-10-01 00:00'), 800);
-    userDashboardEntry($organization, $user, summaryLocal('2026-09-30 23:59'), 1600);
     userDashboardEntry($organization, $user, summaryLocal('2026-10-08 00:00'), 3200);
 
     $summary = userDashboardSlot($user, 'summary');
 
     expect($summary['trackedSeconds'])->toBe(100)
         ->and($summary['weekSeconds'])->toBe(100 + 200)
-        ->and($summary['monthSeconds'])->toBe(100 + 200 + 400 + 800);
+        ->and($summary)->not->toHaveKey('monthSeconds');
 });
 
-test('week and month to date ignore the selected period', function () {
+test('week to date ignores the selected period', function () {
     $user         = summaryUser();
     $organization = $user->currentOrganization;
 
@@ -93,7 +91,78 @@ test('week and month to date ignore the selected period', function () {
 
     expect($summary['trackedSeconds'])->toBe(200)
         ->and($summary['weekSeconds'])->toBe(100)
-        ->and($summary['monthSeconds'])->toBe(100);
+        ->and($summary)->not->toHaveKey('monthSeconds');
+});
+
+test('the daily average divides tracked time by the local days with tracked time', function () {
+    $user         = summaryUser();
+    $organization = $user->currentOrganization;
+
+    userDashboardEntry($organization, $user, summaryLocal('2026-10-01 09:00'), 3600);
+    userDashboardEntry($organization, $user, summaryLocal('2026-10-03 09:00'), 1801);
+
+    $summary = userDashboardSlot($user, 'summary', ['period' => 'range', 'start' => '2026-10-01', 'end' => '2026-10-07']);
+
+    expect($summary['trackedSeconds'])->toBe(5401)
+        ->and($summary['dailyAverageSeconds'])->toBe(intdiv(5401, 2));
+});
+
+test('entries on the same local day count as one day for the daily average', function () {
+    $user         = summaryUser();
+    $organization = $user->currentOrganization;
+
+    userDashboardEntry($organization, $user, summaryLocal('2026-10-02 09:00'), 3600);
+    userDashboardEntry($organization, $user, summaryLocal('2026-10-02 14:00'), 1800);
+
+    $summary = userDashboardSlot($user, 'summary', ['period' => 'range', 'start' => '2026-10-01', 'end' => '2026-10-07']);
+
+    expect($summary['dailyAverageSeconds'])->toBe(5400);
+});
+
+test('an entry late in the local evening counts on its local day for the daily average', function () {
+    $user         = summaryUser();
+    $organization = $user->currentOrganization;
+
+    userDashboardEntry($organization, $user, summaryLocal('2026-10-02 09:00'), 3600);
+    userDashboardEntry($organization, $user, summaryLocal('2026-10-02 22:00'), 1800);
+
+    $summary = userDashboardSlot($user, 'summary', ['period' => 'range', 'start' => '2026-10-01', 'end' => '2026-10-07']);
+
+    expect($summary['dailyAverageSeconds'])->toBe(5400);
+});
+
+test('an entry with no tracked seconds does not count as a day for the daily average', function () {
+    $user         = summaryUser();
+    $organization = $user->currentOrganization;
+
+    userDashboardEntry($organization, $user, summaryLocal('2026-10-02 09:00'), 3600);
+    userDashboardEntry($organization, $user, summaryLocal('2026-10-03 09:00'), 1800, ['tracked_seconds' => 0]);
+
+    $summary = userDashboardSlot($user, 'summary', ['period' => 'range', 'start' => '2026-10-01', 'end' => '2026-10-07']);
+
+    expect($summary['dailyAverageSeconds'])->toBe(3600);
+});
+
+test('the daily average is zero when nothing was tracked', function () {
+    $user = summaryUser();
+
+    $summary = userDashboardSlot($user, 'summary', ['period' => 'range', 'start' => '2026-10-01', 'end' => '2026-10-07']);
+
+    expect($summary['dailyAverageSeconds'])->toBe(0);
+});
+
+test('108h 14m over 23 tracked days averages 16940 seconds', function () {
+    $user         = summaryUser();
+    $organization = $user->currentOrganization;
+
+    foreach (range(1, 23) as $day) {
+        userDashboardEntry($organization, $user, summaryLocal(sprintf('2026-09-%02d 09:00', $day)), $day === 1 ? 389640 - 22 * 16000 : 16000);
+    }
+
+    $summary = userDashboardSlot($user, 'summary', ['period' => 'range', 'start' => '2026-09-01', 'end' => '2026-09-30']);
+
+    expect($summary['trackedSeconds'])->toBe(389640)
+        ->and($summary['dailyAverageSeconds'])->toBe(16940);
 });
 
 test('manual time counts only manually adjusted entries', function () {
@@ -158,10 +227,10 @@ test('a window with no data returns zeros', function () {
     $user = summaryUser();
 
     expect(userDashboardSlot($user, 'summary'))->toBe([
-        'trackedSeconds' => 0,
-        'weekSeconds'    => 0,
-        'monthSeconds'   => 0,
-        'manualSeconds'  => 0,
-        'idleSeconds'    => 0,
+        'trackedSeconds'      => 0,
+        'weekSeconds'         => 0,
+        'dailyAverageSeconds' => 0,
+        'manualSeconds'       => 0,
+        'idleSeconds'         => 0,
     ]);
 });

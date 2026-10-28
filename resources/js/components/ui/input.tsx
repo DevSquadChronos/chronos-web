@@ -22,8 +22,8 @@ function Input({
       className={cn(
         "input",
         size === "sm" && "input-sm",
-        icon && "pl-9",
-        iconTrailing && "pr-9",
+        icon && "pl-10",
+        iconTrailing && "pr-10",
         !icon && !iconTrailing && className
       )}
       {...props}
@@ -37,13 +37,13 @@ function Input({
   return (
     <div className={cn("relative", className)} data-slot="input-wrapper">
       {icon && (
-        <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-slate-400 [&>svg]:size-4">
+        <span className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted-foreground [&>svg]:size-4">
           {icon}
         </span>
       )}
       {inputElement}
       {iconTrailing && (
-        <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-slate-400 [&>svg]:size-4">
+        <span className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-muted-foreground [&>svg]:size-4">
           {iconTrailing}
         </span>
       )}

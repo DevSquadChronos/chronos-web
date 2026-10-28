@@ -1,16 +1,21 @@
 import { usePage } from '@inertiajs/react';
 import { CalendarX, Hourglass, Sparkles } from 'lucide-react';
-import SectionEmptyState from '@/components/dashboard/section-empty-state';
+import SectionEmptyState, {
+    NothingToShowYet,
+    TEAM_NOTHING_TO_SHOW_BODY,
+} from '@/components/dashboard/section-empty-state';
 import { formatDashboardDuration } from '@/lib/dashboard';
 import { cn } from '@/lib/utils';
 import type {
     DashboardPeriod,
     TeamDashboardAlert,
+    TeamDashboardSummary,
     TeamDashboardUnusualActivity,
 } from '@/types/dashboard';
 
 type PageProps = {
     unusualActivity: TeamDashboardUnusualActivity;
+    summary: TeamDashboardSummary;
 };
 
 type Props = {
@@ -30,7 +35,7 @@ function describe(alert: Readonly<TeamDashboardAlert>, when: string) {
         return {
             key: `idle-${alert.userId}`,
             icon: Hourglass,
-            chip: 'bg-secondary text-slate-600 dark:text-slate-300',
+            chip: 'bg-muted text-muted-foreground',
             title: `${alert.name}: ${alert.idlePercent}% idle`,
             body: `${formatDashboardDuration(alert.idleSeconds)} with no keyboard or mouse activity, the highest of the people selected ${when}.`,
         };
@@ -46,8 +51,12 @@ function describe(alert: Readonly<TeamDashboardAlert>, when: string) {
 }
 
 export default function UnusualActivitySection({ period }: Props) {
-    const { unusualActivity } = usePage<PageProps>().props;
+    const { unusualActivity, summary } = usePage<PageProps>().props;
     const when = periodPhrase(period);
+
+    if (summary.trackedSeconds === 0) {
+        return <NothingToShowYet body={TEAM_NOTHING_TO_SHOW_BODY} />;
+    }
 
     if (unusualActivity.alerts.length === 0) {
         return (
@@ -73,21 +82,22 @@ export default function UnusualActivitySection({ period }: Props) {
                 return (
                     <li
                         key={key}
-                        className="grid grid-cols-[32px_minmax(0,1fr)] items-start gap-3"
+                        className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-3"
                     >
                         <span
+                            aria-hidden="true"
                             className={cn(
-                                'flex size-8 items-center justify-center rounded-lg',
+                                'flex size-10 items-center justify-center rounded-full',
                                 chip,
                             )}
                         >
-                            <Icon aria-hidden="true" className="size-4" />
+                            <Icon className="size-5" />
                         </span>
                         <div className="flex min-w-0 flex-col gap-0.5">
-                            <p className="text-sm font-medium text-foreground">
+                            <p className="text-sm/5 font-semibold text-foreground">
                                 {title}
                             </p>
-                            <p className="text-xs text-pretty text-slate-600 dark:text-slate-400">
+                            <p className="text-[13px]/[18px] font-medium text-pretty text-muted-foreground">
                                 {body}
                             </p>
                         </div>

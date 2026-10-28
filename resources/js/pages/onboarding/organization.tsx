@@ -33,7 +33,7 @@ export default function OnboardingOrganization() {
                             <InputError message={errors.name} />
                         </div>
 
-                        <Button type="submit" className="w-full">
+                        <Button type="submit" size="lg" display="block">
                             {processing && <Spinner />}
                             Continue
                         </Button>

@@ -27,7 +27,7 @@ import {
 
 const SIDEBAR_COOKIE_NAME = "sidebar_state"
 const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7
-const SIDEBAR_WIDTH = "16rem"
+const SIDEBAR_WIDTH = "272px"
 const SIDEBAR_WIDTH_MOBILE = "18rem"
 const SIDEBAR_WIDTH_ICON = "66px"
 const SIDEBAR_KEYBOARD_SHORTCUT = "b"
@@ -187,7 +187,7 @@ function Sidebar({
           data-sidebar="sidebar"
           data-slot="sidebar"
           data-mobile="true"
-          className="w-(--sidebar-width) bg-card p-0 text-sidebar-foreground [&>button]:hidden"
+          className="w-(--sidebar-width) overflow-hidden border-sidebar-border bg-sidebar bg-(image:--sidebar-material) p-0 text-sidebar-foreground [&>button]:hidden"
           style={
             {
               "--sidebar-width": SIDEBAR_WIDTH_MOBILE,
@@ -200,7 +200,7 @@ function Sidebar({
             <SheetTitle>Sidebar</SheetTitle>
             <SheetDescription>Displays the mobile sidebar.</SheetDescription>
           </SheetHeader>
-          <div className="flex h-full w-full flex-col">{children}</div>
+          <div className="relative flex h-full w-full flex-col">{children}</div>
         </SheetContent>
       </Sheet>
     )
@@ -223,7 +223,7 @@ function Sidebar({
           "group-data-[collapsible=offcanvas]:w-0",
           "group-data-[side=right]:rotate-180",
           variant === "floating" || variant === "inset"
-            ? "group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4)))]"
+            ? "group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(6)))]"
             : "group-data-[collapsible=icon]:w-(--sidebar-width-icon)"
         )}
       />
@@ -236,7 +236,7 @@ function Sidebar({
             : "right-0 group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)]",
           // Adjust the padding for floating and inset variants.
           variant === "floating" || variant === "inset"
-            ? "p-2 group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4))+2px)]"
+            ? "p-3 group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(6)))]"
             : "group-data-[collapsible=icon]:w-(--sidebar-width-icon) group-data-[side=left]:border-r group-data-[side=right]:border-l",
           className
         )}
@@ -245,7 +245,7 @@ function Sidebar({
         <div
           data-sidebar="sidebar"
           data-slot="sidebar-inner"
-          className="flex h-full w-full flex-col bg-card group-data-[variant=floating]:rounded-lg group-data-[variant=floating]:border group-data-[variant=floating]:border-sidebar-border group-data-[variant=floating]:shadow-sm"
+          className="relative flex h-full w-full flex-col bg-card group-data-[variant=floating]:overflow-hidden group-data-[variant=floating]:rounded-[20px] group-data-[variant=floating]:border group-data-[variant=floating]:border-sidebar-border group-data-[variant=floating]:bg-sidebar group-data-[variant=floating]:bg-(image:--sidebar-material)"
         >
           {children}
         </div>
@@ -494,8 +494,8 @@ const sidebarMenuButtonVariants = cva(
         default: "hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
         outline:
           "bg-background shadow-[0_0_0_1px_var(--sidebar-border)] hover:bg-sidebar-accent hover:text-sidebar-accent-foreground hover:shadow-[0_0_0_1px_var(--sidebar-accent)]",
-        nav: "gap-1.5! px-4! py-2.5! text-slate-600 dark:text-slate-300 [&>svg]:size-5! data-[active=false]:[&>svg]:text-slate-400 data-[active=false]:hover:bg-indigo-400/5! data-[active=false]:hover:text-slate-900! data-[active=false]:hover:[&>svg]:text-slate-700! dark:data-[active=false]:hover:text-slate-50! dark:data-[active=false]:hover:[&>svg]:text-slate-200! data-[active=true]:border data-[active=true]:border-indigo-100 data-[active=true]:shadow-xs dark:data-[active=true]:border-indigo-900 dark:data-[active=true]:bg-indigo-800!",
-        card: "border border-slate-200 text-slate-600 dark:border-slate-700 dark:text-slate-300 hover:border-transparent! hover:bg-slate-100! hover:text-slate-900! dark:hover:bg-slate-700/15! dark:hover:text-slate-50! data-[state=open]:border-transparent! data-[state=open]:bg-indigo-400/10! data-[state=open]:text-indigo-500! dark:data-[state=open]:bg-slate-700/15! dark:data-[state=open]:text-slate-50! group-data-[collapsible=icon]:border-transparent! group-data-[collapsible=icon]:p-0!",
+        nav: "h-10 gap-3 rounded-2xl px-2.5 py-0 font-medium text-sidebar-item [&>svg]:size-[18px] [&>svg]:text-sidebar-icon hover:[&>svg]:text-sidebar-accent-foreground data-[active=true]:bg-sidebar-selected data-[active=true]:font-semibold data-[active=true]:[&>svg]:text-sidebar-accent-foreground",
+        card: "rounded-2xl border border-sidebar-border text-sidebar-muted data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground group-data-[collapsible=icon]:justify-center",
       },
       size: {
         default: "h-8 text-sm",

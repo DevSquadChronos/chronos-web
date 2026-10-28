@@ -19,6 +19,10 @@ import {
     SidebarMenuSubItem,
 } from '@/components/ui/sidebar';
 import { useCurrentUrl } from '@/hooks/use-current-url';
+import { cn } from '@/lib/utils';
+
+export const NAV_TOOLTIP_CLASSES =
+    'rounded-lg bg-electric px-2.5 py-2 text-[13px]/none font-bold text-oxford shadow-[0_0_0_1px_rgb(83_244_255/0.4),0_8px_24px_-6px_rgb(83_244_255/0.55)] [&>span>svg]:bg-electric [&>span>svg]:fill-electric';
 
 export function NavMain({
     items,
@@ -38,8 +42,8 @@ export function NavMain({
     const { isCurrentOrParentUrl } = useCurrentUrl();
 
     return (
-        <SidebarGroup className={className}>
-            <SidebarMenu>
+        <SidebarGroup className={cn('px-3 py-0.5', className)}>
+            <SidebarMenu className="gap-1.5">
                 {items.map((item) => {
                     const isActive = isCurrentOrParentUrl(item.url);
 
@@ -87,11 +91,20 @@ export function NavMain({
                         </Collapsible>
                     ) : (
                         <SidebarMenuItem key={item.title}>
+                            {isActive ? (
+                                <span
+                                    aria-hidden="true"
+                                    className="absolute inset-y-2 -left-3 w-[3px] rounded-r-[3px] bg-electric shadow-[0_0_12px_1px_rgb(83_244_255/0.65)]"
+                                />
+                            ) : null}
                             <SidebarMenuButton
                                 asChild
                                 variant="nav"
                                 className="h-10"
-                                tooltip={item.title}
+                                tooltip={{
+                                    children: item.title,
+                                    className: NAV_TOOLTIP_CLASSES,
+                                }}
                                 isActive={isActive}
                             >
                                 <Link href={item.url}>

@@ -143,10 +143,9 @@ class ProjectsController
                     ->withQueryString()
                     ->through(fn(User $user) => AvailableMemberResource::forUser($user))
             )->matchOn('data.id'),
-            'availableSearch'       => $request->availableSearch(),
-            'canAddMembers'         => $request->user()->can('addMembers', $project),
-            'canManageTasks'        => $request->user()->can('manageTasks', $project) && !$project->isArchived(),
-            'canManageIntegrations' => $request->user()->can('manageIntegrations', $project),
+            'availableSearch' => $request->availableSearch(),
+            'canAddMembers'   => $request->user()->can('addMembers', $project),
+            'canManageTasks'  => $request->user()->can('manageTasks', $project) && !$project->isArchived(),
         ]);
     }
 

@@ -4,9 +4,6 @@ declare(strict_types = 1);
 
 namespace App\Services\Jira\Data;
 
-use App\Services\Jira\Exceptions\JiraConnectionFailed;
-use Illuminate\Http\Client\Response;
-
 readonly class JiraProject
 {
     public function __construct(
@@ -15,19 +12,14 @@ readonly class JiraProject
         public string $name,
     ) {}
 
-    /** @throws JiraConnectionFailed when the payload is not a project we can use */
-    public static function fromResponse(Response $response, string $projectKey): self
+    /** @param array<string, mixed> $project */
+    public static function fromArray(array $project): self
     {
-        $id   = $response->json('id');
-        $key  = $response->json('key');
-        $name = $response->json('name');
-
-        if (!is_scalar($id) || !is_string($key)) {
-            throw JiraConnectionFailed::projectKeyNotFound($projectKey);
-        }
+        $key  = (string) $project['key'];
+        $name = $project['name'] ?? null;
 
         return new self(
-            id: (string) $id,
+            id: (string) $project['id'],
             key: $key,
             name: is_string($name) ? $name : $key,
         );

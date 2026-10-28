@@ -4,12 +4,14 @@ import { usePage } from '@inertiajs/react';
 import {
     ClipboardList,
     Clock,
-    FolderClosed,
-    LayoutDashboard,
+    Folder,
+    LayoutGrid,
     Lock,
+    Moon,
     MonitorPlay,
     Settings,
-    UsersRound,
+    Sun,
+    Users,
 } from 'lucide-react';
 import * as React from 'react';
 
@@ -22,11 +24,15 @@ import {
     SidebarContent,
     SidebarFooter,
     SidebarHeader,
+    SidebarMenu,
+    SidebarMenuButton,
+    SidebarMenuItem,
     SidebarRail,
-    SidebarSeparator,
     SidebarTrigger,
 } from '@/components/ui/sidebar';
+import { useAppearance } from '@/hooks/use-appearance';
 import dashboard from '@/routes/dashboard';
+import { index as integrationsIndex } from '@/routes/integrations';
 import { index as membersIndex } from '@/routes/members';
 import {
     dangerZone,
@@ -49,6 +55,7 @@ type PageProps = {
             manageProjects: boolean;
             manageOrganization: boolean;
             deleteOrganization: boolean;
+            manageIntegrations: boolean;
         };
     };
 };
@@ -56,9 +63,17 @@ type PageProps = {
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     const { organizations, currentOrganizationId, can } =
         usePage<PageProps>().props;
+    const { resolvedAppearance, updateAppearance } = useAppearance();
+    const isDark = resolvedAppearance === 'dark';
     const currentOrganization = organizations.find(
         (organization) => organization.id === currentOrganizationId,
     );
+
+    const settingsHome = can.organization.manageOrganization
+        ? organizationSettings
+        : can.organization.deleteOrganization
+          ? dangerZone
+          : integrationsIndex;
 
     const navMain = currentOrganization
         ? [
@@ -67,14 +82,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                   url: dashboard.index({
                       organization: currentOrganization.slug,
                   }).url,
-                  icon: LayoutDashboard,
-              },
-              {
-                  title: 'Edit Time',
-                  url: editTime({
-                      organization: currentOrganization.slug,
-                  }).url,
-                  icon: Clock,
+                  icon: LayoutGrid,
               },
               {
                   title: 'Screencasts',
@@ -82,6 +90,13 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                       organization: currentOrganization.slug,
                   }).url,
                   icon: MonitorPlay,
+              },
+              {
+                  title: 'Edit time',
+                  url: editTime({
+                      organization: currentOrganization.slug,
+                  }).url,
+                  icon: Clock,
               },
               ...(can.organization.manageRoles
                   ? [
@@ -101,7 +116,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                             url: membersIndex({
                                 organization: currentOrganization.slug,
                             }).url,
-                            icon: UsersRound,
+                            icon: Users,
                         },
                     ]
                   : []),
@@ -112,7 +127,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                             url: projectsIndex({
                                 organization: currentOrganization.slug,
                             }).url,
-                            icon: FolderClosed,
+                            icon: Folder,
                         },
                     ]
                   : []),
@@ -127,23 +142,15 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                         },
                     ]
                   : []),
-          ]
-        : [];
-
-    const navSecondary = currentOrganization
-        ? [
               ...(can.organization.manageOrganization ||
-              can.organization.deleteOrganization
+              can.organization.deleteOrganization ||
+              can.organization.manageIntegrations
                   ? [
                         {
                             title: 'Settings',
-                            url: can.organization.manageOrganization
-                                ? organizationSettings({
-                                      organization: currentOrganization.slug,
-                                  }).url
-                                : dangerZone({
-                                      organization: currentOrganization.slug,
-                                  }).url,
+                            url: settingsHome({
+                                organization: currentOrganization.slug,
+                            }).url,
                             icon: Settings,
                         },
                     ]
@@ -152,32 +159,46 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         : [];
 
     return (
-        <Sidebar collapsible="icon" {...props}>
-            <SidebarHeader className="gap-4 pt-4">
-                <div className="group/logo relative flex items-center justify-between px-2 py-3 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:py-0">
-                    <AppLogo
-                        variant="colored"
-                        size="sm"
-                        className="gap-2 transition-opacity group-data-[collapsible=icon]:gap-0 group-data-[collapsible=icon]:group-hover/logo:opacity-0 dark:hidden group-data-[collapsible=icon]:[&>span]:hidden"
-                    />
-                    <AppLogo
-                        variant="white"
-                        size="sm"
-                        className="hidden gap-2 transition-opacity group-data-[collapsible=icon]:gap-0 group-data-[collapsible=icon]:group-hover/logo:opacity-0 dark:flex group-data-[collapsible=icon]:[&>span]:hidden"
-                    />
-                    <SidebarTrigger className="group-data-[collapsible=icon]:absolute group-data-[collapsible=icon]:inset-0 group-data-[collapsible=icon]:m-auto group-data-[collapsible=icon]:opacity-0 group-data-[collapsible=icon]:transition-opacity group-data-[collapsible=icon]:group-hover/logo:opacity-100" />
+        <Sidebar
+            variant="floating"
+            collapsible="icon"
+            className="font-sans"
+            {...props}
+        >
+            <span
+                aria-hidden="true"
+                className="pointer-events-none absolute top-[38%] -right-[40%] -left-[40%] h-[260px] -rotate-12 rounded-[50%] border-t border-[rgb(212_196_234/0.06)] bg-[linear-gradient(180deg,rgb(95_32_135/0.11),transparent_60%)]"
+            />
+            <SidebarHeader className="relative gap-6 px-3 pt-5 pb-0">
+                <div className="group/logo relative flex h-10 items-center justify-between px-1 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
+                    <AppLogo className="px-0.5 transition-opacity group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:group-hover/logo:opacity-0" />
+                    <SidebarTrigger className="size-[30px] rounded-2xl text-sidebar-muted group-data-[collapsible=icon]:absolute group-data-[collapsible=icon]:inset-0 group-data-[collapsible=icon]:m-auto group-data-[collapsible=icon]:size-10 group-data-[collapsible=icon]:opacity-0 group-data-[collapsible=icon]:transition-opacity group-data-[collapsible=icon]:group-hover/logo:opacity-100 hover:bg-sidebar-accent! hover:text-sidebar-accent-foreground! focus-visible:ring-2 focus-visible:ring-sidebar-ring dark:text-sidebar-muted dark:hover:bg-sidebar-accent! dark:hover:text-sidebar-accent-foreground! [&_svg]:size-[18px]" />
                 </div>
                 <OrganizationSwitcher
                     organizations={organizations}
                     currentOrganizationId={currentOrganizationId}
                 />
             </SidebarHeader>
-            <SidebarContent className="mt-2">
+            <SidebarContent className="relative mt-6">
                 <NavMain items={navMain} />
             </SidebarContent>
-            <SidebarFooter className="gap-4 pb-4">
-                <SidebarSeparator className="mx-0" />
-                <NavMain items={navSecondary} className="p-0" />
+            <SidebarFooter className="relative mx-3 mb-3 gap-3 border-t border-sidebar-rule px-0 pt-3 pb-0">
+                <SidebarMenu>
+                    <SidebarMenuItem>
+                        <SidebarMenuButton
+                            variant="nav"
+                            className="h-10 text-sidebar-muted"
+                            tooltip={isDark ? 'Light mode' : 'Dark mode'}
+                            aria-pressed={isDark}
+                            onClick={() =>
+                                updateAppearance(isDark ? 'light' : 'dark')
+                            }
+                        >
+                            {isDark ? <Sun /> : <Moon />}
+                            <span>{isDark ? 'Light mode' : 'Dark mode'}</span>
+                        </SidebarMenuButton>
+                    </SidebarMenuItem>
+                </SidebarMenu>
                 <NavUser role={currentOrganization?.role} />
             </SidebarFooter>
             <SidebarRail />

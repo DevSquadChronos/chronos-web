@@ -18,6 +18,7 @@ test('a one-off task can be named while creating an entry', function () {
 
     actingAs($member)
         ->post(timeEntryStoreUrl($organization), timeEntryStorePayload($project, [
+            'task_id'        => null,
             'new_task_title' => 'Unplanned client call',
         ]))
         ->assertRedirect()
@@ -30,6 +31,42 @@ test('a one-off task can be named while creating an entry', function () {
             ->and($task->is_ad_hoc)->toBeTrue()
             ->and(TimeEntry::query()->sole()->task_id)->toBe($task->id);
     });
+});
+
+test('a one-off task can be named while editing an entry', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+    $entry        = editTimeEntryFor($organization, $member, $project, '2026-09-15T09:00:00Z', '2026-09-15T10:00:00Z');
+
+    actingAs($member)
+        ->put(timeEntryUpdateUrl($organization, $entry), timeEntryUpdatePayload($project, $entry, [
+            'task_id'        => null,
+            'new_task_title' => 'Unplanned client call',
+        ]))
+        ->assertSessionHasNoErrors();
+
+    $organization->run(function () use ($entry) {
+        $task = Task::query()->where('is_ad_hoc', true)->sole();
+
+        expect($task->title)->toBe('Unplanned client call')
+            ->and(TimeEntry::query()->findOrFail($entry->id)->task_id)->toBe($task->id);
+    });
+});
+
+test('an entry needs either a task or a one-off task name', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+
+    actingAs($member)
+        ->post(timeEntryStoreUrl($organization), timeEntryStorePayload($project, [
+            'task_id'        => null,
+            'new_task_title' => '',
+        ]))
+        ->assertSessionHasErrors('task_id');
+
+    $organization->run(fn() => expect(TimeEntry::query()->count())->toBe(0));
 });
 
 test('a one-off task cannot be named alongside an existing task', function () {
@@ -45,6 +82,27 @@ test('a one-off task cannot be named alongside an existing task', function () {
             'new_task_title' => 'Unplanned client call',
         ]))
         ->assertSessionHasErrors('new_task_title');
+});
+
+test('an entry can keep the one-off task it already has', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+
+    $adHoc = $organization->run(fn() => Task::factory()->adHoc()->create(['project_id' => $project->id]));
+    $entry = editTimeEntryFor($organization, $member, $project, '2026-09-15T09:00:00Z', '2026-09-15T10:00:00Z', $adHoc);
+
+    actingAs($member)
+        ->put(timeEntryUpdateUrl($organization, $entry), timeEntryUpdatePayload($project, $entry, [
+            'task_id'  => $adHoc->id,
+            'ended_at' => '2026-09-15T09:45:00.000Z',
+        ]))
+        ->assertSessionHasNoErrors();
+
+    $organization->run(function () use ($adHoc, $entry) {
+        expect(Task::query()->find($adHoc->id))->not->toBeNull()
+            ->and(TimeEntry::query()->findOrFail($entry->id)->task_id)->toBe($adHoc->id);
+    });
 });
 
 test('a one-off task is not offered as a selectable task', function () {
@@ -85,20 +143,23 @@ test('changing the project discards the orphaned one-off task', function () {
     $adHoc = $organization->run(fn() => Task::factory()->adHoc()->create(['project_id' => $project->id]));
     $entry = editTimeEntryFor($organization, $member, $project, '2026-09-15T09:00:00Z', '2026-09-15T10:00:00Z', $adHoc);
 
+    $otherTask = editTimeTaskFor($other);
+
     actingAs($member)
         ->put(timeEntryUpdateUrl($organization, $entry), timeEntryUpdatePayload($project, $entry, [
             'project_id' => $other->id,
+            'task_id'    => $otherTask->id,
         ]))
         ->assertSessionHasNoErrors();
 
-    $organization->run(function () use ($adHoc, $entry, $other) {
+    $organization->run(function () use ($adHoc, $entry, $other, $otherTask) {
         expect(Task::query()->find($adHoc->id))->toBeNull()
-            ->and(TimeEntry::query()->findOrFail($entry->id)->task_id)->toBeNull()
+            ->and(TimeEntry::query()->findOrFail($entry->id)->task_id)->toBe($otherTask->id)
             ->and(TimeEntry::query()->findOrFail($entry->id)->project_id)->toBe($other->id);
     });
 });
 
-test('a one-off task survives an edit that keeps it', function () {
+test('a legacy one-off task is discarded when its entry moves to a real task', function () {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -108,13 +169,13 @@ test('a one-off task survives an edit that keeps it', function () {
 
     actingAs($member)
         ->put(timeEntryUpdateUrl($organization, $entry), timeEntryUpdatePayload($project, $entry, [
-            'task_id'        => null,
-            'new_task_title' => null,
+            'task_id' => editTimeTaskFor($project)->id,
         ]))
         ->assertSessionHasNoErrors();
 
-    $organization->run(function () use ($adHoc) {
-        expect(Task::query()->find($adHoc->id))->toBeNull();
+    $organization->run(function () use ($adHoc, $entry) {
+        expect(Task::query()->find($adHoc->id))->toBeNull()
+            ->and(TimeEntry::query()->findOrFail($entry->id)->task_id)->not->toBe($adHoc->id);
     });
 });
 

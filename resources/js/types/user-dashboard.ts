@@ -6,6 +6,8 @@ export type UserDashboardViewer = {
     id: number;
     name: string;
     avatar: string | null;
+    role: string | null;
+    projects: string[];
 };
 
 export type UserDashboardPageProps = {
@@ -14,12 +16,13 @@ export type UserDashboardPageProps = {
     timezone: string;
     hasStoredTimezone: boolean;
     viewer: UserDashboardViewer;
+    tracker: { launchUrl: string; screencastIntervalMinutes: number | null };
 };
 
 export type UserDashboardSummary = {
     trackedSeconds: number;
     weekSeconds: number;
-    monthSeconds: number;
+    dailyAverageSeconds: number;
     manualSeconds: number;
     idleSeconds: number;
 };
@@ -30,6 +33,7 @@ export type UserDashboardTimelineDay = {
     date: string;
     startedAt: string | null;
     finishedAt: string | null;
+    trackedSeconds: number;
     bands: UserDashboardTimelineBand[];
 };
 

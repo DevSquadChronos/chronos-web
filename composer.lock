@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "1b3cee8809e5ac6703b2a599386f3237",
+    "content-hash": "f6a930473eb4b8af810d847e7f4f2437",
     "packages": [
         {
             "name": "aws/aws-crt-php",
@@ -11189,6 +11189,55 @@
                 }
             ],
             "time": "2024-05-06T16:37:16+00:00"
+        },
+        {
+            "name": "elitedevsquad/sidecar-laravel",
+            "version": "v3.6.1",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/elitedevsquad/sidecar-laravel.git",
+                "reference": "02de640c706b9350bb723aaf322ac26dfc93d5af"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/elitedevsquad/sidecar-laravel/zipball/02de640c706b9350bb723aaf322ac26dfc93d5af",
+                "reference": "02de640c706b9350bb723aaf322ac26dfc93d5af",
+                "shasum": ""
+            },
+            "require": {
+                "laravel/framework": "^11.0 || ^12.0 || ^13.0",
+                "php": "^8.2"
+            },
+            "require-dev": {
+                "laradumps/laradumps": "^5.0",
+                "larastan/larastan": "^3.0",
+                "laravel/pint": "^1.24",
+                "orchestra/testbench": "^9.4|^10.4|^11.0",
+                "pestphp/pest": "^4.0|^3.8|^4.0",
+                "pestphp/pest-plugin-laravel": "^4.0|^3.2"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "EliteDevSquad\\SidecarLaravel\\Providers\\SidecarServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "EliteDevSquad\\SidecarLaravel\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "support": {
+                "issues": "https://github.com/elitedevsquad/sidecar-laravel/issues",
+                "source": "https://github.com/elitedevsquad/sidecar-laravel/tree/v3.6.1"
+            },
+            "time": "2026-10-14T21:37:04+00:00"
         },
         {
             "name": "fakerphp/faker",

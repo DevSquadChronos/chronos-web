@@ -9,6 +9,7 @@ use App\Http\Controllers\InvitationAcceptController;
 use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\OrganizationController;
 use App\Http\Controllers\SelfJoinController;
+use App\Http\Controllers\Settings\JiraOAuthCallbackController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'verified'])->group(function () {
@@ -29,6 +30,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('auth/desktop/authorize', DesktopAuthorizeController::class)->name('auth.desktop.authorize');
 
     Route::post('impersonation/{user}', [ImpersonationController::class, 'store'])->name('impersonation.store');
+
+    Route::get('integrations/jira/callback', JiraOAuthCallbackController::class)
+        ->middleware('throttle:10,1')
+        ->name('integrations.jira.oauth.callback');
 });
 
 Route::middleware(['auth'])->delete('impersonation', [ImpersonationController::class, 'destroy'])->name('impersonation.destroy');

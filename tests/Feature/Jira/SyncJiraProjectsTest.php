@@ -1,0 +1,256 @@
+<?php
+
+declare(strict_types = 1);
+
+use App\Actions\Jira\SyncJiraProjects;
+use App\Enums\JiraSyncStatus;
+use App\Models\JiraConnection;
+use App\Models\JiraProject;
+use App\Models\JiraTask;
+use App\Models\Organization;
+use App\Models\Task;
+use App\Models\TimeEntry;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Http;
+
+beforeEach(function () {
+    Http::preventStrayRequests();
+});
+
+/** @return array{id: string, key: string, name: string} */
+function jiraProjectPayload(string $id, string $key, string $name): array
+{
+    return ['id' => $id, 'key' => $key, 'name' => $name];
+}
+
+/** @return array<string, mixed> */
+function jiraIssuePayload(string $id, string $key, string $summary, string $projectId, array $estimate = []): array
+{
+    return ['id' => $id, 'key' => $key, 'fields' => ['summary' => $summary, 'project' => ['id' => $projectId], ...$estimate]];
+}
+
+/**
+ * @param  list<array{id: string, key: string, name: string}>  $projects
+ * @param  list<array<string, mixed>>  $issues
+ */
+function fakeJiraSite(array $projects, array $issues, ?Closure $beforeLastIssuesPage = null): void
+{
+    $projectIds    = array_column($projects, 'id');
+    $lastProjectId = end($projectIds);
+
+    Http::fake([
+        'api.atlassian.com/ex/jira/*/rest/api/3/project/search*' => function (Request $request) use ($projects) {
+            $startAt = (int) $request->data()['startAt'];
+
+            return Http::response(['values' => array_slice($projects, $startAt, 1), 'isLast' => $startAt + 1 >= count($projects)]);
+        },
+        'api.atlassian.com/ex/jira/*/rest/api/3/field' => Http::response([
+            ['id' => 'summary', 'name' => 'Summary', 'schema' => ['system' => 'summary']],
+            ['id' => 'customfield_10016', 'name' => 'Story point estimate', 'schema' => ['custom' => 'com.pyxis.greenhopper.jira:jsw-story-points']],
+            ['id' => 'customfield_10026', 'name' => 'Story Points', 'schema' => ['custom' => 'com.atlassian.jira.plugin.system.customfieldtypes:float']],
+        ]),
+        'api.atlassian.com/ex/jira/*/rest/api/3/search/jql*' => function (Request $request) use ($issues, $lastProjectId, $beforeLastIssuesPage) {
+            preg_match('/^project = (\d+) AND statusCategory != Done$/', $request->data()['jql'], $matches);
+
+            $projectIssues = array_values(array_filter($issues, fn(array $issue) => $issue['fields']['project']['id'] === $matches[1]));
+            $offset        = (int) ($request->data()['nextPageToken'] ?? 0);
+            $next          = $offset + 2 < count($projectIssues) ? (string) ($offset + 2) : null;
+
+            if ($next === null && $matches[1] === $lastProjectId && $beforeLastIssuesPage instanceof Closure) {
+                $beforeLastIssuesPage();
+            }
+
+            return Http::response(array_filter([
+                'issues'        => array_slice($projectIssues, $offset, 2),
+                'nextPageToken' => $next,
+                'isLast'        => $next === null,
+            ], fn($value) => $value !== null));
+        },
+    ]);
+}
+
+function fakeDefaultJiraSite(?Closure $beforeLastIssuesPage = null): void
+{
+    fakeJiraSite(
+        [jiraProjectPayload('10001', 'WEB', 'Website'), jiraProjectPayload('10002', 'SUP', 'Support desk')],
+        [
+            jiraIssuePayload('20001', 'WEB-1', 'Build the header', '10001', ['customfield_10016' => 3]),
+            jiraIssuePayload('20002', 'WEB-2', 'Fix the footer', '10001', ['customfield_10026' => 0.5]),
+            jiraIssuePayload('20003', 'WEB-3', 'Write copy', '10001', ['customfield_10016' => null]),
+            jiraIssuePayload('20004', 'SUP-1', 'Answer tickets', '10002'),
+        ],
+        $beforeLastIssuesPage,
+    );
+}
+
+test('a first sync stores every project and open task of the site', function () {
+    fakeDefaultJiraSite();
+
+    $organization = Organization::factory()->create();
+
+    $organization->run(function () use ($organization) {
+        $connection = JiraConnection::factory()->syncing()->create(['cloud_id' => 'cloud-1', 'access_token' => 'bearer-token']);
+
+        app(SyncJiraProjects::class)->handle($connection);
+
+        $projects = JiraProject::query()->orderBy('jira_id')->get();
+        $tasks    = JiraTask::query()->orderBy('jira_id')->get();
+
+        expect($projects->pluck('key')->all())->toBe(['WEB', 'SUP'])
+            ->and($projects->pluck('name')->all())->toBe(['Website', 'Support desk'])
+            ->and($projects->pluck('is_new')->unique()->all())->toBe([false])
+            ->and($projects->pluck('organization_id')->unique()->all())->toBe([$organization->id])
+            ->and($tasks->pluck('key')->all())->toBe(['WEB-1', 'WEB-2', 'WEB-3', 'SUP-1'])
+            ->and($tasks->pluck('estimate_points')->all())->toBe([3.0, 0.5, null, null])
+            ->and($tasks->pluck('organization_id')->unique()->all())->toBe([$organization->id])
+            ->and($tasks->last()->jira_project_id)->toBe($projects->last()->id)
+            ->and($tasks->first()->jira_project_id)->toBe($projects->first()->id);
+
+        $connection->refresh();
+
+        expect($connection->sync_status)->toBe(JiraSyncStatus::Completed)
+            ->and($connection->last_synced_at)->not->toBeNull()
+            ->and($connection->last_sync_error)->toBeNull();
+    });
+
+    Http::assertSent(fn(Request $request) => str_contains($request->url(), '/search/jql')
+        && $request->data()['jql'] === 'project = 10001 AND statusCategory != Done'
+        && $request->data()['fields'] === 'summary,project,customfield_10016,customfield_10026');
+
+    foreach (Http::recorded() as [$request]) {
+        expect($request->url())->toStartWith('https://api.atlassian.com/ex/jira/cloud-1/rest/api/3/')
+            ->and($request->header('Authorization'))->toBe(['Bearer bearer-token']);
+    }
+});
+
+test('a failed sync records the reason and writes nothing', function (int $status, string $message) {
+    Http::fake(['api.atlassian.com/ex/jira/*' => Http::response([], $status)]);
+
+    $organization = Organization::factory()->create();
+
+    $organization->run(function () use ($message) {
+        $connection = JiraConnection::factory()->syncing()->create();
+
+        app(SyncJiraProjects::class)->handle($connection);
+
+        $connection->refresh();
+
+        expect($connection->sync_status)->toBe(JiraSyncStatus::Failed)
+            ->and($connection->last_sync_error)->toBe($message)
+            ->and($connection->last_synced_at)->toBeNull()
+            ->and(JiraProject::query()->exists())->toBeFalse();
+    });
+})->with([
+    'jira down'      => [500, "We couldn't reach Jira. Try syncing again in a few minutes."],
+    'access revoked' => [401, 'Chronos lost access to Jira. Disconnect Jira and connect again.'],
+]);
+
+test('a sync whose connection is deleted meanwhile writes nothing', function () {
+    $organization = Organization::factory()->create();
+
+    $organization->run(function () {
+        $connection = JiraConnection::factory()->syncing()->create();
+
+        fakeDefaultJiraSite(fn() => JiraConnection::query()->whereKey($connection->id)->delete());
+
+        app(SyncJiraProjects::class)->handle($connection);
+
+        expect(JiraConnection::query()->exists())->toBeFalse()
+            ->and(JiraProject::query()->exists())->toBeFalse()
+            ->and(JiraTask::query()->exists())->toBeFalse();
+    });
+});
+
+test('a later sync marks only new projects as new and clears the mark next time', function () {
+    $organization = Organization::factory()->create();
+
+    $organization->run(function () {
+        $connection = JiraConnection::factory()->synced()->create();
+        JiraProject::factory()->for($connection)->create(['jira_id' => '10001', 'key' => 'WEB', 'name' => 'Website']);
+
+        fakeDefaultJiraSite();
+        app(SyncJiraProjects::class)->handle($connection);
+
+        expect(JiraProject::query()->pluck('is_new', 'key')->all())->toBe(['WEB' => false, 'SUP' => true]);
+
+        fakeDefaultJiraSite();
+        app(SyncJiraProjects::class)->handle($connection->refresh());
+
+        expect(JiraProject::query()->pluck('is_new', 'key')->all())->toBe(['WEB' => false, 'SUP' => false]);
+    });
+});
+
+test('a later sync updates, moves and removes tasks and projects to match jira', function () {
+    $organization = Organization::factory()->create();
+
+    $organization->run(function () {
+        $connection = JiraConnection::factory()->synced()->create();
+        $web        = JiraProject::factory()->for($connection)->create(['jira_id' => '10001', 'key' => 'WEB', 'name' => 'Website']);
+        $sup        = JiraProject::factory()->for($connection)->create(['jira_id' => '10002', 'key' => 'SUP', 'name' => 'Support']);
+        $gone       = JiraProject::factory()->for($connection)->create(['jira_id' => '10003', 'key' => 'OLD', 'name' => 'Old']);
+
+        JiraTask::factory()->for($web)->create(['jira_id' => '20001', 'key' => 'WEB-1', 'name' => 'Old name']);
+        JiraTask::factory()->for($web)->create(['jira_id' => '20002', 'key' => 'WEB-2', 'name' => 'Moves']);
+        JiraTask::factory()->for($web)->create(['jira_id' => '20009', 'key' => 'WEB-9', 'name' => 'Done now']);
+        JiraTask::factory()->for($gone)->create(['jira_id' => '20010', 'key' => 'OLD-1', 'name' => 'Gone']);
+
+        $trackedTask = Task::factory()->create(['jira_issue_id' => '20009', 'jira_issue_key' => 'WEB-9']);
+        $timeEntry   = TimeEntry::factory()->create(['task_id' => $trackedTask->id, 'project_id' => $trackedTask->project_id]);
+
+        fakeJiraSite(
+            [jiraProjectPayload('10001', 'WEB', 'Website'), jiraProjectPayload('10002', 'SUP', 'Support desk')],
+            [
+                jiraIssuePayload('20001', 'WEB-1', 'New name', '10001', ['customfield_10016' => 5]),
+                jiraIssuePayload('20002', 'SUP-7', 'Moves', '10002'),
+            ],
+        );
+
+        app(SyncJiraProjects::class)->handle($connection);
+
+        expect(JiraProject::query()->orderBy('jira_id')->pluck('name', 'key')->all())->toBe(['WEB' => 'Website', 'SUP' => 'Support desk'])
+            ->and(JiraProject::query()->whereKey($gone->id)->exists())->toBeFalse()
+            ->and(JiraTask::query()->orderBy('jira_id')->get(['jira_id', 'key', 'name', 'estimate_points', 'jira_project_id'])->toArray())->toBe([
+                ['jira_id' => '20001', 'key' => 'WEB-1', 'name' => 'New name', 'estimate_points' => 5.0, 'jira_project_id' => $web->id],
+                ['jira_id' => '20002', 'key' => 'SUP-7', 'name' => 'Moves', 'estimate_points' => null, 'jira_project_id' => $sup->id],
+            ])
+            ->and($trackedTask->fresh())->not->toBeNull()
+            ->and($timeEntry->fresh())->not->toBeNull();
+    });
+});
+
+test('the first successful sync after a failed one marks nothing new', function () {
+    fakeDefaultJiraSite();
+
+    $organization = Organization::factory()->create();
+
+    $organization->run(function () {
+        $connection = JiraConnection::factory()->failed('Jira was down.')->create();
+
+        app(SyncJiraProjects::class)->handle($connection);
+
+        expect(JiraProject::query()->where('is_new', true)->exists())->toBeFalse()
+            ->and(JiraProject::query()->count())->toBe(2);
+    });
+});
+
+test('a failed later sync keeps the previous copy and last sync time', function () {
+    Http::fake(['api.atlassian.com/ex/jira/*' => Http::response([], 503)]);
+
+    $organization = Organization::factory()->create();
+
+    $organization->run(function () {
+        $connection = JiraConnection::factory()->synced()->create(['last_synced_at' => now()->subDay()]);
+        $project    = JiraProject::factory()->for($connection)->create();
+        JiraTask::factory()->for($project)->create();
+        $lastSyncedAt = $connection->last_synced_at->toDateTimeString();
+
+        app(SyncJiraProjects::class)->handle($connection);
+
+        $connection->refresh();
+
+        expect($connection->sync_status)->toBe(JiraSyncStatus::Failed)
+            ->and($connection->last_synced_at->toDateTimeString())->toBe($lastSyncedAt)
+            ->and(JiraProject::query()->count())->toBe(1)
+            ->and(JiraTask::query()->count())->toBe(1);
+    });
+});

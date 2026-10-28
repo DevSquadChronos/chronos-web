@@ -3,7 +3,11 @@
 declare(strict_types = 1);
 
 use App\Actions\Dashboard\UserDashboardWidgets;
+use App\Enums\MonitoringScope;
 use App\Enums\OrganizationPermission;
+use App\Enums\ScreenshotInterval;
+use App\Models\MonitoringSetting;
+use App\Models\Project;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Carbon\CarbonImmutable;
@@ -99,17 +103,88 @@ test('the page sends the period, the window in the user timezone and the viewer'
             ->where('timezone', 'America/Sao_Paulo')
             ->where('hasStoredTimezone', true)
             ->where('viewer', [
-                'id'     => $user->id,
-                'name'   => $user->name,
-                'avatar' => 'https://example.com/avatar.png',
+                'id'       => $user->id,
+                'name'     => $user->name,
+                'avatar'   => 'https://example.com/avatar.png',
+                'role'     => 'Developer',
+                'projects' => [],
             ]));
+});
+
+test('the viewer projects are the user active projects of the organization, by name', function () {
+    $user         = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create();
+    $organization = $user->currentOrganization;
+
+    [$zeta, $alpha, $archived] = $organization->run(fn() => [
+        Project::factory()->create(['name' => 'Zeta']),
+        Project::factory()->create(['name' => 'Alpha']),
+        Project::factory()->archived()->create(['name' => 'Archived']),
+        Project::factory()->create(['name' => 'Not mine']),
+    ]);
+
+    foreach ([$zeta, $alpha, $archived] as $project) {
+        attachToProject($organization, $project, $user);
+    }
+
+    actingAs($user)
+        ->get(userDashboardUrl($organization))
+        ->assertInertia(fn(Assert $page) => $page->where('viewer.projects', ['Alpha', 'Zeta']));
+});
+
+test('a user on no project has no viewer projects', function () {
+    $user = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create();
+
+    $user->currentOrganization->run(fn() => Project::factory()->create());
+
+    actingAs($user)
+        ->get(userDashboardUrl($user->currentOrganization))
+        ->assertInertia(fn(Assert $page) => $page->where('viewer.projects', []));
+});
+
+test('the page sends the tracker launch link', function () {
+    config(['services.dtt_app.launch_uri' => 'dtt-app://launch-test']);
+
+    $user = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create();
+
+    actingAs($user)
+        ->get(userDashboardUrl($user->currentOrganization))
+        ->assertInertia(fn(Assert $page) => $page->where('tracker', [
+            'launchUrl'                 => 'dtt-app://launch-test',
+            'screencastIntervalMinutes' => 10,
+        ]));
+});
+
+test('the screencast interval is the one that applies to the user', function () {
+    $user         = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create();
+    $organization = $user->currentOrganization;
+
+    $organization->run(fn() => MonitoringSetting::factory()->create([
+        'scope_type'                  => MonitoringScope::User,
+        'scope_id'                    => $user->id,
+        'screenshot_interval_minutes' => ScreenshotInterval::FiveMinutes,
+    ]));
+
+    actingAs($user)
+        ->get(userDashboardUrl($organization))
+        ->assertInertia(fn(Assert $page) => $page->where('tracker.screencastIntervalMinutes', 5));
+});
+
+test('there is no screencast interval when screencast capture is off for the user', function () {
+    $user         = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create();
+    $organization = $user->currentOrganization;
+
+    $organization->run(fn() => MonitoringSetting::factory()->create(['screenshot_capture' => false]));
+
+    actingAs($user)
+        ->get(userDashboardUrl($organization))
+        ->assertInertia(fn(Assert $page) => $page->where('tracker.screencastIntervalMinutes', null));
 });
 
 test('every section is deferred in its own group', function () {
     $user = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create();
 
     $page = actingAs($user)
-        ->get(userDashboardUrl($user->currentOrganization))
+        ->get(userDashboardUrl($user->currentOrganization, ['period' => 'today']))
         ->assertOk()
         ->viewData('page');
 
@@ -119,6 +194,38 @@ test('every section is deferred in its own group', function () {
     foreach ($page['deferredProps'] as $group => $props) {
         expect($props)->toBe([$group]);
     }
+});
+
+test('the timeline is not sent for a multi-day window', function () {
+    $user = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create();
+
+    $page = actingAs($user)
+        ->get(userDashboardUrl($user->currentOrganization, ['period' => '7d']))
+        ->assertOk()
+        ->viewData('page');
+
+    expect($page['deferredProps'])->not->toHaveKey('timeline')
+        ->and($page['props'])->not->toHaveKey('timeline');
+
+    actingAs($user)
+        ->get(userDashboardUrl($user->currentOrganization, ['period' => '7d']))
+        ->assertInertia(fn(Assert $page) => $page->reload(
+            fn(Assert $reloaded) => $reloaded->missing('timeline'),
+            only: 'timeline',
+        ));
+});
+
+test('a one-day date range still gets the timeline', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-10-07 15:00:00', 'UTC'));
+
+    $user = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create();
+
+    $page = actingAs($user)
+        ->get(userDashboardUrl($user->currentOrganization, ['period' => 'range', 'start' => '2026-10-05', 'end' => '2026-10-05']))
+        ->assertOk()
+        ->viewData('page');
+
+    expect($page['deferredProps'])->toHaveKey('timeline');
 });
 
 test('a section whose resolver throws is rescued instead of breaking the page', function () {

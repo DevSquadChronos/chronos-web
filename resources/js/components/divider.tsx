@@ -1,9 +1,20 @@
-export default function Divider() {
+import { cn } from '@/lib/utils';
+
+export default function Divider({
+    className,
+}: {
+    readonly className?: string;
+}) {
     return (
-        <div className="flex items-center gap-2">
-            <div className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
-            <span className="text-xs tracking-[0.3px] text-slate-400">or</span>
-            <div className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
+        <div
+            className={cn(
+                'flex items-center gap-3 font-mono text-[11px] tracking-[.04em] text-muted-foreground uppercase',
+                className,
+            )}
+        >
+            <div className="h-px flex-1 bg-divider" />
+            <span>or</span>
+            <div className="h-px flex-1 bg-divider" />
         </div>
     );
 }
