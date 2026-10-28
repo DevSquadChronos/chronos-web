@@ -21,6 +21,7 @@ type Props = {
     readonly emptyBody: string;
     readonly emptyIcon?: LucideIcon;
     readonly emptyFramed?: boolean;
+    readonly quietBody?: string;
 };
 
 export default function UsageListSection({
@@ -30,12 +31,13 @@ export default function UsageListSection({
     emptyBody,
     emptyIcon = MonitorSmartphone,
     emptyFramed = true,
+    quietBody,
 }: Props) {
     const { summary } = usePage<PageProps>().props;
 
     if (items.length === 0) {
         return summary.trackedSeconds === 0 ? (
-            <NothingToShowYet />
+            <NothingToShowYet body={quietBody} />
         ) : (
             <SectionEmptyState
                 icon={emptyIcon}

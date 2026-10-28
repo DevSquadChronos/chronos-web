@@ -59,7 +59,7 @@ class UpdateRequest extends FormRequest
             }
 
             $this->validateRange($validator, $entry);
-            $this->validateProjectAndTask($validator);
+            $this->validateProjectAndTask($validator, $entry);
         });
     }
 

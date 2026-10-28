@@ -10,6 +10,8 @@ import type {
 
 type DashboardQuery = Record<string, string | string[]>;
 
+type VisitOptions = NonNullable<Parameters<typeof router.get>[2]>;
+
 type Options = {
     period: DashboardPeriod;
     window: Readonly<DashboardWindow>;
@@ -46,17 +48,19 @@ export function useTeamDashboardQuery(
         [periodQuery, filterQuery],
     );
 
-    const visit = (next: DashboardQuery) => {
+    const visit = (next: DashboardQuery, options: VisitOptions = {}) => {
         router.get(teamDashboard.url({ organization }), withoutEmpty(next), {
             preserveScroll: true,
             replace: true,
+            ...options,
         });
     };
 
     return {
         query,
         filterQuery,
-        setPeople: (people: string[]) => visit({ ...query, people }),
+        setPeople: (people: string[]) =>
+            visit({ ...query, people }, { preserveState: true }),
         setProjects: (projects: string[]) =>
             visit({ ...periodQuery, project: projects, role: filters.roles }),
         setRoles: (roles: string[]) =>

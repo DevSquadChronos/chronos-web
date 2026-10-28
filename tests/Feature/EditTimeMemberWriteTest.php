@@ -82,6 +82,53 @@ test('the overlap check runs against the member own day, not the viewer one', fu
         ->assertSessionHasErrors('started_at');
 });
 
+test('the overlap message uses the member timezone, not the viewer one', function () {
+    [$organization, $admin, $member, $project, $entry] = memberWriteFixture();
+
+    $admin->update(['timezone' => 'Asia/Tokyo']);
+    $member->update(['timezone' => 'America/Sao_Paulo']);
+
+    editTimeEntryFor($organization, $member, $project, '2026-09-15T14:00:00Z', '2026-09-15T15:00:00Z');
+
+    actingAs($admin)
+        ->put(
+            timeEntryUpdateUrl($organization, $entry),
+            timeEntryUpdatePayload($project, $entry, [
+                'member'     => $member->id,
+                'started_at' => '2026-09-15T14:30:00.000Z',
+                'ended_at'   => '2026-09-15T14:45:00.000Z',
+            ])
+        )
+        ->assertSessionHasErrors(['started_at' => 'Overlaps 11:00 AM – 12:00 PM (Notion: DevSquad)']);
+});
+
+test('the overlap message hides a project the manager cannot see', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $manager = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
+    $member  = activeMemberOf($organization, DefaultOrganizationRoles::MEMBER);
+
+    $shared = editTimeProjectFor($organization, $manager, 'Shared Project');
+    attachToProject($organization, $shared, $member);
+
+    $private = editTimeProjectFor($organization, $member, 'Private Project');
+    editTimeEntryFor($organization, $member, $private, '2026-09-15T10:00:00Z', '2026-09-15T11:00:00Z');
+
+    actingAs($manager)
+        ->post(
+            timeEntryStoreUrl($organization),
+            timeEntryStorePayload($shared, [
+                'member'     => $member->id,
+                'started_at' => '2026-09-15T10:30:00.000Z',
+                'ended_at'   => '2026-09-15T11:30:00.000Z',
+            ])
+        )
+        ->assertSessionHasErrors(['started_at' => 'Overlaps 10:00 AM – 11:00 AM']);
+
+    expect(session('errors')->first('started_at'))->not->toContain('Private Project');
+});
+
 test('an admin own entries do not collide with the member day', function () {
     [$organization, $admin, $member, $project, $entry] = memberWriteFixture();
 

@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Actions\TimeEntries\CreateTimeEntry;
 use App\Actions\TimeEntries\DeleteTimeEntry;
+use App\Actions\TimeEntries\OverwriteOverlappingEntries;
 use App\Actions\TimeEntries\ResolveVisibleMembers;
 use App\Actions\TimeEntries\UpdateTimeEntry;
 use App\Builders\TimeEntriesBuilder;
@@ -91,38 +92,50 @@ class EditTimeController
         ]);
     }
 
-    public function store(StoreRequest $request, CreateTimeEntry $createTimeEntry): RedirectResponse
+    public function store(StoreRequest $request, CreateTimeEntry $createTimeEntry, OverwriteOverlappingEntries $overwrite): RedirectResponse
     {
         /** @var User $actor */
         $actor = $request->user();
 
-        $createTimeEntry->handle($request->subjectMember(), $actor, [
-            'started_at'     => $request->startedAt(),
-            'ended_at'       => $request->endedAt(),
-            'project_id'     => $request->integer('project_id'),
-            'task_id'        => $request->integer('task_id'),
-            'new_task_title' => $request->string('new_task_title')->toString(),
-            'reason'         => $request->string('reason')->toString(),
-        ]);
+        DB::transaction(function () use ($request, $actor, $createTimeEntry, $overwrite): void {
+            if ($request->overwrites()) {
+                $overwrite->handle($request->subjectMember(), $actor, $request->startedAt(), $request->endedAt(), $request->string('reason')->toString());
+            }
+
+            $createTimeEntry->handle($request->subjectMember(), $actor, [
+                'started_at'     => $request->startedAt(),
+                'ended_at'       => $request->endedAt(),
+                'project_id'     => $request->integer('project_id'),
+                'task_id'        => $request->integer('task_id'),
+                'new_task_title' => $request->string('new_task_title')->toString(),
+                'reason'         => $request->string('reason')->toString(),
+            ]);
+        });
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Time entry added.')]);
 
         return back();
     }
 
-    public function update(UpdateRequest $request, TimeEntry $timeEntry, UpdateTimeEntry $updateTimeEntry): RedirectResponse
+    public function update(UpdateRequest $request, TimeEntry $timeEntry, UpdateTimeEntry $updateTimeEntry, OverwriteOverlappingEntries $overwrite): RedirectResponse
     {
         /** @var User $actor */
         $actor = $request->user();
 
-        $updateTimeEntry->handle($timeEntry, $actor, [
-            'started_at'     => $request->startedAt(),
-            'ended_at'       => $request->endedAt(),
-            'project_id'     => $request->integer('project_id'),
-            'task_id'        => $request->integer('task_id'),
-            'new_task_title' => $request->string('new_task_title')->toString(),
-            'reason'         => $request->string('reason')->toString(),
-        ]);
+        DB::transaction(function () use ($request, $actor, $timeEntry, $updateTimeEntry, $overwrite): void {
+            if ($request->overwrites()) {
+                $overwrite->handle($request->subjectMember(), $actor, $request->startedAt(), $request->endedAt(), $request->string('reason')->toString(), $timeEntry);
+            }
+
+            $updateTimeEntry->handle($timeEntry, $actor, [
+                'started_at'     => $request->startedAt(),
+                'ended_at'       => $request->endedAt(),
+                'project_id'     => $request->integer('project_id'),
+                'task_id'        => $request->integer('task_id'),
+                'new_task_title' => $request->string('new_task_title')->toString(),
+                'reason'         => $request->string('reason')->toString(),
+            ]);
+        });
 
         $uncovered = $this->screenshotsOutsideRange($timeEntry);
 
@@ -299,9 +312,9 @@ class EditTimeController
     private function day(User $member, array $window, TimeSubjectDTO $subject): Collection
     {
         return $this->visibleTo(
-            TimeEntry::query()->forMemberDay($member->id, $window['from'], $window['to']),
+            TimeEntry::query()->forMemberDay($member->id, $window['from'], $window['to'])->with('project:id,name'),
             $subject,
-        )->get(['id', 'started_at', 'ended_at', 'tracked_seconds', 'manually_adjusted_at']);
+        )->get(['id', 'project_id', 'started_at', 'ended_at', 'tracked_seconds', 'manually_adjusted_at']);
     }
 
     /**
@@ -398,7 +411,7 @@ class EditTimeController
 
     /**
      * @param  Collection<int, TimeEntry> $day
-     * @return list<array{id: int, startedAt: string, endedAt: ?string, isManuallyAdjusted: bool}>
+     * @return list<array{id: int, startedAt: string, endedAt: ?string, isManuallyAdjusted: bool, label: string}>
      */
     private function timeline(Collection $day): array
     {
@@ -410,6 +423,7 @@ class EditTimeController
                 'startedAt'          => $entry->started_at->toIso8601ZuluString('millisecond'),
                 'endedAt'            => $entry->ended_at?->toIso8601ZuluString('millisecond'),
                 'isManuallyAdjusted' => $entry->isManuallyAdjusted(),
+                'label'              => $entry->project->name,
             ];
         }
 

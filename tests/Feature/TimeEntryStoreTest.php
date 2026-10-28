@@ -82,6 +82,60 @@ test('an overlap with an existing entry is rejected', function () {
     $organization->run(fn() => expect(TimeEntry::query()->count())->toBe(1));
 });
 
+test('a task is required to create an entry', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+
+    actingAs($member)
+        ->post(timeEntryStoreUrl($organization), timeEntryStorePayload($project, ['task_id' => null]))
+        ->assertSessionHasErrors('task_id');
+
+    $organization->run(fn() => expect(TimeEntry::query()->count())->toBe(0));
+});
+
+test('an overlap names the entry it collides with', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+
+    editTimeEntryFor($organization, $member, $project, '2026-09-15T10:42:00Z', '2026-09-15T12:00:00Z');
+
+    actingAs($member)
+        ->post(timeEntryStoreUrl($organization), timeEntryStorePayload($project, [
+            'started_at' => '2026-09-15T11:00:00.000Z',
+            'ended_at'   => '2026-09-15T13:00:00.000Z',
+        ]))
+        ->assertSessionHasErrors(['started_at' => 'Overlaps 10:42 AM – 12:00 PM (Notion: DevSquad)']);
+});
+
+test('an overlap with a running entry says it is still running', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+
+    editTimeEntryFor($organization, $member, $project, '2026-09-15T13:15:00Z', null);
+
+    actingAs($member)
+        ->post(timeEntryStoreUrl($organization), timeEntryStorePayload($project))
+        ->assertSessionHasErrors(['started_at' => 'Overlaps 1:15 PM – now (Notion: DevSquad)']);
+});
+
+test('an overlap names the colliding entry in the member timezone', function () {
+    $member       = User::factory()->withOrganization()->create(['timezone' => 'America/Sao_Paulo']);
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+
+    editTimeEntryFor($organization, $member, $project, '2026-09-15T13:42:00Z', '2026-09-15T15:00:00Z');
+
+    actingAs($member)
+        ->post(timeEntryStoreUrl($organization), timeEntryStorePayload($project, [
+            'started_at' => '2026-09-15T14:00:00.000Z',
+            'ended_at'   => '2026-09-15T16:00:00.000Z',
+        ]))
+        ->assertSessionHasErrors(['started_at' => 'Overlaps 10:42 AM – 12:00 PM (Notion: DevSquad)']);
+});
+
 test('an entry that ends before it starts is rejected', function () {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;

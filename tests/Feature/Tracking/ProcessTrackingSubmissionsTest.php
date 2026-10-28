@@ -2,8 +2,10 @@
 
 declare(strict_types = 1);
 
+use App\Enums\TimeEntryAdjustmentAction;
 use App\Enums\TrackingSessionStatus;
 use App\Enums\TrackingSubmissionStatus;
+use App\Events\TimeEntryChanged;
 use App\Jobs\ProcessTrackingSubmissions;
 use App\Models\Activity;
 use App\Models\Organization;
@@ -15,6 +17,7 @@ use App\Models\TrackingSession;
 use App\Models\TrackingSubmission;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -48,6 +51,35 @@ function processSubmit(Organization $organization, User $member, string $state, 
 
         return $factory->create(['user_id' => $member->id] + ($payload === [] ? [] : ['payload' => $payload]));
     });
+}
+
+/**
+ * @param  array<int, array{0: CarbonImmutable, 1: CarbonImmutable}> $periods
+ * @return array<string, mixed>
+ */
+function processPeriodsPayload(int $taskId, string $clientSessionId, array $periods): array
+{
+    return [
+        'client_session_id' => $clientSessionId,
+        'task_id'           => $taskId,
+        'started_at'        => $periods[0][0]->toIso8601ZuluString('millisecond'),
+        'status'            => 'paused',
+        'periods'           => array_map(fn(array $period): array => [
+            'started_at' => $period[0]->toIso8601ZuluString('millisecond'),
+            'ended_at'   => $period[1]->toIso8601ZuluString('millisecond'),
+        ], $periods),
+    ];
+}
+
+function assertTrackingChangeNotified(User $member, Organization $organization, TimeEntryAdjustmentAction $action): void
+{
+    Event::assertDispatchedTimes(TimeEntryChanged::class, 1);
+    Event::assertDispatched(
+        TimeEntryChanged::class,
+        fn(TimeEntryChanged $event): bool => $event->userId === $member->id
+            && $event->organizationSlug === $organization->slug
+            && $event->action === $action,
+    );
 }
 
 test('a session submission records the session, its periods and their time entries', function () {
@@ -308,6 +340,191 @@ test('a failure for an organization that no longer exists is ignored', function 
     new ProcessTrackingSubmissions(999_999, Str::uuid()->toString())->failed(new RuntimeException('Gone.'));
 
     expect(TrackingSubmission::query()->withoutGlobalScopes()->count())->toBe(0);
+});
+
+test('a first session submission notifies the member that an entry was created', function () {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+    $clientId     = Str::uuid()->toString();
+    $taskId       = taskReachableBy($organization, $member);
+
+    processSubmit($organization, $member, 'session', $clientId, processSessionPayload($taskId, $clientId, 'running'));
+
+    Event::fake([TimeEntryChanged::class]);
+
+    processDrain($organization, $clientId);
+
+    assertTrackingChangeNotified($member, $organization, TimeEntryAdjustmentAction::Created);
+});
+
+test('pausing a session notifies the member that its entry was updated', function () {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+    $clientId     = Str::uuid()->toString();
+    $taskId       = taskReachableBy($organization, $member);
+
+    processSubmit($organization, $member, 'session', $clientId, processSessionPayload($taskId, $clientId, 'running'));
+    processDrain($organization, $clientId);
+
+    Event::fake([TimeEntryChanged::class]);
+
+    processSubmit($organization, $member, 'session', $clientId, processSessionPayload($taskId, $clientId, 'paused', CarbonImmutable::now()->subMinutes(5)->startOfSecond()));
+    processDrain($organization, $clientId);
+
+    assertTrackingChangeNotified($member, $organization, TimeEntryAdjustmentAction::Updated);
+});
+
+test('dropping a period notifies the member that its entry was deleted', function () {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+    $clientId     = Str::uuid()->toString();
+    $taskId       = taskReachableBy($organization, $member);
+    $start        = CarbonImmutable::now()->subHour()->startOfSecond();
+    $first        = [$start, $start->addMinutes(10)];
+    $second       = [$start->addMinutes(20), $start->addMinutes(30)];
+
+    processSubmit($organization, $member, 'session', $clientId, processPeriodsPayload($taskId, $clientId, [$first, $second]));
+    processDrain($organization, $clientId);
+
+    Event::fake([TimeEntryChanged::class]);
+
+    processSubmit($organization, $member, 'session', $clientId, processPeriodsPayload($taskId, $clientId, [$first]));
+    processDrain($organization, $clientId);
+
+    assertTrackingChangeNotified($member, $organization, TimeEntryAdjustmentAction::Deleted);
+    $organization->run(fn() => expect(TimeEntry::query()->count())->toBe(1));
+});
+
+test('a submission that both adds and drops periods notifies once as updated', function () {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+    $clientId     = Str::uuid()->toString();
+    $taskId       = taskReachableBy($organization, $member);
+    $start        = CarbonImmutable::now()->subHour()->startOfSecond();
+
+    processSubmit($organization, $member, 'session', $clientId, processPeriodsPayload($taskId, $clientId, [[$start, $start->addMinutes(10)]]));
+    processDrain($organization, $clientId);
+
+    Event::fake([TimeEntryChanged::class]);
+
+    processSubmit($organization, $member, 'session', $clientId, processPeriodsPayload($taskId, $clientId, [[$start->addMinutes(20), $start->addMinutes(30)]]));
+    processDrain($organization, $clientId);
+
+    assertTrackingChangeNotified($member, $organization, TimeEntryAdjustmentAction::Updated);
+});
+
+test('a submission that changes several entries notifies once', function () {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+    $clientId     = Str::uuid()->toString();
+    $taskId       = taskReachableBy($organization, $member);
+    $start        = CarbonImmutable::now()->subHour()->startOfSecond();
+
+    processSubmit($organization, $member, 'session', $clientId, processPeriodsPayload($taskId, $clientId, [
+        [$start, $start->addMinutes(10)],
+        [$start->addMinutes(15), $start->addMinutes(25)],
+        [$start->addMinutes(30), $start->addMinutes(40)],
+    ]));
+
+    Event::fake([TimeEntryChanged::class]);
+
+    processDrain($organization, $clientId);
+
+    assertTrackingChangeNotified($member, $organization, TimeEntryAdjustmentAction::Created);
+    $organization->run(fn() => expect(TimeEntry::query()->count())->toBe(3));
+});
+
+test('resending an identical session does not notify', function () {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+    $clientId     = Str::uuid()->toString();
+    $taskId       = taskReachableBy($organization, $member);
+    $payload      = processSessionPayload($taskId, $clientId, 'paused', CarbonImmutable::now()->subMinutes(5)->startOfSecond());
+
+    processSubmit($organization, $member, 'session', $clientId, $payload);
+    processDrain($organization, $clientId);
+
+    Event::fake([TimeEntryChanged::class]);
+
+    processSubmit($organization, $member, 'session', $clientId, $payload);
+    processDrain($organization, $clientId);
+
+    Event::assertNotDispatched(TimeEntryChanged::class);
+});
+
+test('a session whose only entry was manually adjusted does not notify', function () {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+    $clientId     = Str::uuid()->toString();
+    $taskId       = taskReachableBy($organization, $member);
+
+    processSubmit($organization, $member, 'session', $clientId, processSessionPayload($taskId, $clientId, 'running'));
+    processDrain($organization, $clientId);
+
+    $organization->run(fn() => TimeEntry::query()->sole()->forceFill(['manually_adjusted_at' => now()])->save());
+
+    Event::fake([TimeEntryChanged::class]);
+
+    processSubmit($organization, $member, 'session', $clientId, processSessionPayload($taskId, $clientId, 'paused', CarbonImmutable::now()->subMinutes(5)->startOfSecond()));
+    processDrain($organization, $clientId);
+
+    Event::assertNotDispatched(TimeEntryChanged::class);
+});
+
+test('a session on a task the member cannot reach does not notify', function () {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+    $clientId     = Str::uuid()->toString();
+    $strangerTask = $organization->run(fn(): int => Task::factory()->create(['project_id' => Project::factory()->create()->id])->id);
+
+    processSubmit($organization, $member, 'session', $clientId, processSessionPayload($strangerTask, $clientId, 'running'));
+
+    Event::fake([TimeEntryChanged::class]);
+
+    processDrain($organization, $clientId);
+
+    Event::assertNotDispatched(TimeEntryChanged::class);
+});
+
+test('activity and time report submissions do not notify', function () {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+    $session      = $organization->run(fn(): TrackingSession => TrackingSession::factory()->startedBy($member)->create());
+
+    processSubmit($organization, $member, 'activity', $session->client_session_id, ['mouse_activity_percent' => 40, 'keyboard_activity_percent' => 20, 'captured_at' => now()->toIso8601String()]);
+    processSubmit($organization, $member, 'timeReport', $session->client_session_id, ['elapsed_ms' => 5000, 'captured_at' => now()->toIso8601String()]);
+
+    Event::fake([TimeEntryChanged::class]);
+
+    processDrain($organization, $session->client_session_id);
+
+    Event::assertNotDispatched(TimeEntryChanged::class);
+});
+
+test('a session update rolled back with its processed mark does not notify', function () {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+    $clientId     = Str::uuid()->toString();
+    $taskId       = taskReachableBy($organization, $member);
+
+    processSubmit($organization, $member, 'session', $clientId, processSessionPayload($taskId, $clientId, 'running'));
+
+    Event::fake([TimeEntryChanged::class]);
+
+    TrackingSubmission::saving(function (TrackingSubmission $saving): void {
+        if ($saving->status === TrackingSubmissionStatus::Processed) {
+            throw new RuntimeException('Could not mark the submission.');
+        }
+    });
+
+    try {
+        expect(fn() => processDrain($organization, $clientId))->toThrow(RuntimeException::class);
+    } finally {
+        TrackingSubmission::clearBootedModels();
+    }
+
+    Event::assertNotDispatched(TimeEntryChanged::class);
+    $organization->run(fn() => expect(TimeEntry::query()->count())->toBe(0));
 });
 
 test('a queued session on a jira task that a sync retired is still recorded', function () {

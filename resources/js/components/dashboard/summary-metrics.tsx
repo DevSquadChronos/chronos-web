@@ -17,6 +17,7 @@ type Props = {
     readonly idleSeconds: number;
     readonly trackedCaption: string;
     readonly isLoading?: boolean;
+    readonly productiveEmptyMeta?: string;
     readonly children?: ReactNode;
 };
 
@@ -85,11 +86,12 @@ export default function SummaryMetrics({
     idleSeconds,
     trackedCaption,
     isLoading = false,
+    productiveEmptyMeta = 'No activity yet',
     children,
 }: Props) {
     const productiveMeta =
         trackedSeconds === 0
-            ? 'No activity yet'
+            ? productiveEmptyMeta
             : `${formatPercent(UNAVAILABLE_METRICS.productiveSeconds, trackedSeconds)} of tracked time`;
 
     return (

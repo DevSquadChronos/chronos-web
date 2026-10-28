@@ -4,7 +4,6 @@ declare(strict_types = 1);
 
 namespace App\Http\Requests\TimeEntries\Concerns;
 
-use App\Builders\TasksBuilder;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\TimeEntry;
@@ -25,9 +24,10 @@ trait ValidatesEntryWindow
             'started_at'     => ['required', $instant],
             'ended_at'       => ['required', $instant],
             'project_id'     => ['required', 'integer', 'min:1'],
-            'task_id'        => ['nullable', 'integer', 'min:1'],
+            'task_id'        => ['required_without:new_task_title', 'nullable', 'integer', 'min:1'],
             'new_task_title' => ['nullable', 'string', 'max:255', 'prohibits:task_id'],
             'reason'         => ['required', 'string', 'max:500'],
+            'overwrite'      => ['sometimes', 'boolean'],
         ];
     }
 
@@ -42,6 +42,14 @@ trait ValidatesEntryWindow
             'new_task_title' => __('one-off task name'),
             'reason'         => __('reason'),
         ];
+    }
+
+    /**
+     * Whether the member confirmed the entry may overwrite the time it overlaps.
+     */
+    public function overwrites(): bool
+    {
+        return $this->boolean('overwrite');
     }
 
     public function startedAt(): CarbonImmutable
@@ -97,7 +105,10 @@ trait ValidatesEntryWindow
         $this->validateNoOverlap($validator, $startedAt, $endedAt, $ignoring);
     }
 
-    protected function validateProjectAndTask(Validator $validator): void
+    /**
+     * An entry being edited may keep the one-off task it already has, even though one-off tasks are never offered.
+     */
+    protected function validateProjectAndTask(Validator $validator, ?TimeEntry $editing = null): void
     {
         $projectId = $this->integer('project_id');
 
@@ -124,16 +135,14 @@ trait ValidatesEntryWindow
             return;
         }
 
-        $timeEntry = $this->route('timeEntry');
+        if ($editing instanceof TimeEntry && $editing->task_id === $taskId && $editing->project_id === $projectId) {
+            return;
+        }
 
         $taskBelongsToProject = Task::query()
             ->whereKey($taskId)
             ->where('project_id', $projectId)
-            ->when(
-                $timeEntry instanceof TimeEntry && $timeEntry->task_id === $taskId,
-                fn(TasksBuilder $query) => $query->where('is_ad_hoc', false),
-                fn(TasksBuilder $query) => $query->offered(),
-            )
+            ->offered()
             ->exists();
 
         if (!$taskBelongsToProject) {
@@ -147,16 +156,41 @@ trait ValidatesEntryWindow
         CarbonImmutable $endedAt,
         ?TimeEntry $ignoring,
     ): void {
-        $overlapping = TimeEntry::query()
+        $allowedProjectIds = $this->subject()->projectIds;
+
+        $conflict = TimeEntry::query()
             ->where('user_id', $this->subjectMember()->id)
             ->when($ignoring instanceof TimeEntry, fn($query) => $query->whereKeyNot($ignoring->id))
             ->overlapping($startedAt, $endedAt)
-            ->exists();
+            ->when($this->overwrites(), fn($query) => $query->where(function ($query) use ($allowedProjectIds): void {
+                $query
+                    ->whereNull('ended_at')
+                    ->when($allowedProjectIds !== null, fn($query) => $query->orWhereNotIn('project_id', $allowedProjectIds ?? []));
+            }))
+            ->with('project:id,name')
+            ->orderBy('started_at')
+            ->first();
 
-        if ($overlapping) {
-            $validator->errors()->add('started_at', $this->subject()->isSelf
-                ? __('This range overlaps another entry of yours.')
-                : __('This range overlaps another entry of this member.'));
+        if ($conflict instanceof TimeEntry) {
+            $validator->errors()->add('started_at', $this->overlapMessage($conflict));
         }
+    }
+
+    private function overlapMessage(TimeEntry $conflict): string
+    {
+        $timezone = $this->subjectMember()->resolvedTimezone();
+
+        $replace = [
+            'start' => $conflict->started_at->copy()->setTimezone($timezone)->format('g:i A'),
+            'end'   => $conflict->ended_at?->copy()->setTimezone($timezone)->format('g:i A') ?? __('now'),
+        ];
+
+        $allowedProjectIds = $this->subject()->projectIds;
+
+        if ($allowedProjectIds !== null && !in_array($conflict->project_id, $allowedProjectIds, true)) {
+            return __('Overlaps :start – :end', $replace);
+        }
+
+        return __('Overlaps :start – :end (:project)', [...$replace, 'project' => $conflict->project->name]);
     }
 }
