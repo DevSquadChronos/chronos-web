@@ -1,32 +1,22 @@
-export type JiraConnectionStatus = 'not_connected' | 'connected';
+export type JiraSyncStatus = 'idle' | 'running' | 'completed' | 'failed';
 
-export type JiraProjectOption = {
-    id: string;
-    key: string;
-    name: string;
+export type JiraConnectionProps = {
+    readonly site: string;
+    readonly connectedBy: string | null;
+    readonly connectedAt: string;
+    readonly lastSyncedAt: string | null;
+    readonly syncStatus: JiraSyncStatus;
+    readonly lastSyncError: string | null;
 };
 
-export type JiraBoardOption = {
-    id: string;
-    name: string;
+export type JiraProjectRow = {
+    readonly id: number;
+    readonly key: string;
+    readonly name: string;
+    readonly isNew: boolean;
 };
 
-export type JiraSyncStatusValue = 'idle' | 'running' | 'completed' | 'failed';
-
-export type JiraSyncInfo = {
-    status: JiraSyncStatusValue;
-    lastSyncedAt: string | null;
-    summary: { imported: number; skipped: number } | null;
-    error: string | null;
-};
-
-export type JiraConnection = {
-    status: JiraConnectionStatus;
-    siteUrl: string | null;
-    siteHost: string | null;
-    email: string | null;
-    linkedProject: JiraProjectOption | null;
-    connectedAt: string | null;
-    board: JiraBoardOption | null;
-    sync: JiraSyncInfo | null;
+export type JiraIntegrationPageProps = {
+    readonly jira: JiraConnectionProps | null;
+    readonly jiraProjects: JiraProjectRow[];
 };

@@ -1,5 +1,5 @@
 import { router } from '@inertiajs/react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -14,12 +14,14 @@ import {
     SheetHeader,
     SheetTitle,
 } from '@/components/ui/sheet';
-import { show as jiraIntegration } from '@/routes/integrations/jira';
+import { Spinner } from '@/components/ui/spinner';
+import { connect } from '@/routes/integrations/jira';
 
 type Props = {
     readonly open: boolean;
     readonly onOpenChange: (open: boolean) => void;
     readonly organization: { slug: string };
+    readonly onConnectingChange?: (connecting: boolean) => void;
 };
 
 const JIRA_SITE = /^[a-z0-9-]+\.atlassian\.net$/i;
@@ -38,11 +40,23 @@ export default function ConnectJiraSheet({
     open,
     onOpenChange,
     organization,
+    onConnectingChange,
 }: Props) {
     const [site, setSite] = useState('');
     const [error, setError] = useState<string>();
+    const [processing, setProcessing] = useState(false);
+    const siteInput = useRef<HTMLInputElement>(null);
+
+    function setConnecting(connecting: boolean) {
+        setProcessing(connecting);
+        onConnectingChange?.(connecting);
+    }
 
     function handleOpenChange(nextOpen: boolean) {
+        if (processing) {
+            return;
+        }
+
         if (!nextOpen) {
             setSite('');
             setError(undefined);
@@ -57,10 +71,26 @@ export default function ConnectJiraSheet({
         const message = jiraSiteError(site);
         setError(message);
 
-        if (message === undefined) {
-            handleOpenChange(false);
-            router.visit(jiraIntegration({ organization: organization.slug }));
+        if (message !== undefined) {
+            siteInput.current?.focus();
+
+            return;
         }
+
+        router.post(
+            connect.url({ organization: organization.slug }),
+            { site },
+            {
+                onStart: () => setConnecting(true),
+                onError: (errors) => {
+                    setConnecting(false);
+                    setError(errors.site);
+                    siteInput.current?.focus();
+                },
+                onHttpException: () => setConnecting(false),
+                onNetworkError: () => setConnecting(false),
+            },
+        );
     }
 
     return (
@@ -86,6 +116,7 @@ export default function ConnectJiraSheet({
                                 <span aria-hidden>*</span>
                             </Label>
                             <Input
+                                ref={siteInput}
                                 id="connect-jira-site"
                                 type="text"
                                 required
@@ -118,11 +149,17 @@ export default function ConnectJiraSheet({
                         <Button
                             type="button"
                             variant="outline-neutral"
+                            disabled={processing}
                             onClick={() => handleOpenChange(false)}
                         >
                             Cancel
                         </Button>
-                        <Button type="submit">Continue to Atlassian</Button>
+                        <Button type="submit" disabled={processing}>
+                            {processing && <Spinner />}
+                            {processing
+                                ? 'Connecting…'
+                                : 'Continue to Atlassian'}
+                        </Button>
                     </SheetFooter>
                 </form>
             </SheetContent>

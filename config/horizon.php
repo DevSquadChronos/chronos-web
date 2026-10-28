@@ -217,7 +217,7 @@ return [
             'nice'                => 0,
         ],
         'supervisor-long-timeout' => [
-            'connection'          => 'redis',
+            'connection'          => 'redis-long-timeout',
             'queue'               => [QueuePriority::LongTimeout->value],
             'balance'             => 'auto',
             'minProcesses'        => 1,

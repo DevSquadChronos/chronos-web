@@ -8,31 +8,28 @@ use Exception;
 
 class JiraConnectionFailed extends Exception
 {
-    private function __construct(string $message, public readonly string $field)
+    public static function authorizationFailed(): self
     {
-        parent::__construct($message);
+        return new self('Jira was not connected. Please try again.');
     }
 
-    public static function invalidCredentials(): self
+    public static function siteNotAccessible(string $site): self
     {
-        return new self(
-            'Jira rejected those credentials. Check the email and API token, then try again.',
-            'api_token',
-        );
+        return new self("The Atlassian account you signed in with can't open {$site}.");
     }
 
-    public static function siteUnreachable(string $site): self
+    public static function alreadyConnected(): self
     {
-        return new self("We couldn't reach {$site}. Check the Jira site address and try again.", 'site');
+        return new self('Jira is already connected.');
     }
 
-    public static function projectKeyNotFound(string $key): self
+    public static function accessRevoked(): self
     {
-        return new self("No Jira project with the key {$key} is visible to this account.", 'project_key');
+        return new self('Chronos lost access to Jira. Disconnect Jira and connect again.');
     }
 
-    public static function projectAlreadyLinked(): self
+    public static function unreachable(): self
     {
-        return new self('That Jira project is already connected to another project.', 'project_key');
+        return new self("We couldn't reach Jira. Try syncing again in a few minutes.");
     }
 }
