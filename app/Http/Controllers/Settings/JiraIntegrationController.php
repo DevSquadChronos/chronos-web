@@ -5,12 +5,16 @@ declare(strict_types = 1);
 namespace App\Http\Controllers\Settings;
 
 use App\Actions\Jira\ConnectJira;
+use App\Actions\Jira\LinkJiraProject;
 use App\Actions\Jira\StartJiraSync;
 use App\Http\Requests\Settings\ConnectJiraRequest;
+use App\Http\Requests\Settings\LinkJiraProjectRequest;
 use App\Http\Resources\JiraConnectionResource;
 use App\Http\Resources\JiraProjectResource;
 use App\Models\JiraConnection;
+use App\Models\JiraProject;
 use App\Models\Organization;
+use App\Models\Project;
 use App\Models\User;
 use App\Services\Jira\Exceptions\JiraConnectionFailed;
 use App\Services\Jira\JiraService;
@@ -38,8 +42,14 @@ class JiraIntegrationController
         return Inertia::render('organization-settings/jira-integration', [
             'jira'         => $connection === null ? null : new JiraConnectionResource($connection)->resolve(),
             'jiraProjects' => JiraProjectResource::collection(
-                $connection?->jiraProjects()->orderBy('name')->get(['id', 'key', 'name', 'is_new']) ?? [],
+                $connection?->jiraProjects()->orderByRaw('project_id is null desc')->orderBy('name')->get(['id', 'project_id', 'key', 'name', 'is_new']) ?? [],
             )->resolve(),
+            'chronosProjects' => $connection === null ? [] : Project::query()
+                ->orderBy('name')
+                ->get(['id', 'name', 'archived_at'])
+                ->map(fn(Project $project) => ['id' => $project->id, 'name' => $project->name, 'archived' => $project->isArchived()])
+                ->values()
+                ->all(),
         ]);
     }
 
@@ -100,6 +110,20 @@ class JiraIntegrationController
         $startJiraSync->handle(JiraConnection::query()->firstOrFail());
 
         return to_route('integrations.jira.show', ['organization' => $organization->slug]);
+    }
+
+    public function link(LinkJiraProjectRequest $request, JiraProject $jiraProject, LinkJiraProject $linkJiraProject): RedirectResponse
+    {
+        $project = $request->project();
+
+        $linkJiraProject->handle($jiraProject, $project);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => $project instanceof Project
+            ? __(':key linked to :project', ['key' => $jiraProject->key, 'project' => $project->name])
+            : __(':key unlinked', ['key' => $jiraProject->key]),
+        ]);
+
+        return back();
     }
 
     public function destroy(): RedirectResponse

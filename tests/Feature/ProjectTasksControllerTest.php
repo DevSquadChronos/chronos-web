@@ -2,6 +2,8 @@
 
 declare(strict_types = 1);
 
+use App\Models\JiraProject;
+use App\Models\JiraTask;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
@@ -435,4 +437,23 @@ test('a task cannot be deleted through a project it does not belong to', functio
     $exists = $organization->run(fn() => Task::query()->whereKey($task->id)->exists());
 
     expect($exists)->toBeTrue();
+});
+
+test('a jira task can be neither updated nor deleted', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    [$project, $task] = $organization->run(function () {
+        $project  = Project::factory()->create();
+        $jiraTask = JiraTask::factory()->for(JiraProject::factory()->linkedTo($project))->create(['name' => 'Login screen']);
+
+        return [$project, Task::factory()->fromJira($jiraTask)->create(['project_id' => $project->id])];
+    });
+
+    $route = ['organization' => $organization->slug, 'project' => $project->id, 'task' => $task->id];
+
+    actingAs($owner)->put(route('projects.tasks.update', $route), ['title' => 'Renamed'])->assertForbidden();
+    actingAs($owner)->delete(route('projects.tasks.destroy', $route))->assertForbidden();
+
+    expect($organization->run(fn() => $task->fresh()?->title))->toBe('Login screen');
 });

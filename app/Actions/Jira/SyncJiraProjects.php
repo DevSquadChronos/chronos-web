@@ -22,6 +22,7 @@ class SyncJiraProjects
     public function __construct(
         private readonly JiraService $jira,
         private readonly RefreshJiraAccessToken $refreshJiraAccessToken,
+        private readonly SyncLinkedJiraTasks $syncLinkedJiraTasks,
     ) {}
 
     public function handle(JiraConnection $connection): void
@@ -108,6 +109,8 @@ class SyncJiraProjects
             ->where('organization_id', $connection->organization_id)
             ->whereNotIn('jira_id', array_column($tasks, 'jira_id'))
             ->delete();
+
+        $this->syncLinkedJiraTasks->handle($connection);
 
         $connection->update([
             'sync_status'     => JiraSyncStatus::Completed,

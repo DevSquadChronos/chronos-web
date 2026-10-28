@@ -1,0 +1,51 @@
+<?php
+
+declare(strict_types = 1);
+
+namespace App\Actions\Jira;
+
+use App\Models\JiraConnection;
+use App\Models\JiraTask;
+use App\Models\Task;
+use Illuminate\Database\Query\Builder;
+
+class SyncLinkedJiraTasks
+{
+    private const int UPSERT_CHUNK_SIZE = 500;
+
+    public function handle(JiraConnection $connection): void
+    {
+        Task::query()
+            ->where('tasks.organization_id', $connection->organization_id)
+            ->where('tasks.is_from_jira', true)
+            ->whereNotNull('tasks.jira_task_id')
+            ->whereNotExists(fn(Builder $query) => $query
+                ->selectRaw('1')
+                ->from('jira_tasks')
+                ->join('jira_projects', 'jira_projects.id', '=', 'jira_tasks.jira_project_id')
+                ->whereColumn('jira_tasks.id', 'tasks.jira_task_id')
+                ->whereColumn('jira_projects.project_id', 'tasks.project_id'))
+            ->update(['jira_task_id' => null]);
+
+        // shortcut: reconciles every linked project on each link change; scope to the changed Jira project if linking gets slow
+        $rows = JiraTask::query()
+            ->join('jira_projects', 'jira_projects.id', '=', 'jira_tasks.jira_project_id')
+            ->where('jira_tasks.organization_id', $connection->organization_id)
+            ->whereNotNull('jira_projects.project_id')
+            ->toBase()
+            ->get(['jira_tasks.id', 'jira_tasks.jira_id', 'jira_tasks.key', 'jira_tasks.name', 'jira_projects.project_id'])
+            ->map(fn(object $row) => [
+                'organization_id' => $connection->organization_id,
+                'project_id'      => $row->project_id,
+                'title'           => $row->name,
+                'jira_issue_id'   => $row->jira_id,
+                'jira_issue_key'  => $row->key,
+                'is_from_jira'    => true,
+                'jira_task_id'    => $row->id,
+            ]);
+
+        foreach ($rows->chunk(self::UPSERT_CHUNK_SIZE) as $chunk) {
+            Task::query()->upsert($chunk->values()->all(), ['project_id', 'jira_issue_id'], ['title', 'jira_issue_key', 'is_from_jira', 'jira_task_id']);
+        }
+    }
+}

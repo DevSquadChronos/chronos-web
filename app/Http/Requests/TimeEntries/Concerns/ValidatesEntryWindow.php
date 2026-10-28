@@ -142,7 +142,7 @@ trait ValidatesEntryWindow
         $taskBelongsToProject = Task::query()
             ->whereKey($taskId)
             ->where('project_id', $projectId)
-            ->where('is_ad_hoc', false)
+            ->offered()
             ->exists();
 
         if (!$taskBelongsToProject) {

@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 use App\Models\JiraConnection;
 use App\Models\JiraProject;
+use App\Models\Project;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -49,3 +50,23 @@ test("an owner of one organization gets a 404 on another organization's jira rou
     ['post', 'integrations.jira.sync'],
     ['delete', 'integrations.jira.destroy'],
 ]);
+
+test("linking refuses another organization's jira project and chronos project", function () {
+    $ownerA = User::factory()->withOrganization()->create();
+    $a      = $ownerA->currentOrganization;
+    $b      = User::factory()->withOrganization()->create()->currentOrganization;
+
+    [$jiraProjectA, $projectA] = $a->run(fn() => [JiraProject::factory()->create(), Project::factory()->create()]);
+    [$jiraProjectB, $projectB] = $b->run(fn() => [JiraProject::factory()->create(), Project::factory()->create()]);
+
+    actingAs($ownerA)
+        ->put(route('integrations.jira.projects.link', ['organization' => $a->slug, 'jiraProject' => $jiraProjectB->id]), ['project_id' => $projectA->id])
+        ->assertNotFound();
+
+    actingAs($ownerA)
+        ->put(route('integrations.jira.projects.link', ['organization' => $a->slug, 'jiraProject' => $jiraProjectA->id]), ['project_id' => $projectB->id])
+        ->assertInvalid(['project_id']);
+
+    expect($a->run(fn() => $jiraProjectA->refresh()->project_id))->toBeNull()
+        ->and($b->run(fn() => $jiraProjectB->refresh()->project_id))->toBeNull();
+});

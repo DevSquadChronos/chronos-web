@@ -24,6 +24,8 @@ use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
  * @property ?int $requested_by_user_id
  * @property ?string $jira_issue_id
  * @property ?string $jira_issue_key
+ * @property bool $is_from_jira
+ * @property ?int $jira_task_id
  * @property bool $is_ad_hoc
  * @property ?Carbon $created_at
  */
@@ -34,16 +36,25 @@ class Task extends Model
     /** @use HasFactory<TaskFactory> */
     use HasFactory;
 
+    /** @var array<string, mixed> */
+    #[\Override]
+    protected $attributes = ['is_from_jira' => false];
+
     /** @param QueryBuilder $query */
     public function newEloquentBuilder($query): TasksBuilder
     {
         return new TasksBuilder($query);
     }
 
+    public function jiraKey(): ?string
+    {
+        return $this->is_from_jira ? $this->jira_issue_key : null;
+    }
+
     /** @return array<string, mixed> */
     protected function casts(): array
     {
-        return ['is_ad_hoc' => 'boolean'];
+        return ['is_ad_hoc' => 'boolean', 'is_from_jira' => 'boolean'];
     }
 
     /** @param Builder<Task> $query */

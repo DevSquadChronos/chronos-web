@@ -5,6 +5,7 @@ declare(strict_types = 1);
 use App\Enums\OrganizationPermission;
 use App\Models\JiraConnection;
 use App\Models\JiraProject;
+use App\Models\Project;
 use App\Models\Role;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
@@ -35,7 +36,8 @@ test('the owner sees the jira page with jira not connected', function () {
         ->assertOk()
         ->assertInertia(fn(Assert $page) => $page->component('organization-settings/jira-integration')
             ->where('jira', null)
-            ->where('jiraProjects', []));
+            ->where('jiraProjects', [])
+            ->where('chronosProjects', []));
 });
 
 test('a workspace admin sees the page', function (string $routeName, string $component) {
@@ -89,8 +91,8 @@ test('the jira page shows the connection and its projects without credentials', 
             ->whereType('jira.connectedAt', 'string')
             ->whereType('jira.lastSyncedAt', 'string')
             ->where('jiraProjects', [
-                ['id' => $projects[1]->id, 'key' => 'API', 'name' => 'Api platform', 'isNew' => true],
-                ['id' => $projects[0]->id, 'key' => 'WEB', 'name' => 'Website', 'isNew' => false],
+                ['id' => $projects[1]->id, 'key' => 'API', 'name' => 'Api platform', 'isNew' => true, 'chronosProjectId' => null],
+                ['id' => $projects[0]->id, 'key' => 'WEB', 'name' => 'Website', 'isNew' => false, 'chronosProjectId' => null],
             ]));
 
     $props = $response->viewData('page')['props'];
@@ -99,6 +101,40 @@ test('the jira page shows the connection and its projects without credentials', 
         ->not->toContain('secret-refresh')
         ->not->toContain('cloud_id')
         ->not->toContain('organization_id');
+});
+
+test('the jira page lists unlinked projects first and every chronos project as a link option', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    [$redesign, $archived] = $organization->run(function () {
+        $redesign   = Project::factory()->create(['name' => 'Chronos Redesign']);
+        $archived   = Project::factory()->archived()->create(['name' => 'Archive me']);
+        $connection = JiraConnection::factory()->synced()->create();
+
+        JiraProject::factory()->for($connection)->linkedTo($redesign)->create(['key' => 'API', 'name' => 'Api platform']);
+        JiraProject::factory()->for($connection)->create(['key' => 'WEB', 'name' => 'Website']);
+        JiraProject::factory()->for($connection)->linkedTo($archived)->create(['key' => 'BIL', 'name' => 'Billing']);
+        JiraProject::factory()->for($connection)->create(['key' => 'MOB', 'name' => 'Mobile app']);
+
+        return [$redesign, $archived];
+    });
+
+    actingAs($owner)
+        ->get(route('integrations.jira.show', ['organization' => $organization->slug]))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->where('jiraProjects.0.key', 'MOB')
+            ->where('jiraProjects.1.key', 'WEB')
+            ->where('jiraProjects.2.key', 'API')
+            ->where('jiraProjects.3.key', 'BIL')
+            ->where('jiraProjects.0.chronosProjectId', null)
+            ->where('jiraProjects.2.chronosProjectId', $redesign->id)
+            ->where('jiraProjects.3.chronosProjectId', $archived->id)
+            ->where('chronosProjects', [
+                ['id' => $archived->id, 'name' => 'Archive me', 'archived' => true],
+                ['id' => $redesign->id, 'name' => 'Chronos Redesign', 'archived' => false],
+            ]));
 });
 
 test('managers, developers and custom roles holding ManageOrganization are forbidden', function (string $routeName) {

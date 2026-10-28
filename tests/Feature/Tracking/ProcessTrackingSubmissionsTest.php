@@ -526,3 +526,20 @@ test('a session update rolled back with its processed mark does not notify', fun
     Event::assertNotDispatched(TimeEntryChanged::class);
     $organization->run(fn() => expect(TimeEntry::query()->count())->toBe(0));
 });
+
+test('a queued session on a jira task that a sync retired is still recorded', function () {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+    $clientId     = Str::uuid()->toString();
+    $taskId       = taskReachableBy($organization, $member);
+    $endedAt      = CarbonImmutable::now()->subMinutes(5)->startOfSecond();
+
+    $organization->run(fn() => Task::query()->whereKey($taskId)->update(['is_from_jira' => true, 'jira_task_id' => null, 'jira_issue_id' => '10001']));
+
+    $submission = processSubmit($organization, $member, 'session', $clientId, processSessionPayload($taskId, $clientId, 'paused', $endedAt));
+
+    processDrain($organization, $clientId);
+
+    $organization->run(fn() => expect($submission->fresh()->status)->toBe(TrackingSubmissionStatus::Processed)
+        ->and(TimeEntry::query()->where('task_id', $taskId)->count())->toBe(1));
+});

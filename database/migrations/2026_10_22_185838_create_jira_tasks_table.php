@@ -21,10 +21,18 @@ return new class extends Migration {
 
             $table->unique(['organization_id', 'jira_id']);
         });
+
+        Schema::table('tasks', function (Blueprint $table) {
+            $table->foreign('jira_task_id')->references('id')->on('jira_tasks')->nullOnDelete();
+        });
     }
 
     public function down(): void
     {
+        Schema::table('tasks', function (Blueprint $table) {
+            $table->dropForeign(['jira_task_id']);
+        });
+
         Schema::dropIfExists('jira_tasks');
     }
 };

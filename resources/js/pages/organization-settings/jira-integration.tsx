@@ -25,6 +25,7 @@ import {
 import { formatOccurredAt } from '@/lib/usb-devices';
 import { index as integrationsIndex } from '@/routes/integrations';
 import { sync } from '@/routes/integrations/jira';
+import { link } from '@/routes/integrations/jira/projects';
 import type { Organization } from '@/types';
 import type {
     JiraConnectionProps,
@@ -90,6 +91,7 @@ function syncCompleteMessage(
 export default function JiraIntegration({
     jira,
     jiraProjects,
+    chronosProjects,
 }: Readonly<JiraIntegrationPageProps>) {
     const { organizations, currentOrganizationId } = usePage<PageProps>().props;
     const currentOrganization = organizations.find(
@@ -99,6 +101,7 @@ export default function JiraIntegration({
     const [connecting, setConnecting] = useState(false);
     const [disconnectOpen, setDisconnectOpen] = useState(false);
     const [syncPosting, setSyncPosting] = useState(false);
+    const [linkingId, setLinkingId] = useState<number | null>(null);
     const isRunning = jira?.syncStatus === 'running';
     const previousSync = useRef<{
         syncStatus: JiraSyncStatus | undefined;
@@ -121,6 +124,25 @@ export default function JiraIntegration({
             stop();
         }
     }, [isRunning, start, stop]);
+
+    useEffect(() => {
+        function refreshChronosProjects() {
+            if (globalThis.document.visibilityState === 'visible') {
+                router.reload({ only: ['chronosProjects'] });
+            }
+        }
+
+        globalThis.document.addEventListener(
+            'visibilitychange',
+            refreshChronosProjects,
+        );
+
+        return () =>
+            globalThis.document.removeEventListener(
+                'visibilitychange',
+                refreshChronosProjects,
+            );
+    }, []);
 
     useEffect(() => {
         const previous = previousSync.current;
@@ -164,6 +186,27 @@ export default function JiraIntegration({
                 preserveScroll: true,
                 onStart: () => setSyncPosting(true),
                 onFinish: () => setSyncPosting(false),
+            },
+        );
+    }
+
+    function linkProject(project: JiraProjectRow, projectId: number | null) {
+        if (!currentOrganization || project.chronosProjectId === projectId) {
+            return;
+        }
+
+        router.put(
+            link.url({
+                organization: currentOrganization.slug,
+                jiraProject: project.id,
+            }),
+            { project_id: projectId },
+            {
+                preserveScroll: true,
+                preserveState: true,
+                only: ['jiraProjects'],
+                onStart: () => setLinkingId(project.id),
+                onFinish: () => setLinkingId(null),
             },
         );
     }
@@ -315,8 +358,11 @@ export default function JiraIntegration({
                     <JiraProjectsList
                         jira={jira}
                         projects={jiraProjects}
+                        chronosProjects={chronosProjects}
                         syncing={syncing}
+                        linkingId={linkingId}
                         onSync={syncNow}
+                        onLink={linkProject}
                     />
                 )}
             </div>

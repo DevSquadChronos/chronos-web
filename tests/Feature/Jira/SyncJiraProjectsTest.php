@@ -8,6 +8,7 @@ use App\Models\JiraConnection;
 use App\Models\JiraProject;
 use App\Models\JiraTask;
 use App\Models\Organization;
+use App\Models\Project;
 use App\Models\Task;
 use App\Models\TimeEntry;
 use Illuminate\Http\Client\Request;
@@ -252,5 +253,66 @@ test('a failed later sync keeps the previous copy and last sync time', function 
             ->and($connection->last_synced_at->toDateTimeString())->toBe($lastSyncedAt)
             ->and(JiraProject::query()->count())->toBe(1)
             ->and(JiraTask::query()->count())->toBe(1);
+    });
+});
+
+test('a linked jira project keeps its link when a later sync renames it', function () {
+    fakeDefaultJiraSite();
+
+    $organization = Organization::factory()->create();
+
+    $organization->run(function () {
+        $project    = Project::factory()->create();
+        $connection = JiraConnection::factory()->synced()->create();
+        $web        = JiraProject::factory()->for($connection)->linkedTo($project)->create(['jira_id' => '10001', 'key' => 'WEB', 'name' => 'Old website']);
+
+        app(SyncJiraProjects::class)->handle($connection);
+
+        expect($web->refresh()->name)->toBe('Website')
+            ->and($web->project_id)->toBe($project->id);
+    });
+});
+
+test('a sync keeps the tasks of a linked jira project in step and never loses tracked time', function () {
+    $organization = Organization::factory()->create();
+
+    $organization->run(function () {
+        $project    = Project::factory()->create();
+        $connection = JiraConnection::factory()->synced()->create();
+        $web        = JiraProject::factory()->for($connection)->linkedTo($project)->create(['jira_id' => '10001', 'key' => 'WEB', 'name' => 'Website']);
+        $done       = JiraTask::factory()->for($web)->create(['jira_id' => '20009', 'key' => 'WEB-9', 'name' => 'Done now']);
+        $doneTask   = Task::factory()->fromJira($done)->create(['project_id' => $project->id]);
+        $reopened   = Task::factory()->retiredFromJira()->create(['project_id' => $project->id, 'jira_issue_id' => '20001', 'jira_issue_key' => 'WEB-1']);
+        TimeEntry::factory()->forTask($doneTask)->create();
+        TimeEntry::factory()->forTask($reopened)->create();
+
+        fakeDefaultJiraSite();
+        app(SyncJiraProjects::class)->handle($connection);
+
+        expect(Task::query()->whereNotNull('jira_task_id')->orderBy('jira_issue_key')->pluck('jira_issue_key')->all())->toBe(['WEB-1', 'WEB-2', 'WEB-3'])
+            ->and(Task::query()->where('project_id', $project->id)->where('is_from_jira', true)->count())->toBe(4)
+            ->and($doneTask->refresh()->jira_task_id)->toBeNull()
+            ->and($reopened->refresh()->jira_task_id)->not->toBeNull()
+            ->and($reopened->title)->toBe('Build the header')
+            ->and(TimeEntry::query()->where('task_id', $doneTask->id)->count())->toBe(1)
+            ->and(TimeEntry::query()->where('task_id', $reopened->id)->count())->toBe(1);
+    });
+});
+
+test('a failed sync leaves every task as it was', function () {
+    Http::fake(['api.atlassian.com/ex/jira/*' => Http::response([], 503)]);
+
+    $organization = Organization::factory()->create();
+
+    $organization->run(function () {
+        $project    = Project::factory()->create();
+        $connection = JiraConnection::factory()->synced()->create();
+        $jiraTask   = JiraTask::factory()->for(JiraProject::factory()->for($connection)->linkedTo($project))->create();
+        $task       = Task::factory()->fromJira($jiraTask)->create(['project_id' => $project->id]);
+
+        app(SyncJiraProjects::class)->handle($connection);
+
+        expect($task->refresh()->jira_task_id)->toBe($jiraTask->id)
+            ->and(Task::query()->count())->toBe(1);
     });
 });
