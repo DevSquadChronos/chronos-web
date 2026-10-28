@@ -13,6 +13,8 @@ use App\Http\Controllers\ProjectMembersController;
 use App\Http\Controllers\ProjectsController;
 use App\Http\Controllers\ProjectTasksController;
 use App\Http\Controllers\ScreencastsController;
+use App\Http\Controllers\Settings\IntegrationsController;
+use App\Http\Controllers\Settings\JiraIntegrationController;
 use App\Http\Controllers\Settings\MonitoringController;
 use App\Http\Controllers\Settings\OrganizationController;
 use App\Http\Controllers\Settings\RolesController;
@@ -57,6 +59,11 @@ Route::prefix('settings/monitoring')->as('monitoring.')->group(function () {
     Route::delete('/roles/{role}', [MonitoringController::class, 'destroyRole'])->name('roles.destroy');
     Route::put('/members/{user}', [MonitoringController::class, 'updateMember'])->name('members.update');
     Route::delete('/members/{user}', [MonitoringController::class, 'destroyMember'])->name('members.destroy');
+});
+
+Route::prefix('settings/integrations')->as('integrations.')->group(function () {
+    Route::get('/', [IntegrationsController::class, 'index'])->name('index');
+    Route::get('/jira', [JiraIntegrationController::class, 'show'])->name('jira.show');
 });
 
 Route::prefix('roles')->as('roles.')->group(function () {
