@@ -1,4 +1,5 @@
 import { ChevronLeft, ChevronRight, ImageOffIcon } from 'lucide-react';
+import { useRef } from 'react';
 import type { KeyboardEvent, ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import {
@@ -39,6 +40,7 @@ export default function ScreencastViewer({
     actions,
     activity,
 }: Props) {
+    const openerRef = useRef<HTMLElement | null>(null);
     const group = openIndex === null ? undefined : groups[openIndex];
     const lastIndex = groups.length - 1;
 
@@ -47,7 +49,10 @@ export default function ScreencastViewer({
     };
 
     const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-        if (openIndex === null) {
+        if (
+            openIndex === null ||
+            !event.currentTarget.contains(event.target as Node)
+        ) {
             return;
         }
 
@@ -96,6 +101,18 @@ export default function ScreencastViewer({
             <DialogContent
                 showCloseButton={false}
                 onKeyDown={handleKeyDown}
+                onOpenAutoFocus={() => {
+                    openerRef.current =
+                        document.activeElement instanceof HTMLElement
+                            ? document.activeElement
+                            : null;
+                }}
+                onCloseAutoFocus={(event) => {
+                    if (openerRef.current?.isConnected) {
+                        event.preventDefault();
+                        openerRef.current.focus();
+                    }
+                }}
                 className="max-h-[94vh] grid-rows-[auto_minmax(0,1fr)_auto] sm:max-w-6xl"
             >
                 <div className="flex flex-wrap items-center gap-4">
