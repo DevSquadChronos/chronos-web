@@ -15,6 +15,8 @@ return new class extends Migration {
             $table->foreignId('tracking_session_id')->constrained()->cascadeOnDelete();
             $table->unsignedTinyInteger('mouse_activity_percent');
             $table->unsignedTinyInteger('keyboard_activity_percent');
+            $table->unsignedInteger('keystrokes')->nullable();
+            $table->unsignedInteger('mouse_movements')->nullable();
             $table->dateTime('captured_at');
             $table->timestamps();
 

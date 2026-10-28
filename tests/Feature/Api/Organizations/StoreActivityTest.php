@@ -5,6 +5,7 @@ declare(strict_types = 1);
 use App\Models\Activity;
 use App\Models\Organization;
 use App\Models\TrackingSession;
+use App\Models\TrackingSubmission;
 use Illuminate\Support\Str;
 
 function activityStoreUrl(Organization | string $organization, string $clientSessionId): string
@@ -101,6 +102,62 @@ test('a keyboard activity percent outside the valid range is rejected', function
     $response->assertStatus(422);
     $response->assertJsonValidationErrors('keyboard_activity_percent');
 })->with([-1, 101]);
+
+test('keystroke and mouse movement counts are stored with the activity report', function () {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+    $session      = $organization->run(fn(): TrackingSession => TrackingSession::factory()->startedBy($member)->create());
+
+    $this->withHeaders(tokenHeaderFor($member))->postJson(
+        activityStoreUrl($organization, $session->client_session_id),
+        ['mouse_activity_percent' => 40, 'keyboard_activity_percent' => 71, 'keystrokes' => 57, 'mouse_movements' => 210, 'captured_at' => now()->toIso8601String()],
+    )->assertAccepted();
+
+    $organization->run(function () {
+        expect(TrackingSubmission::query()->sole()->payload)
+            ->toMatchArray(['keystrokes' => 57, 'mouse_movements' => 210]);
+
+        $activity = Activity::query()->sole();
+        expect($activity->keystrokes)->toBe(57)
+            ->and($activity->mouse_movements)->toBe(210);
+    });
+});
+
+test('an activity report without counts is still accepted and stores no counts', function () {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+    $session      = $organization->run(fn(): TrackingSession => TrackingSession::factory()->startedBy($member)->create());
+
+    $this->withHeaders(tokenHeaderFor($member))->postJson(
+        activityStoreUrl($organization, $session->client_session_id),
+        ['mouse_activity_percent' => 40, 'keyboard_activity_percent' => 71, 'captured_at' => now()->toIso8601String()],
+    )->assertAccepted();
+
+    $organization->run(function () {
+        $activity = Activity::query()->sole();
+        expect($activity->keystrokes)->toBeNull()
+            ->and($activity->mouse_movements)->toBeNull();
+    });
+});
+
+test('activity counts outside the valid range are rejected', function (string $field, int $value) {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+    $session      = $organization->run(fn(): TrackingSession => TrackingSession::factory()->startedBy($member)->create());
+
+    $response = $this->withHeaders(tokenHeaderFor($member))->postJson(
+        activityStoreUrl($organization, $session->client_session_id),
+        ['mouse_activity_percent' => 50, 'keyboard_activity_percent' => 50, $field => $value, 'captured_at' => now()->toIso8601String()],
+    );
+
+    $response->assertStatus(422);
+    $response->assertJsonValidationErrors($field);
+})->with([
+    ['keystrokes', -1],
+    ['keystrokes', 1_000_001],
+    ['mouse_movements', -1],
+    ['mouse_movements', 1_000_001],
+]);
 
 test('a malformed captured_at is rejected', function () {
     $organization = Organization::factory()->create();

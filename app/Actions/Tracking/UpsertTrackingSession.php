@@ -170,10 +170,17 @@ class UpsertTrackingSession
 
         /** @var array<int, int> $totals */
         $totals = Screenshot::query()
-            ->onlyTrashed()
-            ->whereIn('time_entry_id', $entryIds)
+            ->fromSub(
+                Screenshot::query()
+                    ->onlyTrashed()
+                    ->whereIn('time_entry_id', $entryIds)
+                    ->groupBy('time_entry_id', 'captured_at')
+                    ->selectRaw('time_entry_id, max(duration_seconds) as moment_seconds'),
+                'screenshots',
+            )
+            ->withoutGlobalScopes()
             ->groupBy('time_entry_id')
-            ->selectRaw('time_entry_id, sum(duration_seconds) as discarded_seconds')
+            ->selectRaw('time_entry_id, sum(moment_seconds) as discarded_seconds')
             ->pluck('discarded_seconds', 'time_entry_id')
             ->map(fn(mixed $seconds): int => (int) $seconds)
             ->all();

@@ -5,14 +5,18 @@ declare(strict_types = 1);
 namespace App\Http\Controllers;
 
 use App\Actions\Screencasts\DeleteScreencasts;
+use App\Actions\Screencasts\RestoreScreencasts;
 use App\Actions\TimeEntries\ResolveVisibleMembers;
 use App\Enums\OrganizationPermission;
 use App\Http\Requests\DeleteScreencastsRequest;
+use App\Http\Requests\RestoreScreencastsRequest;
 use App\Http\Requests\ShowScreencastsRequest;
 use App\Http\Resources\CaptureResource;
 use App\Models\Organization;
 use App\Models\Screenshot;
+use App\Models\TimeEntry;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
@@ -66,6 +70,7 @@ class ScreencastsController
 
         return Inertia::render('screencasts/index', [
             'members'                  => $members,
+            'memberName'               => $subject->member->name,
             'selectedMemberId'         => $subject->member->id,
             'viewerId'                 => $actor->id,
             'viewingSelf'              => $subject->isSelf,
@@ -79,6 +84,13 @@ class ScreencastsController
                 'all'         => $inRange->count(),
                 'lowActivity' => $inRange->clone()->lowActivity()->count(),
             ],
+            'trackedSeconds' => (int) TimeEntry::query()
+                ->where('user_id', $subject->member->id)
+                ->where('started_at', '>=', $rangeStart)
+                ->where('started_at', '<', $rangeEnd)
+                ->when($subject->restrictsProjects(), fn($query) => $query->whereIn('project_id', $subject->projectIds ?? []))
+                ->sum('tracked_seconds'),
+            'activityPeaks'     => $this->activityPeaks($inRange, $timezone),
             'captures'          => $captures->through(fn(Screenshot $screenshot): array => new CaptureResource($screenshot)->resolve()),
             'timezone'          => $timezone,
             'hasStoredTimezone' => $actor->timezone !== null,
@@ -90,9 +102,50 @@ class ScreencastsController
         /** @var User $actor */
         $actor = $request->user();
 
-        $deleteScreencasts->handle($actor, $request->subjectMember(), $request->array('ids'));
+        /** @var array<int, int> $ids */
+        $ids = $request->validated('ids');
+
+        Inertia::flash('screencastsDeleted', $deleteScreencasts->handle($actor, $request->subjectMember(), $ids));
 
         return back();
+    }
+
+    public function restore(RestoreScreencastsRequest $request, RestoreScreencasts $restoreScreencasts): RedirectResponse
+    {
+        /** @var User $actor */
+        $actor = $request->user();
+
+        /** @var array<int, int> $ids */
+        $ids = $request->validated('ids');
+
+        $count = $restoreScreencasts->handle($actor, $request->subjectMember(), $ids);
+
+        if ($count > 0) {
+            Inertia::flash('toast', [
+                'type'    => 'success',
+                'message' => trans_choice('{1} :count screencast restored.|[2,*] :count screencasts restored.', $count, ['count' => $count]),
+            ]);
+        }
+
+        return back();
+    }
+
+    /**
+     * @param Builder<Screenshot> $inRange
+     *
+     * @return array<string, array{keystrokes: ?int, mouseMovements: ?int}>
+     */
+    private function activityPeaks(Builder $inRange, string $timezone): array
+    {
+        return $inRange->clone()
+            ->where(fn($query) => $query->whereNotNull('keystrokes')->orWhereNotNull('mouse_movements'))
+            ->get(['captured_at', 'keystrokes', 'mouse_movements'])
+            ->groupBy(fn(Screenshot $screenshot): string => $screenshot->captured_at->setTimezone($timezone)->toDateString())
+            ->map(fn(Collection $day): array => [
+                'keystrokes'     => $day->max('keystrokes'),
+                'mouseMovements' => $day->max('mouse_movements'),
+            ])
+            ->all();
     }
 
     private function canDeleteCaptures(User $actor, ?Screenshot $firstCapture): bool

@@ -89,7 +89,7 @@ test('each screencast has the capture resource shape', function () {
 
     $item = userDashboardSlot($user, 'recentScreencasts')['data'][0];
 
-    expect(array_keys($item))->toBe(['id', 'displayIndex', 'capturedAt', 'thumbnailUrl', 'keyboardActivityPercent', 'mouseActivityPercent'])
+    expect(array_keys($item))->toBe(['id', 'displayIndex', 'capturedAt', 'thumbnailUrl', 'keyboardActivityPercent', 'mouseActivityPercent', 'durationSeconds', 'keystrokes', 'mouseMovements'])
         ->and($item['id'])->toBe($capture->id)
         ->and($item['displayIndex'])->toBe(1)
         ->and($item['capturedAt'])->toBe('2026-10-07T08:10:00.000Z')

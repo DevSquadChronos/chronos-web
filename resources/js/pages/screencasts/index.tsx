@@ -1,26 +1,71 @@
 import { Head, router, usePage } from '@inertiajs/react';
+import { Filter, Monitor, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { toast } from 'sonner';
+import SectionEmptyState from '@/components/dashboard/section-empty-state';
 import PaginationFooter from '@/components/pagination-footer';
-import DeleteCapturesDialog from '@/components/screencasts/delete-captures-dialog';
+import ActivityBar from '@/components/screencasts/activity-bar';
+import DeleteCapturesDialog, {
+    DANGER_TRIGGER_CLASS_NAME,
+} from '@/components/screencasts/delete-captures-dialog';
+import type { DeleteContext } from '@/components/screencasts/delete-captures-dialog';
 import HourGroup from '@/components/screencasts/hour-group';
 import RangeSwitcher from '@/components/screencasts/range-switcher';
+import ScreencastViewer from '@/components/screencasts/screencast-viewer';
 import ZoomControl from '@/components/screencasts/zoom-control';
+import TabCount from '@/components/tab-count';
 import MemberSelect from '@/components/time/member-select';
 import TimezoneSelect from '@/components/time/timezone-select';
+import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Separator } from '@/components/ui/separator';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { DEFAULT_ZOOM_LEVEL } from '@/lib/screencast-zoom';
+import { formatDashboardDuration } from '@/lib/dashboard';
+import { DEFAULT_ZOOM_LEVEL, ZOOM_LEVELS } from '@/lib/screencast-zoom';
 import { resolveBrowserTimezone } from '@/lib/timezones';
-import { index as screencastsIndex } from '@/routes/screencasts';
+import { cn } from '@/lib/utils';
+import {
+    index as screencastsIndex,
+    restore as screencastsRestore,
+} from '@/routes/screencasts';
 import timezoneRoute from '@/routes/time/timezone';
 import type { Organization } from '@/types';
 import type {
     CaptureGroup,
     CaptureResource,
+    ScreencastsDeletedFlash,
     ScreencastsTab,
     ScreencastsPageProps,
     ScreencastsShortcut,
+    ScreencastsView,
 } from '@/types/screencasts';
+
+const PAGE_RELOAD_ONLY = [
+    'captures',
+    'filterCounts',
+    'tab',
+    'view',
+    'rangeStart',
+    'rangeEnd',
+    'trackedSeconds',
+    'activityPeaks',
+];
+
+const MONTHS = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+];
 
 type PageProps = {
     organizations: Organization[];
@@ -41,6 +86,42 @@ function shiftMonth(date: string, months: number): string {
     return new Date(Date.UTC(year, month - 1 + months, 1))
         .toISOString()
         .slice(0, 10);
+}
+
+function formatPeriodLabel(rangeStart: string, rangeEnd: string): string {
+    const [startYear, startMonth, startDay] = rangeStart.split('-').map(Number);
+    const [endYear, endMonth, endDay] = rangeEnd.split('-').map(Number);
+    const endLabel = `${endDay} ${MONTHS[endMonth - 1]} ${endYear}`;
+
+    if (rangeStart === rangeEnd) {
+        return endLabel;
+    }
+
+    if (startYear !== endYear) {
+        return `${startDay} ${MONTHS[startMonth - 1]} ${startYear} – ${endLabel}`;
+    }
+
+    if (startMonth !== endMonth) {
+        return `${startDay} ${MONTHS[startMonth - 1]} – ${endLabel}`;
+    }
+
+    return `${startDay} – ${endLabel}`;
+}
+
+function localDateOf(capturedAt: string, timezone: string): string {
+    return new Intl.DateTimeFormat('en-CA', {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        timeZone: timezone,
+    }).format(new Date(capturedAt));
+}
+
+function removedSecondsFor(groups: CaptureGroup[]): number {
+    return groups.reduce(
+        (total, group) => total + group.captures[0].durationSeconds,
+        0,
+    );
 }
 
 function groupByCaptureMoment(captures: CaptureResource[]): CaptureGroup[] {
@@ -88,6 +169,7 @@ function groupByHour(
 
 export default function ScreencastsIndex({
     members,
+    memberName,
     selectedMemberId,
     viewerId,
     viewingSelf,
@@ -98,6 +180,8 @@ export default function ScreencastsIndex({
     maxRangeDays,
     tab,
     filterCounts,
+    trackedSeconds,
+    activityPeaks,
     captures,
     timezone,
     hasStoredTimezone,
@@ -107,6 +191,8 @@ export default function ScreencastsIndex({
         () => new Set(),
     );
     const [zoomLevel, setZoomLevel] = useState(DEFAULT_ZOOM_LEVEL);
+    const [viewerIndex, setViewerIndex] = useState<number | null>(null);
+    const [isLoading, setIsLoading] = useState(false);
 
     const organization = organizations.find(
         (candidate) => candidate.id === currentOrganizationId,
@@ -141,29 +227,27 @@ export default function ScreencastsIndex({
             : visibleSelectedIds.length === allCaptureIds.length
               ? true
               : 'indeterminate';
-    const selectedCaptureCount = captureGroups.filter((group) =>
+    const selectedGroups = captureGroups.filter((group) =>
         group.captures.some((capture) => selectedIds.has(capture.id)),
-    ).length;
+    );
+    const periodLabel = formatPeriodLabel(rangeStart, rangeEnd);
 
     if (organization === undefined) {
         return null;
     }
 
     const goTo = (params: Record<string, string | number>) => {
+        setViewerIndex(null);
+
         router.get(
             screencastsIndex({ organization: organization.slug }).url,
             { tab, member: selectedMemberId, ...params },
             {
-                only: [
-                    'captures',
-                    'filterCounts',
-                    'tab',
-                    'view',
-                    'rangeStart',
-                    'rangeEnd',
-                ],
+                only: PAGE_RELOAD_ONLY,
                 preserveState: true,
                 preserveScroll: true,
+                onStart: () => setIsLoading(true),
+                onFinish: () => setIsLoading(false),
             },
         );
     };
@@ -199,13 +283,24 @@ export default function ScreencastsIndex({
         goTo({ view, date: shiftDays(rangeStart, days) });
     };
 
+    const goToView = (nextView: Exclude<ScreencastsView, 'range'>) => {
+        setSelectedIds(new Set());
+        goTo({ view: nextView, date: rangeStart });
+    };
+
     const goToMember = (memberId: number | null) => {
         setSelectedIds(new Set());
+        setViewerIndex(null);
 
         router.get(
             globalThis.location.pathname,
             { member: memberId ?? viewerId },
-            { preserveScroll: true, preserveState: false },
+            {
+                preserveScroll: true,
+                preserveState: false,
+                onStart: () => setIsLoading(true),
+                onFinish: () => setIsLoading(false),
+            },
         );
     };
 
@@ -235,27 +330,126 @@ export default function ScreencastsIndex({
         });
     };
 
+    const openViewer = (capturedAt: string) => {
+        setViewerIndex(
+            captureGroups.findIndex((group) => group.capturedAt === capturedAt),
+        );
+    };
+
+    const peakFor = (capturedAt: string) =>
+        activityPeaks[localDateOf(capturedAt, timezone)];
+
+    const handleDeleted = (flash: ScreencastsDeletedFlash) => {
+        const after = Math.max(0, trackedSeconds - flash.seconds);
+        const openGroup =
+            viewerIndex === null ? undefined : captureGroups[viewerIndex];
+
+        setSelectedIds(new Set());
+
+        if (
+            openGroup?.captures.some((capture) =>
+                flash.ids.includes(capture.id),
+            )
+        ) {
+            setViewerIndex(null);
+        }
+
+        toast(
+            flash.count === 1
+                ? 'Screencast deleted'
+                : `${flash.count} screencasts deleted`,
+            {
+                description: `${formatDashboardDuration(flash.seconds)} removed from ${periodLabel}. Total is now ${formatDashboardDuration(after)}.`,
+                duration: 8000,
+                action: {
+                    label: 'Undo',
+                    onClick: () =>
+                        router.post(
+                            screencastsRestore.url({
+                                organization: organization.slug,
+                            }),
+                            { ids: flash.ids, member: selectedMemberId },
+                            { only: PAGE_RELOAD_ONLY, preserveScroll: true },
+                        ),
+                },
+            },
+        );
+    };
+
+    const deleteContext: DeleteContext = {
+        organization: organization.slug,
+        memberId: selectedMemberId,
+        memberName,
+        periodLabel,
+        trackedSeconds,
+        reloadOnly: PAGE_RELOAD_ONLY,
+        onDeleted: handleDeleted,
+    };
+
+    const openGroup =
+        viewerIndex === null ? undefined : captureGroups[viewerIndex];
+    const showSelectionRow =
+        canDeleteForViewedMember && !isLoading && allCaptureIds.length > 0;
+
     const capturesPanel = (
-        <div className="@container flex flex-col gap-6 rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-900">
-            {hours.length === 0 && (
-                <p className="py-12 text-center text-sm text-slate-500 dark:text-slate-400">
-                    No captures for this period.
-                </p>
+        <div className="flex flex-col gap-8">
+            {isLoading && (
+                <div
+                    className={cn('grid gap-3', ZOOM_LEVELS[zoomLevel].grid)}
+                    aria-busy="true"
+                    aria-label="Loading screencasts"
+                >
+                    {Array.from({ length: 8 }, (_, index) => (
+                        <div key={index} className="flex flex-col gap-2">
+                            <Skeleton className="aspect-[16/10] w-full" />
+                            <Skeleton className="h-3 w-16" />
+                        </div>
+                    ))}
+                </div>
             )}
 
-            {hours.map((hour) => (
-                <HourGroup
-                    key={hour.key}
-                    groups={hour.groups}
-                    timezone={timezone}
-                    zoomLevel={zoomLevel}
-                    selectable={canDeleteForViewedMember}
-                    selectedIds={selectedIds}
-                    onSelectChange={toggleCaptures}
+            {!isLoading && hours.length === 0 && tab === 'all' && (
+                <SectionEmptyState
+                    icon={Monitor}
+                    title="No screencasts"
+                    body="Screencasts are captured at regular intervals while the tracker runs."
                 />
-            ))}
+            )}
 
-            <PaginationFooter paginator={captures} only={['captures']} />
+            {!isLoading && hours.length === 0 && tab === 'low_activity' && (
+                <SectionEmptyState
+                    icon={Filter}
+                    title="Nothing flagged"
+                    body="No screencasts in this period match this filter."
+                    action={
+                        <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => goToTab('all')}
+                        >
+                            Show all
+                        </Button>
+                    }
+                />
+            )}
+
+            {!isLoading &&
+                hours.map((hour) => (
+                    <HourGroup
+                        key={hour.key}
+                        groups={hour.groups}
+                        timezone={timezone}
+                        zoomLevel={zoomLevel}
+                        selectable={canDeleteForViewedMember}
+                        selectedIds={selectedIds}
+                        deleteContext={deleteContext}
+                        peakFor={peakFor}
+                        onSelectChange={toggleCaptures}
+                        onOpen={openViewer}
+                    />
+                ))}
+
+            <PaginationFooter paginator={captures} only={PAGE_RELOAD_ONLY} />
         </div>
     );
 
@@ -263,50 +457,57 @@ export default function ScreencastsIndex({
         <>
             <Head title="Screencasts" />
 
-            <div className="flex flex-col gap-3 @min-[768px]:flex-row @min-[768px]:items-center @min-[768px]:justify-between">
+            <div className="flex flex-col gap-1">
                 <h1 className="text-2xl font-bold">Screencasts</h1>
+                <p className="text-sm text-muted-foreground">
+                    {memberName} · {periodLabel} ·{' '}
+                    {formatDashboardDuration(trackedSeconds)} tracked
+                </p>
+            </div>
 
-                <div className="flex flex-wrap items-center gap-2">
-                    {members !== null && (
-                        <MemberSelect
-                            members={members}
-                            selectedMemberId={selectedMemberId}
-                            viewingSelf={viewingSelf}
-                            onSelect={goToMember}
-                        />
-                    )}
-
-                    <TimezoneSelect
-                        organization={organization.slug}
-                        timezone={timezone}
-                        readOnly={!viewingSelf}
+            <div className="flex flex-wrap items-center gap-2">
+                {members !== null && (
+                    <MemberSelect
+                        members={members}
+                        selectedMemberId={selectedMemberId}
+                        viewingSelf={viewingSelf}
+                        onSelect={goToMember}
                     />
+                )}
 
-                    <RangeSwitcher
-                        view={view}
-                        rangeStart={rangeStart}
-                        rangeEnd={rangeEnd}
-                        timezone={timezone}
-                        maxRangeDays={maxRangeDays}
-                        onRangeSelect={goToRange}
-                        onShortcut={goToShortcut}
-                        onStep={step}
-                    />
-                </div>
+                <TimezoneSelect
+                    organization={organization.slug}
+                    timezone={timezone}
+                    readOnly={!viewingSelf}
+                />
+
+                <RangeSwitcher
+                    view={view}
+                    rangeStart={rangeStart}
+                    rangeEnd={rangeEnd}
+                    timezone={timezone}
+                    maxRangeDays={maxRangeDays}
+                    onRangeSelect={goToRange}
+                    onShortcut={goToShortcut}
+                    onStep={step}
+                    onViewChange={goToView}
+                />
             </div>
 
             <Tabs
                 value={tab}
                 onValueChange={(value) => goToTab(value as ScreencastsTab)}
-                className="gap-[18px]"
+                className="gap-4"
             >
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <TabsList>
                         <TabsTrigger value="all">
-                            All ({filterCounts.all})
+                            All
+                            <TabCount count={filterCounts.all} />
                         </TabsTrigger>
                         <TabsTrigger value="low_activity">
-                            Low activity ({filterCounts.lowActivity})
+                            Low activity
+                            <TabCount count={filterCounts.lowActivity} />
                         </TabsTrigger>
                     </TabsList>
                     <ZoomControl
@@ -315,13 +516,13 @@ export default function ScreencastsIndex({
                     />
                 </div>
 
-                {canDeleteForViewedMember && (
+                {showSelectionRow && (
                     <div className="flex min-h-8 items-center gap-3">
                         <div className="flex items-center gap-2">
                             <Checkbox
                                 id="select-all-captures"
+                                className="size-5 rounded-[6px] [&_svg]:size-3.5"
                                 checked={allCapturesChecked}
-                                disabled={allCaptureIds.length === 0}
                                 onCheckedChange={(checked) =>
                                     toggleCaptures(
                                         allCaptureIds,
@@ -331,32 +532,98 @@ export default function ScreencastsIndex({
                             />
                             <label
                                 htmlFor="select-all-captures"
-                                className="whitespace-nowrap text-slate-600 dark:text-slate-300"
+                                className="text-sm whitespace-nowrap"
                             >
                                 Select all
                             </label>
                         </div>
 
-                        {visibleSelectedIds.length > 0 && (
+                        {selectedGroups.length > 0 && (
                             <>
-                                <span className="text-sm whitespace-nowrap text-slate-500 tabular-nums dark:text-slate-400">
-                                    {selectedCaptureCount} selected
+                                <span className="text-sm whitespace-nowrap text-muted-foreground tabular-nums">
+                                    {selectedGroups.length} selected
                                 </span>
                                 <DeleteCapturesDialog
-                                    organization={organization.slug}
-                                    memberId={selectedMemberId}
-                                    selectedIds={visibleSelectedIds}
-                                    selectedCaptureCount={selectedCaptureCount}
-                                    onDeleted={() => setSelectedIds(new Set())}
+                                    {...deleteContext}
+                                    captureIds={visibleSelectedIds}
+                                    count={selectedGroups.length}
+                                    removedSeconds={removedSecondsFor(
+                                        selectedGroups,
+                                    )}
+                                    trigger={
+                                        <Button
+                                            variant="ghost"
+                                            size="sm"
+                                            className={
+                                                DANGER_TRIGGER_CLASS_NAME
+                                            }
+                                        >
+                                            <Trash2 />
+                                            Delete
+                                        </Button>
+                                    }
                                 />
                             </>
                         )}
                     </div>
                 )}
 
+                <Separator />
+
                 <TabsContent value="all">{capturesPanel}</TabsContent>
                 <TabsContent value="low_activity">{capturesPanel}</TabsContent>
             </Tabs>
+
+            <ScreencastViewer
+                groups={captureGroups}
+                openIndex={viewerIndex}
+                timezone={timezone}
+                onIndexChange={setViewerIndex}
+                actions={
+                    canDeleteForViewedMember &&
+                    openGroup !== undefined && (
+                        <DeleteCapturesDialog
+                            {...deleteContext}
+                            captureIds={openGroup.captures.map(
+                                (capture) => capture.id,
+                            )}
+                            count={1}
+                            removedSeconds={removedSecondsFor([openGroup])}
+                            trigger={
+                                <Button
+                                    variant="outline-neutral"
+                                    size="sm"
+                                    className={DANGER_TRIGGER_CLASS_NAME}
+                                >
+                                    <Trash2 />
+                                    Delete
+                                </Button>
+                            }
+                        />
+                    )
+                }
+                activity={(group) => (
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <ActivityBar
+                            kind="keyboard"
+                            count={group.captures[0].keystrokes}
+                            peak={peakFor(group.capturedAt)?.keystrokes ?? null}
+                            durationSeconds={group.captures[0].durationSeconds}
+                            showLabel
+                        />
+                        <ActivityBar
+                            kind="mouse"
+                            count={group.captures[0].mouseMovements}
+                            peak={
+                                peakFor(group.capturedAt)?.mouseMovements ??
+                                null
+                            }
+                            durationSeconds={group.captures[0].durationSeconds}
+                            showLabel
+                        />
+                    </div>
+                )}
+            />
         </>
     );
 }

@@ -41,6 +41,7 @@ Route::prefix('time')->as('time.')->group(function () {
 Route::prefix('screencasts')->as('screencasts.')->group(function () {
     Route::get('/', [ScreencastsController::class, 'index'])->name('index');
     Route::delete('/', [ScreencastsController::class, 'destroy'])->name('destroy');
+    Route::post('/restore', [ScreencastsController::class, 'restore'])->name('restore');
 });
 
 Route::prefix('settings')->as('organization.')->group(function () {

@@ -94,6 +94,29 @@ test('an activity submission is recorded once even when the same capture arrives
     });
 });
 
+test('an activity submission with counts stores the keystrokes and mouse movements', function () {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+    $session      = $organization->run(fn(): TrackingSession => TrackingSession::factory()->startedBy($member)->create());
+
+    processSubmit($organization, $member, 'activity', $session->client_session_id, [
+        'mouse_activity_percent'    => 40,
+        'keyboard_activity_percent' => 20,
+        'keystrokes'                => 57,
+        'mouse_movements'           => 210,
+        'captured_at'               => now()->startOfSecond()->toIso8601String(),
+    ]);
+
+    processDrain($organization, $session->client_session_id);
+
+    $organization->run(function () {
+        $activity = Activity::query()->sole();
+
+        expect($activity->keystrokes)->toBe(57)
+            ->and($activity->mouse_movements)->toBe(210);
+    });
+});
+
 test('a time report adds to the unsynced elapsed time', function () {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
@@ -212,6 +235,66 @@ test('a screenshot accepted right after its session is recorded against the peri
             ->and($screenshot->time_entry_id)->not->toBeNull();
     });
     Storage::disk(config('filesystems.default'))->assertExists($path);
+});
+
+/** @param array<int, array{minutesAgo: int, keystrokes: ?int, mouseMovements: ?int}> $samples */
+function processScreenshotAfterActivity(array $samples): Screenshot
+{
+    Storage::fake(config('filesystems.default'));
+
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+    $clientId     = Str::uuid()->toString();
+    $taskId       = taskReachableBy($organization, $member);
+    $path         = 'org/screenshot/capture.png';
+
+    Storage::disk(config('filesystems.default'))->put($path, 'image');
+
+    processSubmit($organization, $member, 'session', $clientId, processSessionPayload($taskId, $clientId, 'running'));
+
+    foreach ($samples as $sample) {
+        processSubmit($organization, $member, 'activity', $clientId, [
+            'mouse_activity_percent'    => 40,
+            'keyboard_activity_percent' => 20,
+            'keystrokes'                => $sample['keystrokes'],
+            'mouse_movements'           => $sample['mouseMovements'],
+            'captured_at'               => now()->subMinutes($sample['minutesAgo'])->startOfSecond()->toIso8601String(),
+        ]);
+    }
+
+    processSubmit($organization, $member, 'screenshot', $clientId, [
+        'client_id'     => $captureId = Str::uuid()->toString(),
+        'captured_at'   => now()->subMinutes(10)->startOfSecond()->toIso8601String(),
+        'display_index' => 0,
+        'disk'          => config('filesystems.default'),
+        'path'          => $path,
+    ]);
+
+    processDrain($organization, $clientId);
+
+    return $organization->run(fn(): Screenshot => Screenshot::query()->where('client_id', $captureId)->sole());
+}
+
+test('a screenshot sums the counts of the activity samples in its capture window', function () {
+    $screenshot = processScreenshotAfterActivity([
+        ['minutesAgo' => 25, 'keystrokes' => 1000, 'mouseMovements' => 1000],
+        ['minutesAgo' => 15, 'keystrokes' => 120, 'mouseMovements' => 300],
+        ['minutesAgo' => 12, 'keystrokes' => 80, 'mouseMovements' => null],
+    ]);
+
+    expect($screenshot->keystrokes)->toBe(200)
+        ->and($screenshot->mouse_movements)->toBe(300);
+});
+
+test('a screenshot whose window has no counted activity keeps null counts but still gets percentages', function () {
+    $screenshot = processScreenshotAfterActivity([
+        ['minutesAgo' => 15, 'keystrokes' => null, 'mouseMovements' => null],
+    ]);
+
+    expect($screenshot->keystrokes)->toBeNull()
+        ->and($screenshot->mouse_movements)->toBeNull()
+        ->and($screenshot->mouse_activity_percent)->toBe(40)
+        ->and($screenshot->keyboard_activity_percent)->toBe(20);
 });
 
 test('a screenshot that falls in no period fails and its stored image is removed', function () {

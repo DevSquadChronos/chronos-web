@@ -690,3 +690,157 @@ test('a manager only sees the teammate captures of projects they are assigned to
 
     $organization->run(fn() => expect($hidden->fresh()->trashed())->toBeFalse());
 });
+
+function screencastsTrackedEntry(Organization $organization, App\Models\User $member, string $startedAt, int $trackedSeconds, ?App\Models\Project $project = null): TimeEntry
+{
+    return $organization->run(fn(): TimeEntry => TimeEntry::factory()
+        ->forUser($member->id)
+        ->when($project !== null, fn($factory) => $factory->forProject($project))
+        ->create([
+            'started_at'       => $startedAt,
+            'ended_at'         => CarbonImmutable::parse($startedAt)->addSeconds(3600),
+            'captured_seconds' => 3600,
+            'tracked_seconds'  => $trackedSeconds,
+        ]));
+}
+
+test('trackedSeconds sums the viewed member tracked time inside the selected day', function () {
+    $member       = App\Models\User::factory()->withOrganization()->create(['timezone' => 'UTC']);
+    $organization = $member->currentOrganization;
+    $colleague    = activeMemberOf($organization, App\Support\DefaultOrganizationRoles::MEMBER);
+
+    screencastsTrackedEntry($organization, $member, '2026-09-16 09:00:00', 1800);
+    screencastsTrackedEntry($organization, $member, '2026-09-16 14:00:00', 2400);
+    screencastsTrackedEntry($organization, $member, '2026-09-15 23:00:00', 900);
+    screencastsTrackedEntry($organization, $member, '2026-09-17 00:00:00', 900);
+    screencastsTrackedEntry($organization, $colleague, '2026-09-16 10:00:00', 3000);
+
+    actingAs($member)
+        ->get(screencastsUrl($organization, ['view' => 'day', 'date' => '2026-09-16']))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->where('trackedSeconds', 4200)
+            ->where('memberName', $member->name));
+});
+
+test('trackedSeconds sums the whole week in week view', function () {
+    $member       = App\Models\User::factory()->withOrganization()->create(['timezone' => 'UTC']);
+    $organization = $member->currentOrganization;
+
+    screencastsTrackedEntry($organization, $member, '2026-09-14 09:00:00', 1000);
+    screencastsTrackedEntry($organization, $member, '2026-09-20 09:00:00', 2000);
+    screencastsTrackedEntry($organization, $member, '2026-09-21 09:00:00', 4000);
+
+    actingAs($member)
+        ->get(screencastsUrl($organization, ['view' => 'week', 'date' => '2026-09-16']))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->where('rangeStart', '2026-09-14')
+            ->where('trackedSeconds', 3000));
+});
+
+test('trackedSeconds for a manager ignores projects they are not assigned to', function () {
+    $owner        = App\Models\User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $manager      = activeMemberOf($organization, App\Support\DefaultOrganizationRoles::MANAGER);
+    $developer    = activeMemberOf($organization, App\Support\DefaultOrganizationRoles::MEMBER);
+
+    $organization->run(fn() => App\Models\User::query()->whereKey([$manager->id, $developer->id])->update(['timezone' => 'UTC']));
+
+    $projectA = editTimeProjectFor($organization, $manager);
+    $projectB = editTimeProjectFor($organization, $developer, 'Project B');
+    attachToProject($organization, $projectA, $developer);
+
+    screencastsTrackedEntry($organization, $developer, '2026-09-16 09:00:00', 1800, $projectA);
+    screencastsTrackedEntry($organization, $developer, '2026-09-16 11:00:00', 2400, $projectB);
+
+    actingAs($manager)
+        ->get(screencastsUrl($organization, ['member' => $developer->id, 'view' => 'day', 'date' => '2026-09-16']))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->where('trackedSeconds', 1800)
+            ->where('memberName', $developer->name));
+});
+
+test('capture rows expose their interval and raw activity counts', function () {
+    $member       = App\Models\User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $today        = CarbonImmutable::now('UTC')->toDateString();
+
+    screencastsCaptureFor($organization, $member, $today . 'T09:00:00Z', [
+        'duration_seconds' => 600,
+        'keystrokes'       => 300,
+        'mouse_movements'  => 450,
+    ]);
+
+    actingAs($member)
+        ->get(screencastsUrl($organization))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->where('captures.data.0.durationSeconds', 600)
+            ->where('captures.data.0.keystrokes', 300)
+            ->where('captures.data.0.mouseMovements', 450));
+});
+
+test('activityPeaks holds the busiest counts per local day in the member timezone', function () {
+    $member       = App\Models\User::factory()->withOrganization()->create(['timezone' => 'America/Sao_Paulo']);
+    $organization = $member->currentOrganization;
+
+    screencastsCaptureFor($organization, $member, '2026-09-16T12:00:00Z', ['keystrokes' => 600, 'mouse_movements' => 100]);
+    screencastsCaptureFor($organization, $member, '2026-09-16T15:00:00Z', ['keystrokes' => 200, 'mouse_movements' => 900]);
+    screencastsCaptureFor($organization, $member, '2026-09-17T01:00:00Z', ['keystrokes' => 50, 'mouse_movements' => 50]);
+    screencastsCaptureFor($organization, $member, '2026-09-17T12:00:00Z', ['keystrokes' => 70, 'mouse_movements' => null]);
+
+    actingAs($member)
+        ->get(screencastsUrl($organization, ['view' => 'week', 'date' => '2026-09-16']))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->where('activityPeaks', [
+                '2026-09-16' => ['keystrokes' => 600, 'mouseMovements' => 900],
+                '2026-09-17' => ['keystrokes' => 70, 'mouseMovements' => null],
+            ]));
+});
+
+test('activityPeaks ignore the active tab and the page', function () {
+    $member       = App\Models\User::factory()->withOrganization()->create(['timezone' => 'UTC']);
+    $organization = $member->currentOrganization;
+
+    $organization->run(function () use ($member) {
+        $entry = TimeEntry::factory()->forUser($member->id)->lasting(600)->onDay(CarbonImmutable::parse('2026-09-16'))->create();
+
+        Screenshot::factory()
+            ->count(61)
+            ->sequence(fn($sequence) => ['captured_at' => CarbonImmutable::parse('2026-09-16 08:00:00')->addMinutes($sequence->index)])
+            ->create(['time_entry_id' => $entry->id, 'keystrokes' => 10, 'mouse_movements' => 10, 'keyboard_activity_percent' => 1, 'mouse_activity_percent' => 1]);
+
+        Screenshot::factory()->create([
+            'time_entry_id'             => $entry->id,
+            'captured_at'               => '2026-09-16 07:00:00',
+            'keystrokes'                => 999,
+            'mouse_movements'           => 888,
+            'keyboard_activity_percent' => 90,
+            'mouse_activity_percent'    => 90,
+        ]);
+    });
+
+    $expected = ['2026-09-16' => ['keystrokes' => 999, 'mouseMovements' => 888]];
+
+    foreach ([['tab' => 'low_activity'], ['page' => 2], []] as $query) {
+        actingAs($member)
+            ->get(screencastsUrl($organization, ['view' => 'day', 'date' => '2026-09-16', ...$query]))
+            ->assertOk()
+            ->assertInertia(fn(Assert $page) => $page->where('activityPeaks', $expected));
+    }
+});
+
+test('a day whose screencasts carry no counts has no activity peak', function () {
+    $member       = App\Models\User::factory()->withOrganization()->create(['timezone' => 'UTC']);
+    $organization = $member->currentOrganization;
+
+    screencastsCaptureFor($organization, $member, '2026-09-16T09:00:00Z', ['keystrokes' => null, 'mouse_movements' => null]);
+
+    actingAs($member)
+        ->get(screencastsUrl($organization, ['view' => 'day', 'date' => '2026-09-16']))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page->where('activityPeaks', []));
+});

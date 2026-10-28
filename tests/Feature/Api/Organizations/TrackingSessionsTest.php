@@ -815,6 +815,43 @@ test('a later upsert does not restore the seconds a discarded screenshot took aw
     });
 });
 
+test('a later upsert counts a discarded multi-display capture once', function () {
+    $organization = Organization::factory()->create();
+    $member       = trackingMemberOf($organization);
+    $taskId       = trackingTaskFor($organization, $member);
+    $clientId     = Str::uuid()->toString();
+
+    $this->withHeaders(tokenHeaderFor($member))
+        ->postJson(trackingSessionsUrl($organization), trackingPayload($taskId, 'paused', [
+            ['2026-09-04T13:00:00Z', '2026-09-04T13:25:00Z'],
+        ], clientSessionId: $clientId))
+        ->assertAccepted();
+
+    $organization->run(function () {
+        $entryId = TimeEntry::query()->sole()->id;
+
+        foreach ([0, 1] as $displayIndex) {
+            Screenshot::factory()->deleted()->lasting(10 * 60)->create([
+                'time_entry_id' => $entryId,
+                'captured_at'   => '2026-09-04T13:10:00Z',
+                'display_index' => $displayIndex,
+            ]);
+        }
+    });
+
+    $this->withHeaders(tokenHeaderFor($member))
+        ->postJson(trackingSessionsUrl($organization), trackingPayload($taskId, 'paused', [
+            ['2026-09-04T13:00:00Z', '2026-09-04T13:25:00Z'],
+        ], clientSessionId: $clientId))
+        ->assertAccepted();
+
+    $organization->run(function () {
+        $entry = TimeEntry::query()->sole();
+
+        expect($entry->captured_seconds)->toBe(25 * 60)
+            ->and($entry->tracked_seconds)->toBe(15 * 60);
+    });
+});
 test('the tracked total on the time entries matches the session duration', function () {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);

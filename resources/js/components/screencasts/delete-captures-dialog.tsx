@@ -1,5 +1,5 @@
 import { useForm } from '@inertiajs/react';
-import { Trash2 } from 'lucide-react';
+import type { ReactNode } from 'react';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -11,59 +11,88 @@ import {
     AlertDialogTitle,
     AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
-import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
+import { formatDashboardDuration } from '@/lib/dashboard';
 import { destroy } from '@/routes/screencasts';
+import type { ScreencastsDeletedFlash } from '@/types/screencasts';
 
-type Props = Readonly<{
+export const DANGER_TRIGGER_CLASS_NAME =
+    'text-danger-500 hover:bg-danger-500/10 hover:text-danger-600 dark:text-danger-300 dark:hover:bg-danger-400/15 dark:hover:text-danger-200';
+
+export type DeleteContext = {
     organization: string;
     memberId: number;
-    selectedIds: number[];
-    selectedCaptureCount: number;
-    onDeleted: () => void;
-}>;
+    memberName: string;
+    periodLabel: string;
+    trackedSeconds: number;
+    reloadOnly: string[];
+    onDeleted: (flash: ScreencastsDeletedFlash) => void;
+};
+
+type Props = Readonly<
+    DeleteContext & {
+        captureIds: number[];
+        count: number;
+        removedSeconds: number;
+        trigger: ReactNode;
+    }
+>;
 
 export default function DeleteCapturesDialog({
     organization,
     memberId,
-    selectedIds,
-    selectedCaptureCount,
+    memberName,
+    periodLabel,
+    trackedSeconds,
+    reloadOnly,
     onDeleted,
+    captureIds,
+    count,
+    removedSeconds,
+    trigger,
 }: Props) {
     const { delete: destroyCaptures, processing, transform } = useForm({});
+    const single = count === 1;
+    const interval = formatDashboardDuration(
+        count > 0 ? removedSeconds / count : 0,
+    );
+    const after = Math.max(0, trackedSeconds - removedSeconds);
 
     function submit() {
-        transform(() => ({ ids: selectedIds, member: memberId }));
+        transform(() => ({ ids: captureIds, member: memberId }));
         destroyCaptures(destroy.url({ organization }), {
             preserveScroll: true,
-            only: ['captures', 'filterCounts'],
-            onSuccess: onDeleted,
+            only: reloadOnly,
+            onSuccess: (page) => {
+                const flash = page.flash.screencastsDeleted as
+                    | ScreencastsDeletedFlash
+                    | undefined;
+
+                if (flash) {
+                    onDeleted(flash);
+                }
+            },
         });
     }
 
     return (
         <AlertDialog>
-            <AlertDialogTrigger asChild>
-                <Button
-                    className="w-fit focus-visible:ring-0!"
-                    variant="link"
-                    size="icon-sm"
-                    aria-label={`Delete ${selectedCaptureCount} capture${selectedCaptureCount === 1 ? '' : 's'}`}
-                >
-                    <Trash2 />
-                </Button>
-            </AlertDialogTrigger>
+            <AlertDialogTrigger asChild>{trigger}</AlertDialogTrigger>
 
             <AlertDialogContent>
                 <AlertDialogHeader>
                     <AlertDialogTitle>
-                        Delete {selectedCaptureCount} capture
-                        {selectedCaptureCount === 1 ? '' : 's'}?
+                        {single
+                            ? 'Delete this screencast?'
+                            : `Delete ${count} screencasts?`}
                     </AlertDialogTitle>
                     <AlertDialogDescription>
-                        The selected captures and their time stamps will be
-                        removed from this day. This can be recovered by an
-                        administrator if needed.
+                        Each screencast stands for {interval} of tracked time.
+                        Deleting {single ? 'it' : 'them'} also removes{' '}
+                        {formatDashboardDuration(removedSeconds)} from{' '}
+                        {memberName}&apos;s total for {periodLabel}:{' '}
+                        {formatDashboardDuration(trackedSeconds)} becomes{' '}
+                        {formatDashboardDuration(after)}.
                     </AlertDialogDescription>
                 </AlertDialogHeader>
 
@@ -78,7 +107,9 @@ export default function DeleteCapturesDialog({
                         }}
                     >
                         {processing && <Spinner />}
-                        Delete
+                        {single
+                            ? 'Delete screencast'
+                            : `Delete ${count} screencasts`}
                     </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>
