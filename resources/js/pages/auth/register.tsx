@@ -47,7 +47,6 @@ export default function Register({
                             <div className="grid gap-2">
                                 <Label htmlFor="name">Name</Label>
                                 <Input
-                                    variant="brand"
                                     id="name"
                                     type="text"
                                     required
@@ -57,7 +56,6 @@ export default function Register({
                                     placeholder="Full name"
                                 />
                                 <InputError
-                                    variant="brand"
                                     message={errors.name}
                                     className="mt-2"
                                 />
@@ -66,7 +64,6 @@ export default function Register({
                             <div className="grid gap-2">
                                 <Label htmlFor="email">Email address</Label>
                                 <Input
-                                    variant="brand"
                                     id="email"
                                     type="email"
                                     required
@@ -76,16 +73,12 @@ export default function Register({
                                     defaultValue={email}
                                     readOnly={!!email}
                                 />
-                                <InputError
-                                    variant="brand"
-                                    message={errors.email}
-                                />
+                                <InputError message={errors.email} />
                             </div>
 
                             <div className="grid gap-2">
                                 <Label htmlFor="password">Password</Label>
                                 <PasswordInput
-                                    variant="brand"
                                     id="password"
                                     required
                                     autoComplete="new-password"
@@ -96,10 +89,7 @@ export default function Register({
                                         setPassword(event.target.value)
                                     }
                                 />
-                                <InputError
-                                    variant="brand"
-                                    message={errors.password}
-                                />
+                                <InputError message={errors.password} />
                                 <PasswordRequirements
                                     policy={passwordPolicy}
                                     password={password}
@@ -111,7 +101,6 @@ export default function Register({
                                     Confirm password
                                 </Label>
                                 <PasswordInput
-                                    variant="brand"
                                     id="password_confirmation"
                                     required
                                     autoComplete="new-password"
@@ -120,7 +109,6 @@ export default function Register({
                                     passwordrules={passwordRules}
                                 />
                                 <InputError
-                                    variant="brand"
                                     message={errors.password_confirmation}
                                 />
                             </div>
@@ -128,7 +116,7 @@ export default function Register({
 
                         <Button
                             type="submit"
-                            variant="brand"
+                            size="lg"
                             display="block"
                             data-test="register-user-button"
                             disabled={!passwordValid}
@@ -141,7 +129,7 @@ export default function Register({
 
                         <GoogleAuthButton intent="register" />
 
-                        <p className="text-center text-[13px] text-auth-text-3">
+                        <p className="text-center text-[13px] text-muted-foreground">
                             Already have an account?{' '}
                             <TextLink href={login()}>Log in</TextLink>
                         </p>

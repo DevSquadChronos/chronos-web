@@ -18,12 +18,12 @@ export default function ScreencastCard({
     return (
         <Link
             href={href}
-            className="group flex flex-col gap-2 rounded-lg focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:outline-none dark:focus-visible:ring-indigo-400"
+            className="group flex flex-col overflow-hidden rounded-2xl border border-border bg-card transition-colors hover:border-input focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >
-            <div className="aspect-[16/10] overflow-hidden rounded-lg bg-slate-50 ring-1 ring-slate-200 ring-inset dark:bg-slate-800 dark:ring-slate-700">
+            <div className="aspect-[16/10] overflow-hidden bg-muted">
                 {thumbnailUrl === null ? (
-                    <div className="flex size-full items-center justify-center text-slate-400 dark:text-slate-500">
-                        <ImageOff className="size-5" />
+                    <div className="flex size-full items-center justify-center text-muted-foreground">
+                        <ImageOff className="size-5" aria-hidden="true" />
                     </div>
                 ) : (
                     <img
@@ -34,7 +34,9 @@ export default function ScreencastCard({
                     />
                 )}
             </div>
-            {children}
+            <div className="flex flex-col gap-2 border-t border-divider px-4 py-3">
+                {children}
+            </div>
         </Link>
     );
 }

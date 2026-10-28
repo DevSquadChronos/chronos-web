@@ -80,7 +80,6 @@ export default function Login({ status, canResetPassword, email }: Props) {
                                 id="email"
                                 type="email"
                                 name="email"
-                                variant="brand"
                                 required
                                 autoFocus
                                 autoComplete="email"
@@ -95,7 +94,6 @@ export default function Login({ status, canResetPassword, email }: Props) {
                             />
                             <InputError
                                 id="email-error"
-                                variant="brand"
                                 message={errors.email}
                             />
                         </div>
@@ -121,7 +119,6 @@ export default function Login({ status, canResetPassword, email }: Props) {
                                 ref={passwordInputRef}
                                 id="password"
                                 name="password"
-                                variant="brand"
                                 required
                                 autoComplete="current-password"
                                 placeholder="••••••••"
@@ -135,7 +132,6 @@ export default function Login({ status, canResetPassword, email }: Props) {
                             />
                             <InputError
                                 id="password-error"
-                                variant="brand"
                                 message={errors.password}
                             />
                         </div>
@@ -144,7 +140,7 @@ export default function Login({ status, canResetPassword, email }: Props) {
 
                         <Button
                             type="submit"
-                            variant="brand"
+                            size="lg"
                             display="block"
                             className="mt-7"
                             aria-busy={processing}
@@ -159,7 +155,7 @@ export default function Login({ status, canResetPassword, email }: Props) {
 
                         <GoogleAuthButton intent="login" />
 
-                        <p className="mt-[22px] text-center text-[13px] text-auth-text-3">
+                        <p className="mt-[22px] text-center text-[13px] text-muted-foreground">
                             Don't have an account?{' '}
                             <TextLink href={register()}>Sign up</TextLink>
                         </p>

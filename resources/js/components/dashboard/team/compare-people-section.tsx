@@ -295,7 +295,7 @@ export default function ComparePeopleSection() {
                                             <div
                                                 className={cn(
                                                     'h-full rounded-full',
-                                                    METRIC_FILL_COLORS.brand,
+                                                    METRIC_FILL_COLORS.series,
                                                 )}
                                                 style={{
                                                     width: `${(row.trackedSeconds / maxTracked) * 100}%`,

@@ -30,12 +30,9 @@ export default function TeamSummarySection() {
             manualSeconds={summary.manualSeconds}
             idleSeconds={summary.idleSeconds}
             trackedCaption={trackedCaption(summary)}
-            trackedLinkText="Hours tracked report"
-            productiveLinkText="Websites & apps"
         >
             <MetricBar
                 label="Working now"
-                info="People tracking time right now"
                 seconds={summary.workingNowCount}
                 totalSeconds={summary.peopleCount}
                 valueLabel={`${summary.workingNowCount} of ${summary.peopleCount}`}

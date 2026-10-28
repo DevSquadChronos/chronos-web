@@ -11,6 +11,7 @@ use App\Models\TrackingSession;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Carbon\CarbonImmutable;
+use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
 
@@ -88,4 +89,27 @@ test('the export of one organization holds none of the user rows from another', 
     expect($content)->toContain('Alpha project')
         ->and($content)->toContain('Alpha task')
         ->and($content)->not->toContain('Bravo');
+});
+
+test('the viewer role and projects come from the current organization only', function () {
+    $user = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create();
+    $a    = $user->currentOrganization;
+    $b    = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create()->currentOrganization;
+
+    $b->users()->attach($user, ['role_id' => $b->roleIdFor(DefaultOrganizationRoles::MANAGER)]);
+
+    attachToProject($a, $a->run(fn() => Project::factory()->create(['name' => 'Alpha project'])), $user);
+    attachToProject($b, $b->run(fn() => Project::factory()->create(['name' => 'Bravo project'])), $user);
+
+    actingAs($user)
+        ->get(userDashboardUrl($a))
+        ->assertInertia(fn(Assert $page) => $page
+            ->where('viewer.role', 'Developer')
+            ->where('viewer.projects', ['Alpha project']));
+
+    actingAs($user)
+        ->get(userDashboardUrl($b))
+        ->assertInertia(fn(Assert $page) => $page
+            ->where('viewer.role', 'Product Manager')
+            ->where('viewer.projects', ['Bravo project']));
 });

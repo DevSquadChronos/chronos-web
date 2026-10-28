@@ -58,7 +58,7 @@ export default function TeamScreencastsSection({ hrefFor, timezone }: Props) {
     }
 
     return (
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-4">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-4">
             {recentScreencasts.data.map((capture) => {
                 const time = formatClock(capture.capturedAt, timezone);
 

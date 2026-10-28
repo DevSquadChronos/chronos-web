@@ -21,7 +21,6 @@ export default function ConfirmPassword() {
                         <div className="grid gap-2">
                             <Label htmlFor="password">Password</Label>
                             <PasswordInput
-                                variant="brand"
                                 id="password"
                                 name="password"
                                 placeholder="Password"
@@ -29,15 +28,12 @@ export default function ConfirmPassword() {
                                 autoFocus
                             />
 
-                            <InputError
-                                variant="brand"
-                                message={errors.password}
-                            />
+                            <InputError message={errors.password} />
                         </div>
 
                         <Button
                             type="submit"
-                            variant="brand"
+                            size="lg"
                             display="block"
                             disabled={processing}
                             data-test="confirm-password-button"

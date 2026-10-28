@@ -15,7 +15,7 @@ export default function AuthSplitLayout({
     const markMask = `url(${chronosMark}) center / contain no-repeat`;
 
     return (
-        <main className="relative isolate grid min-h-screen place-items-center overflow-hidden bg-[linear-gradient(180deg,var(--color-auth-bg)_0%,#DCD0EE_100%)] px-4 pt-16 pb-8 font-brand text-sm leading-normal text-auth-text tabular-nums antialiased min-[900px]:px-8 min-[900px]:py-[72px] dark:bg-[radial-gradient(70%_60%_at_100%_0%,rgba(95,32,135,.35),transparent_70%),linear-gradient(180deg,#120B2C,#0B0F22)]">
+        <main className="relative isolate grid min-h-screen place-items-center overflow-hidden bg-[linear-gradient(180deg,var(--color-background)_0%,#DCD0EE_100%)] px-4 pt-16 pb-8 font-sans text-sm leading-normal text-foreground tabular-nums antialiased min-[900px]:px-8 min-[900px]:py-[72px] dark:bg-[radial-gradient(70%_60%_at_100%_0%,rgba(95,32,135,.35),transparent_70%),linear-gradient(180deg,#120B2C,#0B0F22)]">
             <div
                 aria-hidden
                 className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(to_right,rgba(95,32,135,.07)_1px,transparent_1px),linear-gradient(to_bottom,rgba(95,32,135,.07)_1px,transparent_1px)] [mask-image:linear-gradient(180deg,#000_0%,transparent_30%)] bg-size-[86px_86px] dark:bg-[linear-gradient(to_right,rgba(212,196,234,.06)_1px,transparent_1px),linear-gradient(to_bottom,rgba(212,196,234,.06)_1px,transparent_1px)]"
@@ -28,7 +28,7 @@ export default function AuthSplitLayout({
                         resolvedAppearance === 'dark' ? 'light' : 'dark',
                     )
                 }
-                className="absolute top-5 right-5 z-10 flex h-8 items-center gap-2 rounded-full px-3.5 text-[13px] font-semibold text-auth-text-2 transition-colors hover:bg-auth-surface hover:text-auth-text focus-visible:ring-2 focus-visible:ring-auth-focus focus-visible:outline-none"
+                className="absolute top-5 right-5 z-10 flex h-8 items-center gap-2 rounded-full px-3.5 text-[13px] font-semibold text-body transition-colors hover:bg-card hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             >
                 <span className="flex items-center gap-2 dark:hidden">
                     <Moon className="size-4" />
@@ -40,7 +40,7 @@ export default function AuthSplitLayout({
                 </span>
             </button>
 
-            <div className="relative grid w-full max-w-[1126px] grid-cols-1 overflow-hidden rounded-[20px] border border-auth-border bg-auth-surface shadow-[0_32px_64px_-32px_rgba(42,11,110,.35)] min-[900px]:min-h-[690px] min-[900px]:grid-cols-[minmax(0,460fr)_minmax(0,666fr)] dark:border-[rgba(212,196,234,.14)] dark:bg-[rgba(17,26,46,.72)] dark:shadow-[0_32px_64px_-24px_rgba(0,0,0,.6)] dark:backdrop-blur-[18px]">
+            <div className="relative grid w-full max-w-[1126px] grid-cols-1 overflow-hidden rounded-[20px] border border-border bg-card shadow-[0_32px_64px_-32px_rgba(42,11,110,.35)] min-[900px]:min-h-[690px] min-[900px]:grid-cols-[minmax(0,460fr)_minmax(0,666fr)] dark:border-[rgba(212,196,234,.14)] dark:bg-[rgba(17,26,46,.72)] dark:shadow-[0_32px_64px_-24px_rgba(0,0,0,.6)] dark:backdrop-blur-[18px]">
                 <aside className="relative isolate flex flex-col gap-10 overflow-hidden bg-[radial-gradient(120%_60%_at_0%_0%,rgba(122,52,173,.55),transparent_60%),radial-gradient(90%_50%_at_100%_100%,rgba(42,11,110,.7),transparent_70%),linear-gradient(180deg,#140B2E_0%,var(--color-oxford)_55%)] p-7 text-[#E7E3F0] min-[900px]:gap-0 min-[900px]:px-[42px] min-[900px]:pt-[42px] min-[900px]:pb-10">
                     <div
                         aria-hidden
@@ -86,17 +86,17 @@ export default function AuthSplitLayout({
                 >
                     <div className="flex w-full max-w-[432px] flex-col">
                         {eyebrow && (
-                            <span className="text-[11px] font-bold tracking-[.14em] text-auth-brand-text uppercase">
+                            <span className="text-[11px] font-bold tracking-[.14em] text-brand uppercase">
                                 {eyebrow}
                             </span>
                         )}
                         <h1
                             id={titleId}
-                            className="mt-1.5 mb-1 text-[30px] leading-[1.15] font-extrabold tracking-[-.025em] text-auth-text"
+                            className="mt-1.5 mb-1 text-[30px] leading-[1.15] font-extrabold tracking-[-.025em] text-foreground"
                         >
                             {title}
                         </h1>
-                        <p className="text-auth-text-2">{description}</p>
+                        <p className="text-body">{description}</p>
 
                         <div className="mt-8">{children}</div>
                     </div>
