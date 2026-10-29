@@ -28,7 +28,8 @@ class GetProjectJiraStatus
                 'id'   => $link->jira_board_id,
                 'name' => $link->jira_board_name,
             ] : null,
-            'sync' => $link instanceof ProjectJiraLink ? [
+            'hoursPerPoint' => $link?->hours_per_point,
+            'sync'          => $link instanceof ProjectJiraLink ? [
                 'status'       => $link->sync_status,
                 'lastSyncedAt' => $link->last_synced_at?->toFormattedDateString(),
                 'summary'      => $link->last_sync_summary,
