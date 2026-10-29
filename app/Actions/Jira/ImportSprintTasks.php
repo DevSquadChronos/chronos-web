@@ -17,11 +17,11 @@ class ImportSprintTasks
      *
      * @return array{imported: int, skipped: int}
      */
-    public function handle(Project $project, array $issues): array
+    public function handle(Project $project, array $issues, ?float $hoursPerPoint = null): array
     {
         $memberIdsByEmail = $this->memberIdsByEmail($project);
 
-        return DB::transaction(function () use ($project, $issues, $memberIdsByEmail) {
+        return DB::transaction(function () use ($project, $issues, $memberIdsByEmail, $hoursPerPoint) {
             $imported = 0;
             $skipped  = 0;
 
@@ -37,7 +37,8 @@ class ImportSprintTasks
                         'jira_issue_key'       => $issue->key,
                         'title'                => $issue->title,
                         'description'          => $issue->description,
-                        'estimate_seconds'     => $issue->estimateSeconds,
+                        'story_points'         => $issue->storyPoints,
+                        'estimate_seconds'     => $this->resolveEstimateSeconds($issue, $hoursPerPoint),
                         'requested_by_user_id' => $this->resolveMemberId($memberIdsByEmail, $issue->reporterEmail),
                     ],
                 );
@@ -51,6 +52,27 @@ class ImportSprintTasks
 
             return ['imported' => $imported, 'skipped' => $skipped];
         });
+    }
+
+    /**
+     * The task estimate in seconds. Jira's time-based original estimate wins when
+     * set; otherwise the issue's story points are converted using the project's
+     * hours-per-point rate, falling back to the configured default (1 point = 2
+     * hours), since point-based teams never fill the time estimate.
+     */
+    private function resolveEstimateSeconds(JiraIssue $issue, ?float $hoursPerPoint): ?int
+    {
+        if ($issue->estimateSeconds !== null) {
+            return $issue->estimateSeconds;
+        }
+
+        if ($issue->storyPoints === null) {
+            return null;
+        }
+
+        $hoursPerPoint ??= (float) config('jira.hours_per_point');
+
+        return (int) round($issue->storyPoints * $hoursPerPoint * 3600);
     }
 
     /**
