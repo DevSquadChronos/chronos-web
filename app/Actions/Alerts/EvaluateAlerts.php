@@ -10,6 +10,7 @@ use App\Enums\AlertAudience;
 use App\Enums\AlertNotificationKind;
 use App\Enums\AlertType;
 use App\Enums\DashboardPeriod;
+use App\Enums\TrackingSessionStatus;
 use App\Events\AlertNotification as AlertNotificationEvent;
 use App\Models\Alert;
 use App\Models\AlertNotification;
@@ -253,14 +254,21 @@ class EvaluateAlerts
     }
 
     /**
+     * Total tracked time per member and task, combining persisted time entries
+     * with the in-progress time of a running session (`unsynced_elapsed_ms`)
+     * that has not been folded into a time entry yet, so a crossing is detected
+     * live instead of only after the member pauses.
+     *
      * @param Collection<int, int> $memberIds
      * @param Collection<int, int> $projectIds
-     * @return Collection<int, object{user_id: int, task_id: int, total: int|string}>
+     * @return Collection<int, object{user_id: int, task_id: int, total: int}>
      */
     private function taskTotals(Collection $memberIds, Collection $projectIds): Collection
     {
-        /** @var Collection<int, object{user_id: int, task_id: int, total: int|string}> $totals */
-        $totals = DB::table('time_entries')
+        /** @var array<string, int> $totals */
+        $totals = [];
+
+        $persisted = DB::table('time_entries')
             ->where('organization_id', $this->organization()->id)
             ->whereNull('deleted_at')
             ->whereIn('user_id', $memberIds)
@@ -270,7 +278,33 @@ class EvaluateAlerts
             ->groupBy('user_id', 'task_id')
             ->get();
 
-        return $totals;
+        foreach ($persisted as $row) {
+            $totals["{$row->user_id}:{$row->task_id}"] = (int) $row->total;
+        }
+
+        $live = DB::table('tracking_sessions')
+            ->join('tasks', 'tasks.id', '=', 'tracking_sessions.task_id')
+            ->where('tracking_sessions.organization_id', $this->organization()->id)
+            ->where('tracking_sessions.status', TrackingSessionStatus::Running->value)
+            ->whereIn('tracking_sessions.user_id', $memberIds)
+            ->whereIn('tasks.project_id', $projectIds)
+            ->selectRaw('tracking_sessions.user_id, tracking_sessions.task_id, SUM(tracking_sessions.unsynced_elapsed_ms) as unsynced_ms')
+            ->groupBy('tracking_sessions.user_id', 'tracking_sessions.task_id')
+            ->get();
+
+        foreach ($live as $row) {
+            $key          = "{$row->user_id}:{$row->task_id}";
+            $totals[$key] = ($totals[$key] ?? 0) + intdiv((int) $row->unsynced_ms, 1000);
+        }
+
+        /** @var Collection<int, object{user_id: int, task_id: int, total: int}> $result */
+        $result = collect($totals)->map(function (int $total, string $key): object {
+            [$userId, $taskId] = explode(':', $key);
+
+            return (object) ['user_id' => (int) $userId, 'task_id' => (int) $taskId, 'total' => $total];
+        })->values();
+
+        return $result;
     }
 
     /**

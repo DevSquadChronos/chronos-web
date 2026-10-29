@@ -3,9 +3,11 @@
 declare(strict_types = 1);
 
 use App\Enums\AlertNotificationKind;
+use App\Enums\TrackingSessionStatus;
 use App\Events\AlertNotification;
 use App\Models\AlertNotification as AlertNotificationModel;
 use App\Models\TimeEntry;
+use App\Models\TrackingSession;
 use Illuminate\Support\Facades\Event;
 
 test('a crossing fires one notification with the filled body and task id', function () {
@@ -83,6 +85,61 @@ test('a second sweep with no new time stays silent', function () {
 
 test('a paused alert never fires', function () {
     [$organization] = hoursFixture(7200, active: false);
+
+    Event::fake([AlertNotification::class]);
+
+    runEvaluate($organization);
+
+    Event::assertNotDispatched(AlertNotification::class);
+});
+
+test('in-progress tracking crosses live from unsynced time without a closed period', function () {
+    [$organization, $member, , $task] = hoursFixture(0);
+
+    $organization->run(fn(): TrackingSession => TrackingSession::factory()->create([
+        'user_id'             => $member->id,
+        'task_id'             => $task->id,
+        'status'              => TrackingSessionStatus::Running,
+        'unsynced_elapsed_ms' => 7200 * 1000,
+    ]));
+
+    Event::fake([AlertNotification::class]);
+
+    runEvaluate($organization);
+
+    Event::assertDispatchedTimes(AlertNotification::class, 1);
+    Event::assertDispatched(AlertNotification::class, fn(AlertNotification $event): bool => $event->recipientId === $member->id
+        && $event->kind === AlertNotificationKind::HoursOnTask
+        && $event->taskId === $task->id
+        && $event->body === 'You have added 2h to Design system audit. Keep the description up to date.');
+});
+
+test('live tracking time adds on top of persisted time to reach the next crossing', function () {
+    [$organization, $member, , $task] = hoursFixture(6600);
+
+    $organization->run(fn(): TrackingSession => TrackingSession::factory()->create([
+        'user_id'             => $member->id,
+        'task_id'             => $task->id,
+        'status'              => TrackingSessionStatus::Running,
+        'unsynced_elapsed_ms' => 1200 * 1000,
+    ]));
+
+    Event::fake([AlertNotification::class]);
+
+    runEvaluate($organization);
+
+    Event::assertDispatchedTimes(AlertNotification::class, 1);
+    Event::assertDispatched(AlertNotification::class, fn(AlertNotification $event): bool => str_contains($event->body, 'added 2h to'));
+});
+
+test('a paused session does not contribute its in-progress time', function () {
+    [$organization, $member, , $task] = hoursFixture(0);
+
+    $organization->run(fn(): TrackingSession => TrackingSession::factory()->paused()->create([
+        'user_id'             => $member->id,
+        'task_id'             => $task->id,
+        'unsynced_elapsed_ms' => 7200 * 1000,
+    ]));
 
     Event::fake([AlertNotification::class]);
 
