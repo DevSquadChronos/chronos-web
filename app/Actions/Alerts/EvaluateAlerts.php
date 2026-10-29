@@ -84,25 +84,49 @@ class EvaluateAlerts
 
             $current = (int) floor((int) $row->total / $everySeconds);
 
-            for ($multiple = 1; $multiple <= $current; $multiple++) {
-                $body = $this->fillMessage->handle($alert, [
-                    'member'  => (string) $members->get((int) $row->user_id)->name,
-                    'task'    => $task->title,
-                    'project' => (string) $task->project->name,
-                    'hours'   => (int) round($multiple * $everySeconds),
-                ]);
-
-                $this->emit(new AlertCrossing(
-                    alert: $alert,
-                    memberId: (int) $row->user_id,
-                    kind: AlertNotificationKind::HoursOnTask,
-                    crossingKey: "t{$task->id}:mult:{$multiple}",
-                    title: $alert->name,
-                    body: $body,
-                    taskId: $task->id,
-                ));
+            if ($current < 1) {
+                continue;
             }
+
+            $memberId  = (int) $row->user_id;
+            $latestKey = $this->hourlyKey($task, $current, $everySeconds);
+
+            if (!$this->claimCrossing($alert, $memberId, AlertNotificationKind::HoursOnTask, $latestKey, $task->id)) {
+                continue;
+            }
+
+            $earlierKeys = collect($current > 1 ? range(1, $current - 1) : [])
+                ->map(fn(int $multiple): string => $this->hourlyKey($task, $multiple, $everySeconds));
+
+            $this->recordSilently($alert, $memberId, AlertNotificationKind::HoursOnTask, $earlierKeys, $task->id);
+
+            $body = $this->fillMessage->handle($alert, [
+                'member'  => (string) $members->get($memberId)->name,
+                'task'    => $task->title,
+                'project' => (string) $task->project->name,
+                'hours'   => (int) round($current * $everySeconds),
+            ]);
+
+            $this->dispatch(new AlertCrossing(
+                alert: $alert,
+                memberId: $memberId,
+                kind: AlertNotificationKind::HoursOnTask,
+                crossingKey: $latestKey,
+                title: $alert->name,
+                body: $body,
+                taskId: $task->id,
+            ));
         }
+    }
+
+    private function hourlyKey(Task $task, int $multiple, float $everySeconds): string
+    {
+        return "t{$task->id}:sec:" . (int) round($multiple * $everySeconds);
+    }
+
+    private function estimateKey(Task $task, int $threshold): string
+    {
+        return "t{$task->id}:th:{$threshold}";
     }
 
     /**
@@ -134,30 +158,42 @@ class EvaluateAlerts
 
             $percent = (int) $row->total / $task->estimate_seconds * 100;
 
-            foreach ($thresholds as $threshold) {
-                if ($threshold > $percent) {
-                    continue;
-                }
+            $reached = $thresholds->filter(fn(int $threshold): bool => $threshold <= $percent)->values();
+            $latest  = $reached->last();
 
-                $body = $this->fillMessage->handle($alert, [
-                    'member'   => (string) $members->get((int) $row->user_id)->name,
-                    'task'     => $task->title,
-                    'project'  => (string) $task->project->name,
-                    'percent'  => $threshold,
-                    'estimate' => (int) $task->estimate_seconds,
-                    'tracked'  => (int) $row->total,
-                ]);
-
-                $this->emit(new AlertCrossing(
-                    alert: $alert,
-                    memberId: (int) $row->user_id,
-                    kind: AlertNotificationKind::TaskEstimate,
-                    crossingKey: "t{$task->id}:th:{$threshold}",
-                    title: $alert->name,
-                    body: $body,
-                    taskId: $task->id,
-                ));
+            if ($latest === null) {
+                continue;
             }
+
+            $memberId  = (int) $row->user_id;
+            $latestKey = $this->estimateKey($task, $latest);
+
+            if (!$this->claimCrossing($alert, $memberId, AlertNotificationKind::TaskEstimate, $latestKey, $task->id)) {
+                continue;
+            }
+
+            $earlierKeys = $reached->slice(0, -1)->map(fn(int $threshold): string => $this->estimateKey($task, $threshold))->values();
+
+            $this->recordSilently($alert, $memberId, AlertNotificationKind::TaskEstimate, $earlierKeys, $task->id);
+
+            $body = $this->fillMessage->handle($alert, [
+                'member'   => (string) $members->get($memberId)->name,
+                'task'     => $task->title,
+                'project'  => (string) $task->project->name,
+                'percent'  => $latest,
+                'estimate' => (int) $task->estimate_seconds,
+                'tracked'  => (int) $row->total,
+            ]);
+
+            $this->dispatch(new AlertCrossing(
+                alert: $alert,
+                memberId: $memberId,
+                kind: AlertNotificationKind::TaskEstimate,
+                crossingKey: $latestKey,
+                title: $alert->name,
+                body: $body,
+                taskId: $task->id,
+            ));
         }
     }
 
@@ -195,13 +231,17 @@ class EvaluateAlerts
                 continue;
             }
 
+            if (!$this->claimCrossing($alert, $memberId, AlertNotificationKind::IdleTime, "day:{$today}", null)) {
+                continue;
+            }
+
             $body = $this->fillMessage->handle($alert, [
                 'member'  => (string) $member->name,
-                'idle'    => $idle,
+                'idle'    => (int) round($idle / $tracked * 100),
                 'tracked' => $tracked,
             ]);
 
-            $this->emit(new AlertCrossing(
+            $this->dispatch(new AlertCrossing(
                 alert: $alert,
                 memberId: $memberId,
                 kind: AlertNotificationKind::IdleTime,
@@ -291,24 +331,48 @@ class EvaluateAlerts
         return [$memberIds->values(), $scopedProjectIds->values()];
     }
 
-    private function emit(AlertCrossing $crossing): void
+    private function claimCrossing(Alert $alert, int $memberId, AlertNotificationKind $kind, string $crossingKey, ?int $taskId): bool
     {
-        $record = AlertNotification::query()->firstOrCreate(
+        return AlertNotification::query()->firstOrCreate(
             [
-                'alert_id'     => $crossing->alert->id,
-                'user_id'      => $crossing->memberId,
-                'crossing_key' => $crossing->crossingKey,
+                'alert_id'     => $alert->id,
+                'user_id'      => $memberId,
+                'crossing_key' => $crossingKey,
             ],
             [
-                'task_id' => $crossing->taskId,
-                'kind'    => $crossing->kind,
+                'task_id' => $taskId,
+                'kind'    => $kind,
             ],
-        );
+        )->wasRecentlyCreated;
+    }
 
-        if (!$record->wasRecentlyCreated) {
+    /**
+     * @param Collection<int, string> $crossingKeys
+     */
+    private function recordSilently(Alert $alert, int $memberId, AlertNotificationKind $kind, Collection $crossingKeys, ?int $taskId): void
+    {
+        if ($crossingKeys->isEmpty()) {
             return;
         }
 
+        $now = now();
+
+        $rows = $crossingKeys->map(fn(string $crossingKey): array => [
+            'organization_id' => $this->organization()->id,
+            'alert_id'        => $alert->id,
+            'user_id'         => $memberId,
+            'task_id'         => $taskId,
+            'kind'            => $kind->value,
+            'crossing_key'    => $crossingKey,
+            'created_at'      => $now,
+            'updated_at'      => $now,
+        ])->all();
+
+        AlertNotification::query()->insertOrIgnore($rows);
+    }
+
+    private function dispatch(AlertCrossing $crossing): void
+    {
         $slug = $this->organization()->slug;
 
         $this->resolveRecipients->handle($crossing->alert, $crossing->memberId)

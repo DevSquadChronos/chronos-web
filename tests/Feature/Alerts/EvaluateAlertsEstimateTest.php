@@ -6,6 +6,7 @@ use App\Enums\AlertNotificationKind;
 use App\Enums\AlertRecipient;
 use App\Events\AlertNotification;
 use App\Models\Alert;
+use App\Models\AlertNotification as AlertNotificationModel;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\TimeEntry;
@@ -72,16 +73,23 @@ test('fires at the reached threshold with the filled body and task id', function
         && $event->body === 'You have used 80% of the 10h estimate for API cleanup.');
 });
 
-test('fires once for each threshold crossed', function () {
-    [$organization] = estimateFixture(30600, 36000, [50, 80, 100]);
+test('fires once for the highest reached threshold and records the lower ones silently', function () {
+    [$organization, $member, $alert, $task] = estimateFixture(30600, 36000, [50, 80, 100]);
 
     Event::fake([AlertNotification::class]);
 
     runEvaluate($organization);
 
-    Event::assertDispatchedTimes(AlertNotification::class, 2);
-    Event::assertDispatched(AlertNotification::class, fn(AlertNotification $event): bool => str_contains($event->body, 'used 50%'));
+    Event::assertDispatchedTimes(AlertNotification::class, 1);
     Event::assertDispatched(AlertNotification::class, fn(AlertNotification $event): bool => str_contains($event->body, 'used 80%'));
+
+    $keys = $organization->run(fn(): array => AlertNotificationModel::query()
+        ->where('alert_id', $alert->id)
+        ->where('user_id', $member->id)
+        ->pluck('crossing_key')
+        ->all());
+
+    expect($keys)->toEqualCanonicalizing(["t{$task->id}:th:50", "t{$task->id}:th:80"]);
 });
 
 test('skips a task without an estimate', function () {

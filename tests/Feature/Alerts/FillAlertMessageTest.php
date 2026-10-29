@@ -20,7 +20,6 @@ test('fills the hours-on-task message with task name and compact hours', functio
 test('renders sub-hour and mixed durations compactly', function () {
     expect(filledMessage('{hours}', ['hours' => 1800]))->toBe('30m');
     expect(filledMessage('{hours}', ['hours' => 5400]))->toBe('1h30');
-    expect(filledMessage('{idle}', ['idle' => 3180]))->toBe('53m');
     expect(filledMessage('{tracked}', ['tracked' => 28800]))->toBe('8h');
 });
 
@@ -34,12 +33,12 @@ test('fills the estimate message with an integer percentage and durations', func
         ->and(filledMessage('{estimate}', ['estimate' => 36000]))->toBe('10h');
 });
 
-test('fills the idle message with member, idle and tracked', function () {
+test('fills the idle message with member, idle percentage and tracked', function () {
     expect(filledMessage('{member} is {idle} idle out of {tracked} today.', [
         'member'  => 'Emily',
-        'idle'    => 3000,
+        'idle'    => 21,
         'tracked' => 14400,
-    ]))->toBe('Emily is 50m idle out of 4h today.');
+    ]))->toBe('Emily is 21% idle out of 4h today.');
 });
 
 test('leaves placeholders with no matching context untouched', function () {

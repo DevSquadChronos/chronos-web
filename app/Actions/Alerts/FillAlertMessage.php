@@ -17,9 +17,9 @@ class FillAlertMessage
 
         foreach ($context as $key => $value) {
             $replacements['{' . $key . '}'] = match ($key) {
-                'percent'                              => $value . '%',
-                'hours', 'estimate', 'tracked', 'idle' => $this->duration((int) $value),
-                default                                => (string) $value,
+                'percent', 'idle'              => $value . '%',
+                'hours', 'estimate', 'tracked' => $this->duration((int) $value),
+                default                        => (string) $value,
             };
         }
 

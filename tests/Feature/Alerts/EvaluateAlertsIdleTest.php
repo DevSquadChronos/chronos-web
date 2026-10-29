@@ -75,7 +75,7 @@ test('fires once above the threshold after enough tracked time, with no task id'
     Event::assertDispatched(AlertNotification::class, fn(AlertNotification $event): bool => $event->recipientId === $member->id
         && $event->kind === AlertNotificationKind::IdleTime
         && $event->taskId === null
-        && $event->body === 'Your idle time today is 50m. Pause the timer.');
+        && $event->body === 'Your idle time today is 21%. Pause the timer.');
 });
 
 test('stays silent below the start-checking-after floor', function () {

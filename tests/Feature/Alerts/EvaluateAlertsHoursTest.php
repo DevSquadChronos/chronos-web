@@ -4,6 +4,8 @@ declare(strict_types = 1);
 
 use App\Enums\AlertNotificationKind;
 use App\Events\AlertNotification;
+use App\Models\AlertNotification as AlertNotificationModel;
+use App\Models\TimeEntry;
 use Illuminate\Support\Facades\Event;
 
 test('a crossing fires one notification with the filled body and task id', function () {
@@ -22,16 +24,50 @@ test('a crossing fires one notification with the filled body and task id', funct
         && $event->organizationSlug === $organization->slug);
 });
 
-test('a jump across two multiples fires once per newly crossed multiple', function () {
-    [$organization] = hoursFixture(15000);
+test('a jump across multiples fires once for the latest and records the earlier ones silently', function () {
+    [$organization, $member, $alert, $task] = hoursFixture(15000);
 
     Event::fake([AlertNotification::class]);
 
     runEvaluate($organization);
 
-    Event::assertDispatchedTimes(AlertNotification::class, 2);
-    Event::assertDispatched(AlertNotification::class, fn(AlertNotification $event): bool => str_contains($event->body, 'added 2h to'));
+    Event::assertDispatchedTimes(AlertNotification::class, 1);
     Event::assertDispatched(AlertNotification::class, fn(AlertNotification $event): bool => str_contains($event->body, 'added 4h to'));
+
+    $keys = $organization->run(fn(): array => AlertNotificationModel::query()
+        ->where('alert_id', $alert->id)
+        ->where('user_id', $member->id)
+        ->pluck('crossing_key')
+        ->all());
+
+    expect($keys)->toEqualCanonicalizing(["t{$task->id}:sec:7200", "t{$task->id}:sec:14400"]);
+});
+
+test('raising the repeat-every interval still notifies at the next crossing', function () {
+    [$organization, $member, $alert, $task] = hoursFixture(28800, everyHours: 1);
+
+    Event::fake([AlertNotification::class]);
+
+    runEvaluate($organization);
+
+    Event::assertDispatchedTimes(AlertNotification::class, 1);
+
+    $organization->run(function () use ($alert, $task, $member): void {
+        $alert->update(['every_hours' => 2]);
+
+        TimeEntry::factory()->create([
+            'project_id'       => $task->project_id,
+            'task_id'          => $task->id,
+            'user_id'          => $member->id,
+            'tracked_seconds'  => 7200,
+            'captured_seconds' => 7200,
+        ]);
+    });
+
+    runEvaluate($organization);
+
+    Event::assertDispatchedTimes(AlertNotification::class, 2);
+    Event::assertDispatched(AlertNotification::class, fn(AlertNotification $event): bool => str_contains($event->body, 'added 10h to'));
 });
 
 test('a second sweep with no new time stays silent', function () {

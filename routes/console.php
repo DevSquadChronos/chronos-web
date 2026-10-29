@@ -12,4 +12,4 @@ Artisan::command('inspire', function () {
 
 Schedule::command('tracking-submissions:prune')->daily();
 
-Schedule::command('alerts:evaluate')->everyMinute()->withoutOverlapping();
+Schedule::command('alerts:evaluate')->everyMinute()->withoutOverlapping()->onOneServer();
