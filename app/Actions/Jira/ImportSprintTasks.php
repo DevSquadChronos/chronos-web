@@ -37,6 +37,7 @@ class ImportSprintTasks
                         'jira_issue_key'       => $issue->key,
                         'title'                => $issue->title,
                         'description'          => $issue->description,
+                        'estimate_seconds'     => $issue->estimateSeconds,
                         'requested_by_user_id' => $this->resolveMemberId($memberIdsByEmail, $issue->reporterEmail),
                     ],
                 );

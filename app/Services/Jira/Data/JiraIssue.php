@@ -13,6 +13,7 @@ readonly class JiraIssue
         public ?string $description,
         public ?string $assigneeEmail,
         public ?string $reporterEmail,
+        public ?int $estimateSeconds = null,
     ) {}
 
     /** @param array<string, mixed> $issue */
@@ -29,6 +30,7 @@ readonly class JiraIssue
             description: self::plainTextDescription($fields['description'] ?? null),
             assigneeEmail: is_string($assignee['emailAddress'] ?? null) ? $assignee['emailAddress'] : null,
             reporterEmail: is_string($reporter['emailAddress'] ?? null) ? $reporter['emailAddress'] : null,
+            estimateSeconds: is_numeric($fields['timeoriginalestimate'] ?? null) ? (int) $fields['timeoriginalestimate'] : null,
         );
     }
 

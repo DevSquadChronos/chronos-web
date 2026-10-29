@@ -184,7 +184,7 @@ class JiraService
     {
         return $credentials->siteUrl() . self::AGILE_API_PATH
             . '/sprint/' . rawurlencode($sprintId)
-            . '/issue?startAt=' . $startAt . '&maxResults=50&fields=summary,description,assignee,reporter';
+            . '/issue?startAt=' . $startAt . '&maxResults=50&fields=summary,description,assignee,reporter,timeoriginalestimate';
     }
 
     /** @throws JiraConnectionFailed */

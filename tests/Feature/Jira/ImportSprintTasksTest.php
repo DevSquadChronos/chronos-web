@@ -9,7 +9,7 @@ use App\Models\User;
 use App\Services\Jira\Data\JiraIssue;
 use Illuminate\Support\Facades\DB;
 
-/** @param array{id?: string, key?: string, title?: string, description?: ?string, assigneeEmail?: ?string, reporterEmail?: ?string} $overrides */
+/** @param array{id?: string, key?: string, title?: string, description?: ?string, assigneeEmail?: ?string, reporterEmail?: ?string, estimateSeconds?: ?int} $overrides */
 function sprintIssue(array $overrides = []): JiraIssue
 {
     return new JiraIssue(
@@ -19,6 +19,7 @@ function sprintIssue(array $overrides = []): JiraIssue
         description: $overrides['description'] ?? 'Users cannot log in.',
         assigneeEmail: $overrides['assigneeEmail'] ?? null,
         reporterEmail: $overrides['reporterEmail'] ?? null,
+        estimateSeconds: $overrides['estimateSeconds'] ?? null,
     );
 }
 
@@ -38,6 +39,19 @@ test('it creates a task per new issue and reports the summary', function () {
         expect($task->title)->toBe('Fix the login bug')
             ->and($task->jira_issue_id)->toBe('10050')
             ->and($task->jira_issue_key)->toBe('HSP-42');
+    });
+});
+
+test('it stores the original estimate from Jira in seconds', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $organization->run(function () {
+        $project = Project::factory()->create();
+
+        new ImportSprintTasks()->handle($project, [sprintIssue(['estimateSeconds' => 36000])]);
+
+        expect(Task::query()->where('project_id', $project->id)->sole()->estimate_seconds)->toBe(36000);
     });
 });
 
