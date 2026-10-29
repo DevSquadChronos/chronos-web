@@ -1443,3 +1443,19 @@ test('a resync does not delete an adjusted entry whose period is no longer submi
         expect(TimeEntry::query()->whereNotNull('manually_adjusted_at')->exists())->toBeTrue();
     });
 });
+
+test('a session on a jira task that a sync retired is still accepted', function () {
+    $organization = Organization::factory()->create();
+    $member       = trackingMemberOf($organization);
+    $taskId       = trackingTaskFor($organization, $member);
+    $clientId     = Str::uuid()->toString();
+
+    $organization->run(fn() => Task::query()->whereKey($taskId)->update(['is_from_jira' => true, 'jira_task_id' => null, 'jira_issue_id' => '10001']));
+
+    $response = $this->withHeaders(tokenHeaderFor($member))->postJson(trackingSessionsUrl($organization), trackingPayload($taskId, 'paused', [
+        ['2026-09-04T13:00:00Z', '2026-09-04T13:25:00Z'],
+    ], clientSessionId: $clientId));
+
+    $response->assertAccepted();
+    expect(recordedTrackingSession($organization, $clientId)['duration_seconds'])->toBe(25 * 60);
+});

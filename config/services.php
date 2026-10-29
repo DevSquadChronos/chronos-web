@@ -37,6 +37,12 @@ return [
         'app_redirect'  => env('GOOGLE_APP_REDIRECT_URI'),
     ],
 
+    'atlassian' => [
+        'client_id'     => env('ATLASSIAN_CLIENT_ID'),
+        'client_secret' => env('ATLASSIAN_CLIENT_SECRET'),
+        'redirect'      => env('ATLASSIAN_REDIRECT_URI'),
+    ],
+
     'dtt_app' => [
         'callback_uri' => env('DTT_APP_CALLBACK_URI', 'dtt-app://auth/callback'),
         'launch_uri'   => env('DTT_APP_LAUNCH_URI', 'dtt-app://open'),

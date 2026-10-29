@@ -22,6 +22,7 @@ import {
 import { cn } from '@/lib/utils';
 import type {
     EditTimeProjectOption,
+    EditTimeTaskOption,
     NotWorkingRow as GapRow,
     TimeEntryRow as EntryRow,
     TimeEntryTask,
@@ -205,6 +206,12 @@ function draftDuration(draft: EntryDraft): string {
     return formatDashboardDuration((ended - started) * 60);
 }
 
+function taskLabel(task: Readonly<EditTimeTaskOption>): string {
+    return task.jiraKey === null
+        ? task.title
+        : `${task.jiraKey} · ${task.title}`;
+}
+
 type EditProps = {
     readonly draft: EntryDraft;
     readonly projects: readonly EditTimeProjectOption[];
@@ -272,18 +279,23 @@ export function TimeEntryEditRow({
         projects.find((option) => String(option.id) === draft.projectId) ??
         null;
 
-    const taskOptions = (project?.tasks ?? []).map((task) => ({
+    const projectTasks = project?.tasks ?? [];
+
+    const taskOptions = projectTasks.map((task) => ({
         value: String(task.id),
-        label: task.title,
+        label: taskLabel(task),
     }));
 
     if (
-        currentTask?.isAdHoc === true &&
-        String(currentTask.id) === draft.taskId
+        currentTask !== null &&
+        String(currentTask.id) === draft.taskId &&
+        !projectTasks.some((task) => task.id === currentTask.id)
     ) {
         taskOptions.push({
             value: String(currentTask.id),
-            label: `${currentTask.title} (one-off)`,
+            label: currentTask.isAdHoc
+                ? `${currentTask.title} (one-off)`
+                : taskLabel(currentTask),
         });
     }
 

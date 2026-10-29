@@ -2,6 +2,7 @@
 
 declare(strict_types = 1);
 
+use App\Models\JiraTask;
 use App\Models\Organization;
 use App\Models\Project;
 use App\Models\Task;
@@ -317,4 +318,21 @@ test('pins go away with their task and with their member', function () {
 
     $colleague->delete();
     expect(storedTaskPins())->toBe([]);
+});
+
+test('a retired jira task cannot be pinned while a live one can', function () {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+    $retired      = pinnableTaskFor($organization, $member, ['is_from_jira' => true, 'jira_task_id' => null, 'jira_issue_id' => '10001', 'jira_issue_key' => 'MOB-1']);
+    $live         = pinnableTaskFor($organization, $member);
+
+    $organization->run(fn() => Task::query()->whereKey($live->id)->update([
+        'is_from_jira' => true,
+        'jira_task_id' => JiraTask::factory()->create()->id,
+    ]));
+
+    $this->withHeaders(tokenHeaderFor($member))->putJson(taskPinUrl($organization, $retired->id))->assertNotFound();
+    $this->withHeaders(tokenHeaderFor($member))->putJson(taskPinUrl($organization, $live->id))->assertOk();
+
+    expect(storedTaskPins())->toHaveCount(1);
 });

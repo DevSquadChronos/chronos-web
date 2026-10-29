@@ -2,6 +2,9 @@
 
 declare(strict_types = 1);
 
+use App\Models\JiraConnection;
+use App\Models\JiraProject;
+use App\Models\JiraTask;
 use App\Models\Organization;
 use App\Models\Project;
 use App\Models\Task;
@@ -158,6 +161,7 @@ test('a task exposes only its id, title, project and requester', function () {
             [
                 'id'                    => $taskId,
                 'title'                 => 'Offline sync',
+                'jira_key'              => null,
                 'project'               => ['id' => $projectId, 'name' => 'Mobile App'],
                 'tracked_seconds_today' => 0,
                 'pinned_today'          => false,
@@ -471,6 +475,7 @@ test('the fields the tracker already reads are untouched when a window is given'
             [
                 'id'                    => $taskId,
                 'title'                 => 'Offline sync',
+                'jira_key'              => null,
                 'project'               => ['id' => $projectId, 'name' => 'Mobile App'],
                 'tracked_seconds_today' => 1200,
                 'pinned_today'          => false,
@@ -779,4 +784,33 @@ test('a pin lasts until local midnight of the member, not utc midnight', functio
 
     expect($beforeMidnight->json('tasks.0.pinned_today'))->toBeTrue();
     expect($afterMidnight->json('tasks.0.pinned_today'))->toBeFalse();
+});
+
+test('live jira tasks are listed with their key, retired, unlinked and archived ones are not', function () {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+
+    $organization->run(function () use ($member) {
+        $project  = Project::factory()->create(['name' => 'Mobile App']);
+        $archived = Project::factory()->archived()->create(['name' => 'Old App']);
+
+        joinProject($project, $member);
+        joinProject($archived, $member);
+
+        $connection       = JiraConnection::factory()->create();
+        $jiraTask         = JiraTask::factory()->for(JiraProject::factory()->for($connection)->linkedTo($project))->create(['key' => 'MOB-1', 'name' => 'Login screen']);
+        $archivedJiraTask = JiraTask::factory()->for(JiraProject::factory()->for($connection)->linkedTo($archived))->create();
+        JiraTask::factory()->for(JiraProject::factory()->for($connection))->create(['name' => 'Unlinked issue']);
+
+        Task::factory()->fromJira($jiraTask)->create(['project_id' => $project->id]);
+        Task::factory()->fromJira($archivedJiraTask)->create(['project_id' => $archived->id]);
+        Task::factory()->retiredFromJira()->create(['project_id' => $project->id, 'title' => 'Done issue']);
+        Task::factory()->create(['project_id' => $project->id, 'title' => 'Offline sync']);
+    });
+
+    $response = $this->withHeaders(tokenHeaderFor($member))->getJson(organizationTasksUrl($organization));
+
+    $response->assertOk();
+    expect($response->json('tasks.*.title'))->toBe(['Login screen', 'Offline sync'])
+        ->and($response->json('tasks.*.jira_key'))->toBe(['MOB-1', null]);
 });

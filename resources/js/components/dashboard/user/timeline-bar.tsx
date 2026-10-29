@@ -161,7 +161,7 @@ export default function TimelineBar({
                                     KIND_FILLS[kind],
                                 )}
                             />
-                            {kind === 'worked' ? 'Worked' : 'Adjusted'}
+                            {kind === 'worked' ? 'Worked' : 'Manual time'}
                         </li>
                     ))}
                 </ul>
@@ -183,7 +183,7 @@ export default function TimelineBar({
                     ))}
 
                     {segments.map((segment, index) => {
-                        const tooltip = `${segment.label} · ${segment.clockRange} · ${segment.duration}${segment.kind === 'adjusted' ? ' · adjusted' : ''}`;
+                        const tooltip = `${segment.label} · ${segment.clockRange} · ${segment.duration}${segment.kind === 'adjusted' ? ' · manual time' : ''}`;
 
                         return (
                             <Tooltip key={segment.id}>
@@ -218,7 +218,7 @@ export default function TimelineBar({
                                     </span>{' '}
                                     · {segment.duration}
                                     {segment.kind === 'adjusted'
-                                        ? ' · adjusted'
+                                        ? ' · manual time'
                                         : ''}
                                 </TooltipContent>
                             </Tooltip>

@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\DB;
 
 class TeamDashboardWidgets
 {
-    private const int RECENT_SCREENCASTS = 5;
+    private const int RECENT_SCREENCASTS = 6;
 
     public function __construct(
         private readonly TeamDashboardPeople $teamDashboardPeople,

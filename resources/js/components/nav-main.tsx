@@ -31,6 +31,7 @@ export function NavMain({
     items: {
         title: string;
         url: string;
+        activeUrl?: string;
         icon?: LucideIcon;
         items?: {
             title: string;
@@ -45,7 +46,9 @@ export function NavMain({
         <SidebarGroup className={cn('px-3 py-0.5', className)}>
             <SidebarMenu className="gap-1.5">
                 {items.map((item) => {
-                    const isActive = isCurrentOrParentUrl(item.url);
+                    const isActive = isCurrentOrParentUrl(
+                        item.activeUrl ?? item.url,
+                    );
 
                     return item.items?.length ? (
                         <Collapsible

@@ -106,6 +106,12 @@ export const SECTION_CARD_CLASSES =
 export const FEATURED_SURFACE_CLASSES =
     'border border-transparent [--featured-surface:var(--color-oxford)] [background:linear-gradient(180deg,rgb(255_255_255/0.06),transparent_40%)_padding-box,linear-gradient(var(--featured-surface),var(--featured-surface))_padding-box,linear-gradient(135deg,rgb(255_255_255/0.3),#8b6cff_55%,var(--color-electric))_border-box] dark:[--featured-surface:#0b1122]';
 
+export const TABLE_HEAD_BAND_CLASSES =
+    '[--band-end:var(--color-oxford)] [background:radial-gradient(60%_260%_at_0_0,rgb(122_52_173/0.55),transparent_60%),linear-gradient(180deg,#140b2e,var(--band-end))] dark:[--band-end:#0b1122]';
+
+export const AVATAR_INITIALS_CLASSES =
+    'bg-accent font-bold tracking-[0.02em] text-tekhelet dark:bg-accent dark:text-thistle';
+
 export const UNAVAILABLE_METRICS: {
     readonly meetingSeconds: number;
     readonly productiveSeconds: number;

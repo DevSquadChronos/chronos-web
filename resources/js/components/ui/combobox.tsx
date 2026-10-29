@@ -32,23 +32,29 @@ export type ComboboxGroup = {
 export type ComboboxProps = Readonly<{
     label: string;
     allLabel: string;
+    placeholder?: string;
+    emptyText?: string;
     value: string | null;
     groups: ComboboxGroup[];
     onChange: (value: string | null) => void;
     className?: string;
     size?: 'default' | 'sm';
     triggerIcon?: ReactNode;
+    disabled?: boolean;
 }>;
 
 export function Combobox({
     label,
     allLabel,
+    placeholder = allLabel,
+    emptyText = 'No results found.',
     value,
     groups,
     onChange,
     className,
     size = 'default',
     triggerIcon,
+    disabled,
 }: ComboboxProps) {
     const [open, setOpen] = useState(false);
     const portalContainer = usePortalContainer();
@@ -73,6 +79,7 @@ export function Combobox({
                     role="combobox"
                     aria-expanded={open}
                     aria-label={label}
+                    disabled={disabled}
                     className={cn(
                         'select',
                         size === 'sm' && 'select-sm',
@@ -84,7 +91,7 @@ export function Combobox({
                     <span className="flex min-w-0 items-center gap-2">
                         {triggerIcon ?? selectedOption?.icon}
                         <span className="truncate">
-                            {selectedOption?.label ?? allLabel}
+                            {selectedOption?.label ?? placeholder}
                         </span>
                     </span>
                     <ChevronsUpDownIcon className="ml-2 size-4 shrink-0 opacity-50" />
@@ -98,7 +105,7 @@ export function Combobox({
                 <Command>
                     <CommandInput placeholder={`Search ${label.toLowerCase()}...`} />
                     <CommandList>
-                        <CommandEmpty>No results found.</CommandEmpty>
+                        <CommandEmpty>{emptyText}</CommandEmpty>
                         <CommandGroup>
                             <CommandItem
                                 className="flex items-center justify-between"
