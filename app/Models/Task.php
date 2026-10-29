@@ -28,9 +28,10 @@ use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
  * @property ?string $jira_issue_key
  * @property bool $is_ad_hoc
  * @property ?int $estimate_seconds
+ * @property ?float $story_points
  * @property ?Carbon $created_at
  */
-#[Fillable(['project_id', 'title', 'description', 'requested_by_user_id', 'jira_issue_id', 'jira_issue_key', 'is_ad_hoc', 'estimate_seconds'])]
+#[Fillable(['project_id', 'title', 'description', 'requested_by_user_id', 'jira_issue_id', 'jira_issue_key', 'is_ad_hoc', 'estimate_seconds', 'story_points'])]
 class Task extends Model
 {
     use BelongsToTenant;
@@ -96,7 +97,7 @@ class Task extends Model
     /** @return array<string, mixed> */
     protected function casts(): array
     {
-        return ['is_ad_hoc' => 'boolean'];
+        return ['is_ad_hoc' => 'boolean', 'story_points' => 'float'];
     }
 
     /** @param Builder<Task> $query */

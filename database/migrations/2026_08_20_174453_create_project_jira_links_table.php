@@ -20,6 +20,7 @@ return new class extends Migration {
             $table->unsignedBigInteger('linked_by_user_id');
             $table->string('jira_board_id')->nullable();
             $table->string('jira_board_name')->nullable();
+            $table->decimal('hours_per_point', 6, 2)->nullable();
             $table->string('sync_status')->default('idle');
             $table->timestamp('last_synced_at')->nullable();
             $table->json('last_sync_summary')->nullable();
