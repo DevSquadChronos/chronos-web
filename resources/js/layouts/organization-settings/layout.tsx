@@ -3,10 +3,10 @@ import type { PropsWithChildren } from 'react';
 import Heading from '@/components/heading';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useCurrentUrl } from '@/hooks/use-current-url';
-import { index as integrationsIndex } from '@/routes/integrations';
 import { edit as editMonitoring } from '@/routes/monitoring';
 import { dangerZone, edit as editGeneral } from '@/routes/organization';
 import type { Organization } from '@/types';
+import { index as integrationsIndex } from '@/routes/integrations';
 
 type PageProps = {
     organizations: Organization[];

@@ -67,9 +67,9 @@ dataset('routes bound to another organization record', [
     'roles.update'                     => ['patch', fn(array $b, Organization $a) => route('roles.update', ['organization' => $a->slug, 'role' => $b['role']->id])],
     'roles.destroy'                    => ['delete', fn(array $b, Organization $a) => route('roles.destroy', ['organization' => $a->slug, 'role' => $b['role']->id])],
     'roles.permissions.update'         => ['patch', fn(array $b, Organization $a) => route('roles.permissions.update', ['organization' => $a->slug, 'role' => $b['role']->id])],
-    'monitoring.roles.update'          => ['put', fn(array $b, Organization $a) => route('monitoring.roles.update', ['organization' => $a->slug, 'role' => $b['role']->id]), ['screenshot_capture' => null, 'blur_screenshots' => null, 'screenshot_interval_minutes' => null, 'idle_reminder_minutes' => null, 'usb_monitoring' => null]],
+    'monitoring.roles.update'          => ['put', fn(array $b, Organization $a) => route('monitoring.roles.update', ['organization' => $a->slug, 'role' => $b['role']->id]), ['screenshot_capture' => null, 'blur_screenshots' => null, 'screenshot_interval_minutes' => null, 'idle_reminder_minutes' => null, 'usb_monitoring' => null, 'git_remote_monitoring' => null]],
     'monitoring.roles.destroy'         => ['delete', fn(array $b, Organization $a) => route('monitoring.roles.destroy', ['organization' => $a->slug, 'role' => $b['role']->id])],
-    'monitoring.members.update'        => ['put', fn(array $b, Organization $a) => route('monitoring.members.update', ['organization' => $a->slug, 'user' => $b['member']->id]), ['screenshot_capture' => null, 'blur_screenshots' => null, 'screenshot_interval_minutes' => null, 'idle_reminder_minutes' => null, 'usb_monitoring' => null]],
+    'monitoring.members.update'        => ['put', fn(array $b, Organization $a) => route('monitoring.members.update', ['organization' => $a->slug, 'user' => $b['member']->id]), ['screenshot_capture' => null, 'blur_screenshots' => null, 'screenshot_interval_minutes' => null, 'idle_reminder_minutes' => null, 'usb_monitoring' => null, 'git_remote_monitoring' => null]],
     'monitoring.members.destroy'       => ['delete', fn(array $b, Organization $a) => route('monitoring.members.destroy', ['organization' => $a->slug, 'user' => $b['member']->id])],
     'task-templates.show'              => ['get', fn(array $b, Organization $a) => route('task-templates.show', ['organization' => $a->slug, 'taskTemplate' => $b['taskTemplate']->id])],
     'task-templates.edit'              => ['get', fn(array $b, Organization $a) => route('task-templates.edit', ['organization' => $a->slug, 'taskTemplate' => $b['taskTemplate']->id])],
@@ -196,5 +196,15 @@ test('the usb devices tab of a member of another organization is not found', fun
 
     actingAs($owner)
         ->get(route('members.show', ['organization' => $a->slug, 'user' => $outsider->id, 'tab' => 'usb-devices']))
+        ->assertNotFound();
+});
+
+test('the git remotes tab of a member of another organization is not found', function () {
+    $owner    = User::factory()->withOrganization()->create();
+    $a        = $owner->currentOrganization;
+    $outsider = activeMemberOf(Organization::factory()->create());
+
+    actingAs($owner)
+        ->get(route('members.show', ['organization' => $a->slug, 'user' => $outsider->id, 'tab' => 'git-remotes']))
         ->assertNotFound();
 });

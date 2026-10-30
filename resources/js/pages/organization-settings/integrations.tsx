@@ -5,8 +5,8 @@ import ConnectJiraSheet from '@/components/organization-settings/connect-jira-sh
 import IntegrationCard from '@/components/organization-settings/integration-card';
 import { Button } from '@/components/ui/button';
 import { integrations } from '@/lib/integrations';
-import { show as jiraIntegration } from '@/routes/integrations/jira';
 import type { Organization } from '@/types';
+import { show as jiraIntegration } from '@/routes/integrations/jira';
 
 type Props = {
     readonly jiraConnected: boolean;

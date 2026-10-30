@@ -71,6 +71,9 @@ export default function RoleMonitoringSheet({
             ),
             idle_reminder_minutes: toFormValue(role.overrides.idleReminder),
             usb_monitoring: toFormValue(role.overrides.usbMonitoring),
+            git_remote_monitoring: toFormValue(
+                role.overrides.gitRemoteMonitoring,
+            ),
         });
 
     const inheritedLabel = (option: MonitoringOption[], value: number) =>
@@ -90,6 +93,9 @@ export default function RoleMonitoringSheet({
                 ),
                 idle_reminder_minutes: toFormValue(role.overrides.idleReminder),
                 usb_monitoring: toFormValue(role.overrides.usbMonitoring),
+                git_remote_monitoring: toFormValue(
+                    role.overrides.gitRemoteMonitoring,
+                ),
             });
         } else {
             reset();
@@ -140,6 +146,9 @@ export default function RoleMonitoringSheet({
                                     form.idle_reminder_minutes,
                                 ),
                                 usb_monitoring: toBoolean(form.usb_monitoring),
+                                git_remote_monitoring: toBoolean(
+                                    form.git_remote_monitoring,
+                                ),
                             }));
 
                             put(
@@ -330,6 +339,41 @@ export default function RoleMonitoringSheet({
                                             Inherit from organization (
                                             {onOff(
                                                 organizationSettings.usbMonitoring,
+                                            )}
+                                            )
+                                        </SelectItem>
+                                        <SelectItem value="true">On</SelectItem>
+                                        <SelectItem value="false">
+                                            Off
+                                        </SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+
+                            <div className="grid gap-2">
+                                <Label htmlFor={`git-${role.id}`}>
+                                    Git remote monitoring
+                                </Label>
+                                <Select
+                                    value={data.git_remote_monitoring}
+                                    onValueChange={(value) =>
+                                        setData('git_remote_monitoring', value)
+                                    }
+                                >
+                                    <SelectTrigger
+                                        id={`git-${role.id}`}
+                                        className="w-full"
+                                        aria-invalid={
+                                            !!errors.git_remote_monitoring
+                                        }
+                                    >
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value={INHERIT}>
+                                            Inherit from organization (
+                                            {onOff(
+                                                organizationSettings.gitRemoteMonitoring,
                                             )}
                                             )
                                         </SelectItem>

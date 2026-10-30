@@ -32,6 +32,7 @@ function monitoringPayload(array $overrides = []): array
         'screenshot_interval_minutes'    => ScreenshotInterval::FifteenMinutes->value,
         'idle_reminder_minutes'          => IdleReminder::ThreeMinutes->value,
         'usb_monitoring'                 => true,
+        'git_remote_monitoring'          => true,
         'members_can_delete_screenshots' => true,
     ], $overrides);
 }
@@ -226,6 +227,7 @@ test('every monitoring setting is required', function (string $field) {
     'screenshot_interval_minutes',
     'idle_reminder_minutes',
     'usb_monitoring',
+    'git_remote_monitoring',
     'members_can_delete_screenshots',
 ]);
 
@@ -296,6 +298,7 @@ function roleOverridePayload(array $overrides = []): array
         'screenshot_interval_minutes' => null,
         'idle_reminder_minutes'       => null,
         'usb_monitoring'              => null,
+        'git_remote_monitoring'       => null,
     ], $overrides);
 }
 
@@ -502,6 +505,7 @@ test('an omitted field is refused rather than read as inherit', function (string
     'screenshot_interval_minutes',
     'idle_reminder_minutes',
     'usb_monitoring',
+    'git_remote_monitoring',
 ]);
 
 test('a member who is not the owner cannot override a role', function (string $role) {
@@ -1562,4 +1566,136 @@ test('a member who is not the owner cannot change usb monitoring', function () {
         ->assertForbidden();
 
     expect($organization->run(fn() => new ResolveMonitoringSettings()->handle())['usbMonitoring'])->toBeTrue();
+});
+
+test('git remote monitoring is on by default on the monitoring page', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $member       = memberOf($organization);
+
+    $response = actingAs($owner)->get(route('monitoring.edit', ['organization' => $organization->slug]));
+
+    $response->assertInertia(fn(Assert $page) => $page->where('settings.gitRemoteMonitoring', true));
+
+    $row = memberMonitoringRow($response, $member);
+
+    expect($row['effective']['gitRemoteMonitoring'])->toBeTrue()
+        ->and($row['overrides']['gitRemoteMonitoring'])->toBeNull()
+        ->and($row['sources']['gitRemoteMonitoring'])->toBe(MonitoringLayer::Organization->value)
+        ->and($row['inheritedFrom']['gitRemoteMonitoring'])->toBe(MonitoringLayer::Organization->value)
+        ->and($row['inherited']['gitRemoteMonitoring'])->toBeTrue();
+});
+
+test('an owner can turn git remote monitoring off for the organization', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    actingAs($owner)
+        ->put(route('monitoring.update', ['organization' => $organization->slug]), monitoringPayload(['git_remote_monitoring' => false]))
+        ->assertSessionHasNoErrors();
+
+    expect($organization->run(fn() => new ResolveMonitoringSettings()->handle())['gitRemoteMonitoring'])->toBeFalse();
+
+    actingAs($owner)
+        ->get(route('monitoring.edit', ['organization' => $organization->slug]))
+        ->assertInertia(fn(Assert $page) => $page->where('settings.gitRemoteMonitoring', false));
+});
+
+test('git remote monitoring must be a boolean', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    actingAs($owner)
+        ->put(route('monitoring.update', ['organization' => $organization->slug]), monitoringPayload(['git_remote_monitoring' => 'sometimes']))
+        ->assertSessionHasErrors('git_remote_monitoring');
+});
+
+test('a role can override git remote monitoring and report it on the monitoring page', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $role         = developerRole($organization);
+
+    actingAs($owner)
+        ->put(route('monitoring.roles.update', ['organization' => $organization->slug, 'role' => $role->id]), roleOverridePayload([
+            'git_remote_monitoring' => false,
+        ]))
+        ->assertSessionHasNoErrors();
+
+    expect($organization->run(fn() => MonitoringSetting::forRole($role)?->git_remote_monitoring))->toBeFalse();
+
+    actingAs($owner)
+        ->get(route('monitoring.edit', ['organization' => $organization->slug]))
+        ->assertInertia(function (Assert $page) use ($role) {
+            $row = collect($page->toArray()['props']['roles'])->firstWhere('id', $role->id);
+
+            expect($row['effective']['gitRemoteMonitoring'])->toBeFalse()
+                ->and($row['overrides']['gitRemoteMonitoring'])->toBeFalse();
+        });
+});
+
+test('a member override on git remote monitoring beats the role and reports its sources', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $member       = memberOf($organization);
+    $role         = developerRole($organization);
+
+    actingAs($owner)
+        ->put(route('monitoring.roles.update', ['organization' => $organization->slug, 'role' => $role->id]), roleOverridePayload([
+            'git_remote_monitoring' => false,
+        ]))
+        ->assertSessionHasNoErrors();
+
+    actingAs($owner)
+        ->put(route('monitoring.members.update', ['organization' => $organization->slug, 'user' => $member->id]), roleOverridePayload([
+            'git_remote_monitoring' => true,
+        ]))
+        ->assertSessionHasNoErrors();
+
+    $row = memberMonitoringRow(
+        actingAs($owner)->get(route('monitoring.edit', ['organization' => $organization->slug])),
+        $member,
+    );
+
+    expect($row['effective']['gitRemoteMonitoring'])->toBeTrue()
+        ->and($row['overrides']['gitRemoteMonitoring'])->toBeTrue()
+        ->and($row['sources']['gitRemoteMonitoring'])->toBe(MonitoringLayer::Member->value)
+        ->and($row['inheritedFrom']['gitRemoteMonitoring'])->toBe(MonitoringLayer::Role->value)
+        ->and($row['inherited']['gitRemoteMonitoring'])->toBeFalse();
+});
+
+test('clearing role and member overrides also clears git remote monitoring', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $member       = memberOf($organization);
+    $role         = developerRole($organization);
+
+    $organization->run(function () use ($role, $member) {
+        MonitoringSetting::storeForRole($role, ['git_remote_monitoring' => false]);
+        MonitoringSetting::storeForUser($member, ['git_remote_monitoring' => false]);
+    });
+
+    actingAs($owner)
+        ->delete(route('monitoring.roles.destroy', ['organization' => $organization->slug, 'role' => $role->id]))
+        ->assertSessionHasNoErrors();
+
+    actingAs($owner)
+        ->delete(route('monitoring.members.destroy', ['organization' => $organization->slug, 'user' => $member->id]))
+        ->assertSessionHasNoErrors();
+
+    $organization->run(function () use ($role, $member) {
+        expect(MonitoringSetting::forRole($role))->toBeNull()
+            ->and(MonitoringSetting::forUser($member))->toBeNull();
+    });
+});
+
+test('a member who is not the owner cannot change git remote monitoring', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $member       = memberOf($organization);
+
+    actingAs($member)
+        ->put(route('monitoring.update', ['organization' => $organization->slug]), monitoringPayload(['git_remote_monitoring' => false]))
+        ->assertForbidden();
+
+    expect($organization->run(fn() => new ResolveMonitoringSettings()->handle())['gitRemoteMonitoring'])->toBeTrue();
 });

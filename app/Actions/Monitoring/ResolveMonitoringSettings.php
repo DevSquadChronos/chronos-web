@@ -14,7 +14,7 @@ use App\Models\User;
 class ResolveMonitoringSettings
 {
     /**
-     * @return array{screenshotCapture: bool, blurScreenshots: bool, screenshotInterval: ScreenshotInterval, idleReminder: IdleReminder, usbMonitoring: bool, membersCanDeleteScreenshots: bool}
+     * @return array{screenshotCapture: bool, blurScreenshots: bool, screenshotInterval: ScreenshotInterval, idleReminder: IdleReminder, usbMonitoring: bool, gitRemoteMonitoring: bool, membersCanDeleteScreenshots: bool}
      */
     public static function defaults(): array
     {
@@ -24,12 +24,13 @@ class ResolveMonitoringSettings
             'screenshotInterval'          => ScreenshotInterval::TenMinutes,
             'idleReminder'                => IdleReminder::FiveMinutes,
             'usbMonitoring'               => true,
+            'gitRemoteMonitoring'         => true,
             'membersCanDeleteScreenshots' => false,
         ];
     }
 
     /**
-     * @return array{screenshotCapture: bool, blurScreenshots: bool, screenshotInterval: ScreenshotInterval, idleReminder: IdleReminder, usbMonitoring: bool, membersCanDeleteScreenshots: bool}
+     * @return array{screenshotCapture: bool, blurScreenshots: bool, screenshotInterval: ScreenshotInterval, idleReminder: IdleReminder, usbMonitoring: bool, gitRemoteMonitoring: bool, membersCanDeleteScreenshots: bool}
      */
     public function handle(?Role $role = null, ?User $user = null): array
     {
@@ -59,13 +60,17 @@ class ResolveMonitoringSettings
                 ?? $roleSetting->usb_monitoring
                 ?? $organization->usb_monitoring
                 ?? $defaults['usbMonitoring'],
+            'gitRemoteMonitoring' => $userSetting->git_remote_monitoring
+                ?? $roleSetting->git_remote_monitoring
+                ?? $organization->git_remote_monitoring
+                ?? $defaults['gitRemoteMonitoring'],
             'membersCanDeleteScreenshots' => $organization->members_can_delete_screenshots
                 ?? $defaults['membersCanDeleteScreenshots'],
         ];
     }
 
     /**
-     * @return array{screenshotCapture: MonitoringLayer, blurScreenshots: MonitoringLayer, screenshotInterval: MonitoringLayer, idleReminder: MonitoringLayer, usbMonitoring: MonitoringLayer}
+     * @return array{screenshotCapture: MonitoringLayer, blurScreenshots: MonitoringLayer, screenshotInterval: MonitoringLayer, idleReminder: MonitoringLayer, usbMonitoring: MonitoringLayer, gitRemoteMonitoring: MonitoringLayer}
      */
     public function sources(?Role $role = null, ?User $user = null): array
     {
@@ -79,11 +84,12 @@ class ResolveMonitoringSettings
         };
 
         return [
-            'screenshotCapture'  => $layerFor('screenshot_capture'),
-            'blurScreenshots'    => $layerFor('blur_screenshots'),
-            'screenshotInterval' => $layerFor('screenshot_interval_minutes'),
-            'idleReminder'       => $layerFor('idle_reminder_minutes'),
-            'usbMonitoring'      => $layerFor('usb_monitoring'),
+            'screenshotCapture'   => $layerFor('screenshot_capture'),
+            'blurScreenshots'     => $layerFor('blur_screenshots'),
+            'screenshotInterval'  => $layerFor('screenshot_interval_minutes'),
+            'idleReminder'        => $layerFor('idle_reminder_minutes'),
+            'usbMonitoring'       => $layerFor('usb_monitoring'),
+            'gitRemoteMonitoring' => $layerFor('git_remote_monitoring'),
         ];
     }
 }

@@ -13,11 +13,12 @@ class ShowRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'tab'         => ['nullable', Rule::in(['roles-permissions', 'usb-devices'])],
+            'tab'         => ['nullable', Rule::in(['roles-permissions', 'usb-devices', 'git-remotes'])],
             'usbPage'     => ['nullable', 'integer', 'min:1'],
             'filesEvent'  => ['nullable', 'integer'],
             'filesSearch' => ['nullable', 'string', 'max:255'],
             'filesPage'   => ['nullable', 'integer', 'min:1'],
+            'gitPage'     => ['nullable', 'integer', 'min:1'],
         ];
     }
 

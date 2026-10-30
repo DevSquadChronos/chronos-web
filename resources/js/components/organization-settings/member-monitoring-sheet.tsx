@@ -65,6 +65,9 @@ export default function MemberMonitoringSheet({
             ),
             idle_reminder_minutes: toFormValue(member.overrides.idleReminder),
             usb_monitoring: toFormValue(member.overrides.usbMonitoring),
+            git_remote_monitoring: toFormValue(
+                member.overrides.gitRemoteMonitoring,
+            ),
         });
 
     const layerName = (layer: MonitoringLayer) =>
@@ -126,6 +129,13 @@ export default function MemberMonitoringSheet({
             inheritedLabel: member.inherited.usbMonitoring ? 'On' : 'Off',
             options: booleanOptions,
         },
+        {
+            key: 'git_remote_monitoring' as const,
+            label: 'Git remote monitoring',
+            inheritedFrom: member.inheritedFrom.gitRemoteMonitoring,
+            inheritedLabel: member.inherited.gitRemoteMonitoring ? 'On' : 'Off',
+            options: booleanOptions,
+        },
     ];
 
     function handleOpenChange(next: boolean) {
@@ -144,6 +154,9 @@ export default function MemberMonitoringSheet({
                     member.overrides.idleReminder,
                 ),
                 usb_monitoring: toFormValue(member.overrides.usbMonitoring),
+                git_remote_monitoring: toFormValue(
+                    member.overrides.gitRemoteMonitoring,
+                ),
             });
         } else {
             reset();
@@ -194,6 +207,9 @@ export default function MemberMonitoringSheet({
                                     form.idle_reminder_minutes,
                                 ),
                                 usb_monitoring: toBoolean(form.usb_monitoring),
+                                git_remote_monitoring: toBoolean(
+                                    form.git_remote_monitoring,
+                                ),
                             }));
 
                             put(
