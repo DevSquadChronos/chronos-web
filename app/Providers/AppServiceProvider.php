@@ -47,6 +47,7 @@ class AppServiceProvider extends ServiceProvider
 
         $this->registerApiRateLimiter();
         $this->resetDatabaseStickyConnection();
+        $this->configureSidecar();
     }
 
     private function registerGates(): void
@@ -113,6 +114,13 @@ class AppServiceProvider extends ServiceProvider
         if ($this->app->environment('local', 'sandbox') && class_exists(\Laravel\Telescope\TelescopeServiceProvider::class)) {
             $this->app->register(\Laravel\Telescope\TelescopeServiceProvider::class);
             $this->app->register(TelescopeServiceProvider::class);
+        }
+    }
+
+    private function configureSidecar(): void
+    {
+        if (class_exists(\EliteDevSquad\SidecarLaravel\Sidecar::class)) {
+            \EliteDevSquad\SidecarLaravel\Sidecar::$userMap['name'] = 'name';
         }
     }
 

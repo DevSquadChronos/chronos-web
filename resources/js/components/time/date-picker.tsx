@@ -51,9 +51,9 @@ export default function DatePicker({ date, timezone, onSelect }: Props) {
                 <button
                     type="button"
                     aria-label="Change the day"
-                    className="flex h-9 items-center gap-2 rounded-md px-2 text-slate-600 transition-colors hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:outline-none dark:text-slate-300 dark:hover:bg-slate-800 dark:focus-visible:ring-indigo-400"
+                    className="flex h-10 items-center gap-2 rounded-full border border-input bg-card px-4 text-sm font-semibold text-foreground transition-colors hover:border-body focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 >
-                    <CalendarIcon className="size-4 shrink-0 text-slate-400" />
+                    <CalendarIcon className="size-4 shrink-0 text-muted-foreground" />
                     <span className="min-w-32 text-center">
                         {formatDayLabel(date, timezone)}
                     </span>
@@ -70,12 +70,12 @@ export default function DatePicker({ date, timezone, onSelect }: Props) {
                         type="button"
                         aria-label="Previous month"
                         onClick={() => setMonth(shiftMonth(month, -1))}
-                        className="rounded-md px-2 py-1 text-slate-500 transition-colors hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
+                        className="rounded-md px-2 py-1 text-muted-foreground transition-colors hover:bg-accent"
                     >
                         &lsaquo;
                     </button>
 
-                    <span className="text-sm font-medium text-slate-900 dark:text-slate-100">
+                    <span className="text-sm font-semibold text-foreground">
                         {monthLabel(month)}
                     </span>
 
@@ -84,13 +84,13 @@ export default function DatePicker({ date, timezone, onSelect }: Props) {
                         aria-label="Next month"
                         onClick={() => setMonth(shiftMonth(month, 1))}
                         disabled={month >= monthOf(today)}
-                        className="rounded-md px-2 py-1 text-slate-500 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40 dark:text-slate-400 dark:hover:bg-slate-800"
+                        className="rounded-md px-2 py-1 text-muted-foreground transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-40"
                     >
                         &rsaquo;
                     </button>
                 </div>
 
-                <div className="grid grid-cols-7 gap-1 text-center text-xs text-slate-400 dark:text-slate-500">
+                <div className="grid grid-cols-7 gap-1 text-center text-xs text-muted-foreground">
                     {WEEKDAYS.map((weekday) => (
                         <span key={weekday}>{weekday}</span>
                     ))}
@@ -109,10 +109,10 @@ export default function DatePicker({ date, timezone, onSelect }: Props) {
                                 className={cn(
                                     'rounded-md py-1.5 text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-30',
                                     day === date
-                                        ? 'bg-indigo-600 font-medium text-white'
-                                        : 'text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800',
+                                        ? 'bg-segment font-semibold text-white'
+                                        : 'text-foreground hover:bg-accent',
                                     day === today && day !== date
-                                        ? 'font-medium text-indigo-600 dark:text-indigo-400'
+                                        ? 'font-semibold ring-1 ring-ring ring-inset'
                                         : '',
                                 )}
                             >
@@ -125,7 +125,7 @@ export default function DatePicker({ date, timezone, onSelect }: Props) {
                 <button
                     type="button"
                     onClick={() => select(today)}
-                    className="mt-2 w-full rounded-md py-1.5 text-sm text-slate-600 transition-colors hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+                    className="mt-2 w-full rounded-md py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                 >
                     Today
                 </button>

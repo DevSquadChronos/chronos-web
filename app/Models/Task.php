@@ -13,7 +13,6 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
 
 /**
@@ -25,6 +24,8 @@ use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
  * @property ?int $requested_by_user_id
  * @property ?string $jira_issue_id
  * @property ?string $jira_issue_key
+ * @property bool $is_from_jira
+ * @property ?int $jira_task_id
  * @property bool $is_ad_hoc
  * @property ?Carbon $created_at
  */
@@ -35,49 +36,9 @@ class Task extends Model
     /** @use HasFactory<TaskFactory> */
     use HasFactory;
 
-    public function isAssigned(): bool
-    {
-        return DB::table('task_user')->where('task_id', $this->id)->exists();
-    }
-
-    /**
-     * @return array<int, int>
-     */
-    public function assigneeIds(): array
-    {
-        /** @var array<int, int> $ids */
-        $ids = DB::table('task_user')->where('task_id', $this->id)->pluck('user_id')->all();
-
-        return $ids;
-    }
-
-    /**
-     * @param array<int, int> $userIds
-     */
-    public function syncAssignees(array $userIds): void
-    {
-        DB::transaction(function () use ($userIds) {
-            DB::table('task_user')->where('task_id', $this->id)->delete();
-
-            $userIds = array_values(array_unique($userIds));
-
-            if ($userIds === []) {
-                return;
-            }
-
-            $now = now();
-
-            DB::table('task_user')->insert(array_map(
-                fn(int $userId) => [
-                    'task_id'    => $this->id,
-                    'user_id'    => $userId,
-                    'created_at' => $now,
-                    'updated_at' => $now,
-                ],
-                $userIds,
-            ));
-        });
-    }
+    /** @var array<string, mixed> */
+    #[\Override]
+    protected $attributes = ['is_from_jira' => false];
 
     /** @param QueryBuilder $query */
     public function newEloquentBuilder($query): TasksBuilder
@@ -85,10 +46,15 @@ class Task extends Model
         return new TasksBuilder($query);
     }
 
+    public function jiraKey(): ?string
+    {
+        return $this->is_from_jira ? $this->jira_issue_key : null;
+    }
+
     /** @return array<string, mixed> */
     protected function casts(): array
     {
-        return ['is_ad_hoc' => 'boolean'];
+        return ['is_ad_hoc' => 'boolean', 'is_from_jira' => 'boolean'];
     }
 
     /** @param Builder<Task> $query */

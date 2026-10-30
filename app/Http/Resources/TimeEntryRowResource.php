@@ -31,6 +31,7 @@ class TimeEntryRowResource extends JsonResource
                 'id'      => $this->task->id,
                 'title'   => $this->task->title,
                 'isAdHoc' => $this->task->is_ad_hoc,
+                'jiraKey' => $this->task->jiraKey(),
             ],
             'reason'             => $this->getAttribute('latest_adjustment_reason'),
             'changedBy'          => $this->getAttribute('changed_by'),

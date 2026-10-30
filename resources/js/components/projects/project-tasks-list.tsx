@@ -1,4 +1,5 @@
 import { MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -7,7 +8,6 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { UserCoins } from '@/components/ui/user-coins';
 import type { ProjectTask } from '@/types/tasks';
 
 type Props = {
@@ -35,11 +35,15 @@ export default function ProjectTasksList({
                     className="flex items-center gap-2 px-2 py-2.5"
                 >
                     <div className="min-w-0 flex-1">
-                        <p
-                            className="truncate text-sm font-medium"
-                            title={task.title}
-                        >
-                            {task.title}
+                        <p className="flex min-w-0 items-center gap-2 text-sm font-medium">
+                            <span className="truncate" title={task.title}>
+                                {task.title}
+                            </span>
+                            {task.jiraKey !== null && (
+                                <Badge variant="primary" className="shrink-0">
+                                    Jira {task.jiraKey}
+                                </Badge>
+                            )}
                         </p>
                         <p
                             className="truncate text-sm text-muted-foreground"
@@ -49,17 +53,7 @@ export default function ProjectTasksList({
                         </p>
                     </div>
 
-                    {task.assignees.length > 0 && (
-                        <div className="shrink-0 pl-2">
-                            <UserCoins
-                                members={task.assignees}
-                                total={task.assignees.length}
-                                max={2}
-                            />
-                        </div>
-                    )}
-
-                    {canManageTasks && (
+                    {canManageTasks && task.jiraKey === null && (
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
                                 <Button

@@ -7,11 +7,15 @@ type Options = {
     readonly onEditFocused: (entryId: number) => void;
     readonly onCommit: () => void;
     readonly onCancel: () => void;
+    readonly onCommitAdding: () => void;
+    readonly onCancelAdding: () => void;
 };
 
 const EDIT_BUTTON_SELECTOR = '[data-entry-edit]';
 
 const ROW_SELECTOR = '[data-entry-id]';
+
+const ADD_ROW_SELECTOR = '[data-add-row]';
 
 export function useTimeEntryShortcuts({
     container,
@@ -19,6 +23,8 @@ export function useTimeEntryShortcuts({
     onEditFocused,
     onCommit,
     onCancel,
+    onCommitAdding,
+    onCancelAdding,
 }: Options) {
     useEffect(() => {
         const handle = (event: KeyboardEvent) => {
@@ -50,6 +56,17 @@ export function useTimeEntryShortcuts({
                 return;
             }
 
+            if (target.closest(ADD_ROW_SELECTOR) !== null) {
+                handleWhileEditing(
+                    event,
+                    target,
+                    onCommitAdding,
+                    onCancelAdding,
+                );
+
+                return;
+            }
+
             if (isTypingSurface(target)) {
                 return;
             }
@@ -74,7 +91,15 @@ export function useTimeEntryShortcuts({
         globalThis.addEventListener('keydown', handle);
 
         return () => globalThis.removeEventListener('keydown', handle);
-    }, [container, editing, onCancel, onCommit, onEditFocused]);
+    }, [
+        container,
+        editing,
+        onCancel,
+        onCancelAdding,
+        onCommit,
+        onCommitAdding,
+        onEditFocused,
+    ]);
 }
 
 function handleWhileEditing(
@@ -83,7 +108,10 @@ function handleWhileEditing(
     onCommit: () => void,
     onCancel: () => void,
 ) {
-    if (target.getAttribute('aria-expanded') === 'true') {
+    if (
+        event.defaultPrevented ||
+        target.getAttribute('aria-expanded') === 'true'
+    ) {
         return;
     }
 

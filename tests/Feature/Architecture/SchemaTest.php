@@ -6,8 +6,8 @@ use Illuminate\Support\Facades\Schema;
 
 /**
  * Tables holding organization data directly. Children reached only through
- * their parent (role_permissions, task_template_tasks, task_user,
- * tracking_session_periods, usb_volume_files) are isolated by the parent's foreign key.
+ * their parent (role_permissions, task_template_tasks, tracking_session_periods,
+ * usb_volume_files) are isolated by the parent's foreign key.
  */
 const ORGANIZATION_TABLES = [
     'roles',
@@ -19,7 +19,8 @@ const ORGANIZATION_TABLES = [
     'tasks',
     'task_templates',
     'jira_connections',
-    'project_jira_links',
+    'jira_projects',
+    'jira_tasks',
     'monitoring_settings',
     'time_entries',
     'time_entry_adjustments',

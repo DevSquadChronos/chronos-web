@@ -6,6 +6,9 @@ namespace App\Actions\Tracking;
 
 use App\DTO\Tracking\TrackingPeriodDTO;
 use App\DTO\Tracking\TrackingSessionSyncDTO;
+use App\Enums\TimeEntryAdjustmentAction;
+use App\Events\TimeEntryChanged;
+use App\Models\Organization;
 use App\Models\Screenshot;
 use App\Models\Task;
 use App\Models\TimeEntry;
@@ -38,14 +41,21 @@ class UpsertTrackingSession
                 ]
             );
 
-            $this->syncPeriods($session, $sync->periods, $duration);
+            $change = $this->syncPeriods($session, $sync->periods, $duration);
+
+            if ($change instanceof TimeEntryAdjustmentAction) {
+                /** @var Organization $organization */
+                $organization = tenant();
+
+                TimeEntryChanged::dispatch($member->id, $organization->slug, $change);
+            }
 
             return $session;
         });
     }
 
     /** @param array<int, TrackingPeriodDTO> $periods */
-    private function syncPeriods(TrackingSession $session, array $periods, TrackedDuration $duration): void
+    private function syncPeriods(TrackingSession $session, array $periods, TrackedDuration $duration): ?TimeEntryAdjustmentAction
     {
         $projectId = $this->projectIdFor($session);
 
@@ -58,6 +68,7 @@ class UpsertTrackingSession
         $discarded = $this->discardedSecondsByEntry($entries->keys()->all());
 
         $submitted = [];
+        $changes   = [];
 
         foreach ($periods as $index => $period) {
             $key         = $this->instantKey($period->startedAt);
@@ -73,7 +84,7 @@ class UpsertTrackingSession
 
             $entry = $entries->get($stored->time_entry_id) ?? new TimeEntry();
 
-            $this->projectTimeEntry(
+            $changes[] = $this->projectTimeEntry(
                 $session,
                 $stored,
                 $entry,
@@ -86,10 +97,24 @@ class UpsertTrackingSession
 
         $existing
             ->reject(fn(TrackingSessionPeriod $period, string $key): bool => in_array($key, $submitted, true))
-            ->each(function (TrackingSessionPeriod $period) use ($entries): void {
-                $this->discardTimeEntry($period, $entries->get($period->time_entry_id));
+            ->each(function (TrackingSessionPeriod $period) use ($entries, &$changes): void {
+                $changes[] = $this->discardTimeEntry($period, $entries->get($period->time_entry_id));
                 $period->delete();
             });
+
+        return $this->collapsedChange($changes);
+    }
+
+    /** @param array<int, ?TimeEntryAdjustmentAction> $changes */
+    private function collapsedChange(array $changes): ?TimeEntryAdjustmentAction
+    {
+        $distinct = array_values(array_unique(array_filter($changes), SORT_REGULAR));
+
+        return match (count($distinct)) {
+            0       => null,
+            1       => $distinct[0],
+            default => TimeEntryAdjustmentAction::Updated,
+        };
     }
 
     private function projectTimeEntry(
@@ -100,9 +125,9 @@ class UpsertTrackingSession
         int $seconds,
         int $projectId,
         int $discardedSeconds,
-    ): void {
+    ): ?TimeEntryAdjustmentAction {
         if ($entry->isManuallyAdjusted()) {
-            return;
+            return null;
         }
 
         $entry->fill([
@@ -119,22 +144,30 @@ class UpsertTrackingSession
             $period->time_entry_id = $entry->id;
             $period->save();
         }
+
+        return match (true) {
+            $entry->wasRecentlyCreated => TimeEntryAdjustmentAction::Created,
+            $entry->wasChanged()       => TimeEntryAdjustmentAction::Updated,
+            default                    => null,
+        };
     }
 
-    private function discardTimeEntry(TrackingSessionPeriod $period, ?TimeEntry $entry): void
+    private function discardTimeEntry(TrackingSessionPeriod $period, ?TimeEntry $entry): ?TimeEntryAdjustmentAction
     {
         if (!$entry instanceof TimeEntry) {
-            return;
+            return null;
         }
 
         $period->time_entry_id = null;
         $period->save();
 
         if ($entry->isManuallyAdjusted()) {
-            return;
+            return null;
         }
 
         $entry->delete();
+
+        return TimeEntryAdjustmentAction::Deleted;
     }
 
     /**

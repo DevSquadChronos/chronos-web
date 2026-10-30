@@ -1,7 +1,5 @@
 import { usePage } from '@inertiajs/react';
-import { ListChecks } from 'lucide-react';
-import SectionEmptyState from '@/components/dashboard/section-empty-state';
-import { Badge } from '@/components/ui/badge';
+import { NothingToShowYet } from '@/components/dashboard/section-empty-state';
 import { formatDashboardDuration } from '@/lib/dashboard';
 import type { DashboardTopTasks } from '@/types/dashboard';
 
@@ -9,52 +7,32 @@ type PageProps = {
     topTasks: DashboardTopTasks;
 };
 
-const BADGE_VARIANTS = [
-    'primary',
-    'emerald',
-    'amber',
-    'cyan',
-    'orange',
-] as const;
+type Props = {
+    readonly quietBody?: string;
+};
 
-export default function TopTasksSection() {
+export default function TopTasksSection({ quietBody }: Props) {
     const { topTasks } = usePage<PageProps>().props;
 
     if (topTasks.tasks.length === 0) {
-        return (
-            <SectionEmptyState
-                icon={ListChecks}
-                title="No tracked tasks in this period"
-            />
-        );
+        return <NothingToShowYet body={quietBody} />;
     }
-
-    const projectRanks = [
-        ...new Set(topTasks.tasks.map((task) => task.projectId)),
-    ];
 
     return (
         <ul className="flex flex-col">
             {topTasks.tasks.map((task) => (
-                <li
-                    key={task.key}
-                    className="grid h-12 grid-cols-[minmax(0,1fr)_auto_64px] items-center gap-4 text-sm"
-                >
-                    <span className="truncate text-slate-700 dark:text-slate-300">
+                <li key={task.key} className="flex items-center gap-3 py-3">
+                    <span className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">
                         {task.title ?? 'No task'}
                     </span>
-                    <Badge
-                        variant={
-                            BADGE_VARIANTS[
-                                projectRanks.indexOf(task.projectId) %
-                                    BADGE_VARIANTS.length
-                            ]
-                        }
-                        className="max-w-40 truncate"
-                    >
-                        {task.projectName}
-                    </Badge>
-                    <span className="text-right font-semibold tabular-nums">
+                    <span className="inline-flex h-5 max-w-40 min-w-0 items-center gap-1.5 rounded-full bg-accent px-1.5 text-xs font-bold tracking-[0.08em] text-tekhelet uppercase dark:text-thistle">
+                        <span
+                            aria-hidden="true"
+                            className="size-1.5 shrink-0 rounded-full bg-current"
+                        />
+                        <span className="truncate">{task.projectName}</span>
+                    </span>
+                    <span className="min-w-[7ch] text-right text-sm font-semibold text-foreground tabular-nums">
                         {formatDashboardDuration(task.seconds)}
                     </span>
                 </li>

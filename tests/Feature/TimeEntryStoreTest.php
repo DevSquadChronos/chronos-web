@@ -3,7 +3,10 @@
 declare(strict_types = 1);
 
 use App\Enums\TimeEntryAdjustmentAction;
+use App\Models\JiraProject;
+use App\Models\JiraTask;
 use App\Models\Project;
+use App\Models\Task;
 use App\Models\TimeEntry;
 use App\Models\TimeEntryAdjustment;
 use App\Models\User;
@@ -77,6 +80,60 @@ test('an overlap with an existing entry is rejected', function () {
         ->assertSessionHasErrors('started_at');
 
     $organization->run(fn() => expect(TimeEntry::query()->count())->toBe(1));
+});
+
+test('a task is required to create an entry', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+
+    actingAs($member)
+        ->post(timeEntryStoreUrl($organization), timeEntryStorePayload($project, ['task_id' => null]))
+        ->assertSessionHasErrors('task_id');
+
+    $organization->run(fn() => expect(TimeEntry::query()->count())->toBe(0));
+});
+
+test('an overlap names the entry it collides with', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+
+    editTimeEntryFor($organization, $member, $project, '2026-09-15T10:42:00Z', '2026-09-15T12:00:00Z');
+
+    actingAs($member)
+        ->post(timeEntryStoreUrl($organization), timeEntryStorePayload($project, [
+            'started_at' => '2026-09-15T11:00:00.000Z',
+            'ended_at'   => '2026-09-15T13:00:00.000Z',
+        ]))
+        ->assertSessionHasErrors(['started_at' => 'Overlaps 10:42 AM – 12:00 PM (Notion: DevSquad)']);
+});
+
+test('an overlap with a running entry says it is still running', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+
+    editTimeEntryFor($organization, $member, $project, '2026-09-15T13:15:00Z', null);
+
+    actingAs($member)
+        ->post(timeEntryStoreUrl($organization), timeEntryStorePayload($project))
+        ->assertSessionHasErrors(['started_at' => 'Overlaps 1:15 PM – now (Notion: DevSquad)']);
+});
+
+test('an overlap names the colliding entry in the member timezone', function () {
+    $member       = User::factory()->withOrganization()->create(['timezone' => 'America/Sao_Paulo']);
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+
+    editTimeEntryFor($organization, $member, $project, '2026-09-15T13:42:00Z', '2026-09-15T15:00:00Z');
+
+    actingAs($member)
+        ->post(timeEntryStoreUrl($organization), timeEntryStorePayload($project, [
+            'started_at' => '2026-09-15T14:00:00.000Z',
+            'ended_at'   => '2026-09-15T16:00:00.000Z',
+        ]))
+        ->assertSessionHasErrors(['started_at' => 'Overlaps 10:42 AM – 12:00 PM (Notion: DevSquad)']);
 });
 
 test('an entry that ends before it starts is rejected', function () {
@@ -172,4 +229,26 @@ test('a store with no member still belongs to whoever created it', function () {
     $organization->run(function () use ($member): void {
         expect(TimeEntry::query()->where('user_id', $member->id)->count())->toBe(1);
     });
+});
+
+test('a live jira task can be picked and a retired one is rejected', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+
+    [$live, $retired] = $organization->run(fn() => [
+        Task::factory()->fromJira(JiraTask::factory()->for(JiraProject::factory()->linkedTo($project))->create())->create(['project_id' => $project->id]),
+        Task::factory()->retiredFromJira()->create(['project_id' => $project->id]),
+    ]);
+
+    actingAs($member)
+        ->post(timeEntryStoreUrl($organization), timeEntryStorePayload($project, ['task_id' => $retired->id]))
+        ->assertSessionHasErrors(['task_id' => 'Pick a task that belongs to the selected project.']);
+
+    actingAs($member)
+        ->post(timeEntryStoreUrl($organization), timeEntryStorePayload($project, ['task_id' => $live->id]))
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    expect($organization->run(fn() => TimeEntry::query()->sole()->task_id))->toBe($live->id);
 });

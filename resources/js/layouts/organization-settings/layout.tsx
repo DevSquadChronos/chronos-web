@@ -6,6 +6,7 @@ import { useCurrentUrl } from '@/hooks/use-current-url';
 import { edit as editMonitoring } from '@/routes/monitoring';
 import { dangerZone, edit as editGeneral } from '@/routes/organization';
 import type { Organization } from '@/types';
+import { index as integrationsIndex } from '@/routes/integrations';
 
 type PageProps = {
     organizations: Organization[];
@@ -15,6 +16,7 @@ type PageProps = {
             manageOrganization: boolean;
             deleteOrganization: boolean;
             updateMonitoring: boolean;
+            manageIntegrations: boolean;
         };
     };
 };
@@ -45,6 +47,11 @@ export default function OrganizationSettingsLayout({
             title: 'Monitoring',
             href: editMonitoring(args),
             visible: can.organization.updateMonitoring,
+        },
+        {
+            title: 'Integrations',
+            href: integrationsIndex(args),
+            visible: can.organization.manageIntegrations,
         },
         {
             title: 'Danger zone',

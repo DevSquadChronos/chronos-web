@@ -1,7 +1,6 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import { ChevronsUpDownIcon, LogOutIcon, SettingsIcon } from 'lucide-react';
 
-import { Badge } from '@/components/ui/badge';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -44,28 +43,28 @@ export function NavUser({ role }: Readonly<{ role?: string }>) {
                         <SidebarMenuButton
                             size="lg"
                             variant="card"
-                            className="group h-auto min-h-12 items-start py-2 group-data-[collapsible=icon]:min-h-8 group-data-[collapsible=icon]:items-center"
+                            aria-label="Account menu"
+                            className="h-auto items-start gap-2.5 p-1 group-data-[collapsible=icon]:p-1!"
                         >
                             <UserAvatar
                                 user={auth.user}
-                                square
-                                className="rounded-sm group-data-[collapsible=icon]:size-10"
-                                fallbackClassName="rounded-sm"
+                                className="size-8 shrink-0 rounded-[9px]"
+                                fallbackClassName="rounded-[9px] bg-[rgb(212_196_234/0.1)] text-xs font-semibold text-sidebar-primary dark:bg-[rgb(212_196_234/0.1)] dark:text-sidebar-primary"
                             />
-                            <div className="grid flex-1 gap-0.5 text-left text-sm leading-tight group-data-[collapsible=icon]:hidden">
-                                <span className="truncate font-medium">
+                            <span className="flex min-w-0 flex-1 flex-col items-start gap-0.5 group-data-[collapsible=icon]:hidden">
+                                <span className="max-w-full truncate text-[13px]/[18px] font-semibold text-sidebar-accent-foreground">
                                     {auth.user.name}
                                 </span>
-                                <span className="truncate text-xs tracking-[0.3px] text-slate-500 dark:text-slate-400">
+                                <span className="max-w-full truncate text-xs font-medium text-sidebar-faint">
                                     {auth.user.email}
                                 </span>
                                 {role && (
-                                    <Badge className="w-fit border-indigo-500/85 bg-indigo-50 tracking-[0.3px] text-indigo-700 capitalize dark:border-indigo-400/85 dark:bg-indigo-950 dark:text-indigo-300">
+                                    <span className="mt-1.5 rounded-[6px] border border-[rgb(212_196_234/0.35)] bg-[rgb(212_196_234/0.08)] px-1.5 text-xs font-semibold text-thistle capitalize">
                                         {role}
-                                    </Badge>
+                                    </span>
                                 )}
-                            </div>
-                            <ChevronsUpDownIcon className="ml-auto size-4 self-center group-data-[collapsible=icon]:hidden" />
+                            </span>
+                            <ChevronsUpDownIcon className="ml-auto size-3.5! self-center text-sidebar-faint group-data-[collapsible=icon]:hidden" />
                         </SidebarMenuButton>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent

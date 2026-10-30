@@ -24,7 +24,7 @@ beforeEach(function () {
     $this->travelTo(CarbonImmutable::parse('2026-10-07 20:00:00', 'UTC'));
 });
 
-test('the seven newest screencasts of the window come first', function () {
+test('the six newest screencasts of the window come first', function () {
     $user         = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create(['timezone' => 'UTC']);
     $organization = $user->currentOrganization;
     $entry        = userDashboardEntry($organization, $user, CarbonImmutable::parse('2026-10-07 08:00:00', 'UTC'), 8 * 3600);
@@ -35,8 +35,8 @@ test('the seven newest screencasts of the window come first', function () {
 
     $items = userDashboardSlot($user, 'recentScreencasts')['data'];
 
-    expect($items)->toHaveCount(7)
-        ->and(array_column($items, 'id'))->toBe($captures->reverse()->take(7)->pluck('id')->values()->all());
+    expect($items)->toHaveCount(6)
+        ->and(array_column($items, 'id'))->toBe($captures->reverse()->take(6)->pluck('id')->values()->all());
 });
 
 test('only the user own screencasts inside the window are listed', function () {

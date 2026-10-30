@@ -10,7 +10,7 @@ import type { DashboardPeriod, DashboardWindow } from '@/types/dashboard';
 const DAYS_AFTER_RANGE_START = 44;
 
 const PERIOD_TRIGGER_CLASSES =
-    'px-1.5 py-1 text-[13px] text-slate-600 dark:text-slate-300 data-[state=active]:bg-indigo-700 data-[state=active]:text-white data-[state=active]:hover:bg-indigo-700 data-[state=active]:hover:text-white dark:data-[state=active]:bg-indigo-500 dark:data-[state=active]:text-white dark:data-[state=active]:hover:bg-indigo-500 aria-selected:bg-indigo-700 aria-selected:text-white aria-selected:hover:bg-indigo-700 aria-selected:hover:text-white dark:aria-selected:bg-indigo-500 dark:aria-selected:text-white dark:aria-selected:hover:bg-indigo-500';
+    'h-8 flex-none rounded-lg px-3.5 py-0 text-[13px]/[18px] font-medium text-muted-foreground hover:bg-transparent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none dark:text-muted-foreground dark:hover:text-foreground data-[state=active]:bg-segment data-[state=active]:font-semibold data-[state=active]:text-white data-[state=active]:hover:text-white dark:data-[state=active]:bg-segment dark:data-[state=active]:text-white dark:data-[state=active]:hover:text-white aria-selected:bg-segment aria-selected:font-semibold aria-selected:text-white aria-selected:hover:text-white dark:aria-selected:bg-segment dark:aria-selected:text-white dark:aria-selected:hover:text-white';
 
 const PRESET_OPTIONS = PERIOD_OPTIONS.filter(
     (option) => option.value !== 'range',
@@ -94,7 +94,7 @@ export default function PeriodTabs({
                 onValueChange={selectPeriod}
                 className="max-w-full"
             >
-                <TabsList className="h-9! overflow-y-hidden p-0.5">
+                <TabsList className="h-[42px]! gap-0.5 overflow-y-hidden rounded-2xl border border-input bg-card p-1 dark:border-input dark:bg-card">
                     {PRESET_OPTIONS.map((option) => (
                         <TabsTrigger
                             key={option.value}

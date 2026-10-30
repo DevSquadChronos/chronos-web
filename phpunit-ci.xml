@@ -36,5 +36,6 @@
         <server name="PENNANT_STORE" value="array"/>
         <server name="PULSE_ENABLED" value="false"/>
         <server name="TELESCOPE_ENABLED" value="false"/>
+        <server name="DS_SIDECAR_ENABLED" value="false"/>
     </php>
 </phpunit>
