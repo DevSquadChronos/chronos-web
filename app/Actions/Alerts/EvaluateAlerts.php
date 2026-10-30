@@ -254,11 +254,6 @@ class EvaluateAlerts
     }
 
     /**
-     * Total tracked time per member and task, combining persisted time entries
-     * with the in-progress time of a running session (`unsynced_elapsed_ms`)
-     * that has not been folded into a time entry yet, so a crossing is detected
-     * live instead of only after the member pauses.
-     *
      * @param Collection<int, int> $memberIds
      * @param Collection<int, int> $projectIds
      * @return Collection<int, object{user_id: int, task_id: int, total: int}>

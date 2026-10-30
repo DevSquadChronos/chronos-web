@@ -11,17 +11,10 @@ use App\Services\Jira\JiraService;
 
 class ResolveStoryPointsField
 {
-    /** Field names Jira uses for the story-point estimate, most specific first. */
     private const array CANDIDATE_NAMES = ['Story point estimate', 'Story Points', 'Story point'];
 
     public function __construct(private readonly JiraService $jira) {}
 
-    /**
-     * The Jira field id that holds story points for this connection. Discovered
-     * from the site's field catalog and cached on the connection; falls back to
-     * the configured default when discovery is not possible, without caching the
-     * fallback so a later sync can still detect it.
-     */
     public function handle(JiraConnection $connection): string
     {
         if (is_string($connection->story_points_field_id) && $connection->story_points_field_id !== '') {

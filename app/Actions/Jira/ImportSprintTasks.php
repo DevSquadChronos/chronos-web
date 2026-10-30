@@ -54,12 +54,6 @@ class ImportSprintTasks
         });
     }
 
-    /**
-     * The task estimate in seconds. Jira's time-based original estimate wins when
-     * set; otherwise the issue's story points are converted using the project's
-     * hours-per-point rate, falling back to the configured default (1 point = 2
-     * hours), since point-based teams never fill the time estimate.
-     */
     private function resolveEstimateSeconds(JiraIssue $issue, ?float $hoursPerPoint): ?int
     {
         if ($issue->estimateSeconds !== null) {

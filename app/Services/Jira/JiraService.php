@@ -47,8 +47,6 @@ class JiraService
     }
 
     /**
-     * Every field defined on the Jira site, used to discover the story-point field.
-     *
      * @return array<int, array{id: string, name: string}>
      *
      * @throws JiraConnectionFailed
