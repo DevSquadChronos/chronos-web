@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\OrganizationsController;
 use App\Http\Controllers\Api\PinTaskController;
 use App\Http\Controllers\Api\ProjectsController;
 use App\Http\Controllers\Api\Sparta\EditTimeController as SpartaEditTimeController;
+use App\Http\Controllers\Api\Sparta\StatsController as SpartaStatsController;
 use App\Http\Controllers\Api\Sparta\UsersController as SpartaUsersController;
 use App\Http\Controllers\Api\Sparta\WorklogController as SpartaWorklogController;
 use App\Http\Controllers\Api\StoreActivityController;
@@ -133,4 +134,5 @@ Route::prefix('sparta')
         Route::get('users', SpartaUsersController::class)->name('users.index');
         Route::get('activity/worklog', SpartaWorklogController::class)->name('activity.worklog');
         Route::post('activity/edit-time', SpartaEditTimeController::class)->name('activity.edit-time');
+        Route::get('stats/total', SpartaStatsController::class)->name('stats.total');
     });
