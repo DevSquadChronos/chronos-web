@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\OrganizationsController;
 use App\Http\Controllers\Api\PinTaskController;
 use App\Http\Controllers\Api\ProjectsController;
 use App\Http\Controllers\Api\Sparta\UsersController as SpartaUsersController;
+use App\Http\Controllers\Api\Sparta\WorklogController as SpartaWorklogController;
 use App\Http\Controllers\Api\StoreActivityController;
 use App\Http\Controllers\Api\StoreGitRemoteEventController;
 use App\Http\Controllers\Api\StoreTaskController;
@@ -129,4 +130,5 @@ Route::prefix('sparta')
     ->middleware(['throttle:sparta', AuthenticateSpartaApiKey::class])
     ->group(function (): void {
         Route::get('users', SpartaUsersController::class)->name('users.index');
+        Route::get('activity/worklog', SpartaWorklogController::class)->name('activity.worklog');
     });
