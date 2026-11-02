@@ -410,7 +410,7 @@ test('the day is read with a flat number of queries however many entries it hold
             ->get(editTimeUrl($organization))->assertOk();
     });
 
-    expect(queriesTouching($queries, 'time_entries'))->toBe(4)
+    expect(queriesTouching($queries, 'time_entries'))->toBe(5)
         ->and(queriesTouching($queries, '"tasks"'))->toBeLessThanOrEqual(2)
         ->and(queriesTouching($queries, 'from `projects`'))->toBe(3);
 });

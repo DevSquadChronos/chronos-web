@@ -78,6 +78,7 @@ class EditTimeController
             'summary'            => $this->summarize($day, $unsynced),
             'entries'            => $this->entryRows($entries, $unsynced),
             'notWorking'         => $notWorking,
+            'carriedOver'        => $this->carriedOver($member, $window, $subject),
             'timeline'           => $this->timeline($day),
             'projects'           => $this->trackableProjects($member, $subject->projectIds),
             'hasStoredTimezone'  => $actor->timezone !== null,
@@ -428,6 +429,36 @@ class EditTimeController
         }
 
         return $bands;
+    }
+
+    /**
+     * A finished entry that started on an earlier local day and ends within this
+     * viewed day, exposed as a read-only "continues from" row. Display only — it
+     * is never folded into the day's totals, timeline bands or paginated entries.
+     *
+     * @param  array{from: CarbonImmutable, to: CarbonImmutable} $window
+     * @return ?array{id: int, startedAt: string, endedAt: string, label: string, previousDate: string}
+     */
+    private function carriedOver(User $member, array $window, TimeSubjectDTO $subject): ?array
+    {
+        $entry = $this->visibleTo(
+            TimeEntry::query()
+                ->carriedInto($member->id, $window['from'], $window['to'])
+                ->with('project:id,name'),
+            $subject,
+        )->first(['id', 'project_id', 'started_at', 'ended_at']);
+
+        if ($entry === null || $entry->ended_at === null) {
+            return null;
+        }
+
+        return [
+            'id'           => $entry->id,
+            'startedAt'    => $entry->started_at->toIso8601ZuluString('millisecond'),
+            'endedAt'      => $entry->ended_at->toIso8601ZuluString('millisecond'),
+            'label'        => $entry->project->name,
+            'previousDate' => $entry->started_at->setTimezone($member->resolvedTimezone())->toDateString(),
+        ];
     }
 
     /**

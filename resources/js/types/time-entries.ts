@@ -52,6 +52,14 @@ export type TimelineBand = {
     label: string;
 };
 
+export type CarriedOverRow = {
+    id: number;
+    startedAt: string;
+    endedAt: string;
+    label: string;
+    previousDate: string;
+};
+
 export type EditTimeSummary = {
     trackedSeconds: number;
     startedAt: string | null;
@@ -77,6 +85,7 @@ export type EditTimePageProps = {
     summary: EditTimeSummary;
     entries: Paginator<TimeEntryRow>;
     notWorking: NotWorkingRow[];
+    carriedOver: CarriedOverRow | null;
     timeline: TimelineBand[];
     projects: EditTimeProjectOption[];
     hasStoredTimezone: boolean;
