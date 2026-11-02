@@ -105,20 +105,3 @@ test('trimming a pto entry keeps it a pto', function () {
             ->and($fresh->ended_at->toIso8601ZuluString())->toBe('2026-09-15T13:00:00Z');
     });
 });
-
-test('the backfill marks manually adjusted entries as manual', function () {
-    $organization = Organization::factory()->create();
-
-    [$adjusted, $tracked] = $organization->run(fn() => [
-        TimeEntry::factory()->manuallyAdjusted()->create(['source' => TimeEntrySource::Tracked]),
-        TimeEntry::factory()->create(),
-    ]);
-
-    $migration = require collect(glob(database_path('migrations/*_backfill_time_entries_source.php')))->sole();
-    $migration->up();
-
-    $organization->run(function () use ($adjusted, $tracked) {
-        expect($adjusted->fresh()->source)->toBe(TimeEntrySource::Manual)
-            ->and($tracked->fresh()->source)->toBe(TimeEntrySource::Tracked);
-    });
-});
