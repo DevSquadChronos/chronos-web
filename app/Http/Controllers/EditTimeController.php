@@ -432,10 +432,6 @@ class EditTimeController
     }
 
     /**
-     * A finished entry that started on an earlier local day and ends within this
-     * viewed day, exposed as a read-only "continues from" row. Display only — it
-     * is never folded into the day's totals, timeline bands or paginated entries.
-     *
      * @param  array{from: CarbonImmutable, to: CarbonImmutable} $window
      * @return ?array{id: int, startedAt: string, endedAt: string, label: string, previousDate: string}
      */

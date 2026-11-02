@@ -129,7 +129,6 @@ test('the day boundary follows the viewed member timezone', function () {
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
 
-    // 02:30Z on the 15th is 23:30 on the 14th in America/Sao_Paulo (UTC-3), ending 10:00Z = 07:00 local on the 15th.
     $entry = editTimeEntryFor($organization, $member, $project, '2026-09-15T02:30:00Z', '2026-09-15T10:00:00Z');
 
     actingAs($member)
