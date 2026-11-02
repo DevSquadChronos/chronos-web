@@ -4,7 +4,9 @@ declare(strict_types = 1);
 
 use App\Models\JiraConnection;
 use App\Models\JiraProject;
+use App\Models\Organization;
 use App\Models\Project;
+use App\Models\SpartaConnection;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -69,4 +71,50 @@ test("linking refuses another organization's jira project and chronos project", 
 
     expect($a->run(fn() => $jiraProjectA->refresh()->project_id))->toBeNull()
         ->and($b->run(fn() => $jiraProjectB->refresh()->project_id))->toBeNull();
+});
+
+test('each organization sees only its own sparta connection', function () {
+    $ownerA = User::factory()->withOrganization()->create();
+    $ownerB = User::factory()->withOrganization()->create();
+    $a      = $ownerA->currentOrganization;
+    $b      = $ownerB->currentOrganization;
+
+    $a->run(fn() => SpartaConnection::factory()->create(['connected_by_user_id' => $ownerA->id]));
+
+    actingAs($ownerB)
+        ->get(route('integrations.index', ['organization' => $b->slug]))
+        ->assertInertia(fn(Assert $page) => $page->where('sparta', null));
+
+    actingAs($ownerB)
+        ->put(route('integrations.sparta.update', ['organization' => $b->slug]))
+        ->assertNotFound();
+});
+
+test("an owner of one organization gets a 404 on another organization's sparta routes", function (string $method, string $routeName) {
+    $ownerA = User::factory()->withOrganization()->create();
+    $b      = User::factory()->withOrganization()->create()->currentOrganization;
+
+    $connection = $b->run(fn() => SpartaConnection::factory()->create());
+
+    actingAs($ownerA)
+        ->{$method}(route($routeName, ['organization' => $b->slug]))
+        ->assertNotFound();
+
+    expect($b->run(fn() => SpartaConnection::query()->sole()->key_hash))->toBe($connection->key_hash);
+})->with([
+    ['post', 'integrations.sparta.store'],
+    ['put', 'integrations.sparta.update'],
+    ['delete', 'integrations.sparta.destroy'],
+]);
+
+test("one organization's sparta key never opens another organization", function () {
+    $a   = Organization::factory()->create();
+    $b   = Organization::factory()->create();
+    $key = SpartaConnection::generateKey();
+
+    $a->run(fn() => SpartaConnection::factory()->withKey($key)->create());
+
+    $connection = SpartaConnection::query()->withoutGlobalScopes()->where('key_hash', SpartaConnection::hashKey($key))->sole();
+
+    expect($connection->organization_id)->toBe($a->id)->not->toBe($b->id);
 });

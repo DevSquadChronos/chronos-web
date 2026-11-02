@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Settings;
 
 use App\Models\JiraConnection;
 use App\Models\Organization;
+use App\Models\SpartaConnection;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -23,6 +24,23 @@ class IntegrationsController
 
         return Inertia::render('organization-settings/integrations', [
             'jiraConnected' => JiraConnection::query()->exists(),
+            'sparta'        => $this->sparta(),
         ]);
+    }
+
+    /** @return array{connectedAt: ?string, connectedBy: ?string, lastUsedAt: ?string}|null */
+    private function sparta(): ?array
+    {
+        $connection = SpartaConnection::query()->with('connectedBy:id,name')->first();
+
+        if (!$connection instanceof SpartaConnection) {
+            return null;
+        }
+
+        return [
+            'connectedAt' => $connection->created_at?->toIso8601ZuluString('millisecond'),
+            'connectedBy' => $connection->connectedBy?->name,
+            'lastUsedAt'  => $connection->last_used_at?->toIso8601ZuluString('millisecond'),
+        ];
     }
 }
