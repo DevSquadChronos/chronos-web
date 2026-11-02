@@ -44,6 +44,11 @@ export type ScreenshotsPayload = {
     count: number;
 };
 
+export type IdleTimePayload = {
+    hours: number;
+    percentage: number;
+};
+
 export type TeamMembersPayload = {
     count: number;
     online: number;
