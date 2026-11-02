@@ -25,6 +25,7 @@ use App\Http\Controllers\Api\UnpinTaskController;
 use App\Http\Controllers\Api\UpdateTimeReportController;
 use App\Http\Controllers\Api\UploadScreenshotController;
 use App\Http\Controllers\Api\UpsertTrackingSessionController;
+use App\Http\Middleware\AuthenticateSpartaApiKey;
 use App\Http\Middleware\InitializeTenancyFromRouteOrganization;
 use App\Http\Middleware\ValidatePayloadSignature;
 use Illuminate\Support\Facades\Route;
@@ -121,3 +122,10 @@ Route::middleware('auth:sanctum')->group(function (): void {
                 });
         });
 });
+
+Route::prefix('sparta')
+    ->name('api.sparta.')
+    ->middleware(['throttle:sparta', AuthenticateSpartaApiKey::class])
+    ->group(function (): void {
+        //
+    });
