@@ -23,6 +23,9 @@ import {
     todayIn,
 } from '@/lib/time-entries';
 import { formatOccurredAt } from '@/lib/usb-devices';
+import { index as integrationsIndex } from '@/routes/integrations';
+import { sync } from '@/routes/integrations/jira';
+import { link } from '@/routes/integrations/jira/projects';
 import type { Organization } from '@/types';
 import type {
     JiraConnectionProps,
@@ -30,9 +33,6 @@ import type {
     JiraProjectRow,
     JiraSyncStatus,
 } from '@/types/jira';
-import { index as integrationsIndex } from '@/routes/integrations';
-import { sync } from '@/routes/integrations/jira';
-import { link } from '@/routes/integrations/jira/projects';
 
 type PageProps = {
     organizations: Organization[];
