@@ -424,7 +424,7 @@ class EditTimeController
                 'startedAt'          => $entry->started_at->toIso8601ZuluString('millisecond'),
                 'endedAt'            => $entry->ended_at?->toIso8601ZuluString('millisecond'),
                 'isManuallyAdjusted' => $entry->isManuallyAdjusted(),
-                'label'              => $entry->project->name,
+                'label'              => $entry->project->name ?? __('PTO'),
             ];
         }
 
@@ -452,7 +452,7 @@ class EditTimeController
             'id'           => $entry->id,
             'startedAt'    => $entry->started_at->toIso8601ZuluString('millisecond'),
             'endedAt'      => $entry->ended_at->toIso8601ZuluString('millisecond'),
-            'label'        => $entry->project->name,
+            'label'        => $entry->project->name ?? __('PTO'),
             'previousDate' => $entry->started_at->setTimezone($member->resolvedTimezone())->toDateString(),
         ];
     }

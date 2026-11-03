@@ -101,6 +101,15 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('desktop-token', function (Request $request) {
             return Limit::perMinute(10)->by($request->ip());
         });
+
+        RateLimiter::for('sparta', function (Request $request) {
+            $perMinute = config()->integer('services.sparta.rate_limit');
+
+            return [
+                Limit::perMinute($perMinute)->by('sparta-key:' . hash('sha256', (string) $request->bearerToken())),
+                Limit::perMinute($perMinute)->by('sparta-ip:' . $request->ip()),
+            ];
+        });
     }
 
     private function resetDatabaseStickyConnection(): void

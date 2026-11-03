@@ -12,7 +12,7 @@ export type IntegrationId =
     | 'google-calendar'
     | 'slack'
     | 'github'
-    | 'payroll-export';
+    | 'sparta';
 
 export type Integration = {
     id: IntegrationId;
@@ -31,8 +31,18 @@ export const jira: Integration = {
     comingSoon: false,
 };
 
+export const sparta: Integration = {
+    id: 'sparta',
+    name: 'Sparta',
+    description:
+        'Let Sparta read worked hours and idle time, and add PTOs, for payroll.',
+    icon: Wallet,
+    comingSoon: false,
+};
+
 export const integrations: readonly Integration[] = [
     jira,
+    sparta,
     {
         id: 'google-calendar',
         name: 'Google Calendar',
@@ -55,14 +65,6 @@ export const integrations: readonly Integration[] = [
         description:
             'Suggest tasks from pull requests and issues assigned to you.',
         icon: GitBranch,
-        comingSoon: true,
-    },
-    {
-        id: 'payroll-export',
-        name: 'Payroll export',
-        description:
-            'Send approved hours to your payroll provider each period.',
-        icon: Wallet,
         comingSoon: true,
     },
 ];

@@ -13,6 +13,10 @@ use App\Http\Controllers\Api\MonitoringSettingsController;
 use App\Http\Controllers\Api\OrganizationsController;
 use App\Http\Controllers\Api\PinTaskController;
 use App\Http\Controllers\Api\ProjectsController;
+use App\Http\Controllers\Api\Sparta\EditTimeController as SpartaEditTimeController;
+use App\Http\Controllers\Api\Sparta\StatsController as SpartaStatsController;
+use App\Http\Controllers\Api\Sparta\UsersController as SpartaUsersController;
+use App\Http\Controllers\Api\Sparta\WorklogController as SpartaWorklogController;
 use App\Http\Controllers\Api\StoreActivityController;
 use App\Http\Controllers\Api\StoreGitRemoteEventController;
 use App\Http\Controllers\Api\StoreTaskController;
@@ -25,6 +29,7 @@ use App\Http\Controllers\Api\UnpinTaskController;
 use App\Http\Controllers\Api\UpdateTimeReportController;
 use App\Http\Controllers\Api\UploadScreenshotController;
 use App\Http\Controllers\Api\UpsertTrackingSessionController;
+use App\Http\Middleware\AuthenticateSpartaApiKey;
 use App\Http\Middleware\InitializeTenancyFromRouteOrganization;
 use App\Http\Middleware\ValidatePayloadSignature;
 use Illuminate\Support\Facades\Route;
@@ -121,3 +126,13 @@ Route::middleware('auth:sanctum')->group(function (): void {
                 });
         });
 });
+
+Route::prefix('sparta')
+    ->name('api.sparta.')
+    ->middleware(['throttle:sparta', AuthenticateSpartaApiKey::class])
+    ->group(function (): void {
+        Route::get('users', SpartaUsersController::class)->name('users.index');
+        Route::get('activity/worklog', SpartaWorklogController::class)->name('activity.worklog');
+        Route::post('activity/edit-time', SpartaEditTimeController::class)->name('activity.edit-time');
+        Route::get('stats/total', SpartaStatsController::class)->name('stats.total');
+    });

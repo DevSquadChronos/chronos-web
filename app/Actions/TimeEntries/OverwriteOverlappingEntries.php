@@ -72,6 +72,7 @@ class OverwriteOverlappingEntries
                 'task_id'        => $entry->task_id,
                 'new_task_title' => null,
                 'reason'         => $reason,
+                'source'         => $entry->source,
             ]);
 
             Screenshot::query()

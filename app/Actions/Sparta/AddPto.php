@@ -1,0 +1,84 @@
+<?php
+
+declare(strict_types = 1);
+
+namespace App\Actions\Sparta;
+
+use App\Actions\TimeEntries\CreateTimeEntry;
+use App\Actions\TimeEntries\OverwriteOverlappingEntries;
+use App\Enums\TimeEntrySource;
+use App\Exceptions\Sparta\PtoAlreadyExists;
+use App\Models\SpartaConnection;
+use App\Models\TimeEntry;
+use App\Models\User;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+
+/**
+ * Adds a PTO the way Time Doctor's edit-time does for Sparta: it always takes
+ * the member's finished time in its range, and a member gets at most one PTO
+ * per local day. The lock closes the race between two requests for that day.
+ */
+class AddPto
+{
+    private const int LOCK_SECONDS = 10;
+
+    private const int LOCK_WAIT_SECONDS = 5;
+
+    public function __construct(
+        private readonly OverwriteOverlappingEntries $overwriteOverlappingEntries,
+        private readonly CreateTimeEntry $createTimeEntry,
+    ) {}
+
+    /** @throws PtoAlreadyExists */
+    public function handle(SpartaConnection $connection, User $member, CarbonImmutable $start, CarbonImmutable $end, string $reason): TimeEntry
+    {
+        $timezone  = $member->resolvedTimezone();
+        $localDay  = $start->setTimezone($timezone)->startOfDay();
+        $localDate = $localDay->toDateString();
+        $context   = ['organization_id' => $connection->organization_id, 'user_id' => $member->id, 'date' => $localDate];
+
+        return Cache::lock("sparta-pto:{$connection->organization_id}:{$member->id}:{$localDate}", self::LOCK_SECONDS)
+            ->block(self::LOCK_WAIT_SECONDS, function () use ($connection, $member, $start, $end, $reason, $localDay, $localDate, $context): TimeEntry {
+                if ($this->hasPtoOn($member, $localDay)) {
+                    Log::info('Sparta PTO refused as a duplicate', $context);
+
+                    throw PtoAlreadyExists::on($member, $localDate);
+                }
+
+                $actor = $connection->connectedBy ?? $member;
+
+                $entry = DB::transaction(function () use ($member, $actor, $start, $end, $reason): TimeEntry {
+                    $this->overwriteOverlappingEntries->handle($member, $actor, $start, $end, $reason);
+
+                    return $this->createTimeEntry->handle($member, $actor, [
+                        'started_at'     => $start,
+                        'ended_at'       => $end,
+                        'project_id'     => null,
+                        'task_id'        => null,
+                        'new_task_title' => null,
+                        'reason'         => $reason,
+                        'source'         => TimeEntrySource::Pto,
+                    ]);
+                });
+
+                Log::info('Sparta PTO added', [...$context, 'time_entry_id' => $entry->id]);
+
+                return $entry;
+            });
+    }
+
+    private function hasPtoOn(User $member, CarbonImmutable $localDay): bool
+    {
+        $format = new TimeEntry()->getDateFormat();
+
+        return TimeEntry::query()
+            ->where('user_id', $member->id)
+            ->where('source', TimeEntrySource::Pto)
+            ->where('started_at', '>=', $localDay->utc()->format($format))
+            ->where('started_at', '<', $localDay->addDay()->utc()->format($format))
+            ->exists();
+    }
+}

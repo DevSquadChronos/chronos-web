@@ -12,12 +12,15 @@ export type TimeEntryProject = {
     name: string;
 };
 
+export type TimeEntrySource = 'tracked' | 'manual' | 'pto';
+
 export type TimeEntryRow = {
     id: number;
     startedAt: string;
     endedAt: string | null;
     trackedSeconds: number;
-    project: TimeEntryProject;
+    source: TimeEntrySource;
+    project: TimeEntryProject | null;
     task: TimeEntryTask | null;
     reason: string | null;
     changedBy: { id: number; name: string } | null;
