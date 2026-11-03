@@ -2,7 +2,9 @@
 
 declare(strict_types = 1);
 
+use App\Enums\TimeEntrySource;
 use App\Http\Requests\TimeEntries\ShowDayRequest;
+use App\Models\TimeEntry;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -122,6 +124,33 @@ test('the carried-over row carries the entry id so its link opens the start day 
             ->where('date', '2026-09-14')
             ->where('highlightedEntryId', $entry->id)
             ->where('entries.data.0.id', $entry->id));
+});
+
+test('a Sparta PTO that crosses local midnight is carried over and labelled PTO', function () {
+    $member       = User::factory()->withOrganization()->create(['timezone' => 'Australia/Brisbane']);
+    $organization = $member->currentOrganization;
+
+    // Sparta's PTO window (07:00–15:00 UTC) runs 17:00 on the 15th to 01:00 on the 16th in UTC+10.
+    $pto = $organization->run(fn() => TimeEntry::factory()->create([
+        'user_id'          => $member->id,
+        'project_id'       => null,
+        'task_id'          => null,
+        'source'           => TimeEntrySource::Pto,
+        'started_at'       => '2026-09-15T07:00:00Z',
+        'ended_at'         => '2026-09-15T15:00:00Z',
+        'captured_seconds' => 28800,
+        'tracked_seconds'  => 28800,
+    ]));
+
+    actingAs($member)
+        ->withSession([ShowDayRequest::SESSION_KEY => '2026-09-16'])
+        ->get(editTimeUrl($organization))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->where('carriedOver.id', $pto->id)
+            ->where('carriedOver.label', 'PTO')
+            ->where('carriedOver.endedAt', '2026-09-15T15:00:00.000Z')
+            ->where('carriedOver.previousDate', '2026-09-15'));
 });
 
 test('the day boundary follows the viewed member timezone', function () {
