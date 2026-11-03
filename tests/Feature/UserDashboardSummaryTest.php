@@ -3,6 +3,7 @@
 declare(strict_types = 1);
 
 use App\Models\Activity;
+use App\Models\TimeEntry;
 use App\Models\TrackingSession;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
@@ -178,7 +179,7 @@ test('manual time counts only manually adjusted entries', function () {
         ->and($summary['manualSeconds'])->toBe(900);
 });
 
-test('idle time is one minute per idle activity sample of the user own sessions in the window', function () {
+test('idle time derives partial idle per minute from the activity percentages', function () {
     $user         = summaryUser();
     $organization = $user->currentOrganization;
     $teammate     = activeMemberOf($organization);
@@ -189,38 +190,101 @@ test('idle time is one minute per idle activity sample of the user own sessions 
         $session      = TrackingSession::factory()->startedBy($user)->create();
         $otherSession = TrackingSession::factory()->startedBy($teammate)->create();
 
-        foreach (['08:01', '08:02', '08:03'] as $minute) {
-            Activity::factory()->forSession($session)->idle()->at(summaryLocal("2026-10-07 {$minute}"))->create();
+        $samples = [
+            '08:01' => [0, 0],
+            '08:02' => [50, 33],
+            '08:03' => [100, 0],
+            '08:04' => [20, 10],
+        ];
+
+        foreach ($samples as $minute => [$mouse, $keyboard]) {
+            Activity::factory()->forSession($session)->at(summaryLocal("2026-10-07 {$minute}"))->create([
+                'mouse_activity_percent'    => $mouse,
+                'keyboard_activity_percent' => $keyboard,
+            ]);
         }
 
-        Activity::factory()->forSession($session)->active()->at(summaryLocal('2026-10-07 08:04'))->create();
-        Activity::factory()->forSession($session)->active()->at(summaryLocal('2026-10-07 08:05'))->create();
         Activity::factory()->forSession($otherSession)->idle()->at(summaryLocal('2026-10-07 08:01'))->create();
         Activity::factory()->forSession($session)->idle()->at(summaryLocal('2026-10-06 23:59'))->create();
         Activity::factory()->forSession($session)->idle()->at(summaryLocal('2026-10-08 00:00'))->create();
     });
 
-    expect(userDashboardSlot($user, 'summary')['idleSeconds'])->toBe(180);
+    expect(userDashboardSlot($user, 'summary')['idleSeconds'])->toBe(138);
+});
+
+test('idle time rounds a partial minute to the nearest second', function () {
+    $user         = summaryUser();
+    $organization = $user->currentOrganization;
+
+    userDashboardEntry($organization, $user, summaryLocal('2026-10-07 08:00'), 3600);
+
+    $organization->run(function () use ($user) {
+        $session = TrackingSession::factory()->startedBy($user)->create();
+
+        Activity::factory()->forSession($session)->at(summaryLocal('2026-10-07 08:01'))->create([
+            'mouse_activity_percent'    => 17,
+            'keyboard_activity_percent' => 17,
+        ]);
+    });
+
+    expect(userDashboardSlot($user, 'summary')['idleSeconds'])->toBe(50);
+});
+
+test('idle time counts only activity inside the user tracked intervals', function () {
+    $user         = summaryUser();
+    $organization = $user->currentOrganization;
+
+    userDashboardEntry($organization, $user, summaryLocal('2026-10-07 08:00'), 600);
+    $deleted = userDashboardEntry($organization, $user, summaryLocal('2026-10-07 09:00'), 600);
+    $organization->run(fn() => $deleted->delete());
+
+    $organization->run(function () use ($user) {
+        $session = TrackingSession::factory()->startedBy($user)->create();
+
+        Activity::factory()->forSession($session)->idle()->at(summaryLocal('2026-10-07 08:05'))->create();
+        Activity::factory()->forSession($session)->idle()->at(summaryLocal('2026-10-07 08:30'))->create();
+        Activity::factory()->forSession($session)->idle()->at(summaryLocal('2026-10-07 09:05'))->create();
+    });
+
+    expect(userDashboardSlot($user, 'summary')['idleSeconds'])->toBe(60);
 });
 
 test('idle time never exceeds tracked time', function () {
     $user         = summaryUser();
     $organization = $user->currentOrganization;
 
-    userDashboardEntry($organization, $user, summaryLocal('2026-10-07 08:00'), 100);
+    userDashboardEntry($organization, $user, summaryLocal('2026-10-07 08:00'), 90);
 
     $organization->run(function () use ($user) {
         $session = TrackingSession::factory()->startedBy($user)->create();
 
-        foreach (['08:01', '08:02', '08:03'] as $minute) {
-            Activity::factory()->forSession($session)->idle()->at(summaryLocal("2026-10-07 {$minute}"))->create();
-        }
+        Activity::factory()->forSession($session)->idle()->at(summaryLocal('2026-10-07 08:00')->addSeconds(30))->create();
+        Activity::factory()->forSession($session)->idle()->at(summaryLocal('2026-10-07 08:01'))->create();
     });
 
     $summary = userDashboardSlot($user, 'summary');
 
-    expect($summary['trackedSeconds'])->toBe(100)
-        ->and($summary['idleSeconds'])->toBe(100);
+    expect($summary['trackedSeconds'])->toBe(90)
+        ->and($summary['idleSeconds'])->toBe(90);
+});
+
+test('a running entry counts its elapsed time so its idle reflects in real time', function () {
+    $user         = summaryUser();
+    $organization = $user->currentOrganization;
+
+    $organization->run(function () use ($user) {
+        TimeEntry::factory()->forUser($user->id)->open()->create([
+            'started_at' => summaryLocal('2026-10-07 08:00'),
+        ]);
+
+        $session = TrackingSession::factory()->startedBy($user)->create();
+        Activity::factory()->forSession($session)->idle()->at(summaryLocal('2026-10-07 09:00'))->create();
+    });
+
+    $summary = userDashboardSlot($user, 'summary');
+
+    expect($summary['trackedSeconds'])->toBe(4 * 3600)
+        ->and($summary['idleSeconds'])->toBe(60);
 });
 
 test('a window with no data returns zeros', function () {
