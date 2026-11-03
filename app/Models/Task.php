@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace App\Models;
 
 use App\Builders\TasksBuilder;
+use Carbon\CarbonImmutable;
 use Database\Factories\TaskFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -27,6 +28,7 @@ use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
  * @property bool $is_from_jira
  * @property ?int $jira_task_id
  * @property bool $is_ad_hoc
+ * @property ?CarbonImmutable $completed_at
  * @property ?Carbon $created_at
  */
 #[Fillable(['project_id', 'title', 'description', 'requested_by_user_id', 'jira_issue_id', 'jira_issue_key', 'is_ad_hoc'])]
@@ -54,7 +56,7 @@ class Task extends Model
     /** @return array<string, mixed> */
     protected function casts(): array
     {
-        return ['is_ad_hoc' => 'boolean', 'is_from_jira' => 'boolean'];
+        return ['is_ad_hoc' => 'boolean', 'is_from_jira' => 'boolean', 'completed_at' => 'immutable_datetime'];
     }
 
     /** @param Builder<Task> $query */

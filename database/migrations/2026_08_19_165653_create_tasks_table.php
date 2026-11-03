@@ -21,6 +21,7 @@ return new class extends Migration {
             $table->boolean('is_from_jira')->default(false);
             $table->unsignedBigInteger('jira_task_id')->nullable()->unique();
             $table->boolean('is_ad_hoc')->default(false);
+            $table->timestamp('completed_at')->nullable();
             $table->timestamps();
 
             $table->unique(['project_id', 'jira_issue_id']);

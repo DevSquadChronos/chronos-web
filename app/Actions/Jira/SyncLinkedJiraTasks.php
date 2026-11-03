@@ -42,10 +42,11 @@ class SyncLinkedJiraTasks
                 'jira_issue_key'  => $row->key,
                 'is_from_jira'    => true,
                 'jira_task_id'    => $row->id,
+                'completed_at'    => null,
             ]);
 
         foreach ($rows->chunk(self::UPSERT_CHUNK_SIZE) as $chunk) {
-            Task::query()->upsert($chunk->values()->all(), ['project_id', 'jira_issue_id'], ['title', 'jira_issue_key', 'is_from_jira', 'jira_task_id']);
+            Task::query()->upsert($chunk->values()->all(), ['project_id', 'jira_issue_id'], ['title', 'jira_issue_key', 'is_from_jira', 'jira_task_id', 'completed_at']);
         }
     }
 }

@@ -1,5 +1,3 @@
-import type { SortDirection } from '@/lib/query-string';
-
 export type ProjectTab = 'all' | 'active' | 'archived';
 
 export type ProjectMemberPreview = {
@@ -14,16 +12,19 @@ export type Project = {
     description: string | null;
     isArchived: boolean;
     status: 'active' | 'archived';
-    createdAt: string | null;
     memberCount: number;
     members: ProjectMemberPreview[];
+    managers: ProjectMemberPreview[];
+    taskCount: number;
+    doneTaskCount: number;
+    progressPercent: number;
 };
 
 export type ProjectsFilters = {
     tab: ProjectTab;
     search: string | null;
-    sort: SortDirection;
     members: string[];
+    manager: string | null;
 };
 
 export type ProjectCounts = {

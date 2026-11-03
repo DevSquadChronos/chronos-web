@@ -128,6 +128,22 @@ test('a jira rename updates the title and key', function () {
     });
 });
 
+test('a done task whose jira issue is open again is no longer done', function () {
+    $organization = Organization::factory()->create();
+
+    $organization->run(function () {
+        $project    = Project::factory()->create();
+        $connection = JiraConnection::factory()->synced()->create();
+        $jiraTask   = JiraTask::factory()->for(JiraProject::factory()->for($connection)->linkedTo($project))->create();
+        $task       = Task::factory()->retiredFromJira()->completed()->create(['project_id' => $project->id, 'jira_issue_id' => $jiraTask->jira_id]);
+
+        app(SyncLinkedJiraTasks::class)->handle($connection);
+
+        expect($task->refresh()->completed_at)->toBeNull()
+            ->and($task->jira_task_id)->toBe($jiraTask->id);
+    });
+});
+
 test('a jira task moved to a jira project linked elsewhere is retired in the first and live in the second', function () {
     $organization = Organization::factory()->create();
 

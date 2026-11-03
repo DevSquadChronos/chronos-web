@@ -183,3 +183,33 @@ test('the git remotes list of a member of two organizations only shows the curre
 
     expect(collect($events['data'])->pluck('id')->all())->toBe([$own->id]);
 });
+
+test('the projects list ignores product managers and tasks of another organization', function () {
+    $owner = User::factory()->withOrganization()->create();
+    $a     = $owner->currentOrganization;
+    $b     = User::factory()->withOrganization()->create()->currentOrganization;
+
+    $otherManager = activeMemberOf($b, DefaultOrganizationRoles::MANAGER);
+
+    $a->run(function () use ($a) {
+        $project = Project::factory()->create(['name' => 'Own project']);
+        Task::factory()->count(2)->create(['project_id' => $project->id]);
+        attachToProject($a, $project, activeMemberOf($a));
+    });
+
+    $b->run(function () use ($b, $otherManager) {
+        $project = Project::factory()->create();
+        Task::factory()->count(3)->completed()->create(['project_id' => $project->id]);
+        attachToProject($b, $project, $otherManager);
+    });
+
+    actingAs($owner)
+        ->get(route('projects.index', ['organization' => $a->slug, 'manager' => $otherManager->id]))
+        ->assertInertia(fn($page) => $page
+            ->where('filters.manager', null)
+            ->has('projects.data', 1)
+            ->where('projects.data.0.managers', [])
+            ->where('projects.data.0.taskCount', 2)
+            ->where('projects.data.0.doneTaskCount', 0)
+            ->where('managerOptions', []));
+});
