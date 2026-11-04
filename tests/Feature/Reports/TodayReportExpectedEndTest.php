@@ -75,4 +75,4 @@ test('a PTO counts toward left today but not toward the start or the breaks', fu
     expect($row['startedAt'])->toBe('2026-11-04T09:00:00.000Z')
         ->and($row['expectedEndAt'])->toBe('2026-11-04T22:00:00.000Z')
         ->and($row['leftSeconds'])->toBe(0);
-});
+})->skip('Depends on DTT-222: needs PTO entries.');

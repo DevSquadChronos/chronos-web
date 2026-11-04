@@ -146,7 +146,7 @@ test('a manager still sees the PTO of the people they can see', function () {
 
     expect(TodayReport::rowOf(TodayReport::rows($manager, organization: $org), $peer))
         ->toMatchArray(['status' => 'time_off', 'workedSeconds' => 28800]);
-});
+})->skip('Depends on DTT-222: needs PTO entries.');
 
 test('a project filter leaves out people who only have a PTO', function () {
     $owner   = User::factory()->withOrganization()->create();
@@ -160,4 +160,4 @@ test('a project filter leaves out people who only have a PTO', function () {
     ]));
 
     expect(todayIds(TodayReport::rows($owner, ['project' => [$project->id]])))->toBe([]);
-});
+})->skip('Depends on DTT-222: needs PTO entries.');

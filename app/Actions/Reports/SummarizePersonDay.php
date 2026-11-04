@@ -5,7 +5,6 @@ declare(strict_types = 1);
 namespace App\Actions\Reports;
 
 use App\DTO\Reports\TodayRowDTO;
-use App\Enums\TimeEntrySource;
 use App\Enums\TodayStatus;
 use App\Models\TimeEntry;
 use App\Models\User;
@@ -34,7 +33,7 @@ class SummarizePersonDay
             ->values();
 
         $tracked = $counted
-            ->reject(fn(TimeEntry $entry): bool => $entry->source === TimeEntrySource::Pto)
+            ->reject(fn(TimeEntry $entry): bool => $entry->isPto())
             ->values();
 
         $workedSeconds = (int) $counted->sum(fn(TimeEntry $entry): int => $entry->tracked_seconds + ($unsyncedSeconds[$entry->id] ?? 0));
@@ -75,7 +74,7 @@ class SummarizePersonDay
             return TodayStatus::Paused;
         }
 
-        if ($all->contains(fn(TimeEntry $entry): bool => $entry->source === TimeEntrySource::Pto)) {
+        if ($all->contains(fn(TimeEntry $entry): bool => $entry->isPto())) {
             return TodayStatus::TimeOff;
         }
 

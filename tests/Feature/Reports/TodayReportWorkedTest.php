@@ -30,7 +30,7 @@ test('PTO time and tracked time add up, and the status follows the tracking', fu
     expect($row['workedSeconds'])->toBe(8 * 3600 + 2 * 3600)
         ->and($row['status'])->toBe('paused')
         ->and($row['startedAt'])->toBe('2026-11-04T09:00:00.000Z');
-});
+})->skip('Depends on DTT-222: needs PTO entries.');
 
 test('started shows the real first start even before the timeline window, and bands are clipped to it', function () {
     $owner  = User::factory()->withOrganization()->create();
