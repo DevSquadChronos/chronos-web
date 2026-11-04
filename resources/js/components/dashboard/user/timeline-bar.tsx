@@ -33,11 +33,20 @@ type Segment = {
     readonly duration: string;
 };
 
+type SummaryItem = {
+    readonly label: string;
+    readonly value: string;
+};
+
 type Props = {
     readonly day: Readonly<UserDashboardTimelineDay>;
     readonly timezone: string;
     readonly timeFormat?: TimeFormat;
     readonly fullDay?: boolean;
+    readonly range?: { readonly from: number; readonly to: number };
+    readonly summary?: readonly SummaryItem[];
+    readonly showLegend?: boolean;
+    readonly compact?: boolean;
 };
 
 function hourLabel(seconds: number, timeFormat: TimeFormat): string {
@@ -55,6 +64,10 @@ export default function TimelineBar({
     timezone,
     timeFormat = '24h',
     fullDay = false,
+    range,
+    summary: summaryOverride,
+    showLegend = true,
+    compact = false,
 }: Props) {
     const [hovered, setHovered] = useState<number | null>(null);
 
@@ -92,10 +105,13 @@ export default function TimelineBar({
     const last = hasSegments
         ? Math.max(...segments.map((segment) => segment.to))
         : EMPTY_DAY_TO;
-    const rangeStart = fullDay ? 0 : Math.floor(first / HOUR) * HOUR;
-    const rangeEnd = fullDay
-        ? DAY
-        : Math.max(rangeStart + HOUR, Math.ceil(last / HOUR) * HOUR);
+    const rangeStart =
+        range?.from ?? (fullDay ? 0 : Math.floor(first / HOUR) * HOUR);
+    const rangeEnd =
+        range?.to ??
+        (fullDay
+            ? DAY
+            : Math.max(rangeStart + HOUR, Math.ceil(last / HOUR) * HOUR));
     const span = rangeEnd - rangeStart;
     const percent = (seconds: number) => ((seconds - rangeStart) / span) * 100;
 
@@ -114,8 +130,9 @@ export default function TimelineBar({
         value: formatDashboardDuration(day.trackedSeconds),
     };
 
-    const summary =
-        day.startedAt === null
+    const summary: readonly SummaryItem[] =
+        summaryOverride ??
+        (day.startedAt === null
             ? [worked]
             : [
                   worked,
@@ -127,51 +144,70 @@ export default function TimelineBar({
                       label: 'Finished',
                       value: formatTime(day.finishedAt, timezone, timeFormat),
                   },
-              ];
+              ]);
+    const legendKinds = showLegend ? kinds : [];
+    const hasHeader = summary.length > 0 || legendKinds.length > 0;
 
     return (
-        <div className="flex min-w-0 flex-col gap-4">
-            <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
-                <dl className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
-                    {summary.map((item) => (
-                        <div
-                            key={item.label}
-                            className="inline-flex items-baseline gap-2"
-                        >
-                            <dt className="text-lg font-medium text-muted-foreground">
-                                {item.label}
-                            </dt>
-                            <dd className="text-lg font-extrabold tracking-[-0.02em] text-foreground tabular-nums">
-                                {item.value}
-                            </dd>
-                        </div>
-                    ))}
-                </dl>
+        <div
+            className={cn('flex min-w-0 flex-col', compact ? 'gap-2' : 'gap-4')}
+        >
+            {hasHeader ? (
+                <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+                    <dl className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
+                        {summary.map((item) => (
+                            <div
+                                key={item.label}
+                                className="inline-flex items-baseline gap-2"
+                            >
+                                <dt
+                                    className={cn(
+                                        'font-medium text-muted-foreground',
+                                        compact ? 'text-sm' : 'text-lg',
+                                    )}
+                                >
+                                    {item.label}
+                                </dt>
+                                <dd
+                                    className={cn(
+                                        'font-extrabold tracking-[-0.02em] text-foreground tabular-nums',
+                                        compact ? 'text-sm' : 'text-lg',
+                                    )}
+                                >
+                                    {item.value}
+                                </dd>
+                            </div>
+                        ))}
+                    </dl>
 
-                <ul className="flex gap-4">
-                    {kinds.map((kind) => (
-                        <li
-                            key={kind}
-                            className="inline-flex items-center gap-1.5 text-[13px]/[18px] font-medium text-muted-foreground"
-                        >
-                            <span
-                                aria-hidden="true"
-                                className={cn(
-                                    'size-2.5 rounded-[3px]',
-                                    KIND_FILLS[kind],
-                                )}
-                            />
-                            {kind === 'worked' ? 'Worked' : 'Manual time'}
-                        </li>
-                    ))}
-                </ul>
-            </div>
+                    <ul className="flex gap-4">
+                        {legendKinds.map((kind) => (
+                            <li
+                                key={kind}
+                                className="inline-flex items-center gap-1.5 text-[13px]/[18px] font-medium text-muted-foreground"
+                            >
+                                <span
+                                    aria-hidden="true"
+                                    className={cn(
+                                        'size-2.5 rounded-[3px]',
+                                        KIND_FILLS[kind],
+                                    )}
+                                />
+                                {kind === 'worked' ? 'Worked' : 'Manual time'}
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+            ) : null}
 
             <div className="flex flex-col gap-1.5 pt-0.5">
                 <div
                     role="group"
                     aria-label="Day timeline"
-                    className="relative h-7 rounded-lg bg-muted"
+                    className={cn(
+                        'relative rounded-lg bg-muted',
+                        compact ? 'h-5' : 'h-7',
+                    )}
                 >
                     {hours.slice(1, -1).map((hour) => (
                         <span
