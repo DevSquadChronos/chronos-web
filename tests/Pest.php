@@ -478,3 +478,52 @@ function sendRawJson(string $method, string $uri, string $rawBody, array $header
 
     return test()->call($method, $uri, [], [], [], $server, $rawBody);
 }
+
+/** @param array<string, mixed> $query */
+function reportsUrl(Organization $organization, array $query = []): string
+{
+    return route('reports.index', ['organization' => $organization->slug, ...$query]);
+}
+
+/**
+ * @param array<string, mixed> $query
+ * @return array<string, mixed>
+ */
+function reportsProps(User $viewer, array $query = []): array
+{
+    return actingAs($viewer)->get(reportsUrl($viewer->currentOrganization, $query))->assertOk()->viewData('page')['props'];
+}
+
+/**
+ * @param array<string, mixed> $props
+ * @return array<int, string>
+ */
+function reportsOfferedPeople(array $props): array
+{
+    return array_map(fn(array $option) => $option['label'], $props['personOptions']['active']);
+}
+
+/** @return array{owner: User, organization: Organization, project: Project} */
+function reportsOrganization(): array
+{
+    test()->travelTo(CarbonImmutable::parse('2026-10-29 15:00:00', 'UTC'));
+
+    $owner        = User::factory()->withOrganization(role: DefaultOrganizationRoles::OWNER)->create(['name' => 'Olivia Owner']);
+    $organization = $owner->currentOrganization;
+    $project      = $organization->run(fn() => Project::factory()->create(['name' => 'Apollo']));
+
+    return ['owner' => $owner, 'organization' => $organization, 'project' => $project];
+}
+
+function reportsMember(Organization $organization, string $name, string $role = DefaultOrganizationRoles::MEMBER): User
+{
+    $user = activeMemberOf($organization, $role);
+    $user->update(['name' => $name]);
+
+    return $user;
+}
+
+function reportsTrack(Organization $organization, User $user, Project $project, string $startedAt = '2026-10-21 10:00:00'): void
+{
+    userDashboardEntry($organization, $user, CarbonImmutable::parse($startedAt, 'UTC'), 600, ['project_id' => $project->id]);
+}

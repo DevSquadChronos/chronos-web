@@ -4,6 +4,8 @@ declare(strict_types = 1);
 
 namespace App\Policies;
 
+use App\Actions\Dashboard\ResolveDashboardVisibility;
+use App\Enums\DashboardScope;
 use App\Enums\OrganizationPermission;
 use App\Models\Organization;
 use App\Models\OrganizationUser;
@@ -131,6 +133,11 @@ class OrganizationPolicy
     public function viewUserDashboard(User $user, Organization $organization): bool
     {
         return $user->hasOrganizationPermission($organization, OrganizationPermission::ViewUserDashboard);
+    }
+
+    public function viewReports(User $user, Organization $organization): bool
+    {
+        return app(ResolveDashboardVisibility::class)->scopeFor($organization, $user) !== DashboardScope::Self;
     }
 
     private function manageMembership(User $user, Organization $organization, OrganizationUser $membership): bool

@@ -231,3 +231,37 @@ test('a non-member can view none of the dashboards', function () {
         ->and($stranger->can('viewTeamDashboard', $organization))->toBeFalse()
         ->and($stranger->can('viewUserDashboard', $organization))->toBeFalse();
 });
+
+test('owner, admin and manager can view reports', function (string $role) {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $user         = activeMemberOf($organization, $role);
+
+    expect($user->can('viewReports', $organization))->toBeTrue();
+})->with([
+    DefaultOrganizationRoles::OWNER,
+    DefaultOrganizationRoles::ADMIN,
+    DefaultOrganizationRoles::MANAGER,
+]);
+
+test('a member and a non-member cannot view reports', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    expect(activeMemberOf($organization)->can('viewReports', $organization))->toBeFalse()
+        ->and(User::factory()->create()->can('viewReports', $organization))->toBeFalse();
+});
+
+test('a custom role cannot view reports even when it holds the dashboard permissions', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $role = $organization->run(fn() => Role::factory()
+        ->withPermissions(OrganizationPermission::ViewTeamDashboard, OrganizationPermission::ViewAdminDashboard)
+        ->create(['name' => 'Analyst', 'slug' => 'analyst']));
+
+    $analyst = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($analyst, ['role_id' => $organization->roleIdFor($role->slug)]);
+
+    expect($analyst->can('viewReports', $organization))->toBeFalse();
+});

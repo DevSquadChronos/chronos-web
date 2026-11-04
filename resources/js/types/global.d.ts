@@ -26,6 +26,7 @@ declare module '@inertiajs/core' {
                     viewUserDashboard: boolean;
                     deleteOrganization: boolean;
                     updateMonitoring: boolean;
+                    viewReports: boolean;
                 };
             };
             impersonating: boolean;

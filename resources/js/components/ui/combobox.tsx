@@ -21,6 +21,7 @@ import { cn } from '@/lib/utils';
 export type ComboboxOption = {
     value: string;
     label: string;
+    description?: string;
     icon?: ReactNode;
 };
 
@@ -129,7 +130,11 @@ export function Combobox({
                                         className="flex items-center justify-between gap-2"
                                         key={option.value}
                                         value={option.value}
-                                        keywords={[option.label]}
+                                        keywords={
+                                            option.description === undefined
+                                                ? [option.label]
+                                                : [option.label, option.description]
+                                        }
                                         onSelect={() => {
                                             onChange(option.value);
                                             setOpen(false);
@@ -137,9 +142,16 @@ export function Combobox({
                                     >
                                         <div className="flex min-w-0 flex-1 items-center gap-1">
                                             {option.icon}
-                                            <p className="truncate">
-                                                {option.label}
-                                            </p>
+                                            <div className="flex min-w-0 flex-col">
+                                                <p className="truncate">
+                                                    {option.label}
+                                                </p>
+                                                {option.description === undefined ? null : (
+                                                    <p className="truncate text-xs text-muted-foreground">
+                                                        {option.description}
+                                                    </p>
+                                                )}
+                                            </div>
                                         </div>
 
                                         <CheckIcon
