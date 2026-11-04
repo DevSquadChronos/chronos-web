@@ -32,6 +32,7 @@ import {
 } from '@/components/ui/sidebar';
 import { useAppearance } from '@/hooks/use-appearance';
 import dashboard from '@/routes/dashboard';
+import { index as integrationsIndex } from '@/routes/integrations';
 import { index as membersIndex } from '@/routes/members';
 import {
     dangerZone,
@@ -43,7 +44,6 @@ import { index as screencastsIndex } from '@/routes/screencasts';
 import { index as taskTemplatesIndex } from '@/routes/task-templates';
 import { edit as editTime } from '@/routes/time';
 import type { Organization } from '@/types';
-import { index as integrationsIndex } from '@/routes/integrations';
 
 type PageProps = {
     organizations: Organization[];
