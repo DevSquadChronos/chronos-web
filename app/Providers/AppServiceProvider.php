@@ -102,12 +102,12 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(10)->by($request->ip());
         });
 
-        RateLimiter::for('sparta', function (Request $request) {
-            $perMinute = config()->integer('services.sparta.rate_limit');
+        RateLimiter::for('external-api', function (Request $request) {
+            $perMinute = config()->integer('services.external_api.rate_limit');
 
             return [
-                Limit::perMinute($perMinute)->by('sparta-key:' . hash('sha256', (string) $request->bearerToken())),
-                Limit::perMinute($perMinute)->by('sparta-ip:' . $request->ip()),
+                Limit::perMinute($perMinute)->by('external-api-key:' . hash('sha256', (string) $request->bearerToken())),
+                Limit::perMinute($perMinute)->by('external-api-ip:' . $request->ip()),
             ];
         });
     }

@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Settings;
 
 use App\Models\JiraConnection;
 use App\Models\Organization;
-use App\Models\SpartaConnection;
+use App\Models\OrganizationApiKey;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -24,16 +24,16 @@ class IntegrationsController
 
         return Inertia::render('organization-settings/integrations', [
             'jiraConnected' => JiraConnection::query()->exists(),
-            'sparta'        => $this->sparta(),
+            'externalApi'   => $this->externalApi(),
         ]);
     }
 
     /** @return array{connectedAt: ?string, connectedBy: ?string, lastUsedAt: ?string}|null */
-    private function sparta(): ?array
+    private function externalApi(): ?array
     {
-        $connection = SpartaConnection::query()->with('connectedBy:id,name')->first();
+        $connection = OrganizationApiKey::query()->with('connectedBy:id,name')->first();
 
-        if (!$connection instanceof SpartaConnection) {
+        if (!$connection instanceof OrganizationApiKey) {
             return null;
         }
 

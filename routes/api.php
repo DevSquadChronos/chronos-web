@@ -9,14 +9,14 @@ use App\Http\Controllers\Api\Auth\LoginController;
 use App\Http\Controllers\Api\Auth\LogoutController;
 use App\Http\Controllers\Api\Auth\MeController;
 use App\Http\Controllers\Api\Auth\SigningKeyController;
+use App\Http\Controllers\Api\External\EditTimeController as ExternalEditTimeController;
+use App\Http\Controllers\Api\External\StatsController as ExternalStatsController;
+use App\Http\Controllers\Api\External\UsersController as ExternalUsersController;
+use App\Http\Controllers\Api\External\WorklogController as ExternalWorklogController;
 use App\Http\Controllers\Api\MonitoringSettingsController;
 use App\Http\Controllers\Api\OrganizationsController;
 use App\Http\Controllers\Api\PinTaskController;
 use App\Http\Controllers\Api\ProjectsController;
-use App\Http\Controllers\Api\Sparta\EditTimeController as SpartaEditTimeController;
-use App\Http\Controllers\Api\Sparta\StatsController as SpartaStatsController;
-use App\Http\Controllers\Api\Sparta\UsersController as SpartaUsersController;
-use App\Http\Controllers\Api\Sparta\WorklogController as SpartaWorklogController;
 use App\Http\Controllers\Api\StoreActivityController;
 use App\Http\Controllers\Api\StoreGitRemoteEventController;
 use App\Http\Controllers\Api\StoreTaskController;
@@ -29,7 +29,7 @@ use App\Http\Controllers\Api\UnpinTaskController;
 use App\Http\Controllers\Api\UpdateTimeReportController;
 use App\Http\Controllers\Api\UploadScreenshotController;
 use App\Http\Controllers\Api\UpsertTrackingSessionController;
-use App\Http\Middleware\AuthenticateSpartaApiKey;
+use App\Http\Middleware\AuthenticateExternalApiKey;
 use App\Http\Middleware\InitializeTenancyFromRouteOrganization;
 use App\Http\Middleware\ValidatePayloadSignature;
 use Illuminate\Support\Facades\Route;
@@ -127,12 +127,12 @@ Route::middleware('auth:sanctum')->group(function (): void {
         });
 });
 
-Route::prefix('sparta')
-    ->name('api.sparta.')
-    ->middleware(['throttle:sparta', AuthenticateSpartaApiKey::class])
+Route::prefix('external')
+    ->name('api.external.')
+    ->middleware(['throttle:external-api', AuthenticateExternalApiKey::class])
     ->group(function (): void {
-        Route::get('users', SpartaUsersController::class)->name('users.index');
-        Route::get('activity/worklog', SpartaWorklogController::class)->name('activity.worklog');
-        Route::post('activity/edit-time', SpartaEditTimeController::class)->name('activity.edit-time');
-        Route::get('stats/total', SpartaStatsController::class)->name('stats.total');
+        Route::get('users', ExternalUsersController::class)->name('users.index');
+        Route::get('activity/worklog', ExternalWorklogController::class)->name('activity.worklog');
+        Route::post('activity/edit-time', ExternalEditTimeController::class)->name('activity.edit-time');
+        Route::get('stats/total', ExternalStatsController::class)->name('stats.total');
     });

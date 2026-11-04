@@ -53,8 +53,8 @@ return [
         ],
     ],
 
-    'sparta' => [
-        'rate_limit' => (int) (env('SPARTA_RATE_LIMIT') ?: 600),
+    'external_api' => [
+        'rate_limit' => (int) (env('EXTERNAL_API_RATE_LIMIT') ?: 600),
     ],
 
     'slack' => [
