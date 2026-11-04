@@ -27,7 +27,7 @@ class ReportsController
 
         /** @var User $user */
         $user   = $request->user();
-        $window = $resolveReportWindow->handle($request->period(), $request->timezone());
+        $window = $resolveReportWindow->handle($request->period(), $request->timezone(), $request->rangeStart(), $request->rangeEnd());
         $query  = $resolveReportQuery->handle(
             $organization,
             $user,

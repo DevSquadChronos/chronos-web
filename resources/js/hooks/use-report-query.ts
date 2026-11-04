@@ -1,7 +1,11 @@
 import { router } from '@inertiajs/react';
 import { useMemo } from 'react';
 import { index as reportsIndex } from '@/routes/reports';
-import type { ReportFilters, ReportPeriod } from '@/types/reports';
+import type {
+    ReportFilters,
+    ReportPeriod,
+    ReportPreset,
+} from '@/types/reports';
 
 type ReportQuery = Record<string, string | string[]>;
 
@@ -9,6 +13,8 @@ type VisitOptions = NonNullable<Parameters<typeof router.get>[2]>;
 
 type Options = {
     period: ReportPeriod;
+    startDate: string;
+    endDate: string;
     tab: string;
     filters: Readonly<ReportFilters>;
 };
@@ -25,17 +31,24 @@ function listOf(value: string | null): string[] {
 
 export function useReportQuery(
     organization: string,
-    { period, tab, filters }: Options,
+    { period, startDate, endDate, tab, filters }: Options,
 ) {
-    const query = useMemo<ReportQuery>(
+    const filterQuery = useMemo<ReportQuery>(
         () => ({
-            period,
             tab,
             team: filters.teams,
             person: filters.people,
             project: filters.projects,
         }),
-        [period, tab, filters],
+        [tab, filters],
+    );
+
+    const query = useMemo<ReportQuery>(
+        () =>
+            period === 'range'
+                ? { ...filterQuery, period, start: startDate, end: endDate }
+                : { ...filterQuery, period },
+        [filterQuery, period, startDate, endDate],
     );
 
     const visit = (next: ReportQuery, options: VisitOptions = {}) => {
@@ -48,7 +61,10 @@ export function useReportQuery(
 
     return {
         query,
-        setPeriod: (next: ReportPeriod) => visit({ ...query, period: next }),
+        setPreset: (preset: ReportPreset) =>
+            visit({ ...filterQuery, period: preset }),
+        setRange: (start: string, end: string) =>
+            visit({ ...filterQuery, period: 'range', start, end }),
         setTab: (next: string) => visit({ ...query, tab: next }),
         setTeam: (team: string | null) =>
             visit({ ...query, team: listOf(team) }),
@@ -56,6 +72,6 @@ export function useReportQuery(
             visit({ ...query, person: listOf(person) }),
         setProject: (project: string | null) =>
             visit({ ...query, project: listOf(project) }),
-        clear: () => visit({ period, tab }),
+        clear: () => visit({ ...query, team: [], person: [], project: [] }),
     };
 }

@@ -84,3 +84,43 @@ test('time tracked after today is not counted', function () {
             ->where('window.endDate', '2026-10-29')
             ->where('hasPeople', true));
 });
+
+test('a custom range keeps its dates and is clamped to today', function (string $start, string $end, string $expectedEnd) {
+    $this->travelTo(CarbonImmutable::parse('2026-10-29 15:00:00', 'UTC'));
+
+    actingAs($user = reportsOwner())
+        ->get(reportsUrl($user->currentOrganization, ['period' => 'range', 'start' => $start, 'end' => $end]))
+        ->assertInertia(fn(Assert $page) => $page
+            ->where('period', 'range')
+            ->where('window', ['startDate' => $start, 'endDate' => $expectedEnd, 'isSingleDay' => $start === $expectedEnd]));
+})->with([
+    'past range'     => ['2026-10-05', '2026-10-12', '2026-10-12'],
+    'single day'     => ['2026-10-12', '2026-10-12', '2026-10-12'],
+    'ends in future' => ['2026-10-25', '2026-11-05', '2026-10-29'],
+]);
+
+test('an invalid custom range is rejected', function (array $query, string $field) {
+    $this->travelTo(CarbonImmutable::parse('2026-10-29 15:00:00', 'UTC'));
+
+    $user = reportsOwner();
+
+    actingAs($user)
+        ->from(reportsUrl($user->currentOrganization))
+        ->get(reportsUrl($user->currentOrganization, ['period' => 'range', ...$query]))
+        ->assertSessionHasErrors($field);
+})->with([
+    'no dates'         => [[], 'start'],
+    'no end'           => [['start' => '2026-10-05'], 'end'],
+    'end before start' => [['start' => '2026-10-12', 'end' => '2026-10-05'], 'end'],
+    'too long'         => [['start' => '2026-08-01', 'end' => '2026-10-05'], 'end'],
+    'starts in future' => [['start' => '2026-11-02', 'end' => '2026-11-04'], 'start'],
+    'bad format'       => [['start' => '12/10/2026', 'end' => '2026-10-12'], 'start'],
+]);
+
+test('start and end are ignored when the period is a preset', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-10-29 15:00:00', 'UTC'));
+
+    actingAs($user = reportsOwner())
+        ->get(reportsUrl($user->currentOrganization, ['period' => 'yesterday', 'start' => '2026-01-01', 'end' => '2026-01-05']))
+        ->assertInertia(fn(Assert $page) => $page->where('window.startDate', '2026-10-28'));
+});
