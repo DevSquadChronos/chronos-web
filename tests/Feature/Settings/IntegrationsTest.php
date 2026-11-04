@@ -91,8 +91,8 @@ test('the jira page shows the connection and its projects without credentials', 
             ->whereType('jira.connectedAt', 'string')
             ->whereType('jira.lastSyncedAt', 'string')
             ->where('jiraProjects', [
-                ['id' => $projects[1]->id, 'key' => 'API', 'name' => 'Api platform', 'isNew' => true, 'chronosProjectId' => null],
-                ['id' => $projects[0]->id, 'key' => 'WEB', 'name' => 'Website', 'isNew' => false, 'chronosProjectId' => null],
+                ['id' => $projects[1]->id, 'key' => 'API', 'name' => 'Api platform', 'isNew' => true, 'chronosProjectId' => null, 'hoursPerPoint' => null],
+                ['id' => $projects[0]->id, 'key' => 'WEB', 'name' => 'Website', 'isNew' => false, 'chronosProjectId' => null, 'hoursPerPoint' => null],
             ]));
 
     $props = $response->viewData('page')['props'];
