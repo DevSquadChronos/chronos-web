@@ -6,6 +6,9 @@
     .badge-primary {
         @apply bg-primary/10 text-primary dark:bg-indigo-950 dark:text-indigo-300;
     }
+    .badge-tint {
+        @apply h-5 gap-1.5 rounded-full border-transparent bg-accent px-1.5 py-0 text-xs/4 font-bold tracking-[0.08em] text-accent-foreground uppercase dark:border-transparent dark:bg-accent dark:text-accent-foreground;
+    }
     .badge-neutral {
         @apply bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-200;
     }

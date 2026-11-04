@@ -21,6 +21,7 @@ class ProjectTaskResource extends JsonResource
             'title'       => $this->title,
             'description' => $this->description,
             'jiraKey'     => $this->jiraKey(),
+            'storyPoints' => $this->story_points,
             'createdAt'   => $this->created_at?->toFormattedDateString(),
         ];
     }

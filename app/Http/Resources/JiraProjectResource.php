@@ -24,6 +24,7 @@ class JiraProjectResource extends JsonResource
             'name'             => $this->name,
             'isNew'            => $this->is_new,
             'chronosProjectId' => $this->project_id,
+            'hoursPerPoint'    => $this->hours_per_point,
         ];
     }
 }
