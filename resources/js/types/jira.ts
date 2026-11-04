@@ -15,6 +15,7 @@ export type JiraProjectRow = {
     readonly name: string;
     readonly isNew: boolean;
     readonly chronosProjectId: number | null;
+    readonly hoursPerPoint: number | null;
 };
 
 export type ChronosProjectOption = {
