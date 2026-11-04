@@ -119,7 +119,7 @@ test('the durations add up to the tracked time on the dashboard', function () {
     userDashboardEntry($organization, $user, exportLocal('2026-10-02 23:50'), 900);
 
     $organization->run(fn() => TimeEntry::factory()->forUser($user->id)->open()->create([
-        'started_at' => exportLocal('2026-10-07 11:00')->utc(),
+        'started_at' => exportLocal('2026-10-07 12:00')->utc(),
     ]));
 
     $rows    = array_slice(exportRows(actingAs($user)->get(userDashboardExportUrl($organization, ['period' => '7d']))), 1);
