@@ -19,7 +19,7 @@ class BuildDashboardExportRows
 
     public const array TEAM_HEADER = ['Person', ...self::USER_HEADER];
 
-    private const array FORMULA_TRIGGERS = ['=', '+', '-', '@', "\t", "\r"];
+    public const array FORMULA_TRIGGERS = ['=', '+', '-', '@', "\t", "\r"];
 
     /**
      * @param array<int, int> $userIds

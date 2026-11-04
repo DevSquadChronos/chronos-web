@@ -20,7 +20,11 @@ export default function ReportTabs({ tabs, value, onChange, children }: Props) {
             }}
             className="gap-5"
         >
-            <TabsList variant="line" aria-label="Report tabs">
+            <TabsList
+                variant="line"
+                aria-label="Report tabs"
+                className="pb-1.5"
+            >
                 {tabs.map((tab) => (
                     <TabsTrigger key={tab.value} value={tab.value}>
                         {tab.label}

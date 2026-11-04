@@ -84,3 +84,44 @@ test('time tracked after today is not counted', function () {
             ->where('window.endDate', '2026-10-29')
             ->where('hasPeople', true));
 });
+
+test('a custom range replaces the preset', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-10-29 15:00:00', 'UTC'));
+
+    actingAs($user = reportsOwner())
+        ->get(reportsUrl($user->currentOrganization, ['period' => 'this-week', 'start' => '2026-10-05', 'end' => '2026-10-09']))
+        ->assertInertia(fn(Assert $page) => $page
+            ->where('period', null)
+            ->where('window', ['startDate' => '2026-10-05', 'endDate' => '2026-10-09', 'isSingleDay' => false]));
+});
+
+test('a custom range of up to 31 days is accepted', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-11-04 15:00:00', 'UTC'));
+
+    actingAs($user = reportsOwner())
+        ->get(reportsUrl($user->currentOrganization, ['start' => '2026-10-01', 'end' => '2026-10-31']))
+        ->assertInertia(fn(Assert $page) => $page->where('window.startDate', '2026-10-01')->where('window.endDate', '2026-10-31'));
+});
+
+test('invalid custom ranges are rejected', function (array $range, string $field) {
+    $this->travelTo(CarbonImmutable::parse('2026-10-29 15:00:00', 'UTC'));
+
+    actingAs($user = reportsOwner())
+        ->get(reportsUrl($user->currentOrganization, $range))
+        ->assertInvalid([$field]);
+})->with([
+    'end before start'  => [['start' => '2026-10-09', 'end' => '2026-10-05'], 'start'],
+    'longer than 31'    => [['start' => '2026-09-01', 'end' => '2026-10-02'], 'end'],
+    'ends after today'  => [['start' => '2026-10-28', 'end' => '2026-10-30'], 'end'],
+    'start without end' => [['start' => '2026-10-05'], 'end'],
+    'not a date'        => [['start' => '05/10/2026', 'end' => '2026-10-09'], 'start'],
+]);
+
+test('the export follows a custom range', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-10-29 15:00:00', 'UTC'));
+
+    actingAs($user = reportsOwner())
+        ->get(reportsExportUrl($user->currentOrganization, 'hours-by-day', ['start' => '2026-10-05', 'end' => '2026-10-07']))
+        ->assertOk()
+        ->assertDownload('chronos-hours-by-day-2026-10-05-2026-10-07.csv');
+});

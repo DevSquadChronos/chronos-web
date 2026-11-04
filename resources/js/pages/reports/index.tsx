@@ -1,14 +1,13 @@
 import { Head, usePage } from '@inertiajs/react';
 import { Users } from 'lucide-react';
 import SectionEmptyState from '@/components/dashboard/section-empty-state';
+import OverviewTab from '@/components/reports/overview/overview-tab';
+import ReportDateRangePicker from '@/components/reports/report-date-range-picker';
 import ReportFilters from '@/components/reports/report-filters';
-import ReportPeriodTabs from '@/components/reports/report-period-tabs';
 import ReportTabs from '@/components/reports/report-tabs';
-import TimezoneSelect from '@/components/time/timezone-select';
 import { Button } from '@/components/ui/button';
 import { useAutoSaveTimezone } from '@/hooks/use-auto-save-timezone';
 import { useReportQuery } from '@/hooks/use-report-query';
-import { formatDateRange } from '@/lib/calendar';
 import type { Organization } from '@/types';
 import type { ReportsPageProps } from '@/types/reports';
 
@@ -43,8 +42,8 @@ export default function Reports() {
 
     useAutoSaveTimezone(organization, hasStoredTimezone);
 
-    const { setPeriod, setTab, setTeam, setPerson, setProject, clear } =
-        useReportQuery(organization, { period, tab, filters });
+    const { query, setRange, setTab, setTeam, setPerson, setProject, clear } =
+        useReportQuery(organization, { period, window, tab, filters });
 
     return (
         <>
@@ -66,8 +65,15 @@ export default function Reports() {
                 <div
                     role="toolbar"
                     aria-label="Report filters"
-                    className="flex flex-wrap items-start gap-3"
+                    className="flex flex-wrap items-center justify-between gap-3"
                 >
+                    <ReportDateRangePicker
+                        startDate={window.startDate}
+                        endDate={window.endDate}
+                        timezone={timezone}
+                        onApply={setRange}
+                    />
+
                     <div className="flex min-w-0 flex-wrap items-center gap-3">
                         <ReportFilters
                             filters={filters}
@@ -80,26 +86,19 @@ export default function Reports() {
                             onClear={clear}
                         />
                     </div>
-
-                    <div className="ms-auto flex min-w-0 flex-wrap items-center gap-3">
-                        <TimezoneSelect
-                            organization={organization}
-                            timezone={timezone}
-                            className="h-10 w-[220px] max-w-full gap-3 rounded-full border-input bg-card pr-3 pl-4 font-medium text-foreground [&>span>svg]:hidden"
-                        />
-                        <ReportPeriodTabs
-                            period={period}
-                            onChange={setPeriod}
-                        />
-                    </div>
                 </div>
 
-                <p className="text-sm/5 font-medium text-muted-foreground">
-                    {formatDateRange(window.startDate, window.endDate)}
-                </p>
-
                 <ReportTabs tabs={tabs} value={tab} onChange={setTab}>
-                    {hasPeople ? (
+                    {hasPeople && tab === 'overview' ? (
+                        <OverviewTab
+                            organization={organization}
+                            query={query}
+                            window={window}
+                            filters={filters}
+                            teamOptions={teamOptions}
+                            projectOptions={projectOptions}
+                        />
+                    ) : hasPeople ? (
                         <div className="rounded-2xl border border-dashed border-border px-6 py-12 text-center text-sm font-medium text-muted-foreground">
                             {activeTabLabel} data will appear here.
                         </div>

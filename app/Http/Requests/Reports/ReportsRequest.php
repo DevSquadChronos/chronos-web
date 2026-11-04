@@ -8,12 +8,16 @@ use App\Enums\ReportPeriod;
 use App\Enums\ReportTab;
 use App\Models\Organization;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class ReportsRequest extends FormRequest
 {
     private const int MAX_FILTER_VALUES = 200;
+
+    public const int MAX_RANGE_DAYS = 31;
 
     public function authorize(): bool
     {
@@ -37,6 +41,8 @@ class ReportsRequest extends FormRequest
     {
         return [
             'period'    => ['nullable', Rule::enum(ReportPeriod::class)],
+            'start'     => ['nullable', 'required_with:end', 'date_format:Y-m-d', 'before_or_equal:end'],
+            'end'       => ['nullable', 'required_with:start', 'date_format:Y-m-d', 'before_or_equal:' . CarbonImmutable::now($this->timezone())->toDateString()],
             'tab'       => ['nullable', Rule::enum(ReportTab::class)],
             'team'      => ['array', 'max:' . self::MAX_FILTER_VALUES],
             'team.*'    => ['string'],
@@ -45,6 +51,29 @@ class ReportsRequest extends FormRequest
             'project'   => ['array', 'max:' . self::MAX_FILTER_VALUES],
             'project.*' => ['integer', 'min:1'],
         ];
+    }
+
+    /** @return array<int, callable(Validator): void> */
+    public function after(): array
+    {
+        return [
+            function (Validator $validator): void {
+                $range = $validator->errors()->hasAny(['start', 'end']) ? null : $this->customRange();
+
+                if ($range !== null && CarbonImmutable::parse($range[0])->diffInDays(CarbonImmutable::parse($range[1])) >= self::MAX_RANGE_DAYS) {
+                    $validator->errors()->add('end', 'Pick a range of ' . self::MAX_RANGE_DAYS . ' days or fewer.');
+                }
+            },
+        ];
+    }
+
+    /** @return ?array{0: string, 1: string} */
+    public function customRange(): ?array
+    {
+        $start = $this->input('start');
+        $end   = $this->input('end');
+
+        return is_string($start) && is_string($end) ? [$start, $end] : null;
     }
 
     public function period(): ReportPeriod

@@ -12,11 +12,12 @@ use Carbon\CarbonInterface;
 
 class ResolveReportWindow
 {
-    public function handle(ReportPeriod $period, string $timezone): DashboardWindowDTO
+    /** @param ?array{0: string, 1: string} $customRange */
+    public function handle(ReportPeriod $period, string $timezone, ?array $customRange = null): DashboardWindowDTO
     {
         $today = CarbonImmutable::now($timezone)->startOfDay();
 
-        [$start, $end] = match ($period) {
+        [$start, $end] = $customRange !== null ? [CarbonImmutable::parse($customRange[0], $timezone), CarbonImmutable::parse($customRange[1], $timezone)] : match ($period) {
             ReportPeriod::Yesterday => [$today->subDay(), $today->subDay()],
             ReportPeriod::ThisWeek  => [$today->startOfWeek(CarbonInterface::MONDAY), $today],
             ReportPeriod::LastWeek  => [

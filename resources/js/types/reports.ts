@@ -35,7 +35,7 @@ export type ReportTabOption = {
 };
 
 export type ReportsPageProps = {
-    period: ReportPeriod;
+    period: ReportPeriod | null;
     tab: string;
     tabs: ReportTabOption[];
     window: DashboardWindow;
@@ -47,4 +47,60 @@ export type ReportsPageProps = {
     projectOptions: ProjectOption[];
     personOptions: ReportPersonOptionGroups;
     hasPeople: boolean;
+    overview?: OverviewReport;
+};
+
+export type ReportFlag =
+    | 'below-expected'
+    | 'above-expected'
+    | 'low-activity'
+    | 'high-manual';
+
+export type OverviewDayState =
+    | 'expected'
+    | 'over'
+    | 'short'
+    | 'missing'
+    | 'weekend-off';
+
+export type OverviewDay = {
+    date: string;
+    isWeekend: boolean;
+};
+
+export type OverviewPersonDay = {
+    seconds: number;
+    state: OverviewDayState;
+};
+
+export type OverviewPerson = {
+    id: number;
+    name: string;
+    avatar: string | null;
+    role: string | null;
+    trackedSeconds: number;
+    idleSeconds: number;
+    manualSeconds: number;
+    idlePercent: number;
+    manualPercent: number;
+    activityPercent: number | null;
+    expectedSeconds: number;
+    flags: ReportFlag[];
+    days: OverviewPersonDay[];
+};
+
+export type OverviewReport = {
+    days: OverviewDay[];
+    people: OverviewPerson[];
+    totals: {
+        trackedSeconds: number;
+        idleSeconds: number;
+        manualSeconds: number;
+        idlePercent: number;
+        manualPercent: number;
+        activityPercent: number | null;
+        belowCount: number;
+        aboveCount: number;
+        flaggedCount: number;
+    };
 };

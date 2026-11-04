@@ -33,6 +33,7 @@ Route::prefix('dashboard')->as('dashboard.')->group(function () {
 
 Route::prefix('reports')->as('reports.')->group(function () {
     Route::get('/', [ReportsController::class, 'index'])->name('index');
+    Route::get('/export/{export}', [ReportsController::class, 'export'])->middleware('throttle:10,1')->name('export');
 });
 
 Route::prefix('time')->as('time.')->group(function () {

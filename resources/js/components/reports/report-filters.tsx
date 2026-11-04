@@ -1,3 +1,4 @@
+import { FolderKanban, User, Users } from 'lucide-react';
 import { useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Combobox } from '@/components/ui/combobox';
@@ -21,7 +22,8 @@ type Props = {
     readonly onClear: () => void;
 };
 
-const PICKER_CLASSES = 'h-9 w-auto max-w-56 gap-0 sm:w-auto';
+const PICKER_CLASSES =
+    'h-10 w-auto max-w-56 gap-0 rounded-full bg-card px-4 font-medium text-foreground sm:w-auto';
 
 function personOption(option: ReportPersonOption): ComboboxOption {
     return {
@@ -95,6 +97,7 @@ export default function ReportFilters({
                 value={filters.teams[0] ?? null}
                 groups={teamGroups}
                 onChange={onTeamChange}
+                icon={Users}
                 size="sm"
                 className={PICKER_CLASSES}
             />
@@ -104,6 +107,7 @@ export default function ReportFilters({
                 value={filters.people[0] ?? null}
                 groups={personGroups}
                 onChange={onPersonChange}
+                icon={User}
                 size="sm"
                 className={PICKER_CLASSES}
             />
@@ -113,6 +117,7 @@ export default function ReportFilters({
                 value={filters.projects[0] ?? null}
                 groups={projectGroups}
                 onChange={onProjectChange}
+                icon={FolderKanban}
                 size="sm"
                 className={PICKER_CLASSES}
             />

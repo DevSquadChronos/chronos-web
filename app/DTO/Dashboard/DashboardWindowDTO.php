@@ -43,6 +43,16 @@ class DashboardWindowDTO
         return $days;
     }
 
+    /** @return list<array{date: string, isWeekend: bool, from: CarbonImmutable, to: CarbonImmutable}> */
+    public function daySpans(): array
+    {
+        return array_map(function (string $date) {
+            $day = CarbonImmutable::parse($date, $this->timezone)->startOfDay();
+
+            return ['date' => $date, 'isWeekend' => $day->isWeekend(), 'from' => $day->utc(), 'to' => $day->addDay()->utc()];
+        }, array_reverse($this->days()));
+    }
+
     /** @return array<int, array{date: string, from: CarbonImmutable, to: CarbonImmutable}> */
     public function endedWorkdays(): array
     {
