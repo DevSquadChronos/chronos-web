@@ -11,3 +11,5 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('tracking-submissions:prune')->daily();
+
+Schedule::command('alerts:evaluate')->everyMinute()->withoutOverlapping()->onOneServer();
