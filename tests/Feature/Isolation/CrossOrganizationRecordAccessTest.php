@@ -92,6 +92,10 @@ dataset('routes bound to another organization record', [
     'invitations.resend'               => ['post', fn(array $b, Organization $a) => route('invitations.resend', ['organization' => $a->slug, 'invitation' => $b['invitation']->id])],
     'alerts.edit'                      => ['get', fn(array $b, Organization $a) => route('alerts.edit', ['organization' => $a->slug, 'alert' => $b['alert']->id])],
     'alerts.update'                    => ['put', fn(array $b, Organization $a) => route('alerts.update', ['organization' => $a->slug, 'alert' => $b['alert']->id])],
+    'alerts.pause'                     => ['post', fn(array $b, Organization $a) => route('alerts.pause', ['organization' => $a->slug, 'alert' => $b['alert']->id])],
+    'alerts.resume'                    => ['post', fn(array $b, Organization $a) => route('alerts.resume', ['organization' => $a->slug, 'alert' => $b['alert']->id])],
+    'alerts.duplicate'                 => ['post', fn(array $b, Organization $a) => route('alerts.duplicate', ['organization' => $a->slug, 'alert' => $b['alert']->id])],
+    'alerts.destroy'                   => ['delete', fn(array $b, Organization $a) => route('alerts.destroy', ['organization' => $a->slug, 'alert' => $b['alert']->id])],
     'allowed-domains.destroy'          => ['delete', fn(array $b, Organization $a) => route('allowed-domains.destroy', ['organization' => $a->slug, 'allowedDomain' => $b['allowedDomain']->id])],
 ]);
 

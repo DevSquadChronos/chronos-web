@@ -16,6 +16,7 @@ return new class extends Migration {
             $table->string('site_url');
             $table->string('email');
             $table->text('api_token');
+            $table->string('story_points_field_id')->nullable();
             $table->timestamps();
 
             $table->index('connected_by_user_id');

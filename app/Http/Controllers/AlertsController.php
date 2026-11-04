@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace App\Http\Controllers;
 
 use App\Actions\Alerts\CreateAlert;
+use App\Actions\Alerts\DuplicateAlert;
 use App\Actions\Alerts\ResolveAlertAudiences;
 use App\Actions\Alerts\SummarizeAlert;
 use App\Actions\Alerts\UpdateAlert;
@@ -73,6 +74,50 @@ class AlertsController
         $organization = tenant();
 
         return to_route('alerts.index', ['organization' => $organization->slug, ...$request->listFilters()]);
+    }
+
+    public function pause(Alert $alert): RedirectResponse
+    {
+        $this->authorize('update', $alert);
+
+        $alert->update(['active' => false]);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => $alert->name . ' paused']);
+
+        return back();
+    }
+
+    public function resume(Alert $alert): RedirectResponse
+    {
+        $this->authorize('update', $alert);
+
+        $alert->update(['active' => true]);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => $alert->name . ' resumed']);
+
+        return back();
+    }
+
+    public function duplicate(Alert $alert, DuplicateAlert $duplicateAlert): RedirectResponse
+    {
+        $this->authorize('create', Alert::class);
+
+        $duplicateAlert->handle($alert);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => $alert->name . ' duplicated']);
+
+        return back();
+    }
+
+    public function destroy(Alert $alert): RedirectResponse
+    {
+        $this->authorize('delete', $alert);
+
+        $alert->delete();
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => $alert->name . ' deleted']);
+
+        return back();
     }
 
     /**

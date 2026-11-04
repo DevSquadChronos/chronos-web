@@ -28,5 +28,6 @@ export type JiraConnection = {
     linkedProject: JiraProjectOption | null;
     connectedAt: string | null;
     board: JiraBoardOption | null;
+    hoursPerPoint: number | null;
     sync: JiraSyncInfo | null;
 };

@@ -12,6 +12,7 @@ use App\Concerns\ResolvesCurrentOrganization;
 use App\Enums\JiraSyncStatus;
 use App\Http\Requests\Projects\StoreJiraApiTokenRequest;
 use App\Http\Requests\Projects\StoreJiraBoardRequest;
+use App\Http\Requests\Projects\UpdateJiraRateRequest;
 use App\Http\Resources\ProjectResource;
 use App\Jobs\ImportJiraSprintTasksJob;
 use App\Models\JiraConnection;
@@ -94,6 +95,17 @@ class ProjectJiraController
         ]);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Jira board selected.')]);
+
+        return back();
+    }
+
+    public function updateRate(UpdateJiraRateRequest $request, Project $project): RedirectResponse
+    {
+        $link = ProjectJiraLink::query()->where('project_id', $project->id)->firstOrFail();
+
+        $link->update(['hours_per_point' => $request->validated()['hours_per_point'] ?? null]);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Hours per story point updated.')]);
 
         return back();
     }

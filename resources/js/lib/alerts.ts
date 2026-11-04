@@ -1,3 +1,6 @@
+import { router } from '@inertiajs/react';
+import { toast } from 'sonner';
+
 export const MESSAGE_MAX = 200;
 
 /** Opening or closing the alert sheet reloads only the sheet's props, so the list stays as it is. */
@@ -10,6 +13,24 @@ export const SHEET_VISIT: {
     preserveState: true,
     preserveScroll: true,
 };
+
+/** Pause, resume and duplicate reload only the list; a failure shows an error toast and reloads it instead of opening the error page. */
+export function alertActionVisit(name: string) {
+    const fail = () => {
+        toast.error(`Couldn't update ${name}. Try again.`);
+        router.reload({ only: ['alerts', 'counts'] });
+
+        return false;
+    };
+
+    return {
+        preserveScroll: true,
+        preserveState: true,
+        only: ['alerts', 'counts'],
+        onHttpException: fail,
+        onNetworkError: fail,
+    };
+}
 
 /** Example values the preview fills the message variables with. */
 export const EXAMPLE_VALUES: Record<string, string> = {

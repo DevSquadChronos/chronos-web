@@ -182,6 +182,16 @@ export default function EditTaskSheet({
                         />
                         <InputError message={errors.assignee_ids} />
                     </div>
+
+                    {task.storyPoints !== null && (
+                        <div className="grid gap-2">
+                            <Label>Story points</Label>
+                            <p className="text-sm text-muted-foreground">
+                                {task.storyPoints} — synced from Jira, not
+                                editable here.
+                            </p>
+                        </div>
+                    )}
                 </SheetBody>
 
                 <SheetFooter>
