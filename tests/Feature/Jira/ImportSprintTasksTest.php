@@ -9,7 +9,7 @@ use App\Models\User;
 use App\Services\Jira\Data\JiraIssue;
 use Illuminate\Support\Facades\DB;
 
-/** @param array{id?: string, key?: string, title?: string, description?: ?string, assigneeEmail?: ?string, reporterEmail?: ?string} $overrides */
+/** @param array{id?: string, key?: string, title?: string, description?: ?string, assigneeEmail?: ?string, reporterEmail?: ?string, estimateSeconds?: ?int, storyPoints?: ?float} $overrides */
 function sprintIssue(array $overrides = []): JiraIssue
 {
     return new JiraIssue(
@@ -19,6 +19,8 @@ function sprintIssue(array $overrides = []): JiraIssue
         description: $overrides['description'] ?? 'Users cannot log in.',
         assigneeEmail: $overrides['assigneeEmail'] ?? null,
         reporterEmail: $overrides['reporterEmail'] ?? null,
+        estimateSeconds: $overrides['estimateSeconds'] ?? null,
+        storyPoints: $overrides['storyPoints'] ?? null,
     );
 }
 
@@ -38,6 +40,105 @@ test('it creates a task per new issue and reports the summary', function () {
         expect($task->title)->toBe('Fix the login bug')
             ->and($task->jira_issue_id)->toBe('10050')
             ->and($task->jira_issue_key)->toBe('HSP-42');
+    });
+});
+
+test('it stores the original estimate from Jira in seconds', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $organization->run(function () {
+        $project = Project::factory()->create();
+
+        new ImportSprintTasks()->handle($project, [sprintIssue(['estimateSeconds' => 36000])]);
+
+        expect(Task::query()->where('project_id', $project->id)->sole()->estimate_seconds)->toBe(36000);
+    });
+});
+
+test('it converts story points into estimate seconds at the default rate of 2h per point', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $organization->run(function () {
+        $project = Project::factory()->create();
+
+        new ImportSprintTasks()->handle($project, [
+            sprintIssue(['id' => '1', 'storyPoints' => 1.0]),
+            sprintIssue(['id' => '2', 'storyPoints' => 3.0]),
+            sprintIssue(['id' => '3', 'storyPoints' => 0.5]),
+        ]);
+
+        expect(Task::query()->where('jira_issue_id', '1')->sole()->estimate_seconds)->toBe(7200)
+            ->and(Task::query()->where('jira_issue_id', '2')->sole()->estimate_seconds)->toBe(21600)
+            ->and(Task::query()->where('jira_issue_id', '3')->sole()->estimate_seconds)->toBe(3600);
+    });
+});
+
+test('it prefers the Jira time original estimate over story points when both are present', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $organization->run(function () {
+        $project = Project::factory()->create();
+
+        new ImportSprintTasks()->handle($project, [sprintIssue(['estimateSeconds' => 36000, 'storyPoints' => 1.0])]);
+
+        expect(Task::query()->where('project_id', $project->id)->sole()->estimate_seconds)->toBe(36000);
+    });
+});
+
+test('it honors a custom hours-per-point rate', function () {
+    config(['jira.hours_per_point' => 3.0]);
+
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $organization->run(function () {
+        $project = Project::factory()->create();
+
+        new ImportSprintTasks()->handle($project, [sprintIssue(['storyPoints' => 2.0])]);
+
+        expect(Task::query()->where('project_id', $project->id)->sole()->estimate_seconds)->toBe(21600);
+    });
+});
+
+test('it leaves the estimate null when the issue has neither a time estimate nor story points', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $organization->run(function () {
+        $project = Project::factory()->create();
+
+        new ImportSprintTasks()->handle($project, [sprintIssue()]);
+
+        expect(Task::query()->where('project_id', $project->id)->sole()->estimate_seconds)->toBeNull();
+    });
+});
+
+test('it persists the raw story points on the task', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $organization->run(function () {
+        $project = Project::factory()->create();
+
+        new ImportSprintTasks()->handle($project, [sprintIssue(['storyPoints' => 3.0])]);
+
+        expect(Task::query()->where('project_id', $project->id)->sole()->story_points)->toBe(3.0);
+    });
+});
+
+test('it converts story points using the per-project hours-per-point argument', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $organization->run(function () {
+        $project = Project::factory()->create();
+
+        new ImportSprintTasks()->handle($project, [sprintIssue(['storyPoints' => 2.0])], 3.0);
+
+        expect(Task::query()->where('project_id', $project->id)->sole()->estimate_seconds)->toBe(21600);
     });
 });
 

@@ -1,4 +1,5 @@
 import { MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -48,6 +49,16 @@ export default function ProjectTasksList({
                             {task.description ?? 'No description.'}
                         </p>
                     </div>
+
+                    {task.storyPoints !== null && (
+                        <Badge
+                            variant="neutral"
+                            className="shrink-0"
+                            title="Story points (from Jira)"
+                        >
+                            {task.storyPoints} pts
+                        </Badge>
+                    )}
 
                     {task.assignees.length > 0 && (
                         <div className="shrink-0 pl-2">

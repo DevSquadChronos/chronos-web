@@ -20,7 +20,7 @@ class FetchSprintIssues
      *
      * @throws JiraSprintImportFailed
      */
-    public function handle(JiraConnection $connection, int $sprintId): array
+    public function handle(JiraConnection $connection, int $sprintId, ?string $storyPointsField = null): array
     {
         $credentials = JiraCredentials::make($connection->site_url, $connection->email, $connection->api_token);
         $issues      = [];
@@ -28,7 +28,7 @@ class FetchSprintIssues
 
         do {
             try {
-                $page = $this->jira->fetchSprintIssuesPage($credentials, (string) $sprintId, $startAt);
+                $page = $this->jira->fetchSprintIssuesPage($credentials, (string) $sprintId, $startAt, $storyPointsField);
             } catch (JiraConnectionFailed $exception) {
                 throw $exception->field === 'api_token'
                     ? JiraSprintImportFailed::invalidCredentials()
