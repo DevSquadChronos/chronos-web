@@ -42,6 +42,7 @@ pipelines:
                 script:
                   - ln -sf .env.ci .env
                   - COMPOSER_ALLOW_SUPERUSER=1 composer --no-ansi --no-interaction --no-progress install
+                  - composer audit
                   - php artisan wayfinder:generate --with-form --no-interaction
                   - vendor/bin/phpstan analyze --memory-limit=2G
                   - vendor/bin/pint --test
@@ -64,6 +65,7 @@ pipelines:
                   #- pnpm install puppeteer@13.5.0
                   - COMPOSER_ALLOW_SUPERUSER=1 composer --no-ansi --no-interaction --no-progress install
                   - pnpm ci
+                  - pnpm audit --audit-level=high
                   - pnpm run build
                   - ./vendor/bin/pest --parallel --bail --configuration phpunit-ci.xml
   branches:
