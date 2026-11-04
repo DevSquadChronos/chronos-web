@@ -54,12 +54,19 @@ export default function SectionEmptyState({
     );
 }
 
-export function NothingToShowYet() {
+export const TEAM_NOTHING_TO_SHOW_BODY =
+    'This fills in once the selected people track time in the period.';
+
+export function NothingToShowYet({
+    body = 'This fills in once time is tracked in the period.',
+}: {
+    readonly body?: string;
+}) {
     return (
         <SectionEmptyState
             icon={Clock}
             title="Nothing to show yet"
-            body="This fills in once time is tracked in the period."
+            body={body}
         />
     );
 }

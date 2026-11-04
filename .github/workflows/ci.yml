@@ -61,6 +61,9 @@ jobs:
       - name: Install node deps
         run: pnpm install --frozen-lockfile
 
+      - name: Composer audit
+        run: composer audit
+
       - name: Generate wayfinder
         run: php artisan wayfinder:generate --with-form --no-interaction
 
@@ -149,6 +152,9 @@ jobs:
 
       - name: Install node deps
         run: pnpm install --frozen-lockfile
+
+      - name: pnpm audit
+        run: pnpm audit --audit-level=high
 
       - name: Build assets
         run: pnpm run build

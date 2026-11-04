@@ -7,11 +7,15 @@ type PageProps = {
     topTasks: DashboardTopTasks;
 };
 
-export default function TopTasksSection() {
+type Props = {
+    readonly quietBody?: string;
+};
+
+export default function TopTasksSection({ quietBody }: Props) {
     const { topTasks } = usePage<PageProps>().props;
 
     if (topTasks.tasks.length === 0) {
-        return <NothingToShowYet />;
+        return <NothingToShowYet body={quietBody} />;
     }
 
     return (

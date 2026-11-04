@@ -3,6 +3,7 @@
 declare(strict_types = 1);
 
 use App\Actions\Screencasts\DeleteScreencasts;
+use App\Actions\Tracking\UpsertTrackingSession;
 use App\Enums\MonitoringScope;
 use App\Http\Resources\Api\TrackingSessionResource;
 use App\Models\MonitoringSetting;
@@ -40,9 +41,9 @@ function trackingMemberOf(Organization $organization, string $role = DefaultOrga
     return $user;
 }
 
-function trackingTaskFor(Organization $organization, User $member, ?User $assignee = null): int
+function trackingTaskFor(Organization $organization, User $member): int
 {
-    return $organization->run(function () use ($member, $assignee): int {
+    return $organization->run(function () use ($member): int {
         $project = Project::factory()->create();
 
         DB::table('project_user')->insert([
@@ -53,16 +54,16 @@ function trackingTaskFor(Organization $organization, User $member, ?User $assign
             'updated_at'      => now(),
         ]);
 
-        return Task::factory()->assignedTo($assignee ?? $member)->create(['project_id' => $project->id])->id;
+        return Task::factory()->create(['project_id' => $project->id])->id;
     });
 }
 
-function trackingTaskOutsideProjectsOf(Organization $organization, User $member): int
+function trackingTaskOutsideProjectsOf(Organization $organization): int
 {
-    return $organization->run(function () use ($member): int {
+    return $organization->run(function (): int {
         $project = Project::factory()->create();
 
-        return Task::factory()->assignedTo($member)->create(['project_id' => $project->id])->id;
+        return Task::factory()->create(['project_id' => $project->id])->id;
     });
 }
 
@@ -213,11 +214,11 @@ test('a task that belongs to another tenant is rejected', function () {
     $response->assertJsonValidationErrors('task_id');
 });
 
-test('a task in a project the caller does not belong to is rejected, even when assigned to them', function () {
+test('a task in a project the caller does not belong to is rejected', function () {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
 
-    $outsideTaskId = trackingTaskOutsideProjectsOf($organization, $member);
+    $outsideTaskId = trackingTaskOutsideProjectsOf($organization);
 
     $payload = trackingPayload($outsideTaskId, 'running', [['2026-09-04T13:00:00Z', null]]);
 
@@ -251,20 +252,6 @@ test('a session on a task whose project was archived can still be updated', func
 
     $response->assertAccepted();
     expect(recordedTrackingSession($organization, $clientId)['duration_seconds'])->toBe(25 * 60);
-});
-
-test('a task assigned to a colleague is accepted when the caller shares the project', function () {
-    $organization = Organization::factory()->create();
-    $member       = trackingMemberOf($organization);
-    $colleague    = trackingMemberOf($organization);
-
-    $colleagueTaskId = trackingTaskFor($organization, $member, $colleague);
-
-    $payload = trackingPayload($colleagueTaskId, 'running', [['2026-09-04T13:00:00Z', null]]);
-
-    $response = $this->withHeaders(tokenHeaderFor($member))->postJson(trackingSessionsUrl($organization), $payload);
-
-    $response->assertAccepted();
 });
 
 test('a non-member is forbidden', function () {
@@ -396,6 +383,34 @@ test('each period is projected into its own time entry', function () {
     ]);
     expect(array_column($periods, 'time_entry_id'))->toBe($entries->pluck('id')->all());
     expect(array_keys($periods[0]))->toBe(['started_at', 'time_entry_id']);
+});
+
+test('projecting a period into a new time entry raises no deprecation', function () {
+    $organization = Organization::factory()->create();
+    $member       = trackingMemberOf($organization);
+    $taskId       = trackingTaskFor($organization, $member);
+    $actionFile   = (new ReflectionClass(UpsertTrackingSession::class))->getFileName();
+    $deprecations = [];
+
+    set_error_handler(function (int $level, string $message, string $file) use ($actionFile, &$deprecations): bool {
+        if ($file === $actionFile) {
+            $deprecations[] = $message;
+        }
+
+        return true;
+    }, E_DEPRECATED | E_USER_DEPRECATED);
+
+    try {
+        $this->withHeaders(tokenHeaderFor($member))
+            ->postJson(trackingSessionsUrl($organization), trackingPayload($taskId, 'paused', [
+                ['2026-09-04T13:00:00Z', '2026-09-04T13:25:00Z'],
+            ]))
+            ->assertAccepted();
+    } finally {
+        restore_error_handler();
+    }
+
+    expect($deprecations)->toBe([]);
 });
 
 test('the period reports the new entry when its previous one was deleted and the session is sent again', function () {
@@ -673,7 +688,7 @@ test('a closed period is mirrored into a time entry the dashboard can aggregate'
             'updated_at'      => now(),
         ]);
 
-        return [Task::factory()->assignedTo($member)->create(['project_id' => $project->id])->id, $project->id];
+        return [Task::factory()->create(['project_id' => $project->id])->id, $project->id];
     });
 
     $this->withHeaders(tokenHeaderFor($member))
@@ -1419,4 +1434,20 @@ test('a resync does not delete an adjusted entry whose period is no longer submi
         expect(TimeEntry::query()->count())->toBe(2);
         expect(TimeEntry::query()->whereNotNull('manually_adjusted_at')->exists())->toBeTrue();
     });
+});
+
+test('a session on a jira task that a sync retired is still accepted', function () {
+    $organization = Organization::factory()->create();
+    $member       = trackingMemberOf($organization);
+    $taskId       = trackingTaskFor($organization, $member);
+    $clientId     = Str::uuid()->toString();
+
+    $organization->run(fn() => Task::query()->whereKey($taskId)->update(['is_from_jira' => true, 'jira_task_id' => null, 'jira_issue_id' => '10001']));
+
+    $response = $this->withHeaders(tokenHeaderFor($member))->postJson(trackingSessionsUrl($organization), trackingPayload($taskId, 'paused', [
+        ['2026-09-04T13:00:00Z', '2026-09-04T13:25:00Z'],
+    ], clientSessionId: $clientId));
+
+    $response->assertAccepted();
+    expect(recordedTrackingSession($organization, $clientId)['duration_seconds'])->toBe(25 * 60);
 });

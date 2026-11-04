@@ -14,7 +14,8 @@ class DestroyTaskRequest extends FormRequest
     public function authorize(): bool
     {
         return $this->task()->project_id === $this->project()->id
-            && $this->user()->can('manageTasks', $this->project());
+            && $this->user()->can('manageTasks', $this->project())
+            && !$this->task()->is_from_jira;
     }
 
     /** @return array<string, array<int, mixed>> */

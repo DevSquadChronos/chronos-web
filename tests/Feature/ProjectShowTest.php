@@ -2,6 +2,8 @@
 
 declare(strict_types = 1);
 
+use App\Models\JiraProject;
+use App\Models\JiraTask;
 use App\Models\Organization;
 use App\Models\OrganizationUser;
 use App\Models\Project;
@@ -112,14 +114,11 @@ test('a user without ManageProjects cannot view a project', function () {
         ->assertForbidden();
 });
 
-test('project tasks are listed newest first with their assignee', function () {
+test('project tasks are listed newest first', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
-    $member = User::factory()->create(['current_organization_id' => $organization->id, 'name' => 'Ada Lovelace']);
-    $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
-
-    $project = $organization->run(function () use ($member) {
+    $project = $organization->run(function () {
         $project = Project::factory()->create();
 
         Task::factory()->create([
@@ -128,10 +127,10 @@ test('project tasks are listed newest first with their assignee', function () {
             'created_at' => now()->subDay(),
         ]);
 
-        Task::factory()->assignedTo($member)->create([
+        Task::factory()->create([
             'project_id'  => $project->id,
             'title'       => 'Newer task',
-            'description' => 'Assigned to Ada.',
+            'description' => 'Most recent work.',
             'created_at'  => now(),
         ]);
 
@@ -145,10 +144,8 @@ test('project tasks are listed newest first with their assignee', function () {
             fn($page) => $page
                 ->has('tasks', 2)
                 ->where('tasks.0.title', 'Newer task')
-                ->where('tasks.0.description', 'Assigned to Ada.')
-                ->where('tasks.0.assignees.0.name', 'Ada Lovelace')
+                ->where('tasks.0.description', 'Most recent work.')
                 ->where('tasks.1.title', 'Older task')
-                ->where('tasks.1.assignees', [])
         );
 });
 
@@ -359,4 +356,30 @@ test('a one-off task created from the Edit Time page is not listed on the projec
             ->has('tasks', 1)
             ->where('tasks.0.title', 'Planned work')
             ->etc());
+});
+
+test('live jira tasks are listed with their key and retired ones are hidden', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $project = $organization->run(function () {
+        $project  = Project::factory()->create();
+        $jiraTask = JiraTask::factory()->for(JiraProject::factory()->linkedTo($project))->create(['key' => 'MOB-1', 'name' => 'Login screen']);
+
+        Task::factory()->fromJira($jiraTask)->create(['project_id' => $project->id, 'created_at' => now()]);
+        Task::factory()->retiredFromJira()->create(['project_id' => $project->id, 'title' => 'Done issue']);
+        Task::factory()->create(['project_id' => $project->id, 'title' => 'Ordinary task', 'created_at' => now()->subDay()]);
+
+        return $project;
+    });
+
+    actingAs($owner)
+        ->get(route('projects.show', ['organization' => $organization->slug, 'project' => $project->id]))
+        ->assertOk()
+        ->assertInertia(fn($page) => $page
+            ->has('tasks', 2)
+            ->where('tasks.0.title', 'Login screen')
+            ->where('tasks.0.jiraKey', 'MOB-1')
+            ->where('tasks.1.title', 'Ordinary task')
+            ->where('tasks.1.jiraKey', null));
 });

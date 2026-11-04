@@ -3,86 +3,102 @@
 declare(strict_types = 1);
 
 use App\Models\JiraConnection;
+use App\Models\JiraProject;
+use App\Models\JiraTask;
+use App\Models\Organization;
 use App\Models\Project;
-use App\Models\ProjectJiraLink;
+use App\Models\Task;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 
 use function Pest\Laravel\actingAs;
 
-function updateRateUrl(string $organizationSlug, int $projectId): string
+/**
+ * @param array<string, mixed> $jiraProjectState
+ *
+ * @return array{0: User, 1: Organization, 2: JiraProject, 3: Project}
+ */
+function jiraRateSetup(array $jiraProjectState = []): array
 {
-    return route('projects.jira.rate.update', [
-        'organization' => $organizationSlug,
-        'project'      => $projectId,
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    [$jiraProject, $project] = $organization->run(fn() => [
+        JiraProject::factory()->for(JiraConnection::factory()->synced())->create(['key' => 'MOB', 'name' => 'Mobile app', ...$jiraProjectState]),
+        Project::factory()->create(),
     ]);
+
+    return [$owner, $organization, $jiraProject, $project];
 }
 
-function linkedProject(User $owner): Project
+function jiraRateRoute(Organization $organization, int $jiraProjectId): string
 {
-    return $owner->currentOrganization->run(function () use ($owner) {
-        $connection = JiraConnection::factory()->create(['connected_by_user_id' => $owner->id]);
-        $project    = Project::factory()->create();
-
-        ProjectJiraLink::factory()->create([
-            'project_id'         => $project->id,
-            'jira_connection_id' => $connection->id,
-            'linked_by_user_id'  => $owner->id,
-        ]);
-
-        return $project;
-    });
+    return route('integrations.jira.projects.rate', ['organization' => $organization->slug, 'jiraProject' => $jiraProjectId]);
 }
 
-test('a user with ManageProjects sets the hours-per-point rate', function () {
-    $owner        = User::factory()->withOrganization()->create();
-    $organization = $owner->currentOrganization;
-    $project      = linkedProject($owner);
+test('the owner sets the hours per story point', function () {
+    [$owner, $organization, $jiraProject, $project] = jiraRateSetup();
+
+    $organization->run(fn() => $jiraProject->update(['project_id' => $project->id]));
 
     actingAs($owner)
-        ->put(updateRateUrl($organization->slug, $project->id), ['hours_per_point' => 3.5])
+        ->from(route('integrations.jira.show', ['organization' => $organization->slug]))
+        ->put(jiraRateRoute($organization, $jiraProject->id), ['hours_per_point' => 3.5])
         ->assertRedirect()
-        ->assertSessionHasNoErrors();
+        ->assertInertiaFlash('toast', ['type' => 'success', 'message' => 'Hours per story point updated.']);
 
-    $organization->run(fn() => expect(
-        ProjectJiraLink::query()->where('project_id', $project->id)->sole()->hours_per_point
-    )->toBe(3.5));
+    expect($organization->run(fn() => $jiraProject->refresh()->hours_per_point))->toBe(3.5);
 });
 
-test('clearing the rate falls back to the default', function () {
-    $owner        = User::factory()->withOrganization()->create();
-    $organization = $owner->currentOrganization;
-    $project      = linkedProject($owner);
+test('updating the rate recomputes the estimate on linked tasks', function () {
+    [$owner, $organization, $jiraProject, $project] = jiraRateSetup();
 
-    actingAs($owner)
-        ->put(updateRateUrl($organization->slug, $project->id), ['hours_per_point' => null])
-        ->assertRedirect()
-        ->assertSessionHasNoErrors();
+    $task = $organization->run(function () use ($jiraProject, $project) {
+        $jiraProject->update(['project_id' => $project->id]);
+        $jiraTask = JiraTask::factory()->for($jiraProject)->estimated(4)->create();
 
-    $organization->run(fn() => expect(
-        ProjectJiraLink::query()->where('project_id', $project->id)->sole()->hours_per_point
-    )->toBeNull());
+        return Task::factory()->fromJira($jiraTask)->create(['project_id' => $project->id]);
+    });
+
+    actingAs($owner)->put(jiraRateRoute($organization, $jiraProject->id), ['hours_per_point' => 2])->assertRedirect();
+
+    expect($organization->run(fn() => $task->refresh()->estimate_seconds))->toBe(4 * 2 * 3600);
 });
 
-test('it rejects a non-numeric rate', function () {
-    $owner        = User::factory()->withOrganization()->create();
-    $organization = $owner->currentOrganization;
-    $project      = linkedProject($owner);
+test('a null rate clears it', function () {
+    [$owner, $organization, $jiraProject, $project] = jiraRateSetup();
 
-    actingAs($owner)
-        ->put(updateRateUrl($organization->slug, $project->id), ['hours_per_point' => 'nope'])
-        ->assertSessionHasErrors('hours_per_point');
+    $organization->run(fn() => $jiraProject->update(['project_id' => $project->id, 'hours_per_point' => 5]));
+
+    actingAs($owner)->put(jiraRateRoute($organization, $jiraProject->id), ['hours_per_point' => null])->assertRedirect();
+
+    expect($organization->run(fn() => $jiraProject->refresh()->hours_per_point))->toBeNull();
 });
 
-test('a user without ManageProjects cannot set the rate', function () {
-    $owner        = User::factory()->withOrganization()->create();
-    $organization = $owner->currentOrganization;
-    $project      = linkedProject($owner);
+test('a workspace admin can set the rate', function () {
+    [, $organization, $jiraProject] = jiraRateSetup();
 
-    $viewer = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($viewer, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
+    actingAs(activeMemberOf($organization, DefaultOrganizationRoles::ADMIN))
+        ->put(jiraRateRoute($organization, $jiraProject->id), ['hours_per_point' => 3])
+        ->assertRedirect();
 
-    actingAs($viewer)
-        ->put(updateRateUrl($organization->slug, $project->id), ['hours_per_point' => 2])
+    expect($organization->run(fn() => $jiraProject->refresh()->hours_per_point))->toBe(3.0);
+});
+
+test('managers and members are forbidden from setting the rate', function (string $role) {
+    [, $organization, $jiraProject] = jiraRateSetup();
+
+    actingAs(activeMemberOf($organization, $role))
+        ->put(jiraRateRoute($organization, $jiraProject->id), ['hours_per_point' => 3])
         ->assertForbidden();
-});
+
+    expect($organization->run(fn() => $jiraProject->refresh()->hours_per_point))->toBeNull();
+})->with([DefaultOrganizationRoles::MANAGER, DefaultOrganizationRoles::MEMBER]);
+
+test('the rate must be a positive number', function (mixed $value) {
+    [$owner, $organization, $jiraProject] = jiraRateSetup();
+
+    actingAs($owner)
+        ->put(jiraRateRoute($organization, $jiraProject->id), ['hours_per_point' => $value])
+        ->assertInvalid(['hours_per_point']);
+})->with([0, -1, 'abc']);

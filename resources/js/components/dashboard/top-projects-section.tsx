@@ -8,7 +8,10 @@ import SectionCard, {
     TableSkeleton,
 } from '@/components/dashboard/section-card';
 import { NothingToShowYet } from '@/components/dashboard/section-empty-state';
-import { formatDashboardDuration } from '@/lib/dashboard';
+import {
+    TABLE_HEAD_BAND_CLASSES,
+    formatDashboardDuration,
+} from '@/lib/dashboard';
 import { colorForProjectRank } from '@/lib/project-colors';
 import { cn } from '@/lib/utils';
 import type { DashboardTopProjects } from '@/types/dashboard';
@@ -23,6 +26,7 @@ type Props = {
     readonly centerLabel?: string;
     readonly meta: string;
     readonly reportHref?: string;
+    readonly quietBody?: string;
 };
 
 function ProjectsTable({
@@ -34,7 +38,7 @@ function ProjectsTable({
         <div className="overflow-hidden rounded-lg border border-divider">
             <table className="w-full text-[13px]/[18px] font-medium text-body">
                 <caption className="sr-only">Time by project</caption>
-                <thead className="[--band-end:var(--color-oxford)] [background:radial-gradient(60%_260%_at_0_0,rgb(122_52_173/0.55),transparent_60%),linear-gradient(180deg,#140b2e,var(--band-end))] dark:[--band-end:#0b1122]">
+                <thead className={TABLE_HEAD_BAND_CLASSES}>
                     <tr className="h-11 text-xs font-bold tracking-[0.08em] text-white uppercase">
                         <th scope="col" className="px-4 text-left">
                             Project
@@ -81,14 +85,16 @@ function ProjectsTable({
 function TopProjectsContent({
     view,
     centerLabel,
+    quietBody,
 }: {
     readonly view: View;
     readonly centerLabel?: string;
+    readonly quietBody?: string;
 }) {
     const { topProjects } = usePage<PageProps>().props;
 
     if (topProjects.slices.length === 0) {
-        return <NothingToShowYet />;
+        return <NothingToShowYet body={quietBody} />;
     }
 
     return view === 'table' ? (
@@ -106,6 +112,7 @@ export default function TopProjectsSection({
     centerLabel,
     meta,
     reportHref,
+    quietBody,
 }: Props) {
     const [view, setView] = useState<View>('chart');
     const isTable = view === 'table';
@@ -136,7 +143,11 @@ export default function TopProjectsSection({
                 </>
             }
         >
-            <TopProjectsContent view={view} centerLabel={centerLabel} />
+            <TopProjectsContent
+                view={view}
+                centerLabel={centerLabel}
+                quietBody={quietBody}
+            />
         </SectionCard>
     );
 }

@@ -4,24 +4,42 @@ declare(strict_types = 1);
 
 namespace App\Services\Jira;
 
-use App\Services\Jira\Data\JiraBoard;
-use App\Services\Jira\Data\JiraCredentials;
 use App\Services\Jira\Data\JiraIssue;
 use App\Services\Jira\Data\JiraProject;
-use App\Services\Jira\Data\JiraSprint;
+use App\Services\Jira\Data\JiraTokens;
 use App\Services\Jira\Exceptions\JiraConnectionFailed;
+use App\Services\Jira\Support\JiraSite;
+use Closure;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+use InvalidArgumentException;
 use Throwable;
 
 class JiraService
 {
+    private const string AUTHORIZE_URL = 'https://auth.atlassian.com/authorize';
+
+    private const string TOKEN_URL = 'https://auth.atlassian.com/oauth/token';
+
+    private const string ACCESSIBLE_RESOURCES_URL = 'https://api.atlassian.com/oauth/token/accessible-resources';
+
+    private const string API_URL = 'https://api.atlassian.com/ex/jira/';
+
     private const string API_PATH = '/rest/api/3';
 
-    private const string AGILE_API_PATH = '/rest/agile/1.0';
+    private const string SCOPE = 'read:jira-work offline_access';
+
+    private const string STORY_POINTS_SCHEMA = 'com.pyxis.greenhopper.jira:jsw-story-points';
+
+    private const string STORY_POINTS_NAME = 'Story Points';
+
+    private const int PROJECTS_PAGE_SIZE = 50;
+
+    private const int ISSUES_PAGE_SIZE = 100;
 
     private const int TIMEOUT_SECONDS = 10;
 
@@ -31,164 +49,214 @@ class JiraService
 
     private const int RETRY_SLEEP_MILLISECONDS = 100;
 
+    private const int MAX_RETRY_AFTER_SECONDS = 30;
+
+    public function authorizationUrl(string $state): string
+    {
+        return self::AUTHORIZE_URL . '?' . http_build_query([
+            'audience'      => 'api.atlassian.com',
+            'client_id'     => config('services.atlassian.client_id'),
+            'scope'         => self::SCOPE,
+            'redirect_uri'  => config('services.atlassian.redirect'),
+            'state'         => $state,
+            'response_type' => 'code',
+            'prompt'        => 'consent',
+        ], encoding_type: PHP_QUERY_RFC3986);
+    }
+
     /** @throws JiraConnectionFailed */
-    public function fetchProject(JiraCredentials $credentials, string $projectKey): JiraProject
+    public function exchangeCode(string $code): JiraTokens
     {
-        try {
-            $response = $this->authenticatedRequest($credentials)
-                ->get($this->projectUrl($credentials, $projectKey));
-        } catch (ConnectionException) {
-            throw JiraConnectionFailed::siteUnreachable($credentials->siteHost);
-        }
+        $response = $this->send(self::TOKEN_URL, fn(PendingRequest $request) => $request->post(self::TOKEN_URL, [
+            'grant_type'    => 'authorization_code',
+            'client_id'     => config('services.atlassian.client_id'),
+            'client_secret' => config('services.atlassian.client_secret'),
+            'code'          => $code,
+            'redirect_uri'  => config('services.atlassian.redirect'),
+        ]), fn() => JiraConnectionFailed::authorizationFailed());
 
-        $this->assertSuccessful($response, $credentials, $projectKey);
-
-        return JiraProject::fromResponse($response, $projectKey);
+        return JiraTokens::fromResponse($response);
     }
 
-    /**
-     * @return array<int, array{id: string, name: string}>
-     *
-     * @throws JiraConnectionFailed
-     */
-    public function fetchFields(JiraCredentials $credentials): array
+    /** @throws JiraConnectionFailed */
+    public function refreshTokens(string $refreshToken): JiraTokens
     {
-        try {
-            $response = $this->authenticatedRequest($credentials)
-                ->get($credentials->siteUrl() . '/rest/api/3/field');
-        } catch (ConnectionException) {
-            throw JiraConnectionFailed::siteUnreachable($credentials->siteHost);
-        }
+        $response = $this->send(self::TOKEN_URL, fn(PendingRequest $request) => $request->post(self::TOKEN_URL, [
+            'grant_type'    => 'refresh_token',
+            'client_id'     => config('services.atlassian.client_id'),
+            'client_secret' => config('services.atlassian.client_secret'),
+            'refresh_token' => $refreshToken,
+        ]), $this->revokedOrUnreachable(...));
 
-        if ($response->unauthorized() || $response->forbidden()) {
-            throw JiraConnectionFailed::invalidCredentials();
-        }
+        return JiraTokens::fromResponse($response);
+    }
 
-        if ($response->failed()) {
-            throw JiraConnectionFailed::siteUnreachable($credentials->siteHost);
-        }
+    /** @throws JiraConnectionFailed */
+    public function findCloudId(string $accessToken, string $site): string
+    {
+        $response = $this->send(
+            self::ACCESSIBLE_RESOURCES_URL,
+            fn(PendingRequest $request) => $request->withToken($accessToken)->get(self::ACCESSIBLE_RESOURCES_URL),
+            fn()                        => JiraConnectionFailed::authorizationFailed(),
+        );
 
-        $payload = $response->json();
-        $fields  = [];
-
-        foreach (is_array($payload) ? $payload : [] as $field) {
-            if (!is_array($field)) {
-                continue;
-            }
-
-            $id   = $field['id'] ?? null;
-            $name = $field['name'] ?? null;
-
-            if (is_string($id) && is_string($name)) {
-                $fields[] = ['id' => $id, 'name' => $name];
+        foreach ($this->listOf($response->json()) as $resource) {
+            if (is_string($resource['id'] ?? null) && is_string($resource['url'] ?? null) && JiraSite::host($resource['url']) === $site) {
+                return $resource['id'];
             }
         }
 
-        return $fields;
+        throw JiraConnectionFailed::siteNotAccessible($site);
     }
 
     /**
-     * @return array<int, JiraBoard>
+     * @return list<JiraProject>
      *
      * @throws JiraConnectionFailed
      */
-    public function fetchBoards(JiraCredentials $credentials, string $projectKey): array
+    public function fetchProjects(string $cloudId, string $accessToken): array
     {
-        try {
-            $response = $this->authenticatedRequest($credentials)
-                ->get($this->boardsUrl($credentials, $projectKey));
-        } catch (ConnectionException) {
-            throw JiraConnectionFailed::siteUnreachable($credentials->siteHost);
-        }
+        $projects = [];
+        $startAt  = 0;
 
-        if ($response->failed()) {
-            throw JiraConnectionFailed::siteUnreachable($credentials->siteHost);
-        }
+        do {
+            $response = $this->apiGet($cloudId, $accessToken, '/project/search', [
+                'startAt'    => $startAt,
+                'maxResults' => self::PROJECTS_PAGE_SIZE,
+            ]);
+            $values = $this->listOf($response->json('values'));
 
-        $values = $response->json('values');
+            foreach ($values as $project) {
+                $projects[] = JiraProject::fromArray($project);
+            }
 
-        if (!is_array($values)) {
-            return [];
-        }
+            $startAt += count($values);
+        } while ($values !== [] && $response->json('isLast') !== true);
 
-        return array_values(array_map(
-            /** @param array<string, mixed> $board */
-            static fn(array $board): JiraBoard => JiraBoard::fromArray($board),
-            $values,
-        ));
+        return $projects;
     }
 
     /**
-     * @return array<int, JiraSprint>
+     * @return list<string>
      *
      * @throws JiraConnectionFailed
      */
-    public function fetchActiveSprints(JiraCredentials $credentials, string $boardId): array
+    public function fetchStoryPointFieldIds(string $cloudId, string $accessToken): array
     {
-        try {
-            $response = $this->authenticatedRequest($credentials)
-                ->get($this->activeSprintsUrl($credentials, $boardId));
-        } catch (ConnectionException) {
-            throw JiraConnectionFailed::siteUnreachable($credentials->siteHost);
+        $fieldIds = [];
+
+        foreach ($this->listOf($this->apiGet($cloudId, $accessToken, '/field')->json()) as $field) {
+            $isStoryPoints = ($field['schema']['custom'] ?? null) === self::STORY_POINTS_SCHEMA
+                || ($field['name'] ?? null) === self::STORY_POINTS_NAME;
+
+            if ($isStoryPoints && is_string($field['id'] ?? null)) {
+                $fieldIds[] = $field['id'];
+            }
         }
 
-        if ($response->unauthorized() || $response->forbidden()) {
-            throw JiraConnectionFailed::invalidCredentials();
-        }
-
-        if ($response->failed()) {
-            throw JiraConnectionFailed::siteUnreachable($credentials->siteHost);
-        }
-
-        $values = $response->json('values');
-
-        if (!is_array($values)) {
-            return [];
-        }
-
-        return array_values(array_map(
-            /** @param array<string, mixed> $sprint */
-            static fn(array $sprint): JiraSprint => JiraSprint::fromArray($sprint),
-            $values,
-        ));
+        return $fieldIds;
     }
 
     /**
-     * @return array{issues: array<int, JiraIssue>, isLast: bool}
+     * @param list<string> $storyPointFieldIds
+     * @return list<JiraIssue>
      *
      * @throws JiraConnectionFailed
      */
-    public function fetchSprintIssuesPage(JiraCredentials $credentials, string $sprintId, int $startAt, ?string $storyPointsField = null): array
+    public function fetchOpenIssues(string $cloudId, string $accessToken, string $projectId, array $storyPointFieldIds): array
     {
-        try {
-            $response = $this->authenticatedRequest($credentials)
-                ->get($this->sprintIssuesUrl($credentials, $sprintId, $startAt, $storyPointsField));
-        } catch (ConnectionException) {
-            throw JiraConnectionFailed::siteUnreachable($credentials->siteHost);
+        if (!ctype_digit($projectId)) {
+            throw new InvalidArgumentException("Jira project id [{$projectId}] is not numeric.");
         }
 
-        if ($response->unauthorized() || $response->forbidden()) {
-            throw JiraConnectionFailed::invalidCredentials();
+        $issues        = [];
+        $nextPageToken = null;
+
+        do {
+            $query = [
+                'jql'        => "project = {$projectId} AND statusCategory != Done",
+                'fields'     => implode(',', ['summary', 'project', ...$storyPointFieldIds]),
+                'maxResults' => self::ISSUES_PAGE_SIZE,
+            ];
+
+            if (is_string($nextPageToken)) {
+                $query['nextPageToken'] = $nextPageToken;
+            }
+
+            $response = $this->apiGet($cloudId, $accessToken, '/search/jql', $query);
+
+            foreach ($this->listOf($response->json('issues')) as $issue) {
+                $issues[] = JiraIssue::fromArray($issue, $storyPointFieldIds);
+            }
+
+            $nextPageToken = $response->json('nextPageToken');
+        } while (is_string($nextPageToken) && $response->json('isLast') !== true);
+
+        return $issues;
+    }
+
+    /**
+     * @param array<string, int|string> $query
+     *
+     * @throws JiraConnectionFailed
+     */
+    private function apiGet(string $cloudId, string $accessToken, string $path, array $query = []): Response
+    {
+        $url = self::API_URL . rawurlencode($cloudId) . self::API_PATH . $path;
+
+        return $this->send(
+            $url,
+            fn(PendingRequest $request) => $request->withToken($accessToken)->get($url, $query),
+            $this->revokedOrUnreachable(...),
+        );
+    }
+
+    /**
+     * @param Closure(PendingRequest): Response $call
+     * @param Closure(?Response): JiraConnectionFailed $failure
+     *
+     * @throws JiraConnectionFailed
+     */
+    private function send(string $url, Closure $call, Closure $failure): Response
+    {
+        try {
+            $response = $call($this->request());
+        } catch (ConnectionException) {
+            $this->logFailure($url, null);
+
+            throw $failure(null);
         }
 
         if ($response->failed()) {
-            throw JiraConnectionFailed::siteUnreachable($credentials->siteHost);
+            $this->logFailure($url, $response->status());
+
+            throw $failure($response);
         }
 
-        $page = $response->json('issues');
-
-        $issues = is_array($page) ? array_values(array_map(
-            /** @param array<string, mixed> $issue */
-            static fn(array $issue): JiraIssue => JiraIssue::fromArray($issue, $storyPointsField),
-            $page,
-        )) : [];
-
-        return ['issues' => $issues, 'isLast' => $response->json('isLast') === true || $issues === []];
+        return $response;
     }
 
-    private function authenticatedRequest(JiraCredentials $credentials): PendingRequest
+    private function revokedOrUnreachable(?Response $response): JiraConnectionFailed
     {
-        return $this->request()->withBasicAuth($credentials->email, $credentials->apiToken);
+        $revoked = $response instanceof Response
+            && ($response->unauthorized() || $response->forbidden() || $response->json('error') === 'invalid_grant');
+
+        return $revoked ? JiraConnectionFailed::accessRevoked() : JiraConnectionFailed::unreachable();
+    }
+
+    private function logFailure(string $url, ?int $status): void
+    {
+        Log::warning('Atlassian request failed', [
+            'organization_id' => tenant()?->getTenantKey(),
+            'url'             => $url,
+            'status'          => $status,
+        ]);
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function listOf(mixed $value): array
+    {
+        return is_array($value) ? array_values(array_filter($value, is_array(...))) : [];
     }
 
     private function request(): PendingRequest
@@ -197,54 +265,23 @@ class JiraService
             ->connectTimeout(self::CONNECT_TIMEOUT_SECONDS)
             ->retry(
                 self::RETRY_TIMES,
-                self::RETRY_SLEEP_MILLISECONDS,
+                $this->retryDelay(...),
                 fn(Throwable $exception) => $exception instanceof ConnectionException
-                    || ($exception instanceof RequestException && $exception->response->serverError()),
+                    || ($exception instanceof RequestException
+                        && ($exception->response->serverError() || $exception->response->tooManyRequests())),
                 throw: false,
             )
             ->acceptJson();
     }
 
-    private function projectUrl(JiraCredentials $credentials, string $projectKey): string
+    private function retryDelay(int $attempt, mixed $exception): int
     {
-        return $credentials->siteUrl() . self::API_PATH . '/project/' . rawurlencode($projectKey);
-    }
+        if ($exception instanceof RequestException && $exception->response->tooManyRequests()) {
+            $retryAfter = (int) $exception->response->header('Retry-After');
 
-    private function boardsUrl(JiraCredentials $credentials, string $projectKey): string
-    {
-        return $credentials->siteUrl() . self::AGILE_API_PATH . '/board?projectKeyOrId=' . rawurlencode($projectKey);
-    }
-
-    private function activeSprintsUrl(JiraCredentials $credentials, string $boardId): string
-    {
-        return $credentials->siteUrl() . self::AGILE_API_PATH
-            . '/board/' . rawurlencode($boardId) . '/sprint?state=active';
-    }
-
-    private function sprintIssuesUrl(JiraCredentials $credentials, string $sprintId, int $startAt, ?string $storyPointsField): string
-    {
-        $storyPointsField ??= (string) config('jira.story_points_field');
-
-        $fields = 'summary,description,assignee,reporter,timeoriginalestimate,' . rawurlencode($storyPointsField);
-
-        return $credentials->siteUrl() . self::AGILE_API_PATH
-            . '/sprint/' . rawurlencode($sprintId)
-            . '/issue?startAt=' . $startAt . '&maxResults=50&fields=' . $fields;
-    }
-
-    /** @throws JiraConnectionFailed */
-    private function assertSuccessful(Response $response, JiraCredentials $credentials, string $projectKey): void
-    {
-        if ($response->unauthorized() || $response->forbidden()) {
-            throw JiraConnectionFailed::invalidCredentials();
+            return min(max($retryAfter, 1), self::MAX_RETRY_AFTER_SECONDS) * 1000;
         }
 
-        if ($response->notFound()) {
-            throw JiraConnectionFailed::projectKeyNotFound($projectKey);
-        }
-
-        if ($response->failed()) {
-            throw JiraConnectionFailed::siteUnreachable($credentials->siteHost);
-        }
+        return self::RETRY_SLEEP_MILLISECONDS;
     }
 }

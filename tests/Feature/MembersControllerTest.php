@@ -3,6 +3,7 @@
 declare(strict_types = 1);
 
 use App\Enums\OrganizationPermission;
+use App\Models\GitRemoteEvent;
 use App\Models\Organization;
 use App\Models\OrganizationInvitation;
 use App\Models\OrganizationUser;
@@ -857,5 +858,146 @@ test('a user without ManageRoles cannot open the usb devices tab', function () {
 
     actingAs($viewer)
         ->get(route('members.show', ['organization' => $organization->slug, 'user' => $member->id, 'tab' => 'usb-devices']))
+        ->assertForbidden();
+});
+
+/**
+ * @param  array<string, mixed>  $query
+ * @return array<string, mixed>
+ */
+function memberGitRemoteEventsPayload(User $viewer, Organization $organization, User $member, array $query = []): array
+{
+    $url = route('members.show', ['organization' => $organization->slug, 'user' => $member->id, ...$query]);
+
+    actingAs($viewer);
+
+    $page = get($url)->viewData('page');
+
+    /** @var array<string, mixed> $payload */
+    $payload = get($url, [
+        'X-Inertia-Version'           => $page['version'],
+        'X-Inertia-Partial-Component' => 'members/show',
+        'X-Inertia-Partial-Data'      => 'gitRemoteEvents',
+    ])->viewData('page')['props']['gitRemoteEvents'];
+
+    return $payload;
+}
+
+test('the git remotes list is deferred until it is requested', function () {
+    ['owner' => $owner, 'organization' => $organization, 'member' => $member] = memberDetailSetup();
+
+    actingAs($owner)
+        ->get(route('members.show', ['organization' => $organization->slug, 'user' => $member->id]))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page->missing('gitRemoteEvents'));
+});
+
+test('the member detail page keeps the git remotes tab selected', function () {
+    ['owner' => $owner, 'organization' => $organization, 'member' => $member] = memberDetailSetup();
+
+    actingAs($owner)
+        ->get(route('members.show', ['organization' => $organization->slug, 'user' => $member->id, 'tab' => 'git-remotes']))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page->where('tab', 'git-remotes'));
+});
+
+test('a member with no git remote events gets an empty list', function () {
+    ['owner' => $owner, 'organization' => $organization, 'member' => $member] = memberDetailSetup();
+
+    $payload = memberGitRemoteEventsPayload($owner, $organization, $member);
+
+    expect($payload['data'])->toBe([])
+        ->and($payload['total'])->toBe(0);
+});
+
+test('the git remotes list shows only the member events newest first', function () {
+    ['owner' => $owner, 'organization' => $organization, 'member' => $member] = memberDetailSetup();
+    $other                                                                    = activeMemberOf($organization);
+
+    [$older, $newer, $sameTimeLater] = $organization->run(function () use ($member, $other) {
+        GitRemoteEvent::factory()->by($other)->create(['occurred_at' => '2026-10-14 10:00:00']);
+
+        return [
+            GitRemoteEvent::factory()->by($member)->create(['occurred_at' => '2026-10-12 10:00:00']),
+            GitRemoteEvent::factory()->by($member)->removed()->create(['occurred_at' => '2026-10-13 10:00:00']),
+            GitRemoteEvent::factory()->by($member)->create(['occurred_at' => '2026-10-12 10:00:00']),
+        ];
+    });
+
+    $payload = memberGitRemoteEventsPayload($owner, $organization, $member);
+
+    expect(collect($payload['data'])->pluck('id')->all())->toBe([$newer->id, $sameTimeLater->id, $older->id]);
+});
+
+test('each git remote event exposes its repository, remote and urls', function () {
+    ['owner' => $owner, 'organization' => $organization, 'member' => $member] = memberDetailSetup();
+
+    $event = $organization->run(fn() => GitRemoteEvent::factory()->by($member)->changed()->create([
+        'repository_path' => '/Users/ana/Projects/chronos',
+        'remote_name'     => 'origin',
+        'url'             => 'git@github.com:personal-account/chronos.git',
+        'previous_url'    => 'https://github.com/DevSquadTimeTracker/chronos.git',
+        'occurred_at'     => '2026-10-14 13:21:44',
+    ]));
+
+    $item = memberGitRemoteEventsPayload($owner, $organization, $member)['data'][0];
+
+    expect($item)->toBe([
+        'id'             => $event->id,
+        'action'         => 'changed',
+        'actionLabel'    => 'Changed',
+        'repositoryPath' => '/Users/ana/Projects/chronos',
+        'repositoryName' => 'chronos',
+        'remoteName'     => 'origin',
+        'url'            => 'git@github.com:personal-account/chronos.git',
+        'previousUrl'    => 'https://github.com/DevSquadTimeTracker/chronos.git',
+        'occurredAt'     => '2026-10-14T13:21:44+00:00',
+    ]);
+});
+
+test('an added git remote event has no previous url', function () {
+    ['owner' => $owner, 'organization' => $organization, 'member' => $member] = memberDetailSetup();
+
+    $organization->run(fn() => GitRemoteEvent::factory()->by($member)->create());
+
+    expect(memberGitRemoteEventsPayload($owner, $organization, $member)['data'][0]['previousUrl'])->toBeNull();
+});
+
+test('the git remotes list is paginated', function () {
+    ['owner' => $owner, 'organization' => $organization, 'member' => $member] = memberDetailSetup();
+
+    $organization->run(fn() => GitRemoteEvent::factory()->by($member)->count(17)->create());
+
+    $firstPage  = memberGitRemoteEventsPayload($owner, $organization, $member);
+    $secondPage = memberGitRemoteEventsPayload($owner, $organization, $member, ['gitPage' => 2]);
+
+    expect($firstPage['data'])->toHaveCount(15)
+        ->and($firstPage['total'])->toBe(17)
+        ->and($secondPage['data'])->toHaveCount(2);
+});
+
+test('an invalid git remotes page is rejected', function () {
+    ['owner' => $owner, 'organization' => $organization, 'member' => $member] = memberDetailSetup();
+
+    actingAs($owner)
+        ->get(route('members.show', ['organization' => $organization->slug, 'user' => $member->id, 'gitPage' => 0]))
+        ->assertSessionHasErrors('gitPage');
+});
+
+test('a deactivated member keeps their git remote history visible', function () {
+    ['owner' => $owner, 'organization' => $organization, 'member' => $member] = memberDetailSetup();
+
+    $organization->run(fn() => GitRemoteEvent::factory()->by($member)->create());
+    $organization->users()->updateExistingPivot($member->id, ['deactivated_at' => now()]);
+
+    expect(memberGitRemoteEventsPayload($owner, $organization, $member)['data'])->toHaveCount(1);
+});
+
+test('a user without ManageRoles cannot open the git remotes tab', function () {
+    ['organization' => $organization, 'member' => $member] = memberDetailSetup();
+    $viewer                                                = activeMemberOf($organization);
+
+    actingAs($viewer)
+        ->get(route('members.show', ['organization' => $organization->slug, 'user' => $member->id, 'tab' => 'git-remotes']))
         ->assertForbidden();
 });
