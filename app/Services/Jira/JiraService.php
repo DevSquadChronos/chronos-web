@@ -47,6 +47,47 @@ class JiraService
     }
 
     /**
+     * @return array<int, array{id: string, name: string}>
+     *
+     * @throws JiraConnectionFailed
+     */
+    public function fetchFields(JiraCredentials $credentials): array
+    {
+        try {
+            $response = $this->authenticatedRequest($credentials)
+                ->get($credentials->siteUrl() . '/rest/api/3/field');
+        } catch (ConnectionException) {
+            throw JiraConnectionFailed::siteUnreachable($credentials->siteHost);
+        }
+
+        if ($response->unauthorized() || $response->forbidden()) {
+            throw JiraConnectionFailed::invalidCredentials();
+        }
+
+        if ($response->failed()) {
+            throw JiraConnectionFailed::siteUnreachable($credentials->siteHost);
+        }
+
+        $payload = $response->json();
+        $fields  = [];
+
+        foreach (is_array($payload) ? $payload : [] as $field) {
+            if (!is_array($field)) {
+                continue;
+            }
+
+            $id   = $field['id'] ?? null;
+            $name = $field['name'] ?? null;
+
+            if (is_string($id) && is_string($name)) {
+                $fields[] = ['id' => $id, 'name' => $name];
+            }
+        }
+
+        return $fields;
+    }
+
+    /**
      * @return array<int, JiraBoard>
      *
      * @throws JiraConnectionFailed
@@ -117,11 +158,11 @@ class JiraService
      *
      * @throws JiraConnectionFailed
      */
-    public function fetchSprintIssuesPage(JiraCredentials $credentials, string $sprintId, int $startAt): array
+    public function fetchSprintIssuesPage(JiraCredentials $credentials, string $sprintId, int $startAt, ?string $storyPointsField = null): array
     {
         try {
             $response = $this->authenticatedRequest($credentials)
-                ->get($this->sprintIssuesUrl($credentials, $sprintId, $startAt));
+                ->get($this->sprintIssuesUrl($credentials, $sprintId, $startAt, $storyPointsField));
         } catch (ConnectionException) {
             throw JiraConnectionFailed::siteUnreachable($credentials->siteHost);
         }
@@ -138,7 +179,7 @@ class JiraService
 
         $issues = is_array($page) ? array_values(array_map(
             /** @param array<string, mixed> $issue */
-            static fn(array $issue): JiraIssue => JiraIssue::fromArray($issue),
+            static fn(array $issue): JiraIssue => JiraIssue::fromArray($issue, $storyPointsField),
             $page,
         )) : [];
 
@@ -180,11 +221,15 @@ class JiraService
             . '/board/' . rawurlencode($boardId) . '/sprint?state=active';
     }
 
-    private function sprintIssuesUrl(JiraCredentials $credentials, string $sprintId, int $startAt): string
+    private function sprintIssuesUrl(JiraCredentials $credentials, string $sprintId, int $startAt, ?string $storyPointsField): string
     {
+        $storyPointsField ??= (string) config('jira.story_points_field');
+
+        $fields = 'summary,description,assignee,reporter,timeoriginalestimate,' . rawurlencode($storyPointsField);
+
         return $credentials->siteUrl() . self::AGILE_API_PATH
             . '/sprint/' . rawurlencode($sprintId)
-            . '/issue?startAt=' . $startAt . '&maxResults=50&fields=summary,description,assignee,reporter';
+            . '/issue?startAt=' . $startAt . '&maxResults=50&fields=' . $fields;
     }
 
     /** @throws JiraConnectionFailed */

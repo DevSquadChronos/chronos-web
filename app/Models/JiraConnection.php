@@ -20,9 +20,10 @@ use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
  * @property string $site_url
  * @property string $email
  * @property string $api_token
+ * @property ?string $story_points_field_id
  * @property ?Carbon $created_at
  */
-#[Fillable(['connected_by_user_id', 'site_url', 'email', 'api_token'])]
+#[Fillable(['connected_by_user_id', 'site_url', 'email', 'api_token', 'story_points_field_id'])]
 #[Hidden(['api_token'])]
 class JiraConnection extends Model
 {

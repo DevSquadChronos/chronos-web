@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 use App\Http\Controllers\AdminDashboardController;
 use App\Http\Controllers\AlertsController;
+use App\Http\Controllers\AlertSummaryController;
 use App\Http\Controllers\AllowedDomainsController;
 use App\Http\Controllers\EditTimeController;
 use App\Http\Controllers\InvitationController;
@@ -84,6 +85,7 @@ Route::prefix('projects')->as('projects.')->group(function () {
     Route::get('/{project}/settings', [ProjectJiraController::class, 'edit'])->name('settings.edit');
     Route::post('/{project}/jira', [ProjectJiraController::class, 'store'])->name('jira.store');
     Route::post('/{project}/jira/board', [ProjectJiraController::class, 'selectBoard'])->name('jira.board.store');
+    Route::put('/{project}/jira/rate', [ProjectJiraController::class, 'updateRate'])->name('jira.rate.update');
     Route::post('/{project}/jira/sprint-import', [ProjectJiraController::class, 'startSprintImport'])->name('jira.sprintImport.store');
     Route::delete('/{project}/jira', [ProjectJiraController::class, 'destroy'])->name('jira.destroy');
 });
@@ -120,5 +122,12 @@ Route::prefix('task-templates')->as('task-templates.')->group(function () {
 Route::prefix('alerts')->as('alerts.')->group(function () {
     Route::get('/', [AlertsController::class, 'index'])->name('index');
     Route::get('/create', [AlertsController::class, 'create'])->name('create');
+    Route::post('/', [AlertsController::class, 'store'])->name('store');
+    Route::post('/summary', AlertSummaryController::class)->middleware('throttle:120,1')->name('summary');
     Route::get('/{alert}/edit', [AlertsController::class, 'edit'])->name('edit');
+    Route::put('/{alert}', [AlertsController::class, 'update'])->name('update');
+    Route::post('/{alert}/pause', [AlertsController::class, 'pause'])->name('pause');
+    Route::post('/{alert}/resume', [AlertsController::class, 'resume'])->name('resume');
+    Route::post('/{alert}/duplicate', [AlertsController::class, 'duplicate'])->name('duplicate');
+    Route::delete('/{alert}', [AlertsController::class, 'destroy'])->name('destroy');
 });

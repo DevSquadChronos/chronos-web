@@ -4,11 +4,26 @@ declare(strict_types = 1);
 
 namespace App\Http\Controllers;
 
+use App\Actions\Alerts\CreateAlert;
+use App\Actions\Alerts\DuplicateAlert;
 use App\Actions\Alerts\ResolveAlertAudiences;
+use App\Actions\Alerts\SummarizeAlert;
+use App\Actions\Alerts\UpdateAlert;
+use App\Enums\AlertRecipient;
+use App\Enums\AlertType;
 use App\Http\Requests\Alerts\IndexRequest;
+use App\Http\Requests\Alerts\StoreRequest;
+use App\Http\Requests\Alerts\UpdateRequest;
 use App\Http\Resources\AlertResource;
 use App\Models\Alert;
+use App\Models\Organization;
+use App\Models\Project;
+use App\Models\Role;
+use App\Models\User;
+use App\Support\AlertTriggerOptions;
+use Closure;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
+use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -20,8 +35,120 @@ class AlertsController
     {
         $this->authorize('viewAny', Alert::class);
 
+        return $this->renderAlertsPage($request, $resolveAlertAudiences);
+    }
+
+    public function create(IndexRequest $request, ResolveAlertAudiences $resolveAlertAudiences, SummarizeAlert $summarizeAlert): Response
+    {
+        $this->authorize('create', Alert::class);
+
+        return $this->renderAlertsPage($request, $resolveAlertAudiences, fn() => $this->editorFor(null, $summarizeAlert));
+    }
+
+    public function store(StoreRequest $request, CreateAlert $createAlert): RedirectResponse
+    {
+        $alert = $createAlert->handle($request->validated());
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => $alert->name . ' created']);
+
+        /** @var Organization $organization */
+        $organization = tenant();
+
+        return to_route('alerts.index', ['organization' => $organization->slug]);
+    }
+
+    public function edit(IndexRequest $request, ResolveAlertAudiences $resolveAlertAudiences, SummarizeAlert $summarizeAlert, Alert $alert): Response
+    {
+        $this->authorize('update', $alert);
+
+        return $this->renderAlertsPage($request, $resolveAlertAudiences, fn() => $this->editorFor($alert, $summarizeAlert));
+    }
+
+    public function update(UpdateRequest $request, Alert $alert, UpdateAlert $updateAlert): RedirectResponse
+    {
+        $updateAlert->handle($alert, $request->validated());
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Changes saved']);
+
+        /** @var Organization $organization */
+        $organization = tenant();
+
+        return to_route('alerts.index', ['organization' => $organization->slug, ...$request->listFilters()]);
+    }
+
+    public function pause(Alert $alert): RedirectResponse
+    {
+        $this->authorize('update', $alert);
+
+        $alert->update(['active' => false]);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => $alert->name . ' paused']);
+
+        return back();
+    }
+
+    public function resume(Alert $alert): RedirectResponse
+    {
+        $this->authorize('update', $alert);
+
+        $alert->update(['active' => true]);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => $alert->name . ' resumed']);
+
+        return back();
+    }
+
+    public function duplicate(Alert $alert, DuplicateAlert $duplicateAlert): RedirectResponse
+    {
+        $this->authorize('create', Alert::class);
+
+        $duplicateAlert->handle($alert);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => $alert->name . ' duplicated']);
+
+        return back();
+    }
+
+    public function destroy(Alert $alert): RedirectResponse
+    {
+        $this->authorize('delete', $alert);
+
+        $alert->delete();
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => $alert->name . ' deleted']);
+
+        return back();
+    }
+
+    /**
+     * The list props are closures, so opening or closing the alert sheet with a partial visit skips them.
+     *
+     * @param ?Closure(): array<string, mixed> $editor
+     */
+    private function renderAlertsPage(IndexRequest $request, ResolveAlertAudiences $resolveAlertAudiences, ?Closure $editor = null): Response
+    {
         $filters = $request->filters();
 
+        $props = [
+            'alerts'  => fn() => $this->alertRows($filters, $resolveAlertAudiences),
+            'filters' => fn() => [...$filters, 'type' => $filters['type']?->value],
+            'counts'  => fn() => $this->statusCounts(),
+            'editor'  => $editor,
+        ];
+
+        if ($editor instanceof Closure) {
+            $props['formOptions'] = fn() => $this->formOptions();
+        }
+
+        return Inertia::render('alerts', $props);
+    }
+
+    /**
+     * @param array{status: 'all'|'active'|'paused', type: ?AlertType, search: ?string} $filters
+     * @return array<int, array<string, mixed>>
+     */
+    private function alertRows(array $filters, ResolveAlertAudiences $resolveAlertAudiences): array
+    {
         $alerts = Alert::query()
             ->forAlertsListing(
                 match ($filters['status']) {
@@ -36,31 +163,102 @@ class AlertsController
 
         $audiences = $resolveAlertAudiences->handle($alerts);
 
-        return Inertia::render('alerts', [
-            'alerts'  => $alerts->map(fn(Alert $alert) => [...new AlertResource($alert)->resolve(), ...$audiences[$alert->id]])->all(),
-            'filters' => [...$filters, 'type' => $filters['type']?->value],
-            'counts'  => $this->statusCounts(),
-        ]);
+        return $alerts->map(fn(Alert $alert) => [...new AlertResource($alert)->resolve(), ...$audiences[$alert->id]])->all();
     }
 
-    public function create(): Response
+    /**
+     * The alert being created or edited, with the defaults filling every field its type or audience leaves unused.
+     *
+     * @return array{mode: 'create'|'edit', alert: array<string, mixed>, archivedProjects: array<int, array{value: string, label: string}>, summary: array<string, mixed>}
+     */
+    private function editorFor(?Alert $alert, SummarizeAlert $summarizeAlert): array
     {
-        $this->authorize('create', Alert::class);
-
-        return Inertia::render('alerts/placeholder', [
-            'title'     => 'New alert',
-            'alertName' => null,
+        $draft = $alert ?? new Alert([
+            'name'        => '',
+            'type'        => AlertType::Hourly,
+            'every_hours' => AlertTriggerOptions::DEFAULT_EVERY_HOURS,
+            'message'     => AlertType::Hourly->defaultMessage(),
         ]);
+
+        return [
+            'mode'  => $alert instanceof Alert ? 'edit' : 'create',
+            'alert' => [
+                'id'               => $alert?->id,
+                'name'             => $draft->name,
+                'type'             => $draft->type->value,
+                'every_hours'      => $this->hours($draft->every_hours) ?? AlertTriggerOptions::DEFAULT_EVERY_HOURS,
+                'thresholds'       => $draft->thresholds ?? AlertTriggerOptions::DEFAULT_THRESHOLDS,
+                'idle_percent'     => $draft->idle_percent ?? AlertTriggerOptions::DEFAULT_IDLE_PERCENT,
+                'idle_after_hours' => $this->hours($draft->idle_after_hours) ?? AlertTriggerOptions::DEFAULT_IDLE_AFTER_HOURS,
+                'project_ids'      => $draft->project_ids,
+                'audience'         => $draft->audience->value,
+                'role_ids'         => $draft->role_ids,
+                'member_ids'       => $draft->member_ids,
+                'recipients'       => $draft->recipients->map(fn(AlertRecipient $recipient) => $recipient->value)->values()->all(),
+                'message'          => $draft->message,
+            ],
+            'archivedProjects' => $this->archivedProjects($draft),
+            'summary'          => $summarizeAlert->handle($draft),
+        ];
     }
 
-    public function edit(Alert $alert): Response
+    /**
+     * Projects archived after the alert picked them. The sheet still lists them, so the admin can see and remove them.
+     *
+     * @return array<int, array{value: string, label: string}>
+     */
+    private function archivedProjects(Alert $alert): array
     {
-        $this->authorize('update', $alert);
+        if ($alert->project_ids === []) {
+            return [];
+        }
 
-        return Inertia::render('alerts/placeholder', [
-            'title'     => 'Edit alert',
-            'alertName' => $alert->name,
-        ]);
+        return Project::query()->archived()->whereIn('id', $alert->project_ids)->orderBy('name')->get(['id', 'name'])
+            ->map(fn(Project $project) => ['value' => (string) $project->id, 'label' => $project->name])
+            ->all();
+    }
+
+    /** Stored hours read back as the option values, e.g. "1.0" → "1". */
+    private function hours(?string $hours): ?string
+    {
+        return $hours === null ? null : rtrim(rtrim($hours, '0'), '.');
+    }
+
+    /** @return array<string, mixed> */
+    private function formOptions(): array
+    {
+        /** @var Organization $organization */
+        $organization = tenant();
+
+        return [
+            'types' => array_map(fn(AlertType $type) => [
+                'value'          => $type->value,
+                'label'          => $type->label(),
+                'description'    => $type->description(),
+                'defaultMessage' => $type->defaultMessage(),
+                'variables'      => $type->variables(),
+            ], AlertType::cases()),
+            'triggers' => [
+                'everyHours'     => AlertTriggerOptions::EVERY_HOURS,
+                'thresholds'     => AlertTriggerOptions::THRESHOLDS,
+                'idlePercents'   => AlertTriggerOptions::IDLE_PERCENTS,
+                'idleAfterHours' => AlertTriggerOptions::IDLE_AFTER_HOURS,
+            ],
+            'projects' => Project::query()->active()->orderBy('name')->get(['id', 'name'])
+                ->map(fn(Project $project) => ['value' => (string) $project->id, 'label' => $project->name])
+                ->all(),
+            'roles' => Role::query()->orderBy('name')->get(['id', 'name'])
+                ->map(fn(Role $role) => ['value' => (string) $role->id, 'label' => $role->name])
+                ->all(),
+            'members' => $organization->users()->wherePivotNull('deactivated_at')->orderBy('name')->get(['users.id', 'users.name'])
+                ->map(fn(User $user) => ['value' => (string) $user->id, 'label' => $user->name])
+                ->all(),
+            'recipients' => array_map(fn(AlertRecipient $recipient) => [
+                'value'       => $recipient->value,
+                'label'       => $recipient->label(),
+                'description' => $recipient->description(),
+            ], AlertRecipient::cases()),
+        ];
     }
 
     /** @return array{all: int, active: int, paused: int} */

@@ -19,6 +19,8 @@ return new class extends Migration {
             $table->string('jira_issue_id')->nullable();
             $table->string('jira_issue_key')->nullable();
             $table->boolean('is_ad_hoc')->default(false);
+            $table->unsignedInteger('estimate_seconds')->nullable();
+            $table->decimal('story_points', 6, 2)->nullable();
             $table->timestamps();
 
             $table->unique(['project_id', 'jira_issue_id']);

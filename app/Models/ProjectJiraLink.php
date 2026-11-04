@@ -25,6 +25,7 @@ use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
  * @property int $linked_by_user_id
  * @property ?string $jira_board_id
  * @property ?string $jira_board_name
+ * @property ?float $hours_per_point
  * @property string $sync_status
  * @property ?Carbon $last_synced_at
  * @property ?array{imported: int, skipped: int} $last_sync_summary
@@ -41,6 +42,7 @@ use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
     'linked_by_user_id',
     'jira_board_id',
     'jira_board_name',
+    'hours_per_point',
     'sync_status',
     'last_synced_at',
     'last_sync_summary',
@@ -60,6 +62,7 @@ class ProjectJiraLink extends Model
         return [
             'last_synced_at'    => 'datetime',
             'last_sync_summary' => 'array',
+            'hours_per_point'   => 'float',
         ];
     }
 

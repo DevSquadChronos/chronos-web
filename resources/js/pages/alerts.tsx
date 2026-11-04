@@ -1,17 +1,21 @@
-import { Head, Link, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { BellRing, MonitorSmartphone, Plus, SearchX } from 'lucide-react';
 import { useRef, useState } from 'react';
+import AlertSheet from '@/components/alerts/alert-sheet';
 import AlertsSkeletonRows from '@/components/alerts/alerts-skeleton-rows';
 import AlertsTable from '@/components/alerts/alerts-table';
 import AlertsToolbar from '@/components/alerts/alerts-toolbar';
+import DeleteAlertDialog from '@/components/alerts/delete-alert-dialog';
 import SectionEmptyState from '@/components/dashboard/section-empty-state';
 import { Button } from '@/components/ui/button';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
+import { SHEET_VISIT } from '@/lib/alerts';
 import { updateQuery } from '@/lib/query-string';
 import type { QueryValue } from '@/lib/query-string';
-import { create as alertsCreate } from '@/routes/alerts';
+import { create as alertsCreate, index as alertsIndex } from '@/routes/alerts';
 import type { Organization } from '@/types';
 import type {
+    AlertRow,
     AlertStatusFilter,
     AlertTypeValue,
     AlertsPageProps,
@@ -28,10 +32,13 @@ export default function Alerts({
     alerts,
     filters,
     counts,
+    editor,
+    formOptions,
 }: Readonly<AlertsPageProps>) {
     const [status, setStatus] = useState<AlertStatusFilter>(filters.status);
     const [type, setType] = useState<AlertTypeValue | null>(filters.type);
     const [isFiltering, setIsFiltering] = useState(false);
+    const [alertToDelete, setAlertToDelete] = useState<AlertRow | null>(null);
     const committedSearch = useRef(filters.search ?? '');
 
     const applyFilters = (updates: Record<string, QueryValue>) =>
@@ -80,7 +87,25 @@ export default function Alerts({
         return null;
     }
 
-    const newAlertUrl = alertsCreate({ organization: organization.slug }).url;
+    const listQuery: Record<string, string> = {
+        ...(filters.status === 'all' ? {} : { status: filters.status }),
+        ...(filters.type === null ? {} : { type: filters.type }),
+        ...(filters.search ? { search: filters.search } : {}),
+    };
+
+    const newAlertUrl = alertsCreate(
+        { organization: organization.slug },
+        { query: listQuery },
+    ).url;
+
+    const closeSheet = () =>
+        router.visit(
+            alertsIndex(
+                { organization: organization.slug },
+                { query: listQuery },
+            ).url,
+            { ...SHEET_VISIT, only: ['editor'] },
+        );
 
     return (
         <>
@@ -98,7 +123,7 @@ export default function Alerts({
                     </div>
                     <div className="ms-auto flex items-center gap-2">
                         <Button size="sm" asChild>
-                            <Link href={newAlertUrl}>
+                            <Link href={newAlertUrl} {...SHEET_VISIT}>
                                 <Plus aria-hidden="true" />
                                 New alert
                             </Link>
@@ -118,6 +143,8 @@ export default function Alerts({
                 <AlertsTable
                     alerts={alerts}
                     organization={organization.slug}
+                    query={listQuery}
+                    onDelete={setAlertToDelete}
                     body={isFiltering ? <AlertsSkeletonRows /> : undefined}
                     empty={
                         counts.all === 0 ? (
@@ -128,7 +155,10 @@ export default function Alerts({
                                 body="Create an alert to remind people when a task runs long, nears its estimate or idle time builds up."
                                 action={
                                     <Button variant="outline" size="sm" asChild>
-                                        <Link href={newAlertUrl}>
+                                        <Link
+                                            href={newAlertUrl}
+                                            {...SHEET_VISIT}
+                                        >
                                             <Plus aria-hidden="true" />
                                             New alert
                                         </Link>
@@ -167,6 +197,26 @@ export default function Alerts({
                     </span>
                 </p>
             </div>
+
+            {alertToDelete && (
+                <DeleteAlertDialog
+                    open
+                    onOpenChange={(open) => !open && setAlertToDelete(null)}
+                    organization={organization.slug}
+                    alert={alertToDelete}
+                />
+            )}
+
+            {editor && formOptions && (
+                <AlertSheet
+                    key={`${editor.mode}-${editor.alert.id ?? 'new'}`}
+                    organization={organization.slug}
+                    editor={editor}
+                    formOptions={formOptions}
+                    listQuery={listQuery}
+                    onClose={closeSheet}
+                />
+            )}
         </>
     );
 }

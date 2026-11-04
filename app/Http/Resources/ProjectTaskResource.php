@@ -28,6 +28,7 @@ class ProjectTaskResource extends JsonResource
             'id'          => $this->id,
             'title'       => $this->title,
             'description' => $this->description,
+            'storyPoints' => $this->story_points,
             'createdAt'   => $this->created_at?->toFormattedDateString(),
             'assignees'   => $this->assignees->map(fn(User $assignee) => [
                 'id'     => $assignee->id,

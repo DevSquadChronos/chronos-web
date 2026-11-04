@@ -97,6 +97,7 @@ test('it bails out safely when the project jira link no longer exists', function
         app(App\Actions\Jira\FindActiveSprint::class),
         app(App\Actions\Jira\FetchSprintIssues::class),
         app(App\Actions\Jira\ImportSprintTasks::class),
+        app(App\Actions\Jira\ResolveStoryPointsField::class),
     ));
 
     $organization->run(function () use ($project) {
@@ -138,6 +139,7 @@ test('an unexpected throwable marks the link failed with a generic message and r
         app(App\Actions\Jira\FindActiveSprint::class),
         app(App\Actions\Jira\FetchSprintIssues::class),
         $importSprintTasks,
+        app(App\Actions\Jira\ResolveStoryPointsField::class),
     )))->toThrow(RuntimeException::class, 'database exploded');
 
     $organization->run(function () use ($project) {

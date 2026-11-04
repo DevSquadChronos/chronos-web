@@ -7,6 +7,7 @@ namespace App\Jobs;
 use App\Actions\Jira\FetchSprintIssues;
 use App\Actions\Jira\FindActiveSprint;
 use App\Actions\Jira\ImportSprintTasks;
+use App\Actions\Jira\ResolveStoryPointsField;
 use App\Enums\JiraSyncStatus;
 use App\Enums\QueuePriority;
 use App\Models\JiraConnection;
@@ -42,6 +43,7 @@ class ImportJiraSprintTasksJob implements ShouldQueue
         FindActiveSprint $findActiveSprint,
         FetchSprintIssues $fetchSprintIssues,
         ImportSprintTasks $importSprintTasks,
+        ResolveStoryPointsField $resolveStoryPointsField,
     ): void {
         $link = ProjectJiraLink::query()->where('project_id', $this->projectId)->first();
 
@@ -63,10 +65,11 @@ class ImportJiraSprintTasksJob implements ShouldQueue
         }
 
         try {
-            $sprint  = $findActiveSprint->handle($connection, $link);
-            $issues  = $fetchSprintIssues->handle($connection, $sprint->id);
-            $project = Project::query()->findOrFail($this->projectId);
-            $summary = $importSprintTasks->handle($project, $issues);
+            $storyPointsField = $resolveStoryPointsField->handle($connection);
+            $sprint           = $findActiveSprint->handle($connection, $link);
+            $issues           = $fetchSprintIssues->handle($connection, $sprint->id, $storyPointsField);
+            $project          = Project::query()->findOrFail($this->projectId);
+            $summary          = $importSprintTasks->handle($project, $issues, $link->hours_per_point);
 
             $link->update([
                 'sync_status'       => JiraSyncStatus::Completed->value,
