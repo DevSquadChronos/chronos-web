@@ -6,10 +6,8 @@ namespace App\Actions\Reports;
 
 use App\DTO\Dashboard\DashboardWindowDTO;
 use App\Models\Activity;
-use App\Models\Task;
 use App\Models\TrackingSession;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\Eloquent\Builder;
 
 class ResolveActivityBaseline
 {
@@ -31,8 +29,7 @@ class ResolveActivityBaseline
 
         $sessions = TrackingSession::query()
             ->select('id', 'user_id')
-            ->whereIn('user_id', $userIds)
-            ->when($visibleProjectIds !== null, fn(Builder $query) => $query->whereIn('task_id', Task::query()->whereIn('project_id', $visibleProjectIds ?? [])->select('id')));
+            ->forPeopleOnProjects($userIds, $visibleProjectIds);
 
         return Activity::query()
             ->joinSub($sessions, 'sessions', 'sessions.id', '=', 'activities.tracking_session_id')

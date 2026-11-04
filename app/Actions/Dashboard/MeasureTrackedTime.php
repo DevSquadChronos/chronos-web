@@ -6,10 +6,8 @@ namespace App\Actions\Dashboard;
 
 use App\DTO\Dashboard\DashboardWindowDTO;
 use App\Models\Activity;
-use App\Models\Task;
 use App\Models\TimeEntry;
 use App\Models\TrackingSession;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 class MeasureTrackedTime
@@ -80,8 +78,7 @@ class MeasureTrackedTime
 
         $sessions = TrackingSession::query()
             ->select('id', 'user_id')
-            ->whereIn('user_id', $userIds)
-            ->when($projectIds !== null, fn(Builder $query) => $query->whereIn('task_id', Task::query()->whereIn('project_id', $projectIds ?? [])->select('id')));
+            ->forPeopleOnProjects($userIds, $projectIds);
 
         return Activity::query()
             ->joinSub($sessions, 'sessions', 'sessions.id', '=', 'activities.tracking_session_id')

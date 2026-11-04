@@ -6,9 +6,7 @@ namespace App\Actions\Reports;
 
 use App\DTO\Dashboard\DashboardWindowDTO;
 use App\Models\Activity;
-use App\Models\Task;
 use App\Models\TrackingSession;
-use Illuminate\Database\Eloquent\Builder;
 
 class MeasureDailyActivity
 {
@@ -35,8 +33,7 @@ class MeasureDailyActivity
 
         $sessions = TrackingSession::query()
             ->select('id', 'user_id')
-            ->whereIn('user_id', $userIds)
-            ->when($projectIds !== null, fn(Builder $query) => $query->whereIn('task_id', Task::query()->whereIn('project_id', $projectIds ?? [])->select('id')));
+            ->forPeopleOnProjects($userIds, $projectIds);
 
         $measured = [];
 
