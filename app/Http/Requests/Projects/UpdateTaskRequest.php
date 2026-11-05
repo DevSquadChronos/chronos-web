@@ -29,7 +29,7 @@ class UpdateTaskRequest extends FormRequest
 
     public function withValidator(Validator $validator): void
     {
-        $validator->after(function (Validator $validator) {
+        $validator->after(function (Validator $validator): void {
             if ($this->project()->isArchived()) {
                 $validator->errors()->add('title', 'Tasks cannot be edited in an archived project.');
             }

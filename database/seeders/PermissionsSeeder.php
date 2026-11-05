@@ -13,7 +13,7 @@ class PermissionsSeeder extends Seeder
     public function run(): void
     {
         foreach (Can::cases() as $permission) {
-            Permission::query()->create(['name' => $permission]);
+            Permission::query()->firstOrCreate(['name' => $permission]);
         }
     }
 }
