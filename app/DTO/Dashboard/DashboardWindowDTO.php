@@ -72,6 +72,22 @@ class DashboardWindowDTO
         return $workdays;
     }
 
+    /**
+     * @param array<int, array{date: string, from: CarbonImmutable, to: CarbonImmutable}> $spans
+     * @param literal-string $column
+     * @return array{literal-string, list<string>}
+     */
+    public static function dayCase(array $spans, string $column, string $format): array
+    {
+        $bindings = [];
+
+        foreach ($spans as $span) {
+            array_push($bindings, $span['from']->format($format), $span['to']->format($format), $span['date']);
+        }
+
+        return ['CASE' . str_repeat(" WHEN {$column} >= ? AND {$column} < ? THEN ?", count($spans)) . ' END', $bindings];
+    }
+
     public function isSingleDay(): bool
     {
         return $this->startDate === $this->endDate;

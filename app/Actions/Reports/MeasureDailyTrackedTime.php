@@ -20,15 +20,7 @@ class MeasureDailyTrackedTime
             return [];
         }
 
-        $days     = $window->daySpans();
-        $format   = new TimeEntry()->getDateFormat();
-        $bindings = [];
-
-        foreach ($days as $day) {
-            $bindings[] = $day['from']->format($format);
-            $bindings[] = $day['to']->format($format);
-            $bindings[] = $day['date'];
-        }
+        [$dayCase, $bindings] = DashboardWindowDTO::dayCase($window->daySpans(), 'started_at', new TimeEntry()->getDateFormat());
 
         $measured = [];
 
@@ -36,7 +28,7 @@ class MeasureDailyTrackedTime
             ->forPeopleBetween($userIds, $window->from, $window->to, $projectIds)
             ->withoutPto()
             ->toBase()
-            ->selectRaw('user_id, CASE' . str_repeat(' WHEN started_at >= ? AND started_at < ? THEN ?', count($days)) . ' END as day, SUM(tracked_seconds) as seconds', $bindings)
+            ->selectRaw("user_id, {$dayCase} as day, SUM(tracked_seconds) as seconds", $bindings)
             ->groupBy('user_id', 'day')
             ->orderBy('day')
             ->get()

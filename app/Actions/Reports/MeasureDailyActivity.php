@@ -21,15 +21,8 @@ class MeasureDailyActivity
             return [];
         }
 
-        $days     = $window->daySpans();
-        $format   = new Activity()->getDateFormat();
-        $bindings = [];
-
-        foreach ($days as $day) {
-            $bindings[] = $day['from']->format($format);
-            $bindings[] = $day['to']->format($format);
-            $bindings[] = $day['date'];
-        }
+        $format               = new Activity()->getDateFormat();
+        [$dayCase, $bindings] = DashboardWindowDTO::dayCase($window->daySpans(), 'activities.captured_at', $format);
 
         $sessions = TrackingSession::query()
             ->select('id', 'user_id')
@@ -42,7 +35,7 @@ class MeasureDailyActivity
             ->where('activities.captured_at', '>=', $window->from->format($format))
             ->where('activities.captured_at', '<', $window->to->format($format))
             ->toBase()
-            ->selectRaw('sessions.user_id as user_id, CASE' . str_repeat(' WHEN activities.captured_at >= ? AND activities.captured_at < ? THEN ?', count($days)) . ' END as day', $bindings)
+            ->selectRaw("sessions.user_id as user_id, {$dayCase} as day", $bindings)
             ->selectRaw('AVG(GREATEST(activities.mouse_activity_percent, activities.keyboard_activity_percent)) as activity')
             ->groupBy('sessions.user_id', 'day')
             ->orderBy('day')
