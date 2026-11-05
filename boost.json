@@ -11,17 +11,17 @@
     ],
     "sail": false,
     "skills": [
+        "infer-conventions",
         "fortify-development",
         "laravel-best-practices",
+        "testing-best-practices",
         "configuring-horizon",
         "pennant-development",
         "socialite-development",
         "wayfinder-development",
-        "pest-testing",
+        "telescope-debugging",
         "inertia-react-development",
         "tailwindcss-development",
-        "laravel-pdf",
-        "how-to-test",
-        "pr-description-compact"
+        "laravel-pdf"
     ]
 }
