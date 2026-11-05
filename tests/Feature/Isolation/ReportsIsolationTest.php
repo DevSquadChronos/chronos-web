@@ -78,3 +78,22 @@ test('the edit log never includes another organization', function () {
     expect(array_column($log['data'], 'person'))->toBe(['Alice Dev'])
         ->and($log['total'])->toBe(1);
 });
+
+test('the manual time exports never include another organization', function (string $export) {
+    ['owner' => $ownerA, 'organization' => $organizationA, 'project' => $projectA] = reportsOrganization();
+
+    $ownerB        = User::factory()->withOrganization(role: DefaultOrganizationRoles::OWNER)->create(['name' => 'Bella Boss']);
+    $organizationB = $ownerB->currentOrganization;
+    $projectB      = $organizationB->run(fn() => Project::factory()->create(['name' => 'Borealis']));
+    $devB          = reportsMember($organizationB, 'Bruno Dev');
+
+    manualTimeAdded($organizationA, reportsMember($organizationA, 'Alice Dev'), $projectA, 3600);
+    manualTimeAdded($organizationB, $devB, $projectB, 7200);
+
+    $rows = reportsCsvRows(actingAs($ownerA)->get(reportsExportUrl($organizationA, $export, ['person' => [$devB->id]])));
+
+    expect(implode("\n", array_map(fn(array $row) => implode(',', $row), $rows)))->not->toContain('Bruno Dev')
+        ->toContain('Alice Dev');
+
+    actingAs($ownerA)->get(reportsExportUrl($organizationB, $export))->assertNotFound();
+})->with(['summary', 'log']);

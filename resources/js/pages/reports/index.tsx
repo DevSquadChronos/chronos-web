@@ -44,7 +44,7 @@ export default function Reports() {
 
     useAutoSaveTimezone(organization, hasStoredTimezone);
 
-    const { setPeriod, setTab, setTeam, setPerson, setProject, clear } =
+    const { query, setPeriod, setTab, setTeam, setPerson, setProject, clear } =
         useReportQuery(organization, { period, tab, filters });
 
     return (
@@ -101,7 +101,10 @@ export default function Reports() {
 
                 <ReportTabs tabs={tabs} value={tab} onChange={setTab}>
                     {hasPeople && tab === 'manual-time' ? (
-                        <ManualTimeTab />
+                        <ManualTimeTab
+                            organization={organization}
+                            query={query}
+                        />
                     ) : hasPeople ? (
                         <div className="rounded-2xl border border-dashed border-border px-6 py-12 text-center text-sm font-medium text-muted-foreground">
                             {activeTabLabel} data will appear here.

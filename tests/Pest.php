@@ -601,6 +601,30 @@ function manualTimeAdded(Organization $organization, User $user, Project $projec
     return $entry;
 }
 
+/** @param array<string, mixed> $query */
+function reportsExportUrl(Organization $organization, string $export, array $query = []): string
+{
+    return route("reports.manual-time.{$export}-export", ['organization' => $organization->slug, ...$query]);
+}
+
+/** @return array<int, array<int, string|null>> */
+function reportsCsvRows(TestResponse $response): array
+{
+    $stream = fopen('php://memory', 'r+');
+    fwrite($stream, $response->streamedContent());
+    rewind($stream);
+
+    $rows = [];
+
+    while (($row = fgetcsv($stream, null, ',', '"', '')) !== false) {
+        $rows[] = $row;
+    }
+
+    fclose($stream);
+
+    return $rows;
+}
+
 function reportsTrack(Organization $organization, User $user, Project $project, string $startedAt = '2026-10-21 10:00:00'): void
 {
     userDashboardEntry($organization, $user, CarbonImmutable::parse($startedAt, 'UTC'), 600, ['project_id' => $project->id]);
