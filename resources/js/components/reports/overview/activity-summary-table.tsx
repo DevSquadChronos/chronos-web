@@ -62,7 +62,7 @@ const VISIBLE_FLAGS = 2;
 const ROWS_PER_PAGE = 10;
 
 const ROW_CLASSES =
-    'grid grid-cols-[minmax(200px,1.4fr)_minmax(0,1fr)_minmax(0,0.7fr)_minmax(120px,1fr)_minmax(0,1fr)_minmax(220px,max-content)] items-center gap-x-6 px-6 tabular-nums';
+    'grid grid-cols-[minmax(200px,1.4fr)_minmax(80px,1fr)_minmax(48px,0.7fr)_minmax(120px,1fr)_minmax(80px,1fr)_264px] items-center gap-x-6 px-6 tabular-nums';
 
 function sortValue(person: Readonly<OverviewPerson>, key: SortKey) {
     switch (key) {
@@ -134,7 +134,7 @@ function Flags({ flags }: { readonly flags: readonly ReportFlag[] }) {
     const hidden = flags.slice(VISIBLE_FLAGS);
 
     return (
-        <span className="flex flex-wrap items-center gap-1">
+        <span className="flex items-center gap-1">
             {flags.slice(0, VISIBLE_FLAGS).map((flag) => (
                 <span
                     key={flag}
@@ -214,7 +214,7 @@ function Table({
                 <div
                     role="table"
                     aria-label="Activity summary"
-                    className="min-w-[760px]"
+                    className="min-w-[960px]"
                 >
                     <div role="rowgroup">
                         <div
@@ -303,7 +303,10 @@ function Table({
                                 <div role="cell" className="text-right">
                                     {formatHoursMinutes(person.manualSeconds)}
                                 </div>
-                                <div role="cell">
+                                <div
+                                    role="cell"
+                                    className="min-w-0 overflow-x-auto"
+                                >
                                     <Flags flags={person.flags} />
                                 </div>
                             </div>
