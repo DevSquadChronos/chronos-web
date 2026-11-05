@@ -145,18 +145,11 @@ export default function EstimatesTab({
                                 </a>
                             </Button>
                         </div>
-                        <div
-                            className={cn(
-                                SECTION_CARD_CLASSES,
-                                'overflow-x-auto p-0',
-                            )}
-                        >
-                            <EstimatesTable
-                                group={group}
-                                rows={rows}
-                                total={total}
-                            />
-                        </div>
+                        <EstimatesTable
+                            group={group}
+                            rows={rows}
+                            total={total}
+                        />
                     </section>
                 </>
             )}
