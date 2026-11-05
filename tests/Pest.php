@@ -3,6 +3,9 @@
 declare(strict_types = 1);
 
 use App\Enums\OrganizationPermission;
+use App\Models\JiraConnection;
+use App\Models\JiraProject;
+use App\Models\JiraTask;
 use App\Models\Organization;
 use App\Models\Project;
 use App\Models\SigningKey;
@@ -526,4 +529,45 @@ function reportsMember(Organization $organization, string $name, string $role = 
 function reportsTrack(Organization $organization, User $user, Project $project, string $startedAt = '2026-10-21 10:00:00'): void
 {
     userDashboardEntry($organization, $user, CarbonImmutable::parse($startedAt, 'UTC'), 600, ['project_id' => $project->id]);
+}
+
+const ESTIMATE_HOUR = 3600;
+
+function estimateTask(Organization $organization, Project $project, string $key, ?float $points, int $trackedSeconds = 0, array $attributes = [], ?User $trackedBy = null): JiraTask
+{
+    $jiraTask = $organization->run(function () use ($project, $key, $points, $attributes): JiraTask {
+        $jiraProject = JiraProject::query()->where('project_id', $project->id)->first()
+            ?? JiraProject::factory()->for(JiraConnection::query()->first() ?? JiraConnection::factory()->synced())->linkedTo($project)->create();
+
+        $jiraTask = JiraTask::factory()->for($jiraProject)->create([
+            'key'             => $key,
+            'name'            => "{$key} title",
+            'estimate_points' => $points,
+            'completed_at'    => CarbonImmutable::parse('2026-10-21 12:00:00', 'UTC'),
+            ...$attributes,
+        ]);
+
+        Task::factory()->fromJira($jiraTask)->create(['project_id' => $project->id]);
+
+        return $jiraTask;
+    });
+
+    if ($trackedSeconds > 0) {
+        estimateTrack($organization, $jiraTask, $trackedSeconds, $trackedBy);
+    }
+
+    return $jiraTask;
+}
+
+function estimateTrack(Organization $organization, JiraTask $jiraTask, int $seconds, ?User $user = null, string $startedAt = '2026-10-20 10:00:00'): void
+{
+    $task = $organization->run(fn() => Task::query()->where('jira_task_id', $jiraTask->id)->sole());
+    $user ??= $organization->users()->firstOrFail();
+
+    userDashboardEntry($organization, $user, CarbonImmutable::parse($startedAt, 'UTC'), $seconds, ['project_id' => $task->project_id, 'task_id' => $task->id]);
+}
+
+function estimatesProps(User $viewer, array $query = []): array
+{
+    return reportsProps($viewer, ['tab' => 'estimates', 'estimate_group' => 'task', ...$query])['estimates'];
 }

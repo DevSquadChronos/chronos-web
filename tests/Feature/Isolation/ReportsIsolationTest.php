@@ -42,3 +42,37 @@ test('a user of one organization cannot open the reports of another', function (
         ->get(reportsUrl($ownerB->currentOrganization))
         ->assertNotFound();
 });
+
+test('estimates never include another organization jira tasks or tracked time', function () {
+    ['owner' => $ownerA, 'organization' => $organizationA, 'project' => $projectA] = reportsOrganization();
+
+    $ownerB        = User::factory()->withOrganization(role: DefaultOrganizationRoles::OWNER)->create();
+    $organizationB = $ownerB->currentOrganization;
+    $projectB      = $organizationB->run(fn() => Project::factory()->create());
+
+    estimateTask($organizationA, $projectA, 'APO-1', 2, 3600);
+    estimateTask($organizationB, $projectB, 'SEC-1', 5, 7200);
+
+    $estimates = estimatesProps($ownerA, ['project' => [$projectB->id]]);
+
+    expect(array_column($estimates['rows'], 'key'))->toBe(['APO-1'])
+        ->and($estimates['total']['trackedSeconds'])->toBe(3600);
+});
+
+test('the estimates export never includes another organization tasks', function () {
+    ['owner' => $ownerA, 'organization' => $organizationA, 'project' => $projectA] = reportsOrganization();
+
+    $ownerB        = User::factory()->withOrganization(role: DefaultOrganizationRoles::OWNER)->create();
+    $organizationB = $ownerB->currentOrganization;
+    $projectB      = $organizationB->run(fn() => Project::factory()->create());
+
+    estimateTask($organizationA, $projectA, 'APO-1', 2);
+    estimateTask($organizationB, $projectB, 'SEC-1', 5);
+
+    $csv = actingAs($ownerA)
+        ->get(route('reports.estimates.export', ['organization' => $organizationA->slug, 'project' => [$projectB->id]]))
+        ->assertOk()
+        ->streamedContent();
+
+    expect($csv)->toContain('APO-1')->not->toContain('SEC-1');
+});
