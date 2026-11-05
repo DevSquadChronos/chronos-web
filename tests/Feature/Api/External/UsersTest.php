@@ -38,6 +38,8 @@ test('the external api lists every member of the organization, deactivated inclu
                     'email'          => 'ana.souza@devsquad.com',
                     'timezone'       => 'America/Sao_Paulo',
                     'deactivated_at' => null,
+                    'active'         => true,
+                    'deleted_at'     => null,
                 ],
                 [
                     'id'             => $bruno->id,
@@ -45,6 +47,8 @@ test('the external api lists every member of the organization, deactivated inclu
                     'email'          => 'bruno.lima@devsquad.com',
                     'timezone'       => 'UTC',
                     'deactivated_at' => '2026-10-15T13:02:11.000Z',
+                    'active'         => false,
+                    'deleted_at'     => null,
                 ],
             ],
         ]);
