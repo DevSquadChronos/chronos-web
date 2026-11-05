@@ -13,9 +13,12 @@ class UsersSeeder extends Seeder
 {
     public function run(): void
     {
+        $adminPassword = $this->adminPassword();
+
         $devs = User::factory()->can([Can::AccessAdmin, Can::Impersonate])->withOrganization('DevSquad')->create([
             'name'  => 'DevSquad Devs',
             'email' => 'dev@devsquad.com',
+            ...$adminPassword,
         ]);
 
         $devs->currentOrganization?->run(
@@ -25,8 +28,21 @@ class UsersSeeder extends Seeder
         User::factory()->can([Can::AccessAdmin, Can::Impersonate])->create([
             'name'  => 'Another Admin User',
             'email' => 'another-admin@devsquad.com',
+            ...$adminPassword,
         ]);
 
         User::factory()->count(20)->create();
+    }
+
+    /**
+     * The configured admin password, or nothing so the factory default applies.
+     *
+     * @return array{password?: string}
+     */
+    private function adminPassword(): array
+    {
+        $password = config('app.seed_admin_password');
+
+        return is_string($password) && $password !== '' ? ['password' => $password] : [];
     }
 }
