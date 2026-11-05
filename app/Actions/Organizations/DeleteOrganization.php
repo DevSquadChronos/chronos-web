@@ -47,7 +47,7 @@ class DeleteOrganization
         /** @var Organization|null $actorNextOrganization */
         $actorNextOrganization = $actorUser?->organizations->first();
 
-        DB::transaction(function () use ($organization, $users, $screenshotDisks) {
+        DB::transaction(function () use ($organization, $users, $screenshotDisks): void {
             foreach ($users as $user) {
                 /** @var Organization|null $nextOrganization */
                 $nextOrganization = $user->organizations->first();
