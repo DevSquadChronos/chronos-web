@@ -45,6 +45,8 @@ class BuildEstimatesReport
 
     /**
      * @param Collection<int, EstimateTaskDTO> $tasks
+     *
+     * @return Collection<array-key, array<string, mixed>>
      */
     private function groups(Collection $tasks, EstimateGroup $group): Collection
     {
@@ -80,6 +82,8 @@ class BuildEstimatesReport
 
     /**
      * @param Collection<int, EstimateTaskDTO> $tasks
+     *
+     * @return array<string, mixed>
      */
     private function row(string $key, string $label, Collection $tasks, ?EstimateTaskDTO $task = null): array
     {

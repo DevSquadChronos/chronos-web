@@ -20,6 +20,9 @@ class EstimatesExportFailed extends Notification implements ShouldQueue
 
     public function __construct(private readonly Organization $organization) {}
 
+    /**
+     * @return array<int, string>
+     */
     public function via(object $notifiable): array
     {
         return ['mail'];

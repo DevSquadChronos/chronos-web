@@ -22,6 +22,9 @@ class EstimatesExportReady extends Notification implements ShouldQueue
         public readonly CarbonInterface $expiresAt,
     ) {}
 
+    /**
+     * @return array<int, string>
+     */
     public function via(object $notifiable): array
     {
         return ['mail'];

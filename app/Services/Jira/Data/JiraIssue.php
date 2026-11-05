@@ -67,6 +67,9 @@ readonly class JiraIssue
         return null;
     }
 
+    /**
+     * @param array<string, mixed> $fields
+     */
     private static function completedAt(array $fields): ?CarbonImmutable
     {
         $isDone = is_array($fields['status'] ?? null)
@@ -76,6 +79,12 @@ readonly class JiraIssue
         return $isDone ? self::date($fields['statuscategorychangedate'] ?? null) : null;
     }
 
+    /**
+     * @param array<string, mixed> $fields
+     * @param list<string> $sprintFieldIds
+     *
+     * @return array<mixed>
+     */
     private static function lastSprint(array $fields, array $sprintFieldIds): array
     {
         foreach ($sprintFieldIds as $fieldId) {
@@ -89,6 +98,11 @@ readonly class JiraIssue
         return [];
     }
 
+    /**
+     * @param array<string, mixed> $fields
+     *
+     * @return array<mixed>
+     */
     private static function epic(array $fields): array
     {
         $parent = $fields['parent'] ?? null;
