@@ -44,6 +44,7 @@ export default function Reports() {
     useAutoSaveTimezone(organization, hasStoredTimezone);
 
     const {
+        query,
         setPreset,
         setRange,
         setTab,
@@ -101,7 +102,10 @@ export default function Reports() {
 
                 <ReportTabs tabs={tabs} value={tab} onChange={setTab}>
                     {hasPeople && tab === ACTIVITY_BASELINE_TAB ? (
-                        <ActivityBaselineTab organization={organization} />
+                        <ActivityBaselineTab
+                            organization={organization}
+                            query={query}
+                        />
                     ) : hasPeople ? (
                         <div className="rounded-2xl border border-dashed border-border px-6 py-12 text-center text-sm font-medium text-muted-foreground">
                             {activeTabLabel} data will appear here.

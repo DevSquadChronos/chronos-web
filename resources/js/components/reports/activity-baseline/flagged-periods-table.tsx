@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { CircleCheck, Film, Keyboard } from 'lucide-react';
 import { formatDay } from '@/components/reports/activity-baseline/daily-activity-chart';
+import ExportCsvLink from '@/components/reports/activity-baseline/export-csv-link';
 import { Button } from '@/components/ui/button';
 import { TABLE_HEAD_BAND_CLASSES } from '@/lib/dashboard';
 import { cn } from '@/lib/utils';
@@ -14,6 +15,7 @@ type Props = {
     readonly row: BaselineRow;
     readonly periodLabel: string;
     readonly organization: string;
+    readonly exportHref: string;
 };
 
 function evidenceUrl(
@@ -78,6 +80,7 @@ export default function FlaggedPeriodsTable({
     row,
     periodLabel,
     organization,
+    exportHref,
 }: Props) {
     const { low, high, flaggedPeriods } = row;
     const normal = `${low}–${high}%`;
@@ -89,13 +92,16 @@ export default function FlaggedPeriodsTable({
 
     return (
         <section className="flex flex-col gap-3">
-            <div className="flex flex-col gap-0.5">
-                <h2 className="text-base/6 font-bold text-foreground">
-                    Flagged periods
-                </h2>
-                <p className="text-[13px]/[18px] font-medium text-muted-foreground">
-                    {subtitle}
-                </p>
+            <div className="flex flex-wrap items-end justify-between gap-4">
+                <div className="flex min-w-0 flex-col gap-0.5">
+                    <h2 className="text-base/6 font-bold text-foreground">
+                        Flagged periods
+                    </h2>
+                    <p className="text-[13px]/[18px] font-medium text-muted-foreground">
+                        {subtitle}
+                    </p>
+                </div>
+                <ExportCsvLink href={exportHref} />
             </div>
 
             {low === null ? (

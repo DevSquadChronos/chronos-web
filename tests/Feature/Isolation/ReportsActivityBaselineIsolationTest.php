@@ -34,3 +34,26 @@ test('a user of one organization cannot open another organization\'s activity ba
 
     actingAs($ownerA)->get(ActivityBaselineReport::url($ownerB->currentOrganization))->assertNotFound();
 });
+
+test('the activity baseline exports never include another organization and refuse its slug', function (string $route) {
+    ['owner' => $ownerA, 'organization' => $organizationA] = reportsOrganization();
+    $ana                                                   = reportsMember($organizationA, 'Ana');
+    $sessionA                                              = baselineSession($organizationA, $ana);
+    trackBaseline($sessionA, '2026-10-19', 70);
+    trackActivity($sessionA, '2026-10-19 09:00', 30, 20);
+
+    $ownerB   = User::factory()->withOrganization(role: DefaultOrganizationRoles::OWNER)->create();
+    $bruno    = reportsMember($ownerB->currentOrganization, 'Bruno B');
+    $sessionB = baselineSession($ownerB->currentOrganization, $bruno);
+    trackBaseline($sessionB, '2026-10-19', 70);
+    trackActivity($sessionB, '2026-10-19 09:00', 30, 20);
+
+    $csv = actingAs($ownerA)
+        ->get(route($route, ['organization' => $organizationA->slug, ...ActivityBaselineReport::MONDAY, 'person' => [$ana->id, $bruno->id]]))
+        ->assertOk()
+        ->streamedContent();
+
+    expect($csv)->toContain('Ana')->not->toContain('Bruno B');
+
+    actingAs($ownerA)->get(route($route, ['organization' => $ownerB->currentOrganization->slug]))->assertNotFound();
+})->with(['reports.activity-baseline.export', 'reports.activity-baseline.flagged-periods.export']);

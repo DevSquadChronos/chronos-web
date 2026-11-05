@@ -84,8 +84,8 @@ export default function DailyActivityChart({ row, periodLabel }: Props) {
                                 <div
                                     className="pointer-events-none absolute inset-x-0 rounded-sm bg-accent"
                                     style={{
-                                        bottom: `${low}%`,
-                                        height: `${high - low}%`,
+                                        bottom: `${Math.max(low, 0)}%`,
+                                        height: `${Math.min(high, 100) - Math.max(low, 0)}%`,
                                     }}
                                     aria-hidden="true"
                                 />

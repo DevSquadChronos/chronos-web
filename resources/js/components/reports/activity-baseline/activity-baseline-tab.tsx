@@ -4,8 +4,11 @@ import DashboardWidget from '@/components/dashboard-widget';
 import BaselineSkeleton from '@/components/reports/activity-baseline/baseline-skeleton';
 import BaselineTable from '@/components/reports/activity-baseline/baseline-table';
 import DailyActivityChart from '@/components/reports/activity-baseline/daily-activity-chart';
+import ExportCsvLink from '@/components/reports/activity-baseline/export-csv-link';
 import FlaggedPeriodsTable from '@/components/reports/activity-baseline/flagged-periods-table';
 import { formatDateRange } from '@/lib/calendar';
+import { exportMethod as baselineExport } from '@/routes/reports/activity-baseline';
+import { exportMethod as flaggedPeriodsExport } from '@/routes/reports/activity-baseline/flagged-periods';
 import type { DashboardWindow } from '@/types/dashboard';
 import type { BaselineRow, ReportPersonOptionGroups } from '@/types/reports';
 
@@ -15,7 +18,7 @@ type PageProps = {
     window: DashboardWindow;
 };
 
-function BaselineContent({ organization }: Props) {
+function BaselineContent({ organization, query }: Props) {
     const {
         baseline = [],
         personOptions,
@@ -51,16 +54,21 @@ function BaselineContent({ organization }: Props) {
 
     return (
         <div className="flex flex-col gap-3">
-            <div className="flex flex-col gap-0.5">
-                <h2 className="text-base/6 font-bold text-foreground">
-                    Activity vs. personal baseline
-                </h2>
-                <p className="max-w-3xl text-[13px]/[18px] font-medium text-muted-foreground">
-                    Each person's average activity this period against their own
-                    usual level (the 8 weeks before the period). Vs. usual is
-                    the gap: 62% against a usual 70% shows as 8% below usual.
-                    Select a person to see their days.
-                </p>
+            <div className="flex flex-wrap items-end justify-between gap-4">
+                <div className="flex min-w-0 flex-col gap-0.5">
+                    <h2 className="text-base/6 font-bold text-foreground">
+                        Activity vs. personal baseline
+                    </h2>
+                    <p className="max-w-3xl text-[13px]/[18px] font-medium text-muted-foreground">
+                        Each person's average activity this period against their
+                        own usual level (the 8 weeks before the period). Vs.
+                        usual is the gap: 62% against a usual 70% shows as 8%
+                        below usual. Select a person to see their days.
+                    </p>
+                </div>
+                <ExportCsvLink
+                    href={baselineExport.url({ organization }, { query })}
+                />
             </div>
             <div className="@container">
                 <div className="grid items-start gap-4 @min-[1024px]:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
@@ -80,6 +88,10 @@ function BaselineContent({ organization }: Props) {
                 row={selected}
                 periodLabel={periodLabel}
                 organization={organization}
+                exportHref={flaggedPeriodsExport.url(
+                    { organization },
+                    { query },
+                )}
             />
         </div>
     );
@@ -87,12 +99,13 @@ function BaselineContent({ organization }: Props) {
 
 type Props = {
     readonly organization: string;
+    readonly query: Readonly<Record<string, string | string[]>>;
 };
 
-export default function ActivityBaselineTab({ organization }: Props) {
+export default function ActivityBaselineTab({ organization, query }: Props) {
     return (
         <DashboardWidget slot="baseline" fallback={<BaselineSkeleton />}>
-            <BaselineContent organization={organization} />
+            <BaselineContent organization={organization} query={query} />
         </DashboardWidget>
     );
 }
