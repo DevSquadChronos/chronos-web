@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace Database\Seeders;
 
+use App\Enums\TimeEntrySource;
 use App\Enums\TrackingSessionStatus;
 use App\Models\Activity;
 use App\Models\Organization;
@@ -13,6 +14,7 @@ use App\Models\TimeEntry;
 use App\Models\TrackingSession;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -36,6 +38,8 @@ class ReportsOverviewSeeder extends Seeder
     private const int CHUNK = 2000;
 
     private const array PERSONAS = ['steady', 'long', 'short', 'gappy', 'steady', 'weekend', 'manual', 'part-time', 'low-activity', 'steady'];
+
+    private const array PTO_MEMBER_INDEXES = [1, 4, 8];
 
     /** @var list<array<string, mixed>> */
     private array $activities = [];
@@ -64,8 +68,14 @@ class ReportsOverviewSeeder extends Seeder
 
             $timezone = $owner->resolvedTimezone();
             $today    = CarbonImmutable::now($timezone)->startOfDay();
-            $busy     = $this->busyDays($memberIds, $today->subDays(self::HISTORY_DAYS), $timezone);
-            $entries  = [];
+            $since    = $today->subDays(self::HISTORY_DAYS);
+            $ptoDay   = $today->startOfWeek(CarbonInterface::MONDAY)->subWeek()->addDays(2);
+            $ptoUsers = array_values(array_intersect_key($memberIds, array_flip(self::PTO_MEMBER_INDEXES)));
+
+            $this->clearPto($ptoUsers, $since);
+
+            $busy    = $this->busyDays($memberIds, $since, $timezone);
+            $entries = [];
 
             foreach ($memberIds as $index => $userId) {
                 $persona = self::PERSONAS[$index % count(self::PERSONAS)];
@@ -75,7 +85,17 @@ class ReportsOverviewSeeder extends Seeder
                     $day     = $today->subDays($daysAgo);
                     $minutes = $this->minutesFor($persona, $day);
 
-                    if ($minutes === 0 || isset($busy[$userId][$day->toDateString()])) {
+                    if (isset($busy[$userId][$day->toDateString()])) {
+                        continue;
+                    }
+
+                    if (in_array($userId, $ptoUsers, true) && $day->equalTo($ptoDay)) {
+                        $entries[] = $this->pto($organization, $userId, $day);
+
+                        continue;
+                    }
+
+                    if ($minutes === 0) {
                         continue;
                     }
 
@@ -131,25 +151,26 @@ class ReportsOverviewSeeder extends Seeder
                 continue;
             }
 
-            $seconds  = (int) $from->diffInSeconds($to);
-            $isLast   = $index === array_key_last($blocks);
-            $isManual = $isManual && $isLast;
+            $seconds       = (int) $from->diffInSeconds($to);
+            $isLast        = $index === array_key_last($blocks);
+            $isManualBlock = $isManual && $isLast;
 
             $rows[] = [
                 'organization_id'      => $organization->id,
                 'project_id'           => $projectId,
                 'task_id'              => $taskId,
+                'source'               => $isManualBlock ? TimeEntrySource::Manual->value : TimeEntrySource::Tracked->value,
                 'user_id'              => $userId,
                 'started_at'           => $from->utc()->format('Y-m-d H:i:s.v'),
                 'ended_at'             => $to->utc()->format('Y-m-d H:i:s.v'),
                 'captured_seconds'     => $seconds,
                 'tracked_seconds'      => $seconds,
-                'manually_adjusted_at' => $isManual ? $to->utc()->format('Y-m-d H:i:s.v') : null,
+                'manually_adjusted_at' => $isManualBlock ? $to->utc()->format('Y-m-d H:i:s.v') : null,
                 'created_at'           => $now->format('Y-m-d H:i:s.v'),
                 'updated_at'           => $now->format('Y-m-d H:i:s.v'),
             ];
 
-            if ($isManual) {
+            if ($isManualBlock) {
                 continue;
             }
 
@@ -169,6 +190,28 @@ class ReportsOverviewSeeder extends Seeder
         }
 
         return $rows;
+    }
+
+    /** @return array<string, mixed> */
+    private function pto(Organization $organization, int $userId, CarbonImmutable $day): array
+    {
+        $now   = CarbonImmutable::now()->format('Y-m-d H:i:s.v');
+        $start = $day->setTime(9, 0);
+
+        return [
+            'organization_id'      => $organization->id,
+            'project_id'           => null,
+            'task_id'              => null,
+            'source'               => TimeEntrySource::Pto->value,
+            'user_id'              => $userId,
+            'started_at'           => $start->utc()->format('Y-m-d H:i:s.v'),
+            'ended_at'             => $start->addHours(8)->utc()->format('Y-m-d H:i:s.v'),
+            'captured_seconds'     => 28_800,
+            'tracked_seconds'      => 28_800,
+            'manually_adjusted_at' => $now,
+            'created_at'           => $now,
+            'updated_at'           => $now,
+        ];
     }
 
     private function samples(Organization $organization, int $sessionId, CarbonImmutable $from, int $minutes, int $activity, bool $isDense): void
@@ -215,6 +258,16 @@ class ReportsOverviewSeeder extends Seeder
         }
 
         TimeEntry::withTrashed()->where('project_id', $project->id)->forceDelete();
+    }
+
+    /** @param list<int> $userIds */
+    private function clearPto(array $userIds, CarbonImmutable $since): void
+    {
+        TimeEntry::withTrashed()
+            ->whereIn('user_id', $userIds)
+            ->where('source', TimeEntrySource::Pto->value)
+            ->where('started_at', '>=', $since->utc()->format('Y-m-d H:i:s.v'))
+            ->forceDelete();
     }
 
     /** @param array<int, int> $memberIds */

@@ -2,6 +2,7 @@
 
 declare(strict_types = 1);
 
+use App\Enums\TimeEntrySource;
 use App\Models\Activity;
 use App\Models\GitRemoteEvent;
 use App\Models\Organization;
@@ -137,13 +138,17 @@ test('the reports overview seeder fills every active member under one demo proje
         'sessions' => TrackingSession::query()->count(),
         'samples'  => Activity::query()->count(),
         'devOn27'  => TimeEntry::query()->where('user_id', $dev->id)->where('started_at', '>=', '2026-10-27 00:00:00')->where('started_at', '<', '2026-10-28 00:00:00')->count(),
+        'manual'   => TimeEntry::query()->where('source', TimeEntrySource::Manual)->whereNotNull('manually_adjusted_at')->count(),
+        'ptoDays'  => TimeEntry::query()->where('source', TimeEntrySource::Pto)->pluck('started_at')->map(fn($startedAt) => $startedAt->toDateString())->all(),
     ]);
 
     $first = $totals();
 
     expect($first['people'])->toBe(7)
         ->and($first['samples'])->toBeGreaterThan(0)
-        ->and($first['devOn27'])->toBe(1);
+        ->and($first['devOn27'])->toBe(1)
+        ->and($first['manual'])->toBeGreaterThan(10)
+        ->and($first['ptoDays'])->toBe(['2026-10-21', '2026-10-21']);
 
     $this->seed(ReportsOverviewSeeder::class);
 

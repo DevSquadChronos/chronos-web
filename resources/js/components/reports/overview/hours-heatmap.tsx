@@ -31,6 +31,9 @@ const WORKDAY_SECONDS = 28_800;
 
 const DISABLED_TEXT_CLASSES = 'text-[#c9bedb] dark:text-foreground/40';
 
+const PTO_HATCH_SWATCH_CLASSES =
+    'bg-[repeating-linear-gradient(135deg,var(--color-muted)_0_3px,var(--color-card)_3px_6px)]';
+
 const LEGEND: readonly { label: string; swatch: string }[] = [
     {
         label: 'Expected day (6–8h)',
@@ -39,6 +42,7 @@ const LEGEND: readonly { label: string; swatch: string }[] = [
     { label: 'Over 8h', swatch: 'bg-series-1' },
     { label: 'Short day (under 6h)', swatch: STATUS_TONE_CLASSES.warning },
     { label: 'Missing workday (0h)', swatch: 'bg-muted' },
+    { label: 'PTO (counts as 8h)', swatch: PTO_HATCH_SWATCH_CLASSES },
     { label: 'Weekend, not worked', swatch: 'bg-card' },
 ];
 
@@ -48,6 +52,7 @@ const STATE_MEANING: Record<OverviewDayState, string> = {
     short: 'short day (under 6h)',
     missing: 'missing workday',
     'weekend-off': 'not worked',
+    pto: 'counts as 8h',
 };
 
 const STATE_CLASSES: Record<OverviewDayState, string> = {
@@ -57,6 +62,7 @@ const STATE_CLASSES: Record<OverviewDayState, string> = {
     short: STATUS_TONE_CLASSES.warning,
     missing: 'bg-muted text-muted-foreground',
     'weekend-off': cn('bg-transparent', DISABLED_TEXT_CLASSES),
+    pto: 'bg-[repeating-linear-gradient(135deg,var(--color-muted)_0_6px,var(--color-card)_6px_12px)] text-muted-foreground',
 };
 
 function dateOf(day: string): Date {
@@ -71,12 +77,16 @@ function weekday(day: string): string {
 }
 
 function hoursLabel(seconds: number): string {
-    return `${Number((seconds / 3600).toFixed(1))}h`;
+    return `${Math.round(seconds / 360) / 10}h`;
 }
 
 function cellText(cell: Readonly<OverviewPersonDay>): string {
     if (cell.state === 'weekend-off') {
         return '–';
+    }
+
+    if (cell.state === 'pto') {
+        return 'PTO';
     }
 
     return hoursLabel(cell.seconds);
@@ -108,6 +118,13 @@ function cellDescription(
     });
     const date = `${weekday(day.date)} ${dateOf(day.date).getUTCDate()} ${month}`;
     const weekend = day.isWeekend ? ' · weekend' : '';
+
+    if (cell.state === 'pto') {
+        const worked =
+            cell.seconds > 0 ? ` · ${hoursLabel(cell.seconds)} tracked` : '';
+
+        return `${name}, ${date}: PTO · ${STATE_MEANING.pto}${worked}${weekend}`;
+    }
 
     return `${name}, ${date}: ${hoursLabel(cell.seconds)} · ${STATE_MEANING[cell.state]}${weekend}`;
 }
@@ -256,7 +273,7 @@ export default function HoursHeatmap({
     return (
         <OverviewSection
             title="Hours by person and day"
-            subtitle={`Hours tracked per day · ${range}.`}
+            subtitle={`Hours tracked per day · ${range}. PTO is hatched and counts as 8h toward expected hours.`}
             action={
                 <ExportCsvLink
                     href={reportsExport.url(

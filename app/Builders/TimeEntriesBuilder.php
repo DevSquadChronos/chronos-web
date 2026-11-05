@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Builders;
 
+use App\Enums\TimeEntrySource;
 use App\Models\TimeEntry;
 use App\Models\TimeEntryAdjustment;
 use Carbon\CarbonInterface;
@@ -37,6 +38,16 @@ class TimeEntriesBuilder extends Builder
             ->where('started_at', '>=', $from->format($format))
             ->where('started_at', '<', $to->format($format))
             ->when($projectIds !== null, fn(self $query) => $query->whereIn('project_id', $projectIds ?? []));
+    }
+
+    public function pto(): self
+    {
+        return $this->where('source', TimeEntrySource::Pto->value);
+    }
+
+    public function withoutPto(): self
+    {
+        return $this->where('source', '!=', TimeEntrySource::Pto->value);
     }
 
     public function withLatestAdjustment(): self

@@ -12,6 +12,7 @@ use App\Enums\OverviewDayState;
 use App\Enums\ReportFlag;
 use App\Models\Organization;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 
 class BuildOverviewReport
 {
@@ -32,6 +33,7 @@ class BuildOverviewReport
         private readonly MeasureDailyTrackedTime $measureDailyTrackedTime,
         private readonly MeasureDailyActivity $measureDailyActivity,
         private readonly ResolveActivityBaseline $resolveActivityBaseline,
+        private readonly MeasurePtoDays $measurePtoDays,
     ) {}
 
     public function handle(ReportQueryDTO $query): OverviewReportDTO
@@ -41,36 +43,45 @@ class BuildOverviewReport
         $days       = $window->daySpans();
         $projectIds = $query->projectIds ?? $query->visibleProjectIds;
 
-        $measured      = $this->measureTrackedTime->perPerson($userIds, $window, $projectIds);
+        $measured      = $this->measureTrackedTime->perPerson($userIds, $window, $projectIds, withPto: false);
         $dailyTracked  = $this->measureDailyTrackedTime->handle($userIds, $window, $projectIds);
         $dailyActivity = $this->measureDailyActivity->handle($userIds, $window, $projectIds);
 
         [$flagMeasured, $flagActivity] = $query->projectIds === null
             ? [$measured, $dailyActivity]
             : [
-                $this->measureTrackedTime->perPerson($userIds, $window, $query->visibleProjectIds),
+                $this->measureTrackedTime->perPerson($userIds, $window, $query->visibleProjectIds, withPto: false),
                 $this->measureDailyActivity->handle($userIds, $window, $query->visibleProjectIds),
             ];
 
-        $baseline        = $this->resolveActivityBaseline->handle($userIds, $window, $query->visibleProjectIds);
-        $expectedSeconds = count(array_filter($days, fn(array $day) => !$day['isWeekend'])) * self::WORKDAY_SECONDS;
+        $baseline = $this->resolveActivityBaseline->handle($userIds, $window, $query->visibleProjectIds);
+        $ptoDays  = $this->measurePtoDays->handle($userIds, $window);
 
-        $people = array_map(fn(User $person) => new OverviewPersonDTO(
-            userId: $person->id,
-            name: $person->name,
-            avatar: $person->avatar,
-            role: $person->getAttribute('role_name'),
-            trackedSeconds: $measured[$person->id]['trackedSeconds'],
-            idleSeconds: $measured[$person->id]['idleSeconds'],
-            manualSeconds: $measured[$person->id]['manualSeconds'],
-            activityPercent: $this->weightedActivity(
-                [$person->id => $dailyTracked[$person->id] ?? []],
-                [$person->id => $dailyActivity[$person->id] ?? []],
-            ),
-            expectedSeconds: $expectedSeconds,
-            flags: $this->flags($flagMeasured[$person->id], $flagActivity[$person->id] ?? [], $baseline[$person->id] ?? null, $expectedSeconds),
-            days: array_map(fn(array $day) => $this->day($dailyTracked[$person->id][$day['date']] ?? 0, $day['isWeekend']), $days),
-        ), $this->people($userIds));
+        $people = array_map(function (User $person) use ($measured, $dailyTracked, $dailyActivity, $flagMeasured, $flagActivity, $baseline, $ptoDays, $days): OverviewPersonDTO {
+            $ptoDates        = $ptoDays[$person->id] ?? [];
+            $expectedSeconds = $this->expectedSeconds($days, $ptoDates);
+
+            return new OverviewPersonDTO(
+                userId: $person->id,
+                name: $person->name,
+                avatar: $person->avatar,
+                role: $person->getAttribute('role_name'),
+                trackedSeconds: $measured[$person->id]['trackedSeconds'],
+                idleSeconds: $measured[$person->id]['idleSeconds'],
+                manualSeconds: $measured[$person->id]['manualSeconds'],
+                activityPercent: $this->weightedActivity(
+                    [$person->id => $dailyTracked[$person->id] ?? []],
+                    [$person->id => $dailyActivity[$person->id] ?? []],
+                ),
+                expectedSeconds: $expectedSeconds,
+                flags: $this->flags($flagMeasured[$person->id], $flagActivity[$person->id] ?? [], $baseline[$person->id] ?? null, $expectedSeconds),
+                days: array_map(fn(array $day) => $this->day(
+                    $dailyTracked[$person->id][$day['date']] ?? 0,
+                    $day['isWeekend'],
+                    in_array($day['date'], $ptoDates, true),
+                ), $days),
+            );
+        }, $this->people($userIds));
 
         return new OverviewReportDTO(
             days: array_map(fn(array $day) => ['date' => $day['date'], 'isWeekend' => $day['isWeekend']], $days),
@@ -137,12 +148,22 @@ class BuildOverviewReport
         }));
     }
 
+    /**
+     * @param list<array{date: string, isWeekend: bool, from: CarbonImmutable, to: CarbonImmutable}> $days
+     * @param list<string> $ptoDates
+     */
+    private function expectedSeconds(array $days, array $ptoDates): int
+    {
+        return count(array_filter($days, fn(array $day) => !$day['isWeekend'] && !in_array($day['date'], $ptoDates, true))) * self::WORKDAY_SECONDS;
+    }
+
     /** @return array{seconds: int, state: OverviewDayState} */
-    private function day(int $seconds, bool $isWeekend): array
+    private function day(int $seconds, bool $isWeekend, bool $isPto): array
     {
         return [
             'seconds' => $seconds,
             'state'   => match (true) {
+                $isPto                             => OverviewDayState::Pto,
                 $seconds === 0                     => $isWeekend ? OverviewDayState::WeekendOff : OverviewDayState::Missing,
                 $seconds < self::SHORT_DAY_SECONDS => OverviewDayState::Short,
                 $seconds <= self::WORKDAY_SECONDS  => OverviewDayState::Expected,

@@ -532,6 +532,14 @@ function reportsTrack(Organization $organization, User $user, Project $project, 
     userDashboardEntry($organization, $user, CarbonImmutable::parse($startedAt, 'UTC'), $seconds, ['project_id' => $project->id, ...$attributes]);
 }
 
+function reportsPto(Organization $organization, User $user, string $startedAt): void
+{
+    $organization->run(fn() => TimeEntry::factory()->pto()->create([
+        'user_id'    => $user->id,
+        'started_at' => CarbonImmutable::parse($startedAt, 'UTC'),
+    ]));
+}
+
 /**
  * @param array<string, mixed> $query
  * @return array<string, mixed>

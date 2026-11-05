@@ -7,6 +7,7 @@ namespace App\Actions\Reports;
 use App\Actions\Dashboard\BuildDashboardExportRows;
 use App\DTO\Reports\OverviewPersonDTO;
 use App\DTO\Reports\OverviewReportDTO;
+use App\Enums\OverviewDayState;
 use App\Enums\OverviewExport;
 use App\Enums\OverviewSortColumn;
 use App\Enums\ReportFlag;
@@ -71,7 +72,7 @@ class DownloadOverviewCsv
             ['Person', ...array_column($report->days, 'date')],
             ...array_map(fn(OverviewPersonDTO $person) => [
                 $this->escapeFormula($person->name),
-                ...array_map(fn(array $day) => $this->hours($day['seconds']), $person->days),
+                ...array_map(fn(array $day) => $day['state'] === OverviewDayState::Pto ? 'PTO (8h)' : $this->hours($day['seconds']), $person->days),
             ], $this->sorted($report->people, OverviewSortColumn::Person, SortDirection::Asc)),
         ];
     }

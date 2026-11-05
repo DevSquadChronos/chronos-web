@@ -34,6 +34,7 @@ class MeasureDailyTrackedTime
 
         TimeEntry::query()
             ->forPeopleBetween($userIds, $window->from, $window->to, $projectIds)
+            ->withoutPto()
             ->toBase()
             ->selectRaw('user_id, CASE' . str_repeat(' WHEN started_at >= ? AND started_at < ? THEN ?', count($days)) . ' END as day, SUM(tracked_seconds) as seconds', $bindings)
             ->groupBy('user_id', 'day')
