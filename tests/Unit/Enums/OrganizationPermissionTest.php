@@ -9,6 +9,7 @@ test('organization permission cases have expected string values', function () {
     expect(OrganizationPermission::ManageMembers->value)->toBe('manage members');
     expect(OrganizationPermission::ManageRoles->value)->toBe('manage roles');
     expect(OrganizationPermission::ManageProjects->value)->toBe('manage projects');
+    expect(OrganizationPermission::ManageAlerts->value)->toBe('manage alerts');
     expect(OrganizationPermission::ManageTeamTime->value)->toBe('manage team time');
     expect(OrganizationPermission::ViewTeamScreencasts->value)->toBe('view team screencasts');
     expect(OrganizationPermission::ViewAdminDashboard->value)->toBe('view admin dashboard');

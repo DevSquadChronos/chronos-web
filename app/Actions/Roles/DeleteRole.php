@@ -24,7 +24,7 @@ class DeleteRole
             ->where('role_id', $role->id)
             ->pluck('user_id');
 
-        DB::transaction(function () use ($organization, $role) {
+        DB::transaction(function () use ($organization, $role): void {
             OrganizationUser::query()
                 ->where('organization_id', $organization->id)
                 ->where('role_id', $role->id)

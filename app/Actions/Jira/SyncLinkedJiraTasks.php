@@ -33,20 +33,37 @@ class SyncLinkedJiraTasks
             ->where('jira_tasks.organization_id', $connection->organization_id)
             ->whereNotNull('jira_projects.project_id')
             ->toBase()
-            ->get(['jira_tasks.id', 'jira_tasks.jira_id', 'jira_tasks.key', 'jira_tasks.name', 'jira_projects.project_id'])
+            ->get(['jira_tasks.id', 'jira_tasks.jira_id', 'jira_tasks.key', 'jira_tasks.name', 'jira_tasks.estimate_points', 'jira_projects.project_id', 'jira_projects.hours_per_point'])
             ->map(fn(object $row) => [
-                'organization_id' => $connection->organization_id,
-                'project_id'      => $row->project_id,
-                'title'           => $row->name,
-                'jira_issue_id'   => $row->jira_id,
-                'jira_issue_key'  => $row->key,
-                'is_from_jira'    => true,
-                'jira_task_id'    => $row->id,
-                'completed_at'    => null,
+                'organization_id'  => $connection->organization_id,
+                'project_id'       => $row->project_id,
+                'title'            => $row->name,
+                'jira_issue_id'    => $row->jira_id,
+                'jira_issue_key'   => $row->key,
+                'is_from_jira'     => true,
+                'jira_task_id'     => $row->id,
+                'completed_at'     => null,
+                'story_points'     => $row->estimate_points,
+                'estimate_seconds' => $this->estimateSeconds($row->estimate_points, $row->hours_per_point),
             ]);
 
         foreach ($rows->chunk(self::UPSERT_CHUNK_SIZE) as $chunk) {
-            Task::query()->upsert($chunk->values()->all(), ['project_id', 'jira_issue_id'], ['title', 'jira_issue_key', 'is_from_jira', 'jira_task_id', 'completed_at']);
+            Task::query()->upsert($chunk->values()->all(), ['project_id', 'jira_issue_id'], ['title', 'jira_issue_key', 'is_from_jira', 'jira_task_id', 'completed_at', 'story_points', 'estimate_seconds']);
         }
+    }
+
+    private function estimateSeconds(mixed $estimatePoints, mixed $hoursPerPoint): ?int
+    {
+        if (!is_numeric($estimatePoints)) {
+            return null;
+        }
+
+        $hours = is_numeric($hoursPerPoint) ? (float) $hoursPerPoint : (float) config('jira.hours_per_point');
+
+        if ($hours <= 0.0) {
+            return null;
+        }
+
+        return (int) round((float) $estimatePoints * $hours * 3600);
     }
 }

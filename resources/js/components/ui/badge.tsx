@@ -9,6 +9,7 @@ const badgeVariants = cva("badge", {
     variant: {
       default: "",
       primary: "badge-primary",
+      tint: "badge-tint",
       neutral: "badge-neutral",
       destructive: "badge-red",
       red: "badge-red",

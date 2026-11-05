@@ -42,6 +42,59 @@ test('tasks of a linked jira project become live tasks of its chronos project', 
     });
 });
 
+test('story points and the project rate convert into the task estimate', function () {
+    $organization = Organization::factory()->create();
+
+    $organization->run(function () {
+        $project    = Project::factory()->create();
+        $connection = JiraConnection::factory()->synced()->create();
+        $linked     = JiraProject::factory()->for($connection)->linkedTo($project)->create(['hours_per_point' => 3]);
+        JiraTask::factory()->for($linked)->estimated(2)->create();
+
+        app(SyncLinkedJiraTasks::class)->handle($connection);
+
+        $task = Task::query()->sole();
+
+        expect($task->story_points)->toBe(2.0)
+            ->and($task->estimate_seconds)->toBe(2 * 3 * 3600);
+    });
+});
+
+test('without a project rate the estimate falls back to the configured default', function () {
+    config(['jira.hours_per_point' => 2]);
+
+    $organization = Organization::factory()->create();
+
+    $organization->run(function () {
+        $project    = Project::factory()->create();
+        $connection = JiraConnection::factory()->synced()->create();
+        $linked     = JiraProject::factory()->for($connection)->linkedTo($project)->create(['hours_per_point' => null]);
+        JiraTask::factory()->for($linked)->estimated(5)->create();
+
+        app(SyncLinkedJiraTasks::class)->handle($connection);
+
+        expect(Task::query()->sole()->estimate_seconds)->toBe(5 * 2 * 3600);
+    });
+});
+
+test('a jira task without story points carries no estimate', function () {
+    $organization = Organization::factory()->create();
+
+    $organization->run(function () {
+        $project    = Project::factory()->create();
+        $connection = JiraConnection::factory()->synced()->create();
+        $linked     = JiraProject::factory()->for($connection)->linkedTo($project)->create(['hours_per_point' => 3]);
+        JiraTask::factory()->for($linked)->create();
+
+        app(SyncLinkedJiraTasks::class)->handle($connection);
+
+        $task = Task::query()->sole();
+
+        expect($task->story_points)->toBeNull()
+            ->and($task->estimate_seconds)->toBeNull();
+    });
+});
+
 test('relinking retires the old tasks, unlinking retires them and linking back revives the same rows', function () {
     $organization = Organization::factory()->create();
 

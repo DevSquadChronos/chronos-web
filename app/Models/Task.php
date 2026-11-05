@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Carbon;
 use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
@@ -29,6 +30,8 @@ use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
  * @property ?int $jira_task_id
  * @property bool $is_ad_hoc
  * @property ?CarbonImmutable $completed_at
+ * @property ?int $estimate_seconds
+ * @property ?float $story_points
  * @property ?Carbon $created_at
  */
 #[Fillable(['project_id', 'title', 'description', 'requested_by_user_id', 'jira_issue_id', 'jira_issue_key', 'is_ad_hoc'])]
@@ -48,6 +51,12 @@ class Task extends Model
         return new TasksBuilder($query);
     }
 
+    /** @return BelongsTo<Project, $this> */
+    public function project(): BelongsTo
+    {
+        return $this->belongsTo(Project::class);
+    }
+
     public function jiraKey(): ?string
     {
         return $this->is_from_jira ? $this->jira_issue_key : null;
@@ -56,7 +65,7 @@ class Task extends Model
     /** @return array<string, mixed> */
     protected function casts(): array
     {
-        return ['is_ad_hoc' => 'boolean', 'is_from_jira' => 'boolean', 'completed_at' => 'immutable_datetime'];
+        return ['is_ad_hoc' => 'boolean', 'is_from_jira' => 'boolean', 'completed_at' => 'immutable_datetime', 'story_points' => 'float'];
     }
 
     /** @param Builder<Task> $query */
