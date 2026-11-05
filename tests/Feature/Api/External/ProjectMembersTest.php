@@ -124,3 +124,44 @@ test('member requests without a valid key are unauthenticated', function () {
     $this->postJson(route('api.external.projects.members.store', 1), ['user_ids' => [1]])->assertUnauthorized();
     $this->deleteJson(route('api.external.projects.members.destroy', [1, 1]))->assertUnauthorized();
 });
+
+test('the project members are listed ordered by id, deactivated ones flagged', function () {
+    [$organization, $key, $project] = organizationWithApiKeyAndProject();
+    $first                          = activeMemberOf($organization);
+    $second                         = activeMemberOf($organization);
+    $outsider                       = activeMemberOf($organization);
+
+    attachToProject($organization, $project, $second);
+    attachToProject($organization, $project, $first);
+    $organization->users()->updateExistingPivot($second->id, ['deactivated_at' => now()]);
+
+    $response = $this->withToken($key)->getJson(route('api.external.projects.members.index', $project->id))->assertOk();
+
+    $response->assertJsonCount(2, 'data')
+        ->assertJsonPath('data.0.id', $first->id)
+        ->assertJsonPath('data.0.active', true)
+        ->assertJsonPath('data.1.id', $second->id)
+        ->assertJsonPath('data.1.active', false);
+
+    expect(array_keys($response->json('data.0')))->toBe(['id', 'name', 'email', 'timezone', 'deactivated_at', 'active', 'deleted_at'])
+        ->and(collect($response->json('data'))->pluck('id'))->not->toContain($outsider->id);
+});
+
+test('a project without members lists nothing', function () {
+    [, $key, $project] = organizationWithApiKeyAndProject();
+
+    $this->withToken($key)->getJson(route('api.external.projects.members.index', $project->id))
+        ->assertOk()
+        ->assertExactJson(['data' => []]);
+});
+
+test('listing the members of another organization project is not found', function () {
+    [, $key]            = organizationWithApiKeyAndProject();
+    [, , $otherProject] = organizationWithApiKeyAndProject();
+
+    $this->withToken($key)->getJson(route('api.external.projects.members.index', $otherProject->id))->assertNotFound();
+});
+
+test('listing members without a valid key is unauthenticated', function () {
+    $this->getJson(route('api.external.projects.members.index', 1))->assertUnauthorized();
+});

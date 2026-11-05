@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\Auth\SigningKeyController;
 use App\Http\Controllers\Api\External\DestroyProjectMemberController as ExternalDestroyProjectMemberController;
 use App\Http\Controllers\Api\External\EditTimeController as ExternalEditTimeController;
 use App\Http\Controllers\Api\External\OrganizationController as ExternalOrganizationController;
+use App\Http\Controllers\Api\External\ProjectMembersController as ExternalProjectMembersController;
 use App\Http\Controllers\Api\External\ProjectsController as ExternalProjectsController;
 use App\Http\Controllers\Api\External\StatsController as ExternalStatsController;
 use App\Http\Controllers\Api\External\StoreProjectController as ExternalStoreProjectController;
@@ -145,6 +146,7 @@ Route::prefix('external')
             Route::post('/', ExternalStoreProjectController::class)->name('store');
 
             Route::prefix('{projectId}/members')->whereNumber('projectId')->name('members.')->group(function (): void {
+                Route::get('/', ExternalProjectMembersController::class)->name('index');
                 Route::post('/', ExternalStoreProjectMembersController::class)->name('store');
                 Route::delete('{userId}', ExternalDestroyProjectMemberController::class)->whereNumber('userId')->name('destroy');
             });
