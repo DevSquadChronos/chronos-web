@@ -41,7 +41,19 @@ const HEAD_CELL_CLASSES =
 const BODY_ROW_CLASSES =
     'min-h-[52px] py-2 text-[13px]/[18px] font-medium text-body transition-colors not-last:border-b not-last:border-divider';
 
+const ENTER_CLASSES =
+    'motion-safe:animate-in motion-safe:fade-in-40 motion-safe:slide-in-from-bottom-1 motion-safe:duration-200 motion-safe:fill-mode-backwards';
+
+const MAX_STAGGERED_ROWS = 8;
+const STAGGER_STEP_MS = 20;
+
 const ZEBRA_CLASSES = 'bg-muted/45 dark:bg-white/[0.025]';
+
+function enterDelay(index: number) {
+    return {
+        animationDelay: `${Math.min(index, MAX_STAGGERED_ROWS) * STAGGER_STEP_MS}ms`,
+    };
+}
 
 type ColorOf = (projectId: number) => string;
 
@@ -65,7 +77,7 @@ function ShareBar({
             >
                 <span
                     className={cn(
-                        'absolute inset-y-0 left-0 rounded-full',
+                        'absolute inset-y-0 left-0 origin-left rounded-full motion-safe:animate-grow',
                         colorClass,
                     )}
                     style={{ width: `${Math.min(100, percent)}%` }}
@@ -237,6 +249,7 @@ function DetailRow({
             role="row"
             className={cn(
                 'border-b border-divider px-6 pt-1 pb-4',
+                ENTER_CLASSES,
                 zebra && ZEBRA_CLASSES,
             )}
         >
@@ -315,16 +328,17 @@ function ProjectGroupRows({
     project,
     colorClass,
     expanded,
-    zebra,
+    index,
     onToggle,
 }: {
     readonly project: Readonly<HoursByProjectProject>;
     readonly colorClass: string;
     readonly expanded: boolean;
-    readonly zebra: boolean;
+    readonly index: number;
     readonly onToggle: () => void;
 }) {
     const panelId = `hours-by-project-project-${project.id}`;
+    const zebra = index % 2 === 1;
 
     return (
         <>
@@ -334,9 +348,11 @@ function ProjectGroupRows({
                     ROW_BASE_CLASSES,
                     PROJECT_COLUMNS,
                     BODY_ROW_CLASSES,
+                    ENTER_CLASSES,
                     zebra && ZEBRA_CLASSES,
                     expanded && 'border-b-0!',
                 )}
+                style={enterDelay(index)}
             >
                 <div role="cell">
                     <ExpandButton
@@ -388,16 +404,17 @@ function PersonGroupRows({
     person,
     colorOf,
     expanded,
-    zebra,
+    index,
     onToggle,
 }: {
     readonly person: Readonly<HoursByProjectPersonRow>;
     readonly colorOf: ColorOf;
     readonly expanded: boolean;
-    readonly zebra: boolean;
+    readonly index: number;
     readonly onToggle: () => void;
 }) {
     const panelId = `hours-by-project-person-${person.id}`;
+    const zebra = index % 2 === 1;
 
     return (
         <>
@@ -407,9 +424,11 @@ function PersonGroupRows({
                     ROW_BASE_CLASSES,
                     PERSON_COLUMNS,
                     BODY_ROW_CLASSES,
+                    ENTER_CLASSES,
                     zebra && ZEBRA_CLASSES,
                     expanded && 'border-b-0!',
                 )}
+                style={enterDelay(index)}
             >
                 <div role="cell">
                     <ExpandButton
@@ -495,7 +514,7 @@ function TotalRow({
     );
 }
 
-export default function HoursByProjectTable({ data, groupBy }: Props) {
+function TableContent({ data, groupBy }: Props) {
     const [expanded, setExpanded] = useState<ReadonlySet<number>>(new Set());
 
     const colorOf = useMemo<ColorOf>(() => {
@@ -524,65 +543,71 @@ export default function HoursByProjectTable({ data, groupBy }: Props) {
     const byProject = groupBy === 'project';
 
     return (
-        <div className={FRAME_CLASSES}>
-            <div className="overflow-x-auto">
-                <div
-                    role="table"
-                    aria-label={`Hours by ${byProject ? 'project' : 'person'}`}
-                    className="min-w-[680px]"
-                >
-                    <div role="rowgroup">
-                        {byProject ? (
-                            <HeadRow
-                                columns={PROJECT_COLUMNS}
-                                labels={[
-                                    { label: 'Project' },
-                                    { label: 'People', end: true },
-                                    { label: 'Tracked', end: true },
-                                    { label: 'Share' },
-                                    { label: 'OS hub sync' },
-                                ]}
-                            />
-                        ) : (
-                            <HeadRow
-                                columns={PERSON_COLUMNS}
-                                labels={[
-                                    { label: 'Person' },
-                                    { label: 'Projects', end: true },
-                                    { label: 'Tracked', end: true },
-                                    { label: 'Main project' },
-                                ]}
-                            />
-                        )}
-                    </div>
-                    <div role="rowgroup">
-                        {byProject
-                            ? data.projects.map((project, index) => (
-                                  <ProjectGroupRows
-                                      key={project.id}
-                                      project={project}
-                                      colorClass={colorOf(project.id)}
-                                      expanded={expanded.has(project.id)}
-                                      zebra={index % 2 === 1}
-                                      onToggle={() => toggle(project.id)}
-                                  />
-                              ))
-                            : data.people.map((person, index) => (
-                                  <PersonGroupRows
-                                      key={person.id}
-                                      person={person}
-                                      colorOf={colorOf}
-                                      expanded={expanded.has(person.id)}
-                                      zebra={index % 2 === 1}
-                                      onToggle={() => toggle(person.id)}
-                                  />
-                              ))}
-                    </div>
-                    <div role="rowgroup">
-                        <TotalRow data={data} byProject={byProject} />
-                    </div>
+        <div className="overflow-x-auto">
+            <div
+                role="table"
+                aria-label={`Hours by ${byProject ? 'project' : 'person'}`}
+                className="min-w-[680px]"
+            >
+                <div role="rowgroup">
+                    {byProject ? (
+                        <HeadRow
+                            columns={PROJECT_COLUMNS}
+                            labels={[
+                                { label: 'Project' },
+                                { label: 'People', end: true },
+                                { label: 'Tracked', end: true },
+                                { label: 'Share' },
+                                { label: 'OS hub sync' },
+                            ]}
+                        />
+                    ) : (
+                        <HeadRow
+                            columns={PERSON_COLUMNS}
+                            labels={[
+                                { label: 'Person' },
+                                { label: 'Projects', end: true },
+                                { label: 'Tracked', end: true },
+                                { label: 'Main project' },
+                            ]}
+                        />
+                    )}
+                </div>
+                <div role="rowgroup">
+                    {byProject
+                        ? data.projects.map((project, index) => (
+                              <ProjectGroupRows
+                                  key={project.id}
+                                  project={project}
+                                  colorClass={colorOf(project.id)}
+                                  expanded={expanded.has(project.id)}
+                                  index={index}
+                                  onToggle={() => toggle(project.id)}
+                              />
+                          ))
+                        : data.people.map((person, index) => (
+                              <PersonGroupRows
+                                  key={person.id}
+                                  person={person}
+                                  colorOf={colorOf}
+                                  expanded={expanded.has(person.id)}
+                                  index={index}
+                                  onToggle={() => toggle(person.id)}
+                              />
+                          ))}
+                </div>
+                <div role="rowgroup">
+                    <TotalRow data={data} byProject={byProject} />
                 </div>
             </div>
+        </div>
+    );
+}
+
+export default function HoursByProjectTable({ data, groupBy }: Props) {
+    return (
+        <div className={FRAME_CLASSES}>
+            <TableContent key={groupBy} data={data} groupBy={groupBy} />
         </div>
     );
 }

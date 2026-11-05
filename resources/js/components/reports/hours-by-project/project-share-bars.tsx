@@ -21,36 +21,72 @@ type Props = {
 
 function Bars({ slices }: { readonly slices: readonly HoursByProjectSlice[] }) {
     const longest = Math.max(...slices.map((slice) => slice.seconds), 1);
+    const [active, setActive] = useState<string | null>(null);
 
     return (
-        <ul className="flex flex-col gap-4">
-            {slices.map((slice, rank) => (
-                <li key={slice.key} className="flex flex-col gap-2">
-                    <div className="flex items-baseline justify-between gap-3 text-sm/5 font-medium">
-                        <span className="min-w-0 truncate text-foreground">
-                            {slice.label}
-                        </span>
-                        <span className="shrink-0 text-muted-foreground tabular-nums">
-                            {formatWholeHours(slice.seconds)} ·{' '}
-                            {slice.percentage}%
-                        </span>
-                    </div>
-                    <span
-                        aria-hidden="true"
-                        className="block h-1.5 overflow-hidden rounded-full bg-muted"
+        <ul
+            className="flex flex-col gap-4"
+            onMouseLeave={() => setActive(null)}
+        >
+            {slices.map((slice, rank) => {
+                const barPercent =
+                    (slice.seconds / longest) * LONGEST_BAR_PERCENT;
+                const isActive = active === slice.key;
+
+                return (
+                    <li
+                        key={slice.key}
+                        tabIndex={0}
+                        aria-label={`${slice.label}: ${formatDashboardDuration(slice.seconds)}, ${slice.percentage}%`}
+                        onMouseEnter={() => setActive(slice.key)}
+                        onFocus={() => setActive(slice.key)}
+                        onBlur={() => setActive(null)}
+                        className={cn(
+                            'relative flex flex-col gap-2 rounded-sm transition-opacity duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card',
+                            active !== null && !isActive && 'opacity-35',
+                        )}
                     >
+                        {isActive ? (
+                            <div
+                                role="tooltip"
+                                style={{
+                                    left: `${Math.min(92, Math.max(8, barPercent))}%`,
+                                }}
+                                className="pointer-events-none absolute top-0 z-10 flex -translate-x-1/2 -translate-y-[calc(100%+6px)] flex-col gap-0.5 rounded-md bg-foreground px-3 py-1.5 text-xs/4 whitespace-nowrap text-background shadow-lg motion-safe:animate-in motion-safe:duration-150 motion-safe:fade-in-0"
+                            >
+                                <span className="font-mono opacity-70">
+                                    {slice.label}
+                                </span>
+                                <strong className="font-semibold tabular-nums">
+                                    {formatWholeHours(slice.seconds)} ·{' '}
+                                    {slice.percentage}%
+                                </strong>
+                            </div>
+                        ) : null}
+                        <div className="flex items-baseline justify-between gap-3 text-sm/5 font-medium">
+                            <span className="min-w-0 truncate text-foreground">
+                                {slice.label}
+                            </span>
+                            <span className="shrink-0 text-muted-foreground tabular-nums">
+                                {formatWholeHours(slice.seconds)} ·{' '}
+                                {slice.percentage}%
+                            </span>
+                        </div>
                         <span
-                            className={cn(
-                                'block h-full rounded-full',
-                                colorForProjectRank(slice.key, rank),
-                            )}
-                            style={{
-                                width: `${(slice.seconds / longest) * LONGEST_BAR_PERCENT}%`,
-                            }}
-                        />
-                    </span>
-                </li>
-            ))}
+                            aria-hidden="true"
+                            className="block h-1.5 overflow-hidden rounded-full bg-muted"
+                        >
+                            <span
+                                className={cn(
+                                    'block h-full rounded-full',
+                                    colorForProjectRank(slice.key, rank),
+                                )}
+                                style={{ width: `${barPercent}%` }}
+                            />
+                        </span>
+                    </li>
+                );
+            })}
         </ul>
     );
 }

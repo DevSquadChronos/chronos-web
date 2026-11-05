@@ -72,11 +72,7 @@ function HoursByProjectContent({
                 slices={hoursByProject.slices}
                 meta={formatRangeShort(window)}
             />
-            <HoursByProjectTable
-                key={groupBy}
-                data={hoursByProject}
-                groupBy={groupBy}
-            />
+            <HoursByProjectTable data={hoursByProject} groupBy={groupBy} />
         </div>
     );
 }
