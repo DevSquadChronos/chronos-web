@@ -15,7 +15,7 @@ class LinkJiraProject
 
     public function handle(JiraProject $jiraProject, ?Project $project): void
     {
-        DB::transaction(function () use ($jiraProject, $project) {
+        DB::transaction(function () use ($jiraProject, $project): void {
             $connection = JiraConnection::query()->lockForUpdate()->findOrFail($jiraProject->jira_connection_id);
 
             $jiraProject->project_id = $project?->id;
