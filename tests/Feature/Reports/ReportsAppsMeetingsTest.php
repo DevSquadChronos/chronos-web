@@ -1,0 +1,96 @@
+<?php
+
+declare(strict_types = 1);
+
+use App\Support\DefaultOrganizationRoles;
+use Inertia\Testing\AssertableInertia as Assert;
+
+use function Pest\Laravel\actingAs;
+
+use Tests\Support\AppsMeetings;
+
+test('the apps and meetings prop is deferred and only offered on that tab', function () {
+    ['owner' => $owner] = reportsOrganization();
+
+    actingAs($owner)
+        ->get(reportsUrl($owner->currentOrganization, ['tab' => 'apps-meetings']))
+        ->assertInertia(fn(Assert $page) => $page->missing('appsMeetings')->where('tab', 'apps-meetings'));
+
+    expect(AppsMeetings::payload($owner))->toHaveKeys(['peopleCount', 'usage', 'meetings']);
+});
+
+test('the prop is not offered on another tab', function (string $tab) {
+    ['owner' => $owner] = reportsOrganization();
+
+    $response = actingAs($owner)->get(reportsUrl($owner->currentOrganization, ['tab' => $tab]));
+
+    expect($response->viewData('page')['deferredProps'] ?? [])->toBe([]);
+})->with(['overview', 'today', 'manual-time']);
+
+test('a viewer without the reports permission gets 403', function () {
+    ['organization' => $organization] = reportsOrganization();
+
+    $member = reportsMember($organization, 'Plain Member', DefaultOrganizationRoles::MEMBER);
+    $member->update(['current_organization_id' => $organization->id]);
+
+    actingAs($member)
+        ->get(reportsUrl($organization, ['tab' => 'apps-meetings']))
+        ->assertForbidden();
+});
+
+test('both blocks are unavailable until a data source exists', function () {
+    ['owner' => $owner] = reportsOrganization();
+
+    $payload = AppsMeetings::payload($owner);
+
+    expect($payload['usage'])->toBe(['available' => false, 'items' => []])
+        ->and($payload['meetings']['available'])->toBeFalse()
+        ->and($payload['meetings']['rows'])->toBe([]);
+});
+
+test('the unproductive usage lists apps and sites with their time', function () {
+    ['owner' => $owner] = reportsOrganization();
+
+    AppsMeetings::fakeUnproductiveUsage([
+        ['key' => 'youtube', 'kind' => 'website', 'name' => 'YouTube', 'seconds' => 22800],
+        ['key' => 'instagram', 'kind' => 'website', 'name' => 'Instagram', 'seconds' => 15000],
+    ]);
+
+    $usage = AppsMeetings::payload($owner)['usage'];
+
+    expect($usage['available'])->toBeTrue()
+        ->and(array_column($usage['items'], 'name'))->toBe(['YouTube', 'Instagram'])
+        ->and($usage['items'][0]['seconds'])->toBe(22800);
+});
+
+test('only the top five items are returned, largest first', function () {
+    ['owner' => $owner] = reportsOrganization();
+
+    AppsMeetings::fakeUnproductiveUsage(collect(range(1, 7))->map(fn(int $n) => [
+        'key'     => "app-{$n}",
+        'kind'    => 'application',
+        'name'    => "App {$n}",
+        'seconds' => $n * 600,
+    ])->all());
+
+    $items = AppsMeetings::payload($owner)['usage']['items'];
+
+    expect(array_column($items, 'name'))->toBe(['App 7', 'App 6', 'App 5', 'App 4', 'App 3']);
+});
+
+test('an available source with nothing found is an empty list, not unavailable', function () {
+    ['owner' => $owner] = reportsOrganization();
+
+    AppsMeetings::fakeUnproductiveUsage([]);
+
+    expect(AppsMeetings::payload($owner)['usage'])->toBe(['available' => true, 'items' => []]);
+});
+
+test('the people count follows the filters', function () {
+    ['owner' => $owner, 'organization' => $organization] = reportsOrganization();
+
+    $dev = reportsMember($organization, 'Dev One');
+
+    expect(AppsMeetings::payload($owner)['peopleCount'])->toBe(2)
+        ->and(AppsMeetings::payload($owner, ['person' => [$dev->id]])['peopleCount'])->toBe(1);
+});
