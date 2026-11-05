@@ -3,7 +3,11 @@ import InputError from '@/components/input-error';
 import DateRangePicker from '@/components/screencasts/date-range-picker';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { formatDateRange } from '@/lib/calendar';
-import { PERIOD_OPTIONS } from '@/lib/dashboard';
+import {
+    PERIOD_OPTIONS,
+    SEGMENTED_LIST_CLASSES,
+    SEGMENTED_TRIGGER_CLASSES,
+} from '@/lib/dashboard';
 import { shiftDate, todayIn } from '@/lib/time-entries';
 import type { DashboardPeriod, DashboardWindow } from '@/types/dashboard';
 
@@ -97,12 +101,12 @@ export default function PeriodTabs({
                 onValueChange={selectPeriod}
                 className="max-w-full"
             >
-                <TabsList className={PERIOD_LIST_CLASSES}>
+                <TabsList className={SEGMENTED_LIST_CLASSES}>
                     {PRESET_OPTIONS.map((option) => (
                         <TabsTrigger
                             key={option.value}
                             value={option.value}
-                            className={PERIOD_TRIGGER_CLASSES}
+                            className={SEGMENTED_TRIGGER_CLASSES}
                         >
                             {option.label}
                         </TabsTrigger>
@@ -126,7 +130,7 @@ export default function PeriodTabs({
                                         ? `Date range, ${formatDateRange(window.startDate, window.endDate)}`
                                         : 'Date range'
                                 }
-                                className={PERIOD_TRIGGER_CLASSES}
+                                className={SEGMENTED_TRIGGER_CLASSES}
                             >
                                 {period === 'range'
                                     ? formatDateRange(

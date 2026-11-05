@@ -3,5 +3,6 @@ export type ProjectTask = {
     title: string;
     description: string | null;
     jiraKey: string | null;
+    storyPoints: number | null;
     createdAt: string | null;
 };

@@ -2,6 +2,7 @@
 
 declare(strict_types = 1);
 
+use App\Models\Alert;
 use App\Models\Organization;
 use App\Models\OrganizationAllowedDomain;
 use App\Models\OrganizationInvitation;
@@ -21,7 +22,7 @@ use function Pest\Laravel\actingAs;
 /**
  * Seeds an organization with one record of every kind a route can bind.
  *
- * @return array{organization: Organization, member: User, project: Project, task: Task, role: Role, taskTemplate: TaskTemplate, timeEntry: TimeEntry, invitation: OrganizationInvitation, allowedDomain: OrganizationAllowedDomain}
+ * @return array{organization: Organization, member: User, alert: Alert, project: Project, task: Task, role: Role, taskTemplate: TaskTemplate, timeEntry: TimeEntry, invitation: OrganizationInvitation, allowedDomain: OrganizationAllowedDomain}
  */
 function organizationWithRecords(): array
 {
@@ -36,6 +37,7 @@ function organizationWithRecords(): array
         return [
             'organization'  => $organization,
             'member'        => $member,
+            'alert'         => Alert::factory()->create(),
             'project'       => $project,
             'task'          => Task::factory()->create(['project_id' => $project->id]),
             'role'          => Role::factory()->create(),
@@ -83,6 +85,12 @@ dataset('routes bound to another organization record', [
     'members.reactivate'               => ['post', fn(array $b, Organization $a) => route('members.reactivate', ['organization' => $a->slug, 'user' => $b['member']->id])],
     'invitations.destroy'              => ['delete', fn(array $b, Organization $a) => route('invitations.destroy', ['organization' => $a->slug, 'invitation' => $b['invitation']->id])],
     'invitations.resend'               => ['post', fn(array $b, Organization $a) => route('invitations.resend', ['organization' => $a->slug, 'invitation' => $b['invitation']->id])],
+    'alerts.edit'                      => ['get', fn(array $b, Organization $a) => route('alerts.edit', ['organization' => $a->slug, 'alert' => $b['alert']->id])],
+    'alerts.update'                    => ['put', fn(array $b, Organization $a) => route('alerts.update', ['organization' => $a->slug, 'alert' => $b['alert']->id])],
+    'alerts.pause'                     => ['post', fn(array $b, Organization $a) => route('alerts.pause', ['organization' => $a->slug, 'alert' => $b['alert']->id])],
+    'alerts.resume'                    => ['post', fn(array $b, Organization $a) => route('alerts.resume', ['organization' => $a->slug, 'alert' => $b['alert']->id])],
+    'alerts.duplicate'                 => ['post', fn(array $b, Organization $a) => route('alerts.duplicate', ['organization' => $a->slug, 'alert' => $b['alert']->id])],
+    'alerts.destroy'                   => ['delete', fn(array $b, Organization $a) => route('alerts.destroy', ['organization' => $a->slug, 'alert' => $b['alert']->id])],
     'allowed-domains.destroy'          => ['delete', fn(array $b, Organization $a) => route('allowed-domains.destroy', ['organization' => $a->slug, 'allowedDomain' => $b['allowedDomain']->id])],
 ]);
 
