@@ -139,9 +139,9 @@ export default function FlaggedPeriodsTable({
                             </span>
                             <span role="columnheader">Evidence</span>
                         </div>
-                        {flaggedPeriods.map((period) => (
+                        {flaggedPeriods.map((period, index) => (
                             <div
-                                key={`${period.date}-${period.start}`}
+                                key={`${period.date}-${period.start}-${index}`}
                                 role="row"
                                 className={cn(
                                     ROW_CLASSES,

@@ -3,6 +3,7 @@
 declare(strict_types = 1);
 
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Tests\Support\ActivityBaselineReport;
 
 function miaMonday(): array
@@ -99,4 +100,22 @@ test('blocks and days follow the person timezone, not the viewer timezone', func
         ->and(ActivityBaselineReport::periods($row))->toBe([
             ['date' => '2026-10-19', 'start' => '10:00', 'end' => '10:20', 'activity' => 30],
         ]);
+});
+
+test('a low stretch across the autumn clock change is split into two valid windows', function () {
+    ['owner' => $owner, 'organization' => $organization] = reportsOrganization();
+    $this->travelTo(CarbonImmutable::parse('2026-11-10 12:00:00', 'UTC'));
+    $ana = reportsMember($organization, 'Ana');
+    $ana->update(['timezone' => 'America/New_York']);
+    $session = baselineSession($organization, $ana);
+
+    trackBaseline($session, '2026-11-01', 73, timezone: 'America/New_York');
+    trackActivity($session, '2026-11-01 05:50:00', 20, 20);
+
+    $row = ActivityBaselineReport::rowOf(ActivityBaselineReport::rows($owner, ['period' => 'range', 'start' => '2026-11-01', 'end' => '2026-11-01']), $ana);
+
+    expect(ActivityBaselineReport::periods($row))->toBe([
+        ['date' => '2026-11-01', 'start' => '01:50', 'end' => '02:00', 'activity' => 20],
+        ['date' => '2026-11-01', 'start' => '01:00', 'end' => '01:10', 'activity' => 20],
+    ]);
 });

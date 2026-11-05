@@ -102,3 +102,20 @@ test('a product manager only sees the people of their projects', function () {
     expect($names)->toContain('Peer')
         ->and($names)->not->toContain('Stranger');
 });
+
+test('a product manager only gets a peer\'s activity from the manager\'s own projects', function () {
+    ['organization' => $organization, 'project' => $apollo] = reportsOrganization();
+    $zeus                                                   = $organization->run(fn() => Project::factory()->create(['name' => 'Zeus']));
+    $manager                                                = reportsMember($organization, 'Paula PM', DefaultOrganizationRoles::MANAGER);
+    $peer                                                   = reportsMember($organization, 'Peer');
+    attachToProject($organization, $apollo, $manager);
+    attachToProject($organization, $apollo, $peer);
+    attachToProject($organization, $zeus, $peer);
+
+    trackActivity(baselineSession($organization, $peer, $apollo), '2026-10-19 09:00', 30, 70);
+    trackActivity(baselineSession($organization, $peer, $zeus), '2026-10-19 10:00', 30, 20);
+
+    $row = ActivityBaselineReport::rowOf(ActivityBaselineReport::rows($manager, ActivityBaselineReport::MONDAY, $organization), $peer);
+
+    expect($row['activity'])->toBe(70);
+});

@@ -4,7 +4,6 @@ declare(strict_types = 1);
 
 namespace App\Actions\Reports\ActivityBaseline;
 
-use App\DTO\Reports\ActivityBaseline\ActivityBlockDTO;
 use App\DTO\Reports\ActivityBaseline\UsualLevelDTO;
 use Carbon\CarbonImmutable;
 
@@ -27,30 +26,31 @@ class ResolveUsualLevels
      */
     public function handle(array $timezones, string $periodStartDate, ?array $projectIds): array
     {
-        $levels = [];
+        $sums    = array_fill_keys(array_keys($timezones), 0);
+        $minutes = $sums;
+        $days    = $sums;
 
         foreach ($this->byTimezone($timezones) as $timezone => $group) {
-            $to     = CarbonImmutable::createFromFormat('Y-m-d H:i:s', $periodStartDate . ' 00:00:00', $timezone);
-            $blocks = $this->measureActivityBlocks->handle($group, $to->subDays(self::BASELINE_DAYS)->utc(), $to->utc(), $projectIds);
+            $to = CarbonImmutable::createFromFormat('Y-m-d H:i:s', $periodStartDate . ' 00:00:00', $timezone);
 
-            foreach (array_keys($group) as $userId) {
-                $levels[$userId] = $this->level($userId, array_filter($blocks, fn(ActivityBlockDTO $block) => $block->userId === $userId));
+            foreach ($this->measureActivityBlocks->dailyTotals($group, $timezone, $to->subDays(self::BASELINE_DAYS)->utc(), $to->utc(), $projectIds) as $day) {
+                $sums[$day['userId']] += $day['activitySum'];
+                $minutes[$day['userId']] += $day['minutes'];
+                $days[$day['userId']]++;
             }
         }
 
+        $levels = [];
+
+        foreach ($sums as $userId => $sum) {
+            $levels[$userId] = new UsualLevelDTO(
+                userId: $userId,
+                usual: $minutes[$userId] > 0 && $days[$userId] >= self::MIN_TRACKED_DAYS ? (int) round($sum / $minutes[$userId]) : null,
+                trackedDays: $days[$userId],
+            );
+        }
+
         return $levels;
-    }
-
-    /** @param array<int, ActivityBlockDTO> $blocks */
-    private function level(int $userId, array $blocks): UsualLevelDTO
-    {
-        $minutes     = array_sum(array_map(fn(ActivityBlockDTO $block) => $block->minutes, $blocks));
-        $trackedDays = count(array_unique(array_map(fn(ActivityBlockDTO $block) => $block->date, $blocks)));
-        $usual       = $minutes > 0 && $trackedDays >= self::MIN_TRACKED_DAYS
-            ? (int) round(array_sum(array_map(fn(ActivityBlockDTO $block) => $block->activitySum, $blocks)) / $minutes)
-            : null;
-
-        return new UsualLevelDTO(userId: $userId, usual: $usual, trackedDays: $trackedDays);
     }
 
     /**

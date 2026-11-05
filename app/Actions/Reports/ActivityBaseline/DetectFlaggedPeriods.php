@@ -34,7 +34,7 @@ class DetectFlaggedPeriods
             $direction = $this->direction($block->activity(), $low, $high);
             $last      = $run === [] ? null : array_last($run);
 
-            if ($last !== null && ($direction === null || $direction !== $this->direction($last->activity(), $low, $high) || $last->date !== $block->date || $last->end !== $block->start)) {
+            if ($last !== null && ($direction === null || $direction !== $this->direction($last->activity(), $low, $high) || $last->bucket + 1 !== $block->bucket || $last->date !== $block->date || $last->end !== $block->start)) {
                 $periods[] = $this->period($run, $low, $high);
                 $run       = [];
             }

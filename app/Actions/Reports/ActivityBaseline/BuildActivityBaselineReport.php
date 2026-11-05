@@ -4,13 +4,15 @@ declare(strict_types = 1);
 
 namespace App\Actions\Reports\ActivityBaseline;
 
+use App\Actions\TimeEntries\ResolveVisibleMembers;
 use App\DTO\Reports\ActivityBaseline\ActivityBlockDTO;
 use App\DTO\Reports\ActivityBaseline\BaselineRowDTO;
 use App\DTO\Reports\ActivityBaseline\DailyActivityDTO;
 use App\DTO\Reports\ActivityBaseline\FlaggedPeriodDTO;
 use App\DTO\Reports\ActivityBaseline\UsualLevelDTO;
 use App\DTO\Reports\ReportQueryDTO;
-use App\Models\Screenshot;
+use App\Enums\OrganizationPermission;
+use App\Models\Organization;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 
@@ -23,6 +25,7 @@ class BuildActivityBaselineReport
         private readonly MeasureActivityBlocks $measureActivityBlocks,
         private readonly ResolveUsualLevels $resolveUsualLevels,
         private readonly DetectFlaggedPeriods $detectFlaggedPeriods,
+        private readonly ResolveVisibleMembers $resolveVisibleMembers,
     ) {}
 
     /** @return list<BaselineRowDTO> */
@@ -37,14 +40,14 @@ class BuildActivityBaselineReport
         $projectIds = $query->projectIds ?? $query->visibleProjectIds;
         $blocks     = $this->periodBlocks($timezones, $query->window->startDate, $query->window->endDate, $projectIds);
         $usual      = $this->resolveUsualLevels->handle($timezones, $query->window->startDate, $projectIds);
-        $canViewAll = $viewer->can('viewTeam', Screenshot::class);
+        $screencast = $this->screencastMemberIds($viewer);
 
         $rows = $people->map(fn(User $person): BaselineRowDTO => $this->row(
             $person,
             $timezones[$person->id],
-            array_values(array_filter($blocks, fn(ActivityBlockDTO $block) => $block->userId === $person->id)),
+            $blocks[$person->id] ?? [],
             $usual[$person->id] ?? new UsualLevelDTO(userId: $person->id, usual: null, trackedDays: 0),
-            $canViewAll || $person->id === $viewer->id,
+            $person->id === $viewer->id || isset($screencast[$person->id]),
         ))->all();
 
         usort($rows, fn(BaselineRowDTO $a, BaselineRowDTO $b): int => [$a->usual->usual === null, -count($a->flaggedPeriods), mb_strtolower($a->name)]
@@ -54,10 +57,25 @@ class BuildActivityBaselineReport
     }
 
     /**
+     * The people whose Screencasts page the viewer can open, the same list the Screencasts member picker uses.
+     *
+     * @return array<int, true>
+     */
+    private function screencastMemberIds(User $viewer): array
+    {
+        /** @var Organization $organization */
+        $organization = tenant();
+
+        $members = $this->resolveVisibleMembers->handle($organization, $viewer, OrganizationPermission::ViewTeamScreencasts);
+
+        return $members instanceof \Illuminate\Database\Eloquent\Collection ? array_fill_keys($members->modelKeys(), true) : [];
+    }
+
+    /**
      * @param array<int, string> $timezones
      * @param ?array<int, int> $projectIds
      *
-     * @return list<ActivityBlockDTO>
+     * @return array<int, list<ActivityBlockDTO>> person id => blocks
      */
     private function periodBlocks(array $timezones, string $startDate, string $endDate, ?array $projectIds): array
     {
@@ -68,7 +86,7 @@ class BuildActivityBaselineReport
             $from  = CarbonImmutable::createFromFormat('Y-m-d H:i:s', $startDate . ' 00:00:00', $timezone);
             $to    = CarbonImmutable::createFromFormat('Y-m-d H:i:s', $endDate . ' 00:00:00', $timezone)->addDay();
 
-            array_push($blocks, ...$this->measureActivityBlocks->handle($group, $from->utc(), $to->utc(), $projectIds));
+            $blocks += $this->measureActivityBlocks->handle($group, $from->utc(), $to->utc(), $projectIds);
         }
 
         return $blocks;

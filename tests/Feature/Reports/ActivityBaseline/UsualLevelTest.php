@@ -66,3 +66,21 @@ test('manual time without activity rows does not change the usual level', functi
 
     expect(ActivityBaselineReport::rowOf(ActivityBaselineReport::rows($owner), $ana)['usual'])->toBe(70);
 });
+
+test('tracked days use the person\'s offset on each side of a daylight saving change', function () {
+    ['owner' => $owner, 'organization' => $organization] = reportsOrganization();
+    $this->travelTo(CarbonImmutable::parse('2026-11-10 12:00:00', 'UTC'));
+    $ana = reportsMember($organization, 'Ana');
+    $ana->update(['timezone' => 'America/New_York']);
+    $session = baselineSession($organization, $ana);
+
+    foreach (['2026-10-26', '2026-10-27', '2026-10-28', '2026-10-29', '2026-10-30', '2026-10-31', '2026-11-01', '2026-11-03', '2026-11-04'] as $day) {
+        trackActivity($session, $day . ' 10:00', 10, 70, 'America/New_York');
+    }
+
+    trackActivity($session, '2026-11-02 23:30', 10, 70, 'America/New_York');
+
+    $row = ActivityBaselineReport::rowOf(ActivityBaselineReport::rows($owner, ['period' => 'range', 'start' => '2026-11-09', 'end' => '2026-11-09']), $ana);
+
+    expect($row['usual'])->toBe(70);
+});
