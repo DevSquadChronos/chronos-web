@@ -125,4 +125,30 @@ return [
         'store'  => env('APP_MAINTENANCE_STORE', 'database'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Seeded Admin Password
+    |--------------------------------------------------------------------------
+    |
+    | Password of the admin users created by the seeders. The production
+    | seeder refuses to run when it is not set; the development seeders keep
+    | the factory default when it is empty.
+    |
+    */
+
+    'seed_admin_password' => env('SEED_ADMIN_PASSWORD'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Production Seeder
+    |--------------------------------------------------------------------------
+    |
+    | When true, `db:seed` only runs the ProductionSeeder instead of filling the
+    | database with development data, for example on staging. The production
+    | environment always runs only the ProductionSeeder.
+    |
+    */
+
+    'production_seeder' => (bool) env('PRODUCTION_SEEDER', false),
+
 ];
