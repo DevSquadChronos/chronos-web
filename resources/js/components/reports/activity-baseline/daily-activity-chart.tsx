@@ -82,7 +82,7 @@ export default function DailyActivityChart({ row, periodLabel }: Props) {
                         >
                             {hasBaseline && (
                                 <div
-                                    className="pointer-events-none absolute inset-x-0 rounded-sm bg-accent"
+                                    className="pointer-events-none absolute inset-x-0 rounded-sm bg-accent dark:bg-white/10"
                                     style={{
                                         bottom: `${Math.max(low, 0)}%`,
                                         height: `${Math.min(high, 100) - Math.max(low, 0)}%`,
