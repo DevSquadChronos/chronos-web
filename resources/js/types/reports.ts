@@ -2,11 +2,13 @@ import type { DashboardWindow } from '@/types/dashboard';
 import type { PersonOption } from '@/types/members';
 import type { ProjectOption } from '@/types/projects';
 
-export type ReportPeriod =
+export type ReportPreset =
     | 'yesterday'
     | 'this-week'
     | 'last-week'
     | 'this-month';
+
+export type ReportPeriod = ReportPreset | 'range';
 
 export type ReportFilters = {
     teams: string[];
@@ -35,7 +37,7 @@ export type ReportTabOption = {
 };
 
 export type ReportsPageProps = {
-    period: ReportPeriod | null;
+    period: ReportPeriod;
     tab: string;
     tabs: ReportTabOption[];
     window: DashboardWindow;

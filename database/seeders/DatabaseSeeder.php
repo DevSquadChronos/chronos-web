@@ -23,6 +23,7 @@ class DatabaseSeeder extends Seeder
             ProjectSeeder::class,
             TimeEntrySeeder::class,
             TaskTemplateSeeder::class,
+            AlertSeeder::class,
             NotificationsSeeder::class,
         ]);
     }

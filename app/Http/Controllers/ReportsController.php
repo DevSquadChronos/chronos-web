@@ -40,7 +40,7 @@ class ReportsController
         $query = $this->query($request);
 
         return Inertia::render('reports/index', [
-            'period'            => $request->customRange() === null ? $request->period() : null,
+            'period'            => $request->period(),
             'tab'               => $query->tab,
             'tabs'              => array_map(fn(ReportTab $tab) => ['value' => $tab->value, 'label' => $tab->label()], ReportTab::cases()),
             'window'            => $query->window->toArray(),
@@ -88,7 +88,7 @@ class ReportsController
         return $this->resolveReportQuery->handle(
             $organization,
             $user,
-            $this->resolveReportWindow->handle($request->period(), $request->timezone(), $request->customRange()),
+            $this->resolveReportWindow->handle($request->period(), $request->timezone(), $request->rangeStart(), $request->rangeEnd()),
             $request->tab(),
             $request->teamSlugs(),
             $request->personIds(),

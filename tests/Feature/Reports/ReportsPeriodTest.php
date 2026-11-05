@@ -85,43 +85,51 @@ test('time tracked after today is not counted', function () {
             ->where('hasPeople', true));
 });
 
-test('a custom range replaces the preset', function () {
+test('a custom range keeps its dates and is clamped to today', function (string $start, string $end, string $expectedEnd) {
     $this->travelTo(CarbonImmutable::parse('2026-10-29 15:00:00', 'UTC'));
 
     actingAs($user = reportsOwner())
-        ->get(reportsUrl($user->currentOrganization, ['period' => 'this-week', 'start' => '2026-10-05', 'end' => '2026-10-09']))
+        ->get(reportsUrl($user->currentOrganization, ['period' => 'range', 'start' => $start, 'end' => $end]))
         ->assertInertia(fn(Assert $page) => $page
-            ->where('period', null)
-            ->where('window', ['startDate' => '2026-10-05', 'endDate' => '2026-10-09', 'isSingleDay' => false]));
-});
+            ->where('period', 'range')
+            ->where('window', ['startDate' => $start, 'endDate' => $expectedEnd, 'isSingleDay' => $start === $expectedEnd]));
+})->with([
+    'past range'     => ['2026-10-05', '2026-10-12', '2026-10-12'],
+    'single day'     => ['2026-10-12', '2026-10-12', '2026-10-12'],
+    'ends in future' => ['2026-10-25', '2026-11-05', '2026-10-29'],
+]);
 
-test('a custom range of up to 31 days is accepted', function () {
-    $this->travelTo(CarbonImmutable::parse('2026-11-04 15:00:00', 'UTC'));
+test('an invalid custom range is rejected', function (array $query, string $field) {
+    $this->travelTo(CarbonImmutable::parse('2026-10-29 15:00:00', 'UTC'));
 
-    actingAs($user = reportsOwner())
-        ->get(reportsUrl($user->currentOrganization, ['start' => '2026-10-01', 'end' => '2026-10-31']))
-        ->assertInertia(fn(Assert $page) => $page->where('window.startDate', '2026-10-01')->where('window.endDate', '2026-10-31'));
-});
+    $user = reportsOwner();
 
-test('invalid custom ranges are rejected', function (array $range, string $field) {
+    actingAs($user)
+        ->from(reportsUrl($user->currentOrganization))
+        ->get(reportsUrl($user->currentOrganization, ['period' => 'range', ...$query]))
+        ->assertSessionHasErrors($field);
+})->with([
+    'no dates'         => [[], 'start'],
+    'no end'           => [['start' => '2026-10-05'], 'end'],
+    'end before start' => [['start' => '2026-10-12', 'end' => '2026-10-05'], 'end'],
+    'too long'         => [['start' => '2026-08-01', 'end' => '2026-10-05'], 'end'],
+    'starts in future' => [['start' => '2026-11-02', 'end' => '2026-11-04'], 'start'],
+    'bad format'       => [['start' => '12/10/2026', 'end' => '2026-10-12'], 'start'],
+]);
+
+test('start and end are ignored when the period is a preset', function () {
     $this->travelTo(CarbonImmutable::parse('2026-10-29 15:00:00', 'UTC'));
 
     actingAs($user = reportsOwner())
-        ->get(reportsUrl($user->currentOrganization, $range))
-        ->assertInvalid([$field]);
-})->with([
-    'end before start'  => [['start' => '2026-10-09', 'end' => '2026-10-05'], 'start'],
-    'longer than 31'    => [['start' => '2026-09-01', 'end' => '2026-10-02'], 'end'],
-    'ends after today'  => [['start' => '2026-10-28', 'end' => '2026-10-30'], 'end'],
-    'start without end' => [['start' => '2026-10-05'], 'end'],
-    'not a date'        => [['start' => '05/10/2026', 'end' => '2026-10-09'], 'start'],
-]);
+        ->get(reportsUrl($user->currentOrganization, ['period' => 'yesterday', 'start' => '2026-01-01', 'end' => '2026-01-05']))
+        ->assertInertia(fn(Assert $page) => $page->where('window.startDate', '2026-10-28'));
+});
 
 test('the export follows a custom range', function () {
     $this->travelTo(CarbonImmutable::parse('2026-10-29 15:00:00', 'UTC'));
 
     actingAs($user = reportsOwner())
-        ->get(reportsExportUrl($user->currentOrganization, 'hours-by-day', ['start' => '2026-10-05', 'end' => '2026-10-07']))
+        ->get(reportsExportUrl($user->currentOrganization, 'hours-by-day', ['period' => 'range', 'start' => '2026-10-05', 'end' => '2026-10-07']))
         ->assertOk()
         ->assertDownload('chronos-hours-by-day-2026-10-05-2026-10-07.csv');
 });

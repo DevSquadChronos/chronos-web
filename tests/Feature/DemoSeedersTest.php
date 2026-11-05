@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 use App\Enums\TimeEntrySource;
 use App\Models\Activity;
+use App\Models\Alert;
 use App\Models\GitRemoteEvent;
 use App\Models\Organization;
 use App\Models\Project;
@@ -17,6 +18,7 @@ use App\Models\UsbVolumeFile;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Carbon\CarbonImmutable;
+use Database\Seeders\AlertSeeder;
 use Database\Seeders\ProjectSeeder;
 use Database\Seeders\ReportsOverviewSeeder;
 use Database\Seeders\TaskTemplateSeeder;
@@ -72,6 +74,18 @@ test('the task template seeder creates named templates with named tasks', functi
     $this->organization->run(function () {
         expect(TaskTemplate::query()->pluck('name')->all())
             ->toEqualCanonicalizing(['Standard Squad', 'Discovery Phase', 'Maintenance & Support', 'Design Team', 'Internal']);
+    });
+});
+
+test('the alert seeder creates the four prototype alerts, newest first', function () {
+    $this->seed([ProjectSeeder::class, AlertSeeder::class]);
+
+    $this->organization->run(function () {
+        expect(Alert::query()->latest()->pluck('name')->all())
+            ->toBe(['Hourly check-in', 'Estimate warning', 'Idle time today', 'Marketing over estimate'])
+            ->and(Alert::query()->active()->count())->toBe(3)
+            ->and(Alert::query()->where('name', 'Estimate warning')->firstOrFail()->project_ids)->toHaveCount(2)
+            ->and(Alert::query()->where('name', 'Marketing over estimate')->firstOrFail()->member_ids)->toHaveCount(2);
     });
 });
 

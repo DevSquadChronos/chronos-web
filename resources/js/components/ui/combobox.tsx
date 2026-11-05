@@ -1,5 +1,4 @@
 import { CheckIcon, ChevronDownIcon, ChevronsUpDownIcon } from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -42,7 +41,8 @@ export type ComboboxProps = Readonly<{
     className?: string;
     size?: 'default' | 'sm';
     disabled?: boolean;
-    icon?: LucideIcon;
+    triggerIcon?: ReactNode;
+    chevronDown?: boolean;
 }>;
 
 export function Combobox({
@@ -56,10 +56,10 @@ export function Combobox({
     className,
     size = 'default',
     disabled,
-    icon: Icon,
+    triggerIcon,
+    chevronDown = false,
 }: ComboboxProps) {
     const [open, setOpen] = useState(false);
-    const Chevron = Icon === undefined ? ChevronsUpDownIcon : ChevronDownIcon;
     const portalContainer = usePortalContainer();
 
     const selectedOption = useMemo(
@@ -92,18 +92,16 @@ export function Combobox({
                     )}
                 >
                     <span className="flex min-w-0 items-center gap-2">
-                        {Icon === undefined ? null : (
-                            <Icon
-                                aria-hidden="true"
-                                className="size-4 shrink-0 text-muted-foreground"
-                            />
-                        )}
-                        {selectedOption?.icon}
+                        {selectedOption?.icon ?? triggerIcon}
                         <span className="truncate">
                             {selectedOption?.label ?? placeholder}
                         </span>
                     </span>
-                    <Chevron className="ml-2 size-4 shrink-0 opacity-50" />
+                    {chevronDown ? (
+                        <ChevronDownIcon className="ml-2 size-4 shrink-0 opacity-50" />
+                    ) : (
+                        <ChevronsUpDownIcon className="ml-2 size-4 shrink-0 opacity-50" />
+                    )}
                 </button>
             </PopoverTrigger>
             <PopoverContent

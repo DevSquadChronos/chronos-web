@@ -21,15 +21,9 @@ export const monthLabel = (month: string): string => {
     }).format(new Date(Date.UTC(year, index - 1, 1)));
 };
 
-export const daysOf = (
-    month: string,
-    mondayFirst = false,
-): (string | null)[] => {
+export const daysOf = (month: string): (string | null)[] => {
     const [year, index] = month.split('-').map(Number);
-    const leading =
-        (new Date(Date.UTC(year, index - 1, 1)).getUTCDay() +
-            (mondayFirst ? 6 : 0)) %
-        7;
+    const leading = new Date(Date.UTC(year, index - 1, 1)).getUTCDay();
     const total = new Date(Date.UTC(year, index, 0)).getUTCDate();
 
     return Array.from({ length: leading + total }, (_, cell) =>

@@ -53,6 +53,16 @@ export default function ProjectTasksList({
                         </p>
                     </div>
 
+                    {task.storyPoints !== null && (
+                        <Badge
+                            variant="neutral"
+                            className="shrink-0"
+                            title="Story points (from Jira)"
+                        >
+                            {task.storyPoints} pts
+                        </Badge>
+                    )}
+
                     {canManageTasks && task.jiraKey === null && (
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>

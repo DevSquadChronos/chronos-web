@@ -1,6 +1,5 @@
 import { FolderKanban, User, Users } from 'lucide-react';
 import { useMemo } from 'react';
-import { Button } from '@/components/ui/button';
 import { Combobox } from '@/components/ui/combobox';
 import type { ComboboxGroup, ComboboxOption } from '@/components/ui/combobox';
 import type { ProjectOption } from '@/types/projects';
@@ -19,11 +18,10 @@ type Props = {
     readonly onTeamChange: (team: string | null) => void;
     readonly onPersonChange: (person: string | null) => void;
     readonly onProjectChange: (project: string | null) => void;
-    readonly onClear: () => void;
 };
 
 const PICKER_CLASSES =
-    'h-10 w-auto max-w-56 gap-0 rounded-full bg-card px-4 font-medium text-foreground sm:w-auto';
+    'h-10 w-auto max-w-56 gap-2 rounded-xl px-3.5 text-[13px] font-semibold text-foreground sm:w-auto';
 
 function personOption(option: ReportPersonOption): ComboboxOption {
     return {
@@ -49,7 +47,6 @@ export default function ReportFilters({
     onTeamChange,
     onPersonChange,
     onProjectChange,
-    onClear,
 }: Props) {
     const teamGroups = useMemo<ComboboxGroup[]>(
         () => [
@@ -84,48 +81,41 @@ export default function ReportFilters({
         [projectOptions],
     );
 
-    const hasFilters =
-        filters.teams.length > 0 ||
-        filters.people.length > 0 ||
-        filters.projects.length > 0;
-
     return (
         <>
             <Combobox
                 label="Team"
+                triggerIcon={<Users aria-hidden="true" />}
                 allLabel="All teams"
                 value={filters.teams[0] ?? null}
                 groups={teamGroups}
                 onChange={onTeamChange}
-                icon={Users}
                 size="sm"
+                chevronDown
                 className={PICKER_CLASSES}
             />
             <Combobox
                 label="Person"
+                triggerIcon={<User aria-hidden="true" />}
                 allLabel="All people"
                 value={filters.people[0] ?? null}
                 groups={personGroups}
                 onChange={onPersonChange}
-                icon={User}
                 size="sm"
+                chevronDown
                 className={PICKER_CLASSES}
             />
             <Combobox
                 label="Project"
+                triggerIcon={<FolderKanban aria-hidden="true" />}
                 allLabel="All projects"
                 value={filters.projects[0] ?? null}
                 groups={projectGroups}
                 onChange={onProjectChange}
-                icon={FolderKanban}
                 size="sm"
+                chevronDown
                 className={PICKER_CLASSES}
             />
-            {hasFilters ? (
-                <Button variant="ghost" size="sm" onClick={onClear}>
-                    Clear filters
-                </Button>
-            ) : null}
         </>
     );
 }

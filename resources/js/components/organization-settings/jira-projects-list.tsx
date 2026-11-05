@@ -30,12 +30,77 @@ type Props = {
     readonly chronosProjects: ChronosProjectOption[];
     readonly syncing: boolean;
     readonly linkingId: number | null;
+    readonly ratingId: number | null;
     readonly onSync: () => void;
     readonly onLink: (
         project: JiraProjectRow,
         projectId: number | null,
     ) => void;
+    readonly onUpdateRate: (
+        project: JiraProjectRow,
+        hoursPerPoint: number | null,
+    ) => void;
 };
+
+function RateCell({
+    project,
+    disabled,
+    onUpdateRate,
+}: Readonly<{
+    project: JiraProjectRow;
+    disabled: boolean;
+    onUpdateRate: (
+        project: JiraProjectRow,
+        hoursPerPoint: number | null,
+    ) => void;
+}>) {
+    const stored =
+        project.hoursPerPoint === null ? '' : String(project.hoursPerPoint);
+    const [value, setValue] = useState(stored);
+
+    if (project.chronosProjectId === null) {
+        return <span className="text-sm text-muted-foreground">—</span>;
+    }
+
+    function commit() {
+        const trimmed = value.trim();
+        const next = trimmed === '' ? null : Number(trimmed);
+
+        if (next !== null && (Number.isNaN(next) || next <= 0)) {
+            setValue(stored);
+
+            return;
+        }
+
+        if (next === project.hoursPerPoint) {
+            return;
+        }
+
+        onUpdateRate(project, next);
+    }
+
+    return (
+        <Input
+            type="number"
+            inputMode="decimal"
+            min="0.01"
+            step="0.25"
+            size="sm"
+            placeholder="Default"
+            aria-label={`Hours per story point for ${project.name}`}
+            value={value}
+            disabled={disabled}
+            onChange={(event) => setValue(event.target.value)}
+            onBlur={commit}
+            onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                    event.currentTarget.blur();
+                }
+            }}
+            className="w-24"
+        />
+    );
+}
 
 const SKELETON_ROWS = ['first', 'second', 'third'];
 
@@ -71,8 +136,10 @@ export default function JiraProjectsList({
     chronosProjects,
     syncing,
     linkingId,
+    ratingId,
     onSync,
     onLink,
+    onUpdateRate,
 }: Props) {
     const [status, setStatus] = useState<StatusFilter>('all');
     const [search, setSearch] = useState('');
@@ -295,6 +362,7 @@ export default function JiraProjectsList({
                                         <TableHead>Jira project</TableHead>
                                         <TableHead>Status</TableHead>
                                         <TableHead>Chronos project</TableHead>
+                                        <TableHead>Hours / point</TableHead>
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
@@ -357,6 +425,16 @@ export default function JiraProjectsList({
                                                     className="w-56"
                                                 />
                                             </TableCell>
+                                            <TableCell>
+                                                <RateCell
+                                                    key={`${project.id}-${project.hoursPerPoint ?? 'default'}`}
+                                                    project={project}
+                                                    disabled={
+                                                        ratingId === project.id
+                                                    }
+                                                    onUpdateRate={onUpdateRate}
+                                                />
+                                            </TableCell>
                                         </TableRow>
                                     ))}
                                 </TableBody>
@@ -365,6 +443,9 @@ export default function JiraProjectsList({
                             <p className="flex items-center gap-2 text-sm text-muted-foreground">
                                 <Info className="size-4 shrink-0" aria-hidden />
                                 Each Jira project links to one Chronos project.
+                                Hours per point converts a linked issue's story
+                                points into a task estimate; leave it blank to
+                                use the default.
                             </p>
                         </>
                     )}
