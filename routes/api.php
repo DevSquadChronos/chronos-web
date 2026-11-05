@@ -9,11 +9,13 @@ use App\Http\Controllers\Api\Auth\LoginController;
 use App\Http\Controllers\Api\Auth\LogoutController;
 use App\Http\Controllers\Api\Auth\MeController;
 use App\Http\Controllers\Api\Auth\SigningKeyController;
+use App\Http\Controllers\Api\External\DestroyProjectMemberController as ExternalDestroyProjectMemberController;
 use App\Http\Controllers\Api\External\EditTimeController as ExternalEditTimeController;
 use App\Http\Controllers\Api\External\OrganizationController as ExternalOrganizationController;
 use App\Http\Controllers\Api\External\ProjectsController as ExternalProjectsController;
 use App\Http\Controllers\Api\External\StatsController as ExternalStatsController;
 use App\Http\Controllers\Api\External\StoreProjectController as ExternalStoreProjectController;
+use App\Http\Controllers\Api\External\StoreProjectMembersController as ExternalStoreProjectMembersController;
 use App\Http\Controllers\Api\External\TasksController as ExternalTasksController;
 use App\Http\Controllers\Api\External\TimeEntriesController as ExternalTimeEntriesController;
 use App\Http\Controllers\Api\External\UsersController as ExternalUsersController;
@@ -138,8 +140,15 @@ Route::prefix('external')
     ->group(function (): void {
         Route::get('organization', ExternalOrganizationController::class)->name('organization.show');
         Route::get('users', ExternalUsersController::class)->name('users.index');
-        Route::get('projects', ExternalProjectsController::class)->name('projects.index');
-        Route::post('projects', ExternalStoreProjectController::class)->name('projects.store');
+        Route::prefix('projects')->name('projects.')->group(function (): void {
+            Route::get('/', ExternalProjectsController::class)->name('index');
+            Route::post('/', ExternalStoreProjectController::class)->name('store');
+
+            Route::prefix('{projectId}/members')->whereNumber('projectId')->name('members.')->group(function (): void {
+                Route::post('/', ExternalStoreProjectMembersController::class)->name('store');
+                Route::delete('{userId}', ExternalDestroyProjectMemberController::class)->whereNumber('userId')->name('destroy');
+            });
+        });
         Route::get('tasks', ExternalTasksController::class)->name('tasks.index');
         Route::get('time-entries', ExternalTimeEntriesController::class)->name('time-entries.index');
         Route::get('activity/worklog', ExternalWorklogController::class)->name('activity.worklog');
