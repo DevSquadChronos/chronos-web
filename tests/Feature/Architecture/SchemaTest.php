@@ -18,6 +18,7 @@ const ORGANIZATION_TABLES = [
     'project_user',
     'tasks',
     'task_templates',
+    'alerts',
     'jira_connections',
     'jira_projects',
     'jira_tasks',
@@ -28,6 +29,7 @@ const ORGANIZATION_TABLES = [
     'screenshots',
     'activities',
     'usb_device_events',
+    'git_remote_events',
 ];
 
 test('there is a single migrations folder', function () {

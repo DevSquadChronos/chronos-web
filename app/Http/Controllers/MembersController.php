@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace App\Http\Controllers;
 
 use App\Actions\Members\GetMemberDetail;
+use App\Actions\Members\ListMemberGitRemoteEvents;
 use App\Actions\Members\ListMemberUsbDeviceEvents;
 use App\Actions\Members\ListUsbVolumeFiles;
 use App\Enums\OrganizationPermission;
@@ -104,6 +105,7 @@ class MembersController
         GetMemberDetail $getMemberDetail,
         ListMemberUsbDeviceEvents $listMemberUsbDeviceEvents,
         ListUsbVolumeFiles $listUsbVolumeFiles,
+        ListMemberGitRemoteEvents $listMemberGitRemoteEvents,
     ): Response {
         /** @var Organization $organization */
         $organization = tenant();
@@ -122,6 +124,7 @@ class MembersController
             'usbVolumeFiles'  => $filesEvent === null
                 ? null
                 : Inertia::scroll(fn() => $listUsbVolumeFiles->handle($user, $filesEvent, $request->filesSearch()))->matchOn('data.id'),
+            'gitRemoteEvents' => Inertia::defer(fn() => $listMemberGitRemoteEvents->handle($user)),
         ]);
     }
 

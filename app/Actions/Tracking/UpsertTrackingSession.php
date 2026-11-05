@@ -91,7 +91,7 @@ class UpsertTrackingSession
                 $period,
                 $duration->secondsForPeriod($index),
                 $projectId,
-                $discarded[$entry->id] ?? 0,
+                $entry->exists ? ($discarded[$entry->id] ?? 0) : 0,
             );
         }
 

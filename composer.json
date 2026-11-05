@@ -9,12 +9,13 @@
     ],
     "license": "LicenseRef-Apache-2.0-with-Commons-Clause",
     "require": {
-        "php": "^8.5",
+        "php": "^8.5.12",
         "ext-pdo": "*",
+        "fakerphp/faker": "^1.24",
         "inertiajs/inertia-laravel": "^3.0",
         "laravel/chisel": "^0.1.0",
         "laravel/fortify": "^1.37.2",
-        "laravel/framework": "^13.7",
+        "laravel/framework": "^13.38",
         "laravel/horizon": "^5.47",
         "laravel/pennant": "^1.23",
         "laravel/reverb": "~1.10.2",
@@ -31,7 +32,6 @@
     },
     "require-dev": {
         "elitedevsquad/sidecar-laravel": "^3.0",
-        "fakerphp/faker": "^1.24",
         "itsgoingd/clockwork": "^5.3",
         "laradumps/laradumps": "^5.4",
         "laradumps/laradumps-core": "^4.2",

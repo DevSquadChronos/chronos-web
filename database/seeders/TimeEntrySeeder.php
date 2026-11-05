@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace Database\Seeders;
 
 use App\Enums\TrackingSessionStatus;
+use App\Models\GitRemoteEvent;
 use App\Models\Organization;
 use App\Models\Project;
 use App\Models\Screenshot;
@@ -62,6 +63,7 @@ class TimeEntrySeeder extends Seeder
             }
 
             $memberIds->each(fn(int $memberId) => $this->seedUsbDevices($memberId));
+            $memberIds->each(fn(int $memberId) => $this->seedGitRemotes($memberId));
         });
     }
 
@@ -121,6 +123,22 @@ class TimeEntrySeeder extends Seeder
                 'occurred_at'       => $connectedAt->copy()->addMinutes(fake()->numberBetween(5, 120)),
             ]);
         }
+    }
+
+    /**
+     * Seeds the life of one repository's remotes: origin added, then pointed elsewhere,
+     * an upstream added over SSH, and the upstream removed again.
+     */
+    private function seedGitRemotes(int $memberId): void
+    {
+        $repositoryPath = '/Users/' . fake()->userName() . '/Projects/' . fake()->slug(2);
+        $addedAt        = Carbon::today()->subDays(fake()->numberBetween(3, self::DAYS_OF_HISTORY - 1))->setTime(fake()->numberBetween(9, 17), fake()->numberBetween(0, 59));
+
+        $origin   = GitRemoteEvent::factory()->create(['user_id' => $memberId, 'repository_path' => $repositoryPath, 'occurred_at' => $addedAt]);
+        $upstream = GitRemoteEvent::factory()->ssh()->create(['user_id' => $memberId, 'repository_path' => $repositoryPath, 'remote_name' => 'upstream', 'occurred_at' => $addedAt->copy()->addDay()]);
+
+        GitRemoteEvent::factory()->changed()->create(['user_id' => $memberId, 'repository_path' => $repositoryPath, 'previous_url' => $origin->url, 'occurred_at' => $addedAt->copy()->addDays(2)]);
+        GitRemoteEvent::factory()->removed()->create(['user_id' => $memberId, 'repository_path' => $repositoryPath, 'remote_name' => 'upstream', 'url' => $upstream->url, 'occurred_at' => $addedAt->copy()->addDays(3)]);
     }
 
     private function seedTrackingPeriod(TimeEntry $entry): ?TrackingSessionPeriod

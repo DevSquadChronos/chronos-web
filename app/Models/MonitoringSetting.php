@@ -24,6 +24,7 @@ use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
  * @property ScreenshotInterval|null $screenshot_interval_minutes
  * @property IdleReminder|null $idle_reminder_minutes
  * @property bool|null $usb_monitoring
+ * @property bool|null $git_remote_monitoring
  * @property bool|null $members_can_delete_screenshots
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -34,6 +35,7 @@ use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
     'screenshot_interval_minutes',
     'idle_reminder_minutes',
     'usb_monitoring',
+    'git_remote_monitoring',
     'members_can_delete_screenshots',
 ])]
 class MonitoringSetting extends Model
@@ -53,6 +55,7 @@ class MonitoringSetting extends Model
             'screenshot_interval_minutes' => null,
             'idle_reminder_minutes'       => null,
             'usb_monitoring'              => null,
+            'git_remote_monitoring'       => null,
         ];
     }
 
@@ -153,6 +156,7 @@ class MonitoringSetting extends Model
             'screenshot_interval_minutes'    => ScreenshotInterval::class,
             'idle_reminder_minutes'          => IdleReminder::class,
             'usb_monitoring'                 => 'boolean',
+            'git_remote_monitoring'          => 'boolean',
             'members_can_delete_screenshots' => 'boolean',
         ];
     }

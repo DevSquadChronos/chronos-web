@@ -25,11 +25,12 @@ test('a member with no override anywhere receives the system defaults', function
     $response->assertOk();
     $response->assertExactJson([
         'monitoringSettings' => [
-            'screenshotCapture'  => true,
-            'screenshotInterval' => ScreenshotInterval::TenMinutes->value,
-            'blurScreenshots'    => false,
-            'idleReminder'       => IdleReminder::FiveMinutes->value,
-            'usbMonitoring'      => true,
+            'screenshotCapture'   => true,
+            'screenshotInterval'  => ScreenshotInterval::TenMinutes->value,
+            'blurScreenshots'     => false,
+            'idleReminder'        => IdleReminder::FiveMinutes->value,
+            'usbMonitoring'       => true,
+            'gitRemoteMonitoring' => true,
         ],
     ]);
 });
@@ -52,11 +53,12 @@ test('a member with no override inherits the organization-level setting', functi
     $response->assertOk();
     $response->assertExactJson([
         'monitoringSettings' => [
-            'screenshotCapture'  => false,
-            'screenshotInterval' => ScreenshotInterval::FiveMinutes->value,
-            'blurScreenshots'    => true,
-            'idleReminder'       => IdleReminder::TenMinutes->value,
-            'usbMonitoring'      => true,
+            'screenshotCapture'   => false,
+            'screenshotInterval'  => ScreenshotInterval::FiveMinutes->value,
+            'blurScreenshots'     => true,
+            'idleReminder'        => IdleReminder::TenMinutes->value,
+            'usbMonitoring'       => true,
+            'gitRemoteMonitoring' => true,
         ],
     ]);
 });
@@ -228,6 +230,67 @@ test('a personal usb monitoring override wins over both the role and the organiz
 
     $response->assertOk();
     $response->assertJsonPath('monitoringSettings.usbMonitoring', true);
+});
+
+test('a member with no override anywhere has git remote monitoring enabled by default', function () {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+
+    $response = $this->withHeaders(tokenHeaderFor($member))->getJson(monitoringSettingsUrl($organization));
+
+    $response->assertOk();
+    $response->assertJsonPath('monitoringSettings.gitRemoteMonitoring', true);
+});
+
+test('a member with no override inherits the organization-level git remote monitoring', function () {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+
+    $organization->run(function () {
+        MonitoringSetting::storeForOrganization(['git_remote_monitoring' => false]);
+    });
+
+    $response = $this->withHeaders(tokenHeaderFor($member))->getJson(monitoringSettingsUrl($organization));
+
+    $response->assertOk();
+    $response->assertJsonPath('monitoringSettings.gitRemoteMonitoring', false);
+});
+
+test('a role git remote monitoring override wins over the organization setting for a member with that role', function () {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization, DefaultOrganizationRoles::MEMBER);
+
+    $organization->run(function () {
+        MonitoringSetting::storeForOrganization(['git_remote_monitoring' => true]);
+
+        $role = Role::query()->where('slug', DefaultOrganizationRoles::MEMBER)->firstOrFail();
+
+        MonitoringSetting::storeForRole($role, ['git_remote_monitoring' => false]);
+    });
+
+    $response = $this->withHeaders(tokenHeaderFor($member))->getJson(monitoringSettingsUrl($organization));
+
+    $response->assertOk();
+    $response->assertJsonPath('monitoringSettings.gitRemoteMonitoring', false);
+});
+
+test('a personal git remote monitoring override wins over both the role and the organization setting', function () {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization, DefaultOrganizationRoles::MEMBER);
+
+    $organization->run(function () use ($member) {
+        MonitoringSetting::storeForOrganization(['git_remote_monitoring' => false]);
+
+        $role = Role::query()->where('slug', DefaultOrganizationRoles::MEMBER)->firstOrFail();
+        MonitoringSetting::storeForRole($role, ['git_remote_monitoring' => false]);
+
+        MonitoringSetting::storeForUser($member, ['git_remote_monitoring' => true]);
+    });
+
+    $response = $this->withHeaders(tokenHeaderFor($member))->getJson(monitoringSettingsUrl($organization));
+
+    $response->assertOk();
+    $response->assertJsonPath('monitoringSettings.gitRemoteMonitoring', true);
 });
 
 test('an unauthenticated request is refused', function () {

@@ -50,6 +50,7 @@ type Props = {
         screenshotInterval: number;
         idleReminder: number;
         usbMonitoring: boolean;
+        gitRemoteMonitoring: boolean;
         membersCanDeleteScreenshots: boolean;
     };
     readonly roles: readonly RoleMonitoring[];
@@ -104,6 +105,7 @@ export default function Monitoring({
         screenshot_interval_minutes: settings.screenshotInterval,
         idle_reminder_minutes: settings.idleReminder,
         usb_monitoring: settings.usbMonitoring,
+        git_remote_monitoring: settings.gitRemoteMonitoring,
         members_can_delete_screenshots: settings.membersCanDeleteScreenshots,
     });
 
@@ -356,6 +358,31 @@ export default function Monitoring({
 
                                     <div className="flex items-start justify-between gap-4">
                                         <div className="space-y-0.5">
+                                            <Label htmlFor="git_remote_monitoring">
+                                                Git remote monitoring
+                                            </Label>
+                                            <p className="text-sm text-muted-foreground">
+                                                Record when members add, change
+                                                or remove a git remote on their
+                                                Mac.
+                                            </p>
+                                        </div>
+                                        <Switch
+                                            id="git_remote_monitoring"
+                                            checked={data.git_remote_monitoring}
+                                            onCheckedChange={(checked) =>
+                                                setData(
+                                                    'git_remote_monitoring',
+                                                    checked,
+                                                )
+                                            }
+                                        />
+                                    </div>
+
+                                    <Separator />
+
+                                    <div className="flex items-start justify-between gap-4">
+                                        <div className="space-y-0.5">
                                             <Label htmlFor="members_can_delete_screenshots">
                                                 Members can delete their own
                                                 screenshots
@@ -454,6 +481,12 @@ export default function Monitoring({
                                                             USB{' '}
                                                             {role.effective
                                                                 .usbMonitoring
+                                                                ? 'on'
+                                                                : 'off'}
+                                                            {' · '}
+                                                            Git{' '}
+                                                            {role.effective
+                                                                .gitRemoteMonitoring
                                                                 ? 'on'
                                                                 : 'off'}
                                                         </p>
@@ -615,6 +648,13 @@ export default function Monitoring({
                                                                     {member
                                                                         .effective
                                                                         .usbMonitoring
+                                                                        ? 'on'
+                                                                        : 'off'}
+                                                                    {' · '}
+                                                                    Git{' '}
+                                                                    {member
+                                                                        .effective
+                                                                        .gitRemoteMonitoring
                                                                         ? 'on'
                                                                         : 'off'}
                                                                 </p>

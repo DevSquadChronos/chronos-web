@@ -4,9 +4,9 @@ import {
     ChevronLeftIcon,
     ChevronRightIcon,
 } from 'lucide-react';
-import { PERIOD_TRIGGER_CLASSES } from '@/components/dashboard/period-tabs';
 import DateRangePicker from '@/components/screencasts/date-range-picker';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { SEGMENTED_TRIGGER_CLASSES } from '@/lib/dashboard';
 import { todayIn } from '@/lib/time-entries';
 import { cn } from '@/lib/utils';
 import type { ScreencastsShortcut, ScreencastsView } from '@/types/screencasts';
@@ -14,7 +14,7 @@ import type { ScreencastsShortcut, ScreencastsView } from '@/types/screencasts';
 const STEP_BUTTON_CLASSES =
     'inline-flex size-8 items-center justify-center rounded-full text-body transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40';
 
-const SEGMENT_TRIGGER_CLASSES = cn(PERIOD_TRIGGER_CLASSES, 'px-3');
+const SEGMENT_TRIGGER_CLASSES = cn(SEGMENTED_TRIGGER_CLASSES, 'px-3');
 
 const VIEW_OPTIONS: readonly {
     value: Exclude<ScreencastsView, 'range'>;

@@ -3,6 +3,7 @@
 declare(strict_types = 1);
 
 use App\Actions\Screencasts\DeleteScreencasts;
+use App\Actions\Tracking\UpsertTrackingSession;
 use App\Enums\MonitoringScope;
 use App\Http\Resources\Api\TrackingSessionResource;
 use App\Models\MonitoringSetting;
@@ -382,6 +383,34 @@ test('each period is projected into its own time entry', function () {
     ]);
     expect(array_column($periods, 'time_entry_id'))->toBe($entries->pluck('id')->all());
     expect(array_keys($periods[0]))->toBe(['started_at', 'time_entry_id']);
+});
+
+test('projecting a period into a new time entry raises no deprecation', function () {
+    $organization = Organization::factory()->create();
+    $member       = trackingMemberOf($organization);
+    $taskId       = trackingTaskFor($organization, $member);
+    $actionFile   = (new ReflectionClass(UpsertTrackingSession::class))->getFileName();
+    $deprecations = [];
+
+    set_error_handler(function (int $level, string $message, string $file) use ($actionFile, &$deprecations): bool {
+        if ($file === $actionFile) {
+            $deprecations[] = $message;
+        }
+
+        return true;
+    }, E_DEPRECATED | E_USER_DEPRECATED);
+
+    try {
+        $this->withHeaders(tokenHeaderFor($member))
+            ->postJson(trackingSessionsUrl($organization), trackingPayload($taskId, 'paused', [
+                ['2026-09-04T13:00:00Z', '2026-09-04T13:25:00Z'],
+            ]))
+            ->assertAccepted();
+    } finally {
+        restore_error_handler();
+    }
+
+    expect($deprecations)->toBe([]);
 });
 
 test('the period reports the new entry when its previous one was deleted and the session is sent again', function () {

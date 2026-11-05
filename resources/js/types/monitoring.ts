@@ -11,6 +11,7 @@ export type EffectiveMonitoring = {
     screenshotInterval: number;
     idleReminder: number;
     usbMonitoring: boolean;
+    gitRemoteMonitoring: boolean;
 };
 
 export type MonitoringOverrides = {
@@ -19,6 +20,7 @@ export type MonitoringOverrides = {
     screenshotInterval: number | null;
     idleReminder: number | null;
     usbMonitoring: boolean | null;
+    gitRemoteMonitoring: boolean | null;
 };
 
 export type MonitoringLayers = {
@@ -27,6 +29,7 @@ export type MonitoringLayers = {
     screenshotInterval: MonitoringLayer;
     idleReminder: MonitoringLayer;
     usbMonitoring: MonitoringLayer;
+    gitRemoteMonitoring: MonitoringLayer;
 };
 
 export type RoleMonitoring = {
