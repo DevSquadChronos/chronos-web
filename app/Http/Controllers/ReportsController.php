@@ -4,17 +4,23 @@ declare(strict_types = 1);
 
 namespace App\Http\Controllers;
 
-use App\Actions\Dashboard\BuildDashboardExportRows;
 use App\Actions\Reports\BuildEstimatesReport;
-use App\Actions\Reports\BuildEstimateTaskRows;
 use App\Actions\Reports\BuildReportFilterOptions;
 use App\Actions\Reports\ResolveReportQuery;
 use App\Actions\Reports\ResolveReportWindow;
-use App\DTO\Reports\EstimateTaskDTO;
+use App\Actions\Reports\WriteEstimatesCsv;
+use App\DTO\Reports\ReportQueryDTO;
+use App\Enums\EstimateGroup;
 use App\Enums\ReportTab;
 use App\Http\Requests\Reports\ReportsRequest;
+use App\Jobs\ExportEstimatesJob;
+use App\Models\JiraTask;
 use App\Models\Organization;
 use App\Models\User;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 use RuntimeException;
@@ -22,28 +28,19 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ReportsController
 {
-    public function index(
-        ReportsRequest $request,
-        ResolveReportWindow $resolveReportWindow,
-        ResolveReportQuery $resolveReportQuery,
-        BuildReportFilterOptions $buildReportFilterOptions,
-        BuildEstimatesReport $buildEstimatesReport,
-    ): Response {
+    public function __construct(
+        private readonly ResolveReportWindow $resolveReportWindow,
+        private readonly ResolveReportQuery $resolveReportQuery,
+    ) {}
+
+    public function index(ReportsRequest $request, BuildReportFilterOptions $buildReportFilterOptions, BuildEstimatesReport $buildEstimatesReport): Response
+    {
         /** @var Organization $organization */
         $organization = tenant();
 
         /** @var User $user */
-        $user   = $request->user();
-        $window = $resolveReportWindow->handle($request->period(), $request->timezone(), $request->rangeStart(), $request->rangeEnd());
-        $query  = $resolveReportQuery->handle(
-            $organization,
-            $user,
-            $window,
-            $request->tab(),
-            $request->teamSlugs(),
-            $request->personIds(),
-            $request->projectIds(),
-        );
+        $user  = $request->user();
+        $query = $this->resolveQuery($request, $request->tab());
 
         return Inertia::render('reports/index', [
             'period'            => $request->period(),
@@ -59,67 +56,103 @@ class ReportsController
                 'projects' => array_map(fn(int $id) => (string) $id, $query->projectIds ?? []),
             ],
             ...$buildReportFilterOptions->handle($organization, $query),
-            'hasPeople'     => $query->hasPeople(),
-            'estimateGroup' => $request->estimateGroup(),
-            'estimates'     => $query->tab === ReportTab::Estimates
+            'hasPeople'            => $query->hasPeople(),
+            'estimateGroup'        => $request->estimateGroup(),
+            'estimatesExportLimit' => (int) config('reports.estimates_export.sync_limit'),
+            'estimates'            => $query->tab === ReportTab::Estimates
                 ? fn() => $buildEstimatesReport->handle($query, $request->estimateGroup())
                 : null,
         ]);
     }
 
-    public function exportEstimates(
-        ReportsRequest $request,
-        ResolveReportWindow $resolveReportWindow,
-        ResolveReportQuery $resolveReportQuery,
-        BuildEstimateTaskRows $buildEstimateTaskRows,
-    ): StreamedResponse {
-        /** @var Organization $organization */
-        $organization = tenant();
+    public function exportEstimates(ReportsRequest $request, BuildEstimatesReport $buildEstimatesReport, WriteEstimatesCsv $writeEstimatesCsv): StreamedResponse
+    {
+        $query = $this->resolveQuery($request, ReportTab::Estimates);
+        $group = $request->estimateGroup();
 
-        /** @var User $user */
-        $user   = $request->user();
-        $window = $resolveReportWindow->handle($request->period(), $request->timezone(), $request->rangeStart(), $request->rangeEnd());
-        $query  = $resolveReportQuery->handle(
-            $organization,
-            $user,
-            $window,
-            ReportTab::Estimates,
-            $request->teamSlugs(),
-            $request->personIds(),
-            $request->projectIds(),
+        abort_if(
+            JiraTask::query()->estimateReport($query)->where('jira_tasks.estimate_points', '>', 0)->count() > (int) config('reports.estimates_export.sync_limit'),
+            422,
+            'This export is too large to download directly.',
         );
 
-        $tasks = $buildEstimateTaskRows->handle($query)->filter(fn(EstimateTaskDTO $task) => $task->isPointed());
+        $report = $buildEstimatesReport->handle($query, $group);
 
         return response()->streamDownload(
-            function () use ($tasks): void {
+            function () use ($writeEstimatesCsv, $report): void {
                 $output = fopen('php://output', 'w');
 
                 if ($output === false) {
                     throw new RuntimeException('Unable to open the output stream for the estimates export.');
                 }
 
-                fputcsv($output, ['Task', 'Title', 'Sprint', 'Epic', 'Points', 'Estimated h', 'Tracked h'], escape: '');
-
-                foreach ($tasks as $task) {
-                    fputcsv($output, [
-                        BuildDashboardExportRows::escapeFormula($task->key),
-                        BuildDashboardExportRows::escapeFormula($task->name),
-                        BuildDashboardExportRows::escapeFormula((string) $task->sprintName),
-                        BuildDashboardExportRows::escapeFormula((string) $task->epicName),
-                        $task->estimatePoints,
-                        $task->estimatePoints * BuildEstimatesReport::SECONDS_PER_POINT / 3600,
-                        round($task->trackedSeconds / 3600, 1),
-                    ], escape: '');
-                }
+                $writeEstimatesCsv->handle($report, $output);
 
                 fclose($output);
             },
-            'estimates-vs-actuals.csv',
+            self::estimatesFilename($group),
             [
                 'Content-Type'  => 'text/csv; charset=UTF-8',
                 'Cache-Control' => 'no-store, private',
             ],
+        );
+    }
+
+    public function queueEstimatesExport(ReportsRequest $request): RedirectResponse
+    {
+        /** @var Organization $organization */
+        $organization = tenant();
+
+        /** @var User $user */
+        $user = $request->user();
+
+        ExportEstimatesJob::dispatch($organization, $user, $this->resolveQuery($request, ReportTab::Estimates), $request->estimateGroup(), (string) Str::uuid());
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __("We're preparing your export. You'll receive it by email at :email.", ['email' => $user->email])]);
+
+        return back();
+    }
+
+    public function downloadEstimatesExport(Request $request, string $export): StreamedResponse | RedirectResponse
+    {
+        /** @var Organization $organization */
+        $organization = tenant();
+        $path         = ExportEstimatesJob::path($organization, $export);
+
+        if (!$request->hasValidSignature() || !Storage::exists($path)) {
+            Inertia::flash('toast', ['type' => 'error', 'message' => __('This export link has expired. Export again from the report.')]);
+
+            return to_route('reports.index', ['organization' => $organization->slug, 'tab' => ReportTab::Estimates->value]);
+        }
+
+        abort_unless((string) $request->query('user') === (string) $request->user()?->getAuthIdentifier(), 403);
+
+        $group = EstimateGroup::tryFrom($request->string('group')->toString()) ?? EstimateGroup::default();
+
+        return Storage::download($path, self::estimatesFilename($group), ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    public static function estimatesFilename(EstimateGroup $group): string
+    {
+        return "estimates-vs-actuals-{$group->value}.csv";
+    }
+
+    private function resolveQuery(ReportsRequest $request, ReportTab $tab): ReportQueryDTO
+    {
+        /** @var Organization $organization */
+        $organization = tenant();
+
+        /** @var User $user */
+        $user = $request->user();
+
+        return $this->resolveReportQuery->handle(
+            $organization,
+            $user,
+            $this->resolveReportWindow->handle($request->period(), $request->timezone(), $request->rangeStart(), $request->rangeEnd()),
+            $tab,
+            $request->teamSlugs(),
+            $request->personIds(),
+            $request->projectIds(),
         );
     }
 }

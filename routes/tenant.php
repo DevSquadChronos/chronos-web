@@ -34,6 +34,8 @@ Route::prefix('dashboard')->as('dashboard.')->group(function () {
 Route::prefix('reports')->as('reports.')->group(function () {
     Route::get('/', [ReportsController::class, 'index'])->name('index');
     Route::get('/estimates/export', [ReportsController::class, 'exportEstimates'])->middleware('throttle:10,1')->name('estimates.export');
+    Route::post('/estimates/export', [ReportsController::class, 'queueEstimatesExport'])->middleware('throttle:10,1')->name('estimates.export.queue');
+    Route::get('/estimates/exports/{export}', [ReportsController::class, 'downloadEstimatesExport'])->whereUuid('export')->middleware('throttle:30,1')->name('estimates.download');
 });
 
 Route::prefix('time')->as('time.')->group(function () {
