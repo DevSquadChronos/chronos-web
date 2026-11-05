@@ -42,3 +42,21 @@ test('a user of one organization cannot open the reports of another', function (
         ->get(reportsUrl($ownerB->currentOrganization))
         ->assertNotFound();
 });
+
+test('manual time never includes another organization', function () {
+    ['owner' => $ownerA, 'organization' => $organizationA, 'project' => $projectA] = reportsOrganization();
+
+    $ownerB        = User::factory()->withOrganization(role: DefaultOrganizationRoles::OWNER)->create(['name' => 'Bella Boss']);
+    $organizationB = $ownerB->currentOrganization;
+    $projectB      = $organizationB->run(fn() => Project::factory()->create(['name' => 'Borealis']));
+    $devB          = reportsMember($organizationB, 'Bruno Dev');
+    $devA          = reportsMember($organizationA, 'Alice Dev');
+
+    manualTimeAdded($organizationA, $devA, $projectA, 3600);
+    manualTimeAdded($organizationB, $devB, $projectB, 7200);
+
+    $summary = reportsSlot($ownerA, 'manualTimeSummary', ['tab' => 'manual-time', 'person' => [$devB->id], 'project' => [$projectB->id]]);
+
+    expect(array_column($summary['rows'], 'name'))->toBe(['Alice Dev'])
+        ->and($summary['totals']['manualSeconds'])->toBe(3600);
+});

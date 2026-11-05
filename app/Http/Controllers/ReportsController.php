@@ -4,13 +4,16 @@ declare(strict_types = 1);
 
 namespace App\Http\Controllers;
 
+use App\Actions\Reports\BuildManualTimeSummary;
 use App\Actions\Reports\BuildReportFilterOptions;
 use App\Actions\Reports\ResolveReportQuery;
 use App\Actions\Reports\ResolveReportWindow;
+use App\DTO\Reports\ReportQueryDTO;
 use App\Enums\ReportTab;
 use App\Http\Requests\Reports\ReportsRequest;
 use App\Models\Organization;
 use App\Models\User;
+use Inertia\DeferProp;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -21,6 +24,7 @@ class ReportsController
         ResolveReportWindow $resolveReportWindow,
         ResolveReportQuery $resolveReportQuery,
         BuildReportFilterOptions $buildReportFilterOptions,
+        BuildManualTimeSummary $buildManualTimeSummary,
     ): Response {
         /** @var Organization $organization */
         $organization = tenant();
@@ -53,6 +57,19 @@ class ReportsController
             ],
             ...$buildReportFilterOptions->handle($organization, $query),
             'hasPeople' => $query->hasPeople(),
+            ...$this->manualTimeProps($query, $buildManualTimeSummary),
         ]);
+    }
+
+    /** @return array<string, DeferProp> */
+    private function manualTimeProps(ReportQueryDTO $query, BuildManualTimeSummary $buildManualTimeSummary): array
+    {
+        if ($query->tab !== ReportTab::ManualTime || !$query->hasPeople()) {
+            return [];
+        }
+
+        return [
+            'manualTimeSummary' => Inertia::defer(fn() => $buildManualTimeSummary->handle($query)->toArray(), 'manual-time'),
+        ];
     }
 }

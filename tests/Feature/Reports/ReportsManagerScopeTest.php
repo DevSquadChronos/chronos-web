@@ -99,3 +99,18 @@ test('a role with nobody in the visible set is still listed with a zero count', 
     expect($teams->has(DefaultOrganizationRoles::ADMIN))->toBeTrue()
         ->and($teams[DefaultOrganizationRoles::ADMIN]['count'])->toBe(0);
 });
+
+test('a product manager sees manual time only for people in their scope', function () {
+    ['manager' => $manager, 'organization' => $organization, 'shared' => $shared, 'other' => $other] = reportsManagerOrganization();
+
+    $bob   = $organization->users()->where('name', 'Bob Stranger')->firstOrFail();
+    $alice = $organization->users()->where('name', 'Alice Peer')->firstOrFail();
+
+    manualTimeAdded($organization, $alice, $shared, 3600);
+    manualTimeAdded($organization, $bob, $other, 3600);
+
+    $summary = reportsSlot($manager, 'manualTimeSummary', ['tab' => 'manual-time']);
+
+    expect(array_column($summary['rows'], 'name'))->toBe(['Alice Peer'])
+        ->and($summary['totals']['edits'])->toBe(1);
+});

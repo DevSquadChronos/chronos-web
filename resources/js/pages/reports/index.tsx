@@ -1,6 +1,7 @@
 import { Head, usePage } from '@inertiajs/react';
 import { Users } from 'lucide-react';
 import SectionEmptyState from '@/components/dashboard/section-empty-state';
+import ManualTimeTab from '@/components/reports/manual-time/manual-time-tab';
 import ReportFilters from '@/components/reports/report-filters';
 import ReportPeriodTabs from '@/components/reports/report-period-tabs';
 import ReportTabs from '@/components/reports/report-tabs';
@@ -99,7 +100,9 @@ export default function Reports() {
                 </p>
 
                 <ReportTabs tabs={tabs} value={tab} onChange={setTab}>
-                    {hasPeople ? (
+                    {hasPeople && tab === 'manual-time' ? (
+                        <ManualTimeTab />
+                    ) : hasPeople ? (
                         <div className="rounded-2xl border border-dashed border-border px-6 py-12 text-center text-sm font-medium text-muted-foreground">
                             {activeTabLabel} data will appear here.
                         </div>
