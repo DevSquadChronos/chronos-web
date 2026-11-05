@@ -1,7 +1,7 @@
 import { Activity, Clock, PenLine, TriangleAlert } from 'lucide-react';
 import { MetricCard } from '@/components/dashboard/summary-metrics';
 import DashboardWidget from '@/components/dashboard-widget';
-import { formatDashboardDuration } from '@/lib/dashboard';
+import { formatHoursMinutes } from '@/lib/dashboard';
 import type { OverviewReport } from '@/types/reports';
 
 type Props = {
@@ -19,11 +19,7 @@ function Cards({ overview, caption }: Props) {
                 isFeatured
                 label="Tracked"
                 icon={Clock}
-                value={
-                    totals
-                        ? formatDashboardDuration(totals.trackedSeconds)
-                        : '—'
-                }
+                value={totals ? formatHoursMinutes(totals.trackedSeconds) : '—'}
                 meta={totals ? caption : loading}
             />
             <MetricCard
@@ -46,7 +42,7 @@ function Cards({ overview, caption }: Props) {
                 value={totals ? `${totals.manualPercent}%` : '—'}
                 meta={
                     totals
-                        ? `${formatDashboardDuration(totals.manualSeconds)} added by hand`
+                        ? `${formatHoursMinutes(totals.manualSeconds)} added by hand`
                         : loading
                 }
             />

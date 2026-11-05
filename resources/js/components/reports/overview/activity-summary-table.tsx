@@ -1,15 +1,16 @@
 import { ArrowDown, ArrowUp, ChevronsUpDown } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import ClientPaginationFooter from '@/components/client-pagination-footer';
-import SectionCard, {
-    DataTableSkeleton,
-} from '@/components/dashboard/section-card';
+import { DataTableSkeleton } from '@/components/dashboard/section-card';
+import DashboardWidget from '@/components/dashboard-widget';
 import ExportCsvLink from '@/components/reports/overview/export-csv-link';
-import { Badge } from '@/components/ui/badge';
+import OverviewSection from '@/components/reports/overview/overview-section';
 import UserAvatar from '@/components/user-avatar';
 import {
     AVATAR_INITIALS_CLASSES,
-    formatDashboardDuration,
+    STATUS_TONE_CLASSES,
+    TABLE_HEAD_BAND_CLASSES,
+    formatHoursMinutes,
 } from '@/lib/dashboard';
 import { cn } from '@/lib/utils';
 import { exportMethod as reportsExport } from '@/routes/reports';
@@ -33,13 +34,13 @@ type Sort = {
     direction: 'asc' | 'desc';
 };
 
-const COLUMNS: readonly { key: SortKey; label: string }[] = [
-    { key: 'person', label: 'Person' },
-    { key: 'tracked', label: 'Tracked' },
-    { key: 'idle', label: 'Idle' },
-    { key: 'activity', label: 'Activity' },
-    { key: 'manual', label: 'Manual' },
-    { key: 'flags', label: 'Flags' },
+const COLUMNS: readonly { key: SortKey; label: string; alignEnd: boolean }[] = [
+    { key: 'person', label: 'Person', alignEnd: false },
+    { key: 'tracked', label: 'Tracked', alignEnd: true },
+    { key: 'idle', label: 'Idle', alignEnd: true },
+    { key: 'activity', label: 'Activity', alignEnd: false },
+    { key: 'manual', label: 'Manual', alignEnd: true },
+    { key: 'flags', label: 'Flags', alignEnd: false },
 ];
 
 const FLAG_LABELS: Record<ReportFlag, string> = {
@@ -49,11 +50,11 @@ const FLAG_LABELS: Record<ReportFlag, string> = {
     'high-manual': 'High manual',
 };
 
-const FLAG_VARIANTS: Record<ReportFlag, 'amber' | 'cyan' | 'red'> = {
-    'below-expected': 'amber',
-    'above-expected': 'cyan',
-    'low-activity': 'red',
-    'high-manual': 'amber',
+const FLAG_TONES: Record<ReportFlag, keyof typeof STATUS_TONE_CLASSES> = {
+    'below-expected': 'warning',
+    'above-expected': 'info',
+    'low-activity': 'danger',
+    'high-manual': 'warning',
 };
 
 const VISIBLE_FLAGS = 2;
@@ -61,7 +62,7 @@ const VISIBLE_FLAGS = 2;
 const ROWS_PER_PAGE = 10;
 
 const ROW_CLASSES =
-    'grid grid-cols-[minmax(220px,1.6fr)_minmax(96px,1fr)_minmax(72px,0.8fr)_minmax(132px,1fr)_minmax(96px,1fr)_minmax(220px,1.4fr)] items-center gap-x-6 px-4 tabular-nums';
+    'grid grid-cols-[minmax(200px,1.4fr)_minmax(0,1fr)_minmax(0,0.7fr)_minmax(120px,1fr)_minmax(0,1fr)_minmax(220px,max-content)] items-center gap-x-6 px-6 tabular-nums';
 
 function sortValue(person: Readonly<OverviewPerson>, key: SortKey) {
     switch (key) {
@@ -113,38 +114,45 @@ function ActivityShare({ percent }: { readonly percent: number | null }) {
         <span className="flex items-center gap-2">
             <span
                 aria-hidden="true"
-                className="h-1.5 w-16 overflow-hidden rounded-full bg-muted"
+                className="relative h-1.5 w-[72px] shrink-0 rounded-full bg-muted"
             >
                 <span
-                    className="block h-full rounded-full bg-brand"
+                    className="absolute inset-y-0 left-0 rounded-full bg-series-1"
                     style={{ width: `${Math.min(percent, 100)}%` }}
                 />
             </span>
-            {percent}%
+            <span className="min-w-[3ch] text-right">{percent}%</span>
         </span>
     );
 }
 
 function Flags({ flags }: { readonly flags: readonly ReportFlag[] }) {
-    const hidden = flags.length - VISIBLE_FLAGS;
+    if (flags.length === 0) {
+        return <span className="text-muted-foreground">—</span>;
+    }
+
+    const hidden = flags.slice(VISIBLE_FLAGS);
 
     return (
         <span className="flex flex-wrap items-center gap-1">
             {flags.slice(0, VISIBLE_FLAGS).map((flag) => (
-                <Badge key={flag} variant={FLAG_VARIANTS[flag]}>
-                    {FLAG_LABELS[flag]}
-                </Badge>
-            ))}
-            {hidden > 0 ? (
-                <Badge
-                    variant="neutral"
-                    title={flags
-                        .slice(VISIBLE_FLAGS)
-                        .map((flag) => FLAG_LABELS[flag])
-                        .join(', ')}
+                <span
+                    key={flag}
+                    className={cn(
+                        'inline-flex h-5 items-center rounded-full px-1.5 text-xs/4 font-bold tracking-[0.08em] whitespace-nowrap uppercase',
+                        STATUS_TONE_CLASSES[FLAG_TONES[flag]],
+                    )}
                 >
-                    +{hidden}
-                </Badge>
+                    {FLAG_LABELS[flag]}
+                </span>
+            ))}
+            {hidden.length > 0 ? (
+                <span
+                    title={hidden.map((flag) => FLAG_LABELS[flag]).join(', ')}
+                    className="text-[13px]/[18px] font-medium text-muted-foreground"
+                >
+                    +{hidden.length}
+                </span>
             ) : null}
         </span>
     );
@@ -155,8 +163,11 @@ function PersonCell({ person }: { readonly person: Readonly<OverviewPerson> }) {
         <div role="cell" className="flex min-w-0 items-center gap-2">
             <UserAvatar
                 user={{ name: person.name, avatar: person.avatar }}
-                className="size-7 shrink-0"
-                fallbackClassName={cn(AVATAR_INITIALS_CLASSES, 'text-[11px]')}
+                className="size-7 shrink-0 rounded-[9px]"
+                fallbackClassName={cn(
+                    AVATAR_INITIALS_CLASSES,
+                    'rounded-[9px] text-[11px]',
+                )}
             />
             <span className="flex min-w-0 flex-col gap-0.5">
                 <span className="truncate text-foreground">{person.name}</span>
@@ -203,14 +214,15 @@ function Table({
                 <div
                     role="table"
                     aria-label="Activity summary"
-                    className="min-w-[960px]"
+                    className="min-w-[760px]"
                 >
                     <div role="rowgroup">
                         <div
                             role="row"
                             className={cn(
                                 ROW_CLASSES,
-                                'h-10 border-b border-border text-xs/4 font-bold tracking-[0.04em] text-muted-foreground uppercase',
+                                TABLE_HEAD_BAND_CLASSES,
+                                'h-11 text-xs/4 font-bold tracking-[0.04em] uppercase',
                             )}
                         >
                             {COLUMNS.map((column) => {
@@ -232,20 +244,29 @@ function Table({
                                                     : 'descending'
                                                 : undefined
                                         }
-                                        className="flex"
+                                        className={cn(
+                                            'flex',
+                                            column.alignEnd && 'justify-end',
+                                        )}
                                     >
                                         <button
                                             type="button"
                                             onClick={() => onSort(column.key)}
                                             className={cn(
-                                                '-mx-1 inline-flex items-center gap-1 rounded-[2px] px-1 py-0.5 whitespace-nowrap uppercase transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-                                                isActive && 'text-foreground',
+                                                '-mx-1 inline-flex items-center gap-1 rounded-[2px] px-1 py-0.5 whitespace-nowrap uppercase transition-colors hover:text-white focus-visible:ring-2 focus-visible:ring-electric focus-visible:outline-none',
+                                                isActive
+                                                    ? 'text-white dark:text-[#f2f0f7]'
+                                                    : 'text-[#e7e3f0] dark:text-[#f2f0f7]',
                                             )}
                                         >
                                             {column.label}
                                             <SortIcon
                                                 aria-hidden="true"
-                                                className="size-3"
+                                                className={cn(
+                                                    'size-3',
+                                                    !isActive &&
+                                                        'text-[#9ea4ba] dark:text-thistle',
+                                                )}
                                             />
                                         </button>
                                     </div>
@@ -261,28 +282,26 @@ function Table({
                                 role="row"
                                 className={cn(
                                     ROW_CLASSES,
-                                    'min-h-[52px] border-b border-divider py-2 text-[13px]/[18px] font-medium text-body',
+                                    'min-h-[52px] border-b border-divider text-[13px]/[18px] font-medium text-body even:bg-muted/45 dark:even:bg-white/[0.025]',
                                 )}
                             >
                                 <PersonCell person={person} />
                                 <div
                                     role="cell"
-                                    className="font-bold text-foreground"
+                                    className="text-right font-bold text-foreground"
                                 >
-                                    {formatDashboardDuration(
-                                        person.trackedSeconds,
-                                    )}
+                                    {formatHoursMinutes(person.trackedSeconds)}
                                 </div>
-                                <div role="cell">{person.idlePercent}%</div>
+                                <div role="cell" className="text-right">
+                                    {person.idlePercent}%
+                                </div>
                                 <div role="cell">
                                     <ActivityShare
                                         percent={person.activityPercent}
                                     />
                                 </div>
-                                <div role="cell">
-                                    {formatDashboardDuration(
-                                        person.manualSeconds,
-                                    )}
+                                <div role="cell" className="text-right">
+                                    {formatHoursMinutes(person.manualSeconds)}
                                 </div>
                                 <div role="cell">
                                     <Flags flags={person.flags} />
@@ -296,21 +315,23 @@ function Table({
                             role="row"
                             className={cn(
                                 ROW_CLASSES,
-                                'min-h-11 bg-accent py-2 text-sm/5 font-extrabold text-foreground dark:bg-white/[0.06]',
+                                'min-h-11 border-t border-input bg-accent py-2 text-sm/5 font-extrabold text-foreground dark:bg-white/[0.06]',
                             )}
                         >
                             <div role="cell">Total</div>
-                            <div role="cell">
-                                {formatDashboardDuration(totals.trackedSeconds)}
+                            <div role="cell" className="text-right">
+                                {formatHoursMinutes(totals.trackedSeconds)}
                             </div>
-                            <div role="cell">{totals.idlePercent}%</div>
+                            <div role="cell" className="text-right">
+                                {totals.idlePercent}%
+                            </div>
                             <div role="cell">
                                 {totals.activityPercent === null
                                     ? '—'
                                     : `${totals.activityPercent}% avg`}
                             </div>
-                            <div role="cell">
-                                {formatDashboardDuration(totals.manualSeconds)}
+                            <div role="cell" className="text-right">
+                                {formatHoursMinutes(totals.manualSeconds)}
                             </div>
                             <div role="cell">{totals.flaggedCount} flagged</div>
                         </div>
@@ -318,14 +339,12 @@ function Table({
                 </div>
             </div>
 
-            <div className="-mx-6 -mb-6">
-                <ClientPaginationFooter
-                    page={currentPage}
-                    perPage={ROWS_PER_PAGE}
-                    total={rows.length}
-                    onPageChange={onPageChange}
-                />
-            </div>
+            <ClientPaginationFooter
+                page={currentPage}
+                perPage={ROWS_PER_PAGE}
+                total={rows.length}
+                onPageChange={onPageChange}
+            />
         </>
     );
 }
@@ -355,11 +374,9 @@ export default function ActivitySummaryTable({
     };
 
     return (
-        <SectionCard
+        <OverviewSection
             title="Activity summary"
             subtitle={caption}
-            slot="overview"
-            fallback={<DataTableSkeleton />}
             action={
                 <ExportCsvLink
                     href={reportsExport.url(
@@ -375,15 +392,22 @@ export default function ActivitySummaryTable({
                 />
             }
         >
-            {overview === undefined ? null : (
-                <Table
-                    overview={overview}
-                    sort={sort}
-                    onSort={onSort}
-                    page={page}
-                    onPageChange={setPage}
-                />
-            )}
-        </SectionCard>
+            <div className="overflow-hidden rounded-2xl border border-border bg-card">
+                <DashboardWidget
+                    slot="overview"
+                    fallback={<DataTableSkeleton />}
+                >
+                    {overview === undefined ? null : (
+                        <Table
+                            overview={overview}
+                            sort={sort}
+                            onSort={onSort}
+                            page={page}
+                            onPageChange={setPage}
+                        />
+                    )}
+                </DashboardWidget>
+            </div>
+        </OverviewSection>
     );
 }

@@ -52,7 +52,7 @@ export default function OverviewTab({
     const caption = `${people}${range}${filterContext}`;
 
     return (
-        <div className="flex flex-col gap-5">
+        <div className="flex flex-col gap-8">
             <OverviewSummaryCards overview={overview} caption={caption} />
             <ActivitySummaryTable
                 organization={organization}

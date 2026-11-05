@@ -1,11 +1,12 @@
 import { useState } from 'react';
+import type { CSSProperties } from 'react';
 import ClientPaginationFooter from '@/components/client-pagination-footer';
-import SectionCard, {
-    DataTableSkeleton,
-} from '@/components/dashboard/section-card';
+import { DataTableSkeleton } from '@/components/dashboard/section-card';
+import DashboardWidget from '@/components/dashboard-widget';
 import ExportCsvLink from '@/components/reports/overview/export-csv-link';
+import OverviewSection from '@/components/reports/overview/overview-section';
 import UserAvatar from '@/components/user-avatar';
-import { AVATAR_INITIALS_CLASSES } from '@/lib/dashboard';
+import { AVATAR_INITIALS_CLASSES, STATUS_TONE_CLASSES } from '@/lib/dashboard';
 import { cn } from '@/lib/utils';
 import { exportMethod as reportsExport } from '@/routes/reports';
 import type {
@@ -26,14 +27,19 @@ const SHORT_HEADER_MAX_DAYS = 10;
 
 const ROWS_PER_PAGE = 10;
 
-const LIGHT_EXPECTED_MAX_SECONDS = 25_200;
+const WORKDAY_SECONDS = 28_800;
 
-const LEGEND: readonly { state: OverviewDayState; label: string }[] = [
-    { state: 'expected', label: 'Expected day (6–8h)' },
-    { state: 'over', label: 'Over 8h' },
-    { state: 'short', label: 'Short day (under 6h)' },
-    { state: 'missing', label: 'Missing workday (0h)' },
-    { state: 'weekend-off', label: 'Weekend, not worked' },
+const DISABLED_TEXT_CLASSES = 'text-[#c9bedb] dark:text-foreground/40';
+
+const LEGEND: readonly { label: string; swatch: string }[] = [
+    {
+        label: 'Expected day (6–8h)',
+        swatch: 'bg-[color-mix(in_oklab,var(--color-series-1)_55%,var(--color-card))] dark:bg-[color-mix(in_oklab,var(--color-series-1)_32%,transparent)]',
+    },
+    { label: 'Over 8h', swatch: 'bg-series-1' },
+    { label: 'Short day (under 6h)', swatch: STATUS_TONE_CLASSES.warning },
+    { label: 'Missing workday (0h)', swatch: 'bg-muted' },
+    { label: 'Weekend, not worked', swatch: 'bg-card' },
 ];
 
 const STATE_MEANING: Record<OverviewDayState, string> = {
@@ -46,15 +52,12 @@ const STATE_MEANING: Record<OverviewDayState, string> = {
 
 const STATE_CLASSES: Record<OverviewDayState, string> = {
     expected:
-        'bg-[color-mix(in_oklab,var(--color-series-1)_64%,var(--color-card))] text-white dark:bg-[color-mix(in_oklab,var(--color-series-1)_39%,transparent)] dark:text-foreground',
-    over: 'bg-series-1 text-white dark:text-background',
-    short: 'bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200',
+        'bg-[color-mix(in_oklab,var(--color-series-1)_var(--heat-light),var(--color-card))] text-white dark:bg-[color-mix(in_oklab,var(--color-series-1)_var(--heat-dark),transparent)] dark:text-foreground',
+    over: 'bg-series-1 text-white dark:text-oxford',
+    short: STATUS_TONE_CLASSES.warning,
     missing: 'bg-muted text-muted-foreground',
-    'weekend-off': 'bg-transparent text-muted-foreground',
+    'weekend-off': cn('bg-transparent', DISABLED_TEXT_CLASSES),
 };
-
-const LIGHT_EXPECTED_CLASSES =
-    'bg-[color-mix(in_oklab,var(--color-series-1)_57%,var(--color-card))] text-white dark:bg-[color-mix(in_oklab,var(--color-series-1)_34%,transparent)] dark:text-foreground';
 
 function dateOf(day: string): Date {
     return new Date(`${day}T00:00:00Z`);
@@ -79,11 +82,19 @@ function cellText(cell: Readonly<OverviewPersonDay>): string {
     return hoursLabel(cell.seconds);
 }
 
-function cellClasses(cell: Readonly<OverviewPersonDay>): string {
-    return cell.state === 'expected' &&
-        cell.seconds < LIGHT_EXPECTED_MAX_SECONDS
-        ? LIGHT_EXPECTED_CLASSES
-        : STATE_CLASSES[cell.state];
+function cellStyle(
+    cell: Readonly<OverviewPersonDay>,
+): CSSProperties | undefined {
+    if (cell.state !== 'expected') {
+        return undefined;
+    }
+
+    const share = cell.seconds / WORKDAY_SECONDS;
+
+    return {
+        '--heat-light': `${Math.round(30 + share * 35)}%`,
+        '--heat-dark': `${Math.round(18 + share * 22)}%`,
+    } as CSSProperties;
 }
 
 function cellDescription(
@@ -136,7 +147,7 @@ function Grid({ overview }: { readonly overview: Readonly<OverviewReport> }) {
                                 className={cn(
                                     'pb-1 text-center font-mono text-xs/4 font-medium whitespace-nowrap',
                                     day.isWeekend
-                                        ? 'text-muted-foreground/60'
+                                        ? DISABLED_TEXT_CLASSES
                                         : 'text-muted-foreground',
                                 )}
                             >
@@ -163,10 +174,10 @@ function Grid({ overview }: { readonly overview: Readonly<OverviewReport> }) {
                                         name: person.name,
                                         avatar: person.avatar,
                                     }}
-                                    className="size-7 shrink-0"
+                                    className="size-7 shrink-0 rounded-[9px]"
                                     fallbackClassName={cn(
                                         AVATAR_INITIALS_CLASSES,
-                                        'text-[11px]',
+                                        'rounded-[9px] text-[11px]',
                                     )}
                                 />
                                 <span className="flex min-w-0 flex-col gap-0.5">
@@ -194,9 +205,10 @@ function Grid({ overview }: { readonly overview: Readonly<OverviewReport> }) {
                                         role="cell"
                                         title={description}
                                         aria-label={description}
+                                        style={cellStyle(cell)}
                                         className={cn(
-                                            'flex h-[42px] items-center justify-center rounded-md font-mono text-xs/4 font-medium tabular-nums',
-                                            cellClasses(cell),
+                                            'flex h-[42px] items-center justify-center rounded-lg font-mono text-xs/4 font-medium tabular-nums',
+                                            STATE_CLASSES[cell.state],
                                         )}
                                     >
                                         {cellText(cell)}
@@ -208,16 +220,14 @@ function Grid({ overview }: { readonly overview: Readonly<OverviewReport> }) {
                 </div>
             </div>
 
-            <ul className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs/4 font-medium text-muted-foreground">
+            <ul className="flex flex-wrap items-center gap-4 text-[13px]/[18px] font-medium text-muted-foreground">
                 {LEGEND.map((item) => (
-                    <li key={item.state} className="flex items-center gap-2">
+                    <li key={item.label} className="flex items-center gap-1.5">
                         <span
                             aria-hidden="true"
                             className={cn(
-                                'size-3 rounded-[3px]',
-                                STATE_CLASSES[item.state],
-                                item.state === 'weekend-off' &&
-                                    'border border-border',
+                                'h-3 w-4 rounded-[3px] shadow-[inset_0_0_0_1px_var(--color-divider)]',
+                                item.swatch,
                             )}
                         />
                         {item.label}
@@ -244,11 +254,9 @@ export default function HoursHeatmap({
     range,
 }: Props) {
     return (
-        <SectionCard
+        <OverviewSection
             title="Hours by person and day"
             subtitle={`Hours tracked per day · ${range}.`}
-            slot="overview"
-            fallback={<DataTableSkeleton />}
             action={
                 <ExportCsvLink
                     href={reportsExport.url(
@@ -258,7 +266,16 @@ export default function HoursHeatmap({
                 />
             }
         >
-            {overview === undefined ? null : <Grid overview={overview} />}
-        </SectionCard>
+            <div className="flex flex-col rounded-2xl border border-border bg-card p-6">
+                <DashboardWidget
+                    slot="overview"
+                    fallback={<DataTableSkeleton />}
+                >
+                    {overview === undefined ? null : (
+                        <Grid overview={overview} />
+                    )}
+                </DashboardWidget>
+            </div>
+        </OverviewSection>
     );
 }
