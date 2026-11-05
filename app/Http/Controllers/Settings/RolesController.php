@@ -88,7 +88,7 @@ class RolesController
         $permission = $request->validated('permission');
         $granted    = $request->boolean('granted');
 
-        DB::transaction(function () use ($role, $permission, $granted) {
+        DB::transaction(function () use ($role, $permission, $granted): void {
             if ($granted) {
                 $role->rolePermissions()->firstOrCreate(['permission' => $permission]);
             } else {
