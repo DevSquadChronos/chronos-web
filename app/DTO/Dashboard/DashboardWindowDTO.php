@@ -82,7 +82,9 @@ class DashboardWindowDTO
         $bindings = [];
 
         foreach ($spans as $span) {
-            array_push($bindings, $span['from']->format($format), $span['to']->format($format), $span['date']);
+            $bindings[] = $span['from']->format($format);
+            $bindings[] = $span['to']->format($format);
+            $bindings[] = $span['date'];
         }
 
         return ['CASE' . str_repeat(" WHEN {$column} >= ? AND {$column} < ? THEN ?", count($spans)) . ' END', $bindings];
