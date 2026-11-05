@@ -15,7 +15,7 @@ type PageProps = {
     window: DashboardWindow;
 };
 
-function BaselineContent() {
+function BaselineContent({ organization }: Props) {
     const {
         baseline = [],
         personOptions,
@@ -76,15 +76,23 @@ function BaselineContent() {
                     />
                 </div>
             </div>
-            <FlaggedPeriodsTable row={selected} periodLabel={periodLabel} />
+            <FlaggedPeriodsTable
+                row={selected}
+                periodLabel={periodLabel}
+                organization={organization}
+            />
         </div>
     );
 }
 
-export default function ActivityBaselineTab() {
+type Props = {
+    readonly organization: string;
+};
+
+export default function ActivityBaselineTab({ organization }: Props) {
     return (
         <DashboardWidget slot="baseline" fallback={<BaselineSkeleton />}>
-            <BaselineContent />
+            <BaselineContent organization={organization} />
         </DashboardWidget>
     );
 }

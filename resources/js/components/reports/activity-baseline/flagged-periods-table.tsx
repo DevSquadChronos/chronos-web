@@ -1,16 +1,59 @@
-import { CircleCheck } from 'lucide-react';
+import { Link } from '@inertiajs/react';
+import { CircleCheck, Film, Keyboard } from 'lucide-react';
 import { formatDay } from '@/components/reports/activity-baseline/daily-activity-chart';
+import { Button } from '@/components/ui/button';
 import { TABLE_HEAD_BAND_CLASSES } from '@/lib/dashboard';
 import { cn } from '@/lib/utils';
-import type { BaselineRow } from '@/types/reports';
+import { index as screencastsIndex } from '@/routes/screencasts';
+import type { BaselineRow, FlaggedPeriod } from '@/types/reports';
 
 const ROW_CLASSES =
-    'grid min-w-min grid-cols-[minmax(120px,1fr)_minmax(120px,1fr)_minmax(72px,0.6fr)_minmax(88px,0.6fr)] items-center gap-x-4 px-4 tabular-nums';
+    'grid min-w-min grid-cols-[minmax(120px,1fr)_minmax(120px,1fr)_minmax(72px,0.6fr)_minmax(88px,0.6fr)_minmax(248px,1.6fr)] items-center gap-x-4 px-4 tabular-nums';
 
 type Props = {
     readonly row: BaselineRow;
     readonly periodLabel: string;
+    readonly organization: string;
 };
+
+function evidenceUrl(
+    organization: string,
+    userId: number,
+    period: FlaggedPeriod,
+): string {
+    return screencastsIndex.url(
+        { organization },
+        {
+            query: {
+                member: userId,
+                view: 'day',
+                date: period.date,
+                from: period.start,
+                // ponytail: a stretch ending at midnight stops at 23:59, so its last minute is left out.
+                to: period.end === '00:00' ? '23:59' : period.end,
+            },
+        },
+    );
+}
+
+function Evidence({ href }: { readonly href: string }) {
+    return (
+        <span className="flex gap-1">
+            <Button asChild variant="ghost" size="xs">
+                <Link href={href}>
+                    <Film aria-hidden="true" />
+                    Screencasts
+                </Link>
+            </Button>
+            <Button asChild variant="ghost" size="xs">
+                <Link href={href}>
+                    <Keyboard aria-hidden="true" />
+                    Input data
+                </Link>
+            </Button>
+        </span>
+    );
+}
 
 function EmptyState({
     title,
@@ -31,7 +74,11 @@ function EmptyState({
     );
 }
 
-export default function FlaggedPeriodsTable({ row, periodLabel }: Props) {
+export default function FlaggedPeriodsTable({
+    row,
+    periodLabel,
+    organization,
+}: Props) {
     const { low, high, flaggedPeriods } = row;
     const normal = `${low}–${high}%`;
     const count = flaggedPeriods.length;
@@ -84,6 +131,7 @@ export default function FlaggedPeriodsTable({ row, periodLabel }: Props) {
                             <span role="columnheader" className="text-right">
                                 Normal
                             </span>
+                            <span role="columnheader">Evidence</span>
                         </div>
                         {flaggedPeriods.map((period) => (
                             <div
@@ -119,6 +167,21 @@ export default function FlaggedPeriodsTable({ row, periodLabel }: Props) {
                                     className="text-right font-mono text-[13px] text-muted-foreground"
                                 >
                                     {normal}
+                                </span>
+                                <span role="cell">
+                                    {row.canViewScreencasts ? (
+                                        <Evidence
+                                            href={evidenceUrl(
+                                                organization,
+                                                row.userId,
+                                                period,
+                                            )}
+                                        />
+                                    ) : (
+                                        <span className="text-muted-foreground">
+                                            –
+                                        </span>
+                                    )}
                                 </span>
                             </div>
                         ))}

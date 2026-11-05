@@ -26,6 +26,43 @@ class ShowScreencastsRequest extends FormRequest
             'range_start' => ['required_if:view,range', 'date_format:Y-m-d'],
             'range_end'   => ['required_if:view,range', 'date_format:Y-m-d', 'after_or_equal:range_start'],
             'tab'         => ['nullable', 'in:all,low_activity'],
+            'from'        => ['nullable', 'date_format:H:i', 'required_with:to', 'prohibited_unless:view,day'],
+            'to'          => ['nullable', 'date_format:H:i', 'required_with:from', 'prohibited_unless:view,day', 'after:from'],
+        ];
+    }
+
+    /**
+     * The time-of-day window inside a day view, e.g. a flagged period opened from the Activity baseline report.
+     *
+     * @return array{from: string, to: string}|null
+     */
+    public function timeWindow(): ?array
+    {
+        if ($this->view() !== 'day' || !$this->filled('from') || !$this->filled('to')) {
+            return null;
+        }
+
+        return ['from' => $this->string('from')->toString(), 'to' => $this->string('to')->toString()];
+    }
+
+    /**
+     * The captured_at bounds to list: the resolved range, narrowed to the time window when there is one.
+     *
+     * @return array{0: CarbonImmutable, 1: CarbonImmutable}
+     */
+    public function captureRange(string $timezone): array
+    {
+        $window = $this->timeWindow();
+
+        if ($window === null) {
+            return $this->resolvedRange($timezone);
+        }
+
+        $day = $this->anchorDate($timezone)->toDateString();
+
+        return [
+            CarbonImmutable::createFromFormat('Y-m-d H:i:s', $day . ' ' . $window['from'] . ':00', $timezone)->utc(),
+            CarbonImmutable::createFromFormat('Y-m-d H:i:s', $day . ' ' . $window['to'] . ':00', $timezone)->utc(),
         ];
     }
 
