@@ -17,17 +17,9 @@ class BuildEstimateTaskRows
      */
     public function handle(ReportQueryDTO $query): Collection
     {
-        $projectIds      = $query->projectIds ?? $query->visibleProjectIds;
-        $filtersByPeople = $query->roleSlugs !== null || $query->selectedPeopleIds !== [];
-
+        // ponytail: loads every row in memory, fine up to ~50k tasks; stream with lazy() if exports outgrow that.
         $rows = JiraTask::query()
-            ->completedBetween($query->window->from, $query->window->to)
-            ->join('jira_projects', 'jira_projects.id', '=', 'jira_tasks.jira_project_id')
-            ->join('projects', 'projects.id', '=', 'jira_projects.project_id')
-            ->where('jira_projects.organization_id', tenant()?->getTenantKey())
-            ->when($projectIds !== null, fn($builder) => $builder->whereIn('jira_projects.project_id', $projectIds ?? []))
-            ->when($filtersByPeople, fn($builder) => $builder->whereExists(fn(Builder $exists) => $this->entriesOnTask($exists)
-                ->whereIn('time_entries.user_id', $query->peopleIds)))
+            ->estimateReport($query)
             ->select([
                 'jira_tasks.key',
                 'jira_tasks.name',
@@ -40,7 +32,7 @@ class BuildEstimateTaskRows
                 'jira_tasks.epic_key',
                 'jira_tasks.epic_name',
             ])
-            ->selectSub(fn(Builder $sum) => $this->entriesOnTask($sum)->selectRaw('coalesce(sum(time_entries.tracked_seconds), 0)'), 'tracked_seconds')
+            ->selectSub(fn(Builder $sum) => JiraTask::timeEntriesOnTask($sum)->selectRaw('coalesce(sum(time_entries.tracked_seconds), 0)'), 'tracked_seconds')
             ->toBase()
             ->get();
 
@@ -60,15 +52,5 @@ class BuildEstimateTaskRows
             ))
             ->sort(fn(EstimateTaskDTO $a, EstimateTaskDTO $b) => strnatcmp($a->key, $b->key))
             ->values();
-    }
-
-    private function entriesOnTask(Builder $query): Builder
-    {
-        return $query
-            ->from('time_entries')
-            ->join('tasks', 'tasks.id', '=', 'time_entries.task_id')
-            ->whereColumn('tasks.jira_task_id', 'jira_tasks.id')
-            ->whereColumn('time_entries.organization_id', 'jira_tasks.organization_id')
-            ->whereNull('time_entries.deleted_at');
     }
 }
