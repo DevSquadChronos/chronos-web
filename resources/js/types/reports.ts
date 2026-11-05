@@ -51,6 +51,7 @@ export type ReportsPageProps = {
     hasPeople: boolean;
     estimateGroup: EstimateGroup;
     estimates: EstimatesReport | null;
+    estimatesExportLimit: number;
 };
 
 export type EstimateGroup = 'sprint' | 'epic' | 'task';

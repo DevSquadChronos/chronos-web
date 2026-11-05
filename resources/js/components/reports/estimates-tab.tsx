@@ -1,4 +1,6 @@
+import { router } from '@inertiajs/react';
 import { Download, ListChecks } from 'lucide-react';
+import { useState } from 'react';
 import SectionEmptyState from '@/components/dashboard/section-empty-state';
 import EstimatesChart from '@/components/reports/estimates-chart';
 import EstimatesTable from '@/components/reports/estimates-table';
@@ -32,6 +34,9 @@ type Props = {
     readonly estimates: EstimatesReport | null;
     readonly periodLabel: string;
     readonly exportUrl: string;
+    readonly queueExportUrl: string;
+    readonly exportQuery: Record<string, string | string[]>;
+    readonly exportLimit: number;
     readonly onGroupChange: (group: EstimateGroup) => void;
 };
 
@@ -39,8 +44,13 @@ export default function EstimatesTab({
     estimates,
     periodLabel,
     exportUrl,
+    queueExportUrl,
+    exportQuery,
+    exportLimit,
     onGroupChange,
 }: Props) {
+    const [isQueueingExport, setIsQueueingExport] = useState(false);
+
     if (estimates === null) {
         return (
             <div className="flex flex-col gap-4">
@@ -138,12 +148,41 @@ export default function EstimatesTab({
                                     {summary}
                                 </p>
                             </div>
-                            <Button variant="outline-neutral" size="sm" asChild>
-                                <a href={exportUrl} download>
+                            {total.taskCount > exportLimit ? (
+                                <Button
+                                    variant="outline-neutral"
+                                    size="sm"
+                                    disabled={isQueueingExport}
+                                    onClick={() =>
+                                        router.post(
+                                            queueExportUrl,
+                                            exportQuery,
+                                            {
+                                                preserveScroll: true,
+                                                preserveState: true,
+                                                onStart: () =>
+                                                    setIsQueueingExport(true),
+                                                onFinish: () =>
+                                                    setIsQueueingExport(false),
+                                            },
+                                        )
+                                    }
+                                >
                                     <Download aria-hidden="true" />
                                     Export CSV
-                                </a>
-                            </Button>
+                                </Button>
+                            ) : (
+                                <Button
+                                    variant="outline-neutral"
+                                    size="sm"
+                                    asChild
+                                >
+                                    <a href={exportUrl} download>
+                                        <Download aria-hidden="true" />
+                                        Export CSV
+                                    </a>
+                                </Button>
+                            )}
                         </div>
                         <EstimatesTable
                             group={group}

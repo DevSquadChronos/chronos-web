@@ -10,6 +10,7 @@ import { useAutoSaveTimezone } from '@/hooks/use-auto-save-timezone';
 import { useReportQuery } from '@/hooks/use-report-query';
 import { formatDateRange } from '@/lib/calendar';
 import { exportMethod as estimatesExport } from '@/routes/reports/estimates';
+import { queue as queueEstimatesExport } from '@/routes/reports/estimates/export';
 import type { Organization } from '@/types';
 import type { ReportsPageProps } from '@/types/reports';
 
@@ -35,6 +36,7 @@ export default function Reports() {
         hasPeople,
         estimateGroup,
         estimates,
+        estimatesExportLimit,
     } = usePage<PageProps>().props;
     const organization =
         organizations.find(
@@ -116,6 +118,11 @@ export default function Reports() {
                                 { organization },
                                 { query },
                             )}
+                            queueExportUrl={queueEstimatesExport.url({
+                                organization,
+                            })}
+                            exportQuery={query}
+                            exportLimit={estimatesExportLimit}
                             onGroupChange={setEstimateGroup}
                         />
                     ) : hasPeople ? (
