@@ -3,15 +3,29 @@ import { useMemo, useState } from 'react';
 import DashboardWidget from '@/components/dashboard-widget';
 import BaselineSkeleton from '@/components/reports/activity-baseline/baseline-skeleton';
 import BaselineTable from '@/components/reports/activity-baseline/baseline-table';
+import DailyActivityChart from '@/components/reports/activity-baseline/daily-activity-chart';
+import FlaggedPeriodsTable from '@/components/reports/activity-baseline/flagged-periods-table';
+import { formatDateRange } from '@/lib/calendar';
+import type { DashboardWindow } from '@/types/dashboard';
 import type { BaselineRow, ReportPersonOptionGroups } from '@/types/reports';
 
 type PageProps = {
     baseline?: BaselineRow[];
     personOptions: ReportPersonOptionGroups;
+    window: DashboardWindow;
 };
 
 function BaselineContent() {
-    const { baseline = [], personOptions } = usePage<PageProps>().props;
+    const {
+        baseline = [],
+        personOptions,
+        window: reportWindow,
+    } = usePage<PageProps>().props;
+    const periodLabel = formatDateRange(
+        reportWindow.startDate,
+        reportWindow.endDate,
+        false,
+    );
     const [selectedId, setSelectedId] = useState<number | null>(null);
 
     const roles = useMemo(
@@ -27,7 +41,7 @@ function BaselineContent() {
     const selected =
         baseline.find((row) => row.userId === selectedId) ?? baseline[0];
 
-    if (baseline.length === 0) {
+    if (selected === undefined) {
         return (
             <p className="rounded-2xl border border-dashed border-border px-6 py-12 text-center text-sm font-medium text-muted-foreground">
                 No activity for these filters.
@@ -48,12 +62,21 @@ function BaselineContent() {
                     Select a person to see their days.
                 </p>
             </div>
-            <BaselineTable
-                rows={baseline}
-                roles={roles}
-                selectedId={selected?.userId ?? null}
-                onSelect={setSelectedId}
-            />
+            <div className="@container">
+                <div className="grid items-start gap-4 @min-[1024px]:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+                    <BaselineTable
+                        rows={baseline}
+                        roles={roles}
+                        selectedId={selected.userId}
+                        onSelect={setSelectedId}
+                    />
+                    <DailyActivityChart
+                        row={selected}
+                        periodLabel={periodLabel}
+                    />
+                </div>
+            </div>
+            <FlaggedPeriodsTable row={selected} periodLabel={periodLabel} />
         </div>
     );
 }

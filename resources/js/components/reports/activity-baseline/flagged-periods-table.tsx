@@ -1,0 +1,130 @@
+import { CircleCheck } from 'lucide-react';
+import { formatDay } from '@/components/reports/activity-baseline/daily-activity-chart';
+import { TABLE_HEAD_BAND_CLASSES } from '@/lib/dashboard';
+import { cn } from '@/lib/utils';
+import type { BaselineRow } from '@/types/reports';
+
+const ROW_CLASSES =
+    'grid min-w-min grid-cols-[minmax(120px,1fr)_minmax(120px,1fr)_minmax(72px,0.6fr)_minmax(88px,0.6fr)] items-center gap-x-4 px-4 tabular-nums';
+
+type Props = {
+    readonly row: BaselineRow;
+    readonly periodLabel: string;
+};
+
+function EmptyState({
+    title,
+    body,
+}: {
+    readonly title: string;
+    readonly body: string;
+}) {
+    return (
+        <div className="flex flex-col items-center gap-1 rounded-2xl border border-dashed border-border px-6 py-10 text-center">
+            <CircleCheck
+                className="mb-1 size-5 text-muted-foreground"
+                aria-hidden="true"
+            />
+            <p className="text-sm font-bold text-foreground">{title}</p>
+            <p className="text-sm font-medium text-muted-foreground">{body}</p>
+        </div>
+    );
+}
+
+export default function FlaggedPeriodsTable({ row, periodLabel }: Props) {
+    const { low, high, flaggedPeriods } = row;
+    const normal = `${low}–${high}%`;
+    const count = flaggedPeriods.length;
+    const subtitle =
+        low === null
+            ? `${row.name} · ${periodLabel}`
+            : `${row.name} · ${count} ${count === 1 ? 'period' : 'periods'} outside ${normal} · ${periodLabel}`;
+
+    return (
+        <section className="flex flex-col gap-3">
+            <div className="flex flex-col gap-0.5">
+                <h2 className="text-base/6 font-bold text-foreground">
+                    Flagged periods
+                </h2>
+                <p className="text-[13px]/[18px] font-medium text-muted-foreground">
+                    {subtitle}
+                </p>
+            </div>
+
+            {low === null ? (
+                <EmptyState
+                    title="No baseline yet"
+                    body={`${row.name} needs 10 tracked days in the 8 weeks before this period before anything can be flagged.`}
+                />
+            ) : count === 0 ? (
+                <EmptyState
+                    title="No periods outside the normal range"
+                    body={`${row.name} stayed within ${normal} for this period.`}
+                />
+            ) : (
+                <div className="min-w-0 overflow-hidden rounded-2xl border border-border bg-card">
+                    <div
+                        className="overflow-x-auto"
+                        role="table"
+                        aria-label="Flagged periods"
+                    >
+                        <div
+                            role="row"
+                            className={cn(
+                                ROW_CLASSES,
+                                TABLE_HEAD_BAND_CLASSES,
+                                'py-3 text-[11px]/4 font-bold tracking-[0.08em] text-white uppercase',
+                            )}
+                        >
+                            <span role="columnheader">Day</span>
+                            <span role="columnheader">Window</span>
+                            <span role="columnheader" className="text-right">
+                                Activity
+                            </span>
+                            <span role="columnheader" className="text-right">
+                                Normal
+                            </span>
+                        </div>
+                        {flaggedPeriods.map((period) => (
+                            <div
+                                key={`${period.date}-${period.start}`}
+                                role="row"
+                                className={cn(
+                                    ROW_CLASSES,
+                                    'border-b border-divider py-3 text-sm font-medium text-foreground last:border-b-0',
+                                )}
+                            >
+                                <span role="cell" className="font-bold">
+                                    {formatDay(period.date)}
+                                </span>
+                                <span
+                                    role="cell"
+                                    className="font-mono text-[13px]"
+                                >
+                                    {period.start} – {period.end}
+                                </span>
+                                <span
+                                    role="cell"
+                                    className={cn(
+                                        'text-right font-mono text-[13px] font-bold',
+                                        period.direction === 'below'
+                                            ? 'text-danger-600 dark:text-danger-300'
+                                            : 'text-sky-700 dark:text-sky-300',
+                                    )}
+                                >
+                                    {period.activity}%
+                                </span>
+                                <span
+                                    role="cell"
+                                    className="text-right font-mono text-[13px] text-muted-foreground"
+                                >
+                                    {normal}
+                                </span>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            )}
+        </section>
+    );
+}

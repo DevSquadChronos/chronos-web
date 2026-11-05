@@ -9,7 +9,7 @@ import type { BaselineRow } from '@/types/reports';
 const IN_RANGE_POINTS = 3;
 
 const ROW_CLASSES =
-    'grid min-w-min grid-cols-[minmax(200px,1.6fr)_minmax(120px,1fr)_minmax(88px,0.7fr)_minmax(140px,1fr)_minmax(56px,0.5fr)] items-center gap-x-4 px-4 tabular-nums';
+    'grid min-w-min grid-cols-[minmax(160px,1.6fr)_minmax(100px,1fr)_minmax(72px,0.7fr)_minmax(124px,1fr)_minmax(40px,0.5fr)] items-center gap-x-3 px-4 tabular-nums';
 
 type Props = {
     readonly rows: readonly BaselineRow[];
@@ -142,7 +142,7 @@ export default function BaselineTable({
                                 </span>
                                 <span
                                     role="cell"
-                                    className="text-right font-mono text-[13px]"
+                                    className="text-right font-mono text-[13px] whitespace-nowrap"
                                 >
                                     {row.low === null || row.high === null
                                         ? 'No baseline'
