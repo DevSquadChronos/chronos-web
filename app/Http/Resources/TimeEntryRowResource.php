@@ -23,7 +23,8 @@ class TimeEntryRowResource extends JsonResource
             'startedAt'      => $this->started_at->toIso8601ZuluString('millisecond'),
             'endedAt'        => $this->ended_at?->toIso8601ZuluString('millisecond'),
             'trackedSeconds' => $this->tracked_seconds + (int) $this->getAttribute('unsynced_seconds'),
-            'project'        => [
+            'source'         => $this->source,
+            'project'        => $this->project === null ? null : [
                 'id'   => $this->project->id,
                 'name' => $this->project->name,
             ],

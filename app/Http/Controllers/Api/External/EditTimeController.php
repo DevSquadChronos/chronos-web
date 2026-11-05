@@ -1,0 +1,28 @@
+<?php
+
+declare(strict_types = 1);
+
+namespace App\Http\Controllers\Api\External;
+
+use App\Actions\ExternalApi\AddPto;
+use App\Http\Middleware\AuthenticateExternalApiKey;
+use App\Http\Requests\Api\External\AddPtoRequest;
+use App\Http\Resources\Api\External\TimeEntryResource;
+use App\Models\OrganizationApiKey;
+use App\Models\TimeEntry;
+use Illuminate\Http\JsonResponse;
+
+class EditTimeController
+{
+    public function __invoke(AddPtoRequest $request, AddPto $addPto): JsonResponse
+    {
+        /** @var OrganizationApiKey $connection */
+        $connection = $request->attributes->get(AuthenticateExternalApiKey::CONNECTION_ATTRIBUTE);
+
+        $entry = $addPto->handle($connection, $request->member(), $request->start(), $request->end(), $request->reason());
+
+        return new TimeEntryResource(
+            TimeEntry::query()->withLatestAdjustment()->with(['project:id,name', 'task:id,title'])->findOrFail($entry->id),
+        )->response()->setStatusCode(201);
+    }
+}

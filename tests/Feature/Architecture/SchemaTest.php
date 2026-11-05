@@ -21,6 +21,7 @@ const ORGANIZATION_TABLES = [
     'jira_connections',
     'jira_projects',
     'jira_tasks',
+    'organization_api_keys',
     'monitoring_settings',
     'time_entries',
     'time_entry_adjustments',

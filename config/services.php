@@ -53,6 +53,10 @@ return [
         ],
     ],
 
+    'external_api' => [
+        'rate_limit' => (int) (env('EXTERNAL_API_RATE_LIMIT') ?: 600),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),
