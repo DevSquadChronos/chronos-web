@@ -41,25 +41,29 @@ class BuildOverviewReport
         $userIds    = $query->peopleIds;
         $window     = $query->window;
         $days       = $window->daySpans();
+        $workdays   = $window->endedWorkdays();
+        $today      = CarbonImmutable::now($window->timezone)->toDateString();
         $projectIds = $query->projectIds ?? $query->visibleProjectIds;
 
         $measured      = $this->measureTrackedTime->perPerson($userIds, $window, $projectIds, withPto: false);
         $dailyTracked  = $this->measureDailyTrackedTime->handle($userIds, $window, $projectIds);
         $dailyActivity = $this->measureDailyActivity->handle($userIds, $window, $projectIds);
 
-        [$flagMeasured, $flagActivity] = $query->projectIds === null
-            ? [$measured, $dailyActivity]
+        [$flagMeasured, $flagActivity, $flagDailyTracked] = $query->projectIds === null
+            ? [$measured, $dailyActivity, $dailyTracked]
             : [
                 $this->measureTrackedTime->perPerson($userIds, $window, $query->visibleProjectIds, withPto: false),
                 $this->measureDailyActivity->handle($userIds, $window, $query->visibleProjectIds),
+                $this->measureDailyTrackedTime->handle($userIds, $window, $query->visibleProjectIds),
             ];
 
         $baseline = $this->resolveActivityBaseline->handle($userIds, $window, $query->visibleProjectIds);
         $ptoDays  = $this->measurePtoDays->handle($userIds, $window);
 
-        $people = array_map(function (User $person) use ($measured, $dailyTracked, $dailyActivity, $flagMeasured, $flagActivity, $baseline, $ptoDays, $days): OverviewPersonDTO {
-            $ptoDates        = $ptoDays[$person->id] ?? [];
-            $expectedSeconds = $this->expectedSeconds($days, $ptoDates);
+        $people = array_map(function (User $person) use ($measured, $dailyTracked, $dailyActivity, $flagMeasured, $flagActivity, $flagDailyTracked, $baseline, $ptoDays, $days, $workdays, $today): OverviewPersonDTO {
+            $ptoDates           = $ptoDays[$person->id] ?? [];
+            $expectedSeconds    = $this->expectedSeconds($workdays, $ptoDates);
+            $pastTrackedSeconds = array_sum(array_filter($flagDailyTracked[$person->id] ?? [], fn(string $date) => $date < $today, ARRAY_FILTER_USE_KEY));
 
             return new OverviewPersonDTO(
                 userId: $person->id,
@@ -74,11 +78,12 @@ class BuildOverviewReport
                     [$person->id => $dailyActivity[$person->id] ?? []],
                 ),
                 expectedSeconds: $expectedSeconds,
-                flags: $this->flags($flagMeasured[$person->id], $flagActivity[$person->id] ?? [], $baseline[$person->id] ?? null, $expectedSeconds),
+                flags: $this->flags($flagMeasured[$person->id], $flagActivity[$person->id] ?? [], $baseline[$person->id] ?? null, $expectedSeconds, $pastTrackedSeconds),
                 days: array_map(fn(array $day) => $this->day(
                     $dailyTracked[$person->id][$day['date']] ?? 0,
                     $day['isWeekend'],
                     in_array($day['date'], $ptoDates, true),
+                    $day['date'] === $today,
                 ), $days),
             );
         }, $this->people($userIds));
@@ -136,38 +141,40 @@ class BuildOverviewReport
      * @param array<string, float> $activityByDay
      * @return list<ReportFlag>
      */
-    private function flags(array $measured, array $activityByDay, ?int $usualActivity, int $expectedSeconds): array
+    private function flags(array $measured, array $activityByDay, ?int $usualActivity, int $expectedSeconds, int $pastTrackedSeconds): array
     {
         $tracked = $measured['trackedSeconds'];
 
         return array_values(array_filter(ReportFlag::cases(), fn(ReportFlag $flag) => match ($flag) {
-            ReportFlag::BelowExpected => $expectedSeconds > 0 && $tracked * 100 < $expectedSeconds * self::BELOW_EXPECTED_PERCENT,
-            ReportFlag::AboveExpected => $expectedSeconds > 0 && $tracked * 100 > $expectedSeconds * self::ABOVE_EXPECTED_PERCENT,
+            ReportFlag::BelowExpected => $expectedSeconds > 0 && $pastTrackedSeconds * 100 < $expectedSeconds * self::BELOW_EXPECTED_PERCENT,
+            ReportFlag::AboveExpected => $expectedSeconds > 0 && $pastTrackedSeconds * 100 > $expectedSeconds * self::ABOVE_EXPECTED_PERCENT,
             ReportFlag::LowActivity   => $usualActivity !== null && array_any($activityByDay, fn(float $activity) => round($activity) < $usualActivity - self::ACTIVITY_RANGE_POINTS),
             ReportFlag::HighManual    => $measured['manualSeconds'] * 100 > $tracked * self::HIGH_MANUAL_PERCENT,
         }));
     }
 
     /**
-     * @param list<array{date: string, isWeekend: bool, from: CarbonImmutable, to: CarbonImmutable}> $days
+     * @param array<int, array{date: string, from: CarbonImmutable, to: CarbonImmutable}> $workdays
      * @param list<string> $ptoDates
      */
-    private function expectedSeconds(array $days, array $ptoDates): int
+    private function expectedSeconds(array $workdays, array $ptoDates): int
     {
-        return count(array_filter($days, fn(array $day) => !$day['isWeekend'] && !in_array($day['date'], $ptoDates, true))) * self::WORKDAY_SECONDS;
+        return count(array_filter($workdays, fn(array $day) => !in_array($day['date'], $ptoDates, true))) * self::WORKDAY_SECONDS;
     }
 
     /** @return array{seconds: int, state: OverviewDayState} */
-    private function day(int $seconds, bool $isWeekend, bool $isPto): array
+    private function day(int $seconds, bool $isWeekend, bool $isPto, bool $isToday): array
     {
         return [
             'seconds' => $seconds,
             'state'   => match (true) {
-                $isPto                             => OverviewDayState::Pto,
-                $seconds === 0                     => $isWeekend ? OverviewDayState::WeekendOff : OverviewDayState::Missing,
-                $seconds < self::SHORT_DAY_SECONDS => OverviewDayState::Short,
-                $seconds <= self::WORKDAY_SECONDS  => OverviewDayState::Expected,
-                default                            => OverviewDayState::Over,
+                $isPto                                         => OverviewDayState::Pto,
+                $seconds === 0 && $isWeekend                   => OverviewDayState::WeekendOff,
+                $isToday && $seconds < self::SHORT_DAY_SECONDS => OverviewDayState::InProgress,
+                $seconds === 0                                 => OverviewDayState::Missing,
+                $seconds < self::SHORT_DAY_SECONDS             => OverviewDayState::Short,
+                $seconds <= self::WORKDAY_SECONDS              => OverviewDayState::Expected,
+                default                                        => OverviewDayState::Over,
             },
         ];
     }

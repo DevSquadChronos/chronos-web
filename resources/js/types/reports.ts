@@ -64,7 +64,8 @@ export type OverviewDayState =
     | 'short'
     | 'missing'
     | 'weekend-off'
-    | 'pto';
+    | 'pto'
+    | 'in-progress';
 
 export type OverviewDay = {
     date: string;
