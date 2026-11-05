@@ -72,11 +72,11 @@ export default function BaselineTable({
     return (
         <div className="min-w-0 overflow-hidden rounded-2xl border border-border bg-card">
             <div
-                className="overflow-x-auto"
+                className="max-h-[420px] overflow-auto"
                 role="table"
                 aria-label="Activity vs. personal baseline"
             >
-                <div role="rowgroup">
+                <div role="rowgroup" className="sticky top-0 z-10">
                     <div
                         role="row"
                         className={cn(
