@@ -567,6 +567,11 @@ function estimateTrack(Organization $organization, JiraTask $jiraTask, int $seco
     userDashboardEntry($organization, $user, CarbonImmutable::parse($startedAt, 'UTC'), $seconds, ['project_id' => $task->project_id, 'task_id' => $task->id]);
 }
 
+function estimatesExport(User $viewer, array $query = []): TestResponse
+{
+    return actingAs($viewer)->get(route('reports.estimates.export', ['organization' => $viewer->currentOrganization->slug, ...$query]));
+}
+
 function estimatesProps(User $viewer, array $query = []): array
 {
     return reportsProps($viewer, ['tab' => 'estimates', 'estimate_group' => 'task', ...$query])['estimates'];

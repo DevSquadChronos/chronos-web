@@ -5,17 +5,11 @@ declare(strict_types = 1);
 use App\Enums\EstimateGroup;
 use App\Jobs\ExportEstimatesJob;
 use App\Models\Project;
-use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Testing\TestResponse;
 
 use function Pest\Laravel\actingAs;
-
-function estimatesExport(User $viewer, array $query = []): TestResponse
-{
-    return actingAs($viewer)->get(route('reports.estimates.export', ['organization' => $viewer->currentOrganization->slug, ...$query]));
-}
 
 function estimatesExportRows(TestResponse $response): array
 {
