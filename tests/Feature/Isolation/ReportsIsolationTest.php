@@ -60,3 +60,21 @@ test('manual time never includes another organization', function () {
     expect(array_column($summary['rows'], 'name'))->toBe(['Alice Dev'])
         ->and($summary['totals']['manualSeconds'])->toBe(3600);
 });
+
+test('the edit log never includes another organization', function () {
+    ['owner' => $ownerA, 'organization' => $organizationA, 'project' => $projectA] = reportsOrganization();
+
+    $ownerB        = User::factory()->withOrganization(role: DefaultOrganizationRoles::OWNER)->create(['name' => 'Bella Boss']);
+    $organizationB = $ownerB->currentOrganization;
+    $projectB      = $organizationB->run(fn() => Project::factory()->create(['name' => 'Borealis']));
+    $devB          = reportsMember($organizationB, 'Bruno Dev');
+    $devA          = reportsMember($organizationA, 'Alice Dev');
+
+    manualTimeAdded($organizationA, $devA, $projectA, 3600);
+    manualTimeAdded($organizationB, $devB, $projectB, 7200);
+
+    $log = reportsSlot($ownerA, 'manualEditLog', ['tab' => 'manual-time', 'person' => [$devB->id]]);
+
+    expect(array_column($log['data'], 'person'))->toBe(['Alice Dev'])
+        ->and($log['total'])->toBe(1);
+});

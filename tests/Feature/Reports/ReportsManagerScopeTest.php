@@ -114,3 +114,17 @@ test('a product manager sees manual time only for people in their scope', functi
     expect(array_column($summary['rows'], 'name'))->toBe(['Alice Peer'])
         ->and($summary['totals']['edits'])->toBe(1);
 });
+
+test('a product manager sees edits only for people in their scope', function () {
+    ['manager' => $manager, 'organization' => $organization, 'shared' => $shared, 'other' => $other] = reportsManagerOrganization();
+
+    $bob   = $organization->users()->where('name', 'Bob Stranger')->firstOrFail();
+    $alice = $organization->users()->where('name', 'Alice Peer')->firstOrFail();
+
+    manualTimeAdded($organization, $alice, $shared, 3600);
+    manualTimeAdded($organization, $bob, $other, 3600);
+
+    $log = reportsSlot($manager, 'manualEditLog', ['tab' => 'manual-time']);
+
+    expect(array_column($log['data'], 'person'))->toBe(['Alice Peer']);
+});

@@ -575,11 +575,14 @@ function manualTimeAdjustment(
     TimeEntryAdjustmentAction $action,
     ?array $changes = null,
     string $at = '2026-10-22 12:00:00',
+    ?User $actor = null,
+    string $reason = 'Forgot to start the tracker',
 ): TimeEntryAdjustment {
     return $organization->run(fn() => TimeEntryAdjustment::factory()->create([
         'time_entry_id' => $entry->id,
-        'user_id'       => $entry->user_id,
+        'user_id'       => $actor->id ?? $entry->user_id,
         'action'        => $action,
+        'reason'        => $reason,
         'changes'       => $changes,
         'created_at'    => CarbonImmutable::parse($at, 'UTC'),
     ]));
