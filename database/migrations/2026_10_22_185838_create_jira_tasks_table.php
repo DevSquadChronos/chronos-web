@@ -17,9 +17,16 @@ return new class extends Migration {
             $table->string('key');
             $table->string('name');
             $table->double('estimate_points')->nullable();
+            $table->timestamp('completed_at')->nullable();
+            $table->string('sprint_jira_id')->nullable();
+            $table->string('sprint_name')->nullable();
+            $table->timestamp('sprint_started_at')->nullable();
+            $table->string('epic_key')->nullable();
+            $table->string('epic_name')->nullable();
             $table->timestamps();
 
             $table->unique(['organization_id', 'jira_id']);
+            $table->index(['organization_id', 'completed_at']);
         });
 
         Schema::table('tasks', function (Blueprint $table) {

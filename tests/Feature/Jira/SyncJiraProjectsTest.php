@@ -49,9 +49,10 @@ function fakeJiraSite(array $projects, array $issues, ?Closure $beforeLastIssues
             ['id' => 'summary', 'name' => 'Summary', 'schema' => ['system' => 'summary']],
             ['id' => 'customfield_10016', 'name' => 'Story point estimate', 'schema' => ['custom' => 'com.pyxis.greenhopper.jira:jsw-story-points']],
             ['id' => 'customfield_10026', 'name' => 'Story Points', 'schema' => ['custom' => 'com.atlassian.jira.plugin.system.customfieldtypes:float']],
+            ['id' => 'customfield_10020', 'name' => 'Sprint', 'schema' => ['custom' => 'com.pyxis.greenhopper.jira:gh-sprint']],
         ]),
         'api.atlassian.com/ex/jira/*/rest/api/3/search/jql*' => function (Request $request) use ($issues, $lastProjectId, $beforeLastIssuesPage) {
-            preg_match('/^project = (\d+) AND statusCategory != Done$/', $request->data()['jql'], $matches);
+            preg_match('/^project = (\d+) AND \(statusCategory != Done OR statusCategoryChangedDate >= -90d\)$/', $request->data()['jql'], $matches);
 
             $projectIssues = array_values(array_filter($issues, fn(array $issue) => $issue['fields']['project']['id'] === $matches[1]));
             $offset        = (int) ($request->data()['nextPageToken'] ?? 0);
@@ -115,8 +116,8 @@ test('a first sync stores every project and open task of the site', function () 
     });
 
     Http::assertSent(fn(Request $request) => str_contains($request->url(), '/search/jql')
-        && $request->data()['jql'] === 'project = 10001 AND statusCategory != Done'
-        && $request->data()['fields'] === 'summary,project,customfield_10016,customfield_10026');
+        && $request->data()['jql'] === 'project = 10001 AND (statusCategory != Done OR statusCategoryChangedDate >= -90d)'
+        && $request->data()['fields'] === 'summary,project,status,statuscategorychangedate,parent,customfield_10016,customfield_10026,customfield_10020');
 
     foreach (Http::recorded() as [$request]) {
         expect($request->url())->toStartWith('https://api.atlassian.com/ex/jira/cloud-1/rest/api/3/')
@@ -314,5 +315,75 @@ test('a failed sync leaves every task as it was', function () {
 
         expect($task->refresh()->jira_task_id)->toBe($jiraTask->id)
             ->and(Task::query()->count())->toBe(1);
+    });
+});
+
+function jiraDoneFields(string $completedAt): array
+{
+    return ['status' => ['statusCategory' => ['key' => 'done']], 'statuscategorychangedate' => $completedAt];
+}
+
+test('a sync stores when an issue was completed, its last sprint and its epic', function () {
+    fakeJiraSite([jiraProjectPayload('10001', 'WEB', 'Website')], [
+        jiraIssuePayload('20001', 'WEB-1', 'Still open', '10001', ['status' => ['statusCategory' => ['key' => 'indeterminate']], 'statuscategorychangedate' => '2026-10-01T10:00:00.000+0000']),
+        jiraIssuePayload('20002', 'WEB-2', 'Shipped', '10001', [
+            ...jiraDoneFields('2026-10-21T14:30:00.000+0000'),
+            'customfield_10016' => 8,
+            'customfield_10020' => [
+                ['id' => 41, 'name' => 'Sprint 41', 'startDate' => '2026-10-06T09:00:00.000Z'],
+                ['id' => 42, 'name' => 'Sprint 42', 'startDate' => '2026-10-20T09:00:00.000Z'],
+            ],
+            'parent' => ['id' => '30001', 'key' => 'WEB-100', 'fields' => ['summary' => 'Reports', 'issuetype' => ['hierarchyLevel' => 1]]],
+        ]),
+        jiraIssuePayload('20003', 'WEB-3', 'Subtask', '10001', [
+            ...jiraDoneFields('2026-10-22T08:00:00.000+0000'),
+            'customfield_10020' => null,
+            'parent'            => ['id' => '20002', 'key' => 'WEB-2', 'fields' => ['summary' => 'Shipped', 'issuetype' => ['hierarchyLevel' => 0]]],
+        ]),
+    ]);
+
+    $organization = Organization::factory()->create();
+
+    $organization->run(function () {
+        $connection = JiraConnection::factory()->syncing()->create();
+
+        app(SyncJiraProjects::class)->handle($connection);
+
+        $tasks = JiraTask::query()->get()->keyBy('key');
+
+        expect($tasks['WEB-1']->completed_at)->toBeNull()
+            ->and($tasks['WEB-1']->sprint_jira_id)->toBeNull()
+            ->and($tasks['WEB-2']->completed_at?->toIso8601String())->toBe('2026-10-21T14:30:00+00:00')
+            ->and($tasks['WEB-2']->sprint_jira_id)->toBe('42')
+            ->and($tasks['WEB-2']->sprint_name)->toBe('Sprint 42')
+            ->and($tasks['WEB-2']->sprint_started_at?->toIso8601String())->toBe('2026-10-20T09:00:00+00:00')
+            ->and($tasks['WEB-2']->epic_key)->toBe('WEB-100')
+            ->and($tasks['WEB-2']->epic_name)->toBe('Reports')
+            ->and($tasks['WEB-3']->completed_at)->not->toBeNull()
+            ->and($tasks['WEB-3']->sprint_jira_id)->toBeNull()
+            ->and($tasks['WEB-3']->epic_key)->toBeNull();
+    });
+});
+
+test('a sync keeps completed tasks jira no longer returns and drops open ones', function () {
+    $organization = Organization::factory()->create();
+
+    $organization->run(function () {
+        $connection = JiraConnection::factory()->synced()->create();
+        $web        = JiraProject::factory()->for($connection)->create(['jira_id' => '10001', 'key' => 'WEB', 'name' => 'Website']);
+
+        JiraTask::factory()->for($web)->completed()->create(['jira_id' => '20007', 'key' => 'WEB-7']);
+        JiraTask::factory()->for($web)->create(['jira_id' => '20008', 'key' => 'WEB-8']);
+        JiraTask::factory()->for($web)->completed()->create(['jira_id' => '20009', 'key' => 'WEB-9']);
+
+        fakeJiraSite([jiraProjectPayload('10001', 'WEB', 'Website')], [
+            jiraIssuePayload('20009', 'WEB-9', 'Reopened', '10001', ['status' => ['statusCategory' => ['key' => 'new']]]),
+        ]);
+
+        app(SyncJiraProjects::class)->handle($connection);
+
+        expect(JiraTask::query()->orderBy('key')->pluck('key')->all())->toBe(['WEB-7', 'WEB-9'])
+            ->and(JiraTask::query()->where('key', 'WEB-7')->value('completed_at'))->not->toBeNull()
+            ->and(JiraTask::query()->where('key', 'WEB-9')->value('completed_at'))->toBeNull();
     });
 });

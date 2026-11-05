@@ -37,6 +37,12 @@ class JiraService
 
     private const string STORY_POINTS_NAME = 'Story Points';
 
+    private const string SPRINT_SCHEMA = 'com.pyxis.greenhopper.jira:gh-sprint';
+
+    private const string SPRINT_NAME = 'Sprint';
+
+    private const string COMPLETED_LOOKBACK = '-90d';
+
     private const int PROJECTS_PAGE_SIZE = 50;
 
     private const int ISSUES_PAGE_SIZE = 100;
@@ -137,20 +143,26 @@ class JiraService
     }
 
     /**
-     * @return list<string>
+     * @return array{storyPoints: list<string>, sprints: list<string>}
      *
      * @throws JiraConnectionFailed
      */
-    public function fetchStoryPointFieldIds(string $cloudId, string $accessToken): array
+    public function fetchFieldIds(string $cloudId, string $accessToken): array
     {
-        $fieldIds = [];
+        $fieldIds = ['storyPoints' => [], 'sprints' => []];
 
         foreach ($this->listOf($this->apiGet($cloudId, $accessToken, '/field')->json()) as $field) {
-            $isStoryPoints = ($field['schema']['custom'] ?? null) === self::STORY_POINTS_SCHEMA
-                || ($field['name'] ?? null) === self::STORY_POINTS_NAME;
+            if (!is_string($field['id'] ?? null)) {
+                continue;
+            }
 
-            if ($isStoryPoints && is_string($field['id'] ?? null)) {
-                $fieldIds[] = $field['id'];
+            $schema = $field['schema']['custom'] ?? null;
+            $name   = $field['name'] ?? null;
+
+            if ($schema === self::STORY_POINTS_SCHEMA || $name === self::STORY_POINTS_NAME) {
+                $fieldIds['storyPoints'][] = $field['id'];
+            } elseif ($schema === self::SPRINT_SCHEMA || $name === self::SPRINT_NAME) {
+                $fieldIds['sprints'][] = $field['id'];
             }
         }
 
@@ -158,12 +170,12 @@ class JiraService
     }
 
     /**
-     * @param list<string> $storyPointFieldIds
+     * @param array{storyPoints: list<string>, sprints: list<string>} $fieldIds
      * @return list<JiraIssue>
      *
      * @throws JiraConnectionFailed
      */
-    public function fetchOpenIssues(string $cloudId, string $accessToken, string $projectId, array $storyPointFieldIds): array
+    public function fetchIssues(string $cloudId, string $accessToken, string $projectId, array $fieldIds): array
     {
         if (!ctype_digit($projectId)) {
             throw new InvalidArgumentException("Jira project id [{$projectId}] is not numeric.");
@@ -174,8 +186,9 @@ class JiraService
 
         do {
             $query = [
-                'jql'        => "project = {$projectId} AND statusCategory != Done",
-                'fields'     => implode(',', ['summary', 'project', ...$storyPointFieldIds]),
+                // ponytail: an issue completed more than COMPLETED_LOOKBACK before the next sync is never stored; widen it if syncs get rarer
+                'jql'        => "project = {$projectId} AND (statusCategory != Done OR statusCategoryChangedDate >= " . self::COMPLETED_LOOKBACK . ')',
+                'fields'     => implode(',', ['summary', 'project', 'status', 'statuscategorychangedate', 'parent', ...$fieldIds['storyPoints'], ...$fieldIds['sprints']]),
                 'maxResults' => self::ISSUES_PAGE_SIZE,
             ];
 
@@ -186,7 +199,7 @@ class JiraService
             $response = $this->apiGet($cloudId, $accessToken, '/search/jql', $query);
 
             foreach ($this->listOf($response->json('issues')) as $issue) {
-                $issues[] = JiraIssue::fromArray($issue, $storyPointFieldIds);
+                $issues[] = JiraIssue::fromArray($issue, $fieldIds['storyPoints'], $fieldIds['sprints']);
             }
 
             $nextPageToken = $response->json('nextPageToken');

@@ -178,3 +178,21 @@ test("another organization's tasks are never touched", function () {
             ->and(Task::query()->count())->toBe(1);
     });
 });
+
+test('completed jira tasks never become new live tasks but keep the tasks they already have', function () {
+    $organization = Organization::factory()->create();
+
+    $organization->run(function () {
+        $project    = Project::factory()->create();
+        $connection = JiraConnection::factory()->synced()->create();
+        $linked     = JiraProject::factory()->for($connection)->linkedTo($project)->create();
+        $tracked    = JiraTask::factory()->for($linked)->completed()->create();
+        JiraTask::factory()->for($linked)->completed()->create();
+        $existing = Task::factory()->fromJira($tracked)->create(['project_id' => $project->id]);
+
+        app(SyncLinkedJiraTasks::class)->handle($connection);
+
+        expect(Task::query()->pluck('id')->all())->toBe([$existing->id])
+            ->and($existing->refresh()->jira_task_id)->toBe($tracked->id);
+    });
+});

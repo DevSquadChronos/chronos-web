@@ -30,11 +30,11 @@ class SyncJiraProjects
         try {
             $accessToken = $this->refreshJiraAccessToken->handle($connection);
             $projects    = $this->jira->fetchProjects($connection->cloud_id, $accessToken);
-            $fieldIds    = $this->jira->fetchStoryPointFieldIds($connection->cloud_id, $accessToken);
+            $fieldIds    = $this->jira->fetchFieldIds($connection->cloud_id, $accessToken);
             $issues      = [];
 
             foreach ($projects as $project) {
-                array_push($issues, ...$this->jira->fetchOpenIssues($connection->cloud_id, $accessToken, $project->id, $fieldIds));
+                array_push($issues, ...$this->jira->fetchIssues($connection->cloud_id, $accessToken, $project->id, $fieldIds));
             }
         } catch (JiraConnectionFailed $exception) {
             Log::warning('Jira sync failed', [
@@ -92,22 +92,29 @@ class SyncJiraProjects
             }
 
             $tasks[] = [
-                'organization_id' => $connection->organization_id,
-                'jira_project_id' => $projectIds->get($issue->projectId),
-                'jira_id'         => $issue->id,
-                'key'             => $issue->key,
-                'name'            => $issue->name,
-                'estimate_points' => $issue->estimatePoints,
+                'organization_id'   => $connection->organization_id,
+                'jira_project_id'   => $projectIds->get($issue->projectId),
+                'jira_id'           => $issue->id,
+                'key'               => $issue->key,
+                'name'              => $issue->name,
+                'estimate_points'   => $issue->estimatePoints,
+                'completed_at'      => $issue->completedAt,
+                'sprint_jira_id'    => $issue->sprintId,
+                'sprint_name'       => $issue->sprintName,
+                'sprint_started_at' => $issue->sprintStartedAt,
+                'epic_key'          => $issue->epicKey,
+                'epic_name'         => $issue->epicName,
             ];
         }
 
         foreach (array_chunk($tasks, self::UPSERT_CHUNK_SIZE) as $chunk) {
-            JiraTask::query()->upsert($chunk, ['organization_id', 'jira_id'], ['key', 'name', 'jira_project_id', 'estimate_points']);
+            JiraTask::query()->upsert($chunk, ['organization_id', 'jira_id'], ['key', 'name', 'jira_project_id', 'estimate_points', 'completed_at', 'sprint_jira_id', 'sprint_name', 'sprint_started_at', 'epic_key', 'epic_name']);
         }
 
         JiraTask::query()
             ->where('organization_id', $connection->organization_id)
             ->whereNotIn('jira_id', array_column($tasks, 'jira_id'))
+            ->whereNull('completed_at')
             ->delete();
 
         $this->syncLinkedJiraTasks->handle($connection);
