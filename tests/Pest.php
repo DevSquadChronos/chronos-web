@@ -8,6 +8,7 @@ use App\Models\Project;
 use App\Models\SigningKey;
 use App\Models\Task;
 use App\Models\TimeEntry;
+use App\Models\TrackingSession;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Carbon\CarbonImmutable;
@@ -526,4 +527,52 @@ function reportsMember(Organization $organization, string $name, string $role = 
 function reportsTrack(Organization $organization, User $user, Project $project, string $startedAt = '2026-10-21 10:00:00'): void
 {
     userDashboardEntry($organization, $user, CarbonImmutable::parse($startedAt, 'UTC'), 600, ['project_id' => $project->id]);
+}
+
+function baselineSession(Organization $organization, User $user, ?Project $project = null): TrackingSession
+{
+    return $organization->run(function () use ($user, $project): TrackingSession {
+        $attributes = $project instanceof Project
+            ? ['task_id' => Task::factory()->create(['project_id' => $project->id])->id]
+            : [];
+
+        return TrackingSession::factory()->startedBy($user)->create($attributes);
+    });
+}
+
+/**
+ * Inserts one activity row per minute, starting at `$from` in `$timezone`, with keyboard and mouse both at `$activity`.
+ */
+function trackActivity(TrackingSession $session, string $from, int $minutes, int $activity, string $timezone = 'UTC'): void
+{
+    $start = CarbonImmutable::parse($from, $timezone)->utc();
+    $rows  = [];
+
+    for ($minute = 0; $minute < $minutes; $minute++) {
+        $rows[] = [
+            'organization_id'           => $session->organization_id,
+            'tracking_session_id'       => $session->id,
+            'keyboard_activity_percent' => $activity,
+            'mouse_activity_percent'    => $activity,
+            'captured_at'               => $start->addMinutes($minute)->format('Y-m-d H:i:s'),
+            'created_at'                => now(),
+            'updated_at'                => now(),
+        ];
+    }
+
+    foreach (array_chunk($rows, 500) as $chunk) {
+        DB::table('activities')->insert($chunk);
+    }
+}
+
+/**
+ * Gives `$session`'s person a usual level: one 10-minute block at `$activity` on each of the `$days` days before `$periodStart`.
+ */
+function trackBaseline(TrackingSession $session, string $periodStart, int $activity, int $days = 10, string $timezone = 'UTC'): void
+{
+    $first = CarbonImmutable::parse($periodStart, $timezone);
+
+    for ($day = 1; $day <= $days; $day++) {
+        trackActivity($session, $first->subDays($day)->format('Y-m-d') . ' 10:00', 10, $activity, $timezone);
+    }
 }

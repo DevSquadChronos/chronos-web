@@ -1,6 +1,7 @@
 import { Head, usePage } from '@inertiajs/react';
 import { Users } from 'lucide-react';
 import SectionEmptyState from '@/components/dashboard/section-empty-state';
+import ActivityBaselineTab from '@/components/reports/activity-baseline/activity-baseline-tab';
 import ReportDateRange from '@/components/reports/report-date-range';
 import ReportFilters from '@/components/reports/report-filters';
 import ReportTabs from '@/components/reports/report-tabs';
@@ -9,6 +10,8 @@ import { useAutoSaveTimezone } from '@/hooks/use-auto-save-timezone';
 import { useReportQuery } from '@/hooks/use-report-query';
 import type { Organization } from '@/types';
 import type { ReportsPageProps } from '@/types/reports';
+
+const ACTIVITY_BASELINE_TAB = 'activity-baseline';
 
 type PageProps = ReportsPageProps & {
     organizations: Organization[];
@@ -97,7 +100,9 @@ export default function Reports() {
                 </div>
 
                 <ReportTabs tabs={tabs} value={tab} onChange={setTab}>
-                    {hasPeople ? (
+                    {hasPeople && tab === ACTIVITY_BASELINE_TAB ? (
+                        <ActivityBaselineTab />
+                    ) : hasPeople ? (
                         <div className="rounded-2xl border border-dashed border-border px-6 py-12 text-center text-sm font-medium text-muted-foreground">
                             {activeTabLabel} data will appear here.
                         </div>

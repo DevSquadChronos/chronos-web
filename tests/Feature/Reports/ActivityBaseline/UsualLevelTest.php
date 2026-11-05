@@ -1,0 +1,68 @@
+<?php
+
+declare(strict_types = 1);
+
+use Carbon\CarbonImmutable;
+use Tests\Support\ActivityBaselineReport;
+
+test('the usual level comes from the 8 weeks before the period and leaves the period out', function () {
+    ['owner' => $owner, 'organization' => $organization] = reportsOrganization();
+    $ana                                                 = reportsMember($organization, 'Ana');
+    $session                                             = baselineSession($organization, $ana);
+
+    trackBaseline($session, '2026-10-19', 70);
+    trackActivity($session, '2026-10-19 09:00', 300, 60);
+
+    $row = ActivityBaselineReport::rowOf(ActivityBaselineReport::rows($owner), $ana);
+
+    expect($row['usual'])->toBe(70)
+        ->and($row['low'])->toBe(62)
+        ->and($row['high'])->toBe(78)
+        ->and($row['activity'])->toBe(60)
+        ->and($row['vsUsual'])->toBe(-10)
+        ->and(ActivityBaselineReport::periods($row))->toBe([
+            ['date' => '2026-10-19', 'start' => '09:00', 'end' => '14:00', 'activity' => 60],
+        ]);
+});
+
+test('activity older than 8 weeks before the period does not count', function () {
+    ['owner' => $owner, 'organization' => $organization] = reportsOrganization();
+    $ana                                                 = reportsMember($organization, 'Ana');
+    $session                                             = baselineSession($organization, $ana);
+
+    trackBaseline($session, '2026-10-19', 70);
+    trackActivity($session, CarbonImmutable::parse('2026-10-19')->subDays(57)->format('Y-m-d') . ' 10:00', 600, 10);
+
+    expect(ActivityBaselineReport::rowOf(ActivityBaselineReport::rows($owner), $ana)['usual'])->toBe(70);
+});
+
+test('a person needs 10 tracked days before the period to get a usual level', function (int $days, ?int $usual) {
+    ['owner' => $owner, 'organization' => $organization] = reportsOrganization();
+    $bruno                                               = reportsMember($organization, 'Bruno');
+    $session                                             = baselineSession($organization, $bruno);
+
+    trackBaseline($session, '2026-10-19', 70, days: $days);
+    trackActivity($session, '2026-10-19 09:00', 60, 20);
+
+    $row = ActivityBaselineReport::rowOf(ActivityBaselineReport::rows($owner), $bruno);
+
+    expect($row['usual'])->toBe($usual)
+        ->and($row['activity'])->toBe(20)
+        ->and(count($row['flaggedPeriods']) > 0)->toBe($usual !== null);
+})->with([
+    'nine days, no baseline' => [9, null],
+    'ten days, baseline'     => [10, 70],
+]);
+
+test('manual time without activity rows does not change the usual level', function () {
+    ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
+    $ana                                                                        = reportsMember($organization, 'Ana');
+
+    trackBaseline(baselineSession($organization, $ana), '2026-10-19', 70);
+    userDashboardEntry($organization, $ana, CarbonImmutable::parse('2026-10-15 09:00:00', 'UTC'), 4 * 3600, [
+        'project_id'           => $project->id,
+        'manually_adjusted_at' => now(),
+    ]);
+
+    expect(ActivityBaselineReport::rowOf(ActivityBaselineReport::rows($owner), $ana)['usual'])->toBe(70);
+});

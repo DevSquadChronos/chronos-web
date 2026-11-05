@@ -4,13 +4,17 @@ declare(strict_types = 1);
 
 namespace App\Http\Controllers;
 
+use App\Actions\Reports\ActivityBaseline\BuildActivityBaselineReport;
 use App\Actions\Reports\BuildReportFilterOptions;
 use App\Actions\Reports\ResolveReportQuery;
 use App\Actions\Reports\ResolveReportWindow;
+use App\DTO\Reports\ReportQueryDTO;
 use App\Enums\ReportTab;
 use App\Http\Requests\Reports\ReportsRequest;
+use App\Http\Resources\Reports\BaselineRowResource;
 use App\Models\Organization;
 use App\Models\User;
+use Inertia\DeferProp;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -21,6 +25,7 @@ class ReportsController
         ResolveReportWindow $resolveReportWindow,
         ResolveReportQuery $resolveReportQuery,
         BuildReportFilterOptions $buildReportFilterOptions,
+        BuildActivityBaselineReport $buildActivityBaselineReport,
     ): Response {
         /** @var Organization $organization */
         $organization = tenant();
@@ -53,6 +58,21 @@ class ReportsController
             ],
             ...$buildReportFilterOptions->handle($organization, $query),
             'hasPeople' => $query->hasPeople(),
+            ...$this->baselineProps($user, $query, $buildActivityBaselineReport),
         ]);
+    }
+
+    /** @return array<string, DeferProp> */
+    private function baselineProps(User $user, ReportQueryDTO $query, BuildActivityBaselineReport $buildActivityBaselineReport): array
+    {
+        if ($query->tab !== ReportTab::ActivityBaseline) {
+            return [];
+        }
+
+        return [
+            'baseline' => Inertia::defer(fn(): array => BaselineRowResource::collection(
+                $buildActivityBaselineReport->handle($user, $query),
+            )->resolve()),
+        ];
     }
 }
