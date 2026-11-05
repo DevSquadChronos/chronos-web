@@ -54,7 +54,7 @@ function BaselineContent({ organization, query }: Props) {
 
     return (
         <div className="flex flex-col gap-3">
-            <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="flex flex-col items-start gap-3">
                 <div className="flex min-w-0 flex-col gap-0.5">
                     <h2 className="text-base/6 font-bold text-foreground">
                         Activity vs. personal baseline
