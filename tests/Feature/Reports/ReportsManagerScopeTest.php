@@ -2,30 +2,9 @@
 
 declare(strict_types = 1);
 
-use App\Models\Project;
 use App\Support\DefaultOrganizationRoles;
 
 use function Pest\Laravel\actingAs;
-
-/** @return array{manager: App\Models\User, organization: App\Models\Organization, shared: Project, other: Project} */
-function reportsManagerOrganization(): array
-{
-    ['owner' => $owner, 'organization' => $organization, 'project' => $shared] = reportsOrganization();
-
-    $manager = reportsMember($organization, 'Pat Manager', DefaultOrganizationRoles::MANAGER);
-    $manager->update(['current_organization_id' => $organization->id]);
-
-    $other = $organization->run(fn() => Project::factory()->create(['name' => 'Hidden']));
-
-    $alice = reportsMember($organization, 'Alice Peer');
-    $bob   = reportsMember($organization, 'Bob Stranger');
-
-    attachToProject($organization, $shared, $manager);
-    attachToProject($organization, $shared, $alice);
-    attachToProject($organization, $other, $bob);
-
-    return ['manager' => $manager, 'organization' => $organization, 'shared' => $shared, 'other' => $other];
-}
 
 test('a product manager sees only project peers and themself in the people and team counts', function () {
     ['manager' => $manager] = reportsManagerOrganization();

@@ -537,6 +537,26 @@ function reportsMember(Organization $organization, string $name, string $role = 
     return $user;
 }
 
+/** @return array{manager: User, organization: Organization, shared: Project, other: Project} */
+function reportsManagerOrganization(): array
+{
+    ['owner' => $owner, 'organization' => $organization, 'project' => $shared] = reportsOrganization();
+
+    $manager = reportsMember($organization, 'Pat Manager', DefaultOrganizationRoles::MANAGER);
+    $manager->update(['current_organization_id' => $organization->id]);
+
+    $other = $organization->run(fn() => Project::factory()->create(['name' => 'Hidden']));
+
+    $alice = reportsMember($organization, 'Alice Peer');
+    $bob   = reportsMember($organization, 'Bob Stranger');
+
+    attachToProject($organization, $shared, $manager);
+    attachToProject($organization, $shared, $alice);
+    attachToProject($organization, $other, $bob);
+
+    return ['manager' => $manager, 'organization' => $organization, 'shared' => $shared, 'other' => $other];
+}
+
 /** @param array<string, mixed> $attributes */
 function reportsTrack(Organization $organization, User $user, Project $project, string $startedAt = '2026-10-21 10:00:00', int $seconds = 600, array $attributes = []): void
 {
