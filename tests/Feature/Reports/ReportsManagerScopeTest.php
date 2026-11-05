@@ -65,6 +65,27 @@ test('the project filter for a product manager never lists someone outside their
     expect(reportsOfferedPeople($props))->toBe(['Alice Peer']);
 });
 
+test('hours by project counts only the time of people and projects a product manager can see', function () {
+    ['manager' => $manager, 'organization' => $organization, 'shared' => $shared, 'other' => $other] = reportsManagerOrganization();
+
+    $alice = $organization->users()->where('name', 'Alice Peer')->firstOrFail();
+    $bob   = $organization->users()->where('name', 'Bob Stranger')->firstOrFail();
+
+    reportsTrack($organization, $manager, $shared, seconds: 3600);
+    reportsTrack($organization, $alice, $shared, '2026-10-22 10:00:00', 3600);
+    reportsTrack($organization, $alice, $other, '2026-10-22 12:00:00', 7200);
+    reportsTrack($organization, $bob, $shared, '2026-10-23 10:00:00', 7200);
+    reportsTrack($organization, $bob, $other, '2026-10-23 12:00:00', 7200);
+
+    $section = reportsHoursByProject($manager);
+
+    expect(array_column($section['projects'], 'name'))->toBe(['Apollo'])
+        ->and($section['totalSeconds'])->toBe(7200)
+        ->and($section['projects'][0]['share'])->toBe(100)
+        ->and(array_column($section['projects'][0]['people'], 'name'))->toEqualCanonicalizing(['Pat Manager', 'Alice Peer'])
+        ->and($section['peopleCount'])->toBe(2);
+});
+
 test('a product manager without peers sees only themself', function () {
     ['owner' => $owner, 'organization' => $organization] = reportsOrganization();
 
@@ -98,4 +119,21 @@ test('a role with nobody in the visible set is still listed with a zero count', 
 
     expect($teams->has(DefaultOrganizationRoles::ADMIN))->toBeTrue()
         ->and($teams[DefaultOrganizationRoles::ADMIN]['count'])->toBe(0);
+});
+
+test('hours by project lists only people a product manager can see in the person grouping', function () {
+    ['manager' => $manager, 'organization' => $organization, 'shared' => $shared, 'other' => $other] = reportsManagerOrganization();
+
+    $alice = $organization->users()->where('name', 'Alice Peer')->firstOrFail();
+    $bob   = $organization->users()->where('name', 'Bob Stranger')->firstOrFail();
+
+    reportsTrack($organization, $alice, $shared, seconds: 3600);
+    reportsTrack($organization, $alice, $other, '2026-10-22 12:00:00', 7200);
+    reportsTrack($organization, $bob, $shared, '2026-10-23 10:00:00', 7200);
+
+    $people = reportsHoursByProject($manager)['people'];
+
+    expect(array_column($people, 'name'))->toBe(['Alice Peer'])
+        ->and($people[0]['seconds'])->toBe(3600)
+        ->and(array_column($people[0]['projects'], 'name'))->toBe(['Apollo']);
 });

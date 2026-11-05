@@ -12,6 +12,7 @@ use App\Http\Controllers\ProjectMembersController;
 use App\Http\Controllers\ProjectsController;
 use App\Http\Controllers\ProjectTasksController;
 use App\Http\Controllers\ReportsController;
+use App\Http\Controllers\ReportsHoursByProjectController;
 use App\Http\Controllers\ScreencastsController;
 use App\Http\Controllers\Settings\IntegrationsController;
 use App\Http\Controllers\Settings\JiraIntegrationController;
@@ -33,6 +34,7 @@ Route::prefix('dashboard')->as('dashboard.')->group(function () {
 
 Route::prefix('reports')->as('reports.')->group(function () {
     Route::get('/', [ReportsController::class, 'index'])->name('index');
+    Route::get('/hours-by-project/export', [ReportsHoursByProjectController::class, 'export'])->middleware('throttle:10,1')->name('hours-by-project.export');
 });
 
 Route::prefix('time')->as('time.')->group(function () {

@@ -523,7 +523,33 @@ function reportsMember(Organization $organization, string $name, string $role = 
     return $user;
 }
 
-function reportsTrack(Organization $organization, User $user, Project $project, string $startedAt = '2026-10-21 10:00:00'): void
+function reportsTrack(Organization $organization, User $user, Project $project, string $startedAt = '2026-10-21 10:00:00', int $seconds = 600): void
 {
-    userDashboardEntry($organization, $user, CarbonImmutable::parse($startedAt, 'UTC'), 600, ['project_id' => $project->id]);
+    userDashboardEntry($organization, $user, CarbonImmutable::parse($startedAt, 'UTC'), $seconds, ['project_id' => $project->id]);
+}
+
+/** @param array<string, mixed> $query */
+function reportsHoursByProjectExportUrl(Organization $organization, array $query = []): string
+{
+    return route('reports.hours-by-project.export', ['organization' => $organization->slug, ...$query]);
+}
+
+/**
+ * @param array<string, mixed> $query
+ * @return ?array<string, mixed>
+ */
+function reportsHoursByProject(User $viewer, array $query = []): ?array
+{
+    $url = reportsUrl($viewer->currentOrganization, $query);
+
+    $page = actingAs($viewer)->get($url)->assertOk()->viewData('page');
+
+    return actingAs($viewer)
+        ->get($url, [
+            'X-Inertia-Version'           => $page['version'],
+            'X-Inertia-Partial-Component' => 'reports/index',
+            'X-Inertia-Partial-Data'      => 'hoursByProject',
+        ])
+        ->assertOk()
+        ->viewData('page')['props']['hoursByProject'] ?? null;
 }

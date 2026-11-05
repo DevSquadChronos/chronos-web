@@ -9,7 +9,10 @@ import type { DashboardPeriod, DashboardWindow } from '@/types/dashboard';
 
 const DAYS_AFTER_RANGE_START = 44;
 
-const PERIOD_TRIGGER_CLASSES =
+export const PERIOD_LIST_CLASSES =
+    'h-[42px]! gap-0.5 overflow-y-hidden rounded-2xl border border-input bg-card p-1 dark:border-input dark:bg-card';
+
+export const PERIOD_TRIGGER_CLASSES =
     'h-8 flex-none rounded-lg px-3.5 py-0 text-[13px]/[18px] font-medium text-muted-foreground hover:bg-transparent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none dark:text-muted-foreground dark:hover:text-foreground data-[state=active]:bg-segment data-[state=active]:font-semibold data-[state=active]:text-white data-[state=active]:hover:text-white dark:data-[state=active]:bg-segment dark:data-[state=active]:text-white dark:data-[state=active]:hover:text-white aria-selected:bg-segment aria-selected:font-semibold aria-selected:text-white aria-selected:hover:text-white dark:aria-selected:bg-segment dark:aria-selected:text-white dark:aria-selected:hover:text-white';
 
 const PRESET_OPTIONS = PERIOD_OPTIONS.filter(
@@ -94,7 +97,7 @@ export default function PeriodTabs({
                 onValueChange={selectPeriod}
                 className="max-w-full"
             >
-                <TabsList className="h-[42px]! gap-0.5 overflow-y-hidden rounded-2xl border border-input bg-card p-1 dark:border-input dark:bg-card">
+                <TabsList className={PERIOD_LIST_CLASSES}>
                     {PRESET_OPTIONS.map((option) => (
                         <TabsTrigger
                             key={option.value}
