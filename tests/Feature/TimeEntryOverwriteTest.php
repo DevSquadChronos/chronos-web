@@ -2,8 +2,10 @@
 
 declare(strict_types = 1);
 
+use App\Enums\TimeEntryAdjustmentAction;
 use App\Models\Screenshot;
 use App\Models\TimeEntry;
+use App\Models\TimeEntryAdjustment;
 use App\Models\User;
 
 use function Pest\Laravel\actingAs;
@@ -83,6 +85,30 @@ test('a confirmed overwrite splits an entry that spans the new one and moves the
         expect($tail->task_id)->toBe($task->id)
             ->and($tail->id)->not->toBe($spanning->id)
             ->and($late->fresh()->time_entry_id)->toBe($tail->id);
+    });
+});
+
+test('a confirmed overwrite marks the re-created tail of a split entry with its source', function () {
+    $member       = User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $project      = editTimeProjectFor($organization, $member);
+    $spanning     = editTimeEntryFor($organization, $member, $project, '2026-09-15T12:00:00Z', '2026-09-15T16:00:00Z');
+
+    actingAs($member)
+        ->post(timeEntryStoreUrl($organization), timeEntryStorePayload($project, ['overwrite' => true]))
+        ->assertSessionHasNoErrors();
+
+    $organization->run(function () use ($spanning) {
+        $tail   = TimeEntry::query()->where('started_at', '2026-09-15 14:30:00')->sole();
+        $manual = TimeEntry::query()->where('started_at', '2026-09-15 13:00:00')->sole();
+
+        $created = fn(TimeEntry $entry) => TimeEntryAdjustment::query()
+            ->whereBelongsTo($entry)
+            ->where('action', TimeEntryAdjustmentAction::Created)
+            ->sole();
+
+        expect($created($tail)->changes['after']['split_from'])->toBe($spanning->id)
+            ->and($created($manual)->changes['after'])->not->toHaveKey('split_from');
     });
 });
 

@@ -46,13 +46,21 @@ test('the creation records the actor, the action and the reason', function () {
         ->post(timeEntryStoreUrl($organization), timeEntryStorePayload($project))
         ->assertSessionHasNoErrors();
 
-    $organization->run(function () use ($member) {
+    $organization->run(function () use ($member, $project) {
         $adjustment = TimeEntryAdjustment::query()->sole();
 
         expect($adjustment->action)->toBe(TimeEntryAdjustmentAction::Created)
             ->and($adjustment->user_id)->toBe($member->id)
             ->and($adjustment->reason)->toBe('Tracker was closed during the client call')
-            ->and($adjustment->changes)->toBeNull();
+            ->and($adjustment->changes)->toEqual([
+                'before' => [],
+                'after'  => [
+                    'started_at' => '2026-09-15T13:00:00.000Z',
+                    'ended_at'   => '2026-09-15T14:30:00.000Z',
+                    'project_id' => $project->id,
+                    'task_id'    => $adjustment->timeEntry->task_id,
+                ],
+            ]);
     });
 });
 
