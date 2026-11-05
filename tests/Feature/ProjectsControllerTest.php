@@ -940,54 +940,54 @@ test('clearing filters returns the current tab to its full list', function () {
 });
 
 test('the projects list shows the product manager of each project', function () {
-    $owner        = User::factory()->withOrganization()->create();
-    $organization = $owner->currentOrganization;
-    $john         = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
-    $developer    = activeMemberOf($organization);
+    $owner            = User::factory()->withOrganization()->create();
+    $organization     = $owner->currentOrganization;
+    $productManager   = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
+    $nonManagerMember = activeMemberOf($organization);
 
-    $organization->run(function () use ($organization, $john, $developer) {
-        $managed = Project::factory()->create(['name' => 'Alpha']);
-        attachToProject($organization, $managed, $developer);
-        attachToProject($organization, $managed, $john);
+    $organization->run(function () use ($organization, $productManager, $nonManagerMember) {
+        $managedProject = Project::factory()->create(['name' => 'Alpha']);
+        attachToProject($organization, $managedProject, $nonManagerMember);
+        attachToProject($organization, $managedProject, $productManager);
 
-        attachToProject($organization, Project::factory()->create(['name' => 'Beta']), $developer);
+        attachToProject($organization, Project::factory()->create(['name' => 'Beta']), $nonManagerMember);
     });
 
     actingAs($owner)
         ->get(route('projects.index', ['organization' => $organization->slug]))
         ->assertInertia(fn($page) => $page
-            ->where('projects.data.0.managers', [['id' => $john->id, 'name' => $john->name, 'avatar' => $john->avatar]])
+            ->where('projects.data.0.managers', [['id' => $productManager->id, 'name' => $productManager->name, 'avatar' => $productManager->avatar]])
             ->where('projects.data.1.managers', [])
             ->missing('projects.data.0.createdAt'));
 });
 
 test('every product manager of a project is listed, earliest first', function () {
-    $owner        = User::factory()->withOrganization()->create();
-    $organization = $owner->currentOrganization;
-    $later        = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
-    $earlier      = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
+    $owner                  = User::factory()->withOrganization()->create();
+    $organization           = $owner->currentOrganization;
+    $laterAssignedManager   = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
+    $earlierAssignedManager = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
 
-    $organization->run(function () use ($organization, $later, $earlier) {
+    $organization->run(function () use ($organization, $laterAssignedManager, $earlierAssignedManager) {
         $project = Project::factory()->create();
-        attachToProject($organization, $project, $later);
-        $this->travelTo(now()->subDay(), fn() => attachToProject($organization, $project, $earlier));
+        attachToProject($organization, $project, $laterAssignedManager);
+        $this->travelTo(now()->subDay(), fn() => attachToProject($organization, $project, $earlierAssignedManager));
     });
 
     actingAs($owner)
         ->get(route('projects.index', ['organization' => $organization->slug]))
         ->assertInertia(fn($page) => $page
-            ->where('projects.data.0.managers.0.id', $earlier->id)
-            ->where('projects.data.0.managers.1.id', $later->id)
+            ->where('projects.data.0.managers.0.id', $earlierAssignedManager->id)
+            ->where('projects.data.0.managers.1.id', $laterAssignedManager->id)
             ->has('projects.data.0.managers', 2));
 });
 
 test('a deactivated product manager is not the project manager', function () {
-    $owner        = User::factory()->withOrganization()->create();
-    $organization = $owner->currentOrganization;
-    $manager      = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
-    $organization->users()->updateExistingPivot($manager->id, ['deactivated_at' => now()]);
+    $owner              = User::factory()->withOrganization()->create();
+    $organization       = $owner->currentOrganization;
+    $deactivatedManager = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
+    $organization->users()->updateExistingPivot($deactivatedManager->id, ['deactivated_at' => now()]);
 
-    $organization->run(fn() => attachToProject($organization, Project::factory()->create(), $manager));
+    $organization->run(fn() => attachToProject($organization, Project::factory()->create(), $deactivatedManager));
 
     actingAs($owner)
         ->get(route('projects.index', ['organization' => $organization->slug]))
@@ -999,9 +999,9 @@ test('the projects list shows how many tasks of each project are done', function
     $organization = $owner->currentOrganization;
 
     $organization->run(function () {
-        $tracked = Project::factory()->create(['name' => 'Alpha']);
-        Task::factory()->count(9)->create(['project_id' => $tracked->id]);
-        Task::factory()->count(5)->completed()->create(['project_id' => $tracked->id, 'is_from_jira' => true]);
+        $projectWithTasks = Project::factory()->create(['name' => 'Alpha']);
+        Task::factory()->count(9)->create(['project_id' => $projectWithTasks->id]);
+        Task::factory()->count(5)->completed()->create(['project_id' => $projectWithTasks->id, 'is_from_jira' => true]);
 
         Project::factory()->create(['name' => 'Beta']);
 
@@ -1024,7 +1024,7 @@ test('the projects list shows how many tasks of each project are done', function
 test('the projects list runs the same number of queries for one or ten projects', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
-    $seed         = function (int $count) use ($organization) {
+    $seedProjects = function (int $count) use ($organization) {
         $organization->run(function () use ($organization, $count) {
             foreach (range(1, $count) as $_) {
                 $project = Project::factory()->create();
@@ -1033,85 +1033,85 @@ test('the projects list runs the same number of queries for one or ten projects'
             }
         });
     };
-    $visit = fn() => capturedQueries(fn() => actingAs($owner)->get(route('projects.index', ['organization' => $organization->slug]))->assertOk());
+    $visitProjectsList = fn() => capturedQueries(fn() => actingAs($owner)->get(route('projects.index', ['organization' => $organization->slug]))->assertOk());
 
-    $seed(1);
-    $visit();
-    $one = count($visit());
+    $seedProjects(1);
+    $visitProjectsList();
+    $queriesForOneProject = count($visitProjectsList());
 
-    $seed(9);
+    $seedProjects(9);
 
-    expect(count($visit()))->toBe($one);
+    expect(count($visitProjectsList()))->toBe($queriesForOneProject);
 });
 
 test('the manager filter lists only projects that person manages', function () {
-    $owner        = User::factory()->withOrganization()->create();
-    $organization = $owner->currentOrganization;
-    $john         = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
-    $michael      = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
+    $owner               = User::factory()->withOrganization()->create();
+    $organization        = $owner->currentOrganization;
+    $productManager      = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
+    $otherProductManager = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
 
-    $organization->run(function () use ($organization, $john, $michael) {
-        attachToProject($organization, Project::factory()->create(['name' => 'Johns']), $john);
-        attachToProject($organization, Project::factory()->create(['name' => 'Michaels']), $michael);
+    $organization->run(function () use ($organization, $productManager, $otherProductManager) {
+        attachToProject($organization, Project::factory()->create(['name' => 'Managed']), $productManager);
+        attachToProject($organization, Project::factory()->create(['name' => 'Other managed']), $otherProductManager);
 
-        $shared = Project::factory()->create(['name' => 'Shared']);
-        $this->travelTo(now()->subDay(), fn() => attachToProject($organization, $shared, $michael));
-        attachToProject($organization, $shared, $john);
+        $sharedProject = Project::factory()->create(['name' => 'Shared']);
+        $this->travelTo(now()->subDay(), fn() => attachToProject($organization, $sharedProject, $otherProductManager));
+        attachToProject($organization, $sharedProject, $productManager);
 
-        attachToProject($organization, Project::factory()->archived()->create(['name' => 'Johns old']), $john);
+        attachToProject($organization, Project::factory()->archived()->create(['name' => 'Managed archived']), $productManager);
     });
 
     actingAs($owner)
-        ->get(route('projects.index', ['organization' => $organization->slug, 'manager' => $john->id]))
+        ->get(route('projects.index', ['organization' => $organization->slug, 'manager' => $productManager->id]))
         ->assertInertia(fn($page) => $page
-            ->where('filters.manager', (string) $john->id)
-            ->where('projects.data', fn($projects) => collect($projects)->pluck('name')->all() === ['Johns', 'Johns old', 'Shared'])
+            ->where('filters.manager', (string) $productManager->id)
+            ->where('projects.data', fn($projects) => collect($projects)->pluck('name')->all() === ['Managed', 'Managed archived', 'Shared'])
             ->where('counts', ['all' => 3, 'active' => 2, 'archived' => 1]));
 
     actingAs($owner)
-        ->get(route('projects.index', ['organization' => $organization->slug, 'manager' => $john->id, 'tab' => 'archived']))
-        ->assertInertia(fn($page) => $page->has('projects.data', 1)->where('projects.data.0.name', 'Johns old'));
+        ->get(route('projects.index', ['organization' => $organization->slug, 'manager' => $productManager->id, 'tab' => 'archived']))
+        ->assertInertia(fn($page) => $page->has('projects.data', 1)->where('projects.data.0.name', 'Managed archived'));
 
     actingAs($owner)
-        ->get(route('projects.index', ['organization' => $organization->slug, 'manager' => $john->id, 'search' => 'Shar']))
+        ->get(route('projects.index', ['organization' => $organization->slug, 'manager' => $productManager->id, 'search' => 'Shar']))
         ->assertInertia(fn($page) => $page->has('projects.data', 1)->where('projects.data.0.name', 'Shared'));
 });
 
 test('the manager filter combines with the members filter', function () {
-    $owner        = User::factory()->withOrganization()->create();
-    $organization = $owner->currentOrganization;
-    $john         = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
-    $alice        = activeMemberOf($organization);
+    $owner          = User::factory()->withOrganization()->create();
+    $organization   = $owner->currentOrganization;
+    $productManager = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
+    $teamMember     = activeMemberOf($organization);
 
-    $organization->run(function () use ($organization, $john, $alice) {
-        $match = Project::factory()->create(['name' => 'Match']);
-        attachToProject($organization, $match, $john);
-        attachToProject($organization, $match, $alice);
+    $organization->run(function () use ($organization, $productManager, $teamMember) {
+        $matchingProject = Project::factory()->create(['name' => 'Match']);
+        attachToProject($organization, $matchingProject, $productManager);
+        attachToProject($organization, $matchingProject, $teamMember);
 
-        attachToProject($organization, Project::factory()->create(['name' => 'No Alice']), $john);
-        attachToProject($organization, Project::factory()->create(['name' => 'No John']), $alice);
+        attachToProject($organization, Project::factory()->create(['name' => 'Without member']), $productManager);
+        attachToProject($organization, Project::factory()->create(['name' => 'Without manager']), $teamMember);
     });
 
     actingAs($owner)
-        ->get(route('projects.index', ['organization' => $organization->slug, 'manager' => $john->id, 'members' => [$alice->id]]))
+        ->get(route('projects.index', ['organization' => $organization->slug, 'manager' => $productManager->id, 'members' => [$teamMember->id]]))
         ->assertInertia(fn($page) => $page->has('projects.data', 1)->where('projects.data.0.name', 'Match'));
 });
 
 test('a manager id that is not an active product manager is ignored', function () {
-    $owner        = User::factory()->withOrganization()->create();
-    $organization = $owner->currentOrganization;
-    $developer    = activeMemberOf($organization);
-    $inactive     = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
-    $organization->users()->updateExistingPivot($inactive->id, ['deactivated_at' => now()]);
+    $owner              = User::factory()->withOrganization()->create();
+    $organization       = $owner->currentOrganization;
+    $nonManagerMember   = activeMemberOf($organization);
+    $deactivatedManager = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
+    $organization->users()->updateExistingPivot($deactivatedManager->id, ['deactivated_at' => now()]);
 
-    $organization->run(function () use ($organization, $developer) {
-        attachToProject($organization, Project::factory()->create(), $developer);
+    $organization->run(function () use ($organization, $nonManagerMember) {
+        attachToProject($organization, Project::factory()->create(), $nonManagerMember);
         Project::factory()->create();
     });
 
-    foreach ([$developer->id, $inactive->id, 999999] as $manager) {
+    foreach ([$nonManagerMember->id, $deactivatedManager->id, 999999] as $managerId) {
         actingAs($owner)
-            ->get(route('projects.index', ['organization' => $organization->slug, 'manager' => $manager]))
+            ->get(route('projects.index', ['organization' => $organization->slug, 'manager' => $managerId]))
             ->assertInertia(fn($page) => $page->where('filters.manager', null)->has('projects.data', 2));
     }
 
@@ -1121,19 +1121,19 @@ test('a manager id that is not an active product manager is ignored', function (
 });
 
 test('the manager options list active product managers by name', function () {
-    $owner        = User::factory()->withOrganization()->create();
-    $organization = $owner->currentOrganization;
-    $zoe          = User::factory()->create(['name' => 'Zoe']);
-    $adam         = User::factory()->create(['name' => 'Adam']);
-    $inactive     = User::factory()->create(['name' => 'Bea']);
-    $developer    = User::factory()->create(['name' => 'Carl']);
+    $owner              = User::factory()->withOrganization()->create();
+    $organization       = $owner->currentOrganization;
+    $zoe                = User::factory()->create(['name' => 'Zoe']);
+    $adam               = User::factory()->create(['name' => 'Adam']);
+    $deactivatedManager = User::factory()->create(['name' => 'Bea']);
+    $nonManagerMember   = User::factory()->create(['name' => 'Carl']);
 
-    foreach ([$zoe, $adam, $inactive] as $user) {
-        $organization->users()->attach($user, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MANAGER)]);
+    foreach ([$zoe, $adam, $deactivatedManager] as $managerUser) {
+        $organization->users()->attach($managerUser, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MANAGER)]);
     }
 
-    $organization->users()->attach($developer, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
-    $organization->users()->updateExistingPivot($inactive->id, ['deactivated_at' => now()]);
+    $organization->users()->attach($nonManagerMember, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
+    $organization->users()->updateExistingPivot($deactivatedManager->id, ['deactivated_at' => now()]);
 
     actingAs($owner)
         ->get(route('projects.index', ['organization' => $organization->slug]))
@@ -1144,19 +1144,19 @@ test('the manager options list active product managers by name', function () {
 });
 
 test('pagination links keep the manager filter', function () {
-    $owner        = User::factory()->withOrganization()->create();
-    $organization = $owner->currentOrganization;
-    $john         = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
+    $owner          = User::factory()->withOrganization()->create();
+    $organization   = $owner->currentOrganization;
+    $productManager = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
 
-    $organization->run(function () use ($organization, $john) {
+    $organization->run(function () use ($organization, $productManager) {
         foreach (range(1, 16) as $_) {
-            attachToProject($organization, Project::factory()->create(), $john);
+            attachToProject($organization, Project::factory()->create(), $productManager);
         }
     });
 
     actingAs($owner)
-        ->get(route('projects.index', ['organization' => $organization->slug, 'manager' => $john->id]))
+        ->get(route('projects.index', ['organization' => $organization->slug, 'manager' => $productManager->id]))
         ->assertInertia(fn($page) => $page
             ->where('projects.total', 16)
-            ->where('projects.next_page_url', fn(string $url) => str_contains($url, 'manager=' . $john->id)));
+            ->where('projects.next_page_url', fn(string $url) => str_contains($url, 'manager=' . $productManager->id)));
 });
