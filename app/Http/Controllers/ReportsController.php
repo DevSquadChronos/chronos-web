@@ -5,10 +5,13 @@ declare(strict_types = 1);
 namespace App\Http\Controllers;
 
 use App\Actions\Reports\ActivityBaseline\BuildActivityBaselineReport;
+use App\Actions\Reports\BuildAppsMeetingsReport;
 use App\Actions\Reports\BuildEstimatesReport;
 use App\Actions\Reports\BuildHoursByProject;
 use App\Actions\Reports\BuildManualEditLogEntry;
 use App\Actions\Reports\BuildManualTimeSummary;
+use App\Actions\Reports\BuildMeetingTimeCsv;
+use App\Actions\Reports\BuildMeetingTimeReport;
 use App\Actions\Reports\BuildOverviewReport;
 use App\Actions\Reports\BuildReportFilterOptions;
 use App\Actions\Reports\BuildTodayReport;
@@ -64,6 +67,7 @@ class ReportsController
         QueryManualEditLog $queryManualEditLog,
         BuildManualEditLogEntry $buildManualEditLogEntry,
         BuildEstimatesReport $buildEstimatesReport,
+        BuildAppsMeetingsReport $buildAppsMeetingsReport,
     ): Response {
         /** @var Organization $organization */
         $organization = tenant();
@@ -96,7 +100,18 @@ class ReportsController
             ...$this->todayProps($organization, $query, $buildTodayReport),
             ...$this->baselineProps($user, $query, $buildActivityBaselineReport),
             ...$this->manualTimeProps($query, $buildManualTimeSummary, $queryManualEditLog, $buildManualEditLogEntry),
+            ...$this->appsMeetingsProps($query, $buildAppsMeetingsReport),
         ]);
+    }
+
+    public function exportMeetings(ReportsRequest $request, BuildMeetingTimeReport $buildMeetingTimeReport, BuildMeetingTimeCsv $buildMeetingTimeCsv): StreamedResponse
+    {
+        $query  = $this->resolveQuery($request, ReportTab::AppsMeetings);
+        $report = $buildMeetingTimeReport->handle($query);
+
+        abort_if($report === null, 404);
+
+        return $buildMeetingTimeCsv->handle("meetings-{$query->window->startDate}-{$query->window->endDate}.csv", $report);
     }
 
     public function exportEstimates(ReportsRequest $request, BuildEstimatesReport $buildEstimatesReport, WriteEstimatesCsv $writeEstimatesCsv): StreamedResponse
@@ -250,6 +265,16 @@ class ReportsController
                 $buildTodayReport->handle($organization, $todayQuery, CarbonImmutable::instance(now())),
             )->resolve()),
         ];
+    }
+
+    /** @return array<string, DeferProp> */
+    private function appsMeetingsProps(ReportQueryDTO $query, BuildAppsMeetingsReport $buildAppsMeetingsReport): array
+    {
+        if ($query->tab !== ReportTab::AppsMeetings) {
+            return [];
+        }
+
+        return ['appsMeetings' => Inertia::defer(fn(): array => $buildAppsMeetingsReport->handle($query))];
     }
 
     /** @return array<string, DeferProp> */
