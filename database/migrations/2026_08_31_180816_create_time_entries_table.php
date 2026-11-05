@@ -26,6 +26,7 @@ return new class extends Migration {
 
             $table->index(['organization_id', 'user_id', 'started_at']);
             $table->index(['organization_id', 'started_at']);
+            $table->index(['organization_id', 'updated_at']);
             $table->index(['project_id', 'started_at']);
         });
     }

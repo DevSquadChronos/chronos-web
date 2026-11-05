@@ -46,6 +46,12 @@ class Project extends Model
         return $this->hasMany(Task::class);
     }
 
+    /** @return HasMany<JiraProject, $this> */
+    public function jiraProjects(): HasMany
+    {
+        return $this->hasMany(JiraProject::class);
+    }
+
     /** @return Collection<int, string> */
     public function memberJoinDates(): Collection
     {
