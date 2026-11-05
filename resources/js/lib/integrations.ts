@@ -1,9 +1,9 @@
 import {
     CalendarDays,
     GitBranch,
+    KeyRound,
     MessageSquare,
     SquareKanban,
-    Wallet,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -12,7 +12,7 @@ export type IntegrationId =
     | 'google-calendar'
     | 'slack'
     | 'github'
-    | 'sparta';
+    | 'external-api';
 
 export type Integration = {
     id: IntegrationId;
@@ -31,18 +31,18 @@ export const jira: Integration = {
     comingSoon: false,
 };
 
-export const sparta: Integration = {
-    id: 'sparta',
-    name: 'Sparta',
+export const externalApi: Integration = {
+    id: 'external-api',
+    name: 'API access',
     description:
-        'Let Sparta read worked hours and idle time, and add PTOs, for payroll.',
-    icon: Wallet,
+        'Generate an API key so external systems can read worked hours and idle time, and add PTOs.',
+    icon: KeyRound,
     comingSoon: false,
 };
 
 export const integrations: readonly Integration[] = [
     jira,
-    sparta,
+    externalApi,
     {
         id: 'google-calendar',
         name: 'Google Calendar',

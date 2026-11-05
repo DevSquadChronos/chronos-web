@@ -3,19 +3,19 @@ import { ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import ConnectJiraSheet from '@/components/organization-settings/connect-jira-sheet';
-import DisconnectSpartaDialog from '@/components/organization-settings/disconnect-sparta-dialog';
+import ExternalApiKeyDialog from '@/components/organization-settings/external-api-key-dialog';
 import IntegrationCard from '@/components/organization-settings/integration-card';
-import RegenerateSpartaKeyDialog from '@/components/organization-settings/regenerate-sparta-key-dialog';
-import SpartaApiKeyDialog from '@/components/organization-settings/sparta-api-key-dialog';
+import InvalidateExternalApiKeyDialog from '@/components/organization-settings/invalidate-external-api-key-dialog';
+import RegenerateExternalApiKeyDialog from '@/components/organization-settings/regenerate-external-api-key-dialog';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { integrations } from '@/lib/integrations';
 import type { IntegrationId } from '@/lib/integrations';
+import { store as storeExternalApiKey } from '@/routes/integrations/external-api';
 import { show as jiraIntegration } from '@/routes/integrations/jira';
-import { store as connectSparta } from '@/routes/integrations/sparta';
 import type { Organization } from '@/types';
 
-type SpartaConnection = {
+type OrganizationApiKey = {
     readonly connectedAt: string;
     readonly connectedBy: string | null;
     readonly lastUsedAt: string | null;
@@ -23,7 +23,7 @@ type SpartaConnection = {
 
 type Props = {
     readonly jiraConnected: boolean;
-    readonly sparta: SpartaConnection | null;
+    readonly externalApi: OrganizationApiKey | null;
 };
 
 type PageProps = {
@@ -56,31 +56,34 @@ function formatLastUsed(lastUsedAt: string | null): string {
     return relative.format(Math.round(minutes / (60 * 24)), 'day');
 }
 
-function spartaMeta(sparta: SpartaConnection): string {
-    const connectedOn = dateFormat.format(new Date(sparta.connectedAt));
-    const connectedBy = sparta.connectedBy ?? 'a former member';
+function externalApiMeta(externalApi: OrganizationApiKey): string {
+    const connectedOn = dateFormat.format(new Date(externalApi.connectedAt));
+    const connectedBy = externalApi.connectedBy ?? 'a former member';
 
-    return `Connected by ${connectedBy} on ${connectedOn} · Last used ${formatLastUsed(sparta.lastUsedAt)}`;
+    return `Connected by ${connectedBy} on ${connectedOn} · Last used ${formatLastUsed(externalApi.lastUsedAt)}`;
 }
 
-export default function Integrations({ jiraConnected, sparta }: Props) {
+export default function Integrations({ jiraConnected, externalApi }: Props) {
     const page = usePage<PageProps>();
     const { organizations, currentOrganizationId } = page.props;
     const [connectJiraOpen, setConnectJiraOpen] = useState(false);
-    const [dismissedSpartaApiKey, setDismissedSpartaApiKey] = useState<
+    const [dismissedExternalApiKey, setDismissedExternalApiKey] = useState<
         string | null
     >(null);
-    const [regenerateSpartaOpen, setRegenerateSpartaOpen] = useState(false);
-    const [disconnectSpartaOpen, setDisconnectSpartaOpen] = useState(false);
-    const [generatingSpartaKey, setGeneratingSpartaKey] = useState(false);
-    const flashedSpartaApiKey =
-        typeof page.flash.spartaApiKey === 'string'
-            ? page.flash.spartaApiKey
+    const [regenerateExternalApiKeyOpen, setRegenerateExternalApiKeyOpen] =
+        useState(false);
+    const [invalidateExternalApiKeyOpen, setInvalidateExternalApiKeyOpen] =
+        useState(false);
+    const [generatingExternalApiKey, setGeneratingExternalApiKey] =
+        useState(false);
+    const flashedExternalApiKey =
+        typeof page.flash.externalApiKey === 'string'
+            ? page.flash.externalApiKey
             : null;
-    const spartaApiKey =
-        flashedSpartaApiKey === dismissedSpartaApiKey
+    const externalApiKey =
+        flashedExternalApiKey === dismissedExternalApiKey
             ? null
-            : flashedSpartaApiKey;
+            : flashedExternalApiKey;
     const currentOrganization = organizations.find(
         (organization) => organization.id === currentOrganizationId,
     );
@@ -110,25 +113,25 @@ export default function Integrations({ jiraConnected, sparta }: Props) {
         </Button>
     );
 
-    const generateSpartaKey = () =>
+    const generateExternalApiKey = () =>
         router.visit(
-            connectSparta({ organization: currentOrganization.slug }),
+            storeExternalApiKey({ organization: currentOrganization.slug }),
             {
                 preserveScroll: true,
-                onStart: () => setGeneratingSpartaKey(true),
-                onFinish: () => setGeneratingSpartaKey(false),
+                onStart: () => setGeneratingExternalApiKey(true),
+                onFinish: () => setGeneratingExternalApiKey(false),
             },
         );
 
-    const spartaAction =
-        sparta === null ? (
+    const externalApiAction =
+        externalApi === null ? (
             <Button
                 size="sm"
                 variant="outline-neutral"
-                disabled={generatingSpartaKey}
-                onClick={generateSpartaKey}
+                disabled={generatingExternalApiKey}
+                onClick={generateExternalApiKey}
             >
-                {generatingSpartaKey && <Spinner />}
+                {generatingExternalApiKey && <Spinner />}
                 Generate key
             </Button>
         ) : (
@@ -136,14 +139,14 @@ export default function Integrations({ jiraConnected, sparta }: Props) {
                 <Button
                     size="sm"
                     variant="ghost"
-                    onClick={() => setRegenerateSpartaOpen(true)}
+                    onClick={() => setRegenerateExternalApiKeyOpen(true)}
                 >
                     Regenerate key
                 </Button>
                 <Button
                     size="sm"
                     variant="ghost"
-                    onClick={() => setDisconnectSpartaOpen(true)}
+                    onClick={() => setInvalidateExternalApiKeyOpen(true)}
                 >
                     Invalidate
                 </Button>
@@ -152,12 +155,12 @@ export default function Integrations({ jiraConnected, sparta }: Props) {
 
     const connectedById: Partial<Record<IntegrationId, boolean>> = {
         jira: jiraConnected,
-        sparta: sparta !== null,
+        'external-api': externalApi !== null,
     };
 
     const actionById: Partial<Record<IntegrationId, ReactNode>> = {
         jira: jiraAction,
-        sparta: spartaAction,
+        'external-api': externalApiAction,
     };
 
     return (
@@ -180,8 +183,9 @@ export default function Integrations({ jiraConnected, sparta }: Props) {
                             connected={connectedById[integration.id] ?? false}
                             action={actionById[integration.id] ?? null}
                             meta={
-                                integration.id === 'sparta' && sparta !== null
-                                    ? spartaMeta(sparta)
+                                integration.id === 'external-api' &&
+                                externalApi !== null
+                                    ? externalApiMeta(externalApi)
                                     : null
                             }
                         />
@@ -195,20 +199,20 @@ export default function Integrations({ jiraConnected, sparta }: Props) {
                 organization={currentOrganization}
             />
 
-            <SpartaApiKeyDialog
-                apiKey={spartaApiKey}
-                onClose={() => setDismissedSpartaApiKey(spartaApiKey)}
+            <ExternalApiKeyDialog
+                apiKey={externalApiKey}
+                onClose={() => setDismissedExternalApiKey(externalApiKey)}
             />
 
-            <RegenerateSpartaKeyDialog
-                open={regenerateSpartaOpen}
-                onOpenChange={setRegenerateSpartaOpen}
+            <RegenerateExternalApiKeyDialog
+                open={regenerateExternalApiKeyOpen}
+                onOpenChange={setRegenerateExternalApiKeyOpen}
                 organization={currentOrganization}
             />
 
-            <DisconnectSpartaDialog
-                open={disconnectSpartaOpen}
-                onOpenChange={setDisconnectSpartaOpen}
+            <InvalidateExternalApiKeyDialog
+                open={invalidateExternalApiKeyOpen}
+                onOpenChange={setInvalidateExternalApiKeyOpen}
                 organization={currentOrganization}
             />
         </>

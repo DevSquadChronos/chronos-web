@@ -135,7 +135,7 @@ class AdminDashboardWidgets
     }
 
     /**
-     * Idle is capped per person at what they tracked, matching the team dashboard and the Sparta stats.
+     * Idle is capped per person at what they tracked, matching the team dashboard and the External API stats.
      *
      * @return array{hours: float, percentage: int}
      */

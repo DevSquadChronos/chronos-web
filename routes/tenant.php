@@ -12,12 +12,12 @@ use App\Http\Controllers\ProjectMembersController;
 use App\Http\Controllers\ProjectsController;
 use App\Http\Controllers\ProjectTasksController;
 use App\Http\Controllers\ScreencastsController;
+use App\Http\Controllers\Settings\ExternalApiIntegrationController;
 use App\Http\Controllers\Settings\IntegrationsController;
 use App\Http\Controllers\Settings\JiraIntegrationController;
 use App\Http\Controllers\Settings\MonitoringController;
 use App\Http\Controllers\Settings\OrganizationController;
 use App\Http\Controllers\Settings\RolesController;
-use App\Http\Controllers\Settings\SpartaIntegrationController;
 use App\Http\Controllers\TaskTemplatesController;
 use App\Http\Controllers\TeamDashboardController;
 use App\Http\Controllers\UserDashboardController;
@@ -69,9 +69,9 @@ Route::prefix('settings/integrations')->as('integrations.')->group(function () {
     Route::get('/jira/callback', [JiraIntegrationController::class, 'callback'])->middleware('throttle:10,1')->name('jira.callback');
     Route::post('/jira/sync', [JiraIntegrationController::class, 'sync'])->middleware('throttle:10,1')->name('jira.sync');
     Route::put('/jira/projects/{jiraProject}', [JiraIntegrationController::class, 'link'])->middleware('throttle:60,1')->name('jira.projects.link');
-    Route::post('/sparta', [SpartaIntegrationController::class, 'store'])->middleware('throttle:10,1')->name('sparta.store');
-    Route::put('/sparta', [SpartaIntegrationController::class, 'update'])->middleware('throttle:10,1')->name('sparta.update');
-    Route::delete('/sparta', [SpartaIntegrationController::class, 'destroy'])->name('sparta.destroy');
+    Route::post('/external-api', [ExternalApiIntegrationController::class, 'store'])->middleware('throttle:10,1')->name('external-api.store');
+    Route::put('/external-api', [ExternalApiIntegrationController::class, 'update'])->middleware('throttle:10,1')->name('external-api.update');
+    Route::delete('/external-api', [ExternalApiIntegrationController::class, 'destroy'])->name('external-api.destroy');
 });
 
 Route::prefix('roles')->as('roles.')->group(function () {

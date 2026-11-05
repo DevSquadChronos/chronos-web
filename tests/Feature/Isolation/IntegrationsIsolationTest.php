@@ -5,8 +5,8 @@ declare(strict_types = 1);
 use App\Models\JiraConnection;
 use App\Models\JiraProject;
 use App\Models\Organization;
+use App\Models\OrganizationApiKey;
 use App\Models\Project;
-use App\Models\SpartaConnection;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -73,48 +73,48 @@ test("linking refuses another organization's jira project and chronos project", 
         ->and($b->run(fn() => $jiraProjectB->refresh()->project_id))->toBeNull();
 });
 
-test('each organization sees only its own sparta connection', function () {
+test('each organization sees only its own api key', function () {
     $ownerA = User::factory()->withOrganization()->create();
     $ownerB = User::factory()->withOrganization()->create();
     $a      = $ownerA->currentOrganization;
     $b      = $ownerB->currentOrganization;
 
-    $a->run(fn() => SpartaConnection::factory()->create(['connected_by_user_id' => $ownerA->id]));
+    $a->run(fn() => OrganizationApiKey::factory()->create(['connected_by_user_id' => $ownerA->id]));
 
     actingAs($ownerB)
         ->get(route('integrations.index', ['organization' => $b->slug]))
-        ->assertInertia(fn(Assert $page) => $page->where('sparta', null));
+        ->assertInertia(fn(Assert $page) => $page->where('externalApi', null));
 
     actingAs($ownerB)
-        ->put(route('integrations.sparta.update', ['organization' => $b->slug]))
+        ->put(route('integrations.external-api.update', ['organization' => $b->slug]))
         ->assertNotFound();
 });
 
-test("an owner of one organization gets a 404 on another organization's sparta routes", function (string $method, string $routeName) {
+test("an owner of one organization gets a 404 on another organization's api key routes", function (string $method, string $routeName) {
     $ownerA = User::factory()->withOrganization()->create();
     $b      = User::factory()->withOrganization()->create()->currentOrganization;
 
-    $connection = $b->run(fn() => SpartaConnection::factory()->create());
+    $connection = $b->run(fn() => OrganizationApiKey::factory()->create());
 
     actingAs($ownerA)
         ->{$method}(route($routeName, ['organization' => $b->slug]))
         ->assertNotFound();
 
-    expect($b->run(fn() => SpartaConnection::query()->sole()->key_hash))->toBe($connection->key_hash);
+    expect($b->run(fn() => OrganizationApiKey::query()->sole()->key_hash))->toBe($connection->key_hash);
 })->with([
-    ['post', 'integrations.sparta.store'],
-    ['put', 'integrations.sparta.update'],
-    ['delete', 'integrations.sparta.destroy'],
+    ['post', 'integrations.external-api.store'],
+    ['put', 'integrations.external-api.update'],
+    ['delete', 'integrations.external-api.destroy'],
 ]);
 
-test("one organization's sparta key never opens another organization", function () {
+test("one organization's api key never opens another organization", function () {
     $a   = Organization::factory()->create();
     $b   = Organization::factory()->create();
-    $key = SpartaConnection::generateKey();
+    $key = OrganizationApiKey::generateKey();
 
-    $a->run(fn() => SpartaConnection::factory()->withKey($key)->create());
+    $a->run(fn() => OrganizationApiKey::factory()->withKey($key)->create());
 
-    $connection = SpartaConnection::query()->withoutGlobalScopes()->where('key_hash', SpartaConnection::hashKey($key))->sole();
+    $connection = OrganizationApiKey::query()->withoutGlobalScopes()->where('key_hash', OrganizationApiKey::hashKey($key))->sole();
 
     expect($connection->organization_id)->toBe($a->id)->not->toBe($b->id);
 });
