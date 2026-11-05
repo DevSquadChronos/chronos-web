@@ -95,7 +95,7 @@ class BuildEstimatesReport
             'key'               => $key,
             'label'             => $label,
             'taskKey'           => $task?->key,
-            'project'           => $task === null ? null : ['id' => $task->projectId, 'name' => $task->projectName],
+            'project'           => $task instanceof EstimateTaskDTO ? ['id' => $task->projectId, 'name' => $task->projectName] : null,
             'taskCount'         => $tasks->count(),
             'points'            => $this->points($tasks),
             'estimatedSeconds'  => $estimated,
