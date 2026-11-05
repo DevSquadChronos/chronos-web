@@ -1,6 +1,6 @@
-import { Moon, Sun } from 'lucide-react';
+import { Monitor, Moon, Sun } from 'lucide-react';
 import { useId } from 'react';
-import { useAppearance } from '@/hooks/use-appearance';
+import { nextAppearance, useAppearance } from '@/hooks/use-appearance';
 import chronosMark from '@/images/chronos-mark.png';
 import type { AuthLayoutProps } from '@/types';
 
@@ -10,7 +10,7 @@ export default function AuthSplitLayout({
     description,
     eyebrow,
 }: Readonly<AuthLayoutProps>) {
-    const { resolvedAppearance, updateAppearance } = useAppearance();
+    const { appearance, updateAppearance } = useAppearance();
     const titleId = useId();
     const markMask = `url(${chronosMark}) center / contain no-repeat`;
 
@@ -23,18 +23,19 @@ export default function AuthSplitLayout({
 
             <button
                 type="button"
-                onClick={() =>
-                    updateAppearance(
-                        resolvedAppearance === 'dark' ? 'light' : 'dark',
-                    )
-                }
+                onClick={() => updateAppearance(nextAppearance(appearance))}
                 className="absolute top-5 right-5 z-10 flex h-8 items-center gap-2 rounded-full px-3.5 text-[13px] font-semibold text-body transition-colors hover:bg-card hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             >
-                <span className="flex items-center gap-2 dark:hidden">
+                {/* Each span is shown from html[data-appearance], set before first paint, so SSR markup never shows the wrong one. The label is the mode the next click switches to. */}
+                <span className="hidden items-center gap-2 [html[data-appearance=light]_&]:flex">
                     <Moon className="size-4" />
                     Dark mode
                 </span>
-                <span className="hidden items-center gap-2 dark:flex">
+                <span className="hidden items-center gap-2 [html[data-appearance=dark]_&]:flex">
+                    <Monitor className="size-4" />
+                    System mode
+                </span>
+                <span className="hidden items-center gap-2 [html[data-appearance=system]_&]:flex">
                     <Sun className="size-4" />
                     Light mode
                 </span>
