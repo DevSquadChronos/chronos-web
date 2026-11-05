@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\Auth\LoginController;
 use App\Http\Controllers\Api\Auth\LogoutController;
 use App\Http\Controllers\Api\Auth\MeController;
 use App\Http\Controllers\Api\Auth\SigningKeyController;
+use App\Http\Controllers\Api\CalendarEventsController;
 use App\Http\Controllers\Api\MonitoringSettingsController;
 use App\Http\Controllers\Api\OrganizationsController;
 use App\Http\Controllers\Api\PinTaskController;
@@ -49,6 +50,10 @@ Route::middleware('auth:sanctum')->group(function (): void {
         ->name('api.auth.signing-key');
 
     Route::post('auth/logout', LogoutController::class)->name('api.auth.logout');
+
+    Route::get('calendar/events', CalendarEventsController::class)
+        ->middleware('throttle:tracker-read')
+        ->name('api.calendar.events.index');
 
     Route::prefix('organizations')
         ->name('api.organizations.')

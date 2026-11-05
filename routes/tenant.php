@@ -14,6 +14,7 @@ use App\Http\Controllers\ProjectMembersController;
 use App\Http\Controllers\ProjectsController;
 use App\Http\Controllers\ProjectTasksController;
 use App\Http\Controllers\ScreencastsController;
+use App\Http\Controllers\Settings\GoogleCalendarIntegrationController;
 use App\Http\Controllers\Settings\IntegrationsController;
 use App\Http\Controllers\Settings\JiraIntegrationController;
 use App\Http\Controllers\Settings\MonitoringController;
@@ -71,6 +72,8 @@ Route::prefix('settings/integrations')->as('integrations.')->group(function () {
     Route::post('/jira/sync', [JiraIntegrationController::class, 'sync'])->middleware('throttle:10,1')->name('jira.sync');
     Route::put('/jira/projects/{jiraProject}', [JiraIntegrationController::class, 'link'])->middleware('throttle:60,1')->name('jira.projects.link');
     Route::put('/jira/projects/{jiraProject}/rate', [JiraIntegrationController::class, 'updateRate'])->middleware('throttle:60,1')->name('jira.projects.rate');
+    Route::post('/google-calendar/connect', [GoogleCalendarIntegrationController::class, 'connect'])->middleware('throttle:10,1')->name('google-calendar.connect');
+    Route::delete('/google-calendar', [GoogleCalendarIntegrationController::class, 'destroy'])->middleware('throttle:10,1')->name('google-calendar.destroy');
 });
 
 Route::prefix('roles')->as('roles.')->group(function () {
