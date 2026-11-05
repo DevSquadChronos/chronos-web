@@ -1,14 +1,13 @@
 import { Head, usePage } from '@inertiajs/react';
 import { Users } from 'lucide-react';
 import SectionEmptyState from '@/components/dashboard/section-empty-state';
-import HoursByProjectSection from '@/components/reports/hours-by-project/hours-by-project-section';
+import OverviewTab from '@/components/reports/overview/overview-tab';
 import ReportDateRange from '@/components/reports/report-date-range';
 import ReportFilters from '@/components/reports/report-filters';
 import ReportTabs from '@/components/reports/report-tabs';
 import { Button } from '@/components/ui/button';
 import { useAutoSaveTimezone } from '@/hooks/use-auto-save-timezone';
 import { useReportQuery } from '@/hooks/use-report-query';
-import { exportMethod as hoursByProjectExport } from '@/routes/reports/hours-by-project';
 import type { Organization } from '@/types';
 import type { ReportsPageProps } from '@/types/reports';
 
@@ -101,14 +100,13 @@ export default function Reports() {
 
                 <ReportTabs tabs={tabs} value={tab} onChange={setTab}>
                     {hasPeople && tab === 'overview' ? (
-                        <HoursByProjectSection
+                        <OverviewTab
+                            organization={organization}
+                            query={query}
                             window={window}
-                            exportHref={(group) =>
-                                hoursByProjectExport.url(
-                                    { organization },
-                                    { query: { ...query, group } },
-                                )
-                            }
+                            filters={filters}
+                            teamOptions={teamOptions}
+                            projectOptions={projectOptions}
                         />
                     ) : hasPeople ? (
                         <div className="rounded-2xl border border-dashed border-border px-6 py-12 text-center text-sm font-medium text-muted-foreground">

@@ -106,4 +106,61 @@ export type ReportsPageProps = {
     personOptions: ReportPersonOptionGroups;
     hasPeople: boolean;
     hoursByProject?: HoursByProject;
+    overview?: OverviewReport;
+};
+
+export type ReportFlag =
+    | 'below-expected'
+    | 'above-expected'
+    | 'low-activity'
+    | 'high-manual';
+
+export type OverviewDayState =
+    | 'expected'
+    | 'over'
+    | 'short'
+    | 'missing'
+    | 'weekend-off'
+    | 'pto';
+
+export type OverviewDay = {
+    date: string;
+    isWeekend: boolean;
+};
+
+export type OverviewPersonDay = {
+    seconds: number;
+    state: OverviewDayState;
+};
+
+export type OverviewPerson = {
+    id: number;
+    name: string;
+    avatar: string | null;
+    role: string | null;
+    trackedSeconds: number;
+    idleSeconds: number;
+    manualSeconds: number;
+    idlePercent: number;
+    manualPercent: number;
+    activityPercent: number | null;
+    expectedSeconds: number;
+    flags: ReportFlag[];
+    days: OverviewPersonDay[];
+};
+
+export type OverviewReport = {
+    days: OverviewDay[];
+    people: OverviewPerson[];
+    totals: {
+        trackedSeconds: number;
+        idleSeconds: number;
+        manualSeconds: number;
+        idlePercent: number;
+        manualPercent: number;
+        activityPercent: number | null;
+        belowCount: number;
+        aboveCount: number;
+        flaggedCount: number;
+    };
 };

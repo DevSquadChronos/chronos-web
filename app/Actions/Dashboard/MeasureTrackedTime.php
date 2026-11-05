@@ -4,12 +4,11 @@ declare(strict_types = 1);
 
 namespace App\Actions\Dashboard;
 
+use App\Builders\TimeEntriesBuilder;
 use App\DTO\Dashboard\DashboardWindowDTO;
 use App\Models\Activity;
-use App\Models\Task;
 use App\Models\TimeEntry;
 use App\Models\TrackingSession;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 class MeasureTrackedTime
@@ -22,13 +21,13 @@ class MeasureTrackedTime
      *
      * @return array<int, array{trackedSeconds: int, manualSeconds: int, idleSeconds: int}>
      */
-    public function perPerson(array $userIds, DashboardWindowDTO $window, ?array $projectIds = null): array
+    public function perPerson(array $userIds, DashboardWindowDTO $window, ?array $projectIds = null, bool $withPto = true): array
     {
         if ($userIds === []) {
             return [];
         }
 
-        $totals      = $this->totals($userIds, $window, $projectIds);
+        $totals      = $this->totals($userIds, $window, $projectIds, $withPto);
         $idleSamples = $this->idleSamples($userIds, $window, $projectIds);
 
         $measured = [];
@@ -52,11 +51,12 @@ class MeasureTrackedTime
      *
      * @return Collection<int, object{user_id: int, tracked_seconds: int|string, manual_seconds: int|string}>
      */
-    private function totals(array $userIds, DashboardWindowDTO $window, ?array $projectIds): Collection
+    private function totals(array $userIds, DashboardWindowDTO $window, ?array $projectIds, bool $withPto): Collection
     {
         /** @var Collection<int, object{user_id: int, tracked_seconds: int|string, manual_seconds: int|string}> $totals */
         $totals = TimeEntry::query()
             ->forPeopleBetween($userIds, $window->from, $window->to, $projectIds)
+            ->when(!$withPto, fn(TimeEntriesBuilder $query) => $query->withoutPto())
             ->toBase()
             ->select('user_id')
             ->selectRaw('COALESCE(SUM(tracked_seconds), 0) as tracked_seconds')
@@ -80,8 +80,7 @@ class MeasureTrackedTime
 
         $sessions = TrackingSession::query()
             ->select('id', 'user_id')
-            ->whereIn('user_id', $userIds)
-            ->when($projectIds !== null, fn(Builder $query) => $query->whereIn('task_id', Task::query()->whereIn('project_id', $projectIds ?? [])->select('id')));
+            ->forPeopleOnProjects($userIds, $projectIds);
 
         return Activity::query()
             ->joinSub($sessions, 'sessions', 'sessions.id', '=', 'activities.tracking_session_id')

@@ -124,3 +124,12 @@ test('start and end are ignored when the period is a preset', function () {
         ->get(reportsUrl($user->currentOrganization, ['period' => 'yesterday', 'start' => '2026-01-01', 'end' => '2026-01-05']))
         ->assertInertia(fn(Assert $page) => $page->where('window.startDate', '2026-10-28'));
 });
+
+test('the export follows a custom range', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-10-29 15:00:00', 'UTC'));
+
+    actingAs($user = reportsOwner())
+        ->get(reportsExportUrl($user->currentOrganization, 'hours-by-day', ['period' => 'range', 'start' => '2026-10-05', 'end' => '2026-10-07']))
+        ->assertOk()
+        ->assertDownload('chronos-hours-by-day-2026-10-05-2026-10-07.csv');
+});

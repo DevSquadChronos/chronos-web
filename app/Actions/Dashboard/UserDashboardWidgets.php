@@ -159,7 +159,7 @@ class UserDashboardWidgets
                 'startedAt'          => $entry->started_at->toIso8601ZuluString('millisecond'),
                 'endedAt'            => $endedAt->toIso8601ZuluString('millisecond'),
                 'isManuallyAdjusted' => $entry->isManuallyAdjusted(),
-                'label'              => $entry->project->name,
+                'label'              => $entry->project->name ?? __('PTO'),
             ];
         }
 

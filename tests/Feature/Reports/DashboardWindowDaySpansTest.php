@@ -1,0 +1,29 @@
+<?php
+
+declare(strict_types = 1);
+
+use App\DTO\Dashboard\DashboardWindowDTO;
+use App\Enums\DashboardPeriod;
+
+test('day spans list every date of the window ascending, weekends included', function () {
+    $window = DashboardWindowDTO::forDates(DashboardPeriod::Range, '2026-10-23', '2026-10-26', 'UTC');
+
+    $spans = $window->daySpans();
+
+    expect(array_column($spans, 'date'))->toBe(['2026-10-23', '2026-10-24', '2026-10-25', '2026-10-26'])
+        ->and(array_column($spans, 'isWeekend'))->toBe([false, true, true, false])
+        ->and($spans[0]['from']->toDateTimeString())->toBe('2026-10-23 00:00:00')
+        ->and($spans[0]['to']->toDateTimeString())->toBe('2026-10-24 00:00:00');
+});
+
+test('day spans start at local midnight converted to UTC across a DST change', function () {
+    $window = DashboardWindowDTO::forDates(DashboardPeriod::Range, '2026-10-31', '2026-11-02', 'America/New_York');
+
+    $spans = $window->daySpans();
+
+    expect($spans[0]['from']->toDateTimeString())->toBe('2026-10-31 04:00:00')
+        ->and($spans[1]['from']->toDateTimeString())->toBe('2026-11-01 04:00:00')
+        ->and($spans[1]['to']->toDateTimeString())->toBe('2026-11-02 05:00:00')
+        ->and($spans[2]['to']->toDateTimeString())->toBe('2026-11-03 05:00:00')
+        ->and($spans[0]['from']->timezoneName)->toBe('UTC');
+});

@@ -2,6 +2,7 @@
 
 declare(strict_types = 1);
 
+use App\Enums\TimeEntrySource;
 use App\Models\Activity;
 use App\Models\Alert;
 use App\Models\GitRemoteEvent;
@@ -19,6 +20,7 @@ use App\Support\DefaultOrganizationRoles;
 use Carbon\CarbonImmutable;
 use Database\Seeders\AlertSeeder;
 use Database\Seeders\ProjectSeeder;
+use Database\Seeders\ReportsOverviewSeeder;
 use Database\Seeders\TaskTemplateSeeder;
 use Database\Seeders\TimeEntrySeeder;
 use Database\Seeders\UserDashboardSeeder;
@@ -127,4 +129,42 @@ test('the user dashboard seeder does nothing without the dev account', function 
     $this->seed(UserDashboardSeeder::class);
 
     $this->organization->run(fn() => expect(TimeEntry::query()->count())->toBe(0));
+});
+
+test('the reports overview seeder fills every active member under one demo project and can run again', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-10-29 22:00:00', 'UTC'));
+
+    $dev = User::factory()->create([
+        'email'                   => 'dev@devsquad.com',
+        'timezone'                => 'UTC',
+        'current_organization_id' => $this->organization->id,
+    ]);
+    $this->organization->users()->attach($dev, ['role_id' => $this->organization->roleIdFor(DefaultOrganizationRoles::OWNER)]);
+
+    $other = $this->organization->run(fn() => Project::factory()->create());
+    userDashboardEntry($this->organization, $dev, CarbonImmutable::parse('2026-10-27 10:00:00', 'UTC'), 3600, ['project_id' => $other->id]);
+
+    $this->seed(ReportsOverviewSeeder::class);
+
+    $totals = fn() => $this->organization->run(fn() => [
+        'people'   => TimeEntry::query()->whereHas('project', fn($query) => $query->where('name', 'Reports demo'))->distinct()->count('user_id'),
+        'entries'  => TimeEntry::query()->count(),
+        'sessions' => TrackingSession::query()->count(),
+        'samples'  => Activity::query()->count(),
+        'devOn27'  => TimeEntry::query()->where('user_id', $dev->id)->where('started_at', '>=', '2026-10-27 00:00:00')->where('started_at', '<', '2026-10-28 00:00:00')->count(),
+        'manual'   => TimeEntry::query()->where('source', TimeEntrySource::Manual)->whereNotNull('manually_adjusted_at')->count(),
+        'ptoDays'  => TimeEntry::query()->where('source', TimeEntrySource::Pto)->pluck('started_at')->map(fn($startedAt) => $startedAt->toDateString())->all(),
+    ]);
+
+    $first = $totals();
+
+    expect($first['people'])->toBe(7)
+        ->and($first['samples'])->toBeGreaterThan(0)
+        ->and($first['devOn27'])->toBe(1)
+        ->and($first['manual'])->toBeGreaterThan(10)
+        ->and($first['ptoDays'])->toBe(['2026-10-21', '2026-10-21']);
+
+    $this->seed(ReportsOverviewSeeder::class);
+
+    expect($totals())->toBe($first);
 });
