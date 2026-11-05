@@ -47,7 +47,9 @@ const ENTER_CLASSES =
 const MAX_STAGGERED_ROWS = 8;
 const STAGGER_STEP_MS = 20;
 
-const ZEBRA_CLASSES = 'bg-muted/45 dark:bg-white/[0.025]';
+const HOVER_CLASSES = 'hover:bg-muted/60 dark:hover:bg-white/[0.04]';
+
+const EXPANDED_CLASSES = 'bg-accent/60 dark:bg-accent';
 
 function enterDelay(index: number) {
     return {
@@ -236,11 +238,9 @@ function NestedTable({
 
 function DetailRow({
     panelId,
-    zebra,
     children,
 }: {
     readonly panelId: string;
-    readonly zebra: boolean;
     readonly children: ReactNode;
 }) {
     return (
@@ -248,9 +248,9 @@ function DetailRow({
             id={panelId}
             role="row"
             className={cn(
-                'border-b border-divider px-6 pt-1 pb-4',
+                'px-6 py-3 not-last:border-b not-last:border-divider',
                 ENTER_CLASSES,
-                zebra && ZEBRA_CLASSES,
+                EXPANDED_CLASSES,
             )}
         >
             <div role="cell">{children}</div>
@@ -338,7 +338,6 @@ function ProjectGroupRows({
     readonly onToggle: () => void;
 }) {
     const panelId = `hours-by-project-project-${project.id}`;
-    const zebra = index % 2 === 1;
 
     return (
         <>
@@ -349,8 +348,7 @@ function ProjectGroupRows({
                     PROJECT_COLUMNS,
                     BODY_ROW_CLASSES,
                     ENTER_CLASSES,
-                    zebra && ZEBRA_CLASSES,
-                    expanded && 'border-b-0!',
+                    HOVER_CLASSES,
                 )}
                 style={enterDelay(index)}
             >
@@ -380,7 +378,7 @@ function ProjectGroupRows({
                 </div>
             </div>
             {expanded ? (
-                <DetailRow panelId={panelId} zebra={zebra}>
+                <DetailRow panelId={panelId}>
                     <NestedTable
                         caption={`People on ${project.name}`}
                         firstColumn="Person"
@@ -414,7 +412,6 @@ function PersonGroupRows({
     readonly onToggle: () => void;
 }) {
     const panelId = `hours-by-project-person-${person.id}`;
-    const zebra = index % 2 === 1;
 
     return (
         <>
@@ -425,8 +422,7 @@ function PersonGroupRows({
                     PERSON_COLUMNS,
                     BODY_ROW_CLASSES,
                     ENTER_CLASSES,
-                    zebra && ZEBRA_CLASSES,
-                    expanded && 'border-b-0!',
+                    HOVER_CLASSES,
                 )}
                 style={enterDelay(index)}
             >
@@ -453,7 +449,7 @@ function PersonGroupRows({
                 </div>
             </div>
             {expanded ? (
-                <DetailRow panelId={panelId} zebra={zebra}>
+                <DetailRow panelId={panelId}>
                     <NestedTable
                         caption={`Projects of ${person.name}`}
                         firstColumn="Project"
