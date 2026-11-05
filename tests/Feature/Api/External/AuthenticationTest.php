@@ -42,6 +42,7 @@ test('every external api route lives under the consumer-agnostic prefix', functi
         'api/external/activity/worklog',
         'api/external/organization',
         'api/external/projects',
+        'api/external/projects',
         'api/external/stats/total',
         'api/external/tasks',
         'api/external/time-entries',

@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\External\EditTimeController as ExternalEditTimeCont
 use App\Http\Controllers\Api\External\OrganizationController as ExternalOrganizationController;
 use App\Http\Controllers\Api\External\ProjectsController as ExternalProjectsController;
 use App\Http\Controllers\Api\External\StatsController as ExternalStatsController;
+use App\Http\Controllers\Api\External\StoreProjectController as ExternalStoreProjectController;
 use App\Http\Controllers\Api\External\TasksController as ExternalTasksController;
 use App\Http\Controllers\Api\External\TimeEntriesController as ExternalTimeEntriesController;
 use App\Http\Controllers\Api\External\UsersController as ExternalUsersController;
@@ -138,6 +139,7 @@ Route::prefix('external')
         Route::get('organization', ExternalOrganizationController::class)->name('organization.show');
         Route::get('users', ExternalUsersController::class)->name('users.index');
         Route::get('projects', ExternalProjectsController::class)->name('projects.index');
+        Route::post('projects', ExternalStoreProjectController::class)->name('projects.store');
         Route::get('tasks', ExternalTasksController::class)->name('tasks.index');
         Route::get('time-entries', ExternalTimeEntriesController::class)->name('time-entries.index');
         Route::get('activity/worklog', ExternalWorklogController::class)->name('activity.worklog');
