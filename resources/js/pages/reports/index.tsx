@@ -1,12 +1,15 @@
 import { Head, usePage } from '@inertiajs/react';
 import { Users } from 'lucide-react';
 import SectionEmptyState from '@/components/dashboard/section-empty-state';
+import EstimatesTab from '@/components/reports/estimates-tab';
 import ReportDateRange from '@/components/reports/report-date-range';
 import ReportFilters from '@/components/reports/report-filters';
 import ReportTabs from '@/components/reports/report-tabs';
 import { Button } from '@/components/ui/button';
 import { useAutoSaveTimezone } from '@/hooks/use-auto-save-timezone';
 import { useReportQuery } from '@/hooks/use-report-query';
+import { formatDateRange } from '@/lib/calendar';
+import { exportMethod as estimatesExport } from '@/routes/reports/estimates';
 import type { Organization } from '@/types';
 import type { ReportsPageProps } from '@/types/reports';
 
@@ -30,6 +33,8 @@ export default function Reports() {
         projectOptions,
         personOptions,
         hasPeople,
+        estimateGroup,
+        estimates,
     } = usePage<PageProps>().props;
     const organization =
         organizations.find(
@@ -41,9 +46,11 @@ export default function Reports() {
     useAutoSaveTimezone(organization, hasStoredTimezone);
 
     const {
+        query,
         setPreset,
         setRange,
         setTab,
+        setEstimateGroup,
         setTeam,
         setPerson,
         setProject,
@@ -53,6 +60,7 @@ export default function Reports() {
         startDate: window.startDate,
         endDate: window.endDate,
         tab,
+        estimateGroup,
         filters,
     });
 
@@ -97,7 +105,20 @@ export default function Reports() {
                 </div>
 
                 <ReportTabs tabs={tabs} value={tab} onChange={setTab}>
-                    {hasPeople ? (
+                    {hasPeople && tab === 'estimates' ? (
+                        <EstimatesTab
+                            estimates={estimates}
+                            periodLabel={formatDateRange(
+                                window.startDate,
+                                window.endDate,
+                            )}
+                            exportUrl={estimatesExport.url(
+                                { organization },
+                                { query },
+                            )}
+                            onGroupChange={setEstimateGroup}
+                        />
+                    ) : hasPeople ? (
                         <div className="rounded-2xl border border-dashed border-border px-6 py-12 text-center text-sm font-medium text-muted-foreground">
                             {activeTabLabel} data will appear here.
                         </div>
