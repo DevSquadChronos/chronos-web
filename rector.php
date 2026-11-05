@@ -2,13 +2,9 @@
 
 declare(strict_types = 1);
 
-use Rector\CodeQuality\Rector\Empty_\SimplifyEmptyCheckOnEmptyArrayRector;
 use Rector\Config\RectorConfig;
 
 return RectorConfig::configure()
-    ->withSkip([
-        SimplifyEmptyCheckOnEmptyArrayRector::class,
-    ])
     ->withPaths([
         __DIR__ . '/app',
     ])
