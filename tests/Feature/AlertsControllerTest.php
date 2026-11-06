@@ -832,6 +832,345 @@ test('saving another organization alert is not found and saving without permissi
     expect($organization->run(fn() => $alert->fresh()->name))->toBe('Untouched');
 });
 
+function pauseAlertUrl(Organization $organization, Alert $alert): string
+{
+    return route('alerts.pause', ['organization' => $organization->slug, 'alert' => $alert->id]);
+}
+
+function resumeAlertUrl(Organization $organization, Alert $alert): string
+{
+    return route('alerts.resume', ['organization' => $organization->slug, 'alert' => $alert->id]);
+}
+
+function duplicateAlertUrl(Organization $organization, Alert $alert): string
+{
+    return route('alerts.duplicate', ['organization' => $organization->slug, 'alert' => $alert->id]);
+}
+
+function destroyAlertUrl(Organization $organization, Alert $alert): string
+{
+    return route('alerts.destroy', ['organization' => $organization->slug, 'alert' => $alert->id]);
+}
+
+/** @return array<string, mixed> */
+function alertSettings(Organization $organization, Alert $alert): array
+{
+    return $organization->run(fn() => $alert->fresh()->only([
+        'name', 'type', 'every_hours', 'thresholds', 'idle_percent', 'idle_after_hours',
+        'project_ids', 'audience', 'role_ids', 'member_ids', 'recipients', 'message',
+    ]));
+}
+
+test('pausing an alert takes it out of the active alerts and returns to the list with its filters', function () {
+    [$owner, $organization] = alertsOwner();
+
+    $alert = $organization->run(fn() => Alert::factory()->hourly()->create(['name' => 'Hourly check-in']));
+    $organization->run(fn() => Alert::factory()->paused()->create());
+
+    actingAs($owner)
+        ->from(alertsUrl($organization, ['status' => 'active', 'search' => 'hourly']))
+        ->post(pauseAlertUrl($organization, $alert))
+        ->assertRedirect(alertsUrl($organization, ['status' => 'active', 'search' => 'hourly']))
+        ->assertInertiaFlash('toast.type', 'success')
+        ->assertInertiaFlash('toast.message', 'Hourly check-in paused');
+
+    $organization->run(function () use ($alert) {
+        expect($alert->fresh()->active)->toBeFalse()
+            ->and(Alert::query()->active()->whereKey($alert->id)->exists())->toBeFalse();
+    });
+
+    actingAs($owner)
+        ->get(alertsUrl($organization))
+        ->assertInertia(fn(Assert $page) => $page->where('counts', ['all' => 2, 'active' => 0, 'paused' => 2]));
+});
+
+test('pausing an alert that is already paused keeps it paused', function () {
+    [$owner, $organization] = alertsOwner();
+
+    $alert = $organization->run(fn() => Alert::factory()->paused()->create(['name' => 'Hourly check-in']));
+
+    actingAs($owner)
+        ->post(pauseAlertUrl($organization, $alert))
+        ->assertRedirect()
+        ->assertInertiaFlash('toast.message', 'Hourly check-in paused');
+
+    expect($organization->run(fn() => $alert->fresh()->active))->toBeFalse();
+});
+
+test('resuming an alert puts it back in the active alerts', function () {
+    [$owner, $organization] = alertsOwner();
+
+    $alert = $organization->run(fn() => Alert::factory()->paused()->create(['name' => 'Hourly check-in']));
+
+    actingAs($owner)
+        ->from(alertsUrl($organization, ['status' => 'paused']))
+        ->post(resumeAlertUrl($organization, $alert))
+        ->assertRedirect(alertsUrl($organization, ['status' => 'paused']))
+        ->assertInertiaFlash('toast.type', 'success')
+        ->assertInertiaFlash('toast.message', 'Hourly check-in resumed');
+
+    $organization->run(function () use ($alert) {
+        expect($alert->fresh()->active)->toBeTrue()
+            ->and(Alert::query()->active()->whereKey($alert->id)->exists())->toBeTrue();
+    });
+});
+
+test('resuming an alert that is already active keeps it active', function () {
+    [$owner, $organization] = alertsOwner();
+
+    $alert = $organization->run(fn() => Alert::factory()->create());
+
+    actingAs($owner)
+        ->post(resumeAlertUrl($organization, $alert))
+        ->assertRedirect();
+
+    expect($organization->run(fn() => $alert->fresh()->active))->toBeTrue();
+});
+
+test('pausing and resuming change nothing but whether the alert is active', function () {
+    [$owner, $organization] = alertsOwner();
+
+    $role  = $organization->run(fn() => Role::factory()->create());
+    $alert = $organization->run(fn() => Alert::factory()->estimate([50, 80])->forTeams($role)->notifying(AlertRecipient::Member)->create());
+
+    $before = alertSettings($organization, $alert);
+
+    actingAs($owner)->post(pauseAlertUrl($organization, $alert));
+    expect(alertSettings($organization, $alert))->toEqual($before);
+
+    actingAs($owner)->post(resumeAlertUrl($organization, $alert));
+    expect(alertSettings($organization, $alert))->toEqual($before);
+});
+
+test('a custom role holding the manage alerts permission can pause and resume an alert', function () {
+    [, $organization] = alertsOwner();
+
+    $role = $organization->run(fn() => Role::factory()->withPermissions(OrganizationPermission::ManageAlerts)->create());
+    $user = User::factory()->create();
+    $organization->users()->attach($user, ['role_id' => $role->id]);
+
+    $alert = $organization->run(fn() => Alert::factory()->create());
+
+    actingAs($user)->post(pauseAlertUrl($organization, $alert))->assertRedirect();
+    expect($organization->run(fn() => $alert->fresh()->active))->toBeFalse();
+
+    actingAs($user)->post(resumeAlertUrl($organization, $alert))->assertRedirect();
+    expect($organization->run(fn() => $alert->fresh()->active))->toBeTrue();
+});
+
+test('pausing or resuming without the manage alerts permission is forbidden', function () {
+    [, $organization] = alertsOwner();
+    $member           = activeMemberOf($organization);
+
+    $active = $organization->run(fn() => Alert::factory()->create());
+    $paused = $organization->run(fn() => Alert::factory()->paused()->create());
+
+    actingAs($member)->post(pauseAlertUrl($organization, $active))->assertForbidden();
+    actingAs($member)->post(resumeAlertUrl($organization, $paused))->assertForbidden();
+
+    $organization->run(function () use ($active, $paused) {
+        expect($active->fresh()->active)->toBeTrue()
+            ->and($paused->fresh()->active)->toBeFalse();
+    });
+});
+
+test('pausing or resuming a missing or another organization alert is not found', function () {
+    [$owner, $organization] = alertsOwner();
+    [, $otherOrganization]  = alertsOwner();
+
+    $foreignAlert = $otherOrganization->run(fn() => Alert::factory()->create());
+
+    actingAs($owner)
+        ->post(route('alerts.pause', ['organization' => $organization->slug, 'alert' => 999999]))
+        ->assertNotFound();
+
+    actingAs($owner)
+        ->post(route('alerts.resume', ['organization' => $organization->slug, 'alert' => 999999]))
+        ->assertNotFound();
+
+    actingAs($owner)->post(pauseAlertUrl($organization, $foreignAlert))->assertNotFound();
+    actingAs($owner)->post(resumeAlertUrl($organization, $foreignAlert))->assertNotFound();
+
+    expect($otherOrganization->run(fn() => $foreignAlert->fresh()->active))->toBeTrue();
+});
+
+test('deleting an alert removes it and returns to the list with its filters', function () {
+    [$owner, $organization] = alertsOwner();
+
+    $alert = $organization->run(fn() => Alert::factory()->idle()->create(['name' => 'Idle warning']));
+    $organization->run(fn() => Alert::factory()->create());
+
+    actingAs($owner)
+        ->from(alertsUrl($organization, ['type' => 'idle', 'search' => 'idle']))
+        ->delete(destroyAlertUrl($organization, $alert))
+        ->assertRedirect(alertsUrl($organization, ['type' => 'idle', 'search' => 'idle']))
+        ->assertInertiaFlash('toast.type', 'success')
+        ->assertInertiaFlash('toast.message', 'Idle warning deleted');
+
+    $this->assertModelMissing($alert);
+
+    actingAs($owner)
+        ->get(alertsUrl($organization))
+        ->assertInertia(fn(Assert $page) => $page->where('counts', ['all' => 1, 'active' => 1, 'paused' => 0]));
+});
+
+test('deleting the only alert leaves an empty list', function () {
+    [$owner, $organization] = alertsOwner();
+
+    $alert = $organization->run(fn() => Alert::factory()->create());
+
+    actingAs($owner)->delete(destroyAlertUrl($organization, $alert))->assertRedirect();
+
+    actingAs($owner)
+        ->get(alertsUrl($organization))
+        ->assertInertia(fn(Assert $page) => $page
+            ->has('alerts', 0)
+            ->where('counts', ['all' => 0, 'active' => 0, 'paused' => 0]));
+});
+
+test('a custom role holding the manage alerts permission can delete an alert', function () {
+    [, $organization] = alertsOwner();
+
+    $role = $organization->run(fn() => Role::factory()->withPermissions(OrganizationPermission::ManageAlerts)->create());
+    $user = User::factory()->create();
+    $organization->users()->attach($user, ['role_id' => $role->id]);
+
+    $alert = $organization->run(fn() => Alert::factory()->create());
+
+    actingAs($user)->delete(destroyAlertUrl($organization, $alert))->assertRedirect();
+
+    $this->assertModelMissing($alert);
+});
+
+test('deleting an alert without the manage alerts permission is forbidden', function () {
+    [, $organization] = alertsOwner();
+
+    $alert = $organization->run(fn() => Alert::factory()->create());
+
+    actingAs(activeMemberOf($organization))
+        ->delete(destroyAlertUrl($organization, $alert))
+        ->assertForbidden();
+
+    $this->assertModelExists($alert);
+});
+
+test('deleting a missing or another organization alert is not found', function () {
+    [$owner, $organization] = alertsOwner();
+    [, $otherOrganization]  = alertsOwner();
+
+    $foreignAlert = $otherOrganization->run(fn() => Alert::factory()->create());
+
+    actingAs($owner)
+        ->delete(route('alerts.destroy', ['organization' => $organization->slug, 'alert' => 999999]))
+        ->assertNotFound();
+
+    actingAs($owner)->delete(destroyAlertUrl($organization, $foreignAlert))->assertNotFound();
+
+    $this->assertModelExists($foreignAlert);
+});
+
+test('duplicating an alert creates a paused copy with every setting, listed first', function () {
+    [$owner, $organization] = alertsOwner();
+
+    [$project, $role] = $organization->run(fn() => [Project::factory()->create(), Role::factory()->create()]);
+    $alert            = $organization->run(fn() => Alert::factory()
+        ->estimate([50, 80])
+        ->forProjects($project)
+        ->forTeams($role)
+        ->notifying(AlertRecipient::Member, AlertRecipient::Manager)
+        ->create(['name' => 'Estimate warning', 'message' => 'Heads up, {member}', 'created_at' => now()->subDay()]));
+
+    $before = alertSettings($organization, $alert);
+
+    actingAs($owner)
+        ->from(alertsUrl($organization, ['status' => 'paused']))
+        ->post(duplicateAlertUrl($organization, $alert))
+        ->assertRedirect(alertsUrl($organization, ['status' => 'paused']))
+        ->assertInertiaFlash('toast.type', 'success')
+        ->assertInertiaFlash('toast.message', 'Estimate warning duplicated');
+
+    $copy = $organization->run(fn() => Alert::query()->whereKeyNot($alert->id)->sole());
+
+    expect($copy->active)->toBeFalse()
+        ->and(alertSettings($organization, $copy))->toEqual([...$before, 'name' => 'Estimate warning copy'])
+        ->and(alertSettings($organization, $alert))->toEqual($before)
+        ->and($organization->run(fn() => $alert->fresh()->active))->toBeTrue();
+
+    actingAs($owner)
+        ->get(alertsUrl($organization))
+        ->assertInertia(fn(Assert $page) => $page->where('alerts.0.id', $copy->id));
+});
+
+test('a duplicated alert name stays within one hundred twenty characters', function (string $name, string $expected) {
+    [$owner, $organization] = alertsOwner();
+
+    $alert = $organization->run(fn() => Alert::factory()->create(['name' => $name]));
+
+    actingAs($owner)->post(duplicateAlertUrl($organization, $alert))->assertRedirect();
+
+    $copy = $organization->run(fn() => Alert::query()->whereKeyNot($alert->id)->sole());
+
+    expect($copy->name)->toBe($expected)
+        ->and(mb_strlen($copy->name))->toBeLessThanOrEqual(120);
+})->with([
+    'long name'      => [str_repeat('a', 120), str_repeat('a', 115) . ' copy'],
+    'multibyte name' => [str_repeat('é', 120), str_repeat('é', 115) . ' copy'],
+    'already a copy' => ['Hourly check-in copy', 'Hourly check-in copy copy'],
+]);
+
+test('duplicating an alert twice gives two copies', function () {
+    [$owner, $organization] = alertsOwner();
+
+    $alert = $organization->run(fn() => Alert::factory()->create(['name' => 'Hourly check-in']));
+
+    actingAs($owner)->post(duplicateAlertUrl($organization, $alert));
+    actingAs($owner)->post(duplicateAlertUrl($organization, $alert));
+
+    expect($organization->run(fn() => Alert::query()->where('name', 'Hourly check-in copy')->count()))->toBe(2);
+});
+
+test('a custom role holding the manage alerts permission can duplicate an alert', function () {
+    [, $organization] = alertsOwner();
+
+    $role = $organization->run(fn() => Role::factory()->withPermissions(OrganizationPermission::ManageAlerts)->create());
+    $user = User::factory()->create();
+    $organization->users()->attach($user, ['role_id' => $role->id]);
+
+    $alert = $organization->run(fn() => Alert::factory()->create());
+
+    actingAs($user)->post(duplicateAlertUrl($organization, $alert))->assertRedirect();
+
+    expect($organization->run(fn() => Alert::query()->count()))->toBe(2);
+});
+
+test('duplicating an alert without the manage alerts permission is forbidden', function () {
+    [, $organization] = alertsOwner();
+
+    $alert = $organization->run(fn() => Alert::factory()->create());
+
+    actingAs(activeMemberOf($organization))
+        ->post(duplicateAlertUrl($organization, $alert))
+        ->assertForbidden();
+
+    expect($organization->run(fn() => Alert::query()->count()))->toBe(1);
+});
+
+test('duplicating a missing or another organization alert is not found', function () {
+    [$owner, $organization] = alertsOwner();
+    [, $otherOrganization]  = alertsOwner();
+
+    $foreignAlert = $otherOrganization->run(fn() => Alert::factory()->create());
+
+    actingAs($owner)
+        ->post(route('alerts.duplicate', ['organization' => $organization->slug, 'alert' => 999999]))
+        ->assertNotFound();
+
+    actingAs($owner)->post(duplicateAlertUrl($organization, $foreignAlert))->assertNotFound();
+
+    expect($organization->run(fn() => Alert::query()->count()))->toBe(0)
+        ->and($otherOrganization->run(fn() => Alert::query()->count()))->toBe(1);
+});
+
 test('each alert type offers its default message and variables in order', function () {
     [$owner, $organization] = alertsOwner();
 

@@ -29,8 +29,9 @@ test('it maps issue fields including an ADF description into plain fields', func
                                 ],
                             ],
                         ],
-                        'assignee' => ['emailAddress' => 'ada@acme.com'],
-                        'reporter' => ['emailAddress' => 'grace@acme.com'],
+                        'assignee'             => ['emailAddress' => 'ada@acme.com'],
+                        'reporter'             => ['emailAddress' => 'grace@acme.com'],
+                        'timeoriginalestimate' => 7200,
                     ],
                 ],
             ],
@@ -49,8 +50,28 @@ test('it maps issue fields including an ADF description into plain fields', func
             description: 'Users cannot log in.',
             assigneeEmail: 'ada@acme.com',
             reporterEmail: 'grace@acme.com',
+            estimateSeconds: 7200,
         ),
     ]);
+
+    Http::assertSent(fn($request): bool => str_contains((string) $request->url(), 'timeoriginalestimate'));
+});
+
+test('it maps a missing original estimate as null', function () {
+    Http::fake([
+        '*/rest/agile/1.0/sprint/*/issue*' => Http::response([
+            'isLast' => true,
+            'issues' => [
+                ['id' => '10060', 'key' => 'HSP-60', 'fields' => ['summary' => 'No estimate']],
+            ],
+        ]),
+    ]);
+
+    $connection = JiraConnection::factory()->make();
+
+    $issues = app(FetchSprintIssues::class)->handle($connection, 16815);
+
+    expect($issues[0]->estimateSeconds)->toBeNull();
 });
 
 test('it maps a plain-string description as-is', function () {
