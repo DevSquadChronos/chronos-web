@@ -103,3 +103,18 @@ test('the exports are throttled to ten requests a minute', function () {
 
     actingAs($owner)->get($url)->assertTooManyRequests();
 });
+
+test('values are quoted only when they hold a comma, a quote or a line break', function () {
+    ['owner' => $owner, 'organization' => $organization] = reportsOrganization();
+    trackActivity(baselineSession($organization, reportsMember($organization, 'Mia Lee')), '2026-10-19 09:00', 10, 70);
+    trackActivity(baselineSession($organization, reportsMember($organization, 'Lee, Mia "ML"')), '2026-10-19 09:00', 10, 70);
+
+    $csv = actingAs($owner)
+        ->get(route('reports.activity-baseline.export', ['organization' => $owner->currentOrganization->slug, ...ActivityBaselineReport::MONDAY]))
+        ->assertOk()
+        ->streamedContent();
+
+    expect($csv)->toStartWith("Person,Activity %,Normal low,Normal high,Flagged periods\n")
+        ->toContain("\nMia Lee,70,,,\n")
+        ->toContain("\n\"Lee, Mia \"\"ML\"\"\",70,,,\n");
+});

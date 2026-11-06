@@ -28,10 +28,10 @@ final class CsvDownload
                     throw new RuntimeException('Unable to open the output stream for the CSV export.');
                 }
 
-                fputcsv($output, $header, escape: '');
+                fwrite($output, self::line($header));
 
                 foreach ($rows as $row) {
-                    fputcsv($output, $row, escape: '');
+                    fwrite($output, self::line($row));
                 }
 
                 fclose($output);
@@ -42,6 +42,21 @@ final class CsvDownload
                 'Cache-Control' => 'no-store, private',
             ],
         );
+    }
+
+    /**
+     * One CSV line; a value is quoted only when it holds a comma, a quote or a line break, like the prototype's export.
+     *
+     * @param list<string> $values
+     */
+    private static function line(array $values): string
+    {
+        $cells = array_map(
+            fn(string $value): string => preg_match('/[",\r\n]/', $value) === 1 ? '"' . str_replace('"', '""', $value) . '"' : $value,
+            $values,
+        );
+
+        return implode(',', $cells) . "\n";
     }
 
     /**
