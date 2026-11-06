@@ -44,6 +44,17 @@ export const PERIOD_OPTIONS: readonly {
     { value: 'range', label: 'Date range' },
 ];
 
+export const COMPANY_PERIOD_OPTIONS: readonly {
+    value: DashboardPeriod;
+    label: string;
+}[] = [
+    { value: 'today', label: 'Today' },
+    { value: 'week', label: 'This week' },
+    { value: 'month', label: 'This month' },
+    { value: '30d', label: 'Last 30 days' },
+    { value: 'range', label: 'Custom range' },
+];
+
 export function dashboardPeriodQuery(
     period: DashboardPeriod,
     window: Readonly<DashboardWindow>,

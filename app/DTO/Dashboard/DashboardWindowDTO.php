@@ -62,6 +62,21 @@ class DashboardWindowDTO
         return $workdays;
     }
 
+    public function previous(): self
+    {
+        $length = count($this->days());
+        $end    = CarbonImmutable::parse($this->startDate)->subDay();
+
+        return self::forDates(DashboardPeriod::Range, $end->subDays($length - 1)->toDateString(), $end->toDateString(), $this->timezone);
+    }
+
+    public function weekdays(): int
+    {
+        $weekdays = count(array_filter($this->days(), fn(string $date) => !CarbonImmutable::parse($date)->isWeekend()));
+
+        return max(1, $weekdays);
+    }
+
     public function isSingleDay(): bool
     {
         return $this->startDate === $this->endDate;
