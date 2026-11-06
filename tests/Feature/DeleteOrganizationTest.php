@@ -14,6 +14,7 @@ use App\Models\Screenshot;
 use App\Models\Task;
 use App\Models\TaskPin;
 use App\Models\TaskTemplate;
+use App\Models\Timebox;
 use App\Models\TimeEntry;
 use App\Models\TrackingSession;
 use App\Models\TrackingSessionPeriod;
@@ -70,6 +71,7 @@ test('deleting an organization removes its data and screenshot files and leaves 
             TaskTemplate::factory()->create();
             $task = Task::factory()->create(['project_id' => $project->id]);
             TaskPin::factory()->create(['user_id' => $member->id, 'task_id' => $task->id]);
+            Timebox::factory()->create(['user_id' => $member->id, 'task_id' => $task->id]);
             MonitoringSetting::factory()->create();
 
             $usbEvent = UsbDeviceEvent::factory()->by($member)->withFileSnapshot(1)->create();
@@ -91,7 +93,7 @@ test('deleting an organization removes its data and screenshot files and leaves 
     $organizationTables = [
         'roles', 'organization_user', 'projects', 'project_user', 'tasks', 'task_templates', 'time_entries',
         'tracking_sessions', 'activities', 'screenshots', 'monitoring_settings', 'usb_device_events', 'task_pins',
-        'git_remote_events',
+        'timeboxes', 'git_remote_events',
     ];
 
     foreach ($organizationTables as $table) {
