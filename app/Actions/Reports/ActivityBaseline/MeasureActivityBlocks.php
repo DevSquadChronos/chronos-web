@@ -128,7 +128,6 @@ class MeasureActivityBlocks
             ->whereIn('user_id', array_keys($timezones))
             ->when($projectIds !== null, fn(Builder $query) => $query->whereIn('task_id', Task::query()->whereIn('project_id', $projectIds ?? [])->select('id')));
 
-        // Only minutes still inside tracked time count: what the member discarded at the idle prompt keeps its activity rows (same rule as DTT-227).
         $withinTrackedTime = TimeEntry::query()
             ->whereColumn('time_entries.user_id', 'sessions.user_id')
             ->whereColumn('time_entries.started_at', '<=', 'activities.captured_at')
