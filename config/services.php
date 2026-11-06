@@ -57,6 +57,11 @@ return [
         'rate_limit' => (int) (env('EXTERNAL_API_RATE_LIMIT') ?: 600),
     ],
 
+    'time_doctor' => [
+        'base_url'     => env('TIME_DOCTOR_BASE_URL', 'https://api2.timedoctor.com'),
+        'max_attempts' => (int) (env('TIME_DOCTOR_MAX_ATTEMPTS') ?: 5),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),
