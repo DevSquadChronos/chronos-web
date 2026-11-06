@@ -9,6 +9,8 @@ import {
     ChartTooltipContent,
 } from '@/components/ui/chart';
 import type { ChartConfig } from '@/components/ui/chart';
+import { TABLE_HEAD_BAND_CLASSES } from '@/lib/dashboard';
+import { cn } from '@/lib/utils';
 import type { EstimateGroup, EstimateRow } from '@/types/reports';
 
 const CHART_CONFIG = {
@@ -65,12 +67,82 @@ function shortLabel(group: EstimateGroup, row: EstimateRow): string {
     return row.label;
 }
 
+export type EstimatesChartView = 'chart' | 'table';
+
+function EstimatesChartTable({
+    group,
+    data,
+    visible,
+}: {
+    readonly group: EstimateGroup;
+    readonly data: Datum[];
+    readonly visible: boolean;
+}) {
+    const numeric = 'px-4 text-right whitespace-nowrap tabular-nums';
+
+    return (
+        <div
+            className={cn(
+                visible
+                    ? 'overflow-hidden rounded-lg border border-divider'
+                    : 'sr-only',
+            )}
+        >
+            <table className="w-full text-[13px]/[18px] font-medium text-body">
+                <caption className="sr-only">
+                    Estimated vs. tracked by {group}
+                </caption>
+                <thead className={TABLE_HEAD_BAND_CLASSES}>
+                    <tr className="h-11 text-xs font-bold tracking-[0.08em] text-white uppercase">
+                        <th scope="col" className="px-4 text-left">
+                            {GROUP_COLUMN_LABELS[group]}
+                        </th>
+                        <th scope="col" className="px-4 text-right">
+                            Estimated
+                        </th>
+                        <th scope="col" className="px-4 text-right">
+                            Tracked
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {data.map((datum) => (
+                        <tr
+                            key={datum.key}
+                            className="h-11 border-t border-divider"
+                        >
+                            <th
+                                scope="row"
+                                className="max-w-0 truncate px-4 text-left font-medium"
+                            >
+                                {datum.label}
+                            </th>
+                            <td className={numeric}>
+                                {formatHours(datum.estimated * 3600)}
+                            </td>
+                            <td
+                                className={cn(
+                                    numeric,
+                                    'font-semibold text-foreground',
+                                )}
+                            >
+                                {formatHours(datum.tracked * 3600)}
+                            </td>
+                        </tr>
+                    ))}
+                </tbody>
+            </table>
+        </div>
+    );
+}
+
 type Props = {
     readonly group: EstimateGroup;
     readonly rows: EstimateRow[];
+    readonly view: EstimatesChartView;
 };
 
-export default function EstimatesChart({ group, rows }: Props) {
+export default function EstimatesChart({ group, rows, view }: Props) {
     const data: Datum[] = rows.map((row) => ({
         key: row.key || 'none',
         short: shortLabel(group, row),
@@ -78,6 +150,10 @@ export default function EstimatesChart({ group, rows }: Props) {
         tracked: row.trackedSeconds / 3600,
         estimated: row.estimatedSeconds / 3600,
     }));
+
+    if (view === 'table') {
+        return <EstimatesChartTable group={group} data={data} visible />;
+    }
 
     return (
         <>
@@ -148,25 +224,7 @@ export default function EstimatesChart({ group, rows }: Props) {
                 </BarChart>
             </ChartContainer>
 
-            <table className="sr-only">
-                <caption>Estimated vs. tracked by {group}</caption>
-                <thead>
-                    <tr>
-                        <th scope="col">{GROUP_COLUMN_LABELS[group]}</th>
-                        <th scope="col">Estimated</th>
-                        <th scope="col">Tracked</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {data.map((datum) => (
-                        <tr key={datum.key}>
-                            <th scope="row">{datum.label}</th>
-                            <td>{formatHours(datum.estimated * 3600)}</td>
-                            <td>{formatHours(datum.tracked * 3600)}</td>
-                        </tr>
-                    ))}
-                </tbody>
-            </table>
+            <EstimatesChartTable group={group} data={data} visible={false} />
         </>
     );
 }

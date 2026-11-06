@@ -1,8 +1,9 @@
 import { router } from '@inertiajs/react';
-import { Download, ListChecks } from 'lucide-react';
+import { ChartColumn, Download, ListChecks, Table2 } from 'lucide-react';
 import { useState } from 'react';
 import SectionEmptyState from '@/components/dashboard/section-empty-state';
 import EstimatesChart from '@/components/reports/estimates-chart';
+import type { EstimatesChartView } from '@/components/reports/estimates-chart';
 import EstimatesTable from '@/components/reports/estimates-table';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -50,6 +51,9 @@ export default function EstimatesTab({
     onGroupChange,
 }: Props) {
     const [isQueueingExport, setIsQueueingExport] = useState(false);
+    const [chartView, setChartView] = useState<EstimatesChartView>('chart');
+    const isChartTable = chartView === 'table';
+    const ChartToggleIcon = isChartTable ? ChartColumn : Table2;
 
     if (estimates === null) {
         return (
@@ -126,16 +130,42 @@ export default function EstimatesTab({
                             'flex flex-col gap-4',
                         )}
                     >
-                        <div className="flex flex-col gap-0.5">
-                            <h3 className="text-base font-bold text-foreground">
-                                By {group}
-                            </h3>
-                            <p className="text-xs text-muted-foreground">
-                                Bar = tracked · tick = estimate · bars past
-                                their estimate turn pink
-                            </p>
+                        <div className="flex items-start justify-between gap-4">
+                            <div className="flex flex-col gap-0.5">
+                                <h3 className="text-base font-bold text-foreground">
+                                    By {group}
+                                </h3>
+                                <p className="text-xs text-muted-foreground">
+                                    Bar = tracked · tick = estimate · bars past
+                                    their estimate turn pink
+                                </p>
+                            </div>
+                            <button
+                                type="button"
+                                aria-pressed={isChartTable}
+                                aria-label={
+                                    isChartTable
+                                        ? 'Show as chart'
+                                        : 'Show as table'
+                                }
+                                onClick={() =>
+                                    setChartView(
+                                        isChartTable ? 'chart' : 'table',
+                                    )
+                                }
+                                className="flex size-[30px] shrink-0 items-center justify-center rounded-full text-body transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                            >
+                                <ChartToggleIcon
+                                    className="size-4"
+                                    aria-hidden="true"
+                                />
+                            </button>
                         </div>
-                        <EstimatesChart group={group} rows={rows} />
+                        <EstimatesChart
+                            group={group}
+                            rows={rows}
+                            view={chartView}
+                        />
                     </section>
 
                     <section className="flex flex-col gap-3">
