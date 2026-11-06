@@ -4,7 +4,7 @@ import DashboardWidget from '@/components/dashboard-widget';
 import BaselineSkeleton from '@/components/reports/activity-baseline/baseline-skeleton';
 import BaselineTable from '@/components/reports/activity-baseline/baseline-table';
 import DailyActivityChart from '@/components/reports/activity-baseline/daily-activity-chart';
-import ExportCsvLink from '@/components/reports/activity-baseline/export-csv-link';
+import ExportCsvLink from '@/components/export-csv-link';
 import FlaggedPeriodsTable from '@/components/reports/activity-baseline/flagged-periods-table';
 import { formatDateRange } from '@/lib/calendar';
 import { exportMethod as baselineExport } from '@/routes/reports/activity-baseline';
