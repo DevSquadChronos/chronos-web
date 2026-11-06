@@ -16,9 +16,6 @@ use App\Models\Organization;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 
-/**
- * The Activity baseline tab: each visible person's activity in the period against their own usual level.
- */
 class BuildActivityBaselineReport
 {
     public function __construct(
@@ -56,11 +53,7 @@ class BuildActivityBaselineReport
         return $rows;
     }
 
-    /**
-     * The people whose Screencasts page the viewer can open, the same list the Screencasts member picker uses.
-     *
-     * @return array<int, true>
-     */
+    /** @return array<int, true> */
     private function screencastMemberIds(User $viewer): array
     {
         /** @var Organization $organization */

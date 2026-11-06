@@ -7,9 +7,6 @@ namespace App\Support;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
-/**
- * Streams a CSV file download, the way every Chronos export is sent.
- */
 final class CsvDownload
 {
     private const array FORMULA_TRIGGERS = ['=', '+', '-', '@', "\t", "\r"];
@@ -44,11 +41,7 @@ final class CsvDownload
         );
     }
 
-    /**
-     * One CSV line; a value is quoted only when it holds a comma, a quote or a line break, like the prototype's export.
-     *
-     * @param list<string> $values
-     */
+    /** @param list<string> $values */
     private static function line(array $values): string
     {
         $cells = array_map(
@@ -59,9 +52,6 @@ final class CsvDownload
         return implode(',', $cells) . "\n";
     }
 
-    /**
-     * Stops spreadsheets from running user text as a formula.
-     */
     public static function escape(string $value): string
     {
         return in_array(mb_substr($value, 0, 1), self::FORMULA_TRIGGERS, true) ? "'" . $value : $value;

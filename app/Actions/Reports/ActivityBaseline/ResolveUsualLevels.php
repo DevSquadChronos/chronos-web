@@ -7,9 +7,6 @@ namespace App\Actions\Reports\ActivityBaseline;
 use App\DTO\Reports\ActivityBaseline\UsualLevelDTO;
 use Carbon\CarbonImmutable;
 
-/**
- * Each person's usual level: their average activity over the 8 weeks before the period starts, the period itself left out.
- */
 class ResolveUsualLevels
 {
     public const int BASELINE_DAYS = 56;

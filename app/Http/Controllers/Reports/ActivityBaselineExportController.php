@@ -40,9 +40,6 @@ class ActivityBaselineExportController
         return $user;
     }
 
-    /**
-     * Resolves the same people, projects and window the Activity baseline tab shows for these filters.
-     */
     private function query(ReportsRequest $request): ReportQueryDTO
     {
         /** @var Organization $organization */

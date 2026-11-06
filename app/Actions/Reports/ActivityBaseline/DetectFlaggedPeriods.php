@@ -8,9 +8,6 @@ use App\DTO\Reports\ActivityBaseline\ActivityBlockDTO;
 use App\DTO\Reports\ActivityBaseline\FlaggedPeriodDTO;
 use App\DTO\Reports\ActivityBaseline\UsualLevelDTO;
 
-/**
- * Joins adjacent blocks outside the person's normal range into flagged periods of at least MIN_PERIOD_MINUTES.
- */
 class DetectFlaggedPeriods
 {
     public const int MIN_PERIOD_MINUTES = 20;

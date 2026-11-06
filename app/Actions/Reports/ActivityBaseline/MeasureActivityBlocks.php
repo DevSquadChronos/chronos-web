@@ -14,18 +14,12 @@ use DateTimeZone;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
-/**
- * Aggregates the per-minute activity rows of some people: into fixed 10-minute blocks for the period, or into local days for the usual level.
- */
 class MeasureActivityBlocks
 {
     public const int BLOCK_MINUTES = 10;
 
     private const string EPOCH = '2000-01-01 00:00:00';
 
-    /**
-     * A minute's activity: a 10-second sample with mouse or keyboard input is active, so the active share is the higher of the two (DTT-227).
-     */
     private const string MINUTE_ACTIVITY = 'GREATEST(activities.mouse_activity_percent, activities.keyboard_activity_percent)';
 
     /**
@@ -76,8 +70,6 @@ class MeasureActivityBlocks
     }
 
     /**
-     * Totals per person and local day, for people who share one timezone.
-     *
      * @param array<int, string> $timezones person id => $timezone
      * @param ?array<int, int> $projectIds
      *
@@ -111,8 +103,6 @@ class MeasureActivityBlocks
     }
 
     /**
-     * The activity rows of these people between two UTC instants, joined to their sessions; null when nothing can match.
-     *
      * @param array<int, string> $timezones
      * @param ?array<int, int> $projectIds
      */
@@ -144,11 +134,7 @@ class MeasureActivityBlocks
             ->toBase();
     }
 
-    /**
-     * Bindings for the day query's CASE: the timezone's UTC offset in minutes, switching at each daylight saving change inside the range.
-     *
-     * @return list<int|string> three (switch instant, offset) pairs, then the last offset
-     */
+    /** @return list<int|string> three (switch instant, offset) pairs, then the last offset */
     private function utcOffsetBindings(string $timezone, CarbonImmutable $from, CarbonImmutable $to): array
     {
         $transitions = new DateTimeZone($timezone)->getTransitions($from->getTimestamp(), $to->getTimestamp())

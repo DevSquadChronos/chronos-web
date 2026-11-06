@@ -10,9 +10,6 @@ use App\Models\User;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 
-/**
- * Helpers shared only by the Activity baseline tab tests.
- */
 final class ActivityBaselineReport
 {
     /** @var array<string, string> */
@@ -27,8 +24,6 @@ final class ActivityBaselineReport
     }
 
     /**
-     * The deferred `baseline` rows of the Reports page, fetched the way the tab loads them.
-     *
      * @param array<string, mixed> $query
      * @return array<int, array<string, mixed>>
      */

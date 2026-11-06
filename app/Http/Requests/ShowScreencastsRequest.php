@@ -31,11 +31,7 @@ class ShowScreencastsRequest extends FormRequest
         ];
     }
 
-    /**
-     * The time-of-day window inside a day view, e.g. a flagged period opened from the Activity baseline report.
-     *
-     * @return array{from: string, to: string}|null
-     */
+    /** @return array{from: string, to: string}|null */
     public function timeWindow(): ?array
     {
         if ($this->view() !== 'day' || !$this->filled('from') || !$this->filled('to')) {
@@ -45,11 +41,7 @@ class ShowScreencastsRequest extends FormRequest
         return ['from' => $this->string('from')->toString(), 'to' => $this->string('to')->toString()];
     }
 
-    /**
-     * The captured_at bounds to list: the resolved range, narrowed to the time window when there is one.
-     *
-     * @return array{0: CarbonImmutable, 1: CarbonImmutable}
-     */
+    /** @return array{0: CarbonImmutable, 1: CarbonImmutable} */
     public function captureRange(string $timezone): array
     {
         $window = $this->timeWindow();

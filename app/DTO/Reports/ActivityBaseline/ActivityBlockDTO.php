@@ -4,9 +4,6 @@ declare(strict_types = 1);
 
 namespace App\DTO\Reports\ActivityBaseline;
 
-/**
- * One fixed 10-minute block of a person's tracked time, in that person's local date and time.
- */
 class ActivityBlockDTO
 {
     public function __construct(

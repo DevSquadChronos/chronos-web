@@ -16,45 +16,27 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
-/**
- * Seeds the people behind the DTT-232 Activity baseline scenarios: 8 weeks of steady history, then this week with the
- * patterns each case needs. Open Reports → Activity baseline → This week as dev@devsquad.com. Safe to run again.
- */
 class ActivityBaselineSeeder extends Seeder
 {
     private const string OWNER_EMAIL = 'dev@devsquad.com';
 
     private const int HISTORY_WEEKS = 8;
 
-    /** How far below the higher input the other one sits, minute after minute (typing vs. pointing). */
     private const array INPUT_GAPS = [12, 30, 5, 21, 40, 17];
 
-    /** Local working hours this week: [start, minutes]. */
     private const array WEEK_SCHEDULE = [['09:00', 180], ['13:00', 240]];
 
-    /** Local working hours on history days: [start, minutes]. */
     private const array HISTORY_SCHEDULE = [['09:00', 180], ['13:00', 120]];
 
-    /**
-     * One person per scenario. `changes` are [weekday (0 = Monday), local start, minutes, activity] stretches this week.
-     *
-     * @var array<string, array{name: string, timezone: ?string, usual: int, week: ?int, historyDays: int, changes: list<array{int, string, int, int}>}>
-     */
+    /** @var array<string, array{name: string, timezone: ?string, usual: int, week: ?int, historyDays: int, changes: list<array{int, string, int, int}>}> */
     private const array PEOPLE = [
-        // Two stretches on the same day (2 flagged periods) plus a 10-minute coffee break that is too short to flag, in the person's own timezone.
-        'mia' => ['name' => 'Mia Lee', 'timezone' => 'America/Sao_Paulo', 'usual' => 70, 'week' => 70, 'historyDays' => 40, 'changes' => [[1, '09:00', 60, 30], [1, '13:10', 100, 35], [2, '11:40', 10, 20]]],
-        // The whole week at 60: the week is left out of the usual level (70), so every stretch is flagged.
+        'mia'     => ['name' => 'Mia Lee', 'timezone' => 'America/Sao_Paulo', 'usual' => 70, 'week' => 70, 'historyDays' => 40, 'changes' => [[1, '09:00', 60, 30], [1, '13:10', 100, 35], [2, '11:40', 10, 20]]],
         'gabriel' => ['name' => 'Gabriel Lima', 'timezone' => null, 'usual' => 70, 'week' => 60, 'historyDays' => 40, 'changes' => []],
-        // 62 against a usual 70: "8% below usual", but 62 is the edge of the normal range, so nothing is flagged.
-        'carla' => ['name' => 'Carla Dias', 'timezone' => null, 'usual' => 70, 'week' => 62, 'historyDays' => 40, 'changes' => []],
-        // 71 against a usual 70: "In range" and the "No periods outside the normal range" empty state.
-        'bruno' => ['name' => 'Bruno Costa', 'timezone' => null, 'usual' => 70, 'week' => 71, 'historyDays' => 40, 'changes' => []],
-        // Slightly above usual overall plus one stretch at 90: "N% above usual" and an "above" flagged period.
-        'diego' => ['name' => 'Diego Alves', 'timezone' => null, 'usual' => 60, 'week' => 66, 'historyDays' => 40, 'changes' => [[2, '10:00', 60, 90]]],
-        // Only 5 tracked days in the 8 weeks before: "No baseline" and nothing flagged.
-        'eva' => ['name' => 'Eva Rocha', 'timezone' => null, 'usual' => 70, 'week' => 50, 'historyDays' => 5, 'changes' => []],
-        // A baseline but only manual time this week: no activity instead of "0% below usual".
-        'helena' => ['name' => 'Helena Martins', 'timezone' => null, 'usual' => 70, 'week' => null, 'historyDays' => 40, 'changes' => []],
+        'carla'   => ['name' => 'Carla Dias', 'timezone' => null, 'usual' => 70, 'week' => 62, 'historyDays' => 40, 'changes' => []],
+        'bruno'   => ['name' => 'Bruno Costa', 'timezone' => null, 'usual' => 70, 'week' => 71, 'historyDays' => 40, 'changes' => []],
+        'diego'   => ['name' => 'Diego Alves', 'timezone' => null, 'usual' => 60, 'week' => 66, 'historyDays' => 40, 'changes' => [[2, '10:00', 60, 90]]],
+        'eva'     => ['name' => 'Eva Rocha', 'timezone' => null, 'usual' => 70, 'week' => 50, 'historyDays' => 5, 'changes' => []],
+        'helena'  => ['name' => 'Helena Martins', 'timezone' => null, 'usual' => 70, 'week' => null, 'historyDays' => 40, 'changes' => []],
     ];
 
     public function run(): void
@@ -129,9 +111,6 @@ class ActivityBaselineSeeder extends Seeder
         return $user;
     }
 
-    /**
-     * Removes what an earlier run seeded for this person, so the dates follow the current week.
-     */
     private function forget(User $user): void
     {
         $sessionIds = TrackingSession::query()->where('user_id', $user->id)->pluck('id');
@@ -170,8 +149,6 @@ class ActivityBaselineSeeder extends Seeder
     }
 
     /**
-     * One time entry and its per-minute activity rows for each block of the schedule, skipping minutes that have not happened yet.
-     *
      * @param list<array{string, int}> $schedule
      * @param callable(CarbonImmutable): int $activityAt
      */
@@ -215,12 +192,7 @@ class ActivityBaselineSeeder extends Seeder
         }
     }
 
-    /**
-     * Keyboard and mouse shares for one minute, as the desktop app sends them: different from each other, with the
-     * higher one equal to the minute's activity, so the DTT-227 rule (GREATEST) gives back exactly `$activity`.
-     *
-     * @return array{int, int} [keyboard, mouse]
-     */
+    /** @return array{int, int} [keyboard, mouse] */
     private function inputSplit(int $activity, int $minute): array
     {
         $lower = max(0, $activity - self::INPUT_GAPS[$minute % count(self::INPUT_GAPS)]);
