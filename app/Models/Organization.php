@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
@@ -102,6 +103,18 @@ class Organization extends Tenant
     public function allowedDomains(): HasMany
     {
         return $this->hasMany(OrganizationAllowedDomain::class)->withoutGlobalScope(TenantScope::class);
+    }
+
+    /** @return HasOne<TimeDoctorConnection, $this> */
+    public function timeDoctorConnection(): HasOne
+    {
+        return $this->hasOne(TimeDoctorConnection::class)->withoutGlobalScope(TenantScope::class);
+    }
+
+    /** @return HasMany<TimeDoctorImport, $this> */
+    public function timeDoctorImports(): HasMany
+    {
+        return $this->hasMany(TimeDoctorImport::class)->withoutGlobalScope(TenantScope::class);
     }
 
     /** @return HasMany<Role, $this> */
