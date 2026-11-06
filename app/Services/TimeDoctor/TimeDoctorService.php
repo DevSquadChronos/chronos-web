@@ -139,16 +139,7 @@ class TimeDoctorService
             'task-project-names' => 'true',
         ]);
 
-        $rows = $response->json('data.0') ?? [];
-
-        if (!is_array($rows)) {
-            throw TimeDoctorException::unexpectedResponse();
-        }
-
-        return array_values(array_map(
-            fn(mixed $row) => is_array($row) ? TimeDoctorWorklogEntry::fromArray($row) : throw TimeDoctorException::unexpectedResponse(),
-            $rows,
-        ));
+        return $this->mapRows($response->json('data.0'), TimeDoctorWorklogEntry::fromArray(...));
     }
 
     /**
@@ -172,20 +163,36 @@ class TimeDoctorService
                     ...$extraQuery,
                 ]);
 
-                $rows = $response->json('data') ?? [];
+                $dtos = $this->mapRows($response->json('data'), $map);
 
-                if (!is_array($rows)) {
-                    throw TimeDoctorException::unexpectedResponse();
-                }
-
-                yield array_values(array_map(
-                    fn(mixed $row) => is_array($row) ? $map($row) : throw TimeDoctorException::unexpectedResponse(),
-                    $rows,
-                ));
+                yield $dtos;
 
                 $page++;
-            } while (count($rows) >= self::PAGE_SIZE);
+            } while (count($dtos) >= self::PAGE_SIZE);
         });
+    }
+
+    /**
+     * @template TDto
+     *
+     * @param Closure(array<string, mixed>): TDto $map
+     *
+     * @return list<TDto>
+     *
+     * @throws TimeDoctorException
+     */
+    private function mapRows(mixed $rows, Closure $map): array
+    {
+        $rows ??= [];
+
+        if (!is_array($rows)) {
+            throw TimeDoctorException::unexpectedResponse();
+        }
+
+        return array_values(array_map(
+            fn(mixed $row) => is_array($row) ? $map($row) : throw TimeDoctorException::unexpectedResponse(),
+            $rows,
+        ));
     }
 
     /**
