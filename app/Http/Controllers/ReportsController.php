@@ -119,6 +119,8 @@ class ReportsController
         $organization = tenant();
         $path         = ExportEstimatesJob::path($organization, $export);
 
+        abort_unless($request->user()->can('viewReports', $organization), 403);
+
         if (!$request->hasValidSignature() || !Storage::exists($path)) {
             Inertia::flash('toast', ['type' => 'error', 'message' => __('This export link has expired. Export again from the report.')]);
 

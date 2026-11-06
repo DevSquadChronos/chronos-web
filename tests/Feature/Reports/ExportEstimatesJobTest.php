@@ -114,6 +114,20 @@ test('a link whose file was removed sends the user back to the report', function
     actingAs($owner)->get(readyExportUrl($owner))->assertRedirect(reportsUrl($organization, ['tab' => 'estimates']));
 });
 
+test('someone moved to the developer role can no longer use their emailed link', function () {
+    ['organization' => $organization] = reportsOrganization();
+
+    $manager = reportsMember($organization, 'Pat Manager', DefaultOrganizationRoles::MANAGER);
+    $manager->update(['current_organization_id' => $organization->id]);
+
+    runEstimatesExport(queuedEstimatesExport($manager));
+    $url = readyExportUrl($manager);
+
+    $organization->users()->updateExistingPivot($manager->id, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
+
+    actingAs($manager->fresh())->get($url)->assertForbidden();
+});
+
 test('another user cannot use the emailed link', function () {
     ['owner' => $owner, 'organization' => $organization] = reportsOrganization();
 
