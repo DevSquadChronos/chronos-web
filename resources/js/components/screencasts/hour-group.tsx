@@ -10,19 +10,38 @@ import { ZOOM_LEVELS } from '@/lib/screencast-zoom';
 import { cn } from '@/lib/utils';
 import type { ActivityPeak, CaptureGroup } from '@/types/screencasts';
 
-function formatHourHeading(capturedAt: string, timezone: string): string {
-    return new Intl.DateTimeFormat('en-US', {
+function formatHourHeading(
+    capturedAt: string,
+    timezone: string,
+    showDate: boolean,
+): string {
+    const moment = new Date(capturedAt);
+    const hour = new Intl.DateTimeFormat('en-US', {
         hour: 'numeric',
         hour12: true,
         timeZone: timezone,
     })
-        .format(new Date(capturedAt))
+        .format(moment)
         .toUpperCase();
+
+    if (!showDate) {
+        return hour;
+    }
+
+    const date = new Intl.DateTimeFormat('en-GB', {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+        timeZone: timezone,
+    }).format(moment);
+
+    return `${date} · ${hour}`;
 }
 
 type Props = Readonly<{
     groups: CaptureGroup[];
     timezone: string;
+    showDate: boolean;
     zoomLevel: number;
     selectable: boolean;
     selectedIds: ReadonlySet<number>;
@@ -35,6 +54,7 @@ type Props = Readonly<{
 export default function HourGroup({
     groups,
     timezone,
+    showDate,
     zoomLevel,
     selectable,
     selectedIds,
@@ -58,7 +78,11 @@ export default function HourGroup({
             : selectedCount === captureIds.length
               ? true
               : 'indeterminate';
-    const hourHeading = formatHourHeading(groups[0].capturedAt, timezone);
+    const hourHeading = formatHourHeading(
+        groups[0].capturedAt,
+        timezone,
+        showDate,
+    );
     const count = groups.length;
 
     return (

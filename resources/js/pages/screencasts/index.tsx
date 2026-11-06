@@ -152,13 +152,25 @@ function groupByCaptureMoment(captures: CaptureResource[]): CaptureGroup[] {
     }));
 }
 
+function localHourOf(capturedAt: string, timezone: string): string {
+    return new Intl.DateTimeFormat('en-CA', {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        hourCycle: 'h23',
+        timeZone: timezone,
+    }).format(new Date(capturedAt));
+}
+
 function groupByHour(
     captureGroups: CaptureGroup[],
+    timezone: string,
 ): { key: string; groups: CaptureGroup[] }[] {
     const hours = new Map<string, CaptureGroup[]>();
 
     for (const group of captureGroups) {
-        const key = group.capturedAt.slice(0, 13);
+        const key = localHourOf(group.capturedAt, timezone);
         const existing = hours.get(key);
 
         if (existing) {
@@ -223,7 +235,10 @@ export default function ScreencastsIndex({
         () => groupByCaptureMoment(captures.data),
         [captures.data],
     );
-    const hours = useMemo(() => groupByHour(captureGroups), [captureGroups]);
+    const hours = useMemo(
+        () => groupByHour(captureGroups, timezone),
+        [captureGroups, timezone],
+    );
     const allCaptureIds = captures.data.map((capture) => capture.id);
     const visibleSelectedIds = allCaptureIds.filter((id) =>
         selectedIds.has(id),
@@ -447,6 +462,7 @@ export default function ScreencastsIndex({
                         key={hour.key}
                         groups={hour.groups}
                         timezone={timezone}
+                        showDate={rangeStart !== rangeEnd}
                         zoomLevel={zoomLevel}
                         selectable={canDeleteForViewedMember}
                         selectedIds={selectedIds}
