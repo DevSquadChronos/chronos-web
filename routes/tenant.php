@@ -18,6 +18,7 @@ use App\Http\Controllers\Settings\JiraIntegrationController;
 use App\Http\Controllers\Settings\MonitoringController;
 use App\Http\Controllers\Settings\OrganizationController;
 use App\Http\Controllers\Settings\RolesController;
+use App\Http\Controllers\Settings\TimeDoctorImportController;
 use App\Http\Controllers\Settings\TimeDoctorIntegrationController;
 use App\Http\Controllers\TaskTemplatesController;
 use App\Http\Controllers\TeamDashboardController;
@@ -76,6 +77,8 @@ Route::prefix('settings/integrations')->as('integrations.')->group(function () {
     Route::post('/time-doctor/connect', [TimeDoctorIntegrationController::class, 'connect'])->middleware('throttle:10,1')->name('time-doctor.connect');
     Route::post('/time-doctor/company', [TimeDoctorIntegrationController::class, 'selectCompany'])->middleware('throttle:10,1')->name('time-doctor.company');
     Route::delete('/time-doctor', [TimeDoctorIntegrationController::class, 'destroy'])->name('time-doctor.destroy');
+    Route::post('/time-doctor/imports', [TimeDoctorImportController::class, 'store'])->middleware('throttle:10,1')->name('time-doctor.imports.store');
+    Route::post('/time-doctor/imports/{timeDoctorImport}/resume', [TimeDoctorImportController::class, 'resume'])->middleware('throttle:10,1')->name('time-doctor.imports.resume');
 });
 
 Route::prefix('roles')->as('roles.')->group(function () {

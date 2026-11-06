@@ -1,0 +1,88 @@
+<?php
+
+declare(strict_types = 1);
+
+namespace App\Actions\TimeDoctor\Import;
+
+use App\Models\Project;
+use App\Models\TimeDoctorConnection;
+use App\Models\TimeDoctorImport;
+use App\Services\TimeDoctor\Data\TimeDoctorProject;
+use App\Services\TimeDoctor\TimeDoctorService;
+
+class ImportTimeDoctorProjects implements ImportsTimeDoctorPhase
+{
+    public function __construct(private readonly TimeDoctorService $service) {}
+
+    public function handle(TimeDoctorImport $import, TimeDoctorConnection $connection, string $token, TimeDoctorImportRecorder $recorder): void
+    {
+        foreach ($this->service->projects($token, $connection->company_id) as $page) {
+            foreach ($page as $timeDoctorProject) {
+                $recorder->attempt(
+                    $timeDoctorProject->id,
+                    fn(): RecordOutcome => $this->importOne($timeDoctorProject),
+                    ['name'             => $timeDoctorProject->name],
+                );
+            }
+        }
+    }
+
+    private function importOne(TimeDoctorProject $timeDoctorProject): RecordOutcome
+    {
+        $linked = Project::query()->where('time_doctor_id', $timeDoctorProject->id)->first();
+
+        if ($linked instanceof Project) {
+            return $this->rename($linked, $timeDoctorProject);
+        }
+
+        $sameName = Project::query()->where('name', $timeDoctorProject->name)->first();
+
+        if ($sameName instanceof Project) {
+            return $this->link($sameName, $timeDoctorProject);
+        }
+
+        $project              = new Project(['name' => $timeDoctorProject->name, 'time_doctor_id' => $timeDoctorProject->id]);
+        $project->archived_at = $timeDoctorProject->archived ? now() : null;
+        $project->save();
+
+        return RecordOutcome::Created;
+    }
+
+    private function rename(Project $project, TimeDoctorProject $timeDoctorProject): RecordOutcome
+    {
+        if ($project->name === $timeDoctorProject->name) {
+            return RecordOutcome::Unchanged;
+        }
+
+        $taken = Project::query()->where('name', $timeDoctorProject->name)->whereKeyNot($project->id)->exists();
+
+        if ($taken) {
+            throw new TimeDoctorRecordRejected(__('Name already used by another project.'));
+        }
+
+        $project->update(['name' => $timeDoctorProject->name]);
+
+        return RecordOutcome::Updated;
+    }
+
+    private function link(Project $project, TimeDoctorProject $timeDoctorProject): RecordOutcome
+    {
+        if ($project->name !== $timeDoctorProject->name) {
+            throw new TimeDoctorRecordRejected(__('A project with a similar name already exists.'));
+        }
+
+        if ($project->time_doctor_id !== null) {
+            throw new TimeDoctorRecordRejected(__('A project with this name is already linked to another Time Doctor project.'));
+        }
+
+        $project->time_doctor_id = $timeDoctorProject->id;
+
+        if ($timeDoctorProject->archived && !$project->isArchived()) {
+            $project->archived_at = now();
+        }
+
+        $project->save();
+
+        return RecordOutcome::Updated;
+    }
+}

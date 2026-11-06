@@ -28,7 +28,7 @@ use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
  * @property ?Carbon $started_at
  * @property ?Carbon $finished_at
  * @property ?string $last_error
- * @property ?array<string, array{created: int, updated: int, skipped: int, failed: int}> $summary
+ * @property ?array{users?: array{created: int, updated: int, skipped: int, failed: int}, projects?: array{created: int, updated: int, skipped: int, failed: int}, tasks?: array{created: int, updated: int, skipped: int, failed: int}, notes?: list<string>} $summary
  * @property ?Carbon $created_at
  * @property ?Carbon $updated_at
  */
