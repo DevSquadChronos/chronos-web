@@ -108,6 +108,37 @@ test('a selected person who falls outside the other filters is dropped', functio
     expect($props['filters']['people'])->toBe([]);
 });
 
+test('a selected person stays selected when a project they did not track time on is picked', function () {
+    ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
+
+    $idle    = reportsMember($organization, 'Idle Dev');
+    $tracked = reportsMember($organization, 'Tracked Dev');
+
+    reportsTrack($organization, $tracked, $project);
+
+    $props = reportsProps($owner, ['person' => [$idle->id], 'project' => [$project->id]]);
+
+    expect($props['filters']['people'])->toBe([(string) $idle->id])
+        ->and($props['filters']['projects'])->toBe([(string) $project->id])
+        ->and(reportsOfferedPeople($props))->toContain('Idle Dev')
+        ->and($props['hasPeople'])->toBeFalse();
+});
+
+test('a selected person who tracked time on the picked project is the only one listed', function () {
+    ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
+
+    $dev   = reportsMember($organization, 'Dev One');
+    $other = reportsMember($organization, 'Dev Two');
+
+    reportsTrack($organization, $dev, $project);
+    reportsTrack($organization, $other, $project);
+
+    $props = reportsProps($owner, ['person' => [$dev->id], 'project' => [$project->id]]);
+
+    expect($props['filters']['people'])->toBe([(string) $dev->id])
+        ->and($props['hasPeople'])->toBeTrue();
+});
+
 test('no one matches when nobody tracked time on the selected project in the period', function () {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 
