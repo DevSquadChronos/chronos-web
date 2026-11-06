@@ -13,10 +13,10 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import type { JiraBoardOption, JiraConnection } from '@/types/jira';
 import { store as selectBoard } from '@/routes/projects/jira/board';
 import { update as updateJiraRate } from '@/routes/projects/jira/rate';
 import { store as startSprintImport } from '@/routes/projects/jira/sprintImport';
+import type { JiraBoardOption, JiraConnection } from '@/types/jira';
 
 type Props = {
     readonly organization: { slug: string };
