@@ -42,7 +42,6 @@ class MeasureActivityBlocks
             return [];
         }
 
-        // ponytail: blocks are aligned to UTC 10-minute marks, so for timezones with a non-10-minute offset (e.g. +05:45) they start at :05/:15 local; compute buckets per offset if that matters.
         $rows = $query
             ->selectRaw('sessions.user_id as user_id')
             ->selectRaw('FLOOR(TIMESTAMPDIFF(MINUTE, ?, activities.captured_at) / ' . self::BLOCK_MINUTES . ') as bucket', [self::EPOCH])
@@ -156,7 +155,6 @@ class MeasureActivityBlocks
         $transitions = new DateTimeZone($timezone)->getTransitions($from->getTimestamp(), $to->getTimestamp())
             ?: [['ts' => $from->getTimestamp(), 'offset' => $from->setTimezone($timezone)->getOffset()]];
 
-        // ponytail: the CASE has room for 3 clock changes inside the 8 weeks (real zones have at most 2, e.g. Morocco around Ramadan); later ones keep the third offset.
         $segments = array_slice($transitions, 0, 4);
         $bindings = [];
 

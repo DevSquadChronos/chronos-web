@@ -14,8 +14,8 @@ use App\DTO\Reports\ActivityBaseline\UsualLevelDTO;
 class DetectFlaggedPeriods
 {
     /**
-     * Two 10-minute blocks. A dip that fills a single block (reading, a short call) still counts toward activity but is not
-     * flagged. 20 minutes sits just above the longest idle reminder the desktop app offers (15 minutes); the Hubstaff equivalent uses 30.
+     * Two 10-minute blocks, just above the longest idle reminder (15 minutes). A dip that fills a single block still counts
+     * toward activity but is not flagged.
      */
     public const int MIN_PERIOD_MINUTES = 20;
 
