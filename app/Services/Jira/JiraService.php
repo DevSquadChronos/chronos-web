@@ -9,6 +9,7 @@ use App\Services\Jira\Data\JiraProject;
 use App\Services\Jira\Data\JiraTokens;
 use App\Services\Jira\Exceptions\JiraConnectionFailed;
 use App\Services\Jira\Support\JiraSite;
+use Carbon\CarbonInterface;
 use Closure;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
@@ -40,8 +41,6 @@ class JiraService
     private const string SPRINT_SCHEMA = 'com.pyxis.greenhopper.jira:gh-sprint';
 
     private const string SPRINT_NAME = 'Sprint';
-
-    private const string COMPLETED_LOOKBACK = '-90d';
 
     private const int PROJECTS_PAGE_SIZE = 50;
 
@@ -175,7 +174,7 @@ class JiraService
      *
      * @throws JiraConnectionFailed
      */
-    public function fetchIssues(string $cloudId, string $accessToken, string $projectId, array $fieldIds): array
+    public function fetchIssues(string $cloudId, string $accessToken, string $projectId, array $fieldIds, CarbonInterface $completedSince): array
     {
         if (!ctype_digit($projectId)) {
             throw new InvalidArgumentException("Jira project id [{$projectId}] is not numeric.");
@@ -186,8 +185,7 @@ class JiraService
 
         do {
             $query = [
-                // ponytail: an issue completed more than COMPLETED_LOOKBACK before the next sync is never stored; widen it if syncs get rarer
-                'jql'        => "project = {$projectId} AND (statusCategory != Done OR statusCategoryChangedDate >= " . self::COMPLETED_LOOKBACK . ')',
+                'jql'        => "project = {$projectId} AND (statusCategory != Done OR statusCategoryChangedDate >= \"{$completedSince->toDateString()}\")",
                 'fields'     => implode(',', ['summary', 'project', 'status', 'statuscategorychangedate', 'parent', ...$fieldIds['storyPoints'], ...$fieldIds['sprints']]),
                 'maxResults' => self::ISSUES_PAGE_SIZE,
             ];

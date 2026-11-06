@@ -52,7 +52,7 @@ function fakeJiraSite(array $projects, array $issues, ?Closure $beforeLastIssues
             ['id' => 'customfield_10020', 'name' => 'Sprint', 'schema' => ['custom' => 'com.pyxis.greenhopper.jira:gh-sprint']],
         ]),
         'api.atlassian.com/ex/jira/*/rest/api/3/search/jql*' => function (Request $request) use ($issues, $lastProjectId, $beforeLastIssuesPage) {
-            preg_match('/^project = (\d+) AND \(statusCategory != Done OR statusCategoryChangedDate >= -90d\)$/', $request->data()['jql'], $matches);
+            preg_match('/^project = (\d+) AND \(statusCategory != Done OR statusCategoryChangedDate >= "\d{4}-\d{2}-\d{2}"\)$/', $request->data()['jql'], $matches);
 
             $projectIssues = array_values(array_filter($issues, fn(array $issue) => $issue['fields']['project']['id'] === $matches[1]));
             $offset        = (int) ($request->data()['nextPageToken'] ?? 0);
@@ -116,7 +116,7 @@ test('a first sync stores every project and open task of the site', function () 
     });
 
     Http::assertSent(fn(Request $request) => str_contains($request->url(), '/search/jql')
-        && $request->data()['jql'] === 'project = 10001 AND (statusCategory != Done OR statusCategoryChangedDate >= -90d)'
+        && $request->data()['jql'] === 'project = 10001 AND (statusCategory != Done OR statusCategoryChangedDate >= "' . now()->subDays(90)->toDateString() . '")'
         && $request->data()['fields'] === 'summary,project,status,statuscategorychangedate,parent,customfield_10016,customfield_10026,customfield_10020');
 
     foreach (Http::recorded() as [$request]) {
@@ -387,3 +387,28 @@ test('a sync keeps completed tasks jira no longer returns and drops open ones', 
             ->and(JiraTask::query()->where('key', 'WEB-9')->value('completed_at'))->toBeNull();
     });
 });
+
+test('the closed issue window reaches back to the last successful sync and never under 90 days', function (?int $lastSyncedDaysAgo, int $expectedDaysAgo) {
+    $this->freezeTime();
+
+    fakeDefaultJiraSite();
+
+    $organization = Organization::factory()->create();
+
+    $organization->run(function () use ($lastSyncedDaysAgo) {
+        $connection = JiraConnection::factory()->create([
+            'last_synced_at' => $lastSyncedDaysAgo === null ? null : now()->subDays($lastSyncedDaysAgo),
+        ]);
+
+        app(SyncJiraProjects::class)->handle($connection);
+    });
+
+    $since = now()->subDays($expectedDaysAgo)->toDateString();
+
+    Http::assertSent(fn(Request $request) => str_contains($request->url(), '/search/jql')
+        && str_ends_with($request->data()['jql'], "statusCategoryChangedDate >= \"{$since}\")"));
+})->with([
+    'never synced'        => [null, 90],
+    'synced 10 days ago'  => [10, 90],
+    'synced 200 days ago' => [200, 201],
+]);

@@ -12,12 +12,17 @@ use App\Services\Jira\Data\JiraIssue;
 use App\Services\Jira\Data\JiraProject as JiraProjectData;
 use App\Services\Jira\Exceptions\JiraConnectionFailed;
 use App\Services\Jira\JiraService;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 class SyncJiraProjects
 {
     private const int UPSERT_CHUNK_SIZE = 500;
+
+    private const int COMPLETED_LOOKBACK_DAYS = 90;
+
+    private const int SYNC_OVERLAP_DAYS = 1;
 
     public function __construct(
         private readonly JiraService $jira,
@@ -31,10 +36,11 @@ class SyncJiraProjects
             $accessToken = $this->refreshJiraAccessToken->handle($connection);
             $projects    = $this->jira->fetchProjects($connection->cloud_id, $accessToken);
             $fieldIds    = $this->jira->fetchFieldIds($connection->cloud_id, $accessToken);
+            $since       = $this->completedSince($connection);
             $issues      = [];
 
             foreach ($projects as $project) {
-                array_push($issues, ...$this->jira->fetchIssues($connection->cloud_id, $accessToken, $project->id, $fieldIds));
+                array_push($issues, ...$this->jira->fetchIssues($connection->cloud_id, $accessToken, $project->id, $fieldIds, $since));
             }
         } catch (JiraConnectionFailed $exception) {
             Log::warning('Jira sync failed', [
@@ -52,6 +58,18 @@ class SyncJiraProjects
         }
 
         DB::transaction(fn() => $this->write($connection->id, $projects, $issues));
+    }
+
+    /**
+     * Closed issues are fetched back to the last successful sync, so no gap between syncs loses any.
+     */
+    private function completedSince(JiraConnection $connection): CarbonImmutable
+    {
+        $lookback = CarbonImmutable::now()->subDays(self::COMPLETED_LOOKBACK_DAYS);
+
+        return $connection->last_synced_at === null
+            ? $lookback
+            : $lookback->min(CarbonImmutable::parse($connection->last_synced_at)->subDays(self::SYNC_OVERLAP_DAYS));
     }
 
     /**
