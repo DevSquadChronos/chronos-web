@@ -21,6 +21,9 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
+// Payloads are built from now(); a second ticking between two of them would change the period start and create a new entry.
+beforeEach(fn() => $this->freezeSecond());
+
 function processDrain(Organization $organization, string $clientSessionId): void
 {
     $organization->run(fn() => new ProcessTrackingSubmissions($organization->id, $clientSessionId)->handle());
