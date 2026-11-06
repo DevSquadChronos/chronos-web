@@ -32,6 +32,7 @@ class TaskResource extends JsonResource
             'tracked_seconds_today' => (int) $this->getAttribute('tracked_seconds_today'),
             'pinned_today'          => (bool) $this->getAttribute('pinned_today'),
             'requested_by'          => $this->requester(),
+            'calendar_event_id'     => $this->calendar_event_id,
         ];
     }
 

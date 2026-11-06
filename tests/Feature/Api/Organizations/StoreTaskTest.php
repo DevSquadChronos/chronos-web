@@ -60,6 +60,7 @@ test('creating a task returns it as a pinned task list row', function () {
         'tracked_seconds_today' => 0,
         'pinned_today'          => true,
         'requested_by'          => ['id' => $member->id, 'name' => $member->name, 'avatar' => $member->avatar],
+        'calendar_event_id'     => null,
     ]]);
 });
 

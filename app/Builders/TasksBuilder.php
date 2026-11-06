@@ -10,19 +10,31 @@ use App\Models\TaskPin;
 use App\Models\TimeEntry;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
  * @extends Builder<Task>
  */
 class TasksBuilder extends Builder
 {
+    private const int CALENDAR_EVENT_TASK_LISTING_DAYS = 45;
+
     public function inProjectsForMember(int $userId): self
     {
         return $this
             ->join('projects', 'projects.id', '=', 'tasks.project_id')
-            ->join('project_user', 'project_user.project_id', '=', 'projects.id')
-            ->where('project_user.user_id', $userId)
-            ->where('tasks.is_ad_hoc', false);
+            ->where('tasks.is_ad_hoc', false)
+            ->where(fn(self $query) => $query
+                ->where(fn(self $query) => $query
+                    ->whereNull('tasks.calendar_event_id')
+                    ->whereExists(fn(QueryBuilder $subQuery) => $subQuery
+                        ->selectRaw('1')
+                        ->from('project_user')
+                        ->whereColumn('project_user.project_id', 'projects.id')
+                        ->where('project_user.user_id', $userId)))
+                ->orWhere(fn(self $query) => $query
+                    ->whereNotNull('tasks.calendar_event_id')
+                    ->where('tasks.user_id', $userId)));
     }
 
     public function inLiveProjectsForMember(int $userId): self
@@ -31,17 +43,26 @@ class TasksBuilder extends Builder
             ->inProjectsForMember($userId)
             ->offered()
             ->whereNull('projects.archived_at')
+            ->where(fn(self $query) => $query
+                ->whereNull('tasks.calendar_event_id')
+                ->orWhere('tasks.created_at', '>=', now()->subDays(self::CALENDAR_EVENT_TASK_LISTING_DAYS)))
             ->orderBy('projects.name')
             ->orderBy('tasks.title')
-            ->select([
-                'tasks.id',
-                'tasks.title',
-                'tasks.jira_issue_key',
-                'tasks.is_from_jira',
-                'tasks.project_id',
-                'tasks.requested_by_user_id',
-                'projects.name as project_name',
-            ]);
+            ->selectForListing();
+    }
+
+    public function selectForListing(): self
+    {
+        return $this->select([
+            'tasks.id',
+            'tasks.title',
+            'tasks.jira_issue_key',
+            'tasks.is_from_jira',
+            'tasks.project_id',
+            'tasks.requested_by_user_id',
+            'tasks.calendar_event_id',
+            'projects.name as project_name',
+        ]);
     }
 
     public function offered(): self

@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\OrganizationsController;
 use App\Http\Controllers\Api\PinTaskController;
 use App\Http\Controllers\Api\ProjectsController;
 use App\Http\Controllers\Api\StoreActivityController;
+use App\Http\Controllers\Api\StoreCalendarEventTaskController;
 use App\Http\Controllers\Api\StoreGitRemoteEventController;
 use App\Http\Controllers\Api\StoreTaskController;
 use App\Http\Controllers\Api\StoreUsbDeviceEventController;
@@ -96,6 +97,10 @@ Route::middleware('auth:sanctum')->group(function (): void {
                         Route::delete('tasks/{taskId}/pin', UnpinTaskController::class)
                             ->whereNumber('taskId')
                             ->name('tasks.unpin');
+
+                        Route::post('calendar/events/{eventId}/task', StoreCalendarEventTaskController::class)
+                            ->where('eventId', '[A-Za-z0-9_-]{1,1024}')
+                            ->name('calendar.events.task.store');
 
                         Route::prefix('tracking/sessions')
                             ->name('tracking.sessions.')

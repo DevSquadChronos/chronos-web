@@ -73,6 +73,7 @@ class ProjectsController
     {
         /** @var object{total: int, active: int} $row */
         $row = Project::query()
+            ->withoutCalendar()
             ->forMembers($memberIds)
             ->selectRaw('count(*) as total')
             ->selectRaw('sum(case when archived_at is null then 1 else 0 end) as active')
