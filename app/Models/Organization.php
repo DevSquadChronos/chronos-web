@@ -25,12 +25,13 @@ use Stancl\Tenancy\Database\TenantScope;
  * @property int $id
  * @property string $name
  * @property string $slug
+ * @property string $expected_weekly_hours
  * @property array<string, mixed>|null $data
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read OrganizationUser $pivot
  */
-#[Fillable(['name'])]
+#[Fillable(['name', 'expected_weekly_hours'])]
 class Organization extends Tenant
 {
     use HasDataColumn;
@@ -75,7 +76,12 @@ class Organization extends Tenant
     /** @return array<int, string> */
     public static function getCustomColumns(): array
     {
-        return ['id', 'name', 'slug', 'created_at', 'updated_at'];
+        return ['id', 'name', 'slug', 'expected_weekly_hours', 'created_at', 'updated_at'];
+    }
+
+    public function expectedWeeklyHours(): float
+    {
+        return (float) $this->expected_weekly_hours;
     }
 
     public function dashboardUrl(): string
@@ -88,7 +94,7 @@ class Organization extends Tenant
     {
         return $this->belongsToMany(User::class)
             ->using(OrganizationUser::class)
-            ->withPivot('role_id', 'deactivated_at')
+            ->withPivot('role_id', 'deactivated_at', 'expected_weekly_hours')
             ->withTimestamps();
     }
 
