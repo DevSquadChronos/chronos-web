@@ -89,9 +89,6 @@
         "lint:check": [
             "pint --parallel --test"
         ],
-        "rector:tests": [
-            "rector process --config rector.php"
-        ],
         "ci:check": [
             "Composer\\Config::disableProcessTimeout",
             "pnpm run lint:check",
