@@ -34,10 +34,10 @@ export default function AlertsTable({
                 >
                     <caption className="sr-only">Alerts</caption>
                     <colgroup>
-                        <col className="w-[36%]" />
-                        <col className="w-[18%]" />
+                        <col className="w-[28%]" />
                         <col className="w-[26%]" />
-                        <col className="w-[20%]" />
+                        <col className="w-[24%]" />
+                        <col className="w-[22%]" />
                         <col className="w-[88px]" />
                         <col className="w-[68px]" />
                     </colgroup>
