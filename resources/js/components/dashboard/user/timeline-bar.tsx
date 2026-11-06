@@ -154,11 +154,23 @@ export default function TimelineBar({
         >
             {hasHeader ? (
                 <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
-                    <dl className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
+                    <dl
+                        className={cn(
+                            'items-baseline gap-y-1',
+                            compact
+                                ? 'grid grid-cols-2 gap-x-4 @min-[480px]:flex @min-[480px]:flex-wrap @min-[480px]:gap-x-6'
+                                : 'flex flex-wrap gap-x-6',
+                        )}
+                    >
                         {summary.map((item) => (
                             <div
                                 key={item.label}
-                                className="inline-flex items-baseline gap-2"
+                                className={cn(
+                                    'items-baseline gap-2',
+                                    compact
+                                        ? 'flex flex-col gap-0 @min-[480px]:inline-flex @min-[480px]:flex-row @min-[480px]:gap-2'
+                                        : 'inline-flex',
+                                )}
                             >
                                 <dt
                                     className={cn(
@@ -262,12 +274,15 @@ export default function TimelineBar({
                     })}
                 </div>
 
-                <div aria-hidden="true" className="relative h-[18px]">
-                    {ticks.map((hour) => (
+                <div aria-hidden="true" className="relative h-4.5">
+                    {ticks.map((hour, index) => (
                         <span
                             key={hour}
                             className={cn(
                                 'absolute font-mono text-xs/[18px] font-medium whitespace-nowrap text-muted-foreground',
+                                compact &&
+                                    index % 2 === 1 &&
+                                    '@max-[520px]:hidden',
                                 hour === rangeStart && 'translate-x-0',
                                 hour === rangeEnd && '-translate-x-full',
                                 hour !== rangeStart &&

@@ -1,12 +1,20 @@
 import { usePage, usePoll } from '@inertiajs/react';
+import { Info } from 'lucide-react';
 import type { ReactNode } from 'react';
 import DashboardWidget from '@/components/dashboard-widget';
 import { Card } from '@/components/ui/card';
+import {
+    Popover,
+    PopoverContent,
+    PopoverTrigger,
+} from '@/components/ui/popover';
 import type { TodayRow as TodayRowData } from '@/types/reports';
 import TodayRow from './today-row';
 import TodaySkeleton from './today-skeleton';
 
 const POLL_INTERVAL_MS = 30_000;
+const EXPECTED_END_NOTE =
+    'Expected end assumes an 8h day plus the breaks taken so far.';
 
 type Props = {
     readonly timezone: string;
@@ -75,9 +83,25 @@ export default function TodayTab({ timezone }: Props) {
                 <h2 className="text-xl/6 font-extrabold tracking-tight text-foreground">
                     Today's timeline
                 </h2>
-                <p className="text-sm/5 font-medium text-muted-foreground">
-                    {nowLabel(timezone)}. Expected end assumes an 8h day plus
-                    the breaks taken so far.
+                <p className="flex items-center gap-1.5 text-sm/5 font-medium text-muted-foreground">
+                    <span>
+                        {nowLabel(timezone)}.
+                        <span className="max-sm:hidden">
+                            {' '}
+                            {EXPECTED_END_NOTE}
+                        </span>
+                    </span>
+                    <Popover>
+                        <PopoverTrigger
+                            aria-label="How the expected end is calculated"
+                            className="inline-flex size-6 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none sm:hidden"
+                        >
+                            <Info aria-hidden="true" className="size-4" />
+                        </PopoverTrigger>
+                        <PopoverContent align="start" className="text-sm">
+                            {EXPECTED_END_NOTE}
+                        </PopoverContent>
+                    </Popover>
                 </p>
             </div>
 

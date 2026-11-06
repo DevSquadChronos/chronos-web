@@ -93,7 +93,7 @@ export default function Reports() {
                         />
                     ) : null}
 
-                    <div className="flex min-w-0 flex-wrap items-center gap-3">
+                    <div className="grid min-w-0 grid-cols-2 gap-3 max-sm:w-full sm:flex sm:flex-wrap sm:items-center">
                         <ReportFilters
                             filters={filters}
                             teamOptions={teamOptions}
