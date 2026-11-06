@@ -23,7 +23,11 @@ class BuildReportFilterOptions
      */
     public function handle(Organization $organization, ReportQueryDTO $query): array
     {
-        $dashboardOptions = $this->buildDashboardFilterOptions->handle($organization, $query->visibleProjectIds, $query->offeredPeopleIds);
+        $offeredPeopleIds = $query->offeredPeopleIds === null
+            ? null
+            : array_values(array_unique([...$query->offeredPeopleIds, ...$query->selectedPeopleIds]));
+
+        $dashboardOptions = $this->buildDashboardFilterOptions->handle($organization, $query->visibleProjectIds, $offeredPeopleIds);
 
         return [
             'teamOptions'    => $this->teamOptions($organization, $query->visiblePeopleIds),

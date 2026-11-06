@@ -4,7 +4,7 @@ declare(strict_types = 1);
 
 use App\Models\Project;
 
-test('each person-day gets the state of its tracked hours', function () {
+test('each person-day gets the state of its tracked hours', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 
     $hana = reportsMember($organization, 'Hana Dev');
@@ -35,7 +35,7 @@ test('each person-day gets the state of its tracked hours', function () {
     ])->and(count($people['Olivia Owner']['days']))->toBe(7);
 });
 
-test('this month lists every date ascending and every person has one cell per date', function () {
+test('this month lists every date ascending and every person has one cell per date', function (): void {
     ['owner' => $owner, 'organization' => $organization] = reportsOrganization();
 
     reportsMember($organization, 'Hana Dev');
@@ -50,7 +50,7 @@ test('this month lists every date ascending and every person has one cell per da
         ->and(array_map(fn(array $person) => count($person['days']), $overview['people']))->toBe([29, 29]);
 });
 
-test('cells under a project filter only count that project', function () {
+test('cells under a project filter only count that project', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 
     $zeus = $organization->run(fn() => Project::factory()->create(['name' => 'Zeus']));
@@ -63,3 +63,21 @@ test('cells under a project filter only count that project', function () {
 
     expect($row['days'][1])->toBe(['seconds' => 7200, 'state' => 'short']);
 });
+
+test('today under 6h is in progress instead of short or missing', function (int $seconds, string $state): void {
+    ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
+
+    $hana = reportsMember($organization, 'Hana Dev');
+
+    if ($seconds > 0) {
+        reportsTrack($organization, $hana, $project, '2026-10-29 08:00:00', $seconds);
+    }
+
+    $days = reportsOverviewPeople(reportsOverview($owner, ['period' => 'this-week']))['Hana Dev']['days'];
+
+    expect(array_last($days))->toBe(['seconds' => $seconds, 'state' => $state]);
+})->with([
+    'nothing yet'        => [0, 'in-progress'],
+    'part of the day'    => [10800, 'in-progress'],
+    'a full day already' => [25200, 'expected'],
+]);

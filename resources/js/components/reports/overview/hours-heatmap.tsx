@@ -34,6 +34,9 @@ const DISABLED_TEXT_CLASSES = 'text-[#c9bedb] dark:text-foreground/40';
 const PTO_HATCH_SWATCH_CLASSES =
     'bg-[repeating-linear-gradient(135deg,var(--color-muted)_0_3px,var(--color-card)_3px_6px)]';
 
+const IN_PROGRESS_CLASSES =
+    'border border-dashed border-muted-foreground/40 bg-transparent';
+
 const LEGEND: readonly { label: string; swatch: string }[] = [
     {
         label: 'Expected day (6–8h)',
@@ -44,6 +47,7 @@ const LEGEND: readonly { label: string; swatch: string }[] = [
     { label: 'Missing workday (0h)', swatch: 'bg-muted' },
     { label: 'PTO (counts as 8h)', swatch: PTO_HATCH_SWATCH_CLASSES },
     { label: 'Weekend, not worked', swatch: 'bg-card' },
+    { label: 'Today, in progress', swatch: IN_PROGRESS_CLASSES },
 ];
 
 const STATE_MEANING: Record<OverviewDayState, string> = {
@@ -53,6 +57,7 @@ const STATE_MEANING: Record<OverviewDayState, string> = {
     missing: 'missing workday',
     'weekend-off': 'not worked',
     pto: 'counts as 8h',
+    'in-progress': 'today, still in progress',
 };
 
 const STATE_CLASSES: Record<OverviewDayState, string> = {
@@ -63,6 +68,7 @@ const STATE_CLASSES: Record<OverviewDayState, string> = {
     missing: 'bg-muted text-muted-foreground',
     'weekend-off': cn('bg-transparent', DISABLED_TEXT_CLASSES),
     pto: 'bg-[repeating-linear-gradient(135deg,var(--color-muted)_0_6px,var(--color-card)_6px_12px)] text-muted-foreground',
+    'in-progress': cn(IN_PROGRESS_CLASSES, 'text-muted-foreground'),
 };
 
 function dateOf(day: string): Date {

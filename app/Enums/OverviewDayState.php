@@ -12,4 +12,5 @@ enum OverviewDayState: string
     case Missing    = 'missing';
     case WeekendOff = 'weekend-off';
     case Pto        = 'pto';
+    case InProgress = 'in-progress';
 }
