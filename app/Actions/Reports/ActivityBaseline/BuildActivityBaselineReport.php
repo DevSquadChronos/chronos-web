@@ -43,7 +43,7 @@ class BuildActivityBaselineReport
             $person,
             $timezones[$person->id],
             $blocks[$person->id] ?? [],
-            $usual[$person->id] ?? new UsualLevelDTO(userId: $person->id, usual: null, trackedDays: 0),
+            $usual[$person->id] ?? new UsualLevelDTO(usual: null),
             $person->id === $viewer->id || isset($screencast[$person->id]),
         ))->all();
 
@@ -74,12 +74,11 @@ class BuildActivityBaselineReport
     {
         $blocks = [];
 
-        foreach (array_unique($timezones) as $timezone) {
-            $group = array_filter($timezones, fn(string $candidate) => $candidate === $timezone);
-            $from  = CarbonImmutable::createFromFormat('Y-m-d H:i:s', $startDate . ' 00:00:00', $timezone);
-            $to    = CarbonImmutable::createFromFormat('Y-m-d H:i:s', $endDate . ' 00:00:00', $timezone)->addDay();
+        foreach (collect($timezones)->groupBy(fn(string $timezone) => $timezone, preserveKeys: true) as $timezone => $group) {
+            $from = CarbonImmutable::createFromFormat('Y-m-d H:i:s', $startDate . ' 00:00:00', $timezone);
+            $to   = CarbonImmutable::createFromFormat('Y-m-d H:i:s', $endDate . ' 00:00:00', $timezone)->addDay();
 
-            $blocks += $this->measureActivityBlocks->handle($group, $from->utc(), $to->utc(), $projectIds);
+            $blocks += $this->measureActivityBlocks->handle($group->all(), $from->utc(), $to->utc(), $projectIds);
         }
 
         return $blocks;

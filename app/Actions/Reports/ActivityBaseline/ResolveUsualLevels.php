@@ -27,10 +27,10 @@ class ResolveUsualLevels
         $minutes = $sums;
         $days    = $sums;
 
-        foreach ($this->byTimezone($timezones) as $timezone => $group) {
+        foreach (collect($timezones)->groupBy(fn(string $timezone) => $timezone, preserveKeys: true) as $timezone => $group) {
             $to = CarbonImmutable::createFromFormat('Y-m-d H:i:s', $periodStartDate . ' 00:00:00', $timezone);
 
-            foreach ($this->measureActivityBlocks->dailyTotals($group, $timezone, $to->subDays(self::BASELINE_DAYS)->utc(), $to->utc(), $projectIds) as $day) {
+            foreach ($this->measureActivityBlocks->dailyTotals($group->all(), $timezone, $to->subDays(self::BASELINE_DAYS)->utc(), $to->utc(), $projectIds) as $day) {
                 $sums[$day['userId']] += $day['activitySum'];
                 $minutes[$day['userId']] += $day['minutes'];
                 $days[$day['userId']]++;
@@ -40,28 +40,9 @@ class ResolveUsualLevels
         $levels = [];
 
         foreach ($sums as $userId => $sum) {
-            $levels[$userId] = new UsualLevelDTO(
-                userId: $userId,
-                usual: $minutes[$userId] > 0 && $days[$userId] >= self::MIN_TRACKED_DAYS ? (int) round($sum / $minutes[$userId]) : null,
-                trackedDays: $days[$userId],
-            );
+            $levels[$userId] = new UsualLevelDTO($minutes[$userId] > 0 && $days[$userId] >= self::MIN_TRACKED_DAYS ? (int) round($sum / $minutes[$userId]) : null);
         }
 
         return $levels;
-    }
-
-    /**
-     * @param array<int, string> $timezones
-     * @return array<string, array<int, string>>
-     */
-    private function byTimezone(array $timezones): array
-    {
-        $groups = [];
-
-        foreach ($timezones as $userId => $timezone) {
-            $groups[$timezone][$userId] = $timezone;
-        }
-
-        return $groups;
     }
 }

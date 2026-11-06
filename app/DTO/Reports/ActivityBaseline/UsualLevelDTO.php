@@ -8,11 +8,7 @@ class UsualLevelDTO
 {
     public const int RANGE_POINTS = 8;
 
-    public function __construct(
-        public readonly int $userId,
-        public readonly ?int $usual,
-        public readonly int $trackedDays,
-    ) {}
+    public function __construct(public readonly ?int $usual) {}
 
     public function low(): ?int
     {

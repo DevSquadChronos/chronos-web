@@ -12,6 +12,7 @@ use App\Enums\ReportTab;
 use App\Http\Requests\Reports\ReportsRequest;
 use App\Models\Organization;
 use App\Models\User;
+use Illuminate\Container\Attributes\CurrentUser;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ActivityBaselineExportController
@@ -22,32 +23,24 @@ class ActivityBaselineExportController
         private readonly BuildActivityBaselineExport $export,
     ) {}
 
-    public function baseline(ReportsRequest $request): StreamedResponse
+    public function baseline(ReportsRequest $request, #[CurrentUser] User $user): StreamedResponse
     {
-        return $this->export->baseline($this->viewer($request), $this->query($request));
+        return $this->export->baseline($user, $this->query($request, $user));
     }
 
-    public function flaggedPeriods(ReportsRequest $request): StreamedResponse
+    public function flaggedPeriods(ReportsRequest $request, #[CurrentUser] User $user): StreamedResponse
     {
-        return $this->export->flaggedPeriods($this->viewer($request), $this->query($request));
+        return $this->export->flaggedPeriods($user, $this->query($request, $user));
     }
 
-    private function viewer(ReportsRequest $request): User
-    {
-        /** @var User $user */
-        $user = $request->user();
-
-        return $user;
-    }
-
-    private function query(ReportsRequest $request): ReportQueryDTO
+    private function query(ReportsRequest $request, User $user): ReportQueryDTO
     {
         /** @var Organization $organization */
         $organization = tenant();
 
         return $this->resolveReportQuery->handle(
             $organization,
-            $this->viewer($request),
+            $user,
             $this->resolveReportWindow->handle($request->period(), $request->timezone(), $request->rangeStart(), $request->rangeEnd()),
             ReportTab::ActivityBaseline,
             $request->teamSlugs(),

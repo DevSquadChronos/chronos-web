@@ -7,7 +7,6 @@ namespace App\DTO\Reports\ActivityBaseline;
 class ActivityBlockDTO
 {
     public function __construct(
-        public readonly int $userId,
         public readonly int $bucket,
         public readonly string $date,
         public readonly string $start,

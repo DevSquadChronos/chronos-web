@@ -55,7 +55,6 @@ class MeasureActivityBlocks
             $start  = $epoch->addMinutes($bucket * self::BLOCK_MINUTES)->setTimezone($timezones[$userId]);
 
             $blocks[$userId][] = new ActivityBlockDTO(
-                userId: $userId,
                 bucket: $bucket,
                 date: $start->toDateString(),
                 start: $start->format('H:i'),
