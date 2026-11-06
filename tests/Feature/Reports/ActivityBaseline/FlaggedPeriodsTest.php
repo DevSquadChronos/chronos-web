@@ -17,7 +17,7 @@ function miaMonday(): array
     return [$owner, $mia, $session];
 }
 
-test('every stretch outside the normal range is its own flagged period, including a 10-minute pause', function () {
+test('every stretch of 20 minutes or more outside the normal range is its own flagged period, and a 10-minute pause is not', function () {
     [$owner, $mia, $session] = miaMonday();
 
     trackActivity($session, '2026-10-19 09:00', 30, 72);
@@ -32,17 +32,16 @@ test('every stretch outside the normal range is its own flagged period, includin
 
     expect(ActivityBaselineReport::periods($row))->toBe([
         ['date' => '2026-10-19', 'start' => '09:30', 'end' => '10:30', 'activity' => 35],
-        ['date' => '2026-10-19', 'start' => '11:40', 'end' => '11:50', 'activity' => 20],
         ['date' => '2026-10-19', 'start' => '13:10', 'end' => '14:40', 'activity' => 33],
     ])
-        ->and(array_column($row['flaggedPeriods'], 'direction'))->toBe(['below', 'below', 'below'])
+        ->and(array_column($row['flaggedPeriods'], 'direction'))->toBe(['below', 'below'])
         ->and($row['days'])->toBe([['date' => '2026-10-19', 'activity' => 55, 'flagged' => true]]);
 });
 
-test('a block exactly on the edge of the normal range is not flagged', function (int $activity, int $periods) {
+test('a 20-minute stretch exactly on the edge of the normal range is not flagged', function (int $activity, int $periods) {
     [$owner, $mia, $session] = miaMonday();
 
-    trackActivity($session, '2026-10-19 09:00', 10, $activity);
+    trackActivity($session, '2026-10-19 09:00', 20, $activity);
 
     expect(ActivityBaselineReport::rowOf(ActivityBaselineReport::rows($owner), $mia)['flaggedPeriods'])->toHaveCount($periods);
 })->with([
@@ -110,12 +109,50 @@ test('a low stretch across the autumn clock change is split into two valid windo
     $session = baselineSession($organization, $ana);
 
     trackBaseline($session, '2026-11-01', 73, timezone: 'America/New_York');
-    trackActivity($session, '2026-11-01 05:50:00', 20, 20);
+    trackActivity($session, '2026-11-01 05:40:00', 40, 20);
 
     $row = ActivityBaselineReport::rowOf(ActivityBaselineReport::rows($owner, ['period' => 'range', 'start' => '2026-11-01', 'end' => '2026-11-01']), $ana);
 
     expect(ActivityBaselineReport::periods($row))->toBe([
-        ['date' => '2026-11-01', 'start' => '01:50', 'end' => '02:00', 'activity' => 20],
-        ['date' => '2026-11-01', 'start' => '01:00', 'end' => '01:10', 'activity' => 20],
+        ['date' => '2026-11-01', 'start' => '01:40', 'end' => '02:00', 'activity' => 20],
+        ['date' => '2026-11-01', 'start' => '01:00', 'end' => '01:20', 'activity' => 20],
     ]);
+});
+
+test('two short dips split by a block inside the range are not flagged', function () {
+    [$owner, $mia, $session] = miaMonday();
+
+    trackActivity($session, '2026-10-19 09:00', 10, 20);
+    trackActivity($session, '2026-10-19 09:10', 10, 72);
+    trackActivity($session, '2026-10-19 09:20', 10, 20);
+
+    $row = ActivityBaselineReport::rowOf(ActivityBaselineReport::rows($owner), $mia);
+
+    expect($row['flaggedPeriods'])->toBe([])
+        ->and($row['days'][0]['flagged'])->toBeFalse()
+        ->and($row['activity'])->toBe(37);
+});
+
+test('a 15-minute pause kept as work spans two blocks and is flagged', function () {
+    [$owner, $mia, $session] = miaMonday();
+
+    trackActivity($session, '2026-10-19 09:00', 60, 72);
+    trackActivity($session, '2026-10-19 10:00', 15, 0);
+    trackActivity($session, '2026-10-19 10:15', 45, 72);
+
+    expect(ActivityBaselineReport::periods(ActivityBaselineReport::rowOf(ActivityBaselineReport::rows($owner), $mia)))->toBe([
+        ['date' => '2026-10-19', 'start' => '10:00', 'end' => '10:20', 'activity' => 18],
+    ]);
+});
+
+test('minutes the person discarded from tracked time are ignored', function () {
+    [$owner, $mia, $session] = miaMonday();
+
+    trackActivity($session, '2026-10-19 09:00', 60, 72);
+    untrackedActivity($session, '2026-10-19 10:00', 30, 0);
+
+    $row = ActivityBaselineReport::rowOf(ActivityBaselineReport::rows($owner), $mia);
+
+    expect($row['flaggedPeriods'])->toBe([])
+        ->and($row['activity'])->toBe(72);
 });

@@ -41,7 +41,7 @@ class ActivityBaselineSeeder extends Seeder
      * @var array<string, array{name: string, timezone: ?string, usual: int, week: ?int, historyDays: int, changes: list<array{int, string, int, int}>}>
      */
     private const array PEOPLE = [
-        // Two stretches on the same day plus a 10-minute coffee break: 3 flagged periods, in the person's own timezone.
+        // Two stretches on the same day (2 flagged periods) plus a 10-minute coffee break that is too short to flag, in the person's own timezone.
         'mia' => ['name' => 'Mia Lee', 'timezone' => 'America/Sao_Paulo', 'usual' => 70, 'week' => 70, 'historyDays' => 40, 'changes' => [[1, '09:00', 60, 30], [1, '13:10', 100, 35], [2, '11:40', 10, 20]]],
         // The whole week at 60: the week is left out of the usual level (70), so every stretch is flagged.
         'gabriel' => ['name' => 'Gabriel Lima', 'timezone' => null, 'usual' => 70, 'week' => 60, 'historyDays' => 40, 'changes' => []],

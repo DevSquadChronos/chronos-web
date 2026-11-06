@@ -9,10 +9,16 @@ use App\DTO\Reports\ActivityBaseline\FlaggedPeriodDTO;
 use App\DTO\Reports\ActivityBaseline\UsualLevelDTO;
 
 /**
- * Joins adjacent blocks outside the person's normal range into flagged periods. There is no minimum length.
+ * Joins adjacent blocks outside the person's normal range into flagged periods of at least MIN_PERIOD_MINUTES.
  */
 class DetectFlaggedPeriods
 {
+    /**
+     * Two 10-minute blocks. A dip that fills a single block (reading, a short call) still counts toward activity but is not
+     * flagged. 20 minutes sits just above the longest idle reminder the desktop app offers (15 minutes); the Hubstaff equivalent uses 30.
+     */
+    public const int MIN_PERIOD_MINUTES = 20;
+
     /**
      * @param list<ActivityBlockDTO> $blocks one person's blocks, ordered by date and start
      *
@@ -48,7 +54,7 @@ class DetectFlaggedPeriods
             $periods[] = $this->period($run, $low, $high);
         }
 
-        return $periods;
+        return array_values(array_filter($periods));
     }
 
     /** @return 'below'|'above'|null */
@@ -62,8 +68,12 @@ class DetectFlaggedPeriods
     }
 
     /** @param non-empty-list<ActivityBlockDTO> $run */
-    private function period(array $run, int $low, int $high): FlaggedPeriodDTO
+    private function period(array $run, int $low, int $high): ?FlaggedPeriodDTO
     {
+        if (count($run) * MeasureActivityBlocks::BLOCK_MINUTES < self::MIN_PERIOD_MINUTES) {
+            return null;
+        }
+
         $first   = $run[0];
         $last    = array_last($run);
         $minutes = array_sum(array_map(fn(ActivityBlockDTO $block) => $block->minutes, $run));

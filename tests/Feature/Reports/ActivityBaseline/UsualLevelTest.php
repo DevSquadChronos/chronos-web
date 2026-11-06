@@ -101,13 +101,30 @@ test('a minute counts as active with mouse or keyboard, so its activity is the h
     ], range(0, $count - 1));
 
     foreach (range(1, 10) as $day) {
-        DB::table('activities')->insert($minutes(CarbonImmutable::parse('2026-10-19')->subDays($day)->format('Y-m-d') . ' 10:00', 10, 10, 80));
+        $from = CarbonImmutable::parse('2026-10-19')->subDays($day)->format('Y-m-d') . ' 10:00';
+        DB::table('activities')->insert($minutes($from, 10, 10, 80));
+        trackTimeEntry($session, $from, 10);
     }
 
     DB::table('activities')->insert($minutes('2026-10-19 09:00', 10, 90, 20));
+    trackTimeEntry($session, '2026-10-19 09:00', 10);
 
     $row = ActivityBaselineReport::rowOf(ActivityBaselineReport::rows($owner), $ana);
 
     expect($row['usual'])->toBe(80)
         ->and($row['activity'])->toBe(90);
+});
+
+test('history the person discarded from tracked time does not count toward the usual level', function () {
+    ['owner' => $owner, 'organization' => $organization] = reportsOrganization();
+    $ana                                                 = reportsMember($organization, 'Ana');
+    $session                                             = baselineSession($organization, $ana);
+
+    trackBaseline($session, '2026-10-19', 70);
+
+    foreach (range(11, 20) as $day) {
+        untrackedActivity($session, CarbonImmutable::parse('2026-10-19')->subDays($day)->format('Y-m-d') . ' 10:00', 60, 0);
+    }
+
+    expect(ActivityBaselineReport::rowOf(ActivityBaselineReport::rows($owner), $ana)['usual'])->toBe(70);
 });

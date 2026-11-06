@@ -31,7 +31,6 @@ test('the seeder covers every Activity baseline scenario of the task', function 
         ->and(ActivityBaselineReport::periods($rows['Mia Lee']))->toBe([
             ['date' => '2026-11-03', 'start' => '09:00', 'end' => '10:00', 'activity' => 30],
             ['date' => '2026-11-03', 'start' => '13:10', 'end' => '14:50', 'activity' => 35],
-            ['date' => '2026-11-04', 'start' => '11:40', 'end' => '11:50', 'activity' => 20],
         ])
         ->and($rows['Mia Lee']['timezone'])->toBe('America/Sao_Paulo')
         ->and($rows['Gabriel Lima']['usual'])->toBe(70)
@@ -54,7 +53,7 @@ test('running the seeder again replaces its data instead of adding to it', funct
 
     $rows = seededBaselineRows($this->owner);
 
-    expect($rows['Mia Lee']['flaggedPeriods'])->toHaveCount(3)
+    expect($rows['Mia Lee']['flaggedPeriods'])->toHaveCount(2)
         ->and($rows['Bruno Costa']['vsUsual'])->toBe(1)
         ->and(User::query()->where('email', 'like', 'baseline.%@example.com')->count())->toBe(7);
 });

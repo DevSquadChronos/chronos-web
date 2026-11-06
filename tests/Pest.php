@@ -552,9 +552,18 @@ function baselineSession(Organization $organization, User $user, ?Project $proje
 }
 
 /**
- * Inserts one activity row per minute, starting at `$from` in `$timezone`, with keyboard and mouse both at `$activity`.
+ * Inserts one activity row per minute, starting at `$from` in `$timezone`, with keyboard and mouse both at `$activity`, inside a time entry.
  */
 function trackActivity(TrackingSession $session, string $from, int $minutes, int $activity, string $timezone = 'UTC'): void
+{
+    untrackedActivity($session, $from, $minutes, $activity, $timezone);
+    trackTimeEntry($session, $from, $minutes, $timezone);
+}
+
+/**
+ * Activity rows with no time entry around them, like minutes the member discarded at the idle prompt.
+ */
+function untrackedActivity(TrackingSession $session, string $from, int $minutes, int $activity, string $timezone = 'UTC'): void
 {
     $start = CarbonImmutable::parse($from, $timezone)->utc();
     $rows  = [];
@@ -574,6 +583,27 @@ function trackActivity(TrackingSession $session, string $from, int $minutes, int
     foreach (array_chunk($rows, 500) as $chunk) {
         DB::table('activities')->insert($chunk);
     }
+}
+
+/**
+ * A finished time entry covering `$minutes` from `$from` on the session's task, so its activity counts as tracked time.
+ */
+function trackTimeEntry(TrackingSession $session, string $from, int $minutes, string $timezone = 'UTC'): void
+{
+    $start = CarbonImmutable::parse($from, $timezone)->utc();
+
+    DB::table('time_entries')->insert([
+        'organization_id'  => $session->organization_id,
+        'project_id'       => DB::table('tasks')->where('id', $session->task_id)->value('project_id'),
+        'task_id'          => $session->task_id,
+        'user_id'          => $session->user_id,
+        'started_at'       => $start->format('Y-m-d H:i:s'),
+        'ended_at'         => $start->addMinutes($minutes)->format('Y-m-d H:i:s'),
+        'captured_seconds' => $minutes * 60,
+        'tracked_seconds'  => $minutes * 60,
+        'created_at'       => now(),
+        'updated_at'       => now(),
+    ]);
 }
 
 /**
