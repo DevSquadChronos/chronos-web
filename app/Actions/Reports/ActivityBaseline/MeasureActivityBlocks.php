@@ -23,6 +23,11 @@ class MeasureActivityBlocks
     private const string EPOCH = '2000-01-01 00:00:00';
 
     /**
+     * A minute's activity: a 10-second sample with mouse or keyboard input is active, so the active share is the higher of the two (DTT-227).
+     */
+    private const string MINUTE_ACTIVITY = 'GREATEST(activities.mouse_activity_percent, activities.keyboard_activity_percent)';
+
+    /**
      * @param array<int, string> $timezones person id => timezone used for the block's local date and time
      * @param ?array<int, int> $projectIds
      *
@@ -40,7 +45,7 @@ class MeasureActivityBlocks
         $rows = $query
             ->selectRaw('sessions.user_id as user_id')
             ->selectRaw('FLOOR(TIMESTAMPDIFF(MINUTE, ?, activities.captured_at) / ' . self::BLOCK_MINUTES . ') as bucket', [self::EPOCH])
-            ->selectRaw('SUM(ROUND((activities.keyboard_activity_percent + activities.mouse_activity_percent) / 2)) as activity_sum')
+            ->selectRaw('SUM(' . self::MINUTE_ACTIVITY . ') as activity_sum')
             ->selectRaw('COUNT(*) as minutes')
             ->groupBy('sessions.user_id', 'bucket')
             ->orderBy('sessions.user_id')
@@ -92,7 +97,7 @@ class MeasureActivityBlocks
                 'DATE(DATE_ADD(activities.captured_at, INTERVAL (CASE WHEN activities.captured_at < ? THEN ? WHEN activities.captured_at < ? THEN ? WHEN activities.captured_at < ? THEN ? ELSE ? END) MINUTE)) as day',
                 $this->utcOffsetBindings($timezone, $from, $to),
             )
-            ->selectRaw('SUM(ROUND((activities.keyboard_activity_percent + activities.mouse_activity_percent) / 2)) as activity_sum')
+            ->selectRaw('SUM(' . self::MINUTE_ACTIVITY . ') as activity_sum')
             ->selectRaw('COUNT(*) as minutes')
             ->groupBy('sessions.user_id', 'day')
             ->get();

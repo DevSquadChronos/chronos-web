@@ -84,3 +84,30 @@ test('tracked days use the person\'s offset on each side of a daylight saving ch
 
     expect($row['usual'])->toBe(70);
 });
+
+test('a minute counts as active with mouse or keyboard, so its activity is the higher of the two (DTT-227)', function () {
+    ['owner' => $owner, 'organization' => $organization] = reportsOrganization();
+    $ana                                                 = reportsMember($organization, 'Ana');
+    $session                                             = baselineSession($organization, $ana);
+
+    $minutes = fn(string $from, int $count, int $keyboard, int $mouse): array => array_map(fn(int $minute) => [
+        'organization_id'           => $session->organization_id,
+        'tracking_session_id'       => $session->id,
+        'keyboard_activity_percent' => $keyboard,
+        'mouse_activity_percent'    => $mouse,
+        'captured_at'               => CarbonImmutable::parse($from)->addMinutes($minute)->format('Y-m-d H:i:s'),
+        'created_at'                => now(),
+        'updated_at'                => now(),
+    ], range(0, $count - 1));
+
+    foreach (range(1, 10) as $day) {
+        DB::table('activities')->insert($minutes(CarbonImmutable::parse('2026-10-19')->subDays($day)->format('Y-m-d') . ' 10:00', 10, 10, 80));
+    }
+
+    DB::table('activities')->insert($minutes('2026-10-19 09:00', 10, 90, 20));
+
+    $row = ActivityBaselineReport::rowOf(ActivityBaselineReport::rows($owner), $ana);
+
+    expect($row['usual'])->toBe(80)
+        ->and($row['activity'])->toBe(90);
+});
