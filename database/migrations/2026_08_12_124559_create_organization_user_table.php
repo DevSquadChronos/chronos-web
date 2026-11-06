@@ -16,9 +16,11 @@ return new class extends Migration {
             $table->foreignId('role_id')->constrained()->restrictOnDelete();
             $table->timestamp('deactivated_at')->nullable();
             $table->timestamp('get_started_dismissed_at')->nullable();
+            $table->string('time_doctor_id')->nullable();
             $table->timestamps();
 
             $table->unique(['organization_id', 'user_id']);
+            $table->unique(['organization_id', 'time_doctor_id']);
             $table->index(['organization_id', 'role_id']);
         });
     }
