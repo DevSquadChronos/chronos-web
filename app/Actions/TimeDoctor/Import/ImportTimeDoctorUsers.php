@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Services\TimeDoctor\Data\TimeDoctorUser;
 use App\Services\TimeDoctor\TimeDoctorService;
 use App\Support\DefaultOrganizationRoles;
+use Carbon\CarbonImmutable;
 
 class ImportTimeDoctorUsers implements ImportsTimeDoctorPhase
 {
@@ -52,7 +53,7 @@ class ImportTimeDoctorUsers implements ImportsTimeDoctorPhase
             return RecordOutcome::Unchanged;
         }
 
-        $user = User::query()->whereRaw('lower(email) = ?', [mb_strtolower($email)])->first();
+        $user = User::query()->where('email', $email)->first();
 
         if (!$user instanceof User) {
             $user = User::query()->create([
@@ -78,7 +79,7 @@ class ImportTimeDoctorUsers implements ImportsTimeDoctorPhase
         $organization->users()->attach($user, [
             'role_id'        => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER),
             'time_doctor_id' => $timeDoctorUser->id,
-            'deactivated_at' => (!$timeDoctorUser->active || $timeDoctorUser->deletedAt !== null) ? now() : null,
+            'deactivated_at' => (!$timeDoctorUser->active || $timeDoctorUser->deletedAt instanceof CarbonImmutable) ? now() : null,
         ]);
 
         $user->refreshOrganizationPermissions($organization);

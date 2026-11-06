@@ -96,8 +96,10 @@ class RunTimeDoctorImportPhase
     {
         $recorder = TimeDoctorImportRecorder::begin($import, $phase);
 
-        TimeDoctorImportPhases::importerFor($phase)->handle($import, $connection, $token, $recorder);
-
-        $recorder->flush();
+        try {
+            TimeDoctorImportPhases::importerFor($phase)->handle($import, $connection, $token, $recorder);
+        } finally {
+            $recorder->flush();
+        }
     }
 }

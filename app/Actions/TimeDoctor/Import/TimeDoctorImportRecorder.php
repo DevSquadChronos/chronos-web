@@ -15,6 +15,11 @@ use Throwable;
 
 class TimeDoctorImportRecorder
 {
+    /** Partial counts are persisted this often so a killed or released attempt keeps what it wrote. */
+    private const int FLUSH_EVERY = 50;
+
+    private int $unflushed = 0;
+
     /** @var array{created: int, updated: int, skipped: int, failed: int} */
     private array $counts = ['created' => 0, 'updated' => 0, 'skipped' => 0, 'failed' => 0];
 
@@ -24,7 +29,11 @@ class TimeDoctorImportRecorder
         private readonly TimeDoctorImportEntity $entity,
     ) {}
 
-    /** Starts a phase from scratch: its previous items are dropped so a re-run never double-counts. */
+    /**
+     * Starts an attempt of a phase. Skipped and failed records are recounted from scratch (their items
+     * are dropped and re-recorded), while created and updated counts carry over from earlier attempts:
+     * a record written by an earlier attempt reads as unchanged on the re-run and would otherwise vanish.
+     */
     public static function begin(TimeDoctorImport $import, TimeDoctorImportPhase $phase): self
     {
         $entity = match ($phase) {
@@ -37,7 +46,13 @@ class TimeDoctorImportRecorder
 
         $import->items()->where('entity', $entity->value)->delete();
 
-        return new self($import, $phase, $entity);
+        $recorder = new self($import, $phase, $entity);
+        $previous = $import->summary[$phase->value] ?? [];
+
+        $recorder->counts['created'] = (int) ($previous['created'] ?? 0);
+        $recorder->counts['updated'] = (int) ($previous['updated'] ?? 0);
+
+        return $recorder;
     }
 
     /**
@@ -65,6 +80,10 @@ class TimeDoctorImportRecorder
             RecordOutcome::Updated => $this->updated(),
             default                => null,
         };
+
+        if (++$this->unflushed >= self::FLUSH_EVERY) {
+            $this->flush();
+        }
     }
 
     public function created(): void
@@ -114,6 +133,7 @@ class TimeDoctorImportRecorder
 
         $this->import->summary = $summary;
         $this->import->save();
+        $this->unflushed = 0;
     }
 
     /** @param array<string, mixed> $context */

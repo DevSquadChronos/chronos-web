@@ -142,3 +142,38 @@ test('the failed hook marks the import failed and clears credentials', function 
         ->and($import->last_error)->not->toBeNull()
         ->and($connection->refresh()->credentialsAreStored())->toBeFalse();
 });
+
+test('a re-run of a partially imported phase keeps the counts of records written by the earlier attempt', function () {
+    [$organization, $owner, $connection] = connectedTimeDoctorOrganization();
+    $ana                                 = App\Models\User::factory()->create(['email' => 'ana@example.com']);
+
+    $import = $organization->run(function () use ($organization, $ana, $owner, $connection): TimeDoctorImport {
+        $organization->users()->attach($ana, [
+            'role_id'        => $organization->roleIdFor(App\Support\DefaultOrganizationRoles::MEMBER),
+            'time_doctor_id' => 'u1',
+        ]);
+
+        return TimeDoctorImport::factory()->failed('rate limited')->create([
+            'time_doctor_connection_id' => $connection->id,
+            'started_by_user_id'        => $owner->id,
+            'current_phase'             => TimeDoctorImportPhase::Users,
+            'completed_steps'           => 0,
+            'summary'                   => ['users' => ['created' => 1, 'updated' => 0, 'skipped' => 1, 'failed' => 0]],
+        ]);
+    });
+
+    fakeTimeDoctorCompany(['users' => [
+        tdUserRow('u1', 'ana@example.com', 'Ana'),
+        tdUserRow('u2', 'bia@example.com', 'Bia'),
+        tdUserRow('u3', null, 'No Mail'),
+    ]]);
+
+    $import = $organization->run(function () use ($import): TimeDoctorImport {
+        resolve(App\Actions\TimeDoctor\StartTimeDoctorImport::class)->resume($import);
+
+        return $import->refresh();
+    });
+
+    expect($import->status)->toBe(TimeDoctorImportStatus::CompletedWithFailures)
+        ->and($import->summary['users'])->toEqual(['created' => 2, 'updated' => 0, 'skipped' => 1, 'failed' => 0]);
+});
