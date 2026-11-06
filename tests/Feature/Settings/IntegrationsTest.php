@@ -7,6 +7,8 @@ use App\Models\JiraConnection;
 use App\Models\JiraProject;
 use App\Models\Project;
 use App\Models\Role;
+use App\Models\TimeDoctorConnection;
+use App\Models\TimeDoctorImport;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -135,6 +137,62 @@ test('the jira page lists unlinked projects first and every chronos project as a
                 ['id' => $archived->id, 'name' => 'Archive me', 'archived' => true],
                 ['id' => $redesign->id, 'name' => 'Chronos Redesign', 'archived' => false],
             ]));
+});
+
+test('the catalog shows time doctor as not connected', function () {
+    $owner = User::factory()->withOrganization()->create();
+
+    actingAs($owner)
+        ->get(route('integrations.index', ['organization' => $owner->currentOrganization->slug]))
+        ->assertInertia(fn(Assert $page) => $page->where('timeDoctor', null)->where('timeDoctorCompanies', null));
+});
+
+test('the catalog shows the time doctor connection without credentials', function () {
+    $owner        = User::factory()->withOrganization()->create(['name' => 'Tracy Nice']);
+    $organization = $owner->currentOrganization;
+
+    $connection = $organization->run(fn() => TimeDoctorConnection::factory()->create([
+        'connected_by_user_id' => $owner->id,
+        'company_name'         => 'Acme',
+        'email'                => 'secret-login@example.com',
+        'password'             => 'secret-password',
+        'token'                => 'secret-token',
+    ]));
+
+    $url = route('integrations.index', ['organization' => $organization->slug]);
+
+    $response = actingAs($owner)->get($url)->assertInertia(fn(Assert $page) => $page
+        ->has('timeDoctor', 5)
+        ->where('timeDoctor.companyName', 'Acme')
+        ->where('timeDoctor.connectedBy', 'Tracy Nice')
+        ->where('timeDoctor.credentialsStored', true)
+        ->where('timeDoctor.latestImportStatus', null)
+        ->whereType('timeDoctor.connectedAt', 'string'));
+
+    expect(json_encode($response->viewData('page')['props']['timeDoctor']))
+        ->not->toContain('secret-login')
+        ->not->toContain('secret-password')
+        ->not->toContain('secret-token');
+
+    $organization->run(function () use ($connection) {
+        TimeDoctorImport::factory()->completed()->create(['time_doctor_connection_id' => $connection->id]);
+        $connection->clearCredentials();
+    });
+
+    actingAs($owner)->get($url)->assertInertia(fn(Assert $page) => $page
+        ->where('timeDoctor.credentialsStored', false)
+        ->where('timeDoctor.latestImportStatus', 'completed'));
+});
+
+test('time doctor is only visible to the connected organization', function () {
+    $ownerA = User::factory()->withOrganization()->create();
+    $ownerB = User::factory()->withOrganization()->create();
+
+    $ownerA->currentOrganization->run(fn() => TimeDoctorConnection::factory()->create());
+
+    actingAs($ownerB)
+        ->get(route('integrations.index', ['organization' => $ownerB->currentOrganization->slug]))
+        ->assertInertia(fn(Assert $page) => $page->where('timeDoctor', null));
 });
 
 test('managers, developers and custom roles holding ManageOrganization are forbidden', function (string $routeName) {

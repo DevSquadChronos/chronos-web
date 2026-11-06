@@ -3,6 +3,9 @@ import { ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import ConnectJiraSheet from '@/components/organization-settings/connect-jira-sheet';
+import ConnectTimeDoctorSheet from '@/components/organization-settings/connect-time-doctor-sheet';
+import type { TimeDoctorCompanyOption } from '@/components/organization-settings/connect-time-doctor-sheet';
+import DisconnectTimeDoctorDialog from '@/components/organization-settings/disconnect-time-doctor-dialog';
 import ExternalApiKeyDialog from '@/components/organization-settings/external-api-key-dialog';
 import IntegrationCard from '@/components/organization-settings/integration-card';
 import InvalidateExternalApiKeyDialog from '@/components/organization-settings/invalidate-external-api-key-dialog';
@@ -21,9 +24,19 @@ type OrganizationApiKey = {
     readonly lastUsedAt: string | null;
 };
 
+type TimeDoctorConnection = {
+    readonly companyName: string;
+    readonly connectedAt: string | null;
+    readonly connectedBy: string | null;
+    readonly credentialsStored: boolean;
+    readonly latestImportStatus: string | null;
+};
+
 type Props = {
     readonly jiraConnected: boolean;
     readonly externalApi: OrganizationApiKey | null;
+    readonly timeDoctor: TimeDoctorConnection | null;
+    readonly timeDoctorCompanies: readonly TimeDoctorCompanyOption[] | null;
 };
 
 type PageProps = {
@@ -63,10 +76,30 @@ function externalApiMeta(externalApi: OrganizationApiKey): string {
     return `Connected by ${connectedBy} on ${connectedOn} · Last used ${formatLastUsed(externalApi.lastUsedAt)}`;
 }
 
-export default function Integrations({ jiraConnected, externalApi }: Props) {
+function timeDoctorMeta(timeDoctor: TimeDoctorConnection): string {
+    const connectedBy = timeDoctor.connectedBy ?? 'a former member';
+    const connectedOn =
+        timeDoctor.connectedAt === null
+            ? ''
+            : ` on ${dateFormat.format(new Date(timeDoctor.connectedAt))}`;
+
+    return `Connected to ${timeDoctor.companyName} by ${connectedBy}${connectedOn}`;
+}
+
+export default function Integrations({
+    jiraConnected,
+    externalApi,
+    timeDoctor,
+    timeDoctorCompanies,
+}: Props) {
     const page = usePage<PageProps>();
     const { organizations, currentOrganizationId } = page.props;
     const [connectJiraOpen, setConnectJiraOpen] = useState(false);
+    const [connectTimeDoctorOpen, setConnectTimeDoctorOpen] = useState(
+        timeDoctorCompanies !== null,
+    );
+    const [disconnectTimeDoctorOpen, setDisconnectTimeDoctorOpen] =
+        useState(false);
     const [dismissedExternalApiKey, setDismissedExternalApiKey] = useState<
         string | null
     >(null);
@@ -153,14 +186,41 @@ export default function Integrations({ jiraConnected, externalApi }: Props) {
             </div>
         );
 
+    const timeDoctorAction =
+        timeDoctor === null ? (
+            <Button
+                size="sm"
+                variant="outline-neutral"
+                onClick={() => setConnectTimeDoctorOpen(true)}
+            >
+                Connect
+            </Button>
+        ) : (
+            <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => setDisconnectTimeDoctorOpen(true)}
+            >
+                Disconnect
+            </Button>
+        );
+
     const connectedById: Partial<Record<IntegrationId, boolean>> = {
         jira: jiraConnected,
         'external-api': externalApi !== null,
+        'time-doctor': timeDoctor !== null,
     };
 
     const actionById: Partial<Record<IntegrationId, ReactNode>> = {
         jira: jiraAction,
         'external-api': externalApiAction,
+        'time-doctor': timeDoctorAction,
+    };
+
+    const metaById: Partial<Record<IntegrationId, string | null>> = {
+        'external-api':
+            externalApi === null ? null : externalApiMeta(externalApi),
+        'time-doctor': timeDoctor === null ? null : timeDoctorMeta(timeDoctor),
     };
 
     return (
@@ -182,12 +242,7 @@ export default function Integrations({ jiraConnected, externalApi }: Props) {
                             integration={integration}
                             connected={connectedById[integration.id] ?? false}
                             action={actionById[integration.id] ?? null}
-                            meta={
-                                integration.id === 'external-api' &&
-                                externalApi !== null
-                                    ? externalApiMeta(externalApi)
-                                    : null
-                            }
+                            meta={metaById[integration.id] ?? null}
                         />
                     ))}
                 </div>
@@ -196,6 +251,20 @@ export default function Integrations({ jiraConnected, externalApi }: Props) {
             <ConnectJiraSheet
                 open={connectJiraOpen}
                 onOpenChange={setConnectJiraOpen}
+                organization={currentOrganization}
+            />
+
+            <ConnectTimeDoctorSheet
+                open={connectTimeDoctorOpen}
+                onOpenChange={setConnectTimeDoctorOpen}
+                organization={currentOrganization}
+                companies={timeDoctorCompanies}
+                onConnected={() => setConnectTimeDoctorOpen(false)}
+            />
+
+            <DisconnectTimeDoctorDialog
+                open={disconnectTimeDoctorOpen}
+                onOpenChange={setDisconnectTimeDoctorOpen}
                 organization={currentOrganization}
             />
 
