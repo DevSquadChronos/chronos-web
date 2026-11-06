@@ -64,7 +64,10 @@ export type PendingFilters = {
     sort: SortDirection;
 };
 
-export type MemberDetailTab = 'roles-permissions' | 'usb-devices';
+export type MemberDetailTab =
+    | 'roles-permissions'
+    | 'usb-devices'
+    | 'git-remotes';
 
 export type UsbDeviceEvent = {
     id: number;
@@ -81,6 +84,18 @@ export type UsbDeviceEvent = {
     fileSnapshotTotal: number | null;
     fileSnapshotTruncated: boolean;
     filesReceived: number;
+    occurredAt: string;
+};
+
+export type GitRemoteEvent = {
+    id: number;
+    action: 'added' | 'changed' | 'removed';
+    actionLabel: string;
+    repositoryPath: string;
+    repositoryName: string;
+    remoteName: string;
+    url: string;
+    previousUrl: string | null;
     occurredAt: string;
 };
 

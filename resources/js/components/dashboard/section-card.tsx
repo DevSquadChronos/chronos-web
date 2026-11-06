@@ -130,6 +130,50 @@ export function TableSkeleton() {
     );
 }
 
+const DATA_TABLE_SKELETON_COLUMNS = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+
+const DATA_TABLE_SKELETON_ROWS = ['a', 'b', 'c', 'd', 'e'];
+
+const DATA_TABLE_SKELETON_WIDTHS = [
+    'w-[72%]',
+    'w-[48%]',
+    'w-[60%]',
+    'w-[36%]',
+    'w-[54%]',
+    'w-[40%]',
+];
+
+export function DataTableSkeleton() {
+    return (
+        <div className="flex flex-col" role="status" aria-label="Loading">
+            <div className="grid grid-cols-8 gap-4 border-b border-border bg-muted px-4 py-3">
+                {DATA_TABLE_SKELETON_COLUMNS.map((column) => (
+                    <SkeletonBlock key={column} className="h-2.5 w-[40%]" />
+                ))}
+            </div>
+            {DATA_TABLE_SKELETON_ROWS.map((row, rowIndex) => (
+                <div
+                    key={row}
+                    className="grid grid-cols-8 items-center gap-4 p-4 not-last:border-b not-last:border-divider"
+                >
+                    {DATA_TABLE_SKELETON_COLUMNS.map((column, columnIndex) => (
+                        <SkeletonBlock
+                            key={column}
+                            className={cn(
+                                columnIndex === 0 ? 'h-3.5' : 'h-3',
+                                DATA_TABLE_SKELETON_WIDTHS[
+                                    (rowIndex + columnIndex) %
+                                        DATA_TABLE_SKELETON_WIDTHS.length
+                                ],
+                            )}
+                        />
+                    ))}
+                </div>
+            ))}
+        </div>
+    );
+}
+
 export function SectionCardHeader({
     title,
     subtitle,

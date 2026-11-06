@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 use App\Models\Activity;
 use App\Models\Alert;
+use App\Models\GitRemoteEvent;
 use App\Models\Organization;
 use App\Models\Project;
 use App\Models\Screenshot;
@@ -60,6 +61,7 @@ test('the time entry seeder reuses the seeded projects instead of creating new o
             ->and(Screenshot::withTrashed()->count())->toBeGreaterThan(0)
             ->and(UsbDeviceEvent::query()->count())->toBeGreaterThan(0)
             ->and(UsbVolumeFile::query()->count())->toBeGreaterThan(0)
+            ->and(GitRemoteEvent::query()->count())->toBeGreaterThan(0)
             ->and(TrackingSession::query()->count())->toBe(TimeEntry::query()->whereNotNull('task_id')->count());
     });
 });

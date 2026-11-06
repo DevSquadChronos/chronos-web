@@ -18,6 +18,8 @@ return new class extends Migration {
             $table->unsignedBigInteger('requested_by_user_id')->nullable();
             $table->string('jira_issue_id')->nullable();
             $table->string('jira_issue_key')->nullable();
+            $table->boolean('is_from_jira')->default(false);
+            $table->unsignedBigInteger('jira_task_id')->nullable()->unique();
             $table->boolean('is_ad_hoc')->default(false);
             $table->unsignedInteger('estimate_seconds')->nullable();
             $table->decimal('story_points', 6, 2)->nullable();

@@ -1,0 +1,44 @@
+import type { ReactNode } from 'react';
+import { Card, CardContent } from '@/components/ui/card';
+import type { Integration } from '@/lib/integrations';
+
+type Props = {
+    readonly integration: Integration;
+    readonly connected: boolean;
+    readonly action?: ReactNode;
+};
+
+export default function IntegrationCard({
+    integration,
+    connected,
+    action,
+}: Props) {
+    const Icon = integration.icon;
+
+    return (
+        <Card className="h-full">
+            <CardContent className="flex h-full min-h-42 flex-col gap-6">
+                <Icon className="size-5 text-foreground" aria-hidden />
+
+                <div className="flex flex-1 flex-col gap-1.5">
+                    <h2 className="font-semibold">{integration.name}</h2>
+                    <p className="text-sm text-pretty text-muted-foreground">
+                        {integration.description}
+                    </p>
+                </div>
+
+                <div className="flex min-h-8 items-center justify-between gap-2 text-sm text-muted-foreground">
+                    {connected ? (
+                        <span className="flex items-center gap-1.5">
+                            <span className="size-1.5 rounded-full bg-emerald-400" />
+                            Connected
+                        </span>
+                    ) : (
+                        <span>{integration.comingSoon && 'Coming soon'}</span>
+                    )}
+                    {action}
+                </div>
+            </CardContent>
+        </Card>
+    );
+}

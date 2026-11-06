@@ -6,3 +6,8 @@ allowBuilds:
 
 publicHoistPattern:
   - '@inertiajs/core'
+
+overrides:
+  minimatch: ^11.0.1
+  baseline-browser-mapping: 2.11.34
+  electron-to-chromium: 1.5.467

@@ -2,6 +2,7 @@
 
 declare(strict_types = 1);
 
+use App\Models\GitRemoteEvent;
 use App\Models\Organization;
 use App\Models\Project;
 use App\Models\Role;
@@ -72,6 +73,24 @@ test('usb device events reported by the desktop app are stamped with the route o
     ])->assertCreated();
 
     expect(UsbDeviceEvent::query()->withoutGlobalScope(TenantScope::class)->sole()->organization_id)->toBe($a->id);
+});
+
+test('git remote events reported by the desktop app are stamped with the route organization', function () {
+    $a      = Organization::factory()->create();
+    $b      = Organization::factory()->create();
+    $member = activeMemberOf($a);
+
+    $this->withHeaders(tokenHeaderFor($member))->postJson("/api/organizations/{$a->slug}/git-remote-events", [
+        'client_event_id' => Str::uuid()->toString(),
+        'action'          => 'added',
+        'repository_path' => '/Users/ana/Projects/chronos',
+        'remote_name'     => 'origin',
+        'url'             => 'https://github.com/org/chronos.git',
+        'occurred_at'     => now()->toIso8601String(),
+        'organization_id' => $b->id,
+    ])->assertAccepted();
+
+    expect(GitRemoteEvent::query()->withoutGlobalScope(TenantScope::class)->sole()->organization_id)->toBe($a->id);
 });
 
 test('tasks created from the desktop app are stamped with the route organization, along with their pin', function () {

@@ -1,43 +1,24 @@
 import { Form } from '@inertiajs/react';
-import { useMemo, useState } from 'react';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
-import type { ComboboxOption } from '@/components/ui/combobox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { MultiCombobox } from '@/components/ui/multi-combobox';
 import { SheetBody, SheetFooter } from '@/components/ui/sheet';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
-import UserAvatar from '@/components/user-avatar';
 import { store } from '@/routes/projects/tasks';
-import type { ProjectMember } from '@/types/projects';
 
 type Props = {
     readonly onOpenChange: (open: boolean) => void;
     readonly organization: { slug: string };
     readonly project: { id: number };
-    readonly members: ProjectMember[];
 };
 
 export default function ManualTaskTab({
     onOpenChange,
     organization,
     project,
-    members,
 }: Props) {
-    const [assigneeIds, setAssigneeIds] = useState<number[]>([]);
-
-    const memberOptions: ComboboxOption[] = useMemo(
-        () =>
-            members.map((member) => ({
-                value: String(member.id),
-                label: member.name,
-                icon: <UserAvatar user={member} size="sm" />,
-            })),
-        [members],
-    );
-
     return (
         <Form
             {...store.form({
@@ -54,7 +35,6 @@ export default function ManualTaskTab({
                     <SheetBody>
                         <p className="text-sm text-muted-foreground">
                             Describe the work your team will track time against.
-                            Only project members can be assigned.
                         </p>
 
                         <div className="grid gap-2">
@@ -87,40 +67,6 @@ export default function ManualTaskTab({
                                 aria-invalid={Boolean(errors.description)}
                             />
                             <InputError message={errors.description} />
-                        </div>
-
-                        {assigneeIds.map((assigneeId) => (
-                            <input
-                                key={assigneeId}
-                                type="hidden"
-                                name="assignee_ids[]"
-                                value={assigneeId}
-                            />
-                        ))}
-
-                        <div className="grid gap-2">
-                            <Label>
-                                Assignees
-                                <span className="font-normal text-muted-foreground">
-                                    Optional
-                                </span>
-                            </Label>
-                            <MultiCombobox
-                                label="Assignees"
-                                allLabel="Unassigned"
-                                value={assigneeIds.map(String)}
-                                groups={[
-                                    {
-                                        heading: 'Project members',
-                                        options: memberOptions,
-                                    },
-                                ]}
-                                onChange={(values) =>
-                                    setAssigneeIds(values.map(Number))
-                                }
-                                className="w-full sm:w-full"
-                            />
-                            <InputError message={errors.assignee_ids} />
                         </div>
                     </SheetBody>
 

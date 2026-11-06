@@ -3,6 +3,7 @@
 declare(strict_types = 1);
 
 use App\Models\Alert;
+use App\Models\GitRemoteEvent;
 use App\Models\OrganizationInvitation;
 use App\Models\Project;
 use App\Models\Role;
@@ -187,4 +188,30 @@ test('the alerts search never matches another organization alerts', function () 
     actingAs($owner)
         ->get(alertsUrl($a, ['search' => 'Foreign']))
         ->assertInertia(fn($page) => $page->has('alerts', 0));
+});
+
+test('the git remotes list of a member of two organizations only shows the current organization events', function () {
+    $owner  = User::factory()->withOrganization()->create();
+    $a      = $owner->currentOrganization;
+    $b      = User::factory()->withOrganization()->create()->currentOrganization;
+    $member = activeMemberOf($a);
+
+    $b->users()->attach($member, ['role_id' => $b->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
+
+    $own = $a->run(fn(): GitRemoteEvent => GitRemoteEvent::factory()->by($member)->create());
+    $b->run(fn() => GitRemoteEvent::factory()->by($member)->count(2)->create());
+
+    $url = route('members.show', ['organization' => $a->slug, 'user' => $member->id]);
+
+    actingAs($owner);
+
+    $version = $this->get($url)->viewData('page')['version'];
+
+    $events = $this->get($url, [
+        'X-Inertia-Version'           => $version,
+        'X-Inertia-Partial-Component' => 'members/show',
+        'X-Inertia-Partial-Data'      => 'gitRemoteEvents',
+    ])->viewData('page')['props']['gitRemoteEvents'];
+
+    expect(collect($events['data'])->pluck('id')->all())->toBe([$own->id]);
 });

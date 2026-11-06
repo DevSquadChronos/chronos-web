@@ -99,7 +99,7 @@ test('absences add up into one alert naming everyone absent, after the idle aler
     $amanda       = unusualMember($organization, 'Amanda Away');
 
     foreach (['2026-10-02', '2026-10-05', '2026-10-06', '2026-10-07'] as $day) {
-        unusualWork($organization, $lead, "{$day} 09:00", 3600, $day === '2026-10-07' ? 90 : 0);
+        unusualWork($organization, $lead, "{$day} 09:00", $day === '2026-10-07' ? 6000 : 3600, $day === '2026-10-07' ? 90 : 0);
     }
 
     foreach (['2026-10-02', '2026-10-05', '2026-10-06'] as $day) {
@@ -113,7 +113,7 @@ test('absences add up into one alert naming everyone absent, after the idle aler
     leadEveryProject($lead);
 
     expect(teamDashboardSlot($lead, 'unusualActivity', ['period' => '7d'])['alerts'])->toBe([
-        ['type' => 'idle', 'userId' => $lead->id, 'name' => 'Olivia Lead', 'idlePercent' => 38, 'idleSeconds' => 5400],
+        ['type' => 'idle', 'userId' => $lead->id, 'name' => 'Olivia Lead', 'idlePercent' => 32, 'idleSeconds' => 5400],
         ['type' => 'absent', 'days' => 3, 'names' => ['Amanda Away', 'Zeca Away']],
     ]);
 });

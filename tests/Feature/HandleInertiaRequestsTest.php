@@ -129,3 +129,38 @@ test('can.organization is all false for a user with no current organization', fu
                 ->where('can.organization.deleteOrganization', false)
         );
 });
+
+test('can.organization.manageIntegrations is true for the owner and a workspace admin', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $admin = activeMemberOf($organization, DefaultOrganizationRoles::ADMIN);
+    $admin->update(['current_organization_id' => $organization->id]);
+
+    foreach ([$owner, $admin] as $user) {
+        actingAs($user)
+            ->get(editTimeUrl($organization))
+            ->assertInertia(fn(Assert $page) => $page->where('can.organization.manageIntegrations', true));
+    }
+});
+
+test('can.organization.manageIntegrations is false for managers, developers and custom roles holding ManageOrganization', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $role = $organization->run(function () {
+        $role = Role::factory()->create(['name' => 'Settings Manager', 'slug' => 'settings-manager']);
+        $role->rolePermissions()->create(['permission' => OrganizationPermission::ManageOrganization->value]);
+
+        return $role;
+    });
+
+    foreach ([DefaultOrganizationRoles::MANAGER, DefaultOrganizationRoles::MEMBER, $role->slug] as $slug) {
+        $member = activeMemberOf($organization, $slug);
+        $member->update(['current_organization_id' => $organization->id]);
+
+        actingAs($member)
+            ->get(editTimeUrl($organization))
+            ->assertInertia(fn(Assert $page) => $page->where('can.organization.manageIntegrations', false));
+    }
+});

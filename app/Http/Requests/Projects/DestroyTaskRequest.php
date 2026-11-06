@@ -14,7 +14,8 @@ class DestroyTaskRequest extends FormRequest
     public function authorize(): bool
     {
         return $this->task()->project_id === $this->project()->id
-            && $this->user()->can('manageTasks', $this->project());
+            && $this->user()->can('manageTasks', $this->project())
+            && !$this->task()->is_from_jira;
     }
 
     /** @return array<string, array<int, mixed>> */
@@ -25,7 +26,7 @@ class DestroyTaskRequest extends FormRequest
 
     public function withValidator(Validator $validator): void
     {
-        $validator->after(function (Validator $validator) {
+        $validator->after(function (Validator $validator): void {
             if ($this->project()->isArchived()) {
                 $validator->errors()->add('task', 'Tasks cannot be deleted from an archived project.');
             }

@@ -61,23 +61,18 @@ dataset('routes bound to another organization record', [
     'projects.update'                  => ['put', fn(array $b, Organization $a) => route('projects.update', ['organization' => $a->slug, 'project' => $b['project']->id])],
     'projects.archive'                 => ['post', fn(array $b, Organization $a) => route('projects.archive', ['organization' => $a->slug, 'project' => $b['project']->id])],
     'projects.restore'                 => ['post', fn(array $b, Organization $a) => route('projects.restore', ['organization' => $a->slug, 'project' => $b['project']->id])],
-    'projects.settings.edit'           => ['get', fn(array $b, Organization $a) => route('projects.settings.edit', ['organization' => $a->slug, 'project' => $b['project']->id])],
     'projects.members.store'           => ['post', fn(array $b, Organization $a) => route('projects.members.store', ['organization' => $a->slug, 'project' => $b['project']->id])],
     'projects.members.destroy'         => ['delete', fn(array $b, Organization $a) => route('projects.members.destroy', ['organization' => $a->slug, 'project' => $b['project']->id, 'user' => $b['member']->id])],
     'projects.tasks.store'             => ['post', fn(array $b, Organization $a) => route('projects.tasks.store', ['organization' => $a->slug, 'project' => $b['project']->id])],
     'projects.tasks.storeFromTemplate' => ['post', fn(array $b, Organization $a) => route('projects.tasks.storeFromTemplate', ['organization' => $a->slug, 'project' => $b['project']->id])],
     'projects.tasks.update'            => ['put', fn(array $b, Organization $a) => route('projects.tasks.update', ['organization' => $a->slug, 'project' => $b['project']->id, 'task' => $b['task']->id])],
     'projects.tasks.destroy'           => ['delete', fn(array $b, Organization $a) => route('projects.tasks.destroy', ['organization' => $a->slug, 'project' => $b['project']->id, 'task' => $b['task']->id])],
-    'projects.jira.store'              => ['post', fn(array $b, Organization $a) => route('projects.jira.store', ['organization' => $a->slug, 'project' => $b['project']->id])],
-    'projects.jira.destroy'            => ['delete', fn(array $b, Organization $a) => route('projects.jira.destroy', ['organization' => $a->slug, 'project' => $b['project']->id])],
-    'projects.jira.board.store'        => ['post', fn(array $b, Organization $a) => route('projects.jira.board.store', ['organization' => $a->slug, 'project' => $b['project']->id])],
-    'projects.jira.sprintImport.store' => ['post', fn(array $b, Organization $a) => route('projects.jira.sprintImport.store', ['organization' => $a->slug, 'project' => $b['project']->id])],
     'roles.update'                     => ['patch', fn(array $b, Organization $a) => route('roles.update', ['organization' => $a->slug, 'role' => $b['role']->id])],
     'roles.destroy'                    => ['delete', fn(array $b, Organization $a) => route('roles.destroy', ['organization' => $a->slug, 'role' => $b['role']->id])],
     'roles.permissions.update'         => ['patch', fn(array $b, Organization $a) => route('roles.permissions.update', ['organization' => $a->slug, 'role' => $b['role']->id])],
-    'monitoring.roles.update'          => ['put', fn(array $b, Organization $a) => route('monitoring.roles.update', ['organization' => $a->slug, 'role' => $b['role']->id]), ['screenshot_capture' => null, 'blur_screenshots' => null, 'screenshot_interval_minutes' => null, 'idle_reminder_minutes' => null, 'usb_monitoring' => null]],
+    'monitoring.roles.update'          => ['put', fn(array $b, Organization $a) => route('monitoring.roles.update', ['organization' => $a->slug, 'role' => $b['role']->id]), ['screenshot_capture' => null, 'blur_screenshots' => null, 'screenshot_interval_minutes' => null, 'idle_reminder_minutes' => null, 'usb_monitoring' => null, 'git_remote_monitoring' => null]],
     'monitoring.roles.destroy'         => ['delete', fn(array $b, Organization $a) => route('monitoring.roles.destroy', ['organization' => $a->slug, 'role' => $b['role']->id])],
-    'monitoring.members.update'        => ['put', fn(array $b, Organization $a) => route('monitoring.members.update', ['organization' => $a->slug, 'user' => $b['member']->id]), ['screenshot_capture' => null, 'blur_screenshots' => null, 'screenshot_interval_minutes' => null, 'idle_reminder_minutes' => null, 'usb_monitoring' => null]],
+    'monitoring.members.update'        => ['put', fn(array $b, Organization $a) => route('monitoring.members.update', ['organization' => $a->slug, 'user' => $b['member']->id]), ['screenshot_capture' => null, 'blur_screenshots' => null, 'screenshot_interval_minutes' => null, 'idle_reminder_minutes' => null, 'usb_monitoring' => null, 'git_remote_monitoring' => null]],
     'monitoring.members.destroy'       => ['delete', fn(array $b, Organization $a) => route('monitoring.members.destroy', ['organization' => $a->slug, 'user' => $b['member']->id])],
     'task-templates.show'              => ['get', fn(array $b, Organization $a) => route('task-templates.show', ['organization' => $a->slug, 'taskTemplate' => $b['taskTemplate']->id])],
     'task-templates.edit'              => ['get', fn(array $b, Organization $a) => route('task-templates.edit', ['organization' => $a->slug, 'taskTemplate' => $b['taskTemplate']->id])],
@@ -241,3 +236,13 @@ test('a timebox on a task of another organization cannot be reached through an o
     'remove'              => ['DELETE', 'api.organizations.tasks.timebox.destroy', []],
     'record notification' => ['POST', 'api.organizations.tasks.timebox.notifications.store', ['kind' => 'limit']],
 ]);
+
+test('the git remotes tab of a member of another organization is not found', function () {
+    $owner    = User::factory()->withOrganization()->create();
+    $a        = $owner->currentOrganization;
+    $outsider = activeMemberOf(Organization::factory()->create());
+
+    actingAs($owner)
+        ->get(route('members.show', ['organization' => $a->slug, 'user' => $outsider->id, 'tab' => 'git-remotes']))
+        ->assertNotFound();
+});

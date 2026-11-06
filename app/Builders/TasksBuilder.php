@@ -30,16 +30,28 @@ class TasksBuilder extends Builder
     {
         return $this
             ->inProjectsForMember($userId)
+            ->offered()
             ->whereNull('projects.archived_at')
             ->orderBy('projects.name')
             ->orderBy('tasks.title')
             ->select([
                 'tasks.id',
                 'tasks.title',
+                'tasks.jira_issue_key',
+                'tasks.is_from_jira',
                 'tasks.project_id',
                 'tasks.requested_by_user_id',
                 'projects.name as project_name',
             ]);
+    }
+
+    public function offered(): self
+    {
+        return $this
+            ->where('tasks.is_ad_hoc', false)
+            ->where(function (self $query): void {
+                $query->where('tasks.is_from_jira', false)->orWhereNotNull('tasks.jira_task_id');
+            });
     }
 
     public function withTrackedSecondsForMember(int $userId, CarbonInterface $from, CarbonInterface $to): self
@@ -90,7 +102,7 @@ class TasksBuilder extends Builder
     {
         return $this
             ->forProject($project)
-            ->where('is_ad_hoc', false)
+            ->offered()
             ->orderByDesc('created_at')
             ->orderByDesc('id');
     }

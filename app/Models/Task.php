@@ -15,7 +15,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
 
 /**
@@ -27,17 +26,29 @@ use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
  * @property ?int $requested_by_user_id
  * @property ?string $jira_issue_id
  * @property ?string $jira_issue_key
+ * @property bool $is_from_jira
+ * @property ?int $jira_task_id
  * @property bool $is_ad_hoc
  * @property ?int $estimate_seconds
  * @property ?float $story_points
  * @property ?Carbon $created_at
  */
-#[Fillable(['project_id', 'title', 'description', 'requested_by_user_id', 'jira_issue_id', 'jira_issue_key', 'is_ad_hoc', 'estimate_seconds', 'story_points'])]
+#[Fillable(['project_id', 'title', 'description', 'requested_by_user_id', 'jira_issue_id', 'jira_issue_key', 'is_ad_hoc'])]
 class Task extends Model
 {
     use BelongsToTenant;
     /** @use HasFactory<TaskFactory> */
     use HasFactory;
+
+    /** @var array<string, mixed> */
+    #[\Override]
+    protected $attributes = ['is_from_jira' => false];
+
+    /** @param QueryBuilder $query */
+    public function newEloquentBuilder($query): TasksBuilder
+    {
+        return new TasksBuilder($query);
+    }
 
     /** @return BelongsTo<Project, $this> */
     public function project(): BelongsTo
@@ -56,60 +67,15 @@ class Task extends Model
         return $this->hasMany(Timebox::class);
     }
 
-    public function isAssigned(): bool
+    public function jiraKey(): ?string
     {
-        return DB::table('task_user')->where('task_id', $this->id)->exists();
-    }
-
-    /**
-     * @return array<int, int>
-     */
-    public function assigneeIds(): array
-    {
-        /** @var array<int, int> $ids */
-        $ids = DB::table('task_user')->where('task_id', $this->id)->pluck('user_id')->all();
-
-        return $ids;
-    }
-
-    /**
-     * @param array<int, int> $userIds
-     */
-    public function syncAssignees(array $userIds): void
-    {
-        DB::transaction(function () use ($userIds) {
-            DB::table('task_user')->where('task_id', $this->id)->delete();
-
-            $userIds = array_values(array_unique($userIds));
-
-            if ($userIds === []) {
-                return;
-            }
-
-            $now = now();
-
-            DB::table('task_user')->insert(array_map(
-                fn(int $userId) => [
-                    'task_id'    => $this->id,
-                    'user_id'    => $userId,
-                    'created_at' => $now,
-                    'updated_at' => $now,
-                ],
-                $userIds,
-            ));
-        });
-    }
-
-    /** @param QueryBuilder $query */
-    public function newEloquentBuilder($query): TasksBuilder
-    {
-        return new TasksBuilder($query);
+        return $this->is_from_jira ? $this->jira_issue_key : null;
     }
 
     /** @return array<string, mixed> */
     protected function casts(): array
     {
-        return ['is_ad_hoc' => 'boolean', 'story_points' => 'float'];
+        return ['is_ad_hoc' => 'boolean', 'is_from_jira' => 'boolean', 'story_points' => 'float'];
     }
 
     /** @param Builder<Task> $query */

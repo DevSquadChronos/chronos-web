@@ -145,10 +145,18 @@ function compareIdlePerson(User $person, Task $task, array $workdays, int $idleS
 
     $session = TrackingSession::factory()->startedBy($person)->syncedAt(now()->subMinute())->create(['task_id' => $task->id, 'organization_id' => $task->organization_id]);
 
+    $idleCapturedAt = array_map(
+        fn(int $sample) => compareLocal(sprintf('%s 09:0%d', $workedDays[intdiv($sample, 5)], $sample % 5)),
+        range(0, $idleSamples - 1),
+    );
+
     Activity::query()->insert([
-        ...compareSamples(Activity::factory()->forSession($session)->idle(), '2026-10-07 09:00', $idleSamples),
-        ...compareSamples(Activity::factory()->forSession($session)->active(), '2026-10-06 09:00', 5),
+        ...Activity::factory()->forSession($session)->idle()
+            ->count($idleSamples)
+            ->sequence(fn(Sequence $sequence) => ['captured_at' => $idleCapturedAt[$sequence->index]])
+            ->raw(['organization_id' => tenant()?->getTenantKey(), 'created_at' => now(), 'updated_at' => now()]),
         ...compareSamples(Activity::factory()->forSession($session)->idle(), '2026-09-05 09:00', 5),
+        ...compareSamples(Activity::factory()->forSession($session)->idle(), '2026-10-07 14:00', 5),
     ]);
 
     return ['isWorkingNow' => true, 'trackedSeconds' => count($workedDays) * 300, 'manualSeconds' => 0, 'idleSeconds' => $idleSamples * 60, 'daysAbsent' => count($workdays) - count($workedDays)];
@@ -262,8 +270,12 @@ test('every selected person gets a row with their tracked, manual and capped idl
     $organization->run(function () use ($busy) {
         $session = TrackingSession::factory()->startedBy($busy)->paused()->create();
 
-        foreach (range(1, 20) as $minute) {
-            Activity::factory()->forSession($session)->idle()->at(compareLocal('2026-10-08 08:00')->addMinutes($minute))->create();
+        foreach ([0, 30, 60, 90] as $second) {
+            Activity::factory()->forSession($session)->idle()->at(compareLocal('2026-10-08 08:00')->addSeconds($second))->create();
+        }
+
+        foreach (range(0, 9) as $minute) {
+            Activity::factory()->forSession($session)->idle()->at(compareLocal('2026-10-08 09:00')->addMinutes($minute))->create();
         }
     });
 
@@ -299,6 +311,15 @@ test('the rows add up to the summary', function () {
 
     userDashboardEntry($organization, $lead, compareLocal('2026-10-08 08:00'), 3600);
     userDashboardEntry($organization, $member, compareLocal('2026-10-07 08:00'), 1800);
+    userDashboardEntry($organization, $member, compareLocal('2026-10-07 09:00'), 600, ['manually_adjusted_at' => now()]);
+
+    $organization->run(function () use ($member) {
+        $session = TrackingSession::factory()->startedBy($member)->paused()->create();
+
+        foreach (range(1, 5) as $minute) {
+            Activity::factory()->forSession($session)->idle()->at(compareLocal('2026-10-07 08:00')->addMinutes($minute))->create();
+        }
+    });
 
     leadEveryProject($lead);
 
@@ -306,7 +327,11 @@ test('the rows add up to the summary', function () {
     $summary = teamDashboardSlot($lead, 'summary', ['period' => '7d']);
 
     expect(array_sum(array_column($rows, 'trackedSeconds')))->toBe($summary['trackedSeconds'])
-        ->and($summary['trackedSeconds'])->toBe(5400);
+        ->and($summary['trackedSeconds'])->toBe(6000)
+        ->and(array_sum(array_column($rows, 'manualSeconds')))->toBe($summary['manualSeconds'])
+        ->and($summary['manualSeconds'])->toBe(600)
+        ->and(array_sum(array_column($rows, 'idleSeconds')))->toBe($summary['idleSeconds'])
+        ->and($summary['idleSeconds'])->toBe(300);
 });
 
 test('a row shows whether the person is working now', function () {

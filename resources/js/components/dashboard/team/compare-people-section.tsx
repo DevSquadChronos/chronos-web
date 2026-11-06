@@ -1,19 +1,14 @@
 import { usePage } from '@inertiajs/react';
-import { ArrowDown, ArrowUp, Users } from 'lucide-react';
+import { ArrowDown, ArrowUp, ChevronsUpDown, Users } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { useMemo, useState } from 'react';
 import ClientPaginationFooter from '@/components/client-pagination-footer';
-import { METRIC_FILL_COLORS } from '@/components/dashboard/metric-bar';
+import { DataTableSkeleton } from '@/components/dashboard/section-card';
 import SectionEmptyState from '@/components/dashboard/section-empty-state';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
 import UserAvatar from '@/components/user-avatar';
 import {
+    AVATAR_INITIALS_CLASSES,
+    TABLE_HEAD_BAND_CLASSES,
     UNAVAILABLE_METRICS,
     formatDashboardDuration,
     formatPercent,
@@ -51,12 +46,23 @@ const COLUMNS: readonly { key: SortKey; label: string }[] = [
     { key: 'daysAbsent', label: 'Days absent' },
 ];
 
+const FRAME_CLASSES =
+    'overflow-hidden rounded-2xl border border-border bg-card';
+
+const ROW_CLASSES =
+    'grid min-w-min grid-cols-[minmax(200px,1.4fr)_minmax(96px,1fr)_minmax(104px,1fr)_minmax(120px,1fr)_minmax(96px,1fr)_minmax(132px,1fr)_minmax(116px,1fr)_minmax(108px,1fr)] items-center gap-x-6 px-6 tabular-nums';
+
 type SortDirection = 'ascending' | 'descending';
 
 type Sort = {
     key: SortKey;
     direction: SortDirection;
 };
+
+type Totals = Pick<
+    TeamDashboardPersonRow,
+    'trackedSeconds' | 'manualSeconds' | 'idleSeconds' | 'daysAbsent'
+>;
 
 function defaultDirection(key: SortKey): SortDirection {
     return key === 'name' ? 'ascending' : 'descending';
@@ -120,19 +126,162 @@ function ranked(
     });
 }
 
-function PercentCell({
-    part,
+function sumOf(rows: readonly TeamDashboardPersonRow[]): Totals {
+    return rows.reduce<Totals>(
+        (totals, row) => ({
+            trackedSeconds: totals.trackedSeconds + row.trackedSeconds,
+            manualSeconds: totals.manualSeconds + row.manualSeconds,
+            idleSeconds: totals.idleSeconds + row.idleSeconds,
+            daysAbsent: totals.daysAbsent + row.daysAbsent,
+        }),
+        { trackedSeconds: 0, manualSeconds: 0, idleSeconds: 0, daysAbsent: 0 },
+    );
+}
+
+function percentOrDash(part: number, trackedSeconds: number): string {
+    return trackedSeconds > 0 ? formatPercent(part, trackedSeconds) : '–';
+}
+
+function MetricCells({
+    values,
+    isTotal = false,
+}: {
+    readonly values: Readonly<Totals>;
+    readonly isTotal?: boolean;
+}) {
+    const { trackedSeconds, idleSeconds, daysAbsent } = values;
+
+    return (
+        <>
+            <div
+                role="cell"
+                className={cn(
+                    'text-right',
+                    !isTotal && 'font-bold text-foreground',
+                )}
+            >
+                {formatDashboardDuration(trackedSeconds)}
+            </div>
+            <div role="cell" className="text-right">
+                {percentOrDash(
+                    UNAVAILABLE_METRICS.productiveSeconds,
+                    trackedSeconds,
+                )}
+            </div>
+            <div role="cell" className="text-right whitespace-nowrap">
+                {trackedSeconds > 0
+                    ? `${formatPercent(idleSeconds, trackedSeconds)} · ${formatDashboardDuration(idleSeconds)}`
+                    : '–'}
+            </div>
+            <div role="cell" className="text-right">
+                {percentOrDash(
+                    UNAVAILABLE_METRICS.meetingSeconds,
+                    trackedSeconds,
+                )}
+            </div>
+            <div role="cell" className="text-right">
+                {percentOrDash(
+                    values.manualSeconds + UNAVAILABLE_METRICS.mobileSeconds,
+                    trackedSeconds,
+                )}
+            </div>
+            <div role="cell" className="text-right">
+                {trackedSeconds > 0
+                    ? formatDashboardDuration(
+                          UNAVAILABLE_METRICS.unproductiveSeconds,
+                      )
+                    : '–'}
+            </div>
+            <div role="cell" className="text-right">
+                {!isTotal && daysAbsent > 0 ? (
+                    <span className="inline-flex h-5 items-center rounded-full bg-danger-50 px-1.5 text-xs/4 font-bold tracking-[0.08em] whitespace-nowrap text-danger-700 uppercase dark:bg-danger-950 dark:text-danger-300">
+                        {daysAbsent === 1 ? '1 day' : `${daysAbsent} days`}
+                    </span>
+                ) : (
+                    daysAbsent
+                )}
+            </div>
+        </>
+    );
+}
+
+function PersonCell({
     row,
 }: {
-    readonly part: number;
     readonly row: Readonly<TeamDashboardPersonRow>;
 }) {
     return (
-        <TableCell className="text-right font-semibold tabular-nums">
-            {row.trackedSeconds > 0
-                ? formatPercent(part, row.trackedSeconds)
-                : '–'}
-        </TableCell>
+        <div role="cell" className="flex min-w-0 items-center gap-2">
+            <span className="relative flex shrink-0">
+                <UserAvatar
+                    user={{ name: row.name, avatar: row.avatar }}
+                    className="size-7"
+                    fallbackClassName={cn(
+                        AVATAR_INITIALS_CLASSES,
+                        'text-[11px]',
+                    )}
+                />
+                <span
+                    aria-hidden="true"
+                    className={cn(
+                        'absolute -right-px -bottom-px size-2 rounded-full ring-2 ring-card',
+                        row.isWorkingNow ? 'bg-success' : 'bg-muted-foreground',
+                    )}
+                />
+            </span>
+            <span className="flex min-w-0 flex-col gap-0.5">
+                <span className="truncate text-foreground">{row.name}</span>
+                <span className="truncate text-xs/4 font-medium text-muted-foreground">
+                    {row.isWorkingNow ? 'Working' : 'Offline'}
+                </span>
+            </span>
+        </div>
+    );
+}
+
+function ComparePeopleHeading({ children }: { readonly children?: ReactNode }) {
+    return (
+        <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="flex flex-col gap-0.5">
+                <h2 className="text-base/6 font-bold text-foreground">
+                    Compare people
+                </h2>
+                <p className="text-[13px]/[18px] font-medium text-muted-foreground">
+                    Select a column to rank by it. Percentages are of each
+                    person's tracked time.
+                </p>
+            </div>
+            {children}
+        </div>
+    );
+}
+
+function LiveBadge({
+    workingNow,
+    total,
+}: {
+    readonly workingNow: number;
+    readonly total: number;
+}) {
+    return (
+        <span className="inline-flex h-5 items-center gap-1.5 rounded-full bg-success/10 px-1.5 text-xs/4 font-bold tracking-[0.08em] whitespace-nowrap text-success uppercase tabular-nums dark:bg-success/14">
+            <span aria-hidden="true" className="relative flex size-1.5">
+                <span className="absolute inset-0 animate-ping rounded-full bg-current opacity-75 motion-reduce:animate-none" />
+                <span className="relative size-1.5 rounded-full bg-current" />
+            </span>
+            {workingNow} of {total} working now
+        </span>
+    );
+}
+
+export function ComparePeopleSkeleton() {
+    return (
+        <section className="flex flex-col gap-3">
+            <ComparePeopleHeading />
+            <div className={FRAME_CLASSES}>
+                <DataTableSkeleton />
+            </div>
+        </section>
     );
 }
 
@@ -148,6 +297,10 @@ export default function ComparePeopleSection() {
         () => ranked(comparePeople.rows, sort),
         [comparePeople.rows, sort],
     );
+    const totals = useMemo(
+        () => sumOf(comparePeople.rows),
+        [comparePeople.rows],
+    );
 
     const currentPage = Math.min(
         page,
@@ -158,8 +311,8 @@ export default function ComparePeopleSection() {
         currentPage * ROWS_PER_PAGE,
     );
 
-    const maxTracked = Math.max(1, ...rows.map((row) => row.trackedSeconds));
     const workingNow = rows.filter((row) => row.isWorkingNow).length;
+    const hasRows = rows.length > 0 && totals.trackedSeconds > 0;
 
     const rankBy = (key: SortKey) => {
         setSort((current) =>
@@ -177,194 +330,147 @@ export default function ComparePeopleSection() {
     };
 
     return (
-        <section className="flex flex-col gap-4">
-            <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
-                <div className="flex flex-col gap-0.5">
-                    <h2 className="text-base font-semibold">Compare people</h2>
-                    <p className="text-xs text-muted-foreground">
-                        Select a column to rank by it. Percentages are of each
-                        person's tracked time.
-                    </p>
-                </div>
-                <p className="flex items-center gap-2 text-xs text-slate-600 tabular-nums dark:text-slate-400">
-                    <span
-                        aria-hidden="true"
-                        className="size-2 rounded-full bg-green-500 dark:bg-green-400"
-                    />
-                    {workingNow} of {rows.length} working now
-                </p>
-            </div>
+        <section className="flex flex-col gap-3">
+            <ComparePeopleHeading>
+                {rows.length === 0 ? null : (
+                    <LiveBadge workingNow={workingNow} total={rows.length} />
+                )}
+            </ComparePeopleHeading>
 
-            {rows.length === 0 ? (
-                <SectionEmptyState
-                    icon={Users}
-                    title="No one selected"
-                    body="Pick people from the dropdown above to compare them"
-                />
-            ) : (
-                <Table
-                    footer={
-                        <ClientPaginationFooter
-                            page={currentPage}
-                            perPage={ROWS_PER_PAGE}
-                            total={rows.length}
-                            onPageChange={setPage}
-                        />
-                    }
-                >
-                    <TableHeader>
-                        <TableRow>
-                            {COLUMNS.map((column) => {
-                                const isActive = column.key === sort.key;
-                                const SortIcon =
-                                    sort.direction === 'ascending'
-                                        ? ArrowUp
-                                        : ArrowDown;
+            <div className={FRAME_CLASSES}>
+                <div className="overflow-x-auto">
+                    <div
+                        role="table"
+                        aria-label="Compare people"
+                        className="min-w-[1080px]"
+                    >
+                        <div role="rowgroup">
+                            <div
+                                role="row"
+                                className={cn(
+                                    ROW_CLASSES,
+                                    TABLE_HEAD_BAND_CLASSES,
+                                    'h-11 text-xs/4 font-bold tracking-[0.04em] uppercase',
+                                )}
+                            >
+                                {COLUMNS.map((column) => {
+                                    const isActive = column.key === sort.key;
+                                    const SortIcon = isActive
+                                        ? sort.direction === 'ascending'
+                                            ? ArrowUp
+                                            : ArrowDown
+                                        : ChevronsUpDown;
 
-                                return (
-                                    <TableHead
-                                        key={column.key}
-                                        aria-sort={
-                                            isActive ? sort.direction : 'none'
-                                        }
-                                        className={cn(
-                                            column.key !== 'name' &&
-                                                'text-right',
-                                        )}
-                                    >
-                                        <button
-                                            type="button"
-                                            onClick={() => rankBy(column.key)}
+                                    return (
+                                        <div
+                                            key={column.key}
+                                            role="columnheader"
+                                            aria-sort={
+                                                isActive
+                                                    ? sort.direction
+                                                    : undefined
+                                            }
                                             className={cn(
-                                                'inline-flex items-center gap-1 rounded-sm hover:text-foreground focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:outline-none dark:focus-visible:ring-indigo-400',
-                                                isActive &&
-                                                    'text-indigo-700 dark:text-indigo-300',
+                                                'flex',
+                                                column.key !== 'name' &&
+                                                    'justify-end',
                                             )}
                                         >
-                                            {column.label}
-                                            {isActive ? (
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    rankBy(column.key)
+                                                }
+                                                className={cn(
+                                                    '-mx-1 inline-flex items-center gap-1 rounded-[2px] px-1 py-0.5 whitespace-nowrap uppercase transition-colors hover:text-white focus-visible:ring-2 focus-visible:ring-electric focus-visible:outline-none dark:hover:text-white',
+                                                    isActive
+                                                        ? 'text-white'
+                                                        : 'text-[#e7e3f0] dark:text-[#f2f0f7]',
+                                                )}
+                                            >
+                                                {column.label}
                                                 <SortIcon
                                                     aria-hidden="true"
-                                                    className="size-3.5"
+                                                    className={cn(
+                                                        'size-3',
+                                                        !isActive &&
+                                                            'text-[#9ea4ba] dark:text-thistle',
+                                                    )}
                                                 />
-                                            ) : null}
-                                        </button>
-                                    </TableHead>
-                                );
-                            })}
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {pageRows.map((row) => (
-                            <TableRow key={row.userId} className="[&>td]:py-3!">
-                                <TableCell>
-                                    <div className="flex w-40 items-center gap-3">
-                                        <span className="relative flex">
-                                            <UserAvatar
-                                                user={{
-                                                    name: row.name,
-                                                    avatar: row.avatar,
-                                                }}
-                                            />
-                                            <span
-                                                aria-hidden="true"
-                                                className={cn(
-                                                    'absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full ring-2 ring-white dark:ring-slate-800',
-                                                    row.isWorkingNow
-                                                        ? 'bg-green-500 dark:bg-green-400'
-                                                        : 'bg-slate-300 dark:bg-slate-600',
-                                                )}
-                                            />
-                                        </span>
-                                        <span className="truncate font-medium text-foreground">
-                                            {row.name}
-                                        </span>
-                                        <span className="sr-only">
-                                            {row.isWorkingNow
-                                                ? 'Working'
-                                                : 'Offline'}
-                                        </span>
-                                    </div>
-                                </TableCell>
-                                <TableCell>
-                                    <div className="grid min-w-32 grid-cols-[minmax(0,1fr)_56px] items-center gap-3">
+                                            </button>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        </div>
+
+                        {hasRows ? (
+                            <>
+                                <div role="rowgroup">
+                                    {pageRows.map((row) => (
                                         <div
-                                            aria-hidden="true"
-                                            className="h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700"
-                                        >
-                                            <div
-                                                className={cn(
-                                                    'h-full rounded-full',
-                                                    METRIC_FILL_COLORS.series,
-                                                )}
-                                                style={{
-                                                    width: `${(row.trackedSeconds / maxTracked) * 100}%`,
-                                                }}
-                                            />
-                                        </div>
-                                        <span className="text-right font-semibold tabular-nums">
-                                            {formatDashboardDuration(
-                                                row.trackedSeconds,
+                                            key={row.userId}
+                                            role="row"
+                                            className={cn(
+                                                ROW_CLASSES,
+                                                'min-h-[52px] py-2 text-[13px]/[18px] font-medium text-body transition-colors not-last:border-b not-last:border-divider even:bg-muted/45 hover:bg-muted dark:even:bg-white/[0.025] dark:hover:bg-thistle/8',
                                             )}
-                                        </span>
-                                    </div>
-                                </TableCell>
-                                <PercentCell
-                                    part={UNAVAILABLE_METRICS.productiveSeconds}
-                                    row={row}
-                                />
-                                <TableCell className="text-right tabular-nums">
-                                    {row.trackedSeconds > 0 ? (
-                                        <div className="flex flex-col items-end">
-                                            <span className="font-semibold">
-                                                {formatPercent(
-                                                    row.idleSeconds,
-                                                    row.trackedSeconds,
-                                                )}
-                                            </span>
-                                            <span className="text-xs text-muted-foreground">
-                                                {formatDashboardDuration(
-                                                    row.idleSeconds,
-                                                )}
-                                            </span>
+                                        >
+                                            <PersonCell row={row} />
+                                            <MetricCells values={row} />
                                         </div>
-                                    ) : (
-                                        <span className="font-semibold">–</span>
-                                    )}
-                                </TableCell>
-                                <PercentCell
-                                    part={UNAVAILABLE_METRICS.meetingSeconds}
-                                    row={row}
-                                />
-                                <PercentCell
-                                    part={
-                                        row.manualSeconds +
-                                        UNAVAILABLE_METRICS.mobileSeconds
-                                    }
-                                    row={row}
-                                />
-                                <TableCell className="text-right font-semibold tabular-nums">
-                                    {row.trackedSeconds > 0
-                                        ? formatDashboardDuration(
-                                              UNAVAILABLE_METRICS.unproductiveSeconds,
-                                          )
-                                        : '–'}
-                                </TableCell>
-                                <TableCell
-                                    className={cn(
-                                        'text-right font-semibold tabular-nums',
-                                        row.daysAbsent > 0
-                                            ? 'text-danger-600 dark:text-danger-400'
-                                            : 'text-muted-foreground',
-                                    )}
-                                >
-                                    {row.daysAbsent}
-                                </TableCell>
-                            </TableRow>
-                        ))}
-                    </TableBody>
-                </Table>
-            )}
+                                    ))}
+                                </div>
+                                <div role="rowgroup">
+                                    <div
+                                        role="row"
+                                        className={cn(
+                                            ROW_CLASSES,
+                                            'min-h-11 border-t border-input bg-accent py-2 text-sm/5 font-extrabold text-foreground dark:bg-white/[0.06]',
+                                        )}
+                                    >
+                                        <div role="cell" className="truncate">
+                                            Total · {rows.length}{' '}
+                                            {rows.length === 1
+                                                ? 'person'
+                                                : 'people'}
+                                        </div>
+                                        <MetricCells values={totals} isTotal />
+                                    </div>
+                                </div>
+                            </>
+                        ) : null}
+                    </div>
+                </div>
+
+                {rows.length === 0 ? (
+                    <SectionEmptyState
+                        icon={Users}
+                        tone="no-results"
+                        framed={false}
+                        title="Nothing matches these filters"
+                        body="Try a wider date range or clear the filters."
+                    />
+                ) : null}
+
+                {rows.length > 0 && !hasRows ? (
+                    <SectionEmptyState
+                        icon={Users}
+                        framed={false}
+                        title="No time tracked"
+                        body="Rows fill in once the selected people track time in the period."
+                    />
+                ) : null}
+
+                {hasRows ? (
+                    <ClientPaginationFooter
+                        page={currentPage}
+                        perPage={ROWS_PER_PAGE}
+                        total={rows.length}
+                        onPageChange={setPage}
+                    />
+                ) : null}
+            </div>
         </section>
     );
 }
