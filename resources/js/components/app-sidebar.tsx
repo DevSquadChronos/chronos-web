@@ -2,6 +2,7 @@
 
 import { usePage } from '@inertiajs/react';
 import {
+    BellRing,
     ClipboardList,
     Clock,
     Folder,
@@ -31,6 +32,7 @@ import {
     SidebarTrigger,
 } from '@/components/ui/sidebar';
 import { useAppearance } from '@/hooks/use-appearance';
+import { index as alertsIndex } from '@/routes/alerts';
 import dashboard from '@/routes/dashboard';
 import { index as integrationsIndex } from '@/routes/integrations';
 import { index as membersIndex } from '@/routes/members';
@@ -53,6 +55,7 @@ type PageProps = {
             manageRoles: boolean;
             manageMembers: boolean;
             manageProjects: boolean;
+            manageAlerts: boolean;
             manageOrganization: boolean;
             deleteOrganization: boolean;
             manageIntegrations: boolean;
@@ -139,6 +142,17 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                                 organization: currentOrganization.slug,
                             }).url,
                             icon: ClipboardList,
+                        },
+                    ]
+                  : []),
+              ...(can.organization.manageAlerts
+                  ? [
+                        {
+                            title: 'Alerts',
+                            url: alertsIndex({
+                                organization: currentOrganization.slug,
+                            }).url,
+                            icon: BellRing,
                         },
                     ]
                   : []),
