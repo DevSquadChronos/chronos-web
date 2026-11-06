@@ -196,6 +196,8 @@ test('submissions of one session apply in the order they were accepted', functio
 });
 
 test('the latest of several updates to one session is the one that stays', function () {
+    $this->freezeSecond();
+
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $clientId     = Str::uuid()->toString();
@@ -358,6 +360,8 @@ test('a first session submission notifies the member that an entry was created',
 });
 
 test('pausing a session notifies the member that its entry was updated', function () {
+    $this->freezeSecond();
+
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $clientId     = Str::uuid()->toString();
@@ -453,6 +457,8 @@ test('resending an identical session does not notify', function () {
 });
 
 test('a session whose only entry was manually adjusted does not notify', function () {
+    $this->freezeSecond();
+
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $clientId     = Str::uuid()->toString();
