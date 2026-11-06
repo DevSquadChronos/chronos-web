@@ -31,7 +31,6 @@ function evidenceUrl(
                 view: 'day',
                 date: period.date,
                 from: period.start,
-                // ponytail: a stretch ending at midnight stops at 23:59, so its last minute is left out.
                 to: period.end === '00:00' ? '23:59' : period.end,
             },
         },
