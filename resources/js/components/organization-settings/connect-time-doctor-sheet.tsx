@@ -69,6 +69,7 @@ export default function ConnectTimeDoctorSheet({
 
     function submitCredentials(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
+        pick.clearErrors();
 
         credentials.post(connect.url({ organization: organization.slug }), {
             preserveScroll: true,
@@ -172,6 +173,7 @@ export default function ConnectTimeDoctorSheet({
                     >
                         <SheetBody>
                             <div className="grid gap-4">
+                                <InputError message={pick.errors.company_id} />
                                 <div className="grid gap-2">
                                     <Label htmlFor="connect-time-doctor-email">
                                         Time Doctor email
