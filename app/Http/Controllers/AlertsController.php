@@ -20,6 +20,7 @@ use App\Models\Organization;
 use App\Models\Project;
 use App\Models\Role;
 use App\Models\User;
+use App\Support\AlertQaMode;
 use App\Support\AlertTriggerOptions;
 use Closure;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
@@ -239,10 +240,16 @@ class AlertsController
                 'variables'      => $type->variables(),
             ], AlertType::cases()),
             'triggers' => [
-                'everyHours'     => AlertTriggerOptions::EVERY_HOURS,
-                'thresholds'     => AlertTriggerOptions::THRESHOLDS,
-                'idlePercents'   => AlertTriggerOptions::IDLE_PERCENTS,
-                'idleAfterHours' => AlertTriggerOptions::IDLE_AFTER_HOURS,
+                'everyHours'     => AlertQaMode::enabled() ? AlertQaMode::everyHours() : AlertTriggerOptions::EVERY_HOURS,
+                'thresholds'     => AlertQaMode::enabled() ? AlertQaMode::thresholds() : AlertTriggerOptions::THRESHOLDS,
+                'idlePercents'   => AlertQaMode::enabled() ? AlertQaMode::idlePercents() : AlertTriggerOptions::IDLE_PERCENTS,
+                'idleAfterHours' => AlertQaMode::enabled() ? AlertQaMode::idleAfterHours() : AlertTriggerOptions::IDLE_AFTER_HOURS,
+                'qa'             => [
+                    'everyHours'     => AlertQaMode::enabled() ? AlertTriggerOptions::EVERY_HOURS_QA : [],
+                    'thresholds'     => AlertQaMode::enabled() ? AlertTriggerOptions::THRESHOLDS_QA : [],
+                    'idlePercents'   => AlertQaMode::enabled() ? AlertTriggerOptions::IDLE_PERCENTS_QA : [],
+                    'idleAfterHours' => AlertQaMode::enabled() ? AlertTriggerOptions::IDLE_AFTER_HOURS_QA : [],
+                ],
             ],
             'projects' => Project::query()->active()->orderBy('name')->get(['id', 'name'])
                 ->map(fn(Project $project) => ['value' => (string) $project->id, 'label' => $project->name])

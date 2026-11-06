@@ -9,6 +9,8 @@ use App\Models\Organization;
 use App\Models\Project;
 use App\Models\Role;
 use App\Models\User;
+use App\Support\AlertQaMode;
+use App\Support\AlertTriggerOptions;
 use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
@@ -514,10 +516,16 @@ test('the alert sheet offers active projects, active members and the organizatio
                 ->and(collect($options['roles'])->pluck('value'))->toContain((string) $role->id)
                 ->and(collect($options['roles'])->pluck('label'))->not->toContain('Elsewhere')
                 ->and($options['triggers'])->toBe([
-                    'everyHours'     => ['0.5', '1', '2', '3', '4', '6', '8', '12', '16', '20'],
-                    'thresholds'     => [10, 25, 50, 75, 80, 90, 100, 110, 125, 150, 200],
-                    'idlePercents'   => [20, 25, 30, 40, 50],
-                    'idleAfterHours' => ['0.5', '1', '2', '3', '4', '6'],
+                    'everyHours'     => AlertQaMode::everyHours(),
+                    'thresholds'     => AlertQaMode::thresholds(),
+                    'idlePercents'   => AlertQaMode::idlePercents(),
+                    'idleAfterHours' => AlertQaMode::idleAfterHours(),
+                    'qa'             => [
+                        'everyHours'     => AlertTriggerOptions::EVERY_HOURS_QA,
+                        'thresholds'     => AlertTriggerOptions::THRESHOLDS_QA,
+                        'idlePercents'   => AlertTriggerOptions::IDLE_PERCENTS_QA,
+                        'idleAfterHours' => AlertTriggerOptions::IDLE_AFTER_HOURS_QA,
+                    ],
                 ])
                 ->and($options['types'][1])->toBe([
                     'value'          => 'estimate',

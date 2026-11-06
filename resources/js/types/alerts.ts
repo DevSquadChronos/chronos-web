@@ -81,6 +81,12 @@ export type AlertFormOptions = {
         thresholds: number[];
         idlePercents: number[];
         idleAfterHours: string[];
+        qa: {
+            everyHours: string[];
+            thresholds: number[];
+            idlePercents: number[];
+            idleAfterHours: string[];
+        };
     };
     projects: AlertFormOption[];
     roles: AlertFormOption[];
