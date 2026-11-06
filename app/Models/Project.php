@@ -25,10 +25,11 @@ use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
  * @property string $name
  * @property ?string $description
  * @property ?CarbonImmutable $archived_at
+ * @property ?string $time_doctor_id
  * @property ?Carbon $created_at
  * @property-read int|null $memberCount
  */
-#[Fillable(['name', 'description'])]
+#[Fillable(['name', 'description', 'time_doctor_id'])]
 class Project extends Model
 {
     use BelongsToTenant;

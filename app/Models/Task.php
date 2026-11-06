@@ -28,9 +28,10 @@ use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
  * @property bool $is_from_jira
  * @property ?int $jira_task_id
  * @property bool $is_ad_hoc
+ * @property ?string $time_doctor_id
  * @property ?Carbon $created_at
  */
-#[Fillable(['project_id', 'title', 'description', 'requested_by_user_id', 'jira_issue_id', 'jira_issue_key', 'is_ad_hoc'])]
+#[Fillable(['project_id', 'title', 'description', 'requested_by_user_id', 'jira_issue_id', 'jira_issue_key', 'is_ad_hoc', 'time_doctor_id'])]
 class Task extends Model
 {
     use BelongsToTenant;
