@@ -43,7 +43,7 @@ class ReportsManualTimeExportController
         return $this->resolveReportQuery->handle(
             $organization,
             $user,
-            $this->resolveReportWindow->handle($request->period(), $request->timezone()),
+            $this->resolveReportWindow->handle($request->period(), $request->timezone(), $request->rangeStart(), $request->rangeEnd()),
             ReportTab::ManualTime,
             $request->teamSlugs(),
             $request->personIds(),

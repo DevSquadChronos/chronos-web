@@ -16,8 +16,8 @@ test('reports never mix two organizations', function () {
     $ownerB        = User::factory()->withOrganization(role: DefaultOrganizationRoles::OWNER)->create(['name' => 'Bella Boss']);
     $organizationB = $ownerB->currentOrganization;
     $projectB      = $organizationB->run(fn() => Project::factory()->create(['name' => 'Borealis']));
-    $secretRole    = $organizationB->run(fn() => Role::factory()->create(['name' => 'Secret Role', 'slug' => 'secret-role']));
-    $devB          = reportsMember($organizationB, 'Bruno Dev');
+    $organizationB->run(fn() => Role::factory()->create(['name' => 'Secret Role', 'slug' => 'secret-role']));
+    $devB = reportsMember($organizationB, 'Bruno Dev');
 
     userDashboardEntry($organizationB, $devB, CarbonImmutable::parse('2026-10-21 10:00:00', 'UTC'), 600, ['project_id' => $projectB->id]);
     reportsMember($organizationA, 'Alice Dev');

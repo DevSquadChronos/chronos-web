@@ -1,4 +1,4 @@
-import { CheckIcon, ChevronsUpDownIcon } from 'lucide-react';
+import { CheckIcon, ChevronDownIcon, ChevronsUpDownIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -41,6 +41,8 @@ export type ComboboxProps = Readonly<{
     className?: string;
     size?: 'default' | 'sm';
     disabled?: boolean;
+    triggerIcon?: ReactNode;
+    chevronDown?: boolean;
 }>;
 
 export function Combobox({
@@ -54,6 +56,8 @@ export function Combobox({
     className,
     size = 'default',
     disabled,
+    triggerIcon,
+    chevronDown = false,
 }: ComboboxProps) {
     const [open, setOpen] = useState(false);
     const portalContainer = usePortalContainer();
@@ -88,12 +92,16 @@ export function Combobox({
                     )}
                 >
                     <span className="flex min-w-0 items-center gap-2">
-                        {selectedOption?.icon}
+                        {selectedOption?.icon ?? triggerIcon}
                         <span className="truncate">
                             {selectedOption?.label ?? placeholder}
                         </span>
                     </span>
-                    <ChevronsUpDownIcon className="ml-2 size-4 shrink-0 opacity-50" />
+                    {chevronDown ? (
+                        <ChevronDownIcon className="ml-2 size-4 shrink-0 opacity-50" />
+                    ) : (
+                        <ChevronsUpDownIcon className="ml-2 size-4 shrink-0 opacity-50" />
+                    )}
                 </button>
             </PopoverTrigger>
             <PopoverContent

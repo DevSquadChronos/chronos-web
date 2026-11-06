@@ -27,7 +27,7 @@ class StoreMembersRequest extends FormRequest
 
     public function withValidator(Validator $validator): void
     {
-        $validator->after(function (Validator $validator) {
+        $validator->after(function (Validator $validator): void {
             $userIds = $this->input('user_ids');
 
             if (!is_array($userIds) || $userIds === []) {

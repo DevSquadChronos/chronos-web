@@ -8,12 +8,16 @@ use App\Enums\ReportPeriod;
 use App\Enums\ReportTab;
 use App\Models\Organization;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class ReportsRequest extends FormRequest
 {
     private const int MAX_FILTER_VALUES = 200;
+
+    private const int MAX_RANGE_DAYS = 45;
 
     public function authorize(): bool
     {
@@ -37,6 +41,8 @@ class ReportsRequest extends FormRequest
     {
         return [
             'period'    => ['nullable', Rule::enum(ReportPeriod::class)],
+            'start'     => ['required_if:period,range', 'nullable', 'date_format:Y-m-d'],
+            'end'       => ['required_if:period,range', 'nullable', 'date_format:Y-m-d', 'after_or_equal:start'],
             'tab'       => ['nullable', Rule::enum(ReportTab::class)],
             'team'      => ['array', 'max:' . self::MAX_FILTER_VALUES],
             'team.*'    => ['string'],
@@ -48,6 +54,26 @@ class ReportsRequest extends FormRequest
         ];
     }
 
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $validator): void {
+            if ($validator->errors()->isNotEmpty() || $this->period() !== ReportPeriod::Range) {
+                return;
+            }
+
+            $start = CarbonImmutable::parse($this->string('start')->toString());
+            $end   = CarbonImmutable::parse($this->string('end')->toString());
+
+            if ((int) $start->diffInDays($end) + 1 > self::MAX_RANGE_DAYS) {
+                $validator->errors()->add('end', 'The range cannot span more than ' . self::MAX_RANGE_DAYS . ' days.');
+            }
+
+            if ($start->toDateString() > CarbonImmutable::now($this->timezone())->toDateString()) {
+                $validator->errors()->add('start', 'The range cannot start in the future.');
+            }
+        });
+    }
+
     public function period(): ReportPeriod
     {
         return $this->enum('period', ReportPeriod::class) ?? ReportPeriod::default();
@@ -56,6 +82,16 @@ class ReportsRequest extends FormRequest
     public function tab(): ReportTab
     {
         return $this->enum('tab', ReportTab::class) ?? ReportTab::default();
+    }
+
+    public function rangeStart(): ?string
+    {
+        return $this->string('start')->toString() ?: null;
+    }
+
+    public function rangeEnd(): ?string
+    {
+        return $this->string('end')->toString() ?: null;
     }
 
     public function timezone(): string

@@ -12,7 +12,7 @@ class AcceptOrganizationInvitation
 {
     public function handle(OrganizationInvitation $invitation, User $user): void
     {
-        DB::transaction(function () use ($invitation, $user) {
+        DB::transaction(function () use ($invitation, $user): void {
             $organization = $invitation->organization;
 
             if (!$organization->users()->where('users.id', $user->id)->exists()) {

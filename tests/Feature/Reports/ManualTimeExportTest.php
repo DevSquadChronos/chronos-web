@@ -8,7 +8,7 @@ use App\Support\DefaultOrganizationRoles;
 
 use function Pest\Laravel\actingAs;
 
-test('the manual hours export matches the table and ends with a totals row', function () {
+test('the manual hours export matches the table and ends with a totals row', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 
     $alice = reportsMember($organization, 'Alice Dev');
@@ -33,7 +33,7 @@ test('the manual hours export matches the table and ends with a totals row', fun
         ]);
 });
 
-test('the manual hours export follows the filters', function () {
+test('the manual hours export follows the filters', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 
     $alice = reportsMember($organization, 'Alice Dev');
@@ -46,7 +46,29 @@ test('the manual hours export follows the filters', function () {
     expect(array_column($rows, 0))->toBe(['Person', 'Alice Dev', 'Total']);
 });
 
-test('the edit log export lists every matching change, newest first, ignoring the page', function () {
+test('both exports follow a custom range', function (): void {
+    ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
+
+    $alice = reportsMember($organization, 'Alice Dev');
+
+    manualTimeEntry($organization, $alice, $project, 3600, '2026-10-21 09:00:00');
+    manualTimeAdded($organization, $alice, $project, 1800, '2026-10-07 09:00:00');
+
+    $range = ['period' => 'range', 'start' => '2026-10-05', 'end' => '2026-10-11'];
+
+    $summary = actingAs($owner)->get(reportsExportUrl($organization, 'summary', $range))
+        ->assertOk()
+        ->assertDownload('chronos-manual-time-2026-10-05-2026-10-11.csv');
+
+    $log = actingAs($owner)->get(reportsExportUrl($organization, 'log', $range))
+        ->assertOk()
+        ->assertDownload('chronos-edit-log-2026-10-05-2026-10-11.csv');
+
+    expect(reportsCsvRows($summary)[1])->toBe(['Alice Dev', '0h 30m', '0h 30m', '100.0%', '1', 'Yes'])
+        ->and(array_column(reportsCsvRows($log), 0))->toBe(['Day', '2026-10-07']);
+});
+
+test('the edit log export lists every matching change, newest first, ignoring the page', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 
     $alice = reportsMember($organization, 'Alice Dev');
@@ -72,7 +94,7 @@ test('the edit log export lists every matching change, newest first, ignoring th
         ->and($rows[1])->toBe(['2026-10-21', 'Alice Dev', '2026-10-23 08:15', 'Edited', '09:00 – 10:00', '09:00 – 10:30', '+0h 30m', 'Olivia Owner', 'Client call ran long']);
 });
 
-test('added and deleted changes leave the missing side empty', function () {
+test('added and deleted changes leave the missing side empty', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 
     $alice   = reportsMember($organization, 'Alice Dev');
@@ -93,7 +115,7 @@ test('added and deleted changes leave the missing side empty', function () {
     ]);
 });
 
-test('text that a spreadsheet would run as a formula is escaped', function () {
+test('text that a spreadsheet would run as a formula is escaped', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 
     $alice = reportsMember($organization, '=Alice Dev');
@@ -109,7 +131,7 @@ test('text that a spreadsheet would run as a formula is escaped', function () {
         ->and($summary[1][0])->toBe("'=Alice Dev");
 });
 
-test('a product manager exports only the people in their scope', function () {
+test('a product manager exports only the people in their scope', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $shared] = reportsOrganization();
 
     $manager = reportsMember($organization, 'Pat Manager', DefaultOrganizationRoles::MANAGER);
@@ -132,7 +154,7 @@ test('a product manager exports only the people in their scope', function () {
         ->and(array_column($log, 1))->toBe(['Person', 'Alice Peer']);
 });
 
-test('a developer cannot export', function (string $export) {
+test('a developer cannot export', function (string $export): void {
     ['organization' => $organization] = reportsOrganization();
 
     actingAs(activeMemberOf($organization))
@@ -140,7 +162,7 @@ test('a developer cannot export', function (string $export) {
         ->assertForbidden();
 })->with(['summary', 'log']);
 
-test('the exports are throttled to ten requests a minute', function (string $export) {
+test('the exports are throttled to ten requests a minute', function (string $export): void {
     ['owner' => $owner, 'organization' => $organization] = reportsOrganization();
 
     $url = reportsExportUrl($organization, $export);
@@ -152,7 +174,7 @@ test('the exports are throttled to ten requests a minute', function (string $exp
     actingAs($owner)->get($url)->assertTooManyRequests();
 })->with(['summary', 'log']);
 
-test('an export with nothing to show still has its header', function () {
+test('an export with nothing to show still has its header', function (): void {
     ['owner' => $owner, 'organization' => $organization] = reportsOrganization();
 
     expect(reportsCsvRows(actingAs($owner)->get(reportsExportUrl($organization, 'log'))))

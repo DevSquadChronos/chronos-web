@@ -61,7 +61,7 @@ class UsersBuilder extends Builder
         /** @var Organization|null $organization */
         $organization = tenant();
 
-        return $this->whereIn('users.id', function (QueryBuilder $query) use ($organization) {
+        return $this->whereIn('users.id', function (QueryBuilder $query) use ($organization): void {
             $query->select('user_id')
                 ->from('organization_user')
                 ->where('organization_id', $organization?->id)

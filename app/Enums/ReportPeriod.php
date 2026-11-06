@@ -10,6 +10,7 @@ enum ReportPeriod: string
     case ThisWeek  = 'this-week';
     case LastWeek  = 'last-week';
     case ThisMonth = 'this-month';
+    case Range     = 'range';
 
     public static function default(): self
     {
@@ -23,6 +24,7 @@ enum ReportPeriod: string
             self::ThisWeek  => 'This week',
             self::LastWeek  => 'Last week',
             self::ThisMonth => 'This month',
+            self::Range     => 'Date range',
         };
     }
 }

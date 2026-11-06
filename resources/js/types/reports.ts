@@ -3,11 +3,13 @@ import type { PersonOption } from '@/types/members';
 import type { Paginator } from '@/types/pagination';
 import type { ProjectOption } from '@/types/projects';
 
-export type ReportPeriod =
+export type ReportPreset =
     | 'yesterday'
     | 'this-week'
     | 'last-week'
     | 'this-month';
+
+export type ReportPeriod = ReportPreset | 'range';
 
 export type ReportFilters = {
     teams: string[];
