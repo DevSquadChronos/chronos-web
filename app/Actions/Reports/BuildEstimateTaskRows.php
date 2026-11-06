@@ -17,7 +17,6 @@ class BuildEstimateTaskRows
      */
     public function handle(ReportQueryDTO $query): Collection
     {
-        // ponytail: loads every row in memory, fine up to ~50k tasks; stream with lazy() if exports outgrow that.
         $rows = JiraTask::query()
             ->estimateReport($query)
             ->select([
