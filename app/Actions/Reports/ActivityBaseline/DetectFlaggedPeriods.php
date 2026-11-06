@@ -63,13 +63,14 @@ class DetectFlaggedPeriods
     /** @param non-empty-list<ActivityBlockDTO> $run */
     private function period(array $run, int $low, int $high): ?FlaggedPeriodDTO
     {
-        if (count($run) * MeasureActivityBlocks::BLOCK_MINUTES < self::MIN_PERIOD_MINUTES) {
+        $minutes = array_sum(array_map(fn(ActivityBlockDTO $block) => $block->minutes, $run));
+
+        if ($minutes < self::MIN_PERIOD_MINUTES) {
             return null;
         }
 
-        $first   = $run[0];
-        $last    = array_last($run);
-        $minutes = array_sum(array_map(fn(ActivityBlockDTO $block) => $block->minutes, $run));
+        $first = $run[0];
+        $last  = array_last($run);
 
         return new FlaggedPeriodDTO(
             date: $first->date,

@@ -146,6 +146,17 @@ test('a 15-minute pause kept as work spans two blocks and is flagged', function 
     ]);
 });
 
+test('a short timer session is not flagged even when it touches two blocks', function (string $from, int $minutes) {
+    [$owner, $mia, $session] = miaMonday();
+
+    trackActivity($session, "2026-10-19 {$from}", $minutes, 0);
+
+    expect(ActivityBaselineReport::rowOf(ActivityBaselineReport::rows($owner), $mia)['flaggedPeriods'])->toBe([]);
+})->with([
+    '4 minutes across 10:20' => ['10:18', 4],
+    '15 minutes from 10:00'  => ['10:00', 15],
+]);
+
 test('minutes the person discarded from tracked time are ignored', function () {
     [$owner, $mia, $session] = miaMonday();
 
