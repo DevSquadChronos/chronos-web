@@ -31,7 +31,7 @@ readonly class TimeDoctorWorklogEntry
         $start = TimeDoctorValue::date($row['start'] ?? null);
         $time  = $row['time'] ?? null;
 
-        if ($start === null) {
+        if (!$start instanceof CarbonImmutable) {
             throw TimeDoctorException::unexpectedResponse();
         }
 

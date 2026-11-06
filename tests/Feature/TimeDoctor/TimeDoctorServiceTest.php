@@ -305,6 +305,41 @@ it('retries connection failures then reports retryable', function (): void {
     expect($attempts)->toBe(5);
 });
 
+it('does not leak the token through a connection failure', function (): void {
+    Http::fake(['*' => function (): never {
+        throw new ConnectionException('cURL error 28: timed out for https://td.test/api/1.0/users?token=secret-token');
+    }]);
+
+    $caught = null;
+
+    try {
+        tdService()->users('secret-token', 'c1')->all();
+    } catch (TimeDoctorRetryableException $e) {
+        $caught = $e;
+    }
+
+    expect($caught)->toBeInstanceOf(TimeDoctorRetryableException::class)
+        ->and($caught?->getPrevious())->toBeNull()
+        ->and($caught?->getMessage())->not->toContain('secret-token');
+});
+
+it('throws at once with the full wait when Retry-After exceeds the sleep cap', function (): void {
+    Http::fake(['*' => Http::response('', 429, ['Retry-After' => '3600'])]);
+
+    $caught = null;
+
+    try {
+        tdService()->users('tok', 'c1')->all();
+    } catch (TimeDoctorRetryableException $e) {
+        $caught = $e;
+    }
+
+    expect($caught?->retryAfter)->toBe(3600);
+
+    Http::assertSentCount(1);
+    Sleep::assertNeverSlept();
+});
+
 it('throws token expired on 401 without retrying', function (): void {
     Http::fake(['*' => Http::response('', 401)]);
 

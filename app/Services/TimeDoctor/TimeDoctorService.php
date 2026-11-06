@@ -222,7 +222,10 @@ class TimeDoctorService
 
     /**
      * Sends with bounded retries on 429, 5xx and connection failures. Returns any other response
-     * untouched (including 4xx) for the caller to interpret.
+     * untouched (including 4xx) for the caller to interpret. A Retry-After longer than
+     * MAX_DELAY_SECONDS is not slept through: it throws at once with the full wait so the queue
+     * job can release itself. Connection exceptions are not chained, because their message holds
+     * the request URL and with it the `token` query parameter.
      *
      * @param Closure(PendingRequest): Response $call
      * @param (Closure(Response): bool)|null $isNonRetryable
@@ -234,15 +237,13 @@ class TimeDoctorService
         $maxAttempts = max(1, (int) config('services.time_doctor.max_attempts', 5));
 
         for ($attempt = 1; ; $attempt++) {
-            $failure = null;
-            $status  = null;
-            $delay   = $this->backoff($attempt);
+            $status = null;
+            $delay  = $this->backoff($attempt);
 
             try {
                 $response = $call($this->request());
-            } catch (ConnectionException $e) {
+            } catch (ConnectionException) {
                 $response = null;
-                $failure  = $e;
             }
 
             if ($response !== null) {
@@ -252,7 +253,7 @@ class TimeDoctorService
                     return $response;
                 }
 
-                if ($isNonRetryable !== null && $isNonRetryable($response)) {
+                if ($isNonRetryable instanceof Closure && $isNonRetryable($response)) {
                     return $response;
                 }
 
@@ -261,8 +262,8 @@ class TimeDoctorService
 
             Log::warning('Time Doctor request failed', ['path' => $path, 'status' => $status, 'attempt' => $attempt]);
 
-            if ($attempt >= $maxAttempts) {
-                throw TimeDoctorRetryableException::exhausted($status, $delay, $failure);
+            if ($attempt >= $maxAttempts || $delay > self::MAX_DELAY_SECONDS) {
+                throw TimeDoctorRetryableException::exhausted($status, $delay);
             }
 
             Sleep::for($delay)->seconds();
@@ -301,7 +302,7 @@ class TimeDoctorService
             }
         }
 
-        return max(1, min($seconds, self::MAX_DELAY_SECONDS));
+        return max(1, $seconds);
     }
 
     private function errorCode(Response $response): ?string

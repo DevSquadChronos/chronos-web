@@ -14,10 +14,10 @@ class TimeDoctorRetryableException extends TimeDoctorException
         parent::__construct($message, $status, $previous);
     }
 
-    public static function exhausted(?int $status, int $retryAfter, ?Throwable $previous = null): self
+    public static function exhausted(?int $status, int $retryAfter): self
     {
         $reason = $status === null ? 'a connection failure' : "status {$status}";
 
-        return new self("Time Doctor is unavailable ({$reason}). Retry in {$retryAfter}s.", $retryAfter, $status, $previous);
+        return new self("Time Doctor is unavailable ({$reason}). Retry in {$retryAfter}s.", $retryAfter, $status);
     }
 }
