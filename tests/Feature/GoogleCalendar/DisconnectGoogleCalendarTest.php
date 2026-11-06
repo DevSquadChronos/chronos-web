@@ -42,14 +42,14 @@ test('disconnecting revokes the grant at google and deletes the connection', fun
     expect(GoogleCalendarConnection::query()->count())->toBe(0);
 });
 
-test('disconnecting still deletes the connection when google cannot revoke', function (Closure $revoke) {
+test('disconnecting still deletes the connection when google cannot revoke', function (Closure $failingRevokeResponse) {
     Log::spy();
 
     $owner = User::factory()->withOrganization()->create();
 
     GoogleCalendarConnection::factory()->for($owner)->create();
 
-    Http::fake(['https://oauth2.googleapis.com/revoke' => $revoke]);
+    Http::fake(['https://oauth2.googleapis.com/revoke' => $failingRevokeResponse]);
 
     actingAs($owner)
         ->delete(googleCalendarDestroyUrl($owner))

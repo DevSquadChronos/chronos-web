@@ -115,10 +115,10 @@ test('the callback keeps nothing when the user cancels the consent', function ()
     expect(GoogleCalendarConnection::query()->count())->toBe(0);
 });
 
-test('the callback refuses a consent the signed in user did not start', function (bool $otherUser) {
+test('the callback refuses a consent the signed in user did not start', function (bool $startedByAnotherUser) {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
-    $session      = $otherUser ? ['google_calendar_oauth' => googleCalendarOAuthSession($organization, User::factory()->create())] : [];
+    $session      = $startedByAnotherUser ? ['google_calendar_oauth' => googleCalendarOAuthSession($organization, User::factory()->create())] : [];
 
     Socialite::shouldReceive('driver')->never();
 
@@ -178,13 +178,13 @@ test('connecting again with another account replaces the single connection', fun
 test('connect is throttled after ten attempts a minute', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
-    $url          = route('integrations.google-calendar.connect', ['organization' => $organization->slug]);
+    $connectUrl   = route('integrations.google-calendar.connect', ['organization' => $organization->slug]);
 
     mockGoogleCalendarRedirect('https://accounts.google.com/o/oauth2/auth');
 
     for ($attempt = 1; $attempt <= 10; $attempt++) {
-        actingAs($owner)->withHeaders(['X-Inertia' => 'true'])->post($url)->assertStatus(409);
+        actingAs($owner)->withHeaders(['X-Inertia' => 'true'])->post($connectUrl)->assertStatus(409);
     }
 
-    actingAs($owner)->withHeaders(['X-Inertia' => 'true'])->post($url)->assertTooManyRequests();
+    actingAs($owner)->withHeaders(['X-Inertia' => 'true'])->post($connectUrl)->assertTooManyRequests();
 });

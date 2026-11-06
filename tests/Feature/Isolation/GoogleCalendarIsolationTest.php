@@ -61,21 +61,21 @@ test("a member of the same organization does not see another member's google acc
 });
 
 test('one connection is shared by every organization of the user and survives leaving one', function () {
-    $user  = User::factory()->withOrganization()->create();
-    $first = $user->currentOrganization;
-    $other = User::factory()->withOrganization()->create()->currentOrganization;
+    $user              = User::factory()->withOrganization()->create();
+    $firstOrganization = $user->currentOrganization;
+    $otherOrganization = User::factory()->withOrganization()->create()->currentOrganization;
 
-    $other->users()->attach($user, ['role_id' => $other->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
+    $otherOrganization->users()->attach($user, ['role_id' => $otherOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     GoogleCalendarConnection::factory()->for($user)->create(['google_email' => 'ana@example.com']);
 
-    foreach ([$first, $other] as $organization) {
+    foreach ([$firstOrganization, $otherOrganization] as $organization) {
         actingAs($user)
             ->get(route('integrations.index', ['organization' => $organization->slug]))
             ->assertInertia(fn(Assert $page) => $page->where('googleCalendar', ['email' => 'ana@example.com']));
     }
 
-    $other->users()->detach($user);
+    $otherOrganization->users()->detach($user);
 
     expect($user->googleCalendarConnection()->exists())->toBeTrue();
 });
@@ -97,19 +97,19 @@ test("disconnecting only ever removes the signed in user's connection", function
 });
 
 test('disconnecting from one organization removes the connection shown in the other', function () {
-    $user  = User::factory()->withOrganization()->create();
-    $first = $user->currentOrganization;
-    $other = User::factory()->withOrganization()->create()->currentOrganization;
+    $user              = User::factory()->withOrganization()->create();
+    $firstOrganization = $user->currentOrganization;
+    $otherOrganization = User::factory()->withOrganization()->create()->currentOrganization;
 
-    $other->users()->attach($user, ['role_id' => $other->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
+    $otherOrganization->users()->attach($user, ['role_id' => $otherOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
     GoogleCalendarConnection::factory()->for($user)->create();
 
     Http::fake(['https://oauth2.googleapis.com/revoke' => Http::response()]);
 
-    actingAs($user)->delete(route('integrations.google-calendar.destroy', ['organization' => $other->slug]));
+    actingAs($user)->delete(route('integrations.google-calendar.destroy', ['organization' => $otherOrganization->slug]));
 
     actingAs($user->fresh())
-        ->get(route('integrations.index', ['organization' => $first->slug]))
+        ->get(route('integrations.index', ['organization' => $firstOrganization->slug]))
         ->assertInertia(fn(Assert $page) => $page->where('googleCalendar', null));
 });

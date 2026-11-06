@@ -124,17 +124,17 @@ test('an expired access token is refreshed before reading the calendar', functio
         ->assertOk()
         ->assertJson(['connected' => true, 'events' => []]);
 
-    [[$refresh], [$events]] = Http::recorded()->all();
+    [[$refreshRequest], [$eventsRequest]] = Http::recorded()->all();
 
-    expect($refresh->url())->toBe(GOOGLE_TOKEN_URL)
-        ->and($refresh->isForm())->toBeTrue()
-        ->and($refresh->data())->toBe([
+    expect($refreshRequest->url())->toBe(GOOGLE_TOKEN_URL)
+        ->and($refreshRequest->isForm())->toBeTrue()
+        ->and($refreshRequest->data())->toBe([
             'grant_type'    => 'refresh_token',
             'client_id'     => 'google-client',
             'client_secret' => 'google-secret',
             'refresh_token' => 'the-refresh',
         ])
-        ->and($events->hasHeader('Authorization', 'Bearer new-access'))->toBeTrue();
+        ->and($eventsRequest->hasHeader('Authorization', 'Bearer new-access'))->toBeTrue();
 
     $connection->refresh();
 
