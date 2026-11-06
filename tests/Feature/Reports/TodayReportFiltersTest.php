@@ -44,7 +44,7 @@ test('the person filter shows only that person', function () {
     expect(todayIds(TodayReport::rows($owner, ['person' => [$ana->id]])))->toBe([$ana->id]);
 });
 
-test('the project filter lists only people with time on it, and counts only that project', function () {
+test('the project filter keeps everyone listed, and counts only that project', function () {
     $owner  = User::factory()->withOrganization()->create();
     $org    = $owner->currentOrganization;
     $ana    = TodayReport::member($org, 'Ana');
@@ -58,8 +58,10 @@ test('the project filter lists only people with time on it, and counts only that
 
     $rows = TodayReport::rows($owner, ['project' => [$first->id]]);
 
-    expect(todayIds($rows))->toBe([$ana->id])
-        ->and(TodayReport::rowOf($rows, $ana)['workedSeconds'])->toBe(3600);
+    expect(todayIds($rows))->toContain($owner->id, $ana->id, $bruno->id)
+        ->and(TodayReport::rowOf($rows, $ana)['workedSeconds'])->toBe(3600)
+        ->and(TodayReport::rowOf($rows, $bruno)['workedSeconds'])->toBe(0)
+        ->and(TodayReport::rowOf($rows, $bruno)['status'])->toBe('not_started');
 });
 
 test('the team filter shows only people holding that role', function () {

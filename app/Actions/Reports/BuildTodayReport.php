@@ -44,13 +44,7 @@ readonly class BuildTodayReport
             $byPerson = $entries->groupBy('user_id');
 
             foreach ($group as $member) {
-                $memberEntries = $byPerson->get($member->id, new Collection());
-
-                if ($query->projectIds !== null && $memberEntries->isEmpty()) {
-                    continue;
-                }
-
-                $rows[] = $this->summarizePersonDay->handle($member, $memberEntries, $unsynced, $now);
+                $rows[] = $this->summarizePersonDay->handle($member, $byPerson->get($member->id, new Collection()), $unsynced, $now);
             }
         }
 
