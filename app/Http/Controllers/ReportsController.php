@@ -76,7 +76,7 @@ class ReportsController
         }
 
         $todayQuery = new TodayQueryDTO(
-            visibleUserIds: $query->visiblePeopleIds,
+            visibleUserIds: $query->offeredPeopleIds ?? $query->visiblePeopleIds,
             visibleProjectIds: $query->visibleProjectIds,
             projectIds: $query->projectIds,
             roleSlugs: $query->roleSlugs,

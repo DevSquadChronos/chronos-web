@@ -44,7 +44,7 @@ test('the person filter shows only that person', function () {
     expect(todayIds(TodayReport::rows($owner, ['person' => [$ana->id]])))->toBe([$ana->id]);
 });
 
-test('the project filter keeps everyone listed, and counts only that project', function () {
+test('the project filter lists only that project members, and counts only that project', function () {
     $owner  = User::factory()->withOrganization()->create();
     $org    = $owner->currentOrganization;
     $ana    = TodayReport::member($org, 'Ana');
@@ -52,16 +52,25 @@ test('the project filter keeps everyone listed, and counts only that project', f
     $first  = editTimeProjectFor($org, $ana, 'First');
     $second = editTimeProjectFor($org, $ana, 'Second');
 
+    attachToProject($org, $second, $bruno);
+
     editTimeEntryFor($org, $ana, $first, '2026-11-04T09:00:00Z', '2026-11-04T10:00:00Z');
     editTimeEntryFor($org, $ana, $second, '2026-11-04T11:00:00Z', '2026-11-04T13:00:00Z');
     editTimeEntryFor($org, $bruno, $second, '2026-11-04T09:00:00Z', '2026-11-04T10:00:00Z');
 
     $rows = TodayReport::rows($owner, ['project' => [$first->id]]);
 
-    expect(todayIds($rows))->toContain($owner->id, $ana->id, $bruno->id)
-        ->and(TodayReport::rowOf($rows, $ana)['workedSeconds'])->toBe(3600)
-        ->and(TodayReport::rowOf($rows, $bruno)['workedSeconds'])->toBe(0)
-        ->and(TodayReport::rowOf($rows, $bruno)['status'])->toBe('not_started');
+    expect(todayIds($rows))->toBe([$ana->id])
+        ->and(TodayReport::rowOf($rows, $ana)['workedSeconds'])->toBe(3600);
+});
+
+test('a project with no members lists no one', function () {
+    $owner   = User::factory()->withOrganization()->create();
+    $org     = $owner->currentOrganization;
+    $ana     = TodayReport::member($org, 'Ana');
+    $project = $org->run(fn() => App\Models\Project::factory()->create(['name' => 'Empty']));
+
+    expect(todayIds(TodayReport::rows($owner, ['project' => [$project->id]])))->toBe([]);
 });
 
 test('the team filter shows only people holding that role', function () {
