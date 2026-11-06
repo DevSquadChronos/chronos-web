@@ -11,6 +11,7 @@ use App\Http\Resources\Api\External\TimeEntryResource;
 use App\Models\OrganizationApiKey;
 use App\Models\TimeEntry;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Response;
 
 class EditTimeController
 {
@@ -23,6 +24,6 @@ class EditTimeController
 
         return new TimeEntryResource(
             TimeEntry::query()->withLatestAdjustment()->with(['project:id,name', 'task:id,title'])->findOrFail($entry->id),
-        )->response()->setStatusCode(201);
+        )->response()->setStatusCode(Response::HTTP_CREATED);
     }
 }

@@ -35,9 +35,7 @@ class AuthenticateExternalApiKey
             ->where('key_hash', OrganizationApiKey::hashKey($key))
             ->first();
 
-        if (!$connection instanceof OrganizationApiKey || !$connection->organization instanceof Organization) {
-            throw new AuthenticationException();
-        }
+        throw_if(!$connection instanceof OrganizationApiKey || !$connection->organization instanceof Organization, new AuthenticationException());
 
         tenancy()->initialize($connection->organization);
 

@@ -6,6 +6,7 @@ namespace App\Exceptions\ExternalApi;
 
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Response;
 use RuntimeException;
 
 class PtoAlreadyExists extends RuntimeException
@@ -17,6 +18,6 @@ class PtoAlreadyExists extends RuntimeException
 
     public function render(): JsonResponse
     {
-        return response()->json(['message' => $this->getMessage()], 409);
+        return response()->json(['message' => $this->getMessage()], Response::HTTP_CONFLICT);
     }
 }

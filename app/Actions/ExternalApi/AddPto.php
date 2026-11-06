@@ -17,9 +17,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Adds a PTO the way Time Doctor's edit-time does: it always takes
- * the member's finished time in its range, and a member gets at most one PTO
- * per local day. The lock closes the race between two requests for that day.
+ * Adds a PTO: it always takes the member's finished time in its range,
+ * and a member gets at most one PTO per local day.
+ * The lock closes the race between two requests for that day.
  */
 class AddPto
 {
