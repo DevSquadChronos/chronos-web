@@ -18,6 +18,7 @@ return new class extends Migration {
             $table->string('key');
             $table->string('name');
             $table->boolean('is_new')->default(false);
+            $table->decimal('hours_per_point', 8, 2)->nullable();
             $table->timestamps();
 
             $table->unique(['jira_connection_id', 'jira_id']);

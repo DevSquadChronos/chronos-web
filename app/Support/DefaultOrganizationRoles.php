@@ -42,6 +42,7 @@ class DefaultOrganizationRoles
                     OrganizationPermission::ManageMembers,
                     OrganizationPermission::ManageRoles,
                     OrganizationPermission::ManageProjects,
+                    OrganizationPermission::ManageAlerts,
                     OrganizationPermission::ManageTeamTime,
                     OrganizationPermission::ViewTeamScreencasts,
                     OrganizationPermission::ViewAdminDashboard,

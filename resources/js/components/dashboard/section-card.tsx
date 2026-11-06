@@ -45,7 +45,7 @@ export function SectionLink({
     );
 }
 
-function SkeletonBlock({ className }: { readonly className: string }) {
+export function SkeletonBlock({ className }: { readonly className: string }) {
     return (
         <div
             aria-hidden="true"

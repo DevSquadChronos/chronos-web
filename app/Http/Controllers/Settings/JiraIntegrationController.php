@@ -7,8 +7,10 @@ namespace App\Http\Controllers\Settings;
 use App\Actions\Jira\ConnectJira;
 use App\Actions\Jira\LinkJiraProject;
 use App\Actions\Jira\StartJiraSync;
+use App\Actions\Jira\SyncLinkedJiraTasks;
 use App\Http\Requests\Settings\ConnectJiraRequest;
 use App\Http\Requests\Settings\LinkJiraProjectRequest;
+use App\Http\Requests\Settings\UpdateJiraRateRequest;
 use App\Http\Resources\JiraConnectionResource;
 use App\Http\Resources\JiraProjectResource;
 use App\Models\JiraConnection;
@@ -42,7 +44,7 @@ class JiraIntegrationController
         return Inertia::render('organization-settings/jira-integration', [
             'jira'         => $connection === null ? null : new JiraConnectionResource($connection)->resolve(),
             'jiraProjects' => JiraProjectResource::collection(
-                $connection?->jiraProjects()->orderByRaw('project_id is null desc')->orderBy('name')->get(['id', 'project_id', 'key', 'name', 'is_new']) ?? [],
+                $connection?->jiraProjects()->orderByRaw('project_id is null desc')->orderBy('name')->get(['id', 'project_id', 'key', 'name', 'is_new', 'hours_per_point']) ?? [],
             )->resolve(),
             'chronosProjects' => $connection === null ? [] : Project::query()
                 ->orderBy('name')
@@ -122,6 +124,17 @@ class JiraIntegrationController
             ? __(':key linked to :project', ['key' => $jiraProject->key, 'project' => $project->name])
             : __(':key unlinked', ['key' => $jiraProject->key]),
         ]);
+
+        return back();
+    }
+
+    public function updateRate(UpdateJiraRateRequest $request, JiraProject $jiraProject, SyncLinkedJiraTasks $syncLinkedJiraTasks): RedirectResponse
+    {
+        $jiraProject->update(['hours_per_point' => $request->hoursPerPoint()]);
+
+        $syncLinkedJiraTasks->handle($jiraProject->jiraConnection);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Hours per story point updated.')]);
 
         return back();
     }
