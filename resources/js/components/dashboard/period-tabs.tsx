@@ -13,11 +13,8 @@ import type { DashboardPeriod, DashboardWindow } from '@/types/dashboard';
 
 const DAYS_AFTER_RANGE_START = 44;
 
-const PRESET_OPTIONS = PERIOD_OPTIONS.filter(
-    (option) => option.value !== 'range',
-);
-
 type Props = {
+    readonly options?: readonly { value: DashboardPeriod; label: string }[];
     readonly href: string;
     readonly query?: Readonly<Record<string, string | string[]>>;
     readonly period: DashboardPeriod;
@@ -33,29 +30,45 @@ type PeriodQuery =
     | { period: Exclude<DashboardPeriod, 'range'> }
     | { period: 'range'; start: string; end: string };
 
-function periodFor(start: string, end: string, today: string): PeriodQuery {
-    const yesterday = shiftDate(today, -1);
-
+function presetFor(
+    start: string,
+    end: string,
+    today: string,
+): Exclude<DashboardPeriod, 'range'> | null {
     if (start === end && end === today) {
-        return { period: 'today' };
+        return 'today';
     }
 
-    if (start === end && end === yesterday) {
-        return { period: 'yesterday' };
+    if (start === end && end === shiftDate(today, -1)) {
+        return 'yesterday';
     }
 
     if (end === today && start === shiftDate(today, -6)) {
-        return { period: '7d' };
+        return '7d';
     }
 
     if (end === today && start === shiftDate(today, -29)) {
-        return { period: '30d' };
+        return '30d';
     }
 
-    return { period: 'range', start, end };
+    return null;
+}
+
+function periodFor(
+    start: string,
+    end: string,
+    today: string,
+    allowed: readonly DashboardPeriod[],
+): PeriodQuery {
+    const preset = presetFor(start, end, today);
+
+    return preset !== null && allowed.includes(preset)
+        ? { period: preset }
+        : { period: 'range', start, end };
 }
 
 export default function PeriodTabs({
+    options = PERIOD_OPTIONS,
     href,
     query = {},
     period,
@@ -64,6 +77,11 @@ export default function PeriodTabs({
 }: Props) {
     const { errors } = usePage<PageProps>().props;
     const today = todayIn(timezone);
+    const presets = options.filter((option) => option.value !== 'range');
+    const allowed = options.map((option) => option.value);
+    const rangeLabel =
+        options.find((option) => option.value === 'range')?.label ??
+        'Date range';
 
     const visit = (periodQuery: PeriodQuery) => {
         router.get(
@@ -85,7 +103,7 @@ export default function PeriodTabs({
     };
 
     const selectRange = (start: string, end: string) => {
-        visit(periodFor(start, end > today ? today : end, today));
+        visit(periodFor(start, end > today ? today : end, today, allowed));
     };
 
     return (
@@ -96,7 +114,7 @@ export default function PeriodTabs({
                 className="max-w-full"
             >
                 <TabsList className={SEGMENTED_LIST_CLASSES}>
-                    {PRESET_OPTIONS.map((option) => (
+                    {presets.map((option) => (
                         <TabsTrigger
                             key={option.value}
                             value={option.value}
@@ -121,8 +139,8 @@ export default function PeriodTabs({
                                 value="range"
                                 aria-label={
                                     period === 'range'
-                                        ? `Date range, ${formatDateRange(window.startDate, window.endDate)}`
-                                        : 'Date range'
+                                        ? `${rangeLabel}, ${formatDateRange(window.startDate, window.endDate)}`
+                                        : rangeLabel
                                 }
                                 className={SEGMENTED_TRIGGER_CLASSES}
                             >
@@ -132,7 +150,7 @@ export default function PeriodTabs({
                                           window.endDate,
                                           false,
                                       )
-                                    : 'Date range'}
+                                    : rangeLabel}
                             </TabsTrigger>
                         }
                     />

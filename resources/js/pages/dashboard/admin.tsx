@@ -11,10 +11,12 @@ import TeamActivityList from '@/components/dashboard/admin/team-activity-list';
 import TeamMembersValue from '@/components/dashboard/admin/team-members-value';
 import TimeByProjectChart from '@/components/dashboard/admin/time-by-project-chart';
 import TotalTrackedValue from '@/components/dashboard/admin/total-tracked-value';
+import DashboardSwitcher from '@/components/dashboard/dashboard-switcher';
 import GetStartedCard from '@/components/get-started-card';
 import { useAdminDashboardView } from '@/hooks/use-admin-dashboard-view';
 import { resolveDateRange } from '@/lib/resolve-date-range';
 import { cn } from '@/lib/utils';
+import type { Organization } from '@/types';
 import type {
     DashboardFilters,
     DashboardRange,
@@ -33,6 +35,8 @@ type PageProps = {
     personOptions: PersonOptionGroups;
     canFilterByPerson: boolean;
     canFilterByRole: boolean;
+    organizations: Organization[];
+    currentOrganizationId: number | null;
 };
 
 const SCOPE_SUBTITLES: Record<DashboardScope, string> = {
@@ -51,7 +55,13 @@ export default function AdminDashboard() {
         personOptions,
         canFilterByPerson,
         canFilterByRole,
+        organizations,
+        currentOrganizationId,
     } = usePage<PageProps>().props;
+    const organization =
+        organizations.find(
+            (candidate) => candidate.id === currentOrganizationId,
+        )?.slug ?? '';
     const { range, filters, selectRange, setFilter, clearFilters } =
         useAdminDashboardView(
             { range: initialRange, filters: initialFilters },
@@ -65,11 +75,17 @@ export default function AdminDashboard() {
             <Head title="Dashboard" />
 
             <div className="flex flex-col gap-6 @min-[1024px]:flex-row @min-[1024px]:items-end @min-[1024px]:justify-between">
-                <div>
-                    <h1 className="text-2xl font-bold">Admin dashboard</h1>
-                    <p className="mt-2 text-muted-foreground">
-                        {SCOPE_SUBTITLES[scope]} over the last {range} days.
-                    </p>
+                <div className="flex flex-col gap-4">
+                    <DashboardSwitcher
+                        current="admin"
+                        organization={organization}
+                    />
+                    <div>
+                        <h1 className="text-2xl font-bold">Admin dashboard</h1>
+                        <p className="mt-2 text-muted-foreground">
+                            {SCOPE_SUBTITLES[scope]} over the last {range} days.
+                        </p>
+                    </div>
                 </div>
 
                 <DashboardRangeTabs

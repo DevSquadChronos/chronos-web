@@ -9,6 +9,11 @@ import type { DashboardPeriod, DashboardWindow } from '@/types/dashboard';
 
 type Props = {
     readonly current: DashboardKind;
+    readonly periodOptions?: readonly {
+        value: DashboardPeriod;
+        label: string;
+    }[];
+    readonly exportLabel?: string;
     readonly organization: string;
     readonly title: string;
     readonly context: string;
@@ -23,6 +28,8 @@ type Props = {
 
 export default function DashboardHeader({
     current,
+    periodOptions,
+    exportLabel = 'Export',
     organization,
     title,
     context,
@@ -38,9 +45,7 @@ export default function DashboardHeader({
         <div className="flex flex-col gap-5 font-sans">
             <header className="flex flex-wrap items-start justify-between gap-4">
                 <div className="flex min-w-0 flex-col gap-1">
-                    <h1 className="text-3xl/9 font-extrabold tracking-[-0.025em] text-foreground">
-                        {title}
-                    </h1>
+                    <h1 className="text-2xl font-bold">{title}</h1>
                     {context === '' ? null : (
                         <p className="text-sm/5 font-medium text-muted-foreground">
                             {context}
@@ -54,7 +59,7 @@ export default function DashboardHeader({
                     className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-input px-3 text-[13px]/[18px] font-semibold text-foreground transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 >
                     <CloudDownload className="size-4" aria-hidden="true" />
-                    Export
+                    {exportLabel}
                 </a>
             </header>
 
@@ -80,6 +85,7 @@ export default function DashboardHeader({
                         className="h-10 w-[220px] max-w-full gap-3 rounded-full border-input bg-card pr-3 pl-4 font-medium text-foreground [&>span>svg]:hidden"
                     />
                     <PeriodTabs
+                        options={periodOptions}
                         href={href}
                         query={query}
                         period={period}

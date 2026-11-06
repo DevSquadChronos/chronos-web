@@ -83,7 +83,7 @@ test('each default role lands on its own dashboard after signing in', function (
         ->assertOk()
         ->assertInertia(fn(Assert $page) => $page->component($component));
 })->with([
-    'owner'   => [DefaultOrganizationRoles::OWNER, 'dashboard/admin'],
+    'owner'   => [DefaultOrganizationRoles::OWNER, 'dashboard/company'],
     'admin'   => [DefaultOrganizationRoles::ADMIN, 'dashboard/admin'],
     'manager' => [DefaultOrganizationRoles::MANAGER, 'dashboard/user'],
     'member'  => [DefaultOrganizationRoles::MEMBER, 'dashboard/user'],
@@ -93,7 +93,7 @@ test('no default role is ever refused a dashboard page it reaches from the app',
     $user         = User::factory()->withOrganization(role: $role)->create();
     $organization = $user->currentOrganization;
 
-    foreach ([userDashboardUrl($organization), teamDashboardUrl($organization), adminDashboardUrl($organization)] as $url) {
+    foreach ([userDashboardUrl($organization), teamDashboardUrl($organization), adminDashboardUrl($organization), companyDashboardUrl($organization)] as $url) {
         actingAs($user)
             ->followingRedirects()
             ->get($url)

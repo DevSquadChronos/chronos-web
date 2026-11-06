@@ -29,19 +29,20 @@ test('managers, developers and custom roles open the user dashboard', function (
     DefaultOrganizationRoles::MEMBER,
 ]);
 
-test('owners and workspace admins are sent from the user dashboard to the admin dashboard', function (string $role) {
-    $user = User::factory()->withOrganization(role: $role)->create();
+test('owners are sent from the user dashboard to the company dashboard and workspace admins to the admin dashboard', function (string $role, string $destination) {
+    $user     = User::factory()->withOrganization(role: $role)->create();
+    $expected = route($destination, ['organization' => $user->currentOrganization->slug]);
 
     actingAs($user)
         ->get(userDashboardUrl($user->currentOrganization))
-        ->assertRedirect(adminDashboardUrl($user->currentOrganization));
+        ->assertRedirect($expected);
 
     actingAs($user)
         ->get(userDashboardExportUrl($user->currentOrganization))
-        ->assertRedirect(adminDashboardUrl($user->currentOrganization));
+        ->assertRedirect($expected);
 })->with([
-    DefaultOrganizationRoles::OWNER,
-    DefaultOrganizationRoles::ADMIN,
+    'owner' => [DefaultOrganizationRoles::OWNER, 'dashboard.company'],
+    'admin' => [DefaultOrganizationRoles::ADMIN, 'dashboard.admin'],
 ]);
 
 test('a member whose user dashboard permission is revoked still opens the dashboard and its export', function () {
@@ -74,13 +75,13 @@ test('a developer signing in lands on the user dashboard', function () {
         ->assertInertia(fn(Assert $page) => $page->component('dashboard/user'));
 });
 
-test('an owner signing in lands on the admin dashboard', function () {
+test('an owner signing in lands on the company dashboard', function () {
     $user = User::factory()->withOrganization()->create();
 
     actingAs($user)
         ->followingRedirects()
         ->get(route('home'))
-        ->assertInertia(fn(Assert $page) => $page->component('dashboard/admin'));
+        ->assertInertia(fn(Assert $page) => $page->component('dashboard/company'));
 });
 
 test('the page sends the period, the window in the user timezone and the viewer', function () {
