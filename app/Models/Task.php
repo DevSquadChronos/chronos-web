@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -42,6 +43,17 @@ class Task extends Model
     public function project(): BelongsTo
     {
         return $this->belongsTo(Project::class);
+    }
+
+    /**
+     * Every member's timebox on this task. Each is private to its member, so
+     * always constrain by user_id before reading it.
+     *
+     * @return HasMany<Timebox, $this>
+     */
+    public function timeboxes(): HasMany
+    {
+        return $this->hasMany(Timebox::class);
     }
 
     public function isAssigned(): bool
