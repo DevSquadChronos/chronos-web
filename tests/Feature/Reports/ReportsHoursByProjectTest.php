@@ -166,6 +166,20 @@ test('days after today and deleted entries are not counted', function () {
     expect(reportsHoursByProject($owner, ['period' => 'this-week'])['totalSeconds'])->toBe(600);
 });
 
+test('a pto day is not counted as project time', function () {
+    ['owner' => $owner, 'organization' => $organization, 'project' => $apollo] = reportsOrganization();
+
+    reportsTrack($organization, $owner, $apollo, seconds: 2 * HOURS_BY_PROJECT_HOUR);
+    reportsPto($organization, $owner, '2026-10-22 12:00:00');
+
+    $section = reportsHoursByProject($owner);
+
+    expect(array_column($section['projects'], 'name'))->toBe(['Apollo'])
+        ->and($section['totalSeconds'])->toBe(2 * HOURS_BY_PROJECT_HOUR)
+        ->and($section['people'][0]['seconds'])->toBe(2 * HOURS_BY_PROJECT_HOUR)
+        ->and($section['people'][0]['mainProject'])->toBe(['id' => $apollo->id, 'name' => 'Apollo']);
+});
+
 test('the period follows the viewer timezone', function () {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 

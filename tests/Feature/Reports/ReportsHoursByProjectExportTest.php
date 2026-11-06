@@ -57,6 +57,20 @@ test('the export has one line per project and person with their tracked time', f
         ]);
 });
 
+test('a pto day is left out of the export', function () {
+    ['owner' => $owner, 'organization' => $organization, 'project' => $apollo] = reportsOrganization();
+
+    reportsTrack($organization, $owner, $apollo, seconds: 3600);
+    reportsPto($organization, $owner, '2026-10-22 12:00:00');
+
+    $response = actingAs($owner)->get(reportsHoursByProjectExportUrl($organization, ['group' => 'person']));
+
+    $response->assertOk();
+    expect(array_map(fn(array $row) => array_slice($row, 0, 3), array_slice(hoursByProjectCsv($response), 1)))->toBe([
+        ['Apollo', 'Olivia Owner', '1:00:00'],
+    ]);
+});
+
 test('the sync pending column repeats the pending time of the project', function () {
     ['owner' => $owner, 'organization' => $organization, 'project' => $apollo] = reportsOrganization();
 

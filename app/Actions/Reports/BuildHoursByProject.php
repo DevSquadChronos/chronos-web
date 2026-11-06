@@ -68,6 +68,7 @@ class BuildHoursByProject
         /** @var Collection<int, object{project_id: int|string, user_id: int|string, seconds: int|string}> $rows */
         $rows = TimeEntry::query()
             ->forPeopleBetween($query->peopleIds, $query->window->from, $query->window->to, $query->projectIds ?? $query->visibleProjectIds)
+            ->withoutPto()
             ->toBase()
             ->select('project_id', 'user_id')
             ->selectRaw('SUM(tracked_seconds) as seconds')
