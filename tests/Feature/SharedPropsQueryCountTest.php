@@ -37,7 +37,7 @@ function roleLookupQueries(array $queries): int
     ));
 }
 
-test('G1 a redirect response resolves no shared props', function () {
+test('G1 a redirect response resolves no shared props', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -45,7 +45,7 @@ test('G1 a redirect response resolves no shared props', function () {
 
     actingAs($owner);
 
-    $queries = capturedQueries(function () use ($organization, $project) {
+    $queries = capturedQueries(function () use ($organization, $project): void {
         post(
             route('projects.tasks.store', ['organization' => $organization->slug, 'project' => $project->id]),
             ['title' => 'A new task']
@@ -57,7 +57,7 @@ test('G1 a redirect response resolves no shared props', function () {
         ->and($queries)->toHaveCount(8);
 });
 
-test('G2 a partial reload resolves only the requested prop', function () {
+test('G2 a partial reload resolves only the requested prop', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -67,7 +67,7 @@ test('G2 a partial reload resolves only the requested prop', function () {
 
     get(route('projects.index', ['organization' => $organization->slug]))->assertOk();
 
-    $queries = capturedQueries(function () use ($organization) {
+    $queries = capturedQueries(function () use ($organization): void {
         get(
             route('projects.index', ['organization' => $organization->slug]),
             [
@@ -84,7 +84,7 @@ test('G2 a partial reload resolves only the requested prop', function () {
         ->and($queries)->toHaveCount(8);
 });
 
-test('G3 a full page load still delivers every shared prop', function () {
+test('G3 a full page load still delivers every shared prop', function (): void {
     $owner        = User::factory()->withOrganization('Alpha Org')->create();
     $organization = $owner->currentOrganization;
 
@@ -109,20 +109,20 @@ test('G3 a full page load still delivers every shared prop', function () {
         );
 });
 
-test('G4 the organization list is queried at most once per request', function () {
+test('G4 the organization list is queried at most once per request', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
     actingAs($owner);
 
-    $queries = capturedQueries(function () use ($organization) {
+    $queries = capturedQueries(function () use ($organization): void {
         get(route('dashboard.admin', ['organization' => $organization->slug]))->assertOk();
     });
 
     expect(organizationListQueries($queries))->toBe(1);
 });
 
-test('the project page reads the membership pivot exactly once', function () {
+test('the project page reads the membership pivot exactly once', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -145,14 +145,14 @@ test('the project page reads the membership pivot exactly once', function () {
 
     actingAs($owner);
 
-    $queries = capturedQueries(function () use ($organization, $project) {
+    $queries = capturedQueries(function () use ($organization, $project): void {
         get(route('projects.show', ['organization' => $organization->slug, 'project' => $project->id]))->assertOk();
     });
 
     expect(queriesTouching($queries, 'project_user'))->toBe(1);
 });
 
-test('G5 role lookups do not grow with the number of organizations', function () {
+test('G5 role lookups do not grow with the number of organizations', function (): void {
     $single        = User::factory()->withOrganization()->create();
     $singleOrgSlug = $single->currentOrganization->slug;
 

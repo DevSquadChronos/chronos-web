@@ -10,7 +10,7 @@ use App\Models\TimeEntry;
 use App\Models\TrackingSession;
 use Illuminate\Support\Facades\Event;
 
-test('a crossing fires one notification with the filled body and task id', function () {
+test('a crossing fires one notification with the filled body and task id', function (): void {
     [$organization, $member, , $task] = hoursFixture(7200);
 
     Event::fake([AlertNotification::class]);
@@ -26,7 +26,7 @@ test('a crossing fires one notification with the filled body and task id', funct
         && $event->organizationSlug === $organization->slug);
 });
 
-test('a jump across multiples fires once for the latest and records the earlier ones silently', function () {
+test('a jump across multiples fires once for the latest and records the earlier ones silently', function (): void {
     [$organization, $member, $alert, $task] = hoursFixture(15000);
 
     Event::fake([AlertNotification::class]);
@@ -45,7 +45,7 @@ test('a jump across multiples fires once for the latest and records the earlier 
     expect($keys)->toEqualCanonicalizing(["t{$task->id}:sec:7200", "t{$task->id}:sec:14400"]);
 });
 
-test('raising the repeat-every interval still notifies at the next crossing', function () {
+test('raising the repeat-every interval still notifies at the next crossing', function (): void {
     [$organization, $member, $alert, $task] = hoursFixture(28800, everyHours: 1);
 
     Event::fake([AlertNotification::class]);
@@ -72,7 +72,7 @@ test('raising the repeat-every interval still notifies at the next crossing', fu
     Event::assertDispatched(AlertNotification::class, fn(AlertNotification $event): bool => str_contains($event->body, 'added 10h to'));
 });
 
-test('a second sweep with no new time stays silent', function () {
+test('a second sweep with no new time stays silent', function (): void {
     [$organization] = hoursFixture(7200);
 
     Event::fake([AlertNotification::class]);
@@ -83,7 +83,7 @@ test('a second sweep with no new time stays silent', function () {
     Event::assertDispatchedTimes(AlertNotification::class, 1);
 });
 
-test('a paused alert never fires', function () {
+test('a paused alert never fires', function (): void {
     [$organization] = hoursFixture(7200, active: false);
 
     Event::fake([AlertNotification::class]);
@@ -93,7 +93,7 @@ test('a paused alert never fires', function () {
     Event::assertNotDispatched(AlertNotification::class);
 });
 
-test('in-progress tracking crosses live from unsynced time without a closed period', function () {
+test('in-progress tracking crosses live from unsynced time without a closed period', function (): void {
     [$organization, $member, , $task] = hoursFixture(0);
 
     $organization->run(fn(): TrackingSession => TrackingSession::factory()->create([
@@ -114,7 +114,7 @@ test('in-progress tracking crosses live from unsynced time without a closed peri
         && $event->body === 'You have added 2h to Design system audit. Keep the description up to date.');
 });
 
-test('live tracking time adds on top of persisted time to reach the next crossing', function () {
+test('live tracking time adds on top of persisted time to reach the next crossing', function (): void {
     [$organization, $member, , $task] = hoursFixture(6600);
 
     $organization->run(fn(): TrackingSession => TrackingSession::factory()->create([
@@ -132,7 +132,7 @@ test('live tracking time adds on top of persisted time to reach the next crossin
     Event::assertDispatched(AlertNotification::class, fn(AlertNotification $event): bool => str_contains($event->body, 'added 2h to'));
 });
 
-test('a paused session does not contribute its in-progress time', function () {
+test('a paused session does not contribute its in-progress time', function (): void {
     [$organization, $member, , $task] = hoursFixture(0);
 
     $organization->run(fn(): TrackingSession => TrackingSession::factory()->paused()->create([

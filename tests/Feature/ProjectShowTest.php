@@ -14,7 +14,7 @@ use Inertia\Testing\AssertableInertia;
 
 use function Pest\Laravel\actingAs;
 
-test('a user with ManageProjects can view a project and its members', function () {
+test('a user with ManageProjects can view a project and its members', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -50,7 +50,7 @@ test('a user with ManageProjects can view a project and its members', function (
         );
 });
 
-test("a project member's role reflects their own organization, not another one they also belong to", function () {
+test("a project member's role reflects their own organization, not another one they also belong to", function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -84,7 +84,7 @@ test("a project member's role reflects their own organization, not another one t
         );
 });
 
-test('tasks cannot be managed on an archived project', function () {
+test('tasks cannot be managed on an archived project', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -100,7 +100,7 @@ test('tasks cannot be managed on an archived project', function () {
         );
 });
 
-test('a user without ManageProjects cannot view a project', function () {
+test('a user without ManageProjects cannot view a project', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -114,7 +114,7 @@ test('a user without ManageProjects cannot view a project', function () {
         ->assertForbidden();
 });
 
-test('project tasks are listed newest first', function () {
+test('project tasks are listed newest first', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -149,7 +149,7 @@ test('project tasks are listed newest first', function () {
         );
 });
 
-test('tasks of another project are not listed', function () {
+test('tasks of another project are not listed', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -168,7 +168,7 @@ test('tasks of another project are not listed', function () {
         ->assertInertia(fn($page) => $page->has('tasks', 0));
 });
 
-test('all project tasks are returned without pagination', function () {
+test('all project tasks are returned without pagination', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -194,7 +194,7 @@ test('all project tasks are returned without pagination', function () {
         );
 });
 
-test('a created task appears in the project task list immediately', function () {
+test('a created task appears in the project task list immediately', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -218,7 +218,7 @@ test('a created task appears in the project task list immediately', function () 
         );
 });
 
-test('available members excludes members already on the project and supports search', function () {
+test('available members excludes members already on the project and supports search', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -255,7 +255,7 @@ test('available members excludes members already on the project and supports sea
         );
 });
 
-test('available members are paginated', function () {
+test('available members are paginated', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -274,7 +274,7 @@ test('available members are paginated', function () {
         );
 });
 
-test('the available members picker omits deactivated members', function () {
+test('the available members picker omits deactivated members', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -301,7 +301,7 @@ test('the available members picker omits deactivated members', function () {
         );
 });
 
-test('a project member who has been deactivated is no longer listed as a project member', function () {
+test('a project member who has been deactivated is no longer listed as a project member', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -336,7 +336,7 @@ test('a project member who has been deactivated is no longer listed as a project
     expect($stillLinked)->toBeTrue();
 });
 
-test('a one-off task created from the Edit Time page is not listed on the project', function () {
+test('a one-off task created from the Edit Time page is not listed on the project', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -358,7 +358,7 @@ test('a one-off task created from the Edit Time page is not listed on the projec
             ->etc());
 });
 
-test('live jira tasks are listed with their key and retired ones are hidden', function () {
+test('live jira tasks are listed with their key and retired ones are hidden', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 

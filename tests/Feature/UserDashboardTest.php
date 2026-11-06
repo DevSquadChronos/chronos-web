@@ -17,7 +17,7 @@ use Mockery\MockInterface;
 
 use function Pest\Laravel\actingAs;
 
-test('managers, developers and custom roles open the user dashboard', function (string $role) {
+test('managers, developers and custom roles open the user dashboard', function (string $role): void {
     $user = User::factory()->withOrganization(role: $role)->create();
 
     actingAs($user)
@@ -29,7 +29,7 @@ test('managers, developers and custom roles open the user dashboard', function (
     DefaultOrganizationRoles::MEMBER,
 ]);
 
-test('owners and workspace admins are sent from the user dashboard to the admin dashboard', function (string $role) {
+test('owners and workspace admins are sent from the user dashboard to the admin dashboard', function (string $role): void {
     $user = User::factory()->withOrganization(role: $role)->create();
 
     actingAs($user)
@@ -44,7 +44,7 @@ test('owners and workspace admins are sent from the user dashboard to the admin 
     DefaultOrganizationRoles::ADMIN,
 ]);
 
-test('a member whose user dashboard permission is revoked still opens the dashboard and its export', function () {
+test('a member whose user dashboard permission is revoked still opens the dashboard and its export', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $member       = activeMemberOf($organization);
@@ -61,7 +61,7 @@ test('a member whose user dashboard permission is revoked still opens the dashbo
         ->assertOk();
 });
 
-test('a developer signing in lands on the user dashboard', function () {
+test('a developer signing in lands on the user dashboard', function (): void {
     $user = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create();
 
     actingAs($user)
@@ -74,7 +74,7 @@ test('a developer signing in lands on the user dashboard', function () {
         ->assertInertia(fn(Assert $page) => $page->component('dashboard/user'));
 });
 
-test('an owner signing in lands on the admin dashboard', function () {
+test('an owner signing in lands on the admin dashboard', function (): void {
     $user = User::factory()->withOrganization()->create();
 
     actingAs($user)
@@ -83,7 +83,7 @@ test('an owner signing in lands on the admin dashboard', function () {
         ->assertInertia(fn(Assert $page) => $page->component('dashboard/admin'));
 });
 
-test('the page sends the period, the window in the user timezone and the viewer', function () {
+test('the page sends the period, the window in the user timezone and the viewer', function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-10-07 02:00:00', 'UTC'));
 
     $user = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create([
@@ -111,7 +111,7 @@ test('the page sends the period, the window in the user timezone and the viewer'
             ]));
 });
 
-test('the viewer projects are the user active projects of the organization, by name', function () {
+test('the viewer projects are the user active projects of the organization, by name', function (): void {
     $user         = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create();
     $organization = $user->currentOrganization;
 
@@ -131,7 +131,7 @@ test('the viewer projects are the user active projects of the organization, by n
         ->assertInertia(fn(Assert $page) => $page->where('viewer.projects', ['Alpha', 'Zeta']));
 });
 
-test('a user on no project has no viewer projects', function () {
+test('a user on no project has no viewer projects', function (): void {
     $user = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create();
 
     $user->currentOrganization->run(fn() => Project::factory()->create());
@@ -141,7 +141,7 @@ test('a user on no project has no viewer projects', function () {
         ->assertInertia(fn(Assert $page) => $page->where('viewer.projects', []));
 });
 
-test('the page sends the tracker launch link', function () {
+test('the page sends the tracker launch link', function (): void {
     config(['services.dtt_app.launch_uri' => 'dtt-app://launch-test']);
 
     $user = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create();
@@ -154,7 +154,7 @@ test('the page sends the tracker launch link', function () {
         ]));
 });
 
-test('the screencast interval is the one that applies to the user', function () {
+test('the screencast interval is the one that applies to the user', function (): void {
     $user         = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create();
     $organization = $user->currentOrganization;
 
@@ -169,7 +169,7 @@ test('the screencast interval is the one that applies to the user', function () 
         ->assertInertia(fn(Assert $page) => $page->where('tracker.screencastIntervalMinutes', 5));
 });
 
-test('there is no screencast interval when screencast capture is off for the user', function () {
+test('there is no screencast interval when screencast capture is off for the user', function (): void {
     $user         = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create();
     $organization = $user->currentOrganization;
 
@@ -180,7 +180,7 @@ test('there is no screencast interval when screencast capture is off for the use
         ->assertInertia(fn(Assert $page) => $page->where('tracker.screencastIntervalMinutes', null));
 });
 
-test('every section is deferred in its own group', function () {
+test('every section is deferred in its own group', function (): void {
     $user = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create();
 
     $page = actingAs($user)
@@ -196,7 +196,7 @@ test('every section is deferred in its own group', function () {
     }
 });
 
-test('the timeline is not sent for a multi-day window', function () {
+test('the timeline is not sent for a multi-day window', function (): void {
     $user = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create();
 
     $page = actingAs($user)
@@ -215,7 +215,7 @@ test('the timeline is not sent for a multi-day window', function () {
         ));
 });
 
-test('a one-day date range still gets the timeline', function () {
+test('a one-day date range still gets the timeline', function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-10-07 15:00:00', 'UTC'));
 
     $user = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create();
@@ -228,12 +228,12 @@ test('a one-day date range still gets the timeline', function () {
     expect($page['deferredProps'])->toHaveKey('timeline');
 });
 
-test('a section whose resolver throws is rescued instead of breaking the page', function () {
+test('a section whose resolver throws is rescued instead of breaking the page', function (): void {
     $user = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create();
 
     Exceptions::fake();
 
-    $this->partialMock(UserDashboardWidgets::class, function (MockInterface $mock) {
+    $this->partialMock(UserDashboardWidgets::class, function (MockInterface $mock): void {
         $mock->shouldReceive('summary')->andThrow(new RuntimeException('section exploded'));
     });
 
@@ -256,12 +256,12 @@ test('a section whose resolver throws is rescued instead of breaking the page', 
     Exceptions::assertReported(RuntimeException::class);
 });
 
-test('the other sections still resolve while one of them is rescued', function () {
+test('the other sections still resolve while one of them is rescued', function (): void {
     $user = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create();
 
     Exceptions::fake();
 
-    $this->partialMock(UserDashboardWidgets::class, function (MockInterface $mock) {
+    $this->partialMock(UserDashboardWidgets::class, function (MockInterface $mock): void {
         $mock->shouldReceive('summary')->andThrow(new RuntimeException('section exploded'));
     });
 
@@ -273,7 +273,7 @@ test('the other sections still resolve while one of them is rescued', function (
         ));
 });
 
-test('the team dashboard moved to its own route', function () {
+test('the team dashboard moved to its own route', function (): void {
     $user = User::factory()->withOrganization(role: DefaultOrganizationRoles::MANAGER)->create();
 
     actingAs($user)
@@ -282,7 +282,7 @@ test('the team dashboard moved to its own route', function () {
         ->assertInertia(fn(Assert $page) => $page->component('dashboard/team'));
 });
 
-test('the user dashboard no longer carries the get-started checklist', function () {
+test('the user dashboard no longer carries the get-started checklist', function (): void {
     $user = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create();
 
     actingAs($user)

@@ -43,7 +43,7 @@ function googleUser(string $email): User
     ]);
 }
 
-test('a verified google account on an allowed domain is offered the organization', function () {
+test('a verified google account on an allowed domain is offered the organization', function (): void {
     $organization = organizationAllowing('acme.com');
     $newcomer     = googleUser('newcomer@acme.com');
 
@@ -57,7 +57,7 @@ test('a verified google account on an allowed domain is offered the organization
             ->where('emailDomain', 'acme.com'));
 });
 
-test('choosing an organization creates a membership with the role the domain names', function () {
+test('choosing an organization creates a membership with the role the domain names', function (): void {
     $organization = organizationAllowing('acme.com');
     $newcomer     = googleUser('newcomer@acme.com');
 
@@ -73,7 +73,7 @@ test('choosing an organization creates a membership with the role the domain nam
         ->and($newcomer->fresh()->current_organization_id)->toBe($organization->id);
 });
 
-test('posting an organization that does not allow the domain is refused', function () {
+test('posting an organization that does not allow the domain is refused', function (): void {
     organizationAllowing('acme.com');
 
     $other    = User::factory()->withOrganization()->create()->currentOrganization;
@@ -86,7 +86,7 @@ test('posting an organization that does not allow the domain is refused', functi
     expect(OrganizationUser::query()->forMember($other, $newcomer)->exists())->toBeFalse();
 });
 
-test('posting an organization id that does not exist is refused', function () {
+test('posting an organization id that does not exist is refused', function (): void {
     organizationAllowing('acme.com');
 
     $newcomer = googleUser('newcomer@acme.com');
@@ -96,7 +96,7 @@ test('posting an organization id that does not exist is refused', function () {
         ->assertNotFound();
 });
 
-test('an unverified google address matches nothing', function () {
+test('an unverified google address matches nothing', function (): void {
     organizationAllowing('acme.com');
 
     $newcomer                    = googleUser('newcomer@acme.com');
@@ -106,7 +106,7 @@ test('an unverified google address matches nothing', function () {
     expect(app(SelfJoinOffer::class)->for($newcomer->fresh()))->toBeEmpty();
 });
 
-test('an account without a google identity matches nothing', function () {
+test('an account without a google identity matches nothing', function (): void {
     $organization = organizationAllowing('acme.com');
 
     $passwordOnly = User::factory()->create([
@@ -122,7 +122,7 @@ test('an account without a google identity matches nothing', function () {
         ->assertNotFound();
 });
 
-test('an existing active member is offered nothing and is left unchanged', function () {
+test('an existing active member is offered nothing and is left unchanged', function (): void {
     $organization = organizationAllowing('acme.com');
 
     $member = googleUser('member@acme.com');
@@ -135,7 +135,7 @@ test('an existing active member is offered nothing and is left unchanged', funct
     expect($membership->roleSlug())->toBe(DefaultOrganizationRoles::MANAGER);
 });
 
-test('a deactivated member is offered nothing and does not regain access', function () {
+test('a deactivated member is offered nothing and does not regain access', function (): void {
     $organization = organizationAllowing('acme.com');
 
     $former = googleUser('former@acme.com');
@@ -153,7 +153,7 @@ test('a deactivated member is offered nothing and does not regain access', funct
     expect($membership->fresh()->isDeactivated())->toBeTrue();
 });
 
-test('an organization with a pending invitation for this address is not offered', function () {
+test('an organization with a pending invitation for this address is not offered', function (): void {
     $organization = organizationAllowing('acme.com');
 
     $invitee = googleUser('invitee@acme.com');
@@ -170,7 +170,7 @@ test('an organization with a pending invitation for this address is not offered'
     expect(app(SelfJoinOffer::class)->for($invitee))->toBeEmpty();
 });
 
-test('an expired invitation does not hide the organization from the offer', function () {
+test('an expired invitation does not hide the organization from the offer', function (): void {
     $organization = organizationAllowing('acme.com');
 
     $invitee = googleUser('invitee@acme.com');
@@ -187,7 +187,7 @@ test('an expired invitation does not hide the organization from the offer', func
     expect(app(SelfJoinOffer::class)->for($invitee))->toHaveCount(1);
 });
 
-test('a subdomain does not match its parent', function () {
+test('a subdomain does not match its parent', function (): void {
     organizationAllowing('acme.com');
 
     $newcomer = googleUser('newcomer@mail.acme.com');
@@ -195,7 +195,7 @@ test('a subdomain does not match its parent', function () {
     expect(app(SelfJoinOffer::class)->for($newcomer))->toBeEmpty();
 });
 
-test('a different domain matches nothing', function () {
+test('a different domain matches nothing', function (): void {
     organizationAllowing('acme.com');
 
     $outsider = googleUser('outsider@other.com');
@@ -203,7 +203,7 @@ test('a different domain matches nothing', function () {
     expect(app(SelfJoinOffer::class)->for($outsider))->toBeEmpty();
 });
 
-test('the domain match ignores casing', function () {
+test('the domain match ignores casing', function (): void {
     organizationAllowing('acme.com');
 
     $newcomer = googleUser('Newcomer@ACME.com');
@@ -211,7 +211,7 @@ test('the domain match ignores casing', function () {
     expect(app(SelfJoinOffer::class)->for($newcomer))->toHaveCount(1);
 });
 
-test('an empty offer redirects home instead of rendering a page', function () {
+test('an empty offer redirects home instead of rendering a page', function (): void {
     organizationAllowing('acme.com');
 
     $outsider = googleUser('outsider@other.com');
@@ -221,7 +221,7 @@ test('an empty offer redirects home instead of rendering a page', function () {
         ->assertRedirect(route('home'));
 });
 
-test('two organizations allowing the same domain are both offered and only the chosen one is joined', function () {
+test('two organizations allowing the same domain are both offered and only the chosen one is joined', function (): void {
     $first  = organizationAllowing('acme.com');
     $second = organizationAllowing('acme.com');
 
@@ -237,7 +237,7 @@ test('two organizations allowing the same domain are both offered and only the c
         ->and(OrganizationUser::query()->forMember($first, $newcomer)->exists())->toBeFalse();
 });
 
-test('an organization that allows no domain at all offers nothing', function () {
+test('an organization that allows no domain at all offers nothing', function (): void {
     $organization = User::factory()->withOrganization()->create()->currentOrganization;
 
     $newcomer = googleUser('newcomer@acme.com');
@@ -249,7 +249,7 @@ test('an organization that allows no domain at all offers nothing', function () 
         ->assertNotFound();
 });
 
-test('joining twice does not create a second membership', function () {
+test('joining twice does not create a second membership', function (): void {
     $organization = organizationAllowing('acme.com');
     $newcomer     = googleUser('newcomer@acme.com');
 
@@ -262,7 +262,7 @@ test('joining twice does not create a second membership', function () {
     expect(OrganizationUser::query()->forMember($organization, $newcomer)->count())->toBe(1);
 });
 
-test('the join routes require an authenticated, verified account', function () {
+test('the join routes require an authenticated, verified account', function (): void {
     $this->get(route('join.create'))->assertRedirect(route('login'));
     $this->post(route('join.store'), ['organization_id' => 1])->assertRedirect(route('login'));
 });
@@ -282,7 +282,7 @@ function fakeGoogleSignIn(string $email, bool $verified = true): void
     Socialite::shouldReceive('driver')->with('google')->andReturn($provider);
 }
 
-test('signing in with google lands on the offer when the domain matches', function () {
+test('signing in with google lands on the offer when the domain matches', function (): void {
     organizationAllowing('acme.com');
 
     fakeGoogleSignIn('newcomer@acme.com');
@@ -291,7 +291,7 @@ test('signing in with google lands on the offer when the domain matches', functi
         ->assertRedirect(route('join.create'));
 });
 
-test('signing in with google skips the offer when nothing matches', function () {
+test('signing in with google skips the offer when nothing matches', function (): void {
     organizationAllowing('acme.com');
 
     fakeGoogleSignIn('outsider@other.com');
@@ -300,7 +300,7 @@ test('signing in with google skips the offer when nothing matches', function () 
         ->assertRedirect(route('home'));
 });
 
-test('a pending invitation takes precedence over the offer', function () {
+test('a pending invitation takes precedence over the offer', function (): void {
     $organization = organizationAllowing('acme.com');
 
     $invitation = OrganizationInvitation::forceCreate([
@@ -327,7 +327,7 @@ test('a pending invitation takes precedence over the offer', function () {
         ->and($invitation->fresh()->isAccepted())->toBeTrue();
 });
 
-test('an unverified google address is not offered anything at sign-in', function () {
+test('an unverified google address is not offered anything at sign-in', function (): void {
     organizationAllowing('acme.com');
 
     fakeGoogleSignIn('newcomer@acme.com', verified: false);
@@ -336,7 +336,7 @@ test('an unverified google address is not offered anything at sign-in', function
         ->assertRedirect(route('login'));
 });
 
-test('a domain can admit people as something other than a developer', function () {
+test('a domain can admit people as something other than a developer', function (): void {
     $organization = organizationAllowing('acme.com', DefaultOrganizationRoles::MANAGER);
     $newcomer     = googleUser('newcomer@acme.com');
 
@@ -349,7 +349,7 @@ test('a domain can admit people as something other than a developer', function (
     expect($membership->roleSlug())->toBe(DefaultOrganizationRoles::MANAGER);
 });
 
-test('a domain can admit people into a custom role the organization created', function () {
+test('a domain can admit people into a custom role the organization created', function (): void {
     $organization = organizationAllowing('acme.com');
 
     $slug = $organization->run(function () {
@@ -372,7 +372,7 @@ test('a domain can admit people into a custom role the organization created', fu
         ->toBeTrue();
 });
 
-test('joining grants exactly the domain role\'s permissions', function () {
+test('joining grants exactly the domain role\'s permissions', function (): void {
     $organization = organizationAllowing('acme.com', DefaultOrganizationRoles::MANAGER);
     $newcomer     = googleUser('newcomer@acme.com');
 
@@ -386,7 +386,7 @@ test('joining grants exactly the domain role\'s permissions', function () {
     }
 });
 
-test('the role comes from the stored domain, never from the request', function () {
+test('the role comes from the stored domain, never from the request', function (): void {
     $organization = organizationAllowing('acme.com', DefaultOrganizationRoles::MEMBER);
     $newcomer     = googleUser('newcomer@acme.com');
 
@@ -405,7 +405,7 @@ test('the role comes from the stored domain, never from the request', function (
         ->toBeFalse();
 });
 
-test('the join endpoint is rate limited', function () {
+test('the join endpoint is rate limited', function (): void {
     organizationAllowing('acme.com');
 
     $newcomer = googleUser('newcomer@acme.com');
@@ -421,7 +421,7 @@ test('the join endpoint is rate limited', function () {
     expect($lastStatus)->toBe(429);
 });
 
-test('declining the offer records nothing, so it is still there next time', function () {
+test('declining the offer records nothing, so it is still there next time', function (): void {
     $organization = organizationAllowing('acme.com');
     $newcomer     = googleUser('newcomer@acme.com');
 
@@ -435,7 +435,7 @@ test('declining the offer records nothing, so it is still there next time', func
         ->assertInertia(fn($page) => $page->has('organizations', 1));
 });
 
-test('the offer is derived fresh, so a domain added after sign-in still counts', function () {
+test('the offer is derived fresh, so a domain added after sign-in still counts', function (): void {
     $organization = User::factory()->withOrganization()->create()->currentOrganization;
     $newcomer     = googleUser('newcomer@acme.com');
 
@@ -453,7 +453,7 @@ test('the offer is derived fresh, so a domain added after sign-in still counts',
         ->assertInertia(fn($page) => $page->has('organizations', 1));
 });
 
-test('a join submitted from an offer rendered before the domain was removed is refused', function () {
+test('a join submitted from an offer rendered before the domain was removed is refused', function (): void {
     $organization = organizationAllowing('acme.com');
     $newcomer     = googleUser('newcomer@acme.com');
 
@@ -472,7 +472,7 @@ test('a join submitted from an offer rendered before the domain was removed is r
         ->and($newcomer->fresh()->current_organization_id)->toBeNull();
 });
 
-test('removing one organization domain does not block joining another that still allows it', function () {
+test('removing one organization domain does not block joining another that still allows it', function (): void {
     $removed = organizationAllowing('acme.com');
     $kept    = organizationAllowing('acme.com');
 
@@ -488,7 +488,7 @@ test('removing one organization domain does not block joining another that still
         ->and(OrganizationUser::query()->forMember($removed, $newcomer)->exists())->toBeFalse();
 });
 
-test('a removed domain drops the organization out of the offer', function () {
+test('a removed domain drops the organization out of the offer', function (): void {
     $organization = organizationAllowing('acme.com');
     $newcomer     = googleUser('newcomer@acme.com');
 
@@ -496,12 +496,12 @@ test('a removed domain drops the organization out of the offer', function () {
 
     $organization->allowedDomains()->delete();
 
-    expect(app(SelfJoinOffer::class)->for($newcomer))->toHaveCount(0);
+    expect(app(SelfJoinOffer::class)->for($newcomer))->toBeEmpty();
 
     actingAs($newcomer)->get(route('join.create'))->assertRedirect(route('home'));
 });
 
-test('removing a domain leaves the people who already joined through it as members', function () {
+test('removing a domain leaves the people who already joined through it as members', function (): void {
     $organization = organizationAllowing('acme.com', DefaultOrganizationRoles::MANAGER);
     $newcomer     = googleUser('newcomer@acme.com');
 

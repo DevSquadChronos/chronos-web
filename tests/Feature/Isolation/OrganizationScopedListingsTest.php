@@ -16,14 +16,14 @@ use App\Support\DefaultOrganizationRoles;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\getJson;
 
-test('listings only show the current organization records', function () {
+test('listings only show the current organization records', function (): void {
     $owner = User::factory()->withOrganization()->create();
     $a     = $owner->currentOrganization;
 
     $otherOwner = User::factory()->withOrganization()->create();
     $b          = $otherOwner->currentOrganization;
 
-    $a->run(function () use ($owner) {
+    $a->run(function () use ($owner): void {
         Project::factory()->create(['name' => 'Own project']);
         TaskTemplate::factory()->create(['name' => 'Own template']);
         Role::factory()->create(['name' => 'Own role']);
@@ -65,7 +65,7 @@ test('listings only show the current organization records', function () {
             ->where('pendingInvitations.data.0.email', 'own@example.com'));
 });
 
-test('the desktop api only returns tasks of the organization in the url, for a member of two organizations', function () {
+test('the desktop api only returns tasks of the organization in the url, for a member of two organizations', function (): void {
     $member = User::factory()->create();
 
     $a = User::factory()->withOrganization()->create()->currentOrganization;
@@ -82,7 +82,7 @@ test('the desktop api only returns tasks of the organization in the url, for a m
         return Task::factory()->create(['project_id' => $project->id]);
     });
 
-    $b->run(function () use ($b, $member) {
+    $b->run(function () use ($b, $member): void {
         $project = Project::factory()->create();
         attachToProject($b, $project, $member);
         Task::factory()->count(2)->create(['project_id' => $project->id]);
@@ -94,7 +94,7 @@ test('the desktop api only returns tasks of the organization in the url, for a m
         ->assertJsonPath('tasks.0.id', $ownTask->id);
 });
 
-test('the desktop project list only returns projects of the organization in the url, for a member of two organizations', function () {
+test('the desktop project list only returns projects of the organization in the url, for a member of two organizations', function (): void {
     $member = User::factory()->create();
 
     $a = User::factory()->withOrganization()->create()->currentOrganization;
@@ -116,7 +116,7 @@ test('the desktop project list only returns projects of the organization in the 
         ->assertJsonPath('projects.0.id', $ownProject->id);
 });
 
-test('the desktop organization list returns each organization with the member role slug', function () {
+test('the desktop organization list returns each organization with the member role slug', function (): void {
     $member = User::factory()->create();
 
     $a = User::factory()->withOrganization('Alpha')->create()->currentOrganization;
@@ -133,7 +133,7 @@ test('the desktop organization list returns each organization with the member ro
         ->assertJsonPath('organizations.1.role', DefaultOrganizationRoles::MEMBER);
 });
 
-test('the usb devices list of a member of two organizations only shows the current organization events', function () {
+test('the usb devices list of a member of two organizations only shows the current organization events', function (): void {
     $owner  = User::factory()->withOrganization()->create();
     $a      = $owner->currentOrganization;
     $b      = User::factory()->withOrganization()->create()->currentOrganization;
@@ -159,7 +159,7 @@ test('the usb devices list of a member of two organizations only shows the curre
     expect(collect($events['data'])->pluck('id')->all())->toBe([$own->id]);
 });
 
-test('the alerts list only shows and counts the current organization alerts', function () {
+test('the alerts list only shows and counts the current organization alerts', function (): void {
     $owner = User::factory()->withOrganization()->create();
     $a     = $owner->currentOrganization;
 
@@ -176,7 +176,7 @@ test('the alerts list only shows and counts the current organization alerts', fu
             ->where('counts', ['all' => 1, 'active' => 1, 'paused' => 0]));
 });
 
-test('the alerts search never matches another organization alerts', function () {
+test('the alerts search never matches another organization alerts', function (): void {
     $owner = User::factory()->withOrganization()->create();
     $a     = $owner->currentOrganization;
 
@@ -190,7 +190,7 @@ test('the alerts search never matches another organization alerts', function () 
         ->assertInertia(fn($page) => $page->has('alerts', 0));
 });
 
-test('the git remotes list of a member of two organizations only shows the current organization events', function () {
+test('the git remotes list of a member of two organizations only shows the current organization events', function (): void {
     $owner  = User::factory()->withOrganization()->create();
     $a      = $owner->currentOrganization;
     $b      = User::factory()->withOrganization()->create()->currentOrganization;

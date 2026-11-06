@@ -69,7 +69,7 @@ function asyncSubmissionCount(Organization $organization, ?TrackingSubmissionSta
         ->count());
 }
 
-test('a valid session submission is acknowledged before anything is recorded', function () {
+test('a valid session submission is acknowledged before anything is recorded', function (): void {
     Queue::fake();
 
     $organization = Organization::factory()->create();
@@ -80,20 +80,20 @@ test('a valid session submission is acknowledged before anything is recorded', f
 
     $response->assertAccepted();
 
-    $organization->run(function () use ($payload, $member) {
+    $organization->run(function () use ($payload, $member): void {
         $submission = TrackingSubmission::query()->sole();
 
         expect($submission->type)->toBe(TrackingSubmissionType::Session)
             ->and($submission->status)->toBe(TrackingSubmissionStatus::Pending)
             ->and($submission->user_id)->toBe($member->id)
-            ->and($submission->client_session_id)->toBe($payload['client_session_id']);
-        expect(TrackingSession::query()->count())->toBe(0);
+            ->and($submission->client_session_id)->toBe($payload['client_session_id'])
+            ->and(TrackingSession::query()->count())->toBe(0);
     });
 
     Queue::assertPushedOn('tracking', ProcessTrackingSubmissions::class);
 });
 
-test('an invalid session submission is refused and nothing is queued', function () {
+test('an invalid session submission is refused and nothing is queued', function (): void {
     Queue::fake();
 
     $organization = Organization::factory()->create();
@@ -108,7 +108,7 @@ test('an invalid session submission is refused and nothing is queued', function 
     Queue::assertNotPushed(ProcessTrackingSubmissions::class);
 });
 
-test('a session of another member is refused at submission and nothing is queued', function () {
+test('a session of another member is refused at submission and nothing is queued', function (): void {
     Queue::fake();
 
     $organization = Organization::factory()->create();
@@ -122,7 +122,7 @@ test('a session of another member is refused at submission and nothing is queued
     expect(asyncSubmissionCount($organization))->toBe(0);
 });
 
-test('an activity report is acknowledged and stored for processing', function () {
+test('an activity report is acknowledged and stored for processing', function (): void {
     Queue::fake();
 
     $organization = Organization::factory()->create();
@@ -134,13 +134,13 @@ test('an activity report is acknowledged and stored for processing', function ()
         ->assertAccepted()
         ->assertNoContent(202);
 
-    $organization->run(function () {
-        expect(TrackingSubmission::query()->sole()->type)->toBe(TrackingSubmissionType::Activity);
-        expect(Activity::query()->count())->toBe(0);
+    $organization->run(function (): void {
+        expect(TrackingSubmission::query()->sole()->type)->toBe(TrackingSubmissionType::Activity)
+            ->and(Activity::query()->count())->toBe(0);
     });
 });
 
-test('a time report is acknowledged without touching the session', function () {
+test('a time report is acknowledged without touching the session', function (): void {
     Queue::fake();
 
     $organization = Organization::factory()->create();
@@ -154,13 +154,13 @@ test('a time report is acknowledged without touching the session', function () {
         ])
         ->assertAccepted();
 
-    $organization->run(function () use ($session) {
-        expect(TrackingSubmission::query()->sole()->type)->toBe(TrackingSubmissionType::TimeReport);
-        expect($session->fresh()->unsynced_elapsed_ms)->toBe(0);
+    $organization->run(function () use ($session): void {
+        expect(TrackingSubmission::query()->sole()->type)->toBe(TrackingSubmissionType::TimeReport)
+            ->and($session->fresh()->unsynced_elapsed_ms)->toBe(0);
     });
 });
 
-test('a screenshot is stored, acknowledged, and recorded later', function () {
+test('a screenshot is stored, acknowledged, and recorded later', function (): void {
     Queue::fake();
     Storage::fake(config('filesystems.default'));
 
@@ -174,7 +174,7 @@ test('a screenshot is stored, acknowledged, and recorded later', function () {
 
     $response->assertAccepted();
 
-    $organization->run(function () {
+    $organization->run(function (): void {
         $submission = TrackingSubmission::query()->sole();
 
         expect($submission->type)->toBe(TrackingSubmissionType::Screenshot);
@@ -183,7 +183,7 @@ test('a screenshot is stored, acknowledged, and recorded later', function () {
     });
 });
 
-test('dependent submissions are accepted while the session is still waiting to be recorded', function () {
+test('dependent submissions are accepted while the session is still waiting to be recorded', function (): void {
     Queue::fake();
     Storage::fake(config('filesystems.default'));
 
@@ -204,7 +204,7 @@ test('dependent submissions are accepted while the session is still waiting to b
     expect(asyncSubmissionCount($organization, TrackingSubmissionStatus::Pending))->toBe(4);
 });
 
-test('another member cannot attach submissions to a session that is waiting to be recorded', function () {
+test('another member cannot attach submissions to a session that is waiting to be recorded', function (): void {
     Queue::fake();
     Storage::fake(config('filesystems.default'));
 
@@ -226,7 +226,7 @@ test('another member cannot attach submissions to a session that is waiting to b
     expect(asyncSubmissionCount($organization))->toBe(1);
 });
 
-test('a session that is neither recorded nor waiting is not found', function () {
+test('a session that is neither recorded nor waiting is not found', function (): void {
     Queue::fake();
 
     $organization = Organization::factory()->create();
@@ -241,7 +241,7 @@ test('a session that is neither recorded nor waiting is not found', function () 
     expect(asyncSubmissionCount($organization))->toBe(0);
 });
 
-test('a burst of sessions is acknowledged and every one ends up recorded', function () {
+test('a burst of sessions is acknowledged and every one ends up recorded', function (): void {
     $organization = Organization::factory()->create();
     $members      = collect(range(1, 12))->map(fn() => activeMemberOf($organization));
 
@@ -253,7 +253,7 @@ test('a burst of sessions is acknowledged and every one ends up recorded', funct
         return $payload['client_session_id'];
     });
 
-    expect(asyncSubmissionCount($organization, TrackingSubmissionStatus::Processed))->toBe(12);
-    expect(asyncSubmissionCount($organization, TrackingSubmissionStatus::Pending))->toBe(0);
+    expect(asyncSubmissionCount($organization, TrackingSubmissionStatus::Processed))->toBe(12)
+        ->and(asyncSubmissionCount($organization, TrackingSubmissionStatus::Pending))->toBe(0);
     $organization->run(fn() => expect(TrackingSession::query()->whereIn('client_session_id', $clientIds)->count())->toBe(12));
 });
