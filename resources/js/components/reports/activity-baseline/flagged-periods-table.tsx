@@ -32,6 +32,7 @@ function evidenceUrl(
                 date: period.date,
                 from: period.start,
                 to: period.end === '00:00' ? '23:59' : period.end,
+                offset: period.offset,
             },
         },
     );

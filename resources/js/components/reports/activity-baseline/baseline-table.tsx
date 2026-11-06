@@ -101,15 +101,12 @@ export default function BaselineTable({
                         const selected = row.userId === selectedId;
 
                         return (
-                            <button
+                            <div
                                 key={row.userId}
-                                type="button"
                                 role="row"
-                                aria-selected={selected}
-                                onClick={() => onSelect(row.userId)}
                                 className={cn(
                                     ROW_CLASSES,
-                                    'w-full border-b border-divider py-2.5 text-left text-sm font-medium text-foreground last:border-b-0 hover:bg-accent/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
+                                    'relative border-b border-divider py-2.5 text-sm font-medium text-foreground last:border-b-0 hover:bg-accent/60',
                                     selected && 'bg-accent',
                                 )}
                             >
@@ -129,9 +126,14 @@ export default function BaselineTable({
                                         )}
                                     />
                                     <span className="flex min-w-0 flex-col">
-                                        <span className="truncate">
+                                        <button
+                                            type="button"
+                                            aria-pressed={selected}
+                                            onClick={() => onSelect(row.userId)}
+                                            className="truncate text-left after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-ring"
+                                        >
                                             {row.name}
-                                        </span>
+                                        </button>
                                         <span className="truncate text-xs/4 text-muted-foreground">
                                             {roles[row.userId] ?? ''}
                                         </span>
@@ -159,7 +161,7 @@ export default function BaselineTable({
                                         ? '–'
                                         : row.flaggedPeriods.length}
                                 </span>
-                            </button>
+                            </div>
                         );
                     })}
                 </div>

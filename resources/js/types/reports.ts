@@ -40,6 +40,7 @@ export type FlaggedPeriod = {
     date: string;
     start: string;
     end: string;
+    offset: string;
     activity: number;
     direction: 'below' | 'above';
 };
