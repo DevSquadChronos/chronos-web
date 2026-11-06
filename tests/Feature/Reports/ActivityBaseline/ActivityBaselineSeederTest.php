@@ -58,3 +58,18 @@ test('running the seeder again replaces its data instead of adding to it', funct
         ->and($rows['Bruno Costa']['vsUsual'])->toBe(1)
         ->and(User::query()->where('email', 'like', 'baseline.%@example.com')->count())->toBe(7);
 });
+
+test('the seeded minutes have different keyboard and mouse shares, the higher one being the scenario value', function () {
+    seed(ActivityBaselineSeeder::class);
+
+    $bruno   = User::query()->where('email', 'baseline.bruno@example.com')->sole();
+    $minutes = Illuminate\Support\Facades\DB::table('activities')
+        ->join('tracking_sessions', 'tracking_sessions.id', '=', 'activities.tracking_session_id')
+        ->where('tracking_sessions.user_id', $bruno->id)
+        ->where('activities.captured_at', '>=', '2026-11-02 00:00:00')
+        ->get(['keyboard_activity_percent as keyboard', 'mouse_activity_percent as mouse']);
+
+    expect($minutes)->not->toBeEmpty()
+        ->and($minutes->every(fn(object $minute) => max($minute->keyboard, $minute->mouse) === 71))->toBeTrue()
+        ->and($minutes->contains(fn(object $minute) => $minute->keyboard !== $minute->mouse))->toBeTrue();
+});

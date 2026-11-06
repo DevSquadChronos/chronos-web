@@ -26,6 +26,9 @@ class ActivityBaselineSeeder extends Seeder
 
     private const int HISTORY_WEEKS = 8;
 
+    /** How far below the higher input the other one sits, minute after minute (typing vs. pointing). */
+    private const array INPUT_GAPS = [12, 30, 5, 21, 40, 17];
+
     /** Local working hours this week: [start, minutes]. */
     private const array WEEK_SCHEDULE = [['09:00', 180], ['13:00', 240]];
 
@@ -187,11 +190,13 @@ class ActivityBaselineSeeder extends Seeder
                     break;
                 }
 
+                [$keyboard, $mouse] = $this->inputSplit($activityAt($minute), $offset);
+
                 $rows[] = [
                     'organization_id'           => $session->organization_id,
                     'tracking_session_id'       => $session->id,
-                    'keyboard_activity_percent' => $activityAt($minute),
-                    'mouse_activity_percent'    => $activityAt($minute),
+                    'keyboard_activity_percent' => $keyboard,
+                    'mouse_activity_percent'    => $mouse,
                     'captured_at'               => $minute->utc()->format('Y-m-d H:i:s'),
                     'created_at'                => $now,
                     'updated_at'                => $now,
@@ -208,6 +213,19 @@ class ActivityBaselineSeeder extends Seeder
 
             $this->timeEntry($user, $project, $task, $start, count($rows) * 60);
         }
+    }
+
+    /**
+     * Keyboard and mouse shares for one minute, as the desktop app sends them: different from each other, with the
+     * higher one equal to the minute's activity, so the DTT-227 rule (GREATEST) gives back exactly `$activity`.
+     *
+     * @return array{int, int} [keyboard, mouse]
+     */
+    private function inputSplit(int $activity, int $minute): array
+    {
+        $lower = max(0, $activity - self::INPUT_GAPS[$minute % count(self::INPUT_GAPS)]);
+
+        return $minute % 2 === 0 ? [$activity, $lower] : [$lower, $activity];
     }
 
     private function timeEntry(User $user, Project $project, Task $task, CarbonImmutable $startedAt, int $seconds): void
