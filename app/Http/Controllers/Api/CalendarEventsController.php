@@ -8,6 +8,7 @@ use App\Actions\GoogleCalendar\ListGoogleCalendarEvents;
 use App\Http\Requests\Api\ListCalendarEventsRequest;
 use App\Http\Resources\Api\CalendarEventResource;
 use App\Models\User;
+use App\Services\GoogleCalendar\Exceptions\GoogleCalendarAccessRevoked;
 use App\Services\GoogleCalendar\Exceptions\GoogleCalendarConnectionFailed;
 use Illuminate\Http\JsonResponse;
 
@@ -29,10 +30,10 @@ class CalendarEventsController
 
         try {
             $events = $listEvents->handle($connection, $window['from'], $window['to']);
+        } catch (GoogleCalendarAccessRevoked) {
+            return response()->json(self::NOT_CONNECTED);
         } catch (GoogleCalendarConnectionFailed $exception) {
-            return $exception->isAccessRevoked()
-                ? response()->json(self::NOT_CONNECTED)
-                : response()->json(['message' => $exception->getMessage()], 503);
+            return response()->json(['message' => $exception->getMessage()], 503);
         }
 
         return response()->json([

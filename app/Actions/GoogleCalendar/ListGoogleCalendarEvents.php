@@ -6,6 +6,7 @@ namespace App\Actions\GoogleCalendar;
 
 use App\Models\GoogleCalendarConnection;
 use App\Services\GoogleCalendar\Data\GoogleCalendarEvent;
+use App\Services\GoogleCalendar\Exceptions\GoogleCalendarAccessRevoked;
 use App\Services\GoogleCalendar\Exceptions\GoogleCalendarConnectionFailed;
 use App\Services\GoogleCalendar\GoogleCalendarService;
 use Carbon\CarbonInterface;
@@ -26,12 +27,10 @@ class ListGoogleCalendarEvents
     {
         try {
             return $this->googleCalendar->listEvents($this->freshAccessToken($connection), $from, $to);
-        } catch (GoogleCalendarConnectionFailed $exception) {
-            if ($exception->isAccessRevoked()) {
-                $connection->delete();
+        } catch (GoogleCalendarAccessRevoked $exception) {
+            $connection->delete();
 
-                Log::warning('Google Calendar access revoked', ['user_id' => $connection->user_id]);
-            }
+            Log::warning('Google Calendar access revoked', ['user_id' => $connection->user_id]);
 
             throw $exception;
         }
