@@ -54,7 +54,8 @@ test('the offset picks the right hour when the clocks go back', function (string
         ->assertOk()
         ->assertInertia(fn(Assert $page) => $page
             ->has('captures.data', 1)
-            ->where('captures.data.0.id', $capture->id));
+            ->where('captures.data.0.id', $capture->id)
+            ->where('timeWindow', ['from' => '01:00', 'to' => '01:20', 'offset' => $offset]));
 })->with([
     'first 01:00 (EDT)'  => ['-04:00', '2026-11-01T05:10:00Z', '2026-11-01T06:10:00Z'],
     'second 01:00 (EST)' => ['-05:00', '2026-11-01T06:10:00Z', '2026-11-01T05:10:00Z'],

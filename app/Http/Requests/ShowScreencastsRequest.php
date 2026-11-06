@@ -32,14 +32,18 @@ class ShowScreencastsRequest extends FormRequest
         ];
     }
 
-    /** @return array{from: string, to: string}|null */
+    /** @return array{from: string, to: string, offset?: string}|null */
     public function timeWindow(): ?array
     {
         if ($this->view() !== 'day' || !$this->filled('from') || !$this->filled('to')) {
             return null;
         }
 
-        return ['from' => $this->string('from')->toString(), 'to' => $this->string('to')->toString()];
+        return [
+            'from' => $this->string('from')->toString(),
+            'to'   => $this->string('to')->toString(),
+            ...$this->filled('offset') ? ['offset' => $this->string('offset')->toString()] : [],
+        ];
     }
 
     /** @return array{0: CarbonImmutable, 1: CarbonImmutable} */
@@ -52,7 +56,7 @@ class ShowScreencastsRequest extends FormRequest
         }
 
         $day  = $this->anchorDate($timezone)->toDateString();
-        $zone = $this->filled('offset') ? $this->string('offset')->toString() : $timezone;
+        $zone = $window['offset'] ?? $timezone;
 
         return [
             CarbonImmutable::createFromFormat('Y-m-d H:i:s', $day . ' ' . $window['from'] . ':00', $zone)->utc(),
