@@ -11,9 +11,9 @@ import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { integrations } from '@/lib/integrations';
 import type { IntegrationId } from '@/lib/integrations';
+import { store as storeExternalApiKey } from '@/routes/integrations/external-api';
 import { show as jiraIntegration } from '@/routes/integrations/jira';
 import type { Organization } from '@/types';
-import { store as storeExternalApiKey } from '@/routes/integrations/external-api';
 
 type OrganizationApiKey = {
     readonly connectedAt: string;
