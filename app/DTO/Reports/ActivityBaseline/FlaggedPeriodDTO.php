@@ -11,6 +11,7 @@ class FlaggedPeriodDTO
         public readonly string $date,
         public readonly string $start,
         public readonly string $end,
+        public readonly string $offset,
         public readonly int $activity,
         public readonly string $direction,
     ) {}

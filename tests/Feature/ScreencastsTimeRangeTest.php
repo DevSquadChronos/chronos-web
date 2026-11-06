@@ -42,6 +42,24 @@ test('from and to narrow the day to that window in the member timezone', functio
             ->where('rangeEnd', '2026-10-19'));
 });
 
+test('the offset picks the right hour when the clocks go back', function (string $offset, string $kept, string $skipped) {
+    $member       = User::factory()->withOrganization()->create(['timezone' => 'America/New_York']);
+    $organization = $member->currentOrganization;
+
+    $capture = timeRangeCapture($organization, $member, $kept);
+    timeRangeCapture($organization, $member, $skipped);
+
+    actingAs($member)
+        ->get(screencastsUrl($organization, ['view' => 'day', 'date' => '2026-11-01', 'from' => '01:00', 'to' => '01:20', 'offset' => $offset]))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->has('captures.data', 1)
+            ->where('captures.data.0.id', $capture->id));
+})->with([
+    'first 01:00 (EDT)'  => ['-04:00', '2026-11-01T05:10:00Z', '2026-11-01T06:10:00Z'],
+    'second 01:00 (EST)' => ['-05:00', '2026-11-01T06:10:00Z', '2026-11-01T05:10:00Z'],
+]);
+
 test('without from and to the whole day is shown', function () {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
@@ -71,4 +89,5 @@ test('an invalid time window is rejected', function (array $query, string $field
     'to before from'     => [['view' => 'day', 'from' => '14:40', 'to' => '13:10'], 'to'],
     'bad format'         => [['view' => 'day', 'from' => '1pm', 'to' => '14:40'], 'from'],
     'with the week view' => [['view' => 'week', 'from' => '13:10', 'to' => '14:40'], 'from'],
+    'bad offset'         => [['view' => 'day', 'from' => '13:10', 'to' => '14:40', 'offset' => 'Europe/Paris'], 'offset'],
 ]);

@@ -28,6 +28,7 @@ class ShowScreencastsRequest extends FormRequest
             'tab'         => ['nullable', 'in:all,low_activity'],
             'from'        => ['nullable', 'date_format:H:i', 'required_with:to', 'prohibited_unless:view,day'],
             'to'          => ['nullable', 'date_format:H:i', 'required_with:from', 'prohibited_unless:view,day', 'after:from'],
+            'offset'      => ['nullable', 'regex:/^[+-](0\d|1[0-4]):[0-5]\d$/', 'prohibited_unless:view,day'],
         ];
     }
 
@@ -50,11 +51,12 @@ class ShowScreencastsRequest extends FormRequest
             return $this->resolvedRange($timezone);
         }
 
-        $day = $this->anchorDate($timezone)->toDateString();
+        $day  = $this->anchorDate($timezone)->toDateString();
+        $zone = $this->filled('offset') ? $this->string('offset')->toString() : $timezone;
 
         return [
-            CarbonImmutable::createFromFormat('Y-m-d H:i:s', $day . ' ' . $window['from'] . ':00', $timezone)->utc(),
-            CarbonImmutable::createFromFormat('Y-m-d H:i:s', $day . ' ' . $window['to'] . ':00', $timezone)->utc(),
+            CarbonImmutable::createFromFormat('Y-m-d H:i:s', $day . ' ' . $window['from'] . ':00', $zone)->utc(),
+            CarbonImmutable::createFromFormat('Y-m-d H:i:s', $day . ' ' . $window['to'] . ':00', $zone)->utc(),
         ];
     }
 

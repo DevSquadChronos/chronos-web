@@ -60,6 +60,7 @@ class MeasureActivityBlocks
                 start: $start->format('H:i'),
                 // The end keeps the start's UTC offset, so a block never ends "before" it starts when the clocks change.
                 end: $start->setTimezone($start->format('P'))->addMinutes(self::BLOCK_MINUTES)->format('H:i'),
+                offset: $start->format('P'),
                 activitySum: (int) $row->activity_sum,
                 minutes: (int) $row->minutes,
             );

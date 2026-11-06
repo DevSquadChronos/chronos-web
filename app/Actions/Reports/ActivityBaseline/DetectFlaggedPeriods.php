@@ -75,6 +75,7 @@ class DetectFlaggedPeriods
             date: $first->date,
             start: $first->start,
             end: $last->end,
+            offset: $first->offset,
             activity: (int) round(array_sum(array_map(fn(ActivityBlockDTO $block) => $block->activitySum, $run)) / $minutes),
             direction: $this->direction($first->activity(), $low, $high) ?? 'below',
         );

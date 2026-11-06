@@ -116,7 +116,8 @@ test('a low stretch across the autumn clock change is split into two valid windo
     expect(ActivityBaselineReport::periods($row))->toBe([
         ['date' => '2026-11-01', 'start' => '01:40', 'end' => '02:00', 'activity' => 20],
         ['date' => '2026-11-01', 'start' => '01:00', 'end' => '01:20', 'activity' => 20],
-    ]);
+    ])
+        ->and(array_column($row['flaggedPeriods'], 'offset'))->toBe(['-04:00', '-05:00']);
 });
 
 test('two short dips split by a block inside the range are not flagged', function () {

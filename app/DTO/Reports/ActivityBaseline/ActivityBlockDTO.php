@@ -11,6 +11,7 @@ class ActivityBlockDTO
         public readonly string $date,
         public readonly string $start,
         public readonly string $end,
+        public readonly string $offset,
         public readonly int $activitySum,
         public readonly int $minutes,
     ) {}
