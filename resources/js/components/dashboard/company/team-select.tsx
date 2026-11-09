@@ -23,12 +23,12 @@ export default function TeamSelect({ href, query, roles, value }: Props) {
 
     return (
         <Combobox
-            label="Role"
-            allLabel="All roles"
+            label="Team"
+            allLabel="All teams"
             value={value}
             groups={[
                 {
-                    heading: 'Roles',
+                    heading: 'Teams',
                     options: roles.map((role) => ({
                         value: role.slug,
                         label: role.name,
