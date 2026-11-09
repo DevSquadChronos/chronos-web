@@ -811,6 +811,21 @@ test('saving an alert returns to the list with its filters', function () {
         ->assertRedirect(alertsUrl($organization));
 });
 
+test('saving an alert returns to the page of the list it was opened from', function (mixed $page, array $expected) {
+    [$owner, $organization] = alertsOwner();
+
+    $alert = $organization->run(fn() => Alert::factory()->create());
+
+    actingAs($owner)
+        ->put(updateAlertUrl($organization, $alert, ['status' => 'paused', 'page' => $page]), alertPayload())
+        ->assertRedirect(alertsUrl($organization, ['status' => 'paused', ...$expected]));
+})->with([
+    'a later page'      => [3, ['page' => 3]],
+    'the first page'    => [1, []],
+    'a made up page'    => ['abc', []],
+    'a zero page'       => [0, []],
+]);
+
 test('saving an alert never changes whether it is active', function () {
     [$owner, $organization] = alertsOwner();
 
