@@ -9,7 +9,7 @@ use Laravel\Socialite\Contracts\User as SocialiteUserContract;
 use Laravel\Socialite\Facades\Socialite;
 use Mockery\MockInterface;
 
-test('completing Google sign-in attaches the user to the organization from a pending invitation', function () {
+test('completing Google sign-in attaches the user to the organization from a pending invitation', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -27,7 +27,7 @@ test('completing Google sign-in attaches the user to the organization from a pen
         ->andReturnSelf();
 
     Socialite::shouldReceive('user')->andReturn(
-        Mockery::mock(SocialiteUserContract::class, function (MockInterface $mock) {
+        Mockery::mock(SocialiteUserContract::class, function (MockInterface $mock): void {
             $mock->shouldReceive('getId')->andReturn('google-555');
             $mock->shouldReceive('getEmail')->andReturn('invitee@example.com');
             $mock->shouldReceive('getName')->andReturn('Invitee Admin');
@@ -42,7 +42,7 @@ test('completing Google sign-in attaches the user to the organization from a pen
 
     $this->assertAuthenticatedAs($invitee->refresh());
 
-    expect($organization->users()->where('users.id', $invitee->id)->exists())->toBeTrue();
-    expect($organization->users()->where('users.id', $invitee->id)->first()->pivot->roleSlug())->toBe(DefaultOrganizationRoles::MANAGER);
-    expect($invitation->fresh()->isAccepted())->toBeTrue();
+    expect($organization->users()->where('users.id', $invitee->id)->exists())->toBeTrue()
+        ->and($organization->users()->where('users.id', $invitee->id)->first()->pivot->roleSlug())->toBe(DefaultOrganizationRoles::MANAGER)
+        ->and($invitation->fresh()->isAccepted())->toBeTrue();
 });

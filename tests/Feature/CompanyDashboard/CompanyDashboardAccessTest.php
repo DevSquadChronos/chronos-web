@@ -8,7 +8,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
 
-test('only the owner opens the company dashboard', function () {
+test('only the owner opens the company dashboard', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -19,7 +19,7 @@ test('only the owner opens the company dashboard', function () {
             ->where('can.organization.viewCompanyInsights', true));
 });
 
-test('other roles are sent to the dashboard they may open, without company data', function (string $role, string $expectedRoute) {
+test('other roles are sent to the dashboard they may open, without company data', function (string $role, string $expectedRoute): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $viewer       = activeMemberOf($organization, $role);
@@ -36,7 +36,7 @@ test('other roles are sent to the dashboard they may open, without company data'
     'member'  => [DefaultOrganizationRoles::MEMBER, 'dashboard.index'],
 ]);
 
-test('owning one workspace does not open another workspace company dashboard', function () {
+test('owning one workspace does not open another workspace company dashboard', function (): void {
     $owner      = User::factory()->withOrganization()->create();
     $otherOwner = User::factory()->withOrganization()->create();
     $other      = $otherOwner->currentOrganization;

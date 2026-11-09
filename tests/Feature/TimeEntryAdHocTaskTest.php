@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 
 use function Pest\Laravel\actingAs;
 
-test('a one-off task can be named while creating an entry', function () {
+test('a one-off task can be named while creating an entry', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -24,7 +24,7 @@ test('a one-off task can be named while creating an entry', function () {
         ->assertRedirect()
         ->assertSessionHasNoErrors();
 
-    $organization->run(function () use ($project) {
+    $organization->run(function () use ($project): void {
         $task = Task::query()->where('project_id', $project->id)->sole();
 
         expect($task->title)->toBe('Unplanned client call')
@@ -33,7 +33,7 @@ test('a one-off task can be named while creating an entry', function () {
     });
 });
 
-test('a one-off task can be named while editing an entry', function () {
+test('a one-off task can be named while editing an entry', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -46,7 +46,7 @@ test('a one-off task can be named while editing an entry', function () {
         ]))
         ->assertSessionHasNoErrors();
 
-    $organization->run(function () use ($entry) {
+    $organization->run(function () use ($entry): void {
         $task = Task::query()->where('is_ad_hoc', true)->sole();
 
         expect($task->title)->toBe('Unplanned client call')
@@ -54,7 +54,7 @@ test('a one-off task can be named while editing an entry', function () {
     });
 });
 
-test('an entry needs either a task or a one-off task name', function () {
+test('an entry needs either a task or a one-off task name', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -69,7 +69,7 @@ test('an entry needs either a task or a one-off task name', function () {
     $organization->run(fn() => expect(TimeEntry::query()->count())->toBe(0));
 });
 
-test('a one-off task cannot be named alongside an existing task', function () {
+test('a one-off task cannot be named alongside an existing task', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -84,7 +84,7 @@ test('a one-off task cannot be named alongside an existing task', function () {
         ->assertSessionHasErrors('new_task_title');
 });
 
-test('an entry can keep the one-off task it already has', function () {
+test('an entry can keep the one-off task it already has', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -99,13 +99,13 @@ test('an entry can keep the one-off task it already has', function () {
         ]))
         ->assertSessionHasNoErrors();
 
-    $organization->run(function () use ($adHoc, $entry) {
+    $organization->run(function () use ($adHoc, $entry): void {
         expect(Task::query()->find($adHoc->id))->not->toBeNull()
             ->and(TimeEntry::query()->findOrFail($entry->id)->task_id)->toBe($adHoc->id);
     });
 });
 
-test('a one-off task is not offered as a selectable task', function () {
+test('a one-off task is not offered as a selectable task', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -121,7 +121,7 @@ test('a one-off task is not offered as a selectable task', function () {
         ->assertSessionHasErrors('task_id');
 });
 
-test('changing the project discards the orphaned one-off task', function () {
+test('changing the project discards the orphaned one-off task', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -152,14 +152,14 @@ test('changing the project discards the orphaned one-off task', function () {
         ]))
         ->assertSessionHasNoErrors();
 
-    $organization->run(function () use ($adHoc, $entry, $other, $otherTask) {
+    $organization->run(function () use ($adHoc, $entry, $other, $otherTask): void {
         expect(Task::query()->find($adHoc->id))->toBeNull()
             ->and(TimeEntry::query()->findOrFail($entry->id)->task_id)->toBe($otherTask->id)
             ->and(TimeEntry::query()->findOrFail($entry->id)->project_id)->toBe($other->id);
     });
 });
 
-test('a legacy one-off task is discarded when its entry moves to a real task', function () {
+test('a legacy one-off task is discarded when its entry moves to a real task', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -173,18 +173,18 @@ test('a legacy one-off task is discarded when its entry moves to a real task', f
         ]))
         ->assertSessionHasNoErrors();
 
-    $organization->run(function () use ($adHoc, $entry) {
+    $organization->run(function () use ($adHoc, $entry): void {
         expect(Task::query()->find($adHoc->id))->toBeNull()
             ->and(TimeEntry::query()->findOrFail($entry->id)->task_id)->not->toBe($adHoc->id);
     });
 });
 
-test('a one-off task is hidden from the page task options', function () {
+test('a one-off task is hidden from the page task options', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
 
-    $organization->run(function () use ($project) {
+    $organization->run(function () use ($project): void {
         Task::factory()->create(['project_id' => $project->id, 'title' => 'Planned work']);
         Task::factory()->adHoc()->create(['project_id' => $project->id, 'title' => 'One-off work']);
     });

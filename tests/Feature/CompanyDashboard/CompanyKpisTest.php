@@ -8,11 +8,11 @@ use App\Support\DefaultOrganizationRoles;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Carbon;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Carbon::setTestNow(Carbon::parse('2026-11-05 12:00:00', 'UTC'));
 });
 
-test('tracked hours and average per person per working day are compared with the previous period', function () {
+test('tracked hours and average per person per working day are compared with the previous period', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $ana          = activeMemberOf($organization);
@@ -32,7 +32,7 @@ test('tracked hours and average per person per working day are compared with the
         ->and($kpis['avgPerPersonChange'])->toBe(['value' => 60, 'direction' => 'down']);
 });
 
-test('idle time is a share of tracked time and its change is in percentage points', function () {
+test('idle time is a share of tracked time and its change is in percentage points', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $ana          = activeMemberOf($organization);
@@ -46,14 +46,14 @@ test('idle time is a share of tracked time and its change is in percentage point
         ->and($kpis['idleChange'])->toBeNull();
 });
 
-test('tracking now counts people with a live running session out of active members', function () {
+test('tracking now counts people with a live running session out of active members', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $running      = activeMemberOf($organization);
     $paused       = activeMemberOf($organization);
     $stale        = activeMemberOf($organization);
 
-    $organization->run(function () use ($running, $paused, $stale) {
+    $organization->run(function () use ($running, $paused, $stale): void {
         TrackingSession::factory()->startedBy($running)->syncedAt(now())->create();
         TrackingSession::factory()->startedBy($paused)->paused()->syncedAt(now())->create();
         TrackingSession::factory()->startedBy($stale)->syncedAt(now()->subHour())->create();
@@ -65,7 +65,7 @@ test('tracking now counts people with a live running session out of active membe
         ->and($kpis['activeMembers'])->toBe(4);
 });
 
-test('the team filter limits every KPI to members of that role', function () {
+test('the team filter limits every KPI to members of that role', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $developer    = activeMemberOf($organization);
@@ -80,7 +80,7 @@ test('the team filter limits every KPI to members of that role', function () {
         ->and($kpis['activeMembers'])->toBe(1);
 });
 
-test('nothing tracked gives zeros and no comparison', function () {
+test('nothing tracked gives zeros and no comparison', function (): void {
     $owner = User::factory()->withOrganization()->create();
 
     $kpis = companyDashboardSlot($owner, 'kpis');

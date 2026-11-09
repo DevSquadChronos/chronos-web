@@ -7,11 +7,11 @@ use App\Support\DefaultOrganizationRoles;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Carbon;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Carbon::setTestNow(Carbon::parse('2026-11-05 12:00:00', 'UTC'));
 });
 
-test('tracked time splits into project work and idle that add up to 100', function () {
+test('tracked time splits into project work and idle that add up to 100', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $member       = activeMemberOf($organization);
@@ -30,7 +30,7 @@ test('tracked time splits into project work and idle that add up to 100', functi
         ->and($payload['insight'])->toBeNull();
 });
 
-test('names the team holding most idle time when idle is above 10%', function () {
+test('names the team holding most idle time when idle is above 10%', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $manager      = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
@@ -47,7 +47,7 @@ test('names the team holding most idle time when idle is above 10%', function ()
     expect($payload['insight'])->toBe(['sharePercent' => 18.3, 'team' => 'Product Manager']);
 });
 
-test('no tracked time gives empty shares', function () {
+test('no tracked time gives empty shares', function (): void {
     $owner = User::factory()->withOrganization()->create();
 
     expect(companyDashboardSlot($owner, 'timeAllocation')['categories'][0]['sharePercent'])->toBe(0);

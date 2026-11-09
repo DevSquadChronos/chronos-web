@@ -7,11 +7,11 @@ use App\Support\DefaultOrganizationRoles;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Carbon;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Carbon::setTestNow(Carbon::parse('2026-11-06 23:59:00', 'UTC'));
 });
 
-test('counts people averaging over 45 hours a week', function () {
+test('counts people averaging over 45 hours a week', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $heavy        = activeMemberOf($organization);
@@ -27,7 +27,7 @@ test('counts people averaging over 45 hours a week', function () {
     expect($payload['over45h'])->toBe(1);
 });
 
-test('counts people tracking on weekends in their own timezone', function () {
+test('counts people tracking on weekends in their own timezone', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $tokyo        = activeMemberOf($organization);
@@ -41,7 +41,7 @@ test('counts people tracking on weekends in their own timezone', function () {
     expect(companyDashboardSlot($owner, 'overwork')['weekends'])->toBe(1);
 });
 
-test('counts people tracking after 9 pm on three days of the same week, grouped by team', function () {
+test('counts people tracking after 9 pm on three days of the same week, grouped by team', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $nightOwl     = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);

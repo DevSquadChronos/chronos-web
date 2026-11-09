@@ -15,7 +15,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
 
-test('a user with ManageRoles can create a custom role', function () {
+test('a user with ManageRoles can create a custom role', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -33,7 +33,7 @@ test('a user with ManageRoles can create a custom role', function () {
     expect($role->hasPermission(OrganizationPermission::ManageProjects))->toBeTrue();
 });
 
-test('a user without ManageRoles cannot create a custom role', function () {
+test('a user without ManageRoles cannot create a custom role', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -54,7 +54,7 @@ test('a user without ManageRoles cannot create a custom role', function () {
     expect($roleExists)->toBeFalse();
 });
 
-test('a user with ManageRoles can rename a non-owner role', function () {
+test('a user with ManageRoles can rename a non-owner role', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $role         = $organization->run(
@@ -77,7 +77,7 @@ test('a user with ManageRoles can rename a non-owner role', function () {
     expect($name)->toBe('Team Member');
 });
 
-test('a user without ManageRoles cannot rename a role', function () {
+test('a user without ManageRoles cannot rename a role', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $role         = $organization->run(
@@ -97,7 +97,7 @@ test('a user without ManageRoles cannot rename a role', function () {
         ->assertForbidden();
 });
 
-test('the owner role cannot be renamed even by a user with ManageRoles', function () {
+test('the owner role cannot be renamed even by a user with ManageRoles', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -118,7 +118,7 @@ test('the owner role cannot be renamed even by a user with ManageRoles', functio
         ->assertForbidden();
 });
 
-test('a user with ManageRoles can grant a permission to a non-owner role', function () {
+test('a user with ManageRoles can grant a permission to a non-owner role', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $role         = $organization->run(
@@ -142,7 +142,7 @@ test('a user with ManageRoles can grant a permission to a non-owner role', funct
     expect($hasPermission)->toBeTrue();
 });
 
-test('a user with ManageRoles can revoke a permission from a non-owner role', function () {
+test('a user with ManageRoles can revoke a permission from a non-owner role', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $role         = $organization->run(
@@ -166,7 +166,7 @@ test('a user with ManageRoles can revoke a permission from a non-owner role', fu
     expect($hasPermission)->toBeFalse();
 });
 
-test('the workspace admin role cannot be granted the user or team dashboard', function (OrganizationPermission $permission) {
+test('the workspace admin role cannot be granted the user or team dashboard', function (OrganizationPermission $permission): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $role         = $organization->run(
@@ -193,7 +193,7 @@ test('the workspace admin role cannot be granted the user or team dashboard', fu
     'team dashboard' => OrganizationPermission::ViewTeamDashboard,
 ]);
 
-test('the workspace admin role cannot lose the admin dashboard', function () {
+test('the workspace admin role cannot lose the admin dashboard', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $role         = $organization->run(
@@ -217,7 +217,7 @@ test('the workspace admin role cannot lose the admin dashboard', function () {
     expect($hasPermission)->toBeTrue();
 });
 
-test('the admin dashboard can still be taken from roles below the workspace admin', function () {
+test('the admin dashboard can still be taken from roles below the workspace admin', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $role         = $organization->run(function () {
@@ -245,7 +245,7 @@ test('the admin dashboard can still be taken from roles below the workspace admi
     expect($hasPermission)->toBeFalse();
 });
 
-test('the user and team dashboards can still be granted to roles below the workspace admin', function () {
+test('the user and team dashboards can still be granted to roles below the workspace admin', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $role         = $organization->run(
@@ -270,7 +270,7 @@ test('the user and team dashboards can still be granted to roles below the works
     expect($hasPermission)->toBeTrue();
 });
 
-test('granting a permission dispatches a job to refresh cached permissions for members with that role', function () {
+test('granting a permission dispatches a job to refresh cached permissions for members with that role', function (): void {
     Queue::fake();
 
     $owner        = User::factory()->withOrganization()->create();
@@ -294,7 +294,7 @@ test('granting a permission dispatches a job to refresh cached permissions for m
     );
 });
 
-test('a user without ManageRoles cannot update role permissions', function () {
+test('a user without ManageRoles cannot update role permissions', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $role         = $organization->run(
@@ -321,7 +321,7 @@ test('a user without ManageRoles cannot update role permissions', function () {
     expect($hasPermission)->toBeFalse();
 });
 
-test('the owner role permissions cannot be changed even by a user with ManageRoles', function () {
+test('the owner role permissions cannot be changed even by a user with ManageRoles', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -349,7 +349,7 @@ test('the owner role permissions cannot be changed even by a user with ManageRol
     expect($hasPermission)->toBeTrue();
 });
 
-test('a user with ManageRoles can delete a custom role', function () {
+test('a user with ManageRoles can delete a custom role', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $role         = $organization->run(
@@ -368,7 +368,7 @@ test('a user with ManageRoles can delete a custom role', function () {
     expect($roleExists)->toBeFalse();
 });
 
-test('none of the default roles can be deleted', function () {
+test('none of the default roles can be deleted', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -388,7 +388,7 @@ test('none of the default roles can be deleted', function () {
     }
 });
 
-test('a user without ManageRoles cannot delete a custom role', function () {
+test('a user without ManageRoles cannot delete a custom role', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $role         = $organization->run(
@@ -410,7 +410,7 @@ test('a user without ManageRoles cannot delete a custom role', function () {
     expect($roleExists)->toBeTrue();
 });
 
-test('deleting a role reassigns its members to the default member role', function () {
+test('deleting a role reassigns its members to the default member role', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $role         = $organization->run(
@@ -435,7 +435,7 @@ test('deleting a role reassigns its members to the default member role', functio
     expect($membership->roleSlug())->toBe(DefaultOrganizationRoles::MEMBER);
 });
 
-test('deleting a role dispatches a job to refresh cached permissions for its previously assigned members', function () {
+test('deleting a role dispatches a job to refresh cached permissions for its previously assigned members', function (): void {
     Queue::fake();
 
     $owner        = User::factory()->withOrganization()->create();
@@ -455,7 +455,7 @@ test('deleting a role dispatches a job to refresh cached permissions for its pre
     );
 });
 
-test('deleting a role with no members does not dispatch a permissions refresh job', function () {
+test('deleting a role with no members does not dispatch a permissions refresh job', function (): void {
     Queue::fake();
 
     $owner        = User::factory()->withOrganization()->create();
@@ -477,7 +477,7 @@ test('deleting a role with no members does not dispatch a permissions refresh jo
  * DeleteRole::handle() stays covered even though the HTTP layer can no longer trigger
  * a cross-organization collision.
  */
-test('deleting a role only reassigns members within the same organization', function () {
+test('deleting a role only reassigns members within the same organization', function (): void {
     $ownerA        = User::factory()->withOrganization()->create();
     $organizationA = $ownerA->currentOrganization;
 
@@ -511,7 +511,7 @@ test('deleting a role only reassigns members within the same organization', func
         ->and($membershipB->roleSlug())->toBe($sharedSlug);
 });
 
-test('a role name must be unique within the organization', function () {
+test('a role name must be unique within the organization', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -532,7 +532,7 @@ test('a role name must be unique within the organization', function () {
     expect($organization->run(fn() => Role::query()->where('name', 'Team Lead')->count()))->toBe(1);
 });
 
-test('a unique role name can still be created', function () {
+test('a unique role name can still be created', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -547,7 +547,7 @@ test('a unique role name can still be created', function () {
     expect($organization->run(fn() => Role::query()->where('name', 'Team Lead')->exists()))->toBeTrue();
 });
 
-test('renaming a role to an existing name is rejected', function () {
+test('renaming a role to an existing name is rejected', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $memberRole   = $organization->run(
@@ -566,7 +566,7 @@ test('renaming a role to an existing name is rejected', function () {
     expect($name)->not->toBe('Product Manager');
 });
 
-test('a role can be renamed to its own unchanged name without a uniqueness error', function () {
+test('a role can be renamed to its own unchanged name without a uniqueness error', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $memberRole   = $organization->run(
@@ -582,7 +582,7 @@ test('a role can be renamed to its own unchanged name without a uniqueness error
         ->assertSessionHasNoErrors();
 });
 
-test('the view team screencasts permission can be granted to and revoked from a role', function () {
+test('the view team screencasts permission can be granted to and revoked from a role', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $role         = $organization->run(
@@ -608,7 +608,7 @@ test('the view team screencasts permission can be granted to and revoked from a 
     }
 });
 
-test('a user with ManageMembers but not ManageRoles cannot toggle view team screencasts', function () {
+test('a user with ManageMembers but not ManageRoles cannot toggle view team screencasts', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $role         = $organization->run(
@@ -635,7 +635,7 @@ test('a user with ManageMembers but not ManageRoles cannot toggle view team scre
     expect($hasPermission)->toBeFalse();
 });
 
-test('the owner role cannot lose view team screencasts', function () {
+test('the owner role cannot lose view team screencasts', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -663,7 +663,7 @@ test('the owner role cannot lose view team screencasts', function () {
     expect($hasPermission)->toBeTrue();
 });
 
-test('an unknown permission value is rejected when updating role permissions', function () {
+test('an unknown permission value is rejected when updating role permissions', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $role         = $organization->run(
@@ -681,7 +681,7 @@ test('an unknown permission value is rejected when updating role permissions', f
         ->assertSessionHasErrors('permission');
 });
 
-test('the roles page lists view team screencasts with a locked owner and the default roles holding it', function () {
+test('the roles page lists view team screencasts with a locked owner and the default roles holding it', function (): void {
     $owner = User::factory()->withOrganization()->create();
 
     actingAs($owner)
@@ -711,7 +711,7 @@ test('the roles page lists view team screencasts with a locked owner and the def
         );
 });
 
-test('a custom role can be created with the view team screencasts permission', function () {
+test('a custom role can be created with the view team screencasts permission', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 

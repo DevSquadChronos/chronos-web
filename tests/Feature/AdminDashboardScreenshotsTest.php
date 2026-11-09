@@ -42,10 +42,10 @@ function screenshotsPayload(User $user, array $query = []): array
     return $payload;
 }
 
-test('the card counts every capture taken inside the range', function () {
+test('the card counts every capture taken inside the range', function (): void {
     $user = User::factory()->withOrganization()->create();
 
-    $user->currentOrganization->run(function () use ($user) {
+    $user->currentOrganization->run(function () use ($user): void {
         $morning = TimeEntry::factory()->forUser($user->id)->lasting(3600)->onDay(Carbon::today())->create();
         $evening = TimeEntry::factory()->forUser($user->id)->lasting(3600)->onDay(Carbon::today()->subDay())->create();
 
@@ -56,10 +56,10 @@ test('the card counts every capture taken inside the range', function () {
     expect(screenshotsPayload($user))->toBe(['count' => 3]);
 });
 
-test('captures on work outside the range are not counted', function () {
+test('captures on work outside the range are not counted', function (): void {
     $user = User::factory()->withOrganization()->create();
 
-    $user->currentOrganization->run(function () use ($user) {
+    $user->currentOrganization->run(function () use ($user): void {
         $recent = TimeEntry::factory()->forUser($user->id)->lasting(3600)->onDay(Carbon::today())->create();
         $stale  = TimeEntry::factory()->forUser($user->id)->lasting(3600)->onDay(Carbon::today()->subDays(20))->create();
 
@@ -70,10 +70,10 @@ test('captures on work outside the range are not counted', function () {
     expect(screenshotsPayload($user)['count'])->toBe(1);
 });
 
-test('a capture belongs to the range through the work it documents', function () {
+test('a capture belongs to the range through the work it documents', function (): void {
     $user = User::factory()->withOrganization()->create();
 
-    $user->currentOrganization->run(function () use ($user) {
+    $user->currentOrganization->run(function () use ($user): void {
         $stale = TimeEntry::factory()->forUser($user->id)->lasting(3600)
             ->onDay(Carbon::today()->subDays(20))->create();
 
@@ -89,10 +89,10 @@ test('a capture belongs to the range through the work it documents', function ()
     . 'to one calendar day. This test states the rule rather than leaving it to a fixture default.'
 );
 
-test('widening the range can only raise the count', function () {
+test('widening the range can only raise the count', function (): void {
     $user = User::factory()->withOrganization()->create();
 
-    $user->currentOrganization->run(function () use ($user) {
+    $user->currentOrganization->run(function () use ($user): void {
         $recent = TimeEntry::factory()->forUser($user->id)->lasting(3600)->onDay(Carbon::today())->create();
         $older  = TimeEntry::factory()->forUser($user->id)->lasting(3600)->onDay(Carbon::today()->subDays(20))->create();
 
@@ -104,20 +104,20 @@ test('widening the range can only raise the count', function () {
         ->and(screenshotsPayload($user, ['range' => 30])['count'])->toBe(3);
 });
 
-test('an organization that never captured anything reads zero', function () {
+test('an organization that never captured anything reads zero', function (): void {
     $user = User::factory()->withOrganization()->create();
 
-    $user->currentOrganization->run(function () use ($user) {
+    $user->currentOrganization->run(function () use ($user): void {
         TimeEntry::factory()->forUser($user->id)->lasting(3600)->onDay(Carbon::today())->create();
     });
 
     expect(screenshotsPayload($user))->toBe(['count' => 0]);
 });
 
-test('a capture still counts when the time it documented was discarded', function () {
+test('a capture still counts when the time it documented was discarded', function (): void {
     $user = User::factory()->withOrganization()->create();
 
-    $user->currentOrganization->run(function () use ($user) {
+    $user->currentOrganization->run(function () use ($user): void {
         $entry = TimeEntry::factory()->forUser($user->id)->lasting(3600)->onDay(Carbon::today())
             ->withDiscardedIdle(3600)->create();
 
@@ -127,7 +127,7 @@ test('a capture still counts when the time it documented was discarded', functio
     expect(screenshotsPayload($user)['count'])->toBe(2);
 });
 
-test('the project filter narrows the count', function () {
+test('the project filter narrows the count', function (): void {
     $user = User::factory()->withOrganization()->create();
 
     $projectId = $user->currentOrganization->run(function () use ($user) {
@@ -150,12 +150,12 @@ test('the project filter narrows the count', function () {
         ->and(screenshotsPayload($user, ['project' => $projectId])['count'])->toBe(2);
 });
 
-test('the person filter narrows the count', function () {
+test('the person filter narrows the count', function (): void {
     $user      = User::factory()->withOrganization()->create();
     $colleague = User::factory()->create();
     $user->currentOrganization->users()->attach($colleague, ['role_id' => $user->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
-    $user->currentOrganization->run(function () use ($user, $colleague) {
+    $user->currentOrganization->run(function () use ($user, $colleague): void {
         Screenshot::factory()->forEntry(
             TimeEntry::factory()->forUser($user->id)
                 ->lasting(3600)->onDay(Carbon::today())->create()
@@ -169,12 +169,12 @@ test('the person filter narrows the count', function () {
     expect(screenshotsPayload($user, ['person' => $colleague->id])['count'])->toBe(3);
 });
 
-test('the role filter narrows the count to members holding that role', function () {
+test('the role filter narrows the count to members holding that role', function (): void {
     $user      = User::factory()->withOrganization()->create();
     $developer = User::factory()->create();
     $user->currentOrganization->users()->attach($developer, ['role_id' => $user->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
-    $user->currentOrganization->run(function () use ($user, $developer) {
+    $user->currentOrganization->run(function () use ($user, $developer): void {
         Screenshot::factory()->count(2)->forEntry(
             TimeEntry::factory()->forUser($user->id)
                 ->lasting(3600)->onDay(Carbon::today())->create()
@@ -189,10 +189,10 @@ test('the role filter narrows the count to members holding that role', function 
         ->and(screenshotsPayload($user, ['role' => [DefaultOrganizationRoles::OWNER]])['count'])->toBe(2);
 });
 
-test('filters that match nothing read zero rather than the unfiltered count', function () {
+test('filters that match nothing read zero rather than the unfiltered count', function (): void {
     $user = User::factory()->withOrganization()->create();
 
-    $user->currentOrganization->run(function () use ($user) {
+    $user->currentOrganization->run(function () use ($user): void {
         Screenshot::factory()->count(4)->forEntry(
             TimeEntry::factory()->forUser($user->id)
                 ->lasting(3600)->onDay(Carbon::today())->create()
@@ -202,12 +202,12 @@ test('filters that match nothing read zero rather than the unfiltered count', fu
     expect(screenshotsPayload($user, ['role' => [DefaultOrganizationRoles::ADMIN]])['count'])->toBe(0);
 });
 
-test('a developer counts only the captures taken of their own work', function () {
+test('a developer counts only the captures taken of their own work', function (): void {
     $developer = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->withOrganizationPermission(OrganizationPermission::ViewAdminDashboard)->create();
     $teammate  = User::factory()->create();
     $developer->currentOrganization->users()->attach($teammate, ['role_id' => $developer->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
-    $developer->currentOrganization->run(function () use ($developer, $teammate) {
+    $developer->currentOrganization->run(function () use ($developer, $teammate): void {
         $project = Project::factory()->create();
 
         DB::table('project_user')->insert([
@@ -228,14 +228,14 @@ test('a developer counts only the captures taken of their own work', function ()
     expect(screenshotsPayload($developer)['count'])->toBe(2);
 });
 
-test('a product manager counts the captures taken on their own projects', function () {
+test('a product manager counts the captures taken on their own projects', function (): void {
     $manager  = User::factory()->withOrganization(role: DefaultOrganizationRoles::MANAGER)->withOrganizationPermission(OrganizationPermission::ViewAdminDashboard)->create();
     $teammate = User::factory()->create();
     $stranger = User::factory()->create();
     $manager->currentOrganization->users()->attach($teammate, ['role_id' => $manager->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
     $manager->currentOrganization->users()->attach($stranger, ['role_id' => $manager->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
-    $manager->currentOrganization->run(function () use ($manager, $teammate, $stranger) {
+    $manager->currentOrganization->run(function () use ($manager, $teammate, $stranger): void {
         $own       = Project::factory()->create();
         $unrelated = Project::factory()->create();
 
@@ -258,10 +258,10 @@ test('a product manager counts the captures taken on their own projects', functi
     expect(screenshotsPayload($manager)['count'])->toBe(3);
 });
 
-test('a deleted capture leaves the count', function () {
+test('a deleted capture leaves the count', function (): void {
     $user = User::factory()->withOrganization()->create();
 
-    $user->currentOrganization->run(function () use ($user) {
+    $user->currentOrganization->run(function () use ($user): void {
         $entry = TimeEntry::factory()->forUser($user->id)->lasting(3600)->onDay(Carbon::today())->create();
 
         Screenshot::factory()->count(4)->forEntry($entry)->create();
@@ -271,10 +271,10 @@ test('a deleted capture leaves the count', function () {
     expect(screenshotsPayload($user)['count'])->toBe(4);
 });
 
-test('an entry whose every capture was deleted contributes nothing', function () {
+test('an entry whose every capture was deleted contributes nothing', function (): void {
     $user = User::factory()->withOrganization()->create();
 
-    $user->currentOrganization->run(function () use ($user) {
+    $user->currentOrganization->run(function () use ($user): void {
         $kept    = TimeEntry::factory()->forUser($user->id)->lasting(3600)->onDay(Carbon::today())->create();
         $emptied = TimeEntry::factory()->forUser($user->id)->lasting(3600)->onDay(Carbon::today())->create();
 
@@ -285,10 +285,10 @@ test('an entry whose every capture was deleted contributes nothing', function ()
     expect(screenshotsPayload($user)['count'])->toBe(1);
 });
 
-test('deleting one capture lowers the count by exactly one', function () {
+test('deleting one capture lowers the count by exactly one', function (): void {
     $user = User::factory()->withOrganization()->create();
 
-    $user->currentOrganization->run(function () use ($user) {
+    $user->currentOrganization->run(function () use ($user): void {
         Screenshot::factory()->count(3)->lasting(600)->forEntry(
             TimeEntry::factory()->forUser($user->id)
                 ->lasting(3600)->onDay(Carbon::today())->create()
@@ -297,24 +297,24 @@ test('deleting one capture lowers the count by exactly one', function () {
 
     $before = screenshotsPayload($user)['count'];
 
-    $user->currentOrganization->run(function () use ($user) {
+    $user->currentOrganization->run(function () use ($user): void {
         app(DeleteScreencasts::class)->handle($user, $user, [Screenshot::query()->firstOrFail()->id]);
     });
 
     expect($before - screenshotsPayload($user)['count'])->toBe(1);
 });
 
-test('another organization captures never reach the count', function () {
+test('another organization captures never reach the count', function (): void {
     $user  = User::factory()->withOrganization()->create();
     $other = Organization::factory()->create();
 
-    $other->run(function () {
+    $other->run(function (): void {
         Screenshot::factory()->count(12)->forEntry(
             TimeEntry::factory()->lasting(3600)->onDay(Carbon::today())->create()
         )->create();
     });
 
-    $user->currentOrganization->run(function () use ($user) {
+    $user->currentOrganization->run(function () use ($user): void {
         Screenshot::factory()->count(2)->forEntry(
             TimeEntry::factory()->forUser($user->id)
                 ->lasting(3600)->onDay(Carbon::today())->create()

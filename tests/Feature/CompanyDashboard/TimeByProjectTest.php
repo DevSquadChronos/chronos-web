@@ -8,11 +8,11 @@ use App\Support\DefaultOrganizationRoles;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Carbon;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Carbon::setTestNow(Carbon::parse('2026-11-05 12:00:00', 'UTC'));
 });
 
-test('lists the top six projects by hours with share, change, people and the team doing most of the work', function () {
+test('lists the top six projects by hours with share, change, people and the team doing most of the work', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $developer    = activeMemberOf($organization);
@@ -45,7 +45,7 @@ test('lists the top six projects by hours with share, change, people and the tea
         ->and(collect($payload['rows'])->firstWhere('name', 'Project 1')['sharePercent'])->toBe(18.9);
 });
 
-test('the team filter only counts that role', function () {
+test('the team filter only counts that role', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $developer    = activeMemberOf($organization);

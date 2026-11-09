@@ -16,14 +16,14 @@ use Inertia\Testing\AssertableInertia as Assert;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 
-test('guests are redirected to the login page', function () {
+test('guests are redirected to the login page', function (): void {
     $organization = Organization::factory()->create();
 
     get(route('dashboard.team', ['organization' => $organization->slug]))
         ->assertRedirect(route('login'));
 });
 
-test('unverified users are redirected to verification notice', function () {
+test('unverified users are redirected to verification notice', function (): void {
     $organization = Organization::factory()->create();
     $user         = User::factory()->unverified()->create();
     $organization->addOwner($user);
@@ -33,12 +33,12 @@ test('unverified users are redirected to verification notice', function () {
         ->assertRedirect(route('verification.notice'));
 });
 
-test('an unknown organization slug is a 404, not a 500', function () {
+test('an unknown organization slug is a 404, not a 500', function (): void {
     get('/not-a-real-slug/dashboard')
         ->assertNotFound();
 });
 
-test('users without an organization are redirected to onboarding', function () {
+test('users without an organization are redirected to onboarding', function (): void {
     $user = User::factory()->create();
 
     actingAs($user)
@@ -46,7 +46,7 @@ test('users without an organization are redirected to onboarding', function () {
         ->assertRedirect(route('onboarding.organization.create'));
 });
 
-test('a user removed from their current organization is redirected to onboarding, not a 404', function () {
+test('a user removed from their current organization is redirected to onboarding, not a 404', function (): void {
     $user         = User::factory()->withOrganization()->create();
     $organization = $user->currentOrganization;
 
@@ -57,7 +57,7 @@ test('a user removed from their current organization is redirected to onboarding
         ->assertRedirect(route('onboarding.organization.create'));
 });
 
-test('an owner can visit their organization admin dashboard', function () {
+test('an owner can visit their organization admin dashboard', function (): void {
     $user = User::factory()->withOrganization()->create();
 
     actingAs($user)
@@ -66,7 +66,7 @@ test('an owner can visit their organization admin dashboard', function () {
         ->assertInertia(fn(Assert $page) => $page->component('dashboard/admin'));
 });
 
-test('the get started checklist reflects an organization with nothing set up yet', function () {
+test('the get started checklist reflects an organization with nothing set up yet', function (): void {
     $user = User::factory()->withOrganization()->create();
 
     actingAs($user)
@@ -77,11 +77,11 @@ test('the get started checklist reflects an organization with nothing set up yet
             ->where('getStarted.teamInvited', false));
 });
 
-test('the get started checklist marks steps done as the organization fills them in', function () {
+test('the get started checklist marks steps done as the organization fills them in', function (): void {
     $user         = User::factory()->withOrganization()->create();
     $organization = $user->currentOrganization;
 
-    $organization->run(function () {
+    $organization->run(function (): void {
         Project::factory()->create();
     });
 
@@ -95,11 +95,11 @@ test('the get started checklist marks steps done as the organization fills them 
             ->where('getStarted.teamInvited', true));
 });
 
-test('the get started checklist marks a task as done once one exists', function () {
+test('the get started checklist marks a task as done once one exists', function (): void {
     $user         = User::factory()->withOrganization()->create();
     $organization = $user->currentOrganization;
 
-    $organization->run(function () {
+    $organization->run(function (): void {
         Task::factory()->create();
     });
 
@@ -108,7 +108,7 @@ test('the get started checklist marks a task as done once one exists', function 
         ->assertInertia(fn(Assert $page) => $page->where('getStarted.taskAdded', true));
 });
 
-test('the get started checklist counts a second member as an invited team', function () {
+test('the get started checklist counts a second member as an invited team', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -120,7 +120,7 @@ test('the get started checklist counts a second member as an invited team', func
         ->assertInertia(fn(Assert $page) => $page->where('getStarted.teamInvited', true));
 });
 
-test('the get started checklist is hidden from members who are not the organization owner', function () {
+test('the get started checklist is hidden from members who are not the organization owner', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -134,7 +134,7 @@ test('the get started checklist is hidden from members who are not the organizat
 
 function completeGetStartedSteps(Organization $organization): void
 {
-    $organization->run(function () {
+    $organization->run(function (): void {
         Project::factory()->create();
         Task::factory()->create();
     });
@@ -150,7 +150,7 @@ function getStartedDismissedAt(Organization $organization, User $user): ?CarbonI
         ?->get_started_dismissed_at;
 }
 
-test('an owner whose organization finished every step no longer sees the checklist', function () {
+test('an owner whose organization finished every step no longer sees the checklist', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -163,7 +163,7 @@ test('an owner whose organization finished every step no longer sees the checkli
     expect(getStartedDismissedAt($organization, $owner))->not->toBeNull();
 });
 
-test('the checklist stays hidden after a finished step is undone', function () {
+test('the checklist stays hidden after a finished step is undone', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -178,7 +178,7 @@ test('the checklist stays hidden after a finished step is undone', function () {
         ->assertInertia(fn(Assert $page) => $page->where('getStarted', null));
 });
 
-test('finishing the checklist hides it for every owner of the organization', function () {
+test('finishing the checklist hides it for every owner of the organization', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -198,11 +198,11 @@ test('finishing the checklist hides it for every owner of the organization', fun
     expect(getStartedDismissedAt($organization, $coOwner))->not->toBeNull();
 });
 
-test('an owner with a step outstanding sees progress and nothing is recorded', function () {
+test('an owner with a step outstanding sees progress and nothing is recorded', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
-    $organization->run(function () {
+    $organization->run(function (): void {
         Project::factory()->create();
     });
 
@@ -217,7 +217,7 @@ test('an owner with a step outstanding sees progress and nothing is recorded', f
     expect(getStartedDismissedAt($organization, $owner))->toBeNull();
 });
 
-test('a non-owner visit does not record the checklist as finished', function () {
+test('a non-owner visit does not record the checklist as finished', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -233,7 +233,7 @@ test('a non-owner visit does not record the checklist as finished', function () 
     expect(getStartedDismissedAt($organization, $owner))->toBeNull();
 });
 
-test('an earlier dismissal keeps its original moment', function () {
+test('an earlier dismissal keeps its original moment', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -254,7 +254,7 @@ test('an earlier dismissal keeps its original moment', function () {
         ->and(getStartedDismissedAt($organization, $owner))->not->toBeNull();
 });
 
-test('finishing the checklist in one organization leaves another organization alone', function () {
+test('finishing the checklist in one organization leaves another organization alone', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -274,6 +274,6 @@ test('finishing the checklist in one organization leaves another organization al
         ->assertInertia(fn(Assert $page) => $page->where('getStarted.projectCreated', false));
 });
 
-test('the get started checklist can no longer be dismissed by hand', function () {
+test('the get started checklist can no longer be dismissed by hand', function (): void {
     expect(Route::has('dashboard.getStarted.destroy'))->toBeFalse();
 });

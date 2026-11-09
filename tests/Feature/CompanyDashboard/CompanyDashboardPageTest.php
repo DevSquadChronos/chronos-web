@@ -11,7 +11,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
 
-test('the page carries the header context, team options and an export link, with every card deferred', function () {
+test('the page carries the header context, team options and an export link, with every card deferred', function (): void {
     Carbon::setTestNow(Carbon::parse('2026-11-05 12:00:00', 'UTC'));
 
     $owner        = User::factory()->withOrganization('Acme')->create();
@@ -39,7 +39,7 @@ test('the page carries the header context, team options and an export link, with
             ->missing('kpis'));
 });
 
-test('a team that does not belong to the workspace is rejected', function () {
+test('a team that does not belong to the workspace is rejected', function (): void {
     $owner = User::factory()->withOrganization()->create();
     $other = User::factory()->withOrganization()->create()->currentOrganization;
     $other->run(fn() => Role::factory()->create(['name' => 'Elsewhere', 'slug' => 'elsewhere']));

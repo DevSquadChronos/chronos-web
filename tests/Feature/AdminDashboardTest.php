@@ -31,7 +31,7 @@ function captureDashboardQuery(User $user, array $query = []): AdminDashboardQue
 {
     $captured = null;
 
-    partialMock(AdminDashboardWidgets::class, function (MockInterface $mock) use (&$captured) {
+    partialMock(AdminDashboardWidgets::class, function (MockInterface $mock) use (&$captured): void {
         $mock->shouldReceive('hoursPerDay')->andReturnUsing(function (AdminDashboardQueryDTO $resolved) use (&$captured) {
             $captured = $resolved;
 
@@ -60,14 +60,14 @@ function captureDashboardQuery(User $user, array $query = []): AdminDashboardQue
     return $captured;
 }
 
-test('guests are redirected from the admin dashboard to the login page', function () {
+test('guests are redirected from the admin dashboard to the login page', function (): void {
     $organization = Organization::factory()->create();
 
     get(route('dashboard.admin', ['organization' => $organization->slug]))
         ->assertRedirect(route('login'));
 });
 
-test('the admin dashboard exposes the tracker launch url from config', function () {
+test('the admin dashboard exposes the tracker launch url from config', function (): void {
     config(['services.dtt_app.launch_uri' => 'dtt-app-test://open']);
 
     $user = User::factory()->withOrganization()->create();
@@ -77,7 +77,7 @@ test('the admin dashboard exposes the tracker launch url from config', function 
         ->assertInertia(fn(Assert $page) => $page->where('tracker.launchUrl', 'dtt-app-test://open'));
 });
 
-test('the admin dashboard tracker download url is null when not configured', function (?string $downloadUrl) {
+test('the admin dashboard tracker download url is null when not configured', function (?string $downloadUrl): void {
     config(['services.dtt_app.download_url' => $downloadUrl]);
 
     $user = User::factory()->withOrganization()->create();
@@ -90,7 +90,7 @@ test('the admin dashboard tracker download url is null when not configured', fun
     'empty' => [''],
 ]);
 
-test('the admin dashboard exposes the configured tracker download url', function () {
+test('the admin dashboard exposes the configured tracker download url', function (): void {
     config(['services.dtt_app.download_url' => 'https://example.com/chronos']);
 
     $user = User::factory()->withOrganization()->create();
@@ -100,7 +100,7 @@ test('the admin dashboard exposes the configured tracker download url', function
         ->assertInertia(fn(Assert $page) => $page->where('tracker.downloadUrl', 'https://example.com/chronos'));
 });
 
-test('owners and workspace admins open the admin dashboard', function (string $role) {
+test('owners and workspace admins open the admin dashboard', function (string $role): void {
     $user = User::factory()->withOrganization(role: $role)->create();
 
     actingAs($user)
@@ -112,7 +112,7 @@ test('owners and workspace admins open the admin dashboard', function (string $r
     DefaultOrganizationRoles::ADMIN,
 ]);
 
-test('a role without the admin dashboard permission is sent to their user dashboard', function (string $role) {
+test('a role without the admin dashboard permission is sent to their user dashboard', function (string $role): void {
     $owner        = User::factory()->withOrganization()->create(['name' => 'Olivia Owner']);
     $organization = $owner->currentOrganization;
     $member       = activeMemberOf($organization, $role);
@@ -126,7 +126,7 @@ test('a role without the admin dashboard permission is sent to their user dashbo
     'member'  => DefaultOrganizationRoles::MEMBER,
 ]);
 
-test('a member granted the admin dashboard permission opens it scoped to their own data', function () {
+test('a member granted the admin dashboard permission opens it scoped to their own data', function (): void {
     $member = User::factory()
         ->withOrganization(role: DefaultOrganizationRoles::MEMBER)
         ->withOrganizationPermission(OrganizationPermission::ViewAdminDashboard)
@@ -140,7 +140,7 @@ test('a member granted the admin dashboard permission opens it scoped to their o
             ->where('scope', DashboardScope::Self->value));
 });
 
-test('a workspace admin whose admin dashboard permission is revoked is sent to their user dashboard', function () {
+test('a workspace admin whose admin dashboard permission is revoked is sent to their user dashboard', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $admin        = activeMemberOf($organization, DefaultOrganizationRoles::ADMIN);
@@ -152,7 +152,7 @@ test('a workspace admin whose admin dashboard permission is revoked is sent to t
         ->assertRedirect(userDashboardUrl($organization));
 });
 
-test('the dashboard defaults the range prop to 7 when no query param is given', function () {
+test('the dashboard defaults the range prop to 7 when no query param is given', function (): void {
     $user = User::factory()->withOrganization()->create();
 
     actingAs($user)
@@ -160,7 +160,7 @@ test('the dashboard defaults the range prop to 7 when no query param is given', 
         ->assertInertia(fn(Assert $page) => $page->where('range', 7));
 });
 
-test('the dashboard range prop accepts valid query param values', function (int $range) {
+test('the dashboard range prop accepts valid query param values', function (int $range): void {
     $user = User::factory()->withOrganization()->create();
 
     actingAs($user)
@@ -171,7 +171,7 @@ test('the dashboard range prop accepts valid query param values', function (int 
         ->assertInertia(fn(Assert $page) => $page->where('range', $range));
 })->with([7, 14, 30]);
 
-test('the dashboard range prop falls back to 7 for invalid query param values', function (mixed $range) {
+test('the dashboard range prop falls back to 7 for invalid query param values', function (mixed $range): void {
     $user = User::factory()->withOrganization()->create();
 
     actingAs($user)
@@ -182,7 +182,7 @@ test('the dashboard range prop falls back to 7 for invalid query param values', 
         ->assertInertia(fn(Assert $page) => $page->where('range', 7));
 })->with([99, 0, -7, 'abc']);
 
-test('the dashboard filters default to null when no query params are given', function () {
+test('the dashboard filters default to null when no query params are given', function (): void {
     $user = User::factory()->withOrganization()->create();
 
     actingAs($user)
@@ -193,7 +193,7 @@ test('the dashboard filters default to null when no query params are given', fun
             ->where('filters.person', null));
 });
 
-test('the dashboard project filter accepts a project belonging to the current organization', function () {
+test('the dashboard project filter accepts a project belonging to the current organization', function (): void {
     $user         = User::factory()->withOrganization()->create();
     $organization = $user->currentOrganization;
 
@@ -207,7 +207,7 @@ test('the dashboard project filter accepts a project belonging to the current or
         ->assertInertia(fn(Assert $page) => $page->where('filters.projects', [(string) $project->id]));
 });
 
-test('the dashboard project filter accepts a legacy scalar project param', function () {
+test('the dashboard project filter accepts a legacy scalar project param', function (): void {
     $user         = User::factory()->withOrganization()->create();
     $organization = $user->currentOrganization;
 
@@ -222,7 +222,7 @@ test('the dashboard project filter accepts a legacy scalar project param', funct
         ->assertInertia(fn(Assert $page) => $page->where('filters.projects', [(string) $project->id]));
 });
 
-test('the dashboard project filter falls back to null for a nonexistent or cross-organization project', function () {
+test('the dashboard project filter falls back to null for a nonexistent or cross-organization project', function (): void {
     $user           = User::factory()->withOrganization()->create();
     $organization   = $user->currentOrganization;
     $otherOrg       = Organization::factory()->create();
@@ -243,7 +243,7 @@ test('the dashboard project filter falls back to null for a nonexistent or cross
         ->assertInertia(fn(Assert $page) => $page->where('filters.projects', []));
 });
 
-test('selecting multiple projects narrows the person options to members of any of them', function () {
+test('selecting multiple projects narrows the person options to members of any of them', function (): void {
     $user         = User::factory()->withOrganization()->create();
     $organization = $user->currentOrganization;
 
@@ -277,7 +277,7 @@ test('selecting multiple projects narrows the person options to members of any o
         ));
 });
 
-test('the dashboard role filter accepts a built-in role slug', function (string $role) {
+test('the dashboard role filter accepts a built-in role slug', function (string $role): void {
     $user = User::factory()->withOrganization()->create();
 
     actingAs($user)
@@ -293,7 +293,7 @@ test('the dashboard role filter accepts a built-in role slug', function (string 
     DefaultOrganizationRoles::MEMBER,
 ]);
 
-test('the dashboard role filter accepts a legacy scalar role param', function () {
+test('the dashboard role filter accepts a legacy scalar role param', function (): void {
     $user = User::factory()->withOrganization()->create();
 
     actingAs($user)
@@ -305,7 +305,7 @@ test('the dashboard role filter accepts a legacy scalar role param', function ()
         ->assertInertia(fn(Assert $page) => $page->where('filters.roles', [DefaultOrganizationRoles::MEMBER]));
 });
 
-test('the dashboard role filter drops unknown slugs', function (string $role) {
+test('the dashboard role filter drops unknown slugs', function (string $role): void {
     $user = User::factory()->withOrganization()->create();
 
     actingAs($user)
@@ -316,7 +316,7 @@ test('the dashboard role filter drops unknown slugs', function (string $role) {
         ->assertInertia(fn(Assert $page) => $page->where('filters.roles', []));
 })->with(['not-a-role']);
 
-test('the dashboard role filter accepts an organization-defined custom role', function () {
+test('the dashboard role filter accepts an organization-defined custom role', function (): void {
     $user         = User::factory()->withOrganization()->create();
     $organization = $user->currentOrganization;
 
@@ -340,7 +340,7 @@ test('the dashboard role filter accepts an organization-defined custom role', fu
             ));
 });
 
-test('the dashboard role filter drops invalid slugs and deduplicates valid ones', function () {
+test('the dashboard role filter drops invalid slugs and deduplicates valid ones', function (): void {
     $user = User::factory()->withOrganization()->create();
 
     actingAs($user)
@@ -351,7 +351,7 @@ test('the dashboard role filter drops invalid slugs and deduplicates valid ones'
         ->assertInertia(fn(Assert $page) => $page->where('filters.roles', [DefaultOrganizationRoles::MEMBER]));
 });
 
-test('selecting multiple roles narrows the person options to members holding any of them', function () {
+test('selecting multiple roles narrows the person options to members holding any of them', function (): void {
     $user         = User::factory()->withOrganization()->create();
     $organization = $user->currentOrganization;
 
@@ -375,7 +375,7 @@ test('selecting multiple roles narrows the person options to members holding any
         ));
 });
 
-test('combining a project and role filter narrows to members matching both', function () {
+test('combining a project and role filter narrows to members matching both', function (): void {
     $user         = User::factory()->withOrganization()->create();
     $organization = $user->currentOrganization;
 
@@ -405,7 +405,7 @@ test('combining a project and role filter narrows to members matching both', fun
         ));
 });
 
-test('the dashboard person filter accepts a member of the current organization, active or deactivated', function () {
+test('the dashboard person filter accepts a member of the current organization, active or deactivated', function (): void {
     $user         = User::factory()->withOrganization()->create();
     $organization = $user->currentOrganization;
     $member       = User::factory()->create();
@@ -428,7 +428,7 @@ test('the dashboard person filter accepts a member of the current organization, 
         ->assertInertia(fn(Assert $page) => $page->where('filters.person', (string) $member->id));
 });
 
-test('the dashboard person filter falls back to null for a nonexistent or cross-organization person', function () {
+test('the dashboard person filter falls back to null for a nonexistent or cross-organization person', function (): void {
     $user          = User::factory()->withOrganization()->create();
     $organization  = $user->currentOrganization;
     $foreignPerson = User::factory()->withOrganization()->create();
@@ -448,7 +448,7 @@ test('the dashboard person filter falls back to null for a nonexistent or cross-
         ->assertInertia(fn(Assert $page) => $page->where('filters.person', null));
 });
 
-test('the dashboard combines project, role and person filters simultaneously', function () {
+test('the dashboard combines project, role and person filters simultaneously', function (): void {
     $user         = User::factory()->withOrganization()->create();
     $organization = $user->currentOrganization;
     $project      = $organization->run(fn() => Project::factory()->create());
@@ -476,7 +476,7 @@ test('the dashboard combines project, role and person filters simultaneously', f
             ->where('filters.person', (string) $member->id));
 });
 
-test('the dashboard exposes project, role and person options shaped for the filter dropdowns', function () {
+test('the dashboard exposes project, role and person options shaped for the filter dropdowns', function (): void {
     $user         = User::factory()->withOrganization()->create();
     $organization = $user->currentOrganization;
     $organization->run(fn() => Project::factory()->create(['name' => 'Website Redesign']));
@@ -512,7 +512,7 @@ test('the dashboard exposes project, role and person options shaped for the filt
             ));
 });
 
-test('roleOptions includes an organization-defined custom role', function () {
+test('roleOptions includes an organization-defined custom role', function (): void {
     $user         = User::factory()->withOrganization()->create();
     $organization = $user->currentOrganization;
 
@@ -531,7 +531,7 @@ test('roleOptions includes an organization-defined custom role', function () {
             ));
 });
 
-test('selecting a project narrows the person options to that project\'s members', function () {
+test('selecting a project narrows the person options to that project\'s members', function (): void {
     $user         = User::factory()->withOrganization()->create();
     $organization = $user->currentOrganization;
 
@@ -560,7 +560,7 @@ test('selecting a project narrows the person options to that project\'s members'
         ));
 });
 
-test('selecting a project resets an already-selected person who does not belong to it', function () {
+test('selecting a project resets an already-selected person who does not belong to it', function (): void {
     $user         = User::factory()->withOrganization()->create();
     $organization = $user->currentOrganization;
 
@@ -577,7 +577,7 @@ test('selecting a project resets an already-selected person who does not belong 
         ->assertInertia(fn(Assert $page) => $page->where('filters.person', null));
 });
 
-test('owners and workspace admins see every project and every member regardless of project membership', function (string $role) {
+test('owners and workspace admins see every project and every member regardless of project membership', function (string $role): void {
     $user         = User::factory()->withOrganization(role: $role)->withOrganizationPermission(OrganizationPermission::ViewAdminDashboard)->create();
     $organization = $user->currentOrganization;
 
@@ -606,7 +606,7 @@ test('owners and workspace admins see every project and every member regardless 
             ->where('canFilterByRole', true));
 })->with([DefaultOrganizationRoles::OWNER, DefaultOrganizationRoles::ADMIN]);
 
-test('product managers only see projects they belong to and teammates who share those projects', function () {
+test('product managers only see projects they belong to and teammates who share those projects', function (): void {
     $manager      = User::factory()->withOrganization(role: DefaultOrganizationRoles::MANAGER)->withOrganizationPermission(OrganizationPermission::ViewAdminDashboard)->create();
     $organization = $manager->currentOrganization;
 
@@ -639,7 +639,7 @@ test('product managers only see projects they belong to and teammates who share 
             ->where('canFilterByRole', false));
 });
 
-test('developers only see their own projects and only themselves', function () {
+test('developers only see their own projects and only themselves', function (): void {
     $developer    = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->withOrganizationPermission(OrganizationPermission::ViewAdminDashboard)->create();
     $organization = $developer->currentOrganization;
 
@@ -667,7 +667,7 @@ test('developers only see their own projects and only themselves', function () {
             ->where('canFilterByRole', false));
 });
 
-test('developers cannot select a project or person outside their own scope via query params', function () {
+test('developers cannot select a project or person outside their own scope via query params', function (): void {
     $developer    = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->withOrganizationPermission(OrganizationPermission::ViewAdminDashboard)->create();
     $organization = $developer->currentOrganization;
 
@@ -686,7 +686,7 @@ test('developers cannot select a project or person outside their own scope via q
             ->where('filters.person', null));
 });
 
-test('product managers cannot select a project or person outside their own projects via query params', function () {
+test('product managers cannot select a project or person outside their own projects via query params', function (): void {
     $manager      = User::factory()->withOrganization(role: DefaultOrganizationRoles::MANAGER)->withOrganizationPermission(OrganizationPermission::ViewAdminDashboard)->create();
     $organization = $manager->currentOrganization;
 
@@ -712,7 +712,7 @@ test('product managers cannot select a project or person outside their own proje
             ->where('filters.person', null));
 });
 
-test('only owners and workspace admins can select a role via query params', function (string $role, bool $expectRoleApplied) {
+test('only owners and workspace admins can select a role via query params', function (string $role, bool $expectRoleApplied): void {
     $user = User::factory()->withOrganization(role: $role)->withOrganizationPermission(OrganizationPermission::ViewAdminDashboard)->create();
 
     actingAs($user)
@@ -731,7 +731,7 @@ test('only owners and workspace admins can select a role via query params', func
     [DefaultOrganizationRoles::MEMBER, false],
 ]);
 
-test('the dashboard does not rewrite asset urls to the tenant asset route', function () {
+test('the dashboard does not rewrite asset urls to the tenant asset route', function (): void {
     // Force built-asset mode: with the Vite dev server's `public/hot` file
     // present (e.g. during local `pnpm dev`), asset() never resolves to a
     // /build/ path either way, which would make this assertion pass for the
@@ -747,7 +747,7 @@ test('the dashboard does not rewrite asset urls to the tenant asset route', func
         ->assertDontSee('/tenancy/assets/', false);
 });
 
-test('the dashboard states the visibility scope it resolved the data for', function (string $role, DashboardScope $scope) {
+test('the dashboard states the visibility scope it resolved the data for', function (string $role, DashboardScope $scope): void {
     $user = User::factory()->withOrganization(role: $role)->withOrganizationPermission(OrganizationPermission::ViewAdminDashboard)->create();
 
     actingAs($user)
@@ -760,7 +760,7 @@ test('the dashboard states the visibility scope it resolved the data for', funct
     [DefaultOrganizationRoles::MEMBER, DashboardScope::Self],
 ]);
 
-test('the widgets read organization wide when the caller is an owner or workspace admin', function (string $role) {
+test('the widgets read organization wide when the caller is an owner or workspace admin', function (string $role): void {
     $user = User::factory()->withOrganization(role: $role)->withOrganizationPermission(OrganizationPermission::ViewAdminDashboard)->create();
 
     $captured = captureDashboardQuery($user);
@@ -769,7 +769,7 @@ test('the widgets read organization wide when the caller is an owner or workspac
         ->and($captured->visibleUserIds)->toBeNull();
 })->with([DefaultOrganizationRoles::OWNER, DefaultOrganizationRoles::ADMIN]);
 
-test('the widgets are confined to a product manager own projects and the members on them', function () {
+test('the widgets are confined to a product manager own projects and the members on them', function (): void {
     $manager      = User::factory()->withOrganization(role: DefaultOrganizationRoles::MANAGER)->withOrganizationPermission(OrganizationPermission::ViewAdminDashboard)->create();
     $organization = $manager->currentOrganization;
 
@@ -799,7 +799,7 @@ test('the widgets are confined to a product manager own projects and the members
         ->and($captured->visibleUserIds)->not->toContain($stranger->id);
 });
 
-test('a project the developer worked on joins their visible projects even without membership', function () {
+test('a project the developer worked on joins their visible projects even without membership', function (): void {
     $developer    = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->withOrganizationPermission(OrganizationPermission::ViewAdminDashboard)->create();
     $organization = $developer->currentOrganization;
 
@@ -833,7 +833,7 @@ test('a project the developer worked on joins their visible projects even withou
         ->toBe(['Assigned', 'Worked On']);
 });
 
-test('the widgets are confined to a developer own tracked time', function () {
+test('the widgets are confined to a developer own tracked time', function (): void {
     $developer    = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->withOrganizationPermission(OrganizationPermission::ViewAdminDashboard)->create();
     $organization = $developer->currentOrganization;
 
@@ -857,7 +857,7 @@ test('the widgets are confined to a developer own tracked time', function () {
         ->and($captured->visibleUserIds)->toBe([$developer->id]);
 });
 
-test('the dashboard defers every widget slot instead of resolving them on first load', function () {
+test('the dashboard defers every widget slot instead of resolving them on first load', function (): void {
     $user = User::factory()->withOrganization()->create();
 
     $response = actingAs($user)
@@ -873,7 +873,7 @@ test('the dashboard defers every widget slot instead of resolving them on first 
     expect(array_keys($page['deferredProps']))->toEqualCanonicalizing(AdminDashboardWidget::slots());
 });
 
-test('a developer never receives the widgets that describe other people', function () {
+test('a developer never receives the widgets that describe other people', function (): void {
     $developer = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->withOrganizationPermission(OrganizationPermission::ViewAdminDashboard)->create();
 
     $page = actingAs($developer)
@@ -896,7 +896,7 @@ test('a developer never receives the widgets that describe other people', functi
         ->toEqualCanonicalizing(array_values(array_diff(AdminDashboardWidget::slots(), $withheld)));
 });
 
-test('owners, workspace admins and product managers still receive every widget slot', function (string $role) {
+test('owners, workspace admins and product managers still receive every widget slot', function (string $role): void {
     $user = User::factory()->withOrganization(role: $role)->withOrganizationPermission(OrganizationPermission::ViewAdminDashboard)->create();
 
     $page = actingAs($user)
@@ -911,7 +911,7 @@ test('owners, workspace admins and product managers still receive every widget s
     DefaultOrganizationRoles::MANAGER,
 ]);
 
-test('each widget slot resolves in its own deferred group', function () {
+test('each widget slot resolves in its own deferred group', function (): void {
     $user = User::factory()->withOrganization()->create();
 
     $response = actingAs($user)
@@ -922,7 +922,7 @@ test('each widget slot resolves in its own deferred group', function () {
     }
 });
 
-test('a partial reload resolves a single widget slot', function (string $slot) {
+test('a partial reload resolves a single widget slot', function (string $slot): void {
     $user = User::factory()->withOrganization()->create();
 
     actingAs($user)
@@ -933,12 +933,12 @@ test('a partial reload resolves a single widget slot', function (string $slot) {
         ));
 })->with(AdminDashboardWidget::slots());
 
-test('a widget whose resolver throws is rescued instead of breaking the page', function () {
+test('a widget whose resolver throws is rescued instead of breaking the page', function (): void {
     $user = User::factory()->withOrganization()->create();
 
     Exceptions::fake();
 
-    $this->partialMock(AdminDashboardWidgets::class, function (MockInterface $mock) {
+    $this->partialMock(AdminDashboardWidgets::class, function (MockInterface $mock): void {
         $mock->shouldReceive('totalTracked')->andThrow(new RuntimeException('widget exploded'));
     });
 
@@ -962,12 +962,12 @@ test('a widget whose resolver throws is rescued instead of breaking the page', f
     Exceptions::assertReported(RuntimeException::class);
 });
 
-test('the other widgets still resolve while one of them is rescued', function () {
+test('the other widgets still resolve while one of them is rescued', function (): void {
     $user = User::factory()->withOrganization()->create();
 
     Exceptions::fake();
 
-    $this->partialMock(AdminDashboardWidgets::class, function (MockInterface $mock) {
+    $this->partialMock(AdminDashboardWidgets::class, function (MockInterface $mock): void {
         $mock->shouldReceive('totalTracked')->andThrow(new RuntimeException('widget exploded'));
     });
 
@@ -979,14 +979,14 @@ test('the other widgets still resolve while one of them is rescued', function ()
         ));
 });
 
-test('every widget resolves against the same range and filters the page reports', function () {
+test('every widget resolves against the same range and filters the page reports', function (): void {
     $user         = User::factory()->withOrganization()->create();
     $organization = $user->currentOrganization;
     $project      = $organization->run(fn() => Project::factory()->create());
 
     $captured = null;
 
-    $this->partialMock(AdminDashboardWidgets::class, function (MockInterface $mock) use (&$captured) {
+    $this->partialMock(AdminDashboardWidgets::class, function (MockInterface $mock) use (&$captured): void {
         $mock->shouldReceive('hoursPerDay')->andReturnUsing(function (AdminDashboardQueryDTO $query) use (&$captured) {
             $captured = $query;
 
@@ -1018,7 +1018,7 @@ test('every widget resolves against the same range and filters the page reports'
         ->and($page['props']['filters']['projects'])->toBe([(string) $project->id]);
 });
 
-test('the widgets resolve against the filters visibility allowed, not the ones the url asked for', function () {
+test('the widgets resolve against the filters visibility allowed, not the ones the url asked for', function (): void {
     $developer    = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->withOrganizationPermission(OrganizationPermission::ViewAdminDashboard)->create();
     $organization = $developer->currentOrganization;
 
@@ -1085,7 +1085,7 @@ function optionLabels(array $options): array
     return array_map(fn(array $option) => $option['label'], $options);
 }
 
-test('a manager reassigned to another project sees the new assignment and nothing of the old', function () {
+test('a manager reassigned to another project sees the new assignment and nothing of the old', function (): void {
     $manager      = User::factory()->withOrganization(role: DefaultOrganizationRoles::MANAGER)->withOrganizationPermission(OrganizationPermission::ViewAdminDashboard)->create();
     $onAlpha      = User::factory()->create();
     $onBeta       = User::factory()->create();
@@ -1125,13 +1125,13 @@ test('a manager reassigned to another project sees the new assignment and nothin
         ->and(dashboardPartialFor($manager, 'totalTracked')['props']['totalTracked']['hours'])->toBe(2.0);
 });
 
-test('a developer removed from every project keeps their own tracked history and nothing else', function () {
+test('a developer removed from every project keeps their own tracked history and nothing else', function (): void {
     $developer    = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->withOrganizationPermission(OrganizationPermission::ViewAdminDashboard)->create();
     $teammate     = User::factory()->create();
     $organization = $developer->currentOrganization;
     $organization->users()->attach($teammate, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
-    $organization->run(function () use ($developer, $teammate) {
+    $organization->run(function () use ($developer, $teammate): void {
         $worked = Project::factory()->create(['name' => 'Worked']);
         $other  = Project::factory()->create(['name' => 'Other']);
 
@@ -1152,7 +1152,7 @@ test('a developer removed from every project keeps their own tracked history and
         ->and(dashboardPartialFor($developer, 'totalTracked')['props']['totalTracked'])->toBe(['hours' => 1.0]);
 });
 
-test('each scope receives exactly the widget slots it is entitled to', function (string $role, DashboardScope $scope) {
+test('each scope receives exactly the widget slots it is entitled to', function (string $role, DashboardScope $scope): void {
     $user = User::factory()->withOrganization(role: $role)->withOrganizationPermission(OrganizationPermission::ViewAdminDashboard)->create();
     $page = dashboardPageFor($user);
 
@@ -1170,7 +1170,7 @@ test('each scope receives exactly the widget slots it is entitled to', function 
     [DefaultOrganizationRoles::MEMBER, DashboardScope::Self],
 ]);
 
-test('naming a slot self scope is denied does not produce it', function (string $slot) {
+test('naming a slot self scope is denied does not produce it', function (string $slot): void {
     $developer = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->withOrganizationPermission(OrganizationPermission::ViewAdminDashboard)->create();
 
     $page = dashboardPartialFor($developer, $slot);

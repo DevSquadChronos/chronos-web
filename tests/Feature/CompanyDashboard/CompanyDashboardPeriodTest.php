@@ -10,11 +10,11 @@ use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Carbon::setTestNow(Carbon::parse('2026-11-05 12:00:00', 'UTC'));
 });
 
-test('each preset resolves its window and the previous window of the same length', function (?string $period, string $start, string $end, string $previousStart, string $previousEnd) {
+test('each preset resolves its window and the previous window of the same length', function (?string $period, string $start, string $end, string $previousStart, string $previousEnd): void {
     $owner = User::factory()->withOrganization()->create(['timezone' => 'UTC']);
 
     actingAs($owner)
@@ -35,7 +35,7 @@ test('each preset resolves its window and the previous window of the same length
     'unsupported preset'    => ['yesterday', '2026-11-01', '2026-11-05', '2026-10-27', '2026-10-31'],
 ]);
 
-test('a custom range is compared with the same number of days right before it', function () {
+test('a custom range is compared with the same number of days right before it', function (): void {
     $owner = User::factory()->withOrganization()->create(['timezone' => 'UTC']);
 
     actingAs($owner)
@@ -47,7 +47,7 @@ test('a custom range is compared with the same number of days right before it', 
             ->where('previous.endDate', '2026-10-27'));
 });
 
-test('a custom range longer than 45 days or ending in the future is rejected', function (string $start, string $end) {
+test('a custom range longer than 45 days or ending in the future is rejected', function (string $start, string $end): void {
     $owner = User::factory()->withOrganization()->create(['timezone' => 'UTC']);
 
     actingAs($owner)
@@ -58,7 +58,7 @@ test('a custom range longer than 45 days or ending in the future is rejected', f
     'in future' => ['2026-11-01', '2026-11-06'],
 ]);
 
-test('the window counts weekdays including today, at least one', function (string $start, string $end, int $weekdays) {
+test('the window counts weekdays including today, at least one', function (string $start, string $end, int $weekdays): void {
     $window = DashboardWindowDTO::forDates(DashboardPeriod::Range, $start, $end, 'UTC');
 
     expect($window->weekdays())->toBe($weekdays);

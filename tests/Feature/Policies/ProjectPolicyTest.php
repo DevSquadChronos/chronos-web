@@ -6,7 +6,7 @@ use App\Models\Project;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 
-test('a user with ManageProjects can view and create projects', function () {
+test('a user with ManageProjects can view and create projects', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -31,7 +31,7 @@ test('a user with ManageProjects can view and create projects', function () {
     tenancy()->end();
 });
 
-test('a user without ManageProjects cannot view or create projects', function () {
+test('a user without ManageProjects cannot view or create projects', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -59,7 +59,7 @@ test('a user without ManageProjects cannot view or create projects', function ()
     tenancy()->end();
 });
 
-test('an archived project cannot be updated even with ManageProjects', function () {
+test('an archived project cannot be updated even with ManageProjects', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -73,7 +73,7 @@ test('an archived project cannot be updated even with ManageProjects', function 
     tenancy()->end();
 });
 
-test('projects cannot be viewed or created outside a tenant context', function () {
+test('projects cannot be viewed or created outside a tenant context', function (): void {
     $owner = User::factory()->withOrganization()->create();
 
     expect(tenant())->toBeNull()

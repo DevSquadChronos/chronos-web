@@ -17,12 +17,12 @@ function seedCompanyDashboardOrganization(Organization $organization, User $shar
     activitySamples($organization, $shared, $start, $idleMinutes, active: false);
     activitySamples($organization, $shared, $start->addHours(2), 30);
 
-    $organization->run(function () use ($shared, $usbEvents) {
+    $organization->run(function () use ($shared, $usbEvents): void {
         UsbDeviceEvent::factory()->count($usbEvents)->by($shared)->create(['occurred_at' => '2026-11-03 10:00:00']);
     });
 }
 
-test('the company dashboard only measures the current organization, even for a person in both', function () {
+test('the company dashboard only measures the current organization, even for a person in both', function (): void {
     Carbon::setTestNow(Carbon::parse('2026-11-05 12:00:00', 'UTC'));
 
     $ownerA = User::factory()->withOrganization()->create();

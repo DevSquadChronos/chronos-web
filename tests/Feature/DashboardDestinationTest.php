@@ -30,7 +30,7 @@ function viewerWithDashboards(Organization $organization, array $dashboards): Us
     return $viewer;
 }
 
-test('a refused dashboard sends the viewer to the dashboard they can open, admin first, then user, then team', function (string $requested, array $dashboards, string $expected) {
+test('a refused dashboard sends the viewer to the dashboard they can open, admin first, then user, then team', function (string $requested, array $dashboards, string $expected): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $viewer       = viewerWithDashboards($organization, $dashboards);
@@ -56,7 +56,7 @@ test('a refused dashboard sends the viewer to the dashboard they can open, admin
     'team refused, nothing granted'        => ['team', [], 'user'],
 ]);
 
-test('a viewer who may open the admin dashboard lands on it even when other dashboards were granted', function () {
+test('a viewer who may open the admin dashboard lands on it even when other dashboards were granted', function (): void {
     $owner  = User::factory()->withOrganization()->create();
     $viewer = viewerWithDashboards($owner->currentOrganization, [
         OrganizationPermission::ViewUserDashboard,
@@ -74,7 +74,7 @@ test('a viewer who may open the admin dashboard lands on it even when other dash
             ->where('can.organization.viewTeamDashboard', false));
 });
 
-test('each default role lands on its own dashboard after signing in', function (string $role, string $component) {
+test('each default role lands on its own dashboard after signing in', function (string $role, string $component): void {
     $user = User::factory()->withOrganization(role: $role)->create();
 
     actingAs($user)
@@ -89,7 +89,7 @@ test('each default role lands on its own dashboard after signing in', function (
     'member'  => [DefaultOrganizationRoles::MEMBER, 'dashboard/user'],
 ]);
 
-test('no default role is ever refused a dashboard page it reaches from the app', function (string $role) {
+test('no default role is ever refused a dashboard page it reaches from the app', function (string $role): void {
     $user         = User::factory()->withOrganization(role: $role)->create();
     $organization = $user->currentOrganization;
 

@@ -10,6 +10,7 @@ use App\Models\Project;
 use App\Models\Role;
 use App\Models\Task;
 use App\Models\TaskTemplate;
+use App\Models\Timebox;
 use App\Models\TimeEntry;
 use App\Models\UsbDeviceEvent;
 use App\Models\UsbVolumeFile;
@@ -94,7 +95,7 @@ dataset('routes bound to another organization record', [
     'allowed-domains.destroy'          => ['delete', fn(array $b, Organization $a) => route('allowed-domains.destroy', ['organization' => $a->slug, 'allowedDomain' => $b['allowedDomain']->id])],
 ]);
 
-test('an owner reaching another organization record through their own organization gets a 404', function (string $method, Closure $url, array $payload = []) {
+test('an owner reaching another organization record through their own organization gets a 404', function (string $method, Closure $url, array $payload = []): void {
     $owner = User::factory()->withOrganization()->create();
     $other = organizationWithRecords();
 
@@ -103,7 +104,7 @@ test('an owner reaching another organization record through their own organizati
         ->assertNotFound();
 })->with('routes bound to another organization record');
 
-test('nothing in the other organization changes after a cross-organization attempt', function () {
+test('nothing in the other organization changes after a cross-organization attempt', function (): void {
     $owner = User::factory()->withOrganization()->create();
     $a     = $owner->currentOrganization;
     $other = organizationWithRecords();
@@ -113,7 +114,7 @@ test('nothing in the other organization changes after a cross-organization attem
     actingAs($owner)->delete(route('task-templates.destroy', ['organization' => $a->slug, 'taskTemplate' => $other['taskTemplate']->id]));
     actingAs($owner)->delete(route('time.entries.destroy', ['organization' => $a->slug, 'timeEntry' => $other['timeEntry']->id]));
 
-    $other['organization']->run(function () use ($other) {
+    $other['organization']->run(function () use ($other): void {
         expect($other['project']->fresh()->name)->toBe($other['project']->name)
             ->and(Role::query()->whereKey($other['role']->id)->exists())->toBeTrue()
             ->and(TaskTemplate::query()->whereKey($other['taskTemplate']->id)->exists())->toBeTrue()
@@ -121,7 +122,7 @@ test('nothing in the other organization changes after a cross-organization attem
     });
 });
 
-test('a task of another organization cannot be reached through an own project', function () {
+test('a task of another organization cannot be reached through an own project', function (): void {
     $owner = User::factory()->withOrganization()->create();
     $a     = $owner->currentOrganization;
     $other = organizationWithRecords();
@@ -133,7 +134,7 @@ test('a task of another organization cannot be reached through an own project', 
         ->assertNotFound();
 });
 
-test('a role of another organization cannot be assigned to a member', function () {
+test('a role of another organization cannot be assigned to a member', function (): void {
     $owner  = User::factory()->withOrganization()->create();
     $a      = $owner->currentOrganization;
     $member = activeMemberOf($a);
@@ -146,7 +147,7 @@ test('a role of another organization cannot be assigned to a member', function (
     expect(App\Models\OrganizationUser::roleSlugOf($a, $member))->toBe(DefaultOrganizationRoles::MEMBER);
 });
 
-test('a usb event of another organization cannot receive files through an own organization', function () {
+test('a usb event of another organization cannot receive files through an own organization', function (): void {
     $a      = Organization::factory()->create();
     $b      = Organization::factory()->create();
     $member = activeMemberOf($a);
@@ -163,7 +164,7 @@ test('a usb event of another organization cannot receive files through an own or
     expect(UsbVolumeFile::query()->count())->toBe(0);
 });
 
-test('a project of another organization cannot receive a task created through an own organization', function () {
+test('a project of another organization cannot receive a task created through an own organization', function (): void {
     $a      = Organization::factory()->create();
     $b      = Organization::factory()->create();
     $member = activeMemberOf($a);
@@ -182,7 +183,7 @@ test('a project of another organization cannot receive a task created through an
         ->and(DB::table('task_pins')->count())->toBe(0);
 });
 
-test('a usb event of another organization cannot be opened in the files sheet', function () {
+test('a usb event of another organization cannot be opened in the files sheet', function (): void {
     $owner  = User::factory()->withOrganization()->create();
     $a      = $owner->currentOrganization;
     $b      = Organization::factory()->create();
@@ -197,7 +198,7 @@ test('a usb event of another organization cannot be opened in the files sheet', 
         ->assertNotFound();
 });
 
-test('the usb devices tab of a member of another organization is not found', function () {
+test('the usb devices tab of a member of another organization is not found', function (): void {
     $owner    = User::factory()->withOrganization()->create();
     $a        = $owner->currentOrganization;
     $outsider = activeMemberOf(Organization::factory()->create());
@@ -207,7 +208,36 @@ test('the usb devices tab of a member of another organization is not found', fun
         ->assertNotFound();
 });
 
-test('the git remotes tab of a member of another organization is not found', function () {
+test('a timebox on a task of another organization cannot be reached through an own organization', function (string $method, string $routeName, array $payload): void {
+    $a      = Organization::factory()->create();
+    $b      = Organization::factory()->create();
+    $member = activeMemberOf($a);
+
+    $b->users()->attach($member, ['role_id' => $b->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
+
+    $project = $b->run(fn(): Project => Project::factory()->create());
+    attachToProject($b, $project, $member);
+
+    $task = $b->run(fn(): Task => Task::factory()->create(['project_id' => $project->id]));
+    $b->run(fn() => Timebox::factory()->create(['user_id' => $member->id, 'task_id' => $task->id, 'limit_seconds' => 7200]));
+
+    $before = DB::table('timeboxes')->get()->toArray();
+
+    $this->withHeaders(tokenHeaderFor($member))->json(
+        $method,
+        route($routeName, ['organization' => $a->slug, 'taskId' => $task->id]),
+        $payload,
+    )->assertNotFound();
+
+    expect(DB::table('timeboxes')->get()->toArray())->toEqual($before);
+})->with([
+    'create'              => ['POST', 'api.organizations.tasks.timebox.store', ['limit_seconds' => 3600, 'counts' => 'today', 'on_limit' => 'notify', 'warn_before_limit' => true]],
+    'edit'                => ['PATCH', 'api.organizations.tasks.timebox.update', ['limit_seconds' => 3600, 'counts' => 'today', 'on_limit' => 'notify', 'warn_before_limit' => true]],
+    'remove'              => ['DELETE', 'api.organizations.tasks.timebox.destroy', []],
+    'record notification' => ['POST', 'api.organizations.tasks.timebox.notifications.store', ['kind' => 'limit']],
+]);
+
+test('the git remotes tab of a member of another organization is not found', function (): void {
     $owner    = User::factory()->withOrganization()->create();
     $a        = $owner->currentOrganization;
     $outsider = activeMemberOf(Organization::factory()->create());

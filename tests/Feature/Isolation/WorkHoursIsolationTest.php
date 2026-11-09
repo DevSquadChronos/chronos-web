@@ -6,7 +6,7 @@ use App\Models\User;
 
 use function Pest\Laravel\actingAs;
 
-test('an owner cannot change expected hours of a member who only belongs to another workspace', function () {
+test('an owner cannot change expected hours of a member who only belongs to another workspace', function (): void {
     $ownerA = User::factory()->withOrganization()->create();
     $ownerB = User::factory()->withOrganization()->create();
     $b      = $ownerB->currentOrganization;

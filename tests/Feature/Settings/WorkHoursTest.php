@@ -17,7 +17,7 @@ function workHoursUrl(User $owner, ?User $member = null): string
         : route('workHours.members.update', ['organization' => $organization->slug, 'user' => $member->id]);
 }
 
-test('the owner sees the workspace default and every active member override', function () {
+test('the owner sees the workspace default and every active member override', function (): void {
     $owner        = User::factory()->withOrganization()->create(['name' => 'Ana Owner']);
     $organization = $owner->currentOrganization;
     $member       = activeMemberOf($organization);
@@ -37,7 +37,7 @@ test('the owner sees the workspace default and every active member override', fu
             ->where('members.1.expectedWeeklyHours', 30));
 });
 
-test('the owner changes the workspace default', function () {
+test('the owner changes the workspace default', function (): void {
     $owner = User::factory()->withOrganization()->create();
 
     actingAs($owner)->put(workHoursUrl($owner), ['expected_weekly_hours' => 36.5])->assertRedirect();
@@ -45,7 +45,7 @@ test('the owner changes the workspace default', function () {
     expect($owner->currentOrganization->fresh()->expectedWeeklyHours())->toBe(36.5);
 });
 
-test('expected hours must be between 0 and 80 in half hours', function (mixed $hours) {
+test('expected hours must be between 0 and 80 in half hours', function (mixed $hours): void {
     $owner = User::factory()->withOrganization()->create();
 
     actingAs($owner)->put(workHoursUrl($owner), ['expected_weekly_hours' => $hours])
@@ -58,7 +58,7 @@ test('expected hours must be between 0 and 80 in half hours', function (mixed $h
     'not a number' => ['forty'],
 ]);
 
-test('the owner sets and clears a member override', function () {
+test('the owner sets and clears a member override', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $member       = activeMemberOf($organization);
@@ -72,14 +72,14 @@ test('the owner sets and clears a member override', function () {
     expect($organization->users()->find($member->id)->pivot->expected_weekly_hours)->toBeNull();
 });
 
-test('a person outside the workspace cannot be given an override', function () {
+test('a person outside the workspace cannot be given an override', function (): void {
     $owner    = User::factory()->withOrganization()->create();
     $stranger = User::factory()->create();
 
     actingAs($owner)->put(workHoursUrl($owner, $stranger), ['expected_weekly_hours' => 20])->assertNotFound();
 });
 
-test('only the owner manages expected hours', function (string $role) {
+test('only the owner manages expected hours', function (string $role): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $viewer       = activeMemberOf($organization, $role);

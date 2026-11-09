@@ -7,11 +7,11 @@ use App\Support\DefaultOrganizationRoles;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Carbon;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Carbon::setTestNow(Carbon::parse('2026-11-05 23:00:00', 'UTC'));
 });
 
-test('focus is the longest uninterrupted active block per day, averaged per person and team', function () {
+test('focus is the longest uninterrupted active block per day, averaged per person and team', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $developer    = activeMemberOf($organization);
@@ -37,7 +37,7 @@ test('focus is the longest uninterrupted active block per day, averaged per pers
         ]);
 });
 
-test('focus is compared with the previous period in minutes', function () {
+test('focus is compared with the previous period in minutes', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $member       = activeMemberOf($organization);
@@ -48,7 +48,7 @@ test('focus is compared with the previous period in minutes', function () {
     expect(companyDashboardSlot($owner, 'focus')['change'])->toBe(['value' => 10, 'direction' => 'up']);
 });
 
-test('no activity means no focus figure', function () {
+test('no activity means no focus figure', function (): void {
     $owner = User::factory()->withOrganization()->create();
 
     expect(companyDashboardSlot($owner, 'focus')['companyAverageSeconds'])->toBeNull();

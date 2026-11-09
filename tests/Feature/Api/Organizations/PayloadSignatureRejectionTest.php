@@ -10,7 +10,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['signing.enforce' => true]);
 });
 
@@ -58,7 +58,7 @@ function screenshotRequestFor(Organization $organization, TrackingSession $sessi
     ];
 }
 
-test('a request without a signature gets 400 signature_missing', function (string $route) {
+test('a request without a signature gets 400 signature_missing', function (string $route): void {
     ['organization' => $organization, 'member' => $member, 'session' => $session] = rejectionContext();
 
     [$method, $path] = jsonSyncRoute($route, $organization, $session);
@@ -68,7 +68,7 @@ test('a request without a signature gets 400 signature_missing', function (strin
         ->assertExactJson(['code' => 'signature_missing']);
 })->with(jsonSyncRoutes());
 
-test('a screenshot upload without a signature gets 400 signature_missing', function () {
+test('a screenshot upload without a signature gets 400 signature_missing', function (): void {
     ['organization' => $organization, 'member' => $member, 'session' => $session] = rejectionContext();
 
     ['fields' => $fields, 'path' => $path] = screenshotRequestFor($organization, $session);
@@ -79,7 +79,7 @@ test('a screenshot upload without a signature gets 400 signature_missing', funct
         ->assertExactJson(['code' => 'signature_missing']);
 });
 
-test('a body changed by one byte after signing gets 400 signature_invalid', function (string $route) {
+test('a body changed by one byte after signing gets 400 signature_invalid', function (string $route): void {
     ['organization' => $organization, 'member' => $member, 'key' => $key, 'session' => $session] = rejectionContext();
 
     [$method, $path] = jsonSyncRoute($route, $organization, $session);
@@ -95,7 +95,7 @@ test('a body changed by one byte after signing gets 400 signature_invalid', func
         ->assertExactJson(['code' => 'signature_invalid']);
 })->with(jsonSyncRoutes());
 
-test('a malformed signature header gets 400 signature_invalid', function (string $signature) {
+test('a malformed signature header gets 400 signature_invalid', function (string $signature): void {
     ['organization' => $organization, 'member' => $member, 'key' => $key, 'session' => $session] = rejectionContext();
 
     [$method, $path] = jsonSyncRoute('time', $organization, $session);
@@ -120,7 +120,7 @@ test('a malformed signature header gets 400 signature_invalid', function (string
         ->assertExactJson(['code' => 'signature_invalid']);
 })->with(['no prefix', 'wrong prefix', 'not hex', 'too short', 'uppercase', 'garbage']);
 
-test('a signature made for another session path does not validate', function () {
+test('a signature made for another session path does not validate', function (): void {
     ['organization' => $organization, 'member' => $member, 'key' => $key, 'session' => $session] = rejectionContext();
 
     $otherSession = $organization->run(fn(): TrackingSession => TrackingSession::factory()->startedBy($member)->create());
@@ -136,7 +136,7 @@ test('a signature made for another session path does not validate', function () 
         ->assertExactJson(['code' => 'signature_invalid']);
 });
 
-test('a signature made for another HTTP method does not validate', function () {
+test('a signature made for another HTTP method does not validate', function (): void {
     ['organization' => $organization, 'member' => $member, 'key' => $key, 'session' => $session] = rejectionContext();
 
     [, $path] = jsonSyncRoute('time', $organization, $session);
@@ -149,7 +149,7 @@ test('a signature made for another HTTP method does not validate', function () {
         ->assertExactJson(['code' => 'signature_invalid']);
 });
 
-test('a signature over the decoded path does not validate', function () {
+test('a signature over the decoded path does not validate', function (): void {
     ['organization' => $organization, 'member' => $member, 'key' => $key] = rejectionContext();
 
     $organization->run(fn() => TrackingSession::factory()->startedBy($member)->create(['client_session_id' => 'my session']));
@@ -165,7 +165,7 @@ test('a signature over the decoded path does not validate', function () {
         ->assertExactJson(['code' => 'signature_invalid']);
 });
 
-test('a key id that is not the current one gets 409 signature_key_outdated', function (string $case) {
+test('a key id that is not the current one gets 409 signature_key_outdated', function (string $case): void {
     ['organization' => $organization, 'member' => $member, 'key' => $key, 'session' => $session] = rejectionContext();
 
     [$method, $path] = jsonSyncRoute('time', $organization, $session);
@@ -192,7 +192,7 @@ test('a key id that is not the current one gets 409 signature_key_outdated', fun
         ->assertExactJson(['code' => 'signature_key_outdated']);
 })->with(['unknown', 'other user', 'rotated out']);
 
-test('a signature without a key id header gets 409 signature_key_outdated', function () {
+test('a signature without a key id header gets 409 signature_key_outdated', function (): void {
     ['organization' => $organization, 'member' => $member, 'key' => $key, 'session' => $session] = rejectionContext();
 
     [$method, $path] = jsonSyncRoute('time', $organization, $session);
@@ -205,7 +205,7 @@ test('a signature without a key id header gets 409 signature_key_outdated', func
         ->assertExactJson(['code' => 'signature_key_outdated']);
 });
 
-test('a user without any key gets 409 signature_key_outdated', function () {
+test('a user without any key gets 409 signature_key_outdated', function (): void {
     ['organization' => $organization, 'member' => $member, 'key' => $key, 'session' => $session] = rejectionContext();
 
     [$method, $path] = jsonSyncRoute('time', $organization, $session);
@@ -218,7 +218,7 @@ test('a user without any key gets 409 signature_key_outdated', function () {
         ->assertExactJson(['code' => 'signature_key_outdated']);
 });
 
-test('a stored key that cannot be decrypted gets 409 signature_key_outdated', function () {
+test('a stored key that cannot be decrypted gets 409 signature_key_outdated', function (): void {
     ['organization' => $organization, 'member' => $member, 'key' => $key, 'session' => $session] = rejectionContext();
 
     [$method, $path] = jsonSyncRoute('time', $organization, $session);
@@ -232,7 +232,7 @@ test('a stored key that cannot be decrypted gets 409 signature_key_outdated', fu
         ->assertExactJson(['code' => 'signature_key_outdated']);
 });
 
-test('a missing signature is reported before an outdated key id', function () {
+test('a missing signature is reported before an outdated key id', function (): void {
     ['organization' => $organization, 'member' => $member, 'session' => $session] = rejectionContext();
 
     [$method, $path] = jsonSyncRoute('time', $organization, $session);
@@ -242,7 +242,7 @@ test('a missing signature is reported before an outdated key id', function () {
         ->assertExactJson(['code' => 'signature_missing']);
 });
 
-test('a screenshot with a changed image byte or signed field gets 400 signature_invalid', function (string $tamper) {
+test('a screenshot with a changed image byte or signed field gets 400 signature_invalid', function (string $tamper): void {
     ['organization' => $organization, 'member' => $member, 'key' => $key, 'session' => $session] = rejectionContext();
 
     ['fields' => $fields, 'path' => $path] = screenshotRequestFor($organization, $session);
@@ -263,7 +263,7 @@ test('a screenshot with a changed image byte or signed field gets 400 signature_
         ->assertExactJson(['code' => 'signature_invalid']);
 })->with(['image', 'captured_at', 'client_id', 'display_index']);
 
-test('a screenshot text field that was sent but not signed gets 400 signature_invalid', function () {
+test('a screenshot text field that was sent but not signed gets 400 signature_invalid', function (): void {
     ['organization' => $organization, 'member' => $member, 'key' => $key, 'session' => $session] = rejectionContext();
 
     ['fields' => $fields, 'path' => $path] = screenshotRequestFor($organization, $session);
@@ -276,7 +276,7 @@ test('a screenshot text field that was sent but not signed gets 400 signature_in
         ->assertExactJson(['code' => 'signature_invalid']);
 });
 
-test('a screenshot without an image gets 400 signature_invalid', function () {
+test('a screenshot without an image gets 400 signature_invalid', function (): void {
     ['organization' => $organization, 'member' => $member, 'key' => $key, 'session' => $session] = rejectionContext();
 
     ['fields' => $fields, 'path' => $path] = screenshotRequestFor($organization, $session);
@@ -289,7 +289,7 @@ test('a screenshot without an image gets 400 signature_invalid', function () {
         ->assertExactJson(['code' => 'signature_invalid']);
 });
 
-test('a tampered body that is also invalid is a 400, never a 422', function () {
+test('a tampered body that is also invalid is a 400, never a 422', function (): void {
     ['organization' => $organization, 'member' => $member, 'key' => $key, 'session' => $session] = rejectionContext();
 
     [$method, $path] = jsonSyncRoute('time', $organization, $session);
@@ -300,7 +300,7 @@ test('a tampered body that is also invalid is a 400, never a 422', function () {
     ])->assertStatus(400);
 });
 
-test('a bad signature is reported before the session is looked up', function () {
+test('a bad signature is reported before the session is looked up', function (): void {
     ['organization' => $organization, 'member' => $member, 'key' => $key] = rejectionContext();
 
     $path = "/api/organizations/{$organization->slug}/tracking/sessions/" . Str::uuid() . '/time';
@@ -311,7 +311,7 @@ test('a bad signature is reported before the session is looked up', function () 
     ])->assertStatus(400);
 });
 
-test('an unauthenticated request is still a 401, not a signature error', function () {
+test('an unauthenticated request is still a 401, not a signature error', function (): void {
     ['organization' => $organization, 'session' => $session] = rejectionContext();
 
     [$method, $path] = jsonSyncRoute('time', $organization, $session);

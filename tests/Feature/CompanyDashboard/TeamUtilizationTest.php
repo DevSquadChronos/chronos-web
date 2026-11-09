@@ -7,7 +7,7 @@ use App\Support\DefaultOrganizationRoles;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Carbon;
 
-beforeEach(function () {
+beforeEach(function (): void {
     // Week of 2–6 Nov 2026; "this week" on Friday = 5 weekdays, 40h default -> 40h expected per person.
     Carbon::setTestNow(Carbon::parse('2026-11-06 20:00:00', 'UTC'));
 });
@@ -17,7 +17,7 @@ function utilizationFor(User $owner, array $query = ['period' => 'week']): array
     return collect(companyDashboardSlot($owner, 'utilization', $query)['teams'])->keyBy('slug')->all();
 }
 
-test('utilization compares tracked hours with expected hours and flags capacity', function (float $trackedHours, ?string $flag) {
+test('utilization compares tracked hours with expected hours and flags capacity', function (float $trackedHours, ?string $flag): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $member       = activeMemberOf($organization);
@@ -35,7 +35,7 @@ test('utilization compares tracked hours with expected hours and flags capacity'
     '91% over'    => [36.4, 'over'],
 ]);
 
-test('a member override and the workspace default both set expected hours', function () {
+test('a member override and the workspace default both set expected hours', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $organization->update(['expected_weekly_hours' => 30]);
@@ -51,7 +51,7 @@ test('a member override and the workspace default both set expected hours', func
         ->and($team['percent'])->toBe(50);
 });
 
-test('a team expected to work zero hours has no percentage', function () {
+test('a team expected to work zero hours has no percentage', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $member       = activeMemberOf($organization);
@@ -63,7 +63,7 @@ test('a team expected to work zero hours has no percentage', function () {
         ->and($team['flag'])->toBeNull();
 });
 
-test('the team filter shows one row and deactivated members are left out', function () {
+test('the team filter shows one row and deactivated members are left out', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     activeMemberOf($organization);
