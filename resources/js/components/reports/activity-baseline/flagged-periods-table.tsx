@@ -1,7 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { CircleCheck, Film, Keyboard } from 'lucide-react';
-import ExportCsvLink from '@/components/export-csv-link';
 import { formatDay } from '@/components/reports/activity-baseline/daily-activity-chart';
+import ExportCsvLink from '@/components/reports/activity-baseline/export-csv-link';
 import { Button } from '@/components/ui/button';
 import { TABLE_HEAD_BAND_CLASSES } from '@/lib/dashboard';
 import { cn } from '@/lib/utils';

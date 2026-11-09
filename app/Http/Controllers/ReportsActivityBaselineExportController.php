@@ -2,7 +2,7 @@
 
 declare(strict_types = 1);
 
-namespace App\Http\Controllers\Reports;
+namespace App\Http\Controllers;
 
 use App\Actions\Reports\ActivityBaseline\BuildActivityBaselineExport;
 use App\Actions\Reports\ResolveReportQuery;
@@ -15,7 +15,7 @@ use App\Models\User;
 use Illuminate\Container\Attributes\CurrentUser;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
-class ActivityBaselineExportController
+class ReportsActivityBaselineExportController
 {
     public function __construct(
         private readonly ResolveReportWindow $resolveReportWindow,
