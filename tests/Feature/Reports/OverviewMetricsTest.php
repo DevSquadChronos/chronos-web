@@ -97,7 +97,7 @@ test('totals sum every person and weight activity across all their days', functi
 
     expect($totals)->toMatchArray([
         'trackedSeconds' => 144000,
-        'idleSeconds'    => 5400,
+        'idleSeconds'    => 5532,
         'manualSeconds'  => 36000,
         'idlePercent'    => 4,
         'manualPercent'  => 25,

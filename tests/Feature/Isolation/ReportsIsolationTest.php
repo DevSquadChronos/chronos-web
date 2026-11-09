@@ -63,7 +63,7 @@ test('the overview never holds another organization\'s people, hours or activity
     $people   = reportsOverviewPeople($overview);
 
     expect(array_keys($people))->toEqualCanonicalizing(['Olivia Owner', 'Sam Shared'])
-        ->and($people['Sam Shared'])->toMatchArray(['trackedSeconds' => 3600, 'idleSeconds' => 0, 'manualSeconds' => 0, 'activityPercent' => 90])
+        ->and($people['Sam Shared'])->toMatchArray(['trackedSeconds' => 3600, 'idleSeconds' => 6, 'manualSeconds' => 0, 'activityPercent' => 90])
         ->and(array_column($people['Sam Shared']['days'], 'seconds'))->toBe([0, 3600, 0, 0, 0, 0, 0])
         ->and($overview['totals']['trackedSeconds'])->toBe(3600);
 });

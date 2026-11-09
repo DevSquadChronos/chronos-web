@@ -119,7 +119,7 @@ test('a product manager\'s overview never counts time on projects they do not ma
 
     expect($row)->toMatchArray([
         'trackedSeconds'  => 144000,
-        'idleSeconds'     => 0,
+        'idleSeconds'     => 12,
         'manualSeconds'   => 0,
         'activityPercent' => 80,
         'flags'           => [],

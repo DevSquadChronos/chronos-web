@@ -97,8 +97,6 @@ class MeasureTrackedTime
         return Activity::query()
             ->joinSub($sessions, 'sessions', 'sessions.id', '=', 'activities.tracking_session_id')
             ->whereExists($withinTrackedTime)
-            ->where('activities.mouse_activity_percent', 0)
-            ->where('activities.keyboard_activity_percent', 0)
             ->where('activities.captured_at', '>=', $window->from->format($format))
             ->where('activities.captured_at', '<', $window->to->format($format))
             ->toBase()
