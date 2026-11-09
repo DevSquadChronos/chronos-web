@@ -2,9 +2,9 @@
 
 declare(strict_types = 1);
 
-use App\Services\TimeDoctor\Data\TimeDoctorProject;
-use App\Services\TimeDoctor\Data\TimeDoctorTask;
-use App\Services\TimeDoctor\Data\TimeDoctorUser;
+use App\Services\TimeDoctor\DTO\TimeDoctorProject;
+use App\Services\TimeDoctor\DTO\TimeDoctorTask;
+use App\Services\TimeDoctor\DTO\TimeDoctorUser;
 use App\Services\TimeDoctor\Exceptions\TimeDoctorException;
 use App\Services\TimeDoctor\Exceptions\TimeDoctorInvalidCredentialsException;
 use App\Services\TimeDoctor\Exceptions\TimeDoctorLoginLockedException;
@@ -18,16 +18,11 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Sleep;
 
 beforeEach(function (): void {
-    config([
-        'services.time_doctor.base_url'     => 'https://td.test',
-        'services.time_doctor.max_attempts' => 5,
-    ]);
+    config(['services.time_doctor.base_url' => 'https://td.test']);
 
     Http::preventStrayRequests();
-    Sleep::fake();
 });
 
 /** @return list<array<string, mixed>> */
@@ -70,7 +65,6 @@ it('throws locked without retrying on too many failed logins', function (): void
     expect(fn() => tdService()->login('a@b.com', 'secret'))->toThrow(TimeDoctorLoginLockedException::class);
 
     Http::assertSentCount(1);
-    Sleep::assertNeverSlept();
 });
 
 it('throws invalid credentials on wrong password', function (): void {
@@ -239,29 +233,7 @@ it('treats zero time as running and an empty worklog as empty', function (): voi
         ->and(tdService()->worklog('tok', 'c1', 'u1', $from, $from))->toBe([]);
 });
 
-it('retries a 429 honouring Retry-After', function (): void {
-    Http::fake(['*' => Http::sequence()
-        ->push('', 429, ['Retry-After' => '7'])
-        ->push(['data' => tdUsers(1)])]);
-
-    expect(tdService()->users('tok', 'c1')->first())->toHaveCount(1);
-
-    Http::assertSentCount(2);
-    Sleep::assertSequence([Sleep::for(7)->seconds()]);
-});
-
-it('retries a 429 with exponential backoff when no Retry-After', function (): void {
-    Http::fake(['*' => Http::sequence()
-        ->push('', 429)
-        ->push('', 429)
-        ->push(['data' => tdUsers(1)])]);
-
-    expect(tdService()->users('tok', 'c1')->first())->toHaveCount(1);
-
-    Sleep::assertSequence([Sleep::for(1)->seconds(), Sleep::for(2)->seconds()]);
-});
-
-it('throws a retryable exception when 429 never stops', function (): void {
+it('makes a single attempt and throws a retryable exception honouring Retry-After on 429', function (): void {
     Http::fake(['*' => Http::response('', 429, ['Retry-After' => '12'])]);
 
     $caught = null;
@@ -276,22 +248,50 @@ it('throws a retryable exception when 429 never stops', function (): void {
         ->and($caught?->retryAfter)->toBe(12)
         ->and($caught?->status)->toBe(429);
 
-    Http::assertSentCount(5);
-    Sleep::assertSleptTimes(4);
+    Http::assertSentCount(1);
 });
 
-it('retries 5xx responses', function (): void {
-    Http::fake(['*' => Http::sequence()
-        ->push('', 503)
-        ->push('', 500)
-        ->push(['data' => tdUsers(1)])]);
+it('keeps a Retry-After longer than a minute for the job to release with', function (): void {
+    Http::fake(['*' => Http::response('', 429, ['Retry-After' => '3600'])]);
 
-    expect(tdService()->users('tok', 'c1')->first())->toHaveCount(1);
+    $caught = null;
 
-    Http::assertSentCount(3);
+    try {
+        tdService()->users('tok', 'c1')->all();
+    } catch (TimeDoctorRetryableException $e) {
+        $caught = $e;
+    }
+
+    expect($caught?->retryAfter)->toBe(3600);
+
+    Http::assertSentCount(1);
 });
 
-it('retries connection failures then reports retryable', function (): void {
+it('falls back to a default delay when 429 has no Retry-After', function (): void {
+    Http::fake(['*' => Http::response('', 429)]);
+
+    $caught = null;
+
+    try {
+        tdService()->users('tok', 'c1')->all();
+    } catch (TimeDoctorRetryableException $e) {
+        $caught = $e;
+    }
+
+    expect($caught?->retryAfter)->toBe(30);
+
+    Http::assertSentCount(1);
+});
+
+it('makes a single attempt and throws a retryable exception on 5xx', function (int $status): void {
+    Http::fake(['*' => Http::response('', $status)]);
+
+    expect(fn() => tdService()->users('tok', 'c1')->all())->toThrow(TimeDoctorRetryableException::class);
+
+    Http::assertSentCount(1);
+})->with([500, 503]);
+
+it('makes a single attempt and reports retryable on a connection failure', function (): void {
     $attempts = 0;
 
     Http::fake(['*' => function () use (&$attempts): never {
@@ -302,7 +302,7 @@ it('retries connection failures then reports retryable', function (): void {
 
     expect(fn() => tdService()->users('tok', 'c1')->all())->toThrow(TimeDoctorRetryableException::class);
 
-    expect($attempts)->toBe(5);
+    expect($attempts)->toBe(1);
 });
 
 it('does not leak the token through a connection failure', function (): void {
@@ -323,30 +323,12 @@ it('does not leak the token through a connection failure', function (): void {
         ->and($caught?->getMessage())->not->toContain('secret-token');
 });
 
-it('throws at once with the full wait when Retry-After exceeds the sleep cap', function (): void {
-    Http::fake(['*' => Http::response('', 429, ['Retry-After' => '3600'])]);
-
-    $caught = null;
-
-    try {
-        tdService()->users('tok', 'c1')->all();
-    } catch (TimeDoctorRetryableException $e) {
-        $caught = $e;
-    }
-
-    expect($caught?->retryAfter)->toBe(3600);
-
-    Http::assertSentCount(1);
-    Sleep::assertNeverSlept();
-});
-
 it('throws token expired on 401 without retrying', function (): void {
     Http::fake(['*' => Http::response('', 401)]);
 
     expect(fn() => tdService()->authorization('tok'))->toThrow(TimeDoctorTokenExpiredException::class);
 
     Http::assertSentCount(1);
-    Sleep::assertNeverSlept();
 });
 
 it('throws a plain exception on other 4xx without retrying', function (int $status): void {
@@ -366,7 +348,6 @@ it('throws a plain exception on other 4xx without retrying', function (int $stat
         ->and($caught?->status)->toBe($status);
 
     Http::assertSentCount(1);
-    Sleep::assertNeverSlept();
 })->with([400, 403, 404, 422]);
 
 it('never leaks the token into logged context', function (): void {

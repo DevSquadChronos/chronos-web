@@ -58,8 +58,7 @@ return [
     ],
 
     'time_doctor' => [
-        'base_url'     => env('TIME_DOCTOR_BASE_URL', 'https://api2.timedoctor.com'),
-        'max_attempts' => (int) (env('TIME_DOCTOR_MAX_ATTEMPTS') ?: 5),
+        'base_url' => env('TIME_DOCTOR_BASE_URL', 'https://api2.timedoctor.com'),
     ],
 
     'slack' => [

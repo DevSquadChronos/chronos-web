@@ -6,7 +6,7 @@ namespace App\Services\TimeDoctor\Exceptions;
 
 use Throwable;
 
-/** Rate limit, outage or network failure that outlasted the retry budget; the caller may retry later. */
+/** Rate limit, outage or network failure that that the caller may retry later after `retryAfter` seconds. */
 class TimeDoctorRetryableException extends TimeDoctorException
 {
     public function __construct(string $message, public readonly int $retryAfter, ?int $status = null, ?Throwable $previous = null)
@@ -14,7 +14,7 @@ class TimeDoctorRetryableException extends TimeDoctorException
         parent::__construct($message, $status, $previous);
     }
 
-    public static function exhausted(?int $status, int $retryAfter): self
+    public static function unavailable(?int $status, int $retryAfter): self
     {
         $reason = $status === null ? 'a connection failure' : "status {$status}";
 
