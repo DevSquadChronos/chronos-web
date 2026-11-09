@@ -40,7 +40,7 @@ function qaAlertPayload(array $overrides = []): array
     ];
 }
 
-test('the alert sheet offers the short QA windows outside production', function () {
+test('the alert sheet offers the short QA windows outside production', function (): void {
     [$owner, $organization] = qaAlertsOwner();
 
     actingAs($owner)
@@ -51,7 +51,7 @@ test('the alert sheet offers the short QA windows outside production', function 
             ->where('formOptions.triggers.thresholds.0', 1));
 });
 
-test('the normal store accepts the short QA windows outside production', function (array $overrides, array $expected) {
+test('the normal store accepts the short QA windows outside production', function (array $overrides, array $expected): void {
     [$owner, $organization] = qaAlertsOwner();
 
     actingAs($owner)
@@ -77,7 +77,7 @@ test('the normal store accepts the short QA windows outside production', functio
     ],
 ]);
 
-test('the sheet hides the short QA windows in production', function () {
+test('the sheet hides the short QA windows in production', function (): void {
     [$owner, $organization] = qaAlertsOwner();
 
     app()->detectEnvironment(fn() => 'production');
@@ -90,7 +90,7 @@ test('the sheet hides the short QA windows in production', function () {
             ->where('formOptions.triggers.everyHours', fn($options) => !in_array('0.1', $options->all(), true)));
 });
 
-test('the normal store rejects the short QA windows in production', function (array $overrides, string $field) {
+test('the normal store rejects the short QA windows in production', function (array $overrides, string $field): void {
     [$owner, $organization] = qaAlertsOwner();
 
     app()->detectEnvironment(fn() => 'production');
