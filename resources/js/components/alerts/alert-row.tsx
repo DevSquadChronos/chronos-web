@@ -37,6 +37,8 @@ const TYPE_ICONS: Record<AlertTypeValue, LucideIcon> = {
 
 export const ALERT_CELL_CLASSES = 'px-3 py-3 align-middle first:pl-6 last:pr-6';
 
+export const HIDE_BELOW_MD_CLASSES = 'hidden md:table-cell';
+
 function TwoLine({
     title,
     meta,
@@ -111,19 +113,19 @@ export default function AlertRow({
                     <TwoLine title={alert.name} meta={alert.triggerSummary} />
                 </Link>
             </td>
-            <td className={ALERT_CELL_CLASSES}>
+            <td className={`${ALERT_CELL_CLASSES} ${HIDE_BELOW_MD_CLASSES}`}>
                 <Badge variant="tint">
                     <TypeIcon aria-hidden="true" />
                     {alert.typeLabel}
                 </Badge>
             </td>
-            <td className={ALERT_CELL_CLASSES}>
+            <td className={`${ALERT_CELL_CLASSES} ${HIDE_BELOW_MD_CLASSES}`}>
                 <TwoLine
                     title={alert.projectsLabel}
                     meta={`${alert.peopleLabel} · reaches ${alert.reachLabel}`}
                 />
             </td>
-            <td className={ALERT_CELL_CLASSES}>
+            <td className={`${ALERT_CELL_CLASSES} ${HIDE_BELOW_MD_CLASSES}`}>
                 <span className="block truncate" title={alert.notifiesLabel}>
                     {alert.notifiesLabel}
                 </span>
