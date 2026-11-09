@@ -2,7 +2,6 @@
 
 declare(strict_types = 1);
 
-use App\Actions\Reports\ResolveProjectPendingSync;
 use App\Models\Organization;
 use App\Models\Project;
 use App\Models\TimeEntry;
@@ -265,57 +264,4 @@ test('with a project filter a person only lists the selected project', function 
     expect(array_column($person['projects'], 'name'))->toBe(['Borealis'])
         ->and($person['projectCount'])->toBe(1)
         ->and($person['projects'][0]['share'])->toBe(100);
-});
-
-test('a client project with hours not in the os hub shows them as pending', function () {
-    ['owner' => $owner, 'organization' => $organization, 'project' => $apollo] = reportsOrganization();
-
-    $borealis = hoursByProjectProject($organization, 'Borealis');
-
-    reportsTrack($organization, $owner, $apollo, seconds: 12 * HOURS_BY_PROJECT_HOUR);
-    reportsTrack($organization, $owner, $borealis, '2026-10-22 10:00:00', 2 * HOURS_BY_PROJECT_HOUR);
-
-    $this->mock(ResolveProjectPendingSync::class)
-        ->shouldReceive('handle')
-        ->andReturnUsing(fn(int $projectId) => $projectId === $apollo->id ? 6 * HOURS_BY_PROJECT_HOUR : 0);
-
-    $section  = reportsHoursByProject($owner);
-    $projects = collect($section['projects'])->keyBy('name');
-
-    expect($projects['Apollo']['sync'])->toBe(['status' => 'pending', 'pendingSeconds' => 21600])
-        ->and($projects['Borealis']['sync'])->toBe(['status' => 'synced', 'pendingSeconds' => 0])
-        ->and($section['pendingSeconds'])->toBe(21600);
-});
-
-test('the pending total is the sum over the listed projects', function () {
-    ['owner' => $owner, 'organization' => $organization, 'project' => $apollo] = reportsOrganization();
-
-    $borealis = hoursByProjectProject($organization, 'Borealis');
-
-    reportsTrack($organization, $owner, $apollo, seconds: 8 * HOURS_BY_PROJECT_HOUR);
-    reportsTrack($organization, $owner, $borealis, '2026-10-22 10:00:00', 4 * HOURS_BY_PROJECT_HOUR);
-
-    $this->mock(ResolveProjectPendingSync::class)
-        ->shouldReceive('handle')
-        ->andReturnUsing(fn(int $projectId) => $projectId === $apollo->id ? 7200 : 3600);
-
-    $section = reportsHoursByProject($owner);
-
-    expect($section['pendingSeconds'])->toBe(10800)
-        ->and(reportsHoursByProject($owner, ['project' => [$borealis->id]])['pendingSeconds'])->toBe(3600);
-});
-
-test('pending time never exceeds the tracked time and every project is synced or pending', function () {
-    ['owner' => $owner, 'organization' => $organization] = reportsOrganization();
-
-    foreach (range(1, 6) as $hours) {
-        reportsTrack($organization, $owner, hoursByProjectProject($organization, "Project {$hours}"), '2026-10-21 10:00:00', $hours * HOURS_BY_PROJECT_HOUR + 59);
-    }
-
-    $section = reportsHoursByProject($owner);
-
-    expect($section['projects'])->each(fn($project) => $project->sync->status->toBeIn(['synced', 'pending']))
-        ->and(collect($section['projects'])->every(fn(array $project) => $project['sync']['pendingSeconds'] <= $project['seconds']))->toBeTrue()
-        ->and(collect($section['projects'])->every(fn(array $project) => ($project['sync']['status'] === 'pending') === ($project['sync']['pendingSeconds'] > 0)))->toBeTrue()
-        ->and($section['pendingSeconds'])->toBe(array_sum(array_map(fn(array $project) => $project['sync']['pendingSeconds'], $section['projects'])));
 });

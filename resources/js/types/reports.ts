@@ -36,8 +36,6 @@ export type ReportTabOption = {
     label: string;
 };
 
-export type SyncStatus = 'synced' | 'pending' | 'not-synced';
-
 export type HoursByProjectSlice = {
     key: string;
     label: string;
@@ -60,7 +58,6 @@ export type HoursByProjectProject = {
     seconds: number;
     share: number;
     peopleCount: number;
-    sync: { status: SyncStatus; pendingSeconds: number };
     people: HoursByProjectPerson[];
 };
 
@@ -84,7 +81,6 @@ export type HoursByProjectPersonRow = {
 
 export type HoursByProject = {
     totalSeconds: number;
-    pendingSeconds: number;
     projectCount: number;
     peopleCount: number;
     slices: HoursByProjectSlice[];

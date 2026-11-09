@@ -22,8 +22,6 @@ class BuildHoursByProject
 {
     private const int CHART_PROJECTS = 5;
 
-    public function __construct(private readonly ResolveProjectPendingSync $resolveProjectPendingSync) {}
-
     public function handle(Organization $organization, ReportQueryDTO $query): HoursByProjectDTO
     {
         $rows = $this->trackedSeconds($query);
@@ -31,7 +29,7 @@ class BuildHoursByProject
         $totalSeconds = (int) $rows->sum('seconds');
 
         if ($totalSeconds === 0) {
-            return new HoursByProjectDTO(0, 0, 0, [], [], []);
+            return new HoursByProjectDTO(0, 0, [], [], []);
         }
 
         $projectNames = $this->projectNames($rows);
@@ -49,7 +47,6 @@ class BuildHoursByProject
 
         return new HoursByProjectDTO(
             totalSeconds: $totalSeconds,
-            pendingSeconds: array_sum(array_column(array_column($projects, 'sync'), 'pendingSeconds')),
             peopleCount: $rows->pluck('user_id')->unique()->count(),
             slices: $this->slices($projects),
             projects: $projects,
@@ -138,7 +135,6 @@ class BuildHoursByProject
             'seconds'     => $seconds,
             'share'       => $share,
             'peopleCount' => $group->count(),
-            'sync'        => $this->sync($projectId, $seconds),
             'people'      => $group
                 ->map(fn(object $row) => [
                     'id'      => (int) $row->user_id,
@@ -152,14 +148,6 @@ class BuildHoursByProject
                 ->values()
                 ->all(),
         ];
-    }
-
-    /** @return array{status: string, pendingSeconds: int} */
-    private function sync(int $projectId, int $seconds): array
-    {
-        $pendingSeconds = $this->resolveProjectPendingSync->handle($projectId, $seconds);
-
-        return ['status' => $pendingSeconds > 0 ? 'pending' : 'synced', 'pendingSeconds' => $pendingSeconds];
     }
 
     /**
