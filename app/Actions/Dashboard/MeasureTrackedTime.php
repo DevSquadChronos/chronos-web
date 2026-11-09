@@ -89,18 +89,10 @@ class MeasureTrackedTime
         $withinTrackedTime = TimeEntry::query()
             ->whereColumn('time_entries.user_id', 'sessions.user_id')
             ->whereColumn('time_entries.started_at', '<=', 'activities.captured_at')
-            ->where(fn(Builder $query) => $query
+            ->where(fn(TimeEntriesBuilder $query) => $query
                 ->whereNull('time_entries.ended_at')
                 ->orWhereColumn('time_entries.ended_at', '>', 'activities.captured_at'))
-            ->when($projectIds !== null, fn(Builder $query) => $query->whereIn('time_entries.project_id', $projectIds ?? []));
-
-        $withinTrackedTime = TimeEntry::query()
-            ->whereColumn('time_entries.user_id', 'sessions.user_id')
-            ->whereColumn('time_entries.started_at', '<=', 'activities.captured_at')
-            ->where(fn(Builder $query) => $query
-                ->whereNull('time_entries.ended_at')
-                ->orWhereColumn('time_entries.ended_at', '>', 'activities.captured_at'))
-            ->when($projectIds !== null, fn(Builder $query) => $query->whereIn('time_entries.project_id', $projectIds ?? []));
+            ->when($projectIds !== null, fn(TimeEntriesBuilder $query) => $query->whereIn('time_entries.project_id', $projectIds ?? []));
 
         return Activity::query()
             ->joinSub($sessions, 'sessions', 'sessions.id', '=', 'activities.tracking_session_id')
