@@ -10,7 +10,7 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        if (app()->isProduction()) {
+        if (app()->isProduction() || (bool) config('app.production_seeder')) {
             $this->call([ProductionSeeder::class]);
 
             return;

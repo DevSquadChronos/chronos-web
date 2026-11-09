@@ -21,7 +21,7 @@ class ListUsbVolumeFiles
         $event = UsbDeviceEvent::query()->forMember($member)->findOrFail($usbDeviceEventId);
 
         return $event->files()
-            ->when($search, function (Builder $query, string $search) {
+            ->when($search, function (Builder $query, string $search): void {
                 $term = '%' . addcslashes($search, '%_\\') . '%';
 
                 $query->whereAny(['name', 'parent_path'], 'like', $term);

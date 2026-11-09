@@ -36,7 +36,7 @@ function latestAdjustmentFor(Organization $organization, TimeEntry $entry): Time
     );
 }
 
-test('an admin edits a member entry, and the change is attributed to the admin', function () {
+test('an admin edits a member entry, and the change is attributed to the admin', function (): void {
     [$organization, $admin, $member, $project, $entry] = memberWriteFixture();
 
     actingAs($admin)
@@ -65,7 +65,7 @@ test('an admin edits a member entry, and the change is attributed to the admin',
         ->and($adjustment->reason)->toBe('The tracker stopped early');
 });
 
-test('the overlap check runs against the member own day, not the viewer one', function () {
+test('the overlap check runs against the member own day, not the viewer one', function (): void {
     [$organization, $admin, $member, $project, $entry] = memberWriteFixture();
 
     editTimeEntryFor($organization, $member, $project, '2026-09-15T14:00:00Z', '2026-09-15T15:00:00Z');
@@ -82,7 +82,7 @@ test('the overlap check runs against the member own day, not the viewer one', fu
         ->assertSessionHasErrors('started_at');
 });
 
-test('the overlap message uses the member timezone, not the viewer one', function () {
+test('the overlap message uses the member timezone, not the viewer one', function (): void {
     [$organization, $admin, $member, $project, $entry] = memberWriteFixture();
 
     $admin->update(['timezone' => 'Asia/Tokyo']);
@@ -102,7 +102,7 @@ test('the overlap message uses the member timezone, not the viewer one', functio
         ->assertSessionHasErrors(['started_at' => 'Overlaps 11:00 AM – 12:00 PM (Notion: DevSquad)']);
 });
 
-test('the overlap message hides a project the manager cannot see', function () {
+test('the overlap message hides a project the manager cannot see', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -129,7 +129,7 @@ test('the overlap message hides a project the manager cannot see', function () {
     expect(session('errors')->first('started_at'))->not->toContain('Private Project');
 });
 
-test('an admin own entries do not collide with the member day', function () {
+test('an admin own entries do not collide with the member day', function (): void {
     [$organization, $admin, $member, $project, $entry] = memberWriteFixture();
 
     $adminProject = editTimeProjectFor($organization, $admin, 'Admin Project');
@@ -147,7 +147,7 @@ test('an admin own entries do not collide with the member day', function () {
         ->assertSessionHasNoErrors();
 });
 
-test('the entry window is bounded by the member timezone', function () {
+test('the entry window is bounded by the member timezone', function (): void {
     [$organization, $admin, $member, $project, $entry] = memberWriteFixture();
 
     $member->update(['timezone' => 'Asia/Tokyo']);
@@ -165,7 +165,7 @@ test('the entry window is bounded by the member timezone', function () {
         ->assertSessionHasErrors('ended_at');
 });
 
-test('a developer cannot edit another member entry', function () {
+test('a developer cannot edit another member entry', function (): void {
     [$organization, , $member, $project, $entry] = memberWriteFixture();
 
     $developer = activeMemberOf($organization, DefaultOrganizationRoles::MEMBER);
@@ -178,7 +178,7 @@ test('a developer cannot edit another member entry', function () {
         ->assertNotFound();
 });
 
-test('a valid member paired with somebody else entry is refused', function () {
+test('a valid member paired with somebody else entry is refused', function (): void {
     [$organization, $admin, $member, $project] = memberWriteFixture();
 
     $adminProject = editTimeProjectFor($organization, $admin, 'Admin Project');
@@ -192,7 +192,7 @@ test('a valid member paired with somebody else entry is refused', function () {
         ->assertNotFound();
 });
 
-test('a deactivated member day refuses writes even with a valid payload', function () {
+test('a deactivated member day refuses writes even with a valid payload', function (): void {
     [$organization, $admin, $member, $project, $entry] = memberWriteFixture();
 
     $organization->users()->updateExistingPivot($member->id, ['deactivated_at' => now()]);
@@ -205,7 +205,7 @@ test('a deactivated member day refuses writes even with a valid payload', functi
         ->assertNotFound();
 });
 
-test('the owner time cannot be edited by an admin', function () {
+test('the owner time cannot be edited by an admin', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -222,7 +222,7 @@ test('the owner time cannot be edited by an admin', function () {
         ->assertNotFound();
 });
 
-test('a manager cannot edit an entry logged outside their shared projects', function () {
+test('a manager cannot edit an entry logged outside their shared projects', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -243,7 +243,7 @@ test('a manager cannot edit an entry logged outside their shared projects', func
         ->assertNotFound();
 });
 
-test('a stale version is still refused when acting for a member', function () {
+test('a stale version is still refused when acting for a member', function (): void {
     [$organization, $admin, $member, $project, $entry] = memberWriteFixture();
 
     actingAs($admin)
@@ -257,7 +257,7 @@ test('a stale version is still refused when acting for a member', function () {
         ->assertSessionHasErrors('version');
 });
 
-test('a running entry of a member cannot be edited', function () {
+test('a running entry of a member cannot be edited', function (): void {
     [$organization, $admin, $member, $project] = memberWriteFixture();
 
     $running = editTimeEntryFor($organization, $member, $project, '2026-09-15T18:00:00Z', null);
@@ -270,7 +270,7 @@ test('a running entry of a member cannot be edited', function () {
         ->assertSessionHasErrors('ended_at');
 });
 
-test('an admin adds an entry that belongs to the member, not to themselves', function () {
+test('an admin adds an entry that belongs to the member, not to themselves', function (): void {
     [$organization, $admin, $member, $project] = memberWriteFixture();
 
     actingAs($admin)
@@ -296,7 +296,7 @@ test('an admin adds an entry that belongs to the member, not to themselves', fun
         ->and($adjustment->action)->toBe(TimeEntryAdjustmentAction::Created);
 });
 
-test('an admin cannot add an entry to a project the member is not on', function () {
+test('an admin cannot add an entry to a project the member is not on', function (): void {
     [$organization, $admin, $member] = memberWriteFixture();
 
     $foreignProject = editTimeProjectFor($organization, $admin, 'Admin Only Project');
@@ -309,7 +309,7 @@ test('an admin cannot add an entry to a project the member is not on', function 
         ->assertSessionHasErrors('project_id');
 });
 
-test('a manager cannot add an entry outside the projects they share with the member', function () {
+test('a manager cannot add an entry outside the projects they share with the member', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -336,7 +336,7 @@ test('a manager cannot add an entry outside the projects they share with the mem
         ->assertSessionHasNoErrors();
 });
 
-test('adding for a deactivated member is refused', function () {
+test('adding for a deactivated member is refused', function (): void {
     [$organization, $admin, $member, $project] = memberWriteFixture();
 
     $organization->users()->updateExistingPivot($member->id, ['deactivated_at' => now()]);
@@ -349,7 +349,7 @@ test('adding for a deactivated member is refused', function () {
         ->assertNotFound();
 });
 
-test('an admin removes a member entry, keeping its screenshots and naming the admin', function () {
+test('an admin removes a member entry, keeping its screenshots and naming the admin', function (): void {
     [$organization, $admin, $member, $project, $entry] = memberWriteFixture();
 
     $organization->run(fn() => Screenshot::factory()->forEntry($entry)->create([
@@ -378,7 +378,7 @@ test('an admin removes a member entry, keeping its screenshots and naming the ad
     });
 });
 
-test('removing for a deactivated member is refused', function () {
+test('removing for a deactivated member is refused', function (): void {
     [$organization, $admin, $member, , $entry] = memberWriteFixture();
 
     $organization->users()->updateExistingPivot($member->id, ['deactivated_at' => now()]);

@@ -4,7 +4,7 @@ declare(strict_types = 1);
 
 use App\Models\User;
 
-test('correct credentials return a token and the member identity', function () {
+test('correct credentials return a token and the member identity', function (): void {
     $user = User::factory()->create(['email' => 'member@example.com']);
 
     $response = $this->postJson('/api/auth/login', [
@@ -14,11 +14,11 @@ test('correct credentials return a token and the member identity', function () {
 
     $response->assertOk();
     $response->assertJsonStructure(['token', 'member' => ['id', 'email', 'name']]);
-    expect($response->json('member.email'))->toBe('member@example.com');
-    expect($response->json('token'))->toBeString()->not->toBeEmpty();
+    expect($response->json('member.email'))->toBe('member@example.com')
+        ->and($response->json('token'))->toBeString()->not->toBeEmpty();
 });
 
-test('wrong password and unknown email produce byte-identical 401 bodies', function () {
+test('wrong password and unknown email produce byte-identical 401 bodies', function (): void {
     $user = User::factory()->create(['email' => 'member@example.com']);
 
     $wrongPassword = $this->postJson('/api/auth/login', [
@@ -33,11 +33,11 @@ test('wrong password and unknown email produce byte-identical 401 bodies', funct
 
     $wrongPassword->assertStatus(401);
     $unknownEmail->assertStatus(401);
-    expect($wrongPassword->getContent())->toBe($unknownEmail->getContent());
-    expect($wrongPassword->json())->toBe(['error' => 'invalid_credentials']);
+    expect($wrongPassword->getContent())->toBe($unknownEmail->getContent())
+        ->and($wrongPassword->json())->toBe(['error' => 'invalid_credentials']);
 });
 
-test('correct credentials with an unverified email return a distinct 403', function () {
+test('correct credentials with an unverified email return a distinct 403', function (): void {
     User::factory()->unverified()->create(['email' => 'unverified@example.com']);
 
     $response = $this->postJson('/api/auth/login', [
@@ -49,7 +49,7 @@ test('correct credentials with an unverified email return a distinct 403', funct
     $response->assertJson(['error' => 'email_not_verified']);
 });
 
-test('the 7th rapid login attempt for the same email and IP is throttled', function () {
+test('the 7th rapid login attempt for the same email and IP is throttled', function (): void {
     User::factory()->create(['email' => 'member@example.com']);
 
     $payload = ['email' => 'member@example.com', 'password' => 'not-the-password'];

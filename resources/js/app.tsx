@@ -1,4 +1,7 @@
+import '@/sentry';
+
 import { createInertiaApp, router } from '@inertiajs/react';
+import * as Sentry from '@sentry/react';
 import { toast } from 'sonner';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
@@ -43,10 +46,18 @@ createInertiaApp({
     strictMode: true,
     withApp(app) {
         return (
-            <TooltipProvider delayDuration={0}>
-                {app}
-                <Toaster position="top-right" />
-            </TooltipProvider>
+            <Sentry.ErrorBoundary
+                fallback={
+                    <div className="flex min-h-screen items-center justify-center p-6 text-center text-sm text-muted-foreground">
+                        Something went wrong. Please reload the page.
+                    </div>
+                }
+            >
+                <TooltipProvider delayDuration={0}>
+                    {app}
+                    <Toaster position="top-right" />
+                </TooltipProvider>
+            </Sentry.ErrorBoundary>
         );
     },
     progress: {

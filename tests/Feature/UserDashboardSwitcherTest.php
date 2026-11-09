@@ -10,7 +10,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
 
-test('managers can switch to the team dashboard, members cannot', function (string $role, bool $canViewTeam) {
+test('managers can switch to the team dashboard, members cannot', function (string $role, bool $canViewTeam): void {
     $user = User::factory()->withOrganization(role: $role)->create();
 
     actingAs($user)
@@ -21,7 +21,7 @@ test('managers can switch to the team dashboard, members cannot', function (stri
     'member'  => [DefaultOrganizationRoles::MEMBER, false],
 ]);
 
-test('owners and workspace admins get neither the user nor the team dashboard to switch between', function (string $role) {
+test('owners and workspace admins get neither the user nor the team dashboard to switch between', function (string $role): void {
     $user = User::factory()->withOrganization(role: $role)->create();
 
     actingAs($user)
@@ -35,7 +35,7 @@ test('owners and workspace admins get neither the user nor the team dashboard to
     DefaultOrganizationRoles::ADMIN,
 ]);
 
-test('the switcher follows the team dashboard permission rather than the role', function () {
+test('the switcher follows the team dashboard permission rather than the role', function (): void {
     $member = User::factory()
         ->withOrganization(role: DefaultOrganizationRoles::MEMBER)
         ->withOrganizationPermission(OrganizationPermission::ViewTeamDashboard)
@@ -46,7 +46,7 @@ test('the switcher follows the team dashboard permission rather than the role', 
         ->assertInertia(fn(Assert $page) => $page->where('can.organization.viewTeamDashboard', true));
 });
 
-test('the team dashboard scope follows the role of whoever may open it', function (string $role, DashboardScope $scope) {
+test('the team dashboard scope follows the role of whoever may open it', function (string $role, DashboardScope $scope): void {
     $user = User::factory()->withOrganization(role: $role)->withOrganizationPermission(OrganizationPermission::ViewTeamDashboard)->create();
 
     actingAs($user)
@@ -59,7 +59,7 @@ test('the team dashboard scope follows the role of whoever may open it', functio
     'manager' => [DefaultOrganizationRoles::MANAGER, DashboardScope::Projects],
 ]);
 
-test('a member who types the team dashboard url is sent back to their user dashboard', function () {
+test('a member who types the team dashboard url is sent back to their user dashboard', function (): void {
     $user = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create();
 
     actingAs($user)
