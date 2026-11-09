@@ -8,7 +8,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 
-test('a user with ManageAlerts can view, create and update alerts', function () {
+test('a user with ManageAlerts can view, create and update alerts', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -32,7 +32,7 @@ test('a user with ManageAlerts can view, create and update alerts', function () 
     tenancy()->end();
 });
 
-test('a user without ManageAlerts cannot view, create or update alerts', function () {
+test('a user without ManageAlerts cannot view, create or update alerts', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 

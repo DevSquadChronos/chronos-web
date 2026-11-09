@@ -23,7 +23,7 @@ function measureDailyTracked(Organization $organization, array $userIds, ?array 
     return $organization->run(fn() => app(MeasureDailyTrackedTime::class)->handle($userIds, $window, $projectIds));
 }
 
-test('tracked seconds are summed per person and per day', function () {
+test('tracked seconds are summed per person and per day', function (): void {
     ['organization' => $organization, 'project' => $project] = reportsOrganization();
 
     $alice = reportsMember($organization, 'Alice Dev');
@@ -41,7 +41,7 @@ test('tracked seconds are summed per person and per day', function () {
     ]);
 });
 
-test('an entry starting late in the evening counts on its start day in the report timezone', function () {
+test('an entry starting late in the evening counts on its start day in the report timezone', function (): void {
     ['organization' => $organization, 'project' => $project] = reportsOrganization();
 
     $alice = reportsMember($organization, 'Alice Dev');
@@ -52,7 +52,7 @@ test('an entry starting late in the evening counts on its start day in the repor
         ->and(measureDailyTracked($organization, [$alice->id]))->toBe([$alice->id => ['2026-10-21' => 7200]]);
 });
 
-test('the project filter, soft deletes and other organizations are honoured', function () {
+test('the project filter, soft deletes and other organizations are honoured', function (): void {
     ['organization' => $organization, 'project' => $project] = reportsOrganization();
 
     $alice = reportsMember($organization, 'Alice Dev');

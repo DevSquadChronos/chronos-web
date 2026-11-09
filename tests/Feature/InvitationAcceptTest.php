@@ -16,7 +16,7 @@ function invitationAcceptUrl(OrganizationInvitation $invitation): string
     return URL::signedRoute('invitations.accept', ['token' => $invitation->token]);
 }
 
-test('an already-authenticated matching user is attached immediately', function () {
+test('an already-authenticated matching user is attached immediately', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -33,12 +33,12 @@ test('an already-authenticated matching user is attached immediately', function 
         ->get(invitationAcceptUrl($invitation))
         ->assertRedirect(route('home'));
 
-    expect($organization->users()->where('users.id', $invitee->id)->exists())->toBeTrue();
-    expect($invitation->fresh()->isAccepted())->toBeTrue();
-    expect($invitee->fresh()->current_organization_id)->toBe($organization->id);
+    expect($organization->users()->where('users.id', $invitee->id)->exists())->toBeTrue()
+        ->and($invitation->fresh()->isAccepted())->toBeTrue()
+        ->and($invitee->fresh()->current_organization_id)->toBe($organization->id);
 });
 
-test('accepting an invitation for an organization-created role grants exactly that role', function () {
+test('accepting an invitation for an organization-created role grants exactly that role', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -59,12 +59,12 @@ test('accepting an invitation for an organization-created role grants exactly th
 
     $membership = $organization->users()->where('users.id', $invitee->id)->first();
 
-    expect($membership->pivot->role_id)->toBe($role->id);
-    expect($invitee->fresh()->hasOrganizationPermission($organization, OrganizationPermission::ManageMembers))->toBeTrue();
-    expect($invitee->fresh()->hasOrganizationPermission($organization, OrganizationPermission::ManageRoles))->toBeFalse();
+    expect($membership->pivot->role_id)->toBe($role->id)
+        ->and($invitee->fresh()->hasOrganizationPermission($organization, OrganizationPermission::ManageMembers))->toBeTrue()
+        ->and($invitee->fresh()->hasOrganizationPermission($organization, OrganizationPermission::ManageRoles))->toBeFalse();
 });
 
-test('an unauthenticated invitee with an existing account is sent to login with the invitation pending', function () {
+test('an unauthenticated invitee with an existing account is sent to login with the invitation pending', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -83,7 +83,7 @@ test('an unauthenticated invitee with an existing account is sent to login with 
     expect($invitation->fresh()->isAccepted())->toBeFalse();
 });
 
-test('an invitee with no account is sent to register with the invitation pending', function () {
+test('an invitee with no account is sent to register with the invitation pending', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -98,7 +98,7 @@ test('an invitee with no account is sent to register with the invitation pending
         ->assertSessionHas('pending_invitation_token', $invitation->token);
 });
 
-test('a logged-in user with a different email sees a mismatch message', function () {
+test('a logged-in user with a different email sees a mismatch message', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -118,7 +118,7 @@ test('a logged-in user with a different email sees a mismatch message', function
     expect($invitation->fresh()->isAccepted())->toBeFalse();
 });
 
-test('an expired invitation shows the invalid page', function () {
+test('an expired invitation shows the invalid page', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -135,7 +135,7 @@ test('an expired invitation shows the invalid page', function () {
     $this->get($url)->assertInertia(fn($page) => $page->component('invitations/invalid'));
 });
 
-test('an already-accepted invitation shows the invalid page', function () {
+test('an already-accepted invitation shows the invalid page', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 

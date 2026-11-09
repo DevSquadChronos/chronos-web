@@ -5,7 +5,7 @@ declare(strict_types = 1);
 use App\Models\Project;
 use App\Support\DefaultOrganizationRoles;
 
-test('a project filter narrows the numbers while flags keep every visible project', function () {
+test('a project filter narrows the numbers while flags keep every visible project', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $apollo] = reportsOrganization();
 
     $zeus  = $organization->run(fn() => Project::factory()->create(['name' => 'Zeus']));
@@ -40,7 +40,7 @@ test('a project filter narrows the numbers while flags keep every visible projec
         ]);
 });
 
-test('a product manager\'s flags never count hours on projects they do not manage, even under a project filter', function () {
+test('a product manager\'s flags never count hours on projects they do not manage, even under a project filter', function (): void {
     ['organization' => $organization, 'project' => $shared] = reportsOrganization();
 
     $manager = reportsMember($organization, 'Pat Manager', DefaultOrganizationRoles::MANAGER);
@@ -57,7 +57,7 @@ test('a product manager\'s flags never count hours on projects they do not manag
     expect(reportsOverviewPeople(reportsOverview($manager, ['period' => 'last-week', 'project' => [$shared->id]]))['Alice Peer']['flags'])->toBe([]);
 });
 
-test('without a project filter one measurement feeds the numbers and the flags', function () {
+test('without a project filter one measurement feeds the numbers and the flags', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $apollo] = reportsOrganization();
 
     reportsTrack($organization, reportsMember($organization, 'Alice Dev'), $apollo, '2026-10-20 09:00:00', 3600);

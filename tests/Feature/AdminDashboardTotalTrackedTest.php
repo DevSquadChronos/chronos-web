@@ -42,10 +42,10 @@ function totalTrackedPayload(User $user, array $query = []): array
     return $payload;
 }
 
-test('the total sums the tracked hours inside the range', function () {
+test('the total sums the tracked hours inside the range', function (): void {
     $user = User::factory()->withOrganization()->create();
 
-    $user->currentOrganization->run(function () use ($user) {
+    $user->currentOrganization->run(function () use ($user): void {
         TimeEntry::factory()->forUser($user->id)->lasting(3600)->onDay(Carbon::today())->create();
         TimeEntry::factory()->forUser($user->id)->lasting(1800)->onDay(Carbon::today()->subDay())->create();
     });
@@ -53,10 +53,10 @@ test('the total sums the tracked hours inside the range', function () {
     expect(totalTrackedPayload($user)['hours'])->toBe(1.5);
 });
 
-test('tracked time outside the range is excluded', function () {
+test('tracked time outside the range is excluded', function (): void {
     $user = User::factory()->withOrganization()->create();
 
-    $user->currentOrganization->run(function () use ($user) {
+    $user->currentOrganization->run(function () use ($user): void {
         TimeEntry::factory()->forUser($user->id)->lasting(3600)->onDay(Carbon::today())->create();
         TimeEntry::factory()->forUser($user->id)->lasting(7200)->onDay(Carbon::today()->subDays(10))->create();
     });
@@ -65,10 +65,10 @@ test('tracked time outside the range is excluded', function () {
         ->and(totalTrackedPayload($user, ['range' => 14])['hours'])->toBe(3.0);
 });
 
-test('the range includes both today and the first day of the window', function () {
+test('the range includes both today and the first day of the window', function (): void {
     $user = User::factory()->withOrganization()->create();
 
-    $user->currentOrganization->run(function () use ($user) {
+    $user->currentOrganization->run(function () use ($user): void {
         TimeEntry::factory()->forUser($user->id)->lasting(3600)->onDay(Carbon::today())->create();
         TimeEntry::factory()->forUser($user->id)->lasting(3600)->onDay(Carbon::today()->subDays(6))->create();
         TimeEntry::factory()->forUser($user->id)->lasting(3600)->onDay(Carbon::today()->subDays(7))->create();
@@ -77,10 +77,10 @@ test('the range includes both today and the first day of the window', function (
     expect(totalTrackedPayload($user)['hours'])->toBe(2.0);
 });
 
-test('an entry starting in the final fraction of a second of the range is included', function () {
+test('an entry starting in the final fraction of a second of the range is included', function (): void {
     $user = User::factory()->withOrganization()->create();
 
-    $user->currentOrganization->run(function () use ($user) {
+    $user->currentOrganization->run(function () use ($user): void {
         $startedAt = Carbon::today()->endOfDay()->startOfSecond()->addMilliseconds(400);
 
         TimeEntry::factory()->forUser($user->id)->create([
@@ -94,10 +94,10 @@ test('an entry starting in the final fraction of a second of the range is includ
     expect(totalTrackedPayload($user)['hours'])->toBe(1.0);
 });
 
-test('work spanning midnight lands in the day each part happened', function () {
+test('work spanning midnight lands in the day each part happened', function (): void {
     $user = User::factory()->withOrganization()->create();
 
-    $user->currentOrganization->run(function () use ($user) {
+    $user->currentOrganization->run(function () use ($user): void {
         $yesterday = Carbon::today()->subDay();
 
         TimeEntry::factory()->forUser($user->id)->create([
@@ -118,7 +118,7 @@ test('work spanning midnight lands in the day each part happened', function () {
     expect(totalTrackedPayload($user)['hours'])->toBe(2.0);
 });
 
-test('the project filter narrows the total', function () {
+test('the project filter narrows the total', function (): void {
     $user = User::factory()->withOrganization()->create();
 
     $projectId = $user->currentOrganization->run(function () use ($user) {
@@ -134,7 +134,7 @@ test('the project filter narrows the total', function () {
     expect(totalTrackedPayload($user, ['project' => $projectId])['hours'])->toBe(1.0);
 });
 
-test('selecting multiple projects narrows the total to the union of those projects', function () {
+test('selecting multiple projects narrows the total to the union of those projects', function (): void {
     $user = User::factory()->withOrganization()->create();
 
     [$projectA, $projectB] = $user->currentOrganization->run(function () use ($user) {
@@ -152,12 +152,12 @@ test('selecting multiple projects narrows the total to the union of those projec
     expect(totalTrackedPayload($user, ['project' => [$projectA->id, $projectB->id]])['hours'])->toBe(2.0);
 });
 
-test('the person filter narrows the total', function () {
+test('the person filter narrows the total', function (): void {
     $user      = User::factory()->withOrganization()->create();
     $colleague = User::factory()->create();
     $user->currentOrganization->users()->attach($colleague, ['role_id' => $user->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
-    $user->currentOrganization->run(function () use ($user, $colleague) {
+    $user->currentOrganization->run(function () use ($user, $colleague): void {
         TimeEntry::factory()->forUser($user->id)->lasting(3600)->onDay(Carbon::today())->create();
         TimeEntry::factory()->forUser($colleague->id)->lasting(7200)->onDay(Carbon::today())->create();
     });
@@ -165,12 +165,12 @@ test('the person filter narrows the total', function () {
     expect(totalTrackedPayload($user, ['person' => $colleague->id])['hours'])->toBe(2.0);
 });
 
-test('the role filter narrows the total to members holding that role', function () {
+test('the role filter narrows the total to members holding that role', function (): void {
     $user      = User::factory()->withOrganization()->create();
     $developer = User::factory()->create();
     $user->currentOrganization->users()->attach($developer, ['role_id' => $user->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
-    $user->currentOrganization->run(function () use ($user, $developer) {
+    $user->currentOrganization->run(function () use ($user, $developer): void {
         TimeEntry::factory()->forUser($user->id)->lasting(3600)->onDay(Carbon::today())->create();
         TimeEntry::factory()->forUser($developer->id)->lasting(1800)->onDay(Carbon::today())->create();
     });
@@ -179,7 +179,7 @@ test('the role filter narrows the total to members holding that role', function 
         ->and(totalTrackedPayload($user, ['role' => [DefaultOrganizationRoles::OWNER]])['hours'])->toBe(1.0);
 });
 
-test('filters combine so that only time matching all of them is counted', function () {
+test('filters combine so that only time matching all of them is counted', function (): void {
     $user      = User::factory()->withOrganization()->create();
     $colleague = User::factory()->create();
     $user->currentOrganization->users()->attach($colleague, ['role_id' => $user->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
@@ -206,12 +206,12 @@ test('filters combine so that only time matching all of them is counted', functi
     expect(totalTrackedPayload($user, ['project' => $projectId, 'person' => $colleague->id])['hours'])->toBe(1.0);
 });
 
-test('a developer total counts only their own tracked time, not the team\'s', function () {
+test('a developer total counts only their own tracked time, not the team\'s', function (): void {
     $developer = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->withOrganizationPermission(OrganizationPermission::ViewAdminDashboard)->create();
     $teammate  = User::factory()->create();
     $developer->currentOrganization->users()->attach($teammate, ['role_id' => $developer->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
-    $developer->currentOrganization->run(function () use ($developer, $teammate) {
+    $developer->currentOrganization->run(function () use ($developer, $teammate): void {
         $project = Project::factory()->create();
 
         DB::table('project_user')->insert([
@@ -226,10 +226,10 @@ test('a developer total counts only their own tracked time, not the team\'s', fu
     expect(totalTrackedPayload($developer))->toBe(['hours' => 1.0]);
 });
 
-test('a developer total omits the contributor count rather than reporting one', function () {
+test('a developer total omits the contributor count rather than reporting one', function (): void {
     $developer = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->withOrganizationPermission(OrganizationPermission::ViewAdminDashboard)->create();
 
-    $developer->currentOrganization->run(function () use ($developer) {
+    $developer->currentOrganization->run(function () use ($developer): void {
         $project = Project::factory()->create();
 
         DB::table('project_user')->insert([
@@ -250,12 +250,12 @@ test('a developer total omits the contributor count rather than reporting one', 
         ->and($payload)->not->toHaveKey('contributors');
 });
 
-test('a developer own time still counts when they were never added to the project they worked on', function () {
+test('a developer own time still counts when they were never added to the project they worked on', function (): void {
     $developer = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->withOrganizationPermission(OrganizationPermission::ViewAdminDashboard)->create();
     $teammate  = User::factory()->create();
     $developer->currentOrganization->users()->attach($teammate, ['role_id' => $developer->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
-    $developer->currentOrganization->run(function () use ($developer, $teammate) {
+    $developer->currentOrganization->run(function () use ($developer, $teammate): void {
         $assigned = Project::factory()->create();
         $worked   = Project::factory()->create();
 
@@ -273,14 +273,14 @@ test('a developer own time still counts when they were never added to the projec
     expect(totalTrackedPayload($developer))->toBe(['hours' => 1.0]);
 });
 
-test('a product manager total covers their own projects and every member on them', function () {
+test('a product manager total covers their own projects and every member on them', function (): void {
     $manager  = User::factory()->withOrganization(role: DefaultOrganizationRoles::MANAGER)->withOrganizationPermission(OrganizationPermission::ViewAdminDashboard)->create();
     $teammate = User::factory()->create();
     $stranger = User::factory()->create();
     $manager->currentOrganization->users()->attach($teammate, ['role_id' => $manager->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
     $manager->currentOrganization->users()->attach($stranger, ['role_id' => $manager->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
-    $manager->currentOrganization->run(function () use ($manager, $teammate, $stranger) {
+    $manager->currentOrganization->run(function () use ($manager, $teammate, $stranger): void {
         $own       = Project::factory()->create();
         $unrelated = Project::factory()->create();
 
@@ -298,12 +298,12 @@ test('a product manager total covers their own projects and every member on them
     expect(totalTrackedPayload($manager))->toBe(['hours' => 2.0, 'contributors' => 2]);
 });
 
-test('a teammate time on a project the manager does not own stays out of the manager total', function () {
+test('a teammate time on a project the manager does not own stays out of the manager total', function (): void {
     $manager  = User::factory()->withOrganization(role: DefaultOrganizationRoles::MANAGER)->withOrganizationPermission(OrganizationPermission::ViewAdminDashboard)->create();
     $teammate = User::factory()->create();
     $manager->currentOrganization->users()->attach($teammate, ['role_id' => $manager->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
-    $manager->currentOrganization->run(function () use ($manager, $teammate) {
+    $manager->currentOrganization->run(function () use ($manager, $teammate): void {
         $own       = Project::factory()->create();
         $elsewhere = Project::factory()->create();
 
@@ -320,46 +320,46 @@ test('a teammate time on a project the manager does not own stays out of the man
     expect(totalTrackedPayload($manager)['hours'])->toBe(1.0);
 });
 
-test('an owner total still spans the whole organization', function () {
+test('an owner total still spans the whole organization', function (): void {
     $owner    = User::factory()->withOrganization()->create();
     $teammate = User::factory()->create();
     $owner->currentOrganization->users()->attach($teammate, ['role_id' => $owner->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
-    $owner->currentOrganization->run(function () use ($teammate) {
+    $owner->currentOrganization->run(function () use ($teammate): void {
         TimeEntry::factory()->forUser($teammate->id)->lasting(7200)->onDay(Carbon::today())->create();
     });
 
     expect(totalTrackedPayload($owner))->toBe(['hours' => 2.0, 'contributors' => 1]);
 });
 
-test('a developer belonging to no project reads zero rather than the organization total', function () {
+test('a developer belonging to no project reads zero rather than the organization total', function (): void {
     $developer = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->withOrganizationPermission(OrganizationPermission::ViewAdminDashboard)->create();
     $teammate  = User::factory()->create();
     $developer->currentOrganization->users()->attach($teammate, ['role_id' => $developer->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
-    $developer->currentOrganization->run(function () use ($teammate) {
+    $developer->currentOrganization->run(function () use ($teammate): void {
         TimeEntry::factory()->forUser($teammate->id)->lasting(7200)->onDay(Carbon::today())->create();
     });
 
     expect(totalTrackedPayload($developer))->toBe(['hours' => 0.0]);
 });
 
-test('another organization tracked time never reaches the total', function () {
+test('another organization tracked time never reaches the total', function (): void {
     $user  = User::factory()->withOrganization()->create();
     $other = Organization::factory()->create();
 
-    $other->run(function () {
+    $other->run(function (): void {
         TimeEntry::factory()->lasting(36000)->onDay(Carbon::today())->create();
     });
 
-    $user->currentOrganization->run(function () use ($user) {
+    $user->currentOrganization->run(function () use ($user): void {
         TimeEntry::factory()->forUser($user->id)->lasting(3600)->onDay(Carbon::today())->create();
     });
 
     expect(totalTrackedPayload($user)['hours'])->toBe(1.0);
 });
 
-test('the contributor count counts distinct members with tracked time', function () {
+test('the contributor count counts distinct members with tracked time', function (): void {
     $user       = User::factory()->withOrganization()->create();
     $colleagues = User::factory()->count(2)->create();
 
@@ -367,7 +367,7 @@ test('the contributor count counts distinct members with tracked time', function
         $user->currentOrganization->users()->attach($colleague, ['role_id' => $user->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
     }
 
-    $user->currentOrganization->run(function () use ($user, $colleagues) {
+    $user->currentOrganization->run(function () use ($user, $colleagues): void {
         TimeEntry::factory()->forUser($user->id)->lasting(3600)->onDay(Carbon::today())->create();
 
         foreach ($colleagues as $colleague) {
@@ -378,22 +378,22 @@ test('the contributor count counts distinct members with tracked time', function
     expect(totalTrackedPayload($user)['contributors'])->toBe(3);
 });
 
-test('a member with several entries counts once', function () {
+test('a member with several entries counts once', function (): void {
     $user = User::factory()->withOrganization()->create();
 
-    $user->currentOrganization->run(function () use ($user) {
+    $user->currentOrganization->run(function () use ($user): void {
         TimeEntry::factory()->forUser($user->id)->lasting(3600)->onDay(Carbon::today())->count(4)->create();
     });
 
     expect(totalTrackedPayload($user)['contributors'])->toBe(1);
 });
 
-test('a member whose time falls outside the range is not a contributor', function () {
+test('a member whose time falls outside the range is not a contributor', function (): void {
     $user      = User::factory()->withOrganization()->create();
     $colleague = User::factory()->create();
     $user->currentOrganization->users()->attach($colleague, ['role_id' => $user->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
-    $user->currentOrganization->run(function () use ($user, $colleague) {
+    $user->currentOrganization->run(function () use ($user, $colleague): void {
         TimeEntry::factory()->forUser($user->id)->lasting(3600)->onDay(Carbon::today())->create();
         TimeEntry::factory()->forUser($colleague->id)->lasting(3600)->onDay(Carbon::today()->subDays(20))->create();
     });
@@ -401,12 +401,12 @@ test('a member whose time falls outside the range is not a contributor', functio
     expect(totalTrackedPayload($user)['contributors'])->toBe(1);
 });
 
-test('a member whose tracked time was entirely removed is not a contributor', function () {
+test('a member whose tracked time was entirely removed is not a contributor', function (): void {
     $user      = User::factory()->withOrganization()->create();
     $colleague = User::factory()->create();
     $user->currentOrganization->users()->attach($colleague, ['role_id' => $user->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
-    $user->currentOrganization->run(function () use ($user, $colleague) {
+    $user->currentOrganization->run(function () use ($user, $colleague): void {
         TimeEntry::factory()->forUser($user->id)->lasting(3600)->onDay(Carbon::today())->create();
         TimeEntry::factory()->forUser($colleague->id)->lasting(3600)->onDay(Carbon::today())
             ->withDiscardedIdle(3600)->create();
@@ -418,16 +418,16 @@ test('a member whose tracked time was entirely removed is not a contributor', fu
         ->and($payload['hours'])->toBe(1.0);
 });
 
-test('an organization with no tracked time reads zero on both figures', function () {
+test('an organization with no tracked time reads zero on both figures', function (): void {
     $user = User::factory()->withOrganization()->create();
 
     expect(totalTrackedPayload($user))->toBe(['hours' => 0.0, 'contributors' => 0]);
 });
 
-test('filters that match nothing read zero rather than the unfiltered total', function () {
+test('filters that match nothing read zero rather than the unfiltered total', function (): void {
     $user = User::factory()->withOrganization()->create();
 
-    $user->currentOrganization->run(function () use ($user) {
+    $user->currentOrganization->run(function () use ($user): void {
         TimeEntry::factory()->forUser($user->id)->lasting(3600)->onDay(Carbon::today())->create();
     });
 
@@ -435,10 +435,10 @@ test('filters that match nothing read zero rather than the unfiltered total', fu
         ->toBe(['hours' => 0.0, 'contributors' => 0]);
 });
 
-test('the total reports the hours of record rather than what was captured', function () {
+test('the total reports the hours of record rather than what was captured', function (): void {
     $user = User::factory()->withOrganization()->create();
 
-    $user->currentOrganization->run(function () use ($user) {
+    $user->currentOrganization->run(function () use ($user): void {
         TimeEntry::factory()->forUser($user->id)->lasting(3600)->onDay(Carbon::today())
             ->withDiscardedIdle(1800)->create();
     });
@@ -446,10 +446,10 @@ test('the total reports the hours of record rather than what was captured', func
     expect(totalTrackedPayload($user)['hours'])->toBe(0.5);
 });
 
-test('the time of a deleted screenshot is excluded from the total', function () {
+test('the time of a deleted screenshot is excluded from the total', function (): void {
     $user = User::factory()->withOrganization()->create();
 
-    $user->currentOrganization->run(function () use ($user) {
+    $user->currentOrganization->run(function () use ($user): void {
         $entry = TimeEntry::factory()->forUser($user->id)->lasting(7200)->onDay(Carbon::today())->create();
 
         app(DeleteScreencasts::class)->handle($user, $user, [Screenshot::factory()->lasting(3600)->create(['time_entry_id' => $entry->id])->id]);
@@ -458,16 +458,16 @@ test('the time of a deleted screenshot is excluded from the total', function () 
     expect(totalTrackedPayload($user)['hours'])->toBe(1.0);
 });
 
-test('two equal sessions differ by exactly the time removed from one of them', function () {
+test('two equal sessions differ by exactly the time removed from one of them', function (): void {
     $user = User::factory()->withOrganization()->create();
 
-    $user->currentOrganization->run(function () use ($user) {
+    $user->currentOrganization->run(function () use ($user): void {
         TimeEntry::factory()->forUser($user->id)->lasting(3600)->onDay(Carbon::today())->create();
     });
 
     $before = totalTrackedPayload($user)['hours'];
 
-    $user->currentOrganization->run(function () use ($user) {
+    $user->currentOrganization->run(function () use ($user): void {
         $entry = TimeEntry::factory()->forUser($user->id)->lasting(3600)->onDay(Carbon::today())->create();
 
         app(DeleteScreencasts::class)->handle($user, $user, [Screenshot::factory()->lasting(1800)->create(['time_entry_id' => $entry->id])->id]);

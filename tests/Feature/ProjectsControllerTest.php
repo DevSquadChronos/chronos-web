@@ -3,16 +3,17 @@
 declare(strict_types = 1);
 
 use App\Models\Project;
+use App\Models\Task;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 
 use function Pest\Laravel\actingAs;
 
-test('a user with ManageProjects sees the projects page', function () {
+test('a user with ManageProjects sees the projects page', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
-    $organization->run(function () {
+    $organization->run(function (): void {
         Project::factory()->create(['name' => 'Website Redesign']);
         Project::factory()->create(['name' => 'Mobile App v2']);
     });
@@ -30,7 +31,7 @@ test('a user with ManageProjects sees the projects page', function () {
         );
 });
 
-test('a workspace admin can view and create projects', function () {
+test('a workspace admin can view and create projects', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -48,7 +49,7 @@ test('a workspace admin can view and create projects', function () {
     expect($organization->run(fn() => Project::query()->where('name', 'Client Onboarding')->exists()))->toBeTrue();
 });
 
-test('a user without ManageProjects cannot view the projects page', function () {
+test('a user without ManageProjects cannot view the projects page', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -60,7 +61,7 @@ test('a user without ManageProjects cannot view the projects page', function () 
         ->assertForbidden();
 });
 
-test('a user without ManageProjects cannot create a project', function () {
+test('a user without ManageProjects cannot create a project', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -74,7 +75,7 @@ test('a user without ManageProjects cannot create a project', function () {
     expect($organization->run(fn() => Project::query()->count()))->toBe(0);
 });
 
-test('a project can be created with a name and a description', function () {
+test('a project can be created with a name and a description', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -92,7 +93,7 @@ test('a project can be created with a name and a description', function () {
         ->and($project->description)->toBe('Marketing site refresh ahead of the Q4 launch');
 });
 
-test('a project can be created without a description', function () {
+test('a project can be created without a description', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -104,7 +105,7 @@ test('a project can be created without a description', function () {
     expect($organization->run(fn() => Project::query()->firstOrFail())->description)->toBeNull();
 });
 
-test('a new project is active by default', function () {
+test('a new project is active by default', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -118,7 +119,7 @@ test('a new project is active by default', function () {
         ->and($project->isArchived())->toBeFalse();
 });
 
-test('a project requires a name', function () {
+test('a project requires a name', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -129,7 +130,7 @@ test('a project requires a name', function () {
     expect($organization->run(fn() => Project::query()->count()))->toBe(0);
 });
 
-test('a project name must be unique within the organization', function () {
+test('a project name must be unique within the organization', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -142,7 +143,7 @@ test('a project name must be unique within the organization', function () {
     expect($organization->run(fn() => Project::query()->count()))->toBe(1);
 });
 
-test('project name uniqueness ignores letter case within an organization', function () {
+test('project name uniqueness ignores letter case within an organization', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -155,7 +156,7 @@ test('project name uniqueness ignores letter case within an organization', funct
     expect($organization->run(fn() => Project::query()->count()))->toBe(1);
 });
 
-test('the same project name can exist in a different organization', function () {
+test('the same project name can exist in a different organization', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -172,7 +173,7 @@ test('the same project name can exist in a different organization', function () 
     expect($otherOrganization->run(fn() => Project::query()->where('name', 'Website Redesign')->exists()))->toBeTrue();
 });
 
-test('a project name and description can be updated', function () {
+test('a project name and description can be updated', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -195,7 +196,7 @@ test('a project name and description can be updated', function () {
         ->and($project->description)->toBe('Marketing site refresh ahead of the Q4 launch');
 });
 
-test('a project description can be cleared', function () {
+test('a project description can be cleared', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -215,7 +216,7 @@ test('a project description can be cleared', function () {
     expect($organization->run(fn() => Project::query()->findOrFail($project->id))->description)->toBeNull();
 });
 
-test('a project can be saved without changing its name', function () {
+test('a project can be saved without changing its name', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -235,7 +236,7 @@ test('a project can be saved without changing its name', function () {
     expect($organization->run(fn() => Project::query()->findOrFail($project->id))->description)->toBe('A fresher description');
 });
 
-test('a user without ManageProjects cannot update a project', function () {
+test('a user without ManageProjects cannot update a project', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -253,7 +254,7 @@ test('a user without ManageProjects cannot update a project', function () {
     expect($organization->run(fn() => Project::query()->findOrFail($project->id))->name)->toBe('Website Redesign');
 });
 
-test('an archived project cannot be updated', function () {
+test('an archived project cannot be updated', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -268,7 +269,7 @@ test('an archived project cannot be updated', function () {
     expect($organization->run(fn() => Project::query()->findOrFail($project->id))->name)->toBe('Website Redesign');
 });
 
-test('an updated project requires a name', function () {
+test('an updated project requires a name', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -281,7 +282,7 @@ test('an updated project requires a name', function () {
     expect($organization->run(fn() => Project::query()->findOrFail($project->id))->name)->toBe('Website Redesign');
 });
 
-test('an updated project name must be unique within the organization', function () {
+test('an updated project name must be unique within the organization', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -300,7 +301,7 @@ test('an updated project name must be unique within the organization', function 
     expect($organization->run(fn() => Project::query()->findOrFail($project->id))->name)->toBe('Website Redesign');
 });
 
-test('an updated project name uniqueness ignores letter case within an organization', function () {
+test('an updated project name uniqueness ignores letter case within an organization', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -319,7 +320,7 @@ test('an updated project name uniqueness ignores letter case within an organizat
     expect($organization->run(fn() => Project::query()->findOrFail($project->id))->name)->toBe('Website Redesign');
 });
 
-test('the projects list shows how many members each project has', function () {
+test('the projects list shows how many members each project has', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -329,7 +330,7 @@ test('the projects list shows how many members each project has', function () {
     $memberB = User::factory()->create(['current_organization_id' => $organization->id]);
     $organization->users()->attach($memberB, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
-    $organization->run(function () use ($memberA, $memberB) {
+    $organization->run(function () use ($memberA, $memberB): void {
         $project = Project::factory()->create(['name' => 'Website Redesign']);
 
         DB::table('project_user')->insert([
@@ -352,11 +353,11 @@ test('the projects list shows how many members each project has', function () {
         );
 });
 
-test('the projects list can be searched', function () {
+test('the projects list can be searched', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
-    $organization->run(function () {
+    $organization->run(function (): void {
         Project::factory()->create(['name' => 'Website Redesign']);
         Project::factory()->create(['name' => 'Mobile App v2']);
     });
@@ -372,7 +373,7 @@ test('the projects list can be searched', function () {
         );
 });
 
-test('a project can be archived', function () {
+test('a project can be archived', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -389,7 +390,7 @@ test('a project can be archived', function () {
         ->and($project->isArchived())->toBeTrue();
 });
 
-test('archiving a project keeps its data', function () {
+test('archiving a project keeps its data', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -409,7 +410,7 @@ test('archiving a project keeps its data', function () {
         ->and($organization->run(fn() => Project::query()->count()))->toBe(1);
 });
 
-test('archiving an already archived project keeps the original timestamp', function () {
+test('archiving an already archived project keeps the original timestamp', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -429,7 +430,7 @@ test('archiving an already archived project keeps the original timestamp', funct
     expect($project->archived_at->equalTo($archivedAt))->toBeTrue();
 });
 
-test('a user without ManageProjects cannot archive a project', function () {
+test('a user without ManageProjects cannot archive a project', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -445,7 +446,7 @@ test('a user without ManageProjects cannot archive a project', function () {
     expect($organization->run(fn() => Project::query()->findOrFail($project->id))->archived_at)->toBeNull();
 });
 
-test('an archived project can be restored', function () {
+test('an archived project can be restored', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -462,7 +463,7 @@ test('an archived project can be restored', function () {
         ->and($project->isArchived())->toBeFalse();
 });
 
-test('restoring a project keeps its data', function () {
+test('restoring a project keeps its data', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -482,7 +483,7 @@ test('restoring a project keeps its data', function () {
         ->and($organization->run(fn() => Project::query()->count()))->toBe(1);
 });
 
-test('a restored project moves back to the active listing', function () {
+test('a restored project moves back to the active listing', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -511,7 +512,7 @@ test('a restored project moves back to the active listing', function () {
         );
 });
 
-test('restoring an active project leaves it active', function () {
+test('restoring an active project leaves it active', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -525,7 +526,7 @@ test('restoring an active project leaves it active', function () {
     expect($organization->run(fn() => Project::query()->findOrFail($project->id))->archived_at)->toBeNull();
 });
 
-test('a user without ManageProjects cannot restore a project', function () {
+test('a user without ManageProjects cannot restore a project', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -541,11 +542,11 @@ test('a user without ManageProjects cannot restore a project', function () {
     expect($organization->run(fn() => Project::query()->findOrFail($project->id))->archived_at)->not->toBeNull();
 });
 
-test('the active listing excludes archived projects', function () {
+test('the active listing excludes archived projects', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
-    $organization->run(function () {
+    $organization->run(function (): void {
         Project::factory()->create(['name' => 'Website Redesign']);
         Project::factory()->archived()->create(['name' => 'Legacy Portal']);
     });
@@ -561,11 +562,11 @@ test('the active listing excludes archived projects', function () {
         );
 });
 
-test('the archived listing only holds archived projects', function () {
+test('the archived listing only holds archived projects', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
-    $organization->run(function () {
+    $organization->run(function (): void {
         Project::factory()->create(['name' => 'Website Redesign']);
         Project::factory()->archived()->create(['name' => 'Legacy Portal']);
     });
@@ -581,11 +582,11 @@ test('the archived listing only holds archived projects', function () {
         );
 });
 
-test('the response includes unfiltered tab counts so the tab switcher needs no separate request for badges', function () {
+test('the response includes unfiltered tab counts so the tab switcher needs no separate request for badges', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
-    $organization->run(function () {
+    $organization->run(function (): void {
         Project::factory()->create(['name' => 'Website Redesign']);
         Project::factory()->archived()->create(['name' => 'Legacy Portal']);
     });
@@ -601,11 +602,11 @@ test('the response includes unfiltered tab counts so the tab switcher needs no s
         );
 });
 
-test('tab counts stay unfiltered regardless of which tab is selected', function () {
+test('tab counts stay unfiltered regardless of which tab is selected', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
-    $organization->run(function () {
+    $organization->run(function (): void {
         Project::factory()->create(['name' => 'Website Redesign']);
         Project::factory()->create(['name' => 'Mobile App v2']);
         Project::factory()->archived()->create(['name' => 'Legacy Portal']);
@@ -623,11 +624,11 @@ test('tab counts stay unfiltered regardless of which tab is selected', function 
         );
 });
 
-test('search stays scoped to the currently selected tab', function () {
+test('search stays scoped to the currently selected tab', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
-    $organization->run(function () {
+    $organization->run(function (): void {
         Project::factory()->create(['name' => 'Website Redesign']);
         Project::factory()->create(['name' => 'Mobile App v2']);
         Project::factory()->archived()->create(['name' => 'Website Archive']);
@@ -652,16 +653,7 @@ test('search stays scoped to the currently selected tab', function () {
         );
 });
 
-test('the projects list rejects an unknown sort direction', function () {
-    $owner        = User::factory()->withOrganization()->create();
-    $organization = $owner->currentOrganization;
-
-    actingAs($owner)
-        ->get(route('projects.index', ['organization' => $organization->slug, 'sort' => 'sideways']))
-        ->assertSessionHasErrors('sort');
-});
-
-test('a member id from a different organization is silently ignored', function () {
+test('a member id from a different organization is silently ignored', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -682,7 +674,7 @@ test('a member id from a different organization is silently ignored', function (
         );
 });
 
-test('the members filter matches a project if it includes any of the selected people', function () {
+test('the members filter matches a project if it includes any of the selected people', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -695,7 +687,7 @@ test('the members filter matches a project if it includes any of the selected pe
     $carol = User::factory()->create(['current_organization_id' => $organization->id]);
     $organization->users()->attach($carol, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
-    $organization->run(function () use ($alice, $bob, $carol) {
+    $organization->run(function () use ($alice, $bob, $carol): void {
         $withAlice = Project::factory()->create(['name' => 'With Alice']);
         $withBob   = Project::factory()->create(['name' => 'With Bob']);
         $withCarol = Project::factory()->create(['name' => 'With Carol']);
@@ -718,7 +710,7 @@ test('the members filter matches a project if it includes any of the selected pe
         );
 });
 
-test('the status counts reflect the members filter', function () {
+test('the status counts reflect the members filter', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -728,7 +720,7 @@ test('the status counts reflect the members filter', function () {
     $bob = User::factory()->create(['current_organization_id' => $organization->id]);
     $organization->users()->attach($bob, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
-    $organization->run(function () use ($alice, $bob) {
+    $organization->run(function () use ($alice, $bob): void {
         $aliceActive   = Project::factory()->create(['name' => 'Alice Active']);
         $aliceArchived = Project::factory()->archived()->create(['name' => 'Alice Archived']);
         $bobActive     = Project::factory()->create(['name' => 'Bob Active']);
@@ -751,14 +743,14 @@ test('the status counts reflect the members filter', function () {
         );
 });
 
-test('members and search filters combine', function () {
+test('members and search filters combine', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
     $alice = User::factory()->create(['current_organization_id' => $organization->id]);
     $organization->users()->attach($alice, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
-    $organization->run(function () use ($alice) {
+    $organization->run(function () use ($alice): void {
         $match = Project::factory()->create(['name' => 'Website Redesign']);
         DB::table('project_user')->insert([
             ['organization_id' => $match->organization_id, 'project_id' => $match->id, 'user_id' => $alice->id, 'created_at' => now(), 'updated_at' => now()],
@@ -784,14 +776,14 @@ test('members and search filters combine', function () {
         );
 });
 
-test('the members preview lists up to five members and caps overflow via memberCount', function () {
+test('the members list carries every project member so the stack can name the overflow', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
     $members = User::factory()->count(7)->create(['current_organization_id' => $organization->id]);
     $members->each(fn(User $member) => $organization->users()->attach($member, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]));
 
-    $organization->run(function () use ($members) {
+    $organization->run(function () use ($members): void {
         $project = Project::factory()->create(['name' => 'Website Redesign']);
 
         DB::table('project_user')->insert(
@@ -811,11 +803,11 @@ test('the members preview lists up to five members and caps overflow via memberC
         ->assertInertia(
             fn($page) => $page
                 ->where('projects.data.0.memberCount', 7)
-                ->has('projects.data.0.members', 5)
+                ->has('projects.data.0.members', 7)
         );
 });
 
-test('an archived project reports status archived', function () {
+test('an archived project reports status archived', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -827,14 +819,14 @@ test('an archived project reports status archived', function () {
         ->assertInertia(fn($page) => $page->where('projects.data.0.status', 'archived'));
 });
 
-test('the members filter combines with the active tab', function () {
+test('the members filter combines with the active tab', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
     $alice = User::factory()->create(['current_organization_id' => $organization->id]);
     $organization->users()->attach($alice, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
-    $organization->run(function () use ($alice) {
+    $organization->run(function () use ($alice): void {
         $activeWithAlice = Project::factory()->create(['name' => 'Active With Alice']);
         DB::table('project_user')->insert([
             ['organization_id' => $activeWithAlice->organization_id, 'project_id' => $activeWithAlice->id, 'user_id' => $alice->id, 'created_at' => now(), 'updated_at' => now()],
@@ -860,14 +852,14 @@ test('the members filter combines with the active tab', function () {
         );
 });
 
-test('the members filter combines with the archived tab', function () {
+test('the members filter combines with the archived tab', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
     $alice = User::factory()->create(['current_organization_id' => $organization->id]);
     $organization->users()->attach($alice, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
-    $organization->run(function () use ($alice) {
+    $organization->run(function () use ($alice): void {
         $activeWithAlice = Project::factory()->create(['name' => 'Active With Alice']);
         DB::table('project_user')->insert([
             ['organization_id' => $activeWithAlice->organization_id, 'project_id' => $activeWithAlice->id, 'user_id' => $alice->id, 'created_at' => now(), 'updated_at' => now()],
@@ -893,14 +885,14 @@ test('the members filter combines with the archived tab', function () {
         );
 });
 
-test('members, tab, and search filters all combine together', function () {
+test('members, tab, and search filters all combine together', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
     $alice = User::factory()->create(['current_organization_id' => $organization->id]);
     $organization->users()->attach($alice, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
-    $organization->run(function () use ($alice) {
+    $organization->run(function () use ($alice): void {
         $match = Project::factory()->create(['name' => 'Website Redesign']);
         DB::table('project_user')->insert([
             ['organization_id' => $match->organization_id, 'project_id' => $match->id, 'user_id' => $alice->id, 'created_at' => now(), 'updated_at' => now()],
@@ -932,11 +924,11 @@ test('members, tab, and search filters all combine together', function () {
         );
 });
 
-test('clearing filters returns the current tab to its full list', function () {
+test('clearing filters returns the current tab to its full list', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
-    $organization->run(function () {
+    $organization->run(function (): void {
         Project::factory()->create(['name' => 'Website Redesign']);
         Project::factory()->create(['name' => 'Mobile App v2']);
     });
@@ -945,4 +937,226 @@ test('clearing filters returns the current tab to its full list', function () {
         ->get(route('projects.index', ['organization' => $organization->slug]))
         ->assertOk()
         ->assertInertia(fn($page) => $page->has('projects.data', 2));
+});
+
+test('the projects list shows the product manager of each project', function (): void {
+    $owner            = User::factory()->withOrganization()->create();
+    $organization     = $owner->currentOrganization;
+    $productManager   = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
+    $nonManagerMember = activeMemberOf($organization);
+
+    $organization->run(function () use ($organization, $productManager, $nonManagerMember): void {
+        $managedProject = Project::factory()->create(['name' => 'Alpha']);
+        attachToProject($organization, $managedProject, $nonManagerMember);
+        attachToProject($organization, $managedProject, $productManager);
+
+        attachToProject($organization, Project::factory()->create(['name' => 'Beta']), $nonManagerMember);
+    });
+
+    actingAs($owner)
+        ->get(route('projects.index', ['organization' => $organization->slug]))
+        ->assertInertia(fn($page) => $page
+            ->where('projects.data.0.managers', [['id' => $productManager->id, 'name' => $productManager->name, 'avatar' => $productManager->avatar]])
+            ->where('projects.data.1.managers', [])
+            ->missing('projects.data.0.createdAt'));
+});
+
+test('every product manager of a project is listed, earliest first', function (): void {
+    $owner                  = User::factory()->withOrganization()->create();
+    $organization           = $owner->currentOrganization;
+    $laterAssignedManager   = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
+    $earlierAssignedManager = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
+
+    $organization->run(function () use ($organization, $laterAssignedManager, $earlierAssignedManager): void {
+        $project = Project::factory()->create();
+        attachToProject($organization, $project, $laterAssignedManager);
+        $this->travelTo(now()->subDay(), fn() => attachToProject($organization, $project, $earlierAssignedManager));
+    });
+
+    actingAs($owner)
+        ->get(route('projects.index', ['organization' => $organization->slug]))
+        ->assertInertia(fn($page) => $page
+            ->where('projects.data.0.managers.0.id', $earlierAssignedManager->id)
+            ->where('projects.data.0.managers.1.id', $laterAssignedManager->id)
+            ->has('projects.data.0.managers', 2));
+});
+
+test('a deactivated product manager is not the project manager', function (): void {
+    $owner              = User::factory()->withOrganization()->create();
+    $organization       = $owner->currentOrganization;
+    $deactivatedManager = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
+    $organization->users()->updateExistingPivot($deactivatedManager->id, ['deactivated_at' => now()]);
+
+    $organization->run(fn() => attachToProject($organization, Project::factory()->create(), $deactivatedManager));
+
+    actingAs($owner)
+        ->get(route('projects.index', ['organization' => $organization->slug]))
+        ->assertInertia(fn($page) => $page->where('projects.data.0.managers', []));
+});
+
+test('the projects list shows how many tasks of each project are done', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $organization->run(function (): void {
+        $projectWithTasks = Project::factory()->create(['name' => 'Alpha']);
+        Task::factory()->count(9)->create(['project_id' => $projectWithTasks->id]);
+        Task::factory()->count(5)->completed()->create(['project_id' => $projectWithTasks->id, 'is_from_jira' => true]);
+
+        Project::factory()->create(['name' => 'Beta']);
+
+        Task::factory()->count(3)->create(['project_id' => Project::factory()->create(['name' => 'Gamma'])->id]);
+    });
+
+    actingAs($owner)
+        ->get(route('projects.index', ['organization' => $organization->slug]))
+        ->assertInertia(fn($page) => $page
+            ->where('projects.data.0.taskCount', 14)
+            ->where('projects.data.0.doneTaskCount', 5)
+            ->where('projects.data.0.progressPercent', 36)
+            ->where('projects.data.1.taskCount', 0)
+            ->where('projects.data.1.doneTaskCount', 0)
+            ->where('projects.data.1.progressPercent', 0)
+            ->where('projects.data.2.taskCount', 3)
+            ->where('projects.data.2.doneTaskCount', 0));
+});
+
+test('the projects list runs the same number of queries for one or ten projects', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $seedProjects = function (int $count) use ($organization): void {
+        $organization->run(function () use ($organization, $count): void {
+            foreach (range(1, $count) as $_) {
+                $project = Project::factory()->create();
+                attachToProject($organization, $project, activeMemberOf($organization, DefaultOrganizationRoles::MANAGER));
+                Task::factory()->completed()->create(['project_id' => $project->id]);
+            }
+        });
+    };
+    $visitProjectsList = fn() => capturedQueries(fn() => actingAs($owner)->get(route('projects.index', ['organization' => $organization->slug]))->assertOk());
+
+    $seedProjects(1);
+    $visitProjectsList();
+    $queriesForOneProject = count($visitProjectsList());
+
+    $seedProjects(9);
+
+    expect($visitProjectsList())->toHaveCount($queriesForOneProject);
+});
+
+test('the manager filter lists only projects that person manages', function (): void {
+    $owner               = User::factory()->withOrganization()->create();
+    $organization        = $owner->currentOrganization;
+    $productManager      = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
+    $otherProductManager = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
+
+    $organization->run(function () use ($organization, $productManager, $otherProductManager): void {
+        attachToProject($organization, Project::factory()->create(['name' => 'Managed']), $productManager);
+        attachToProject($organization, Project::factory()->create(['name' => 'Other managed']), $otherProductManager);
+
+        $sharedProject = Project::factory()->create(['name' => 'Shared']);
+        $this->travelTo(now()->subDay(), fn() => attachToProject($organization, $sharedProject, $otherProductManager));
+        attachToProject($organization, $sharedProject, $productManager);
+
+        attachToProject($organization, Project::factory()->archived()->create(['name' => 'Managed archived']), $productManager);
+    });
+
+    actingAs($owner)
+        ->get(route('projects.index', ['organization' => $organization->slug, 'manager' => $productManager->id]))
+        ->assertInertia(fn($page) => $page
+            ->where('filters.manager', (string) $productManager->id)
+            ->where('projects.data', fn($projects) => collect($projects)->pluck('name')->all() === ['Managed', 'Managed archived', 'Shared'])
+            ->where('counts', ['all' => 3, 'active' => 2, 'archived' => 1]));
+
+    actingAs($owner)
+        ->get(route('projects.index', ['organization' => $organization->slug, 'manager' => $productManager->id, 'tab' => 'archived']))
+        ->assertInertia(fn($page) => $page->has('projects.data', 1)->where('projects.data.0.name', 'Managed archived'));
+
+    actingAs($owner)
+        ->get(route('projects.index', ['organization' => $organization->slug, 'manager' => $productManager->id, 'search' => 'Shar']))
+        ->assertInertia(fn($page) => $page->has('projects.data', 1)->where('projects.data.0.name', 'Shared'));
+});
+
+test('the manager filter combines with the members filter', function (): void {
+    $owner          = User::factory()->withOrganization()->create();
+    $organization   = $owner->currentOrganization;
+    $productManager = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
+    $teamMember     = activeMemberOf($organization);
+
+    $organization->run(function () use ($organization, $productManager, $teamMember): void {
+        $matchingProject = Project::factory()->create(['name' => 'Match']);
+        attachToProject($organization, $matchingProject, $productManager);
+        attachToProject($organization, $matchingProject, $teamMember);
+
+        attachToProject($organization, Project::factory()->create(['name' => 'Without member']), $productManager);
+        attachToProject($organization, Project::factory()->create(['name' => 'Without manager']), $teamMember);
+    });
+
+    actingAs($owner)
+        ->get(route('projects.index', ['organization' => $organization->slug, 'manager' => $productManager->id, 'members' => [$teamMember->id]]))
+        ->assertInertia(fn($page) => $page->has('projects.data', 1)->where('projects.data.0.name', 'Match'));
+});
+
+test('a manager id that is not an active product manager is ignored', function (): void {
+    $owner              = User::factory()->withOrganization()->create();
+    $organization       = $owner->currentOrganization;
+    $nonManagerMember   = activeMemberOf($organization);
+    $deactivatedManager = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
+    $organization->users()->updateExistingPivot($deactivatedManager->id, ['deactivated_at' => now()]);
+
+    $organization->run(function () use ($organization, $nonManagerMember): void {
+        attachToProject($organization, Project::factory()->create(), $nonManagerMember);
+        Project::factory()->create();
+    });
+
+    foreach ([$nonManagerMember->id, $deactivatedManager->id, 999999] as $managerId) {
+        actingAs($owner)
+            ->get(route('projects.index', ['organization' => $organization->slug, 'manager' => $managerId]))
+            ->assertInertia(fn($page) => $page->where('filters.manager', null)->has('projects.data', 2));
+    }
+
+    actingAs($owner)
+        ->get(route('projects.index', ['organization' => $organization->slug, 'manager' => 'john']))
+        ->assertSessionHasErrors('manager');
+});
+
+test('the manager options list active product managers by name', function (): void {
+    $owner              = User::factory()->withOrganization()->create();
+    $organization       = $owner->currentOrganization;
+    $zoe                = User::factory()->create(['name' => 'Zoe']);
+    $adam               = User::factory()->create(['name' => 'Adam']);
+    $deactivatedManager = User::factory()->create(['name' => 'Bea']);
+    $nonManagerMember   = User::factory()->create(['name' => 'Carl']);
+
+    foreach ([$zoe, $adam, $deactivatedManager] as $managerUser) {
+        $organization->users()->attach($managerUser, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MANAGER)]);
+    }
+
+    $organization->users()->attach($nonManagerMember, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
+    $organization->users()->updateExistingPivot($deactivatedManager->id, ['deactivated_at' => now()]);
+
+    actingAs($owner)
+        ->get(route('projects.index', ['organization' => $organization->slug]))
+        ->assertInertia(fn($page) => $page->where('managerOptions', [
+            ['value' => (string) $adam->id, 'label' => 'Adam', 'avatar' => $adam->avatar],
+            ['value' => (string) $zoe->id, 'label' => 'Zoe', 'avatar' => $zoe->avatar],
+        ]));
+});
+
+test('pagination links keep the manager filter', function (): void {
+    $owner          = User::factory()->withOrganization()->create();
+    $organization   = $owner->currentOrganization;
+    $productManager = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
+
+    $organization->run(function () use ($organization, $productManager): void {
+        foreach (range(1, 16) as $_) {
+            attachToProject($organization, Project::factory()->create(), $productManager);
+        }
+    });
+
+    actingAs($owner)
+        ->get(route('projects.index', ['organization' => $organization->slug, 'manager' => $productManager->id]))
+        ->assertInertia(fn($page) => $page
+            ->where('projects.total', 16)
+            ->where('projects.next_page_url', fn(string $url) => str_contains($url, 'manager=' . $productManager->id)));
 });

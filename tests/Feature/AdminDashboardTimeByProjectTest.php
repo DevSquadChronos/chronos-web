@@ -63,7 +63,7 @@ function timeByProjectAllPayload(User $user, array $query = []): array
     return $payload;
 }
 
-test('the on-demand full payload is not sent on the initial page load', function () {
+test('the on-demand full payload is not sent on the initial page load', function (): void {
     $user = User::factory()->withOrganization()->create();
 
     $page = actingAs($user)
@@ -73,10 +73,10 @@ test('the on-demand full payload is not sent on the initial page load', function
     expect($page['props'])->not->toHaveKey('timeByProjectAll');
 });
 
-test('the on-demand full payload includes every project, without the top-5/other cap', function () {
+test('the on-demand full payload includes every project, without the top-5/other cap', function (): void {
     $user = User::factory()->withOrganization()->create();
 
-    $user->currentOrganization->run(function () use ($user) {
+    $user->currentOrganization->run(function () use ($user): void {
         foreach (range(1, 7) as $index) {
             $project = Project::factory()->create(['name' => "Project {$index}"]);
             TimeEntry::factory()->forUser($user->id)->forProject($project)
@@ -90,16 +90,16 @@ test('the on-demand full payload includes every project, without the top-5/other
         ->and(collect($payload)->pluck('key'))->not->toContain('other');
 });
 
-test('the payload is empty when no project has tracked time in range', function () {
+test('the payload is empty when no project has tracked time in range', function (): void {
     $user = User::factory()->withOrganization()->create();
 
-    expect(timeByProjectPayload($user))->toBe([]);
+    expect(timeByProjectPayload($user))->toBeEmpty();
 });
 
-test('a single project with tracked time is the whole payload at one hundred percent', function () {
+test('a single project with tracked time is the whole payload at one hundred percent', function (): void {
     $user = User::factory()->withOrganization()->create();
 
-    $user->currentOrganization->run(function () use ($user) {
+    $user->currentOrganization->run(function () use ($user): void {
         TimeEntry::factory()->forUser($user->id)->lasting(2 * 3600)->create();
     });
 
@@ -110,10 +110,10 @@ test('a single project with tracked time is the whole payload at one hundred per
         ->and($payload[0]['percentage'])->toBe(100);
 });
 
-test('projects are ordered from the most to the least tracked time', function () {
+test('projects are ordered from the most to the least tracked time', function (): void {
     $user = User::factory()->withOrganization()->create();
 
-    $user->currentOrganization->run(function () use ($user) {
+    $user->currentOrganization->run(function () use ($user): void {
         $biggest  = Project::factory()->create(['name' => 'Biggest']);
         $smallest = Project::factory()->create(['name' => 'Smallest']);
 
@@ -126,10 +126,10 @@ test('projects are ordered from the most to the least tracked time', function ()
     expect($labels)->toBe(['Biggest', 'Smallest']);
 });
 
-test('projects tied on tracked time are ordered alphabetically by name', function () {
+test('projects tied on tracked time are ordered alphabetically by name', function (): void {
     $user = User::factory()->withOrganization()->create();
 
-    $user->currentOrganization->run(function () use ($user) {
+    $user->currentOrganization->run(function () use ($user): void {
         $zebra = Project::factory()->create(['name' => 'Zebra']);
         $alpha = Project::factory()->create(['name' => 'Alpha']);
 
@@ -142,7 +142,7 @@ test('projects tied on tracked time are ordered alphabetically by name', functio
     expect($labels)->toBe(['Alpha', 'Zebra']);
 });
 
-test('the project filter narrows the payload to that project only', function () {
+test('the project filter narrows the payload to that project only', function (): void {
     $user = User::factory()->withOrganization()->create();
 
     $projectId = $user->currentOrganization->run(function () use ($user) {
@@ -162,7 +162,7 @@ test('the project filter narrows the payload to that project only', function () 
         ->and($payload[0]['percentage'])->toBe(100);
 });
 
-test('selecting multiple projects narrows the payload to the union of those projects', function () {
+test('selecting multiple projects narrows the payload to the union of those projects', function (): void {
     $user = User::factory()->withOrganization()->create();
 
     [$projectA, $projectB] = $user->currentOrganization->run(function () use ($user) {
@@ -183,12 +183,12 @@ test('selecting multiple projects narrows the payload to the union of those proj
         ->and(collect($payload)->sum('hours'))->toBe(2.0);
 });
 
-test('the role filter narrows totals to members holding that role', function () {
+test('the role filter narrows totals to members holding that role', function (): void {
     $user      = User::factory()->withOrganization()->create();
     $developer = User::factory()->create();
     $user->currentOrganization->users()->attach($developer, ['role_id' => $user->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
-    $user->currentOrganization->run(function () use ($user, $developer) {
+    $user->currentOrganization->run(function () use ($user, $developer): void {
         TimeEntry::factory()->forUser($user->id)->lasting(3600)->create();
         TimeEntry::factory()->forUser($developer->id)->lasting(1800)->create();
     });
@@ -199,10 +199,10 @@ test('the role filter narrows totals to members holding that role', function () 
         ->and($payload[0]['hours'])->toBe(0.5);
 });
 
-test('an archived project with tracked time in range still appears in the payload', function () {
+test('an archived project with tracked time in range still appears in the payload', function (): void {
     $user = User::factory()->withOrganization()->create();
 
-    $user->currentOrganization->run(function () use ($user) {
+    $user->currentOrganization->run(function () use ($user): void {
         $archived = Project::factory()->archived()->create(['name' => 'Sunset Project']);
 
         TimeEntry::factory()->forUser($user->id)->forProject($archived)->lasting(3600)->create();
@@ -214,10 +214,10 @@ test('an archived project with tracked time in range still appears in the payloa
         ->and($payload[0]['label'])->toBe('Sunset Project');
 });
 
-test('exactly five projects with tracked time appear individually without an other segment', function () {
+test('exactly five projects with tracked time appear individually without an other segment', function (): void {
     $user = User::factory()->withOrganization()->create();
 
-    $user->currentOrganization->run(function () use ($user) {
+    $user->currentOrganization->run(function () use ($user): void {
         foreach (range(1, 5) as $index) {
             $project = Project::factory()->create(['name' => "Project {$index}"]);
             TimeEntry::factory()->forUser($user->id)->forProject($project)->lasting($index * 600)->create();
@@ -230,10 +230,10 @@ test('exactly five projects with tracked time appear individually without an oth
         ->and(collect($payload)->pluck('key'))->not->toContain('other');
 });
 
-test('more than five projects collapse the rest into a trailing other segment', function () {
+test('more than five projects collapse the rest into a trailing other segment', function (): void {
     $user = User::factory()->withOrganization()->create();
 
-    $user->currentOrganization->run(function () use ($user) {
+    $user->currentOrganization->run(function () use ($user): void {
         foreach (range(1, 7) as $index) {
             $project = Project::factory()->create(['name' => "Project {$index}"]);
             // Descending seconds so "Project 1".."Project 5" rank in the top 5.
@@ -252,10 +252,10 @@ test('more than five projects collapse the rest into a trailing other segment', 
         ->and($payload[5]['hours'])->toBe(0.5);
 });
 
-test('a tie at the boundary between the fifth and sixth project is broken alphabetically', function () {
+test('a tie at the boundary between the fifth and sixth project is broken alphabetically', function (): void {
     $user = User::factory()->withOrganization()->create();
 
-    $user->currentOrganization->run(function () use ($user) {
+    $user->currentOrganization->run(function () use ($user): void {
         foreach (['Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo'] as $name) {
             $project = Project::factory()->create(['name' => $name]);
             TimeEntry::factory()->forUser($user->id)->forProject($project)->lasting(2 * 3600)->create();

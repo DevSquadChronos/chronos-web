@@ -7,7 +7,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 
-test('owner can update, delete, invite, change roles, and remove members', function () {
+test('owner can update, delete, invite, change roles, and remove members', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -17,7 +17,7 @@ test('owner can update, delete, invite, change roles, and remove members', funct
         ->and($owner->can('removeMember', $organization))->toBeTrue();
 });
 
-test('admin can update and manage members and roles but cannot delete the organization', function () {
+test('admin can update and manage members and roles but cannot delete the organization', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -30,7 +30,7 @@ test('admin can update and manage members and roles but cannot delete the organi
         ->and($admin->can('removeMember', $organization))->toBeTrue();
 });
 
-test('manager can only manage members, not the organization or roles', function () {
+test('manager can only manage members, not the organization or roles', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -43,7 +43,7 @@ test('manager can only manage members, not the organization or roles', function 
         ->and($manager->can('removeMember', $organization))->toBeTrue();
 });
 
-test('member has no management permissions', function () {
+test('member has no management permissions', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -56,7 +56,7 @@ test('member has no management permissions', function () {
         ->and($member->can('removeMember', $organization))->toBeFalse();
 });
 
-test('a non-member has no organization permissions', function () {
+test('a non-member has no organization permissions', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -68,7 +68,7 @@ test('a non-member has no organization permissions', function () {
         ->and($stranger->can('removeMember', $organization))->toBeFalse();
 });
 
-test('a non-owner role granted every remaining permission still cannot delete the organization', function () {
+test('a non-owner role granted every remaining permission still cannot delete the organization', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -93,7 +93,7 @@ test('a non-owner role granted every remaining permission still cannot delete th
     expect($member->can('delete', $organization))->toBeFalse();
 });
 
-test('an owner can update the role of a non-owner member', function () {
+test('an owner can update the role of a non-owner member', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -108,7 +108,7 @@ test('an owner can update the role of a non-owner member', function () {
     expect($owner->can('updateMemberRole', [$organization, $membership]))->toBeTrue();
 });
 
-test('a manager without ManageRoles cannot update another member role', function () {
+test('a manager without ManageRoles cannot update another member role', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -126,7 +126,7 @@ test('a manager without ManageRoles cannot update another member role', function
     expect($manager->can('updateMemberRole', [$organization, $membership]))->toBeFalse();
 });
 
-test('nobody can update the role of an Owner membership', function () {
+test('nobody can update the role of an Owner membership', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -141,7 +141,7 @@ test('nobody can update the role of an Owner membership', function () {
     expect($admin->can('updateMemberRole', [$organization, $ownerMembership]))->toBeFalse();
 });
 
-test('a user with ManageRoles can view an Owner membership detail page', function () {
+test('a user with ManageRoles can view an Owner membership detail page', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -156,7 +156,7 @@ test('a user with ManageRoles can view an Owner membership detail page', functio
     expect($admin->can('viewMemberDetail', [$organization, $ownerMembership]))->toBeTrue();
 });
 
-test('a manager without ManageRoles cannot view a member detail page', function () {
+test('a manager without ManageRoles cannot view a member detail page', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -174,7 +174,7 @@ test('a manager without ManageRoles cannot view a member detail page', function 
     expect($manager->can('viewMemberDetail', [$organization, $membership]))->toBeFalse();
 });
 
-test('an admin cannot update their own role', function () {
+test('an admin cannot update their own role', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -189,7 +189,7 @@ test('an admin cannot update their own role', function () {
     expect($admin->can('updateMemberRole', [$organization, $ownMembership]))->toBeFalse();
 });
 
-test('updateMemberRole is false for a membership belonging to a different organization', function () {
+test('updateMemberRole is false for a membership belonging to a different organization', function (): void {
     $ownerA        = User::factory()->withOrganization()->create();
     $organizationA = $ownerA->currentOrganization;
 
@@ -207,7 +207,7 @@ test('updateMemberRole is false for a membership belonging to a different organi
     expect($ownerA->can('updateMemberRole', [$organizationA, $membershipInB]))->toBeFalse();
 });
 
-test('the dashboards each role can view follow its permissions', function (string $role, bool $admin, bool $team, bool $user) {
+test('the dashboards each role can view follow its permissions', function (string $role, bool $admin, bool $team, bool $user): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $member       = activeMemberOf($organization, $role);
@@ -222,7 +222,7 @@ test('the dashboards each role can view follow its permissions', function (strin
     'member'  => [DefaultOrganizationRoles::MEMBER, false, false, true],
 ]);
 
-test('a non-member can view none of the dashboards', function () {
+test('a non-member can view none of the dashboards', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $stranger     = User::factory()->create();
@@ -232,7 +232,7 @@ test('a non-member can view none of the dashboards', function () {
         ->and($stranger->can('viewUserDashboard', $organization))->toBeFalse();
 });
 
-test('owner, admin and manager can view reports', function (string $role) {
+test('owner, admin and manager can view reports', function (string $role): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $user         = activeMemberOf($organization, $role);
@@ -244,7 +244,7 @@ test('owner, admin and manager can view reports', function (string $role) {
     DefaultOrganizationRoles::MANAGER,
 ]);
 
-test('a member and a non-member cannot view reports', function () {
+test('a member and a non-member cannot view reports', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -252,7 +252,7 @@ test('a member and a non-member cannot view reports', function () {
         ->and(User::factory()->create()->can('viewReports', $organization))->toBeFalse();
 });
 
-test('a custom role cannot view reports even when it holds the dashboard permissions', function () {
+test('a custom role cannot view reports even when it holds the dashboard permissions', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 

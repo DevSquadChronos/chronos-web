@@ -10,7 +10,7 @@ use App\Models\JiraConnection;
 use App\Models\Organization;
 use Illuminate\Support\Facades\Queue;
 
-test('the job runs on the long timeout queue with its own retry window', function () {
+test('the job runs on the long timeout queue with its own retry window', function (): void {
     Queue::fake();
 
     $organization = Organization::factory()->create();
@@ -20,10 +20,10 @@ test('the job runs on the long timeout queue with its own retry window', functio
     Queue::assertPushedOn(QueuePriority::LongTimeout->value, SyncJiraProjectsJob::class, fn(SyncJiraProjectsJob $job) => $job->connection === 'redis-long-timeout' && $job->timeout === 300);
 });
 
-test('the job syncs its connection', function () {
+test('the job syncs its connection', function (): void {
     $organization = Organization::factory()->create();
 
-    $organization->run(function () use ($organization) {
+    $organization->run(function () use ($organization): void {
         $connection = JiraConnection::factory()->syncing()->create();
 
         $sync = Mockery::mock(SyncJiraProjects::class);
@@ -33,10 +33,10 @@ test('the job syncs its connection', function () {
     });
 });
 
-test('the job does nothing once the connection is gone', function () {
+test('the job does nothing once the connection is gone', function (): void {
     $organization = Organization::factory()->create();
 
-    $organization->run(function () use ($organization) {
+    $organization->run(function () use ($organization): void {
         $sync = Mockery::mock(SyncJiraProjects::class);
         $sync->expects('handle')->never();
 
@@ -44,7 +44,7 @@ test('the job does nothing once the connection is gone', function () {
     });
 });
 
-test('a job that fails marks the sync failed outside tenancy', function () {
+test('a job that fails marks the sync failed outside tenancy', function (): void {
     $organization = Organization::factory()->create();
     $connection   = $organization->run(fn() => JiraConnection::factory()->syncing()->create());
 
@@ -52,7 +52,7 @@ test('a job that fails marks the sync failed outside tenancy', function () {
 
     new SyncJiraProjectsJob($organization, $connection->id)->failed(new RuntimeException('boom'));
 
-    $organization->run(function () use ($connection) {
+    $organization->run(function () use ($connection): void {
         $connection->refresh();
 
         expect($connection->sync_status)->toBe(JiraSyncStatus::Failed)

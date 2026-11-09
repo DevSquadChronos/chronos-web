@@ -5,7 +5,7 @@ declare(strict_types = 1);
 use App\Models\Role;
 use App\Support\DefaultOrganizationRoles;
 
-test('people are every resolved member, including those without time, with name, avatar and role', function () {
+test('people are every resolved member, including those without time, with name, avatar and role', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 
     $alice = reportsMember($organization, 'Alice Dev');
@@ -29,7 +29,7 @@ test('people are every resolved member, including those without time, with name,
         ->and(array_keys(reportsOverviewPeople(reportsOverview($owner, ['period' => 'last-week', 'person' => [$dan->id]]))))->toBe(['Dan Gone']);
 });
 
-test('tracked, idle and manual time match the dashboard rules with percentages rounded half up', function () {
+test('tracked, idle and manual time match the dashboard rules with percentages rounded half up', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 
     $alice = reportsMember($organization, 'Alice Dev');
@@ -54,7 +54,7 @@ test('tracked, idle and manual time match the dashboard rules with percentages r
     ]);
 });
 
-test('activity is weighted by tracked time per day and leaves out days without samples', function () {
+test('activity is weighted by tracked time per day and leaves out days without samples', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 
     $bob     = reportsMember($organization, 'Bob Dev');
@@ -75,7 +75,7 @@ test('activity is weighted by tracked time per day and leaves out days without s
         ->and(array_column($bobRow['days'], 'seconds'))->toBe([28800, 14400, 7200, 0, 0, 0, 0]);
 });
 
-test('totals sum every person and weight activity across all their days', function () {
+test('totals sum every person and weight activity across all their days', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 
     $carl = reportsMember($organization, 'Carl Dev');
@@ -104,7 +104,7 @@ test('totals sum every person and weight activity across all their days', functi
     ])->and($totals['activityPercent'])->toBeInt();
 });
 
-test('totals activity weights 10h at 80% and 30h at 60% to 65%', function () {
+test('totals activity weights 10h at 80% and 30h at 60% to 65%', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 
     $carl = reportsMember($organization, 'Carl Dev');
@@ -123,7 +123,7 @@ test('totals activity weights 10h at 80% and 30h at 60% to 65%', function () {
     expect(reportsOverview($owner, ['period' => 'last-week'])['totals']['activityPercent'])->toBe(65);
 });
 
-test('a team filter narrows people and totals, and the counts back the summary cards', function () {
+test('a team filter narrows people and totals, and the counts back the summary cards', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 
     $eve  = reportsMember($organization, 'Eve Dev');

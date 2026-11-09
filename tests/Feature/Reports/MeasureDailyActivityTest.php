@@ -22,7 +22,7 @@ function measureDailyActivity(Organization $organization, array $userIds, ?array
     return $organization->run(fn() => app(MeasureDailyActivity::class)->handle($userIds, $window, $projectIds));
 }
 
-test('a day averages the higher of mouse and keyboard over its samples', function () {
+test('a day averages the higher of mouse and keyboard over its samples', function (): void {
     ['organization' => $organization, 'project' => $project] = reportsOrganization();
 
     $alice   = reportsMember($organization, 'Alice Dev');
@@ -38,7 +38,7 @@ test('a day averages the higher of mouse and keyboard over its samples', functio
     ]);
 });
 
-test('samples are bucketed by capture time in the report timezone', function () {
+test('samples are bucketed by capture time in the report timezone', function (): void {
     ['organization' => $organization, 'project' => $project] = reportsOrganization();
 
     $alice   = reportsMember($organization, 'Alice Dev');
@@ -50,7 +50,7 @@ test('samples are bucketed by capture time in the report timezone', function () 
         ->and(measureDailyActivity($organization, [$alice->id]))->toBe([$alice->id => ['2026-10-21' => 60.0]]);
 });
 
-test('the project filter applies through the session task and other organizations are excluded', function () {
+test('the project filter applies through the session task and other organizations are excluded', function (): void {
     ['organization' => $organization, 'project' => $project] = reportsOrganization();
 
     $alice = reportsMember($organization, 'Alice Dev');

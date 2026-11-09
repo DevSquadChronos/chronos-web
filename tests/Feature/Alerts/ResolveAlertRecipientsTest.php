@@ -44,7 +44,7 @@ function resolvedIds(App\Models\Organization $organization, Alert $alert, int $m
     return $organization->run(fn() => app(ResolveAlertRecipients::class)->handle($alert, $memberId)->sort()->values()->all());
 }
 
-test('resolves member, project managers sharing a project, and admins', function () {
+test('resolves member, project managers sharing a project, and admins', function (): void {
     [$organization, $member, $manager, $otherManager, $admin] = recipientsFixture();
 
     $alert = $organization->run(fn() => Alert::factory()->notifying(
@@ -59,7 +59,7 @@ test('resolves member, project managers sharing a project, and admins', function
         ->and($ids)->not->toContain($otherManager->id);
 });
 
-test('honors the alert recipients set', function () {
+test('honors the alert recipients set', function (): void {
     [$organization, $member, $manager, , $admin] = recipientsFixture();
 
     $alert = $organization->run(fn() => Alert::factory()->notifying(AlertRecipient::Member)->create());
@@ -69,7 +69,7 @@ test('honors the alert recipients set', function () {
         ->and(resolvedIds($organization, $alert, $member->id))->not->toContain($admin->id);
 });
 
-test('de-duplicates a member who is also an admin', function () {
+test('de-duplicates a member who is also an admin', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $member       = activeMemberOf($organization, DefaultOrganizationRoles::ADMIN);

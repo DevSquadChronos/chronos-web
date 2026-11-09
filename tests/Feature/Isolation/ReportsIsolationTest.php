@@ -10,7 +10,7 @@ use Carbon\CarbonImmutable;
 
 use function Pest\Laravel\actingAs;
 
-test('reports never mix two organizations', function () {
+test('reports never mix two organizations', function (): void {
     ['owner' => $ownerA, 'organization' => $organizationA, 'project' => $projectA] = reportsOrganization();
 
     $ownerB        = User::factory()->withOrganization(role: DefaultOrganizationRoles::OWNER)->create(['name' => 'Bella Boss']);
@@ -33,7 +33,7 @@ test('reports never mix two organizations', function () {
     $organizationA->run(fn() => expect(Project::query()->whereKey($projectB->id)->exists())->toBeFalse());
 });
 
-test('a user of one organization cannot open the reports of another', function () {
+test('a user of one organization cannot open the reports of another', function (): void {
     ['owner' => $ownerA] = reportsOrganization();
 
     $ownerB = User::factory()->withOrganization(role: DefaultOrganizationRoles::OWNER)->create();
@@ -43,7 +43,7 @@ test('a user of one organization cannot open the reports of another', function (
         ->assertNotFound();
 });
 
-test('the overview never holds another organization\'s people, hours or activity', function () {
+test('the overview never holds another organization\'s people, hours or activity', function (): void {
     ['owner' => $ownerA, 'organization' => $organizationA, 'project' => $projectA] = reportsOrganization();
 
     $ownerB        = User::factory()->withOrganization(role: DefaultOrganizationRoles::OWNER)->create(['name' => 'Bella Boss']);
@@ -68,7 +68,7 @@ test('the overview never holds another organization\'s people, hours or activity
         ->and($overview['totals']['trackedSeconds'])->toBe(3600);
 });
 
-test('overview exports never hold another organization\'s people or hours', function () {
+test('overview exports never hold another organization\'s people or hours', function (): void {
     ['owner' => $ownerA, 'organization' => $organizationA, 'project' => $projectA] = reportsOrganization();
 
     $ownerB        = User::factory()->withOrganization(role: DefaultOrganizationRoles::OWNER)->create(['name' => 'Bella Boss']);
@@ -91,7 +91,7 @@ test('overview exports never hold another organization\'s people or hours', func
         ->and($heatmap[2][2])->toBe('1.0');
 });
 
-test('a user of one organization cannot export the overview of another', function () {
+test('a user of one organization cannot export the overview of another', function (): void {
     ['owner' => $ownerA] = reportsOrganization();
 
     $ownerB = User::factory()->withOrganization(role: DefaultOrganizationRoles::OWNER)->create();

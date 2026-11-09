@@ -9,7 +9,7 @@ use OwenIt\Auditing\Models\Audit;
 
 use function Pest\Laravel\actingAs;
 
-test('changing a member role writes an audit record', function () {
+test('changing a member role writes an audit record', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 

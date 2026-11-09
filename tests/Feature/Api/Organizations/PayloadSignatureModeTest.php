@@ -21,11 +21,11 @@ function modeContext(): array
 
 const MODE_TIME_REPORT = '{"elapsed_ms":1000,"captured_at":"2026-10-06T10:00:00+00:00"}';
 
-test('enforcement is off by default', function () {
+test('enforcement is off by default', function (): void {
     expect(config('signing.enforce'))->toBeFalse();
 });
 
-test('log-only mode accepts requests with a failing signature', function (string $case) {
+test('log-only mode accepts requests with a failing signature', function (string $case): void {
     config(['signing.enforce' => false]);
 
     ['member' => $member, 'key' => $key, 'path' => $path] = modeContext();
@@ -39,7 +39,7 @@ test('log-only mode accepts requests with a failing signature', function (string
     sendRawJson('PATCH', $path, MODE_TIME_REPORT, [...tokenHeaderFor($member), ...$headers])->assertAccepted();
 })->with(['missing', 'invalid', 'outdated']);
 
-test('enforce mode rejects the same requests', function (string $case, int $status) {
+test('enforce mode rejects the same requests', function (string $case, int $status): void {
     config(['signing.enforce' => true]);
 
     ['member' => $member, 'key' => $key, 'path' => $path] = modeContext();
@@ -57,7 +57,7 @@ test('enforce mode rejects the same requests', function (string $case, int $stat
     'outdated' => ['outdated', 409],
 ]);
 
-test('a correctly signed request behaves the same in both modes', function (bool $enforce) {
+test('a correctly signed request behaves the same in both modes', function (bool $enforce): void {
     config(['signing.enforce' => $enforce]);
 
     ['member' => $member, 'key' => $key, 'path' => $path] = modeContext();
@@ -68,7 +68,7 @@ test('a correctly signed request behaves the same in both modes', function (bool
     ])->assertAccepted();
 })->with([true, false]);
 
-test('log-only mode lets an unsigned request reach request validation unchanged', function () {
+test('log-only mode lets an unsigned request reach request validation unchanged', function (): void {
     config(['signing.enforce' => false]);
 
     ['member' => $member, 'path' => $path] = modeContext();
