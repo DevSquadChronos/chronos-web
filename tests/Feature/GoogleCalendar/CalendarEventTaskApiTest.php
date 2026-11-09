@@ -92,14 +92,16 @@ test('an event becomes a task of the organization google calendar project', func
     [$task, $project] = $organization->run(fn() => [Task::query()->sole(), Project::query()->sole()]);
 
     $response->assertCreated()->assertExactJson(['task' => [
-        'id'                    => $task->id,
-        'title'                 => 'Daily standup',
-        'jira_key'              => null,
-        'project'               => ['id' => $project->id, 'name' => 'Google Calendar'],
-        'tracked_seconds_today' => 0,
-        'requested_by'          => null,
-        'pinned_today'          => false,
-        'calendar_event_id'     => STANDUP_EVENT_ID,
+        'id'                       => $task->id,
+        'title'                    => 'Daily standup',
+        'jira_key'                 => null,
+        'project'                  => ['id' => $project->id, 'name' => 'Google Calendar'],
+        'tracked_seconds_today'    => 0,
+        'tracked_seconds_all_time' => 0,
+        'requested_by'             => null,
+        'pinned_today'             => false,
+        'calendar_event_id'        => STANDUP_EVENT_ID,
+        'timebox'                  => null,
     ]]);
 
     expect($project->is_calendar)->toBeTrue()
@@ -110,7 +112,7 @@ test('an event becomes a task of the organization google calendar project', func
         && $request->hasHeader('Authorization', 'Bearer fresh-access'));
 });
 
-test('asking again returns the same task with what was pinned and tracked today', function () {
+test('asking again returns the same task with what was pinned, tracked and timeboxed', function () {
     $organization = Organization::factory()->create();
     $member       = calendarConnectedMemberOf($organization);
     $headers      = tokenHeaderFor($member);
@@ -121,20 +123,36 @@ test('asking again returns the same task with what was pinned and tracked today'
 
     putJson(route('api.organizations.tasks.pin', ['organization' => $organization->slug, 'taskId' => $taskId]), [], $headers)->assertOk();
 
-    $organization->run(fn() => TimeEntry::factory()->forUser($member->id)->create([
-        'project_id'       => Task::query()->findOrFail($taskId)->project_id,
-        'task_id'          => $taskId,
-        'started_at'       => now()->subHours(2),
-        'ended_at'         => now()->subHours(2)->addMinutes(10),
-        'captured_seconds' => 600,
-        'tracked_seconds'  => 600,
-    ]));
+    postJson(route('api.organizations.tasks.timebox.store', ['organization' => $organization->slug, 'taskId' => $taskId]), [
+        'limit_seconds'     => 3600,
+        'counts'            => 'all_time',
+        'on_limit'          => 'notify',
+        'warn_before_limit' => true,
+    ], $headers)->assertCreated();
+
+    $organization->run(function () use ($member, $taskId) {
+        $projectId = Task::query()->findOrFail($taskId)->project_id;
+
+        foreach ([now()->subHours(2), now()->subDay()] as $startedAt) {
+            TimeEntry::factory()->forUser($member->id)->create([
+                'project_id'       => $projectId,
+                'task_id'          => $taskId,
+                'started_at'       => $startedAt,
+                'ended_at'         => $startedAt->copy()->addMinutes(10),
+                'captured_seconds' => 600,
+                'tracked_seconds'  => 600,
+            ]);
+        }
+    });
 
     postJson(calendarEventTaskUrl($organization), [], $headers)
         ->assertOk()
         ->assertJsonPath('task.id', $taskId)
         ->assertJsonPath('task.pinned_today', true)
-        ->assertJsonPath('task.tracked_seconds_today', 600);
+        ->assertJsonPath('task.tracked_seconds_today', 600)
+        ->assertJsonPath('task.tracked_seconds_all_time', 1200)
+        ->assertJsonPath('task.timebox.limit_seconds', 3600)
+        ->assertJsonPath('task.timebox.remaining_seconds', 2400);
 
     $organization->run(function () {
         expect(Task::query()->count())->toBe(1)

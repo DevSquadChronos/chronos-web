@@ -9,6 +9,7 @@ use App\Models\Organization;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\TaskPin;
+use App\Models\Timebox;
 use App\Models\TimeEntry;
 use App\Models\User;
 use Illuminate\Support\Carbon;
@@ -159,14 +160,16 @@ test('a task exposes only its id, title, project and requester', function () {
     $response->assertExactJson([
         'tasks' => [
             [
-                'id'                    => $taskId,
-                'title'                 => 'Offline sync',
-                'jira_key'              => null,
-                'project'               => ['id' => $projectId, 'name' => 'Mobile App'],
-                'tracked_seconds_today' => 0,
-                'pinned_today'          => false,
-                'requested_by'          => null,
-                'calendar_event_id'     => null,
+                'id'                       => $taskId,
+                'title'                    => 'Offline sync',
+                'jira_key'                 => null,
+                'project'                  => ['id' => $projectId, 'name' => 'Mobile App'],
+                'tracked_seconds_today'    => 0,
+                'tracked_seconds_all_time' => 0,
+                'pinned_today'             => false,
+                'requested_by'             => null,
+                'timebox'                  => null,
+                'calendar_event_id'        => null,
             ],
         ],
     ]);
@@ -474,14 +477,16 @@ test('the fields the tracker already reads are untouched when a window is given'
     $response->assertExactJson([
         'tasks' => [
             [
-                'id'                    => $taskId,
-                'title'                 => 'Offline sync',
-                'jira_key'              => null,
-                'project'               => ['id' => $projectId, 'name' => 'Mobile App'],
-                'tracked_seconds_today' => 1200,
-                'pinned_today'          => false,
-                'requested_by'          => null,
-                'calendar_event_id'     => null,
+                'id'                       => $taskId,
+                'title'                    => 'Offline sync',
+                'jira_key'                 => null,
+                'project'                  => ['id' => $projectId, 'name' => 'Mobile App'],
+                'tracked_seconds_today'    => 1200,
+                'tracked_seconds_all_time' => 1200,
+                'pinned_today'             => false,
+                'requested_by'             => null,
+                'timebox'                  => null,
+                'calendar_event_id'        => null,
             ],
         ],
     ]);
@@ -786,6 +791,186 @@ test('a pin lasts until local midnight of the member, not utc midnight', functio
 
     expect($beforeMidnight->json('tasks.0.pinned_today'))->toBeTrue();
     expect($afterMidnight->json('tasks.0.pinned_today'))->toBeFalse();
+});
+
+/**
+ * A member on "Design system audit", with a colleague on the same project.
+ *
+ * @return array{0: Project, 1: Task, 2: User}
+ */
+function timeboxScenarioFor(Organization $organization, User $member): array
+{
+    $colleague = activeMemberOf($organization);
+
+    return $organization->run(function () use ($member, $colleague) {
+        $project = Project::factory()->create(['name' => 'Website']);
+
+        joinProject($project, $member);
+        joinProject($project, $colleague);
+
+        $task = Task::factory()->create(['project_id' => $project->id, 'title' => 'Design system audit']);
+
+        return [$project, $task, $colleague];
+    });
+}
+
+test('a task without a timebox reports none', function () {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+
+    timeboxScenarioFor($organization, $member);
+
+    $response = $this->withHeaders(tokenHeaderFor($member))
+        ->getJson(organizationTasksUrl($organization, memberDayWindow(Carbon::parse('2026-10-26 00:00:00'))));
+
+    $response->assertOk();
+    $response->assertJsonPath('tasks.0.timebox', null);
+});
+
+test('a today timebox reports the time tracked today against its limit', function (int $limitSeconds, int $remainingSeconds) {
+    $this->travelTo(Carbon::parse('2026-10-26 15:00:00', 'UTC'));
+
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+
+    [$project, $task] = timeboxScenarioFor($organization, $member);
+
+    $organization->run(function () use ($project, $task, $member, $limitSeconds) {
+        taskTimeEntry($project, $task, $member, '2026-10-26T12:00:00Z', 3600);
+        taskTimeEntry($project, $task, $member, '2026-10-26T14:00:00Z', 2760);
+        taskTimeEntry($project, $task, $member, '2026-10-25T14:00:00Z', 5000);
+
+        Timebox::factory()->create(['user_id' => $member->id, 'task_id' => $task->id, 'limit_seconds' => $limitSeconds]);
+    });
+
+    $response = $this->withHeaders(tokenHeaderFor($member))
+        ->getJson(organizationTasksUrl($organization, memberDayWindow(Carbon::parse('2026-10-26 00:00:00'))));
+
+    $response->assertOk();
+    $response->assertJsonPath('tasks.0.timebox', [
+        'task_id'           => $task->id,
+        'limit_seconds'     => $limitSeconds,
+        'counts'            => 'today',
+        'on_limit'          => 'notify',
+        'pauses_timer'      => false,
+        'warn_before_limit' => true,
+        'warning_sent'      => false,
+        'limit_sent'        => false,
+        'tracked_seconds'   => 6360,
+        'remaining_seconds' => $remainingSeconds,
+    ]);
+})->with([
+    '3h with 1h 46m tracked leaves 1h 14m'   => [10800, 4440],
+    '1h 30m with 1h 46m tracked is 16m over' => [5400, -960],
+]);
+
+test('an all time timebox counts every entry of the caller and none of a colleague', function () {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+
+    [$project, $task, $colleague] = timeboxScenarioFor($organization, $member);
+
+    $organization->run(function () use ($project, $task, $member, $colleague) {
+        taskTimeEntry($project, $task, $member, '2026-10-20T12:00:00Z', 7200);
+        taskTimeEntry($project, $task, $member, '2026-10-26T12:00:00Z', 1800);
+        taskTimeEntry($project, $task, $colleague, '2026-10-26T13:00:00Z', 9000);
+
+        Timebox::factory()->allTime()->create(['user_id' => $member->id, 'task_id' => $task->id, 'limit_seconds' => 36000]);
+    });
+
+    $response = $this->withHeaders(tokenHeaderFor($member))
+        ->getJson(organizationTasksUrl($organization, memberDayWindow(Carbon::parse('2026-10-26 00:00:00'))));
+
+    $response->assertOk();
+    $response->assertJsonPath('tasks.0.tracked_seconds_today', 1800)
+        ->assertJsonPath('tasks.0.tracked_seconds_all_time', 9000)
+        ->assertJsonPath('tasks.0.timebox.counts', 'all_time')
+        ->assertJsonPath('tasks.0.timebox.tracked_seconds', 9000)
+        ->assertJsonPath('tasks.0.timebox.remaining_seconds', 27000);
+});
+
+test('a today timebox starts again from zero on the next day', function () {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+
+    [$project, $task] = timeboxScenarioFor($organization, $member);
+
+    $organization->run(function () use ($project, $task, $member) {
+        taskTimeEntry($project, $task, $member, '2026-10-26T12:00:00Z', 6360);
+
+        Timebox::factory()->create(['user_id' => $member->id, 'task_id' => $task->id, 'limit_seconds' => 10800]);
+    });
+
+    $response = $this->withHeaders(tokenHeaderFor($member))
+        ->getJson(organizationTasksUrl($organization, memberDayWindow(Carbon::parse('2026-10-27 00:00:00'))));
+
+    $response->assertOk();
+    $response->assertJsonPath('tasks.0.timebox.tracked_seconds', 0)
+        ->assertJsonPath('tasks.0.timebox.remaining_seconds', 10800);
+});
+
+test('a colleague timebox on the same task is never reported to the caller', function () {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+
+    [, $task, $colleague] = timeboxScenarioFor($organization, $member);
+
+    $organization->run(fn() => Timebox::factory()->create(['user_id' => $colleague->id, 'task_id' => $task->id]));
+
+    $response = $this->withHeaders(tokenHeaderFor($member))
+        ->getJson(organizationTasksUrl($organization, memberDayWindow(Carbon::parse('2026-10-26 00:00:00'))));
+
+    $response->assertOk();
+    $response->assertJsonPath('tasks.0.timebox', null);
+});
+
+test('without a window a timebox is reported without tracked time and the time entries are never read', function () {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+
+    [$project, $task] = timeboxScenarioFor($organization, $member);
+
+    $organization->run(function () use ($project, $task, $member) {
+        taskTimeEntry($project, $task, $member, '2026-10-26T12:00:00Z', 1200);
+
+        Timebox::factory()->allTime()->create(['user_id' => $member->id, 'task_id' => $task->id]);
+    });
+
+    $queries = capturedQueries(function () use ($member, $organization) {
+        $response = $this->withHeaders(tokenHeaderFor($member))->getJson(organizationTasksUrl($organization));
+
+        $response->assertOk();
+        $response->assertJsonPath('tasks.0.tracked_seconds_all_time', 0)
+            ->assertJsonPath('tasks.0.timebox.counts', 'all_time')
+            ->assertJsonPath('tasks.0.timebox.tracked_seconds', null)
+            ->assertJsonPath('tasks.0.timebox.remaining_seconds', null);
+    });
+
+    expect(queriesTouching($queries, 'time_entries'))->toBe(0);
+});
+
+test('the timeboxes of many tasks are read in a single query', function () {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+
+    $organization->run(function () use ($member) {
+        $project = Project::factory()->create();
+
+        joinProject($project, $member);
+
+        Task::factory()->count(4)->create(['project_id' => $project->id])
+            ->each(fn(Task $task) => Timebox::factory()->create(['user_id' => $member->id, 'task_id' => $task->id]));
+    });
+
+    $queries = capturedQueries(function () use ($member, $organization) {
+        $response = $this->withHeaders(tokenHeaderFor($member))
+            ->getJson(organizationTasksUrl($organization, memberDayWindow(Carbon::parse('2026-10-26 00:00:00'))));
+
+        $response->assertOk();
+        expect(array_filter($response->json('tasks.*.timebox')))->toHaveCount(4);
+    });
+
+    expect(queriesTouching($queries, 'from `timeboxes`'))->toBe(1);
 });
 
 test('live jira tasks are listed with their key, retired, unlinked and archived ones are not', function () {

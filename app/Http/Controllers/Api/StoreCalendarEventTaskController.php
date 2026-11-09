@@ -45,6 +45,8 @@ class StoreCalendarEventTaskController
             ->selectForListing()
             ->withPinnedForMemberOn($user->id, $today->toDateString())
             ->withTrackedSecondsForMember($user->id, $today->utc(), $today->endOfDay()->utc())
+            ->withAllTimeTrackedSecondsForMember($user->id)
+            ->withTimeboxForMember($user->id)
             ->whereKey($task->id)
             ->firstOrFail();
 

@@ -15,9 +15,12 @@ use App\Http\Requests\UpdateProjectRequest;
 use App\Http\Resources\AvailableMemberResource;
 use App\Http\Resources\ProjectResource;
 use App\Models\Organization;
+use App\Models\OrganizationUser;
 use App\Models\Project;
 use App\Models\Role;
 use App\Models\User;
+use App\Support\DefaultOrganizationRoles;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
@@ -41,16 +44,17 @@ class ProjectsController
         };
 
         $members = $this->validMemberIds($organization, $request->validated('members'));
+        $manager = $this->validManagerId($organization, $request->validated('manager'));
 
         $filters = [
             'tab'     => $request->validated('tab') ?? 'all',
             'search'  => $request->validated('search'),
-            'sort'    => $request->validated('sort'),
             'members' => array_map(strval(...), $members),
+            'manager' => $manager !== null ? (string) $manager : null,
         ];
 
         $projects = Project::query()
-            ->forProjectsListing($tab, $filters['search'], $filters['sort'], $members)
+            ->forProjectsListing($tab, $filters['search'], $members, $manager)
             ->paginate(15)
             ->onEachSide(1)
             ->withQueryString();
@@ -58,10 +62,11 @@ class ProjectsController
         $attachProjectMemberPreviews->handle($projects->items());
 
         return Inertia::render('projects', [
-            'projects'      => $projects->through(fn(Project $project) => new ProjectResource($project)->resolve()),
-            'filters'       => $filters,
-            'counts'        => $this->statusCounts($members),
-            'memberOptions' => $this->memberOptions($organization),
+            'projects'       => $projects->through(fn(Project $project) => new ProjectResource($project)->resolve()),
+            'filters'        => $filters,
+            'counts'         => $this->statusCounts($members, $manager),
+            'memberOptions'  => $this->memberOptions($organization),
+            'managerOptions' => fn() => $this->managerOptions($organization),
         ]);
     }
 
@@ -69,12 +74,13 @@ class ProjectsController
      * @param array<int, int> $memberIds
      * @return array{all: int, active: int, archived: int}
      */
-    private function statusCounts(array $memberIds): array
+    private function statusCounts(array $memberIds, ?int $managerId): array
     {
         /** @var object{total: int, active: int} $row */
         $row = Project::query()
             ->withoutCalendar()
             ->forMembers($memberIds)
+            ->forManager($managerId)
             ->selectRaw('count(*) as total')
             ->selectRaw('sum(case when archived_at is null then 1 else 0 end) as active')
             ->first();
@@ -98,6 +104,37 @@ class ProjectsController
                 'avatar' => $user->avatar,
             ])
             ->all();
+    }
+
+    /** @return array<int, array{value: string, label: string, avatar: ?string}> */
+    private function managerOptions(Organization $organization): array
+    {
+        return $this->activeManagers($organization)
+            ->orderBy('name')
+            ->get()
+            ->map(fn(User $user) => [
+                'value'  => (string) $user->id,
+                'label'  => $user->name,
+                'avatar' => $user->avatar,
+            ])
+            ->all();
+    }
+
+    private function validManagerId(Organization $organization, mixed $manager): ?int
+    {
+        if (!is_numeric($manager) || !$this->activeManagers($organization)->where('users.id', (int) $manager)->exists()) {
+            return null;
+        }
+
+        return (int) $manager;
+    }
+
+    /** @return BelongsToMany<User, Organization, OrganizationUser, 'pivot'> */
+    private function activeManagers(Organization $organization): BelongsToMany
+    {
+        return $organization->users()
+            ->wherePivotNull('deactivated_at')
+            ->wherePivotIn('role_id', Role::query()->select('id')->where('slug', DefaultOrganizationRoles::MANAGER));
     }
 
     /** @return array<int, int> */

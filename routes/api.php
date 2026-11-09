@@ -10,20 +10,24 @@ use App\Http\Controllers\Api\Auth\LogoutController;
 use App\Http\Controllers\Api\Auth\MeController;
 use App\Http\Controllers\Api\Auth\SigningKeyController;
 use App\Http\Controllers\Api\CalendarEventsController;
+use App\Http\Controllers\Api\DestroyTimeboxController;
 use App\Http\Controllers\Api\MonitoringSettingsController;
 use App\Http\Controllers\Api\OrganizationsController;
 use App\Http\Controllers\Api\PinTaskController;
 use App\Http\Controllers\Api\ProjectsController;
+use App\Http\Controllers\Api\RecordTimeboxNotificationController;
 use App\Http\Controllers\Api\StoreActivityController;
 use App\Http\Controllers\Api\StoreCalendarEventTaskController;
 use App\Http\Controllers\Api\StoreGitRemoteEventController;
 use App\Http\Controllers\Api\StoreTaskController;
+use App\Http\Controllers\Api\StoreTimeboxController;
 use App\Http\Controllers\Api\StoreUsbDeviceEventController;
 use App\Http\Controllers\Api\StoreUsbVolumeFilesController;
 use App\Http\Controllers\Api\TasksController;
 use App\Http\Controllers\Api\TimeEntriesController;
 use App\Http\Controllers\Api\TimeSummaryController;
 use App\Http\Controllers\Api\UnpinTaskController;
+use App\Http\Controllers\Api\UpdateTimeboxController;
 use App\Http\Controllers\Api\UpdateTimeReportController;
 use App\Http\Controllers\Api\UploadScreenshotController;
 use App\Http\Controllers\Api\UpsertTrackingSessionController;
@@ -101,6 +105,22 @@ Route::middleware('auth:sanctum')->group(function (): void {
                         Route::post('calendar/events/{eventId}/task', StoreCalendarEventTaskController::class)
                             ->where('eventId', '[A-Za-z0-9_-]{1,1024}')
                             ->name('calendar.events.task.store');
+
+                        Route::post('tasks/{taskId}/timebox', StoreTimeboxController::class)
+                            ->whereNumber('taskId')
+                            ->name('tasks.timebox.store');
+
+                        Route::patch('tasks/{taskId}/timebox', UpdateTimeboxController::class)
+                            ->whereNumber('taskId')
+                            ->name('tasks.timebox.update');
+
+                        Route::delete('tasks/{taskId}/timebox', DestroyTimeboxController::class)
+                            ->whereNumber('taskId')
+                            ->name('tasks.timebox.destroy');
+
+                        Route::post('tasks/{taskId}/timebox/notifications', RecordTimeboxNotificationController::class)
+                            ->whereNumber('taskId')
+                            ->name('tasks.timebox.notifications.store');
 
                         Route::prefix('tracking/sessions')
                             ->name('tracking.sessions.')

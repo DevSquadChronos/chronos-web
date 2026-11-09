@@ -10,10 +10,6 @@ use App\Services\GoogleCalendar\Exceptions\GoogleCalendarConnectionFailed;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
-use Laravel\Socialite\Facades\Socialite;
-use Laravel\Socialite\Two\AbstractProvider;
-use Laravel\Socialite\Two\User as SocialiteUser;
-use Throwable;
 
 class GoogleCalendarOAuthCallbackController
 {
@@ -37,21 +33,7 @@ class GoogleCalendarOAuthCallbackController
         }
 
         try {
-            /** @var AbstractProvider $provider */
-            $provider   = Socialite::driver('google');
-            $googleUser = $provider->redirectUrl((string) config('services.google.calendar_redirect'))->user();
-        } catch (Throwable $exception) {
-            report($exception);
-
-            return $this->failed($redirect, GoogleCalendarConnectionFailed::authorizationFailed()->getMessage());
-        }
-
-        if (!$googleUser instanceof SocialiteUser) {
-            return $this->failed($redirect, GoogleCalendarConnectionFailed::authorizationFailed()->getMessage());
-        }
-
-        try {
-            $this->connectGoogleCalendar->handle($user, $googleUser);
+            $this->connectGoogleCalendar->handle($user);
         } catch (GoogleCalendarConnectionFailed $exception) {
             return $this->failed($redirect, $exception->getMessage());
         }

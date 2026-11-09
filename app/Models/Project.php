@@ -5,13 +5,16 @@ declare(strict_types = 1);
 namespace App\Models;
 
 use App\Builders\ProjectsBuilder;
+use App\Support\DefaultOrganizationRoles;
 use Carbon\CarbonImmutable;
 use Database\Factories\ProjectFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -29,6 +32,9 @@ use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
  * @property ?CarbonImmutable $archived_at
  * @property ?Carbon $created_at
  * @property-read int|null $memberCount
+ * @property-read EloquentCollection<int, User> $managers
+ * @property-read int|null $taskCount
+ * @property-read int|null $doneTaskCount
  */
 #[Fillable(['name', 'description', 'is_calendar'])]
 class Project extends Model
@@ -41,6 +47,22 @@ class Project extends Model
     public function isArchived(): bool
     {
         return $this->archived_at !== null;
+    }
+
+    /** @return BelongsToMany<User, $this> */
+    public function managers(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class)
+            ->whereExists(fn(QueryBuilder $query) => $query
+                ->selectRaw('1')
+                ->from('organization_user')
+                ->join('roles', 'roles.id', '=', 'organization_user.role_id')
+                ->whereColumn('organization_user.user_id', 'users.id')
+                ->whereColumn('organization_user.organization_id', 'project_user.organization_id')
+                ->whereNull('organization_user.deactivated_at')
+                ->where('roles.slug', DefaultOrganizationRoles::MANAGER))
+            ->orderByPivot('created_at')
+            ->orderByPivot('id');
     }
 
     /** @return HasMany<Task, $this> */
