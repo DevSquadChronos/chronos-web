@@ -84,8 +84,6 @@ class DetectOverworkSignals
     }
 
     /**
-     * Tracking after 9 pm on three or more days of the same week.
-     *
      * @param Collection<int, array{user_id: int, start: CarbonImmutable, end: CarbonImmutable, seconds: int}> $entries
      */
     private function worksLateRegularly(Collection $entries, string $timezone): bool

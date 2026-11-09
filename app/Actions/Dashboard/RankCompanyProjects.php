@@ -79,8 +79,6 @@ class RankCompanyProjects
     }
 
     /**
-     * The role holding most of the project's hours.
-     *
      * @param Collection<int, object{project_id: int, user_id: int, seconds: int}> $rows
      * @param array<int, array{slug: string, name: string, active: bool, expectedWeeklyHours: float}> $roles
      */

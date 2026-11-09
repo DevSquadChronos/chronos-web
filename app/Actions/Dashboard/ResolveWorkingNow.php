@@ -13,8 +13,6 @@ class ResolveWorkingNow
     public const int LIVE_WINDOW_MINUTES = 5;
 
     /**
-     * People with a running session that synced or sent activity in the last few minutes.
-     *
      * @param array<int, int> $userIds
      *
      * @return array<int, int>

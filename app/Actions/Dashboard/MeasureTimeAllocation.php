@@ -37,8 +37,6 @@ class MeasureTimeAllocation
     }
 
     /**
-     * Idle above 10% of tracked time, with more than half of it in one team.
-     *
      * @param array<int, array{trackedSeconds: int, manualSeconds: int, idleSeconds: int}> $measured
      *
      * @return array{sharePercent: float, team: string}|null

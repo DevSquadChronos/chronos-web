@@ -44,8 +44,6 @@ class ResolveCompanyDashboardQuery
     }
 
     /**
-     * People removed from the organization still count in company totals.
-     *
      * @param list<int> $memberIds
      *
      * @return list<int>

@@ -10,8 +10,6 @@ use Illuminate\Support\Facades\DB;
 class ResolveMemberRoles
 {
     /**
-     * Each member's current role; people no longer in the organization have no entry.
-     *
      * @param list<int> $userIds
      *
      * @return array<int, array{slug: string, name: string, active: bool, expectedWeeklyHours: float}>

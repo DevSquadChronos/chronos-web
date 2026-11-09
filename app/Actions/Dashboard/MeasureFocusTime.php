@@ -16,7 +16,6 @@ use Illuminate\Support\Facades\DB;
 
 class MeasureFocusTime
 {
-    /** A sample further than this from the previous one starts a new block. */
     private const int MAX_GAP_SECONDS = 90;
 
     public function __construct(private readonly ResolveMemberRoles $resolveMemberRoles) {}
@@ -64,8 +63,6 @@ class MeasureFocusTime
     }
 
     /**
-     * Each person's longest uninterrupted active block per local day, averaged over the days they worked.
-     *
      * @param list<int> $userIds
      * @param array<int, string> $timezones
      *
@@ -88,8 +85,6 @@ class MeasureFocusTime
     }
 
     /**
-     * Gaps-and-islands over activity samples: consecutive active samples of a session form a block.
-     *
      * @param list<int> $userIds
      *
      * @return Collection<int, object{user_id: int|string, started_at: string, seconds: int|string}>
