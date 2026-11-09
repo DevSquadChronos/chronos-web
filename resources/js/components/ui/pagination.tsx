@@ -1,18 +1,15 @@
 import * as React from 'react';
 
-import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
-const PAGINATION_STEP_CLASSES = cn(
-    buttonVariants({ variant: 'outline-neutral', size: 'sm' }),
-    'h-8 rounded-[8px] py-0',
-);
+const PAGINATION_STEP_CLASSES =
+    'inline-flex h-[30px] shrink-0 items-center justify-center gap-1.5 rounded-full border border-divider bg-secondary px-2.5 text-[13px]/[18px] font-semibold text-body transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:pointer-events-none disabled:text-border aria-disabled:pointer-events-none aria-disabled:text-border dark:disabled:text-foreground/40 dark:aria-disabled:text-foreground/40';
 
 function paginationLinkClassName(isActive?: boolean): string {
     return cn(
-        'flex size-10 shrink-0 items-center justify-center rounded-[8px] text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:outline-none dark:text-slate-300 dark:hover:bg-slate-700 dark:focus-visible:ring-indigo-400',
+        'flex size-9 shrink-0 items-center justify-center rounded-full px-1.5 text-sm font-semibold text-foreground transition-colors hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
         isActive &&
-            'border border-indigo-200 bg-indigo-100 text-indigo-700 hover:bg-indigo-100 dark:border-transparent dark:bg-muted-foreground/25 dark:text-foreground dark:hover:bg-muted-foreground/25',
+            'bg-foreground text-white hover:bg-foreground dark:text-background',
     );
 }
 
@@ -106,7 +103,7 @@ function PaginationEllipsis({
             aria-hidden
             data-slot="pagination-ellipsis"
             className={cn(
-                'flex size-10 shrink-0 items-center justify-center text-sm font-medium text-slate-700 dark:text-slate-300',
+                'flex size-9 shrink-0 items-center justify-center text-sm font-semibold text-body',
                 className,
             )}
             {...props}

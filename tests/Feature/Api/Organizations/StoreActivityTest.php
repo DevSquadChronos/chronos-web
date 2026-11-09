@@ -14,7 +14,7 @@ function activityStoreUrl(Organization | string $organization, string $clientSes
     return "/api/organizations/{$slug}/tracking/sessions/{$clientSessionId}/activity";
 }
 
-test('a successful activity report is stored for the tracking session', function () {
+test('a successful activity report is stored for the tracking session', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $session      = $organization->run(fn(): TrackingSession => TrackingSession::factory()->startedBy($member)->create());
@@ -30,16 +30,16 @@ test('a successful activity report is stored for the tracking session', function
 
     $response->assertAccepted();
 
-    $organization->run(function () use ($session) {
+    $organization->run(function () use ($session): void {
         expect(Activity::query()->where('tracking_session_id', $session->id)->count())->toBe(1);
 
         $activity = Activity::query()->first();
-        expect($activity->mouse_activity_percent)->toBe(40);
-        expect($activity->keyboard_activity_percent)->toBe(71);
+        expect($activity->mouse_activity_percent)->toBe(40)
+            ->and($activity->keyboard_activity_percent)->toBe(71);
     });
 });
 
-test('mouse and keyboard activity percent are independent of each other', function () {
+test('mouse and keyboard activity percent are independent of each other', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $session      = $organization->run(fn(): TrackingSession => TrackingSession::factory()->startedBy($member)->create());
@@ -56,7 +56,7 @@ test('mouse and keyboard activity percent are independent of each other', functi
     $response->assertAccepted();
 });
 
-test('two reports for the same tracking session are both stored', function () {
+test('two reports for the same tracking session are both stored', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $session      = $organization->run(fn(): TrackingSession => TrackingSession::factory()->startedBy($member)->create());
@@ -74,7 +74,7 @@ test('two reports for the same tracking session are both stored', function () {
     $organization->run(fn() => expect(Activity::query()->count())->toBe(2));
 });
 
-test('a mouse activity percent outside the valid range is rejected', function (int $mouseActivityPercent) {
+test('a mouse activity percent outside the valid range is rejected', function (int $mouseActivityPercent): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $session      = $organization->run(fn(): TrackingSession => TrackingSession::factory()->startedBy($member)->create());
@@ -88,7 +88,7 @@ test('a mouse activity percent outside the valid range is rejected', function (i
     $response->assertJsonValidationErrors('mouse_activity_percent');
 })->with([-1, 101]);
 
-test('a keyboard activity percent outside the valid range is rejected', function (int $keyboardActivityPercent) {
+test('a keyboard activity percent outside the valid range is rejected', function (int $keyboardActivityPercent): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $session      = $organization->run(fn(): TrackingSession => TrackingSession::factory()->startedBy($member)->create());
@@ -102,7 +102,7 @@ test('a keyboard activity percent outside the valid range is rejected', function
     $response->assertJsonValidationErrors('keyboard_activity_percent');
 })->with([-1, 101]);
 
-test('a malformed captured_at is rejected', function () {
+test('a malformed captured_at is rejected', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $session      = $organization->run(fn(): TrackingSession => TrackingSession::factory()->startedBy($member)->create());
@@ -116,7 +116,7 @@ test('a malformed captured_at is rejected', function () {
     $response->assertJsonValidationErrors('captured_at');
 });
 
-test('an unknown client session id returns 404', function () {
+test('an unknown client session id returns 404', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
 
@@ -128,7 +128,7 @@ test('an unknown client session id returns 404', function () {
     $response->assertStatus(404);
 });
 
-test('a session belonging to another organization member is refused', function () {
+test('a session belonging to another organization member is refused', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $owner        = activeMemberOf($organization);
@@ -144,7 +144,7 @@ test('a session belonging to another organization member is refused', function (
     $organization->run(fn() => expect(Activity::query()->count())->toBe(0));
 });
 
-test('an unauthenticated request is refused', function () {
+test('an unauthenticated request is refused', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $session      = $organization->run(fn(): TrackingSession => TrackingSession::factory()->startedBy($member)->create());

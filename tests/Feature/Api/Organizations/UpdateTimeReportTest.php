@@ -6,7 +6,7 @@ use App\Models\Organization;
 use App\Models\TrackingSession;
 use Illuminate\Support\Str;
 
-test('a successful time report increments the session unsynced elapsed time', function () {
+test('a successful time report increments the session unsynced elapsed time', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $session      = $organization->run(fn(): TrackingSession => TrackingSession::factory()->startedBy($member)->create());
@@ -18,12 +18,12 @@ test('a successful time report increments the session unsynced elapsed time', fu
 
     $response->assertAccepted();
 
-    $organization->run(function () use ($session) {
+    $organization->run(function () use ($session): void {
         expect(TrackingSession::query()->find($session->id)->unsynced_elapsed_ms)->toBe(60000);
     });
 });
 
-test('two accepted time reports sum their elapsed time', function () {
+test('two accepted time reports sum their elapsed time', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $session      = $organization->run(fn(): TrackingSession => TrackingSession::factory()->startedBy($member)->create());
@@ -38,12 +38,12 @@ test('two accepted time reports sum their elapsed time', function () {
         ['elapsed_ms' => 45500, 'captured_at' => now()->addMinute()->toIso8601String()],
     )->assertAccepted();
 
-    $organization->run(function () use ($session) {
+    $organization->run(function () use ($session): void {
         expect(TrackingSession::query()->find($session->id)->unsynced_elapsed_ms)->toBe(105500);
     });
 });
 
-test('an elapsed_ms outside the valid range is rejected', function (int $elapsedMs) {
+test('an elapsed_ms outside the valid range is rejected', function (int $elapsedMs): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $session      = $organization->run(fn(): TrackingSession => TrackingSession::factory()->startedBy($member)->create());
@@ -57,7 +57,7 @@ test('an elapsed_ms outside the valid range is rejected', function (int $elapsed
     $response->assertJsonValidationErrors('elapsed_ms');
 })->with([0, -1, 90001]);
 
-test('a malformed captured_at is rejected', function () {
+test('a malformed captured_at is rejected', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $session      = $organization->run(fn(): TrackingSession => TrackingSession::factory()->startedBy($member)->create());
@@ -71,7 +71,7 @@ test('a malformed captured_at is rejected', function () {
     $response->assertJsonValidationErrors('captured_at');
 });
 
-test('an unknown client session id returns 404', function () {
+test('an unknown client session id returns 404', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
 
@@ -83,7 +83,7 @@ test('an unknown client session id returns 404', function () {
     $response->assertStatus(404);
 });
 
-test('a session belonging to another organization member is refused', function () {
+test('a session belonging to another organization member is refused', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $owner        = activeMemberOf($organization);
@@ -99,7 +99,7 @@ test('a session belonging to another organization member is refused', function (
     $organization->run(fn() => expect(TrackingSession::query()->find($session->id)->unsynced_elapsed_ms)->toBe(0));
 });
 
-test('an unauthenticated request is refused', function () {
+test('an unauthenticated request is refused', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $session      = $organization->run(fn(): TrackingSession => TrackingSession::factory()->startedBy($member)->create());

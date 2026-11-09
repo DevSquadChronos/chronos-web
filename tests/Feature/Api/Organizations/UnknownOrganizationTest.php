@@ -4,7 +4,7 @@ declare(strict_types = 1);
 
 use App\Models\Organization;
 
-test('an unknown organization slug is a plain 404 that echoes nothing back', function (string $method, string $path) {
+test('an unknown organization slug is a plain 404 that echoes nothing back', function (string $method, string $path): void {
     config(['app.debug' => false]);
 
     $member = activeMemberOf(Organization::factory()->create());

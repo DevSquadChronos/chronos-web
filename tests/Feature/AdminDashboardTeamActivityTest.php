@@ -92,11 +92,11 @@ function teamActivitySurfaceFor(User $user): array
     return ['slots' => array_keys($page['deferredProps']), 'hours' => $total['hours']];
 }
 
-test('each row carries the member identity and their tracked hours', function () {
+test('each row carries the member identity and their tracked hours', function (): void {
     $owner     = User::factory()->withOrganization()->create();
     $developer = memberHoldingRole($owner, DefaultOrganizationRoles::MEMBER);
 
-    $owner->currentOrganization->run(function () use ($developer) {
+    $owner->currentOrganization->run(function () use ($developer): void {
         TimeEntry::factory()->forUser($developer->id)->lasting(6 * 3600)->onDay(Carbon::today())->create();
     });
 
@@ -109,12 +109,12 @@ test('each row carries the member identity and their tracked hours', function ()
     ]);
 });
 
-test('rows are ordered by hours, descending', function () {
+test('rows are ordered by hours, descending', function (): void {
     $owner     = User::factory()->withOrganization()->create();
     $developer = memberHoldingRole($owner, DefaultOrganizationRoles::MEMBER);
     $manager   = memberHoldingRole($owner, DefaultOrganizationRoles::MANAGER);
 
-    $owner->currentOrganization->run(function () use ($owner, $developer, $manager) {
+    $owner->currentOrganization->run(function () use ($owner, $developer, $manager): void {
         TimeEntry::factory()->forUser($manager->id)->lasting(2 * 3600)->onDay(Carbon::today())->create();
         TimeEntry::factory()->forUser($developer->id)->lasting(9 * 3600)->onDay(Carbon::today())->create();
         TimeEntry::factory()->forUser($owner->id)->lasting(4 * 3600)->onDay(Carbon::today())->create();
@@ -124,14 +124,14 @@ test('rows are ordered by hours, descending', function () {
         ->toBe([9.0, 4.0, 2.0]);
 });
 
-test('members with no tracked time are still listed, at zero', function () {
+test('members with no tracked time are still listed, at zero', function (): void {
     $owner     = User::factory()->withOrganization()->create();
     $developer = memberHoldingRole($owner, DefaultOrganizationRoles::MEMBER);
 
     expect(memberRow(teamActivityPayload($owner), $developer)['hours'])->toBe(0.0);
 });
 
-test('an organization with no members but the owner still lists the owner at zero', function () {
+test('an organization with no members but the owner still lists the owner at zero', function (): void {
     $owner = User::factory()->withOrganization()->create();
 
     expect(teamActivityPayload($owner))->toBe([[
@@ -143,7 +143,7 @@ test('an organization with no members but the owner still lists the owner at zer
     ]]);
 });
 
-test('the project filter narrows hours but keeps every member listed', function () {
+test('the project filter narrows hours but keeps every member listed', function (): void {
     $owner     = User::factory()->withOrganization()->create();
     $developer = memberHoldingRole($owner, DefaultOrganizationRoles::MEMBER);
 
@@ -165,11 +165,11 @@ test('the project filter narrows hours but keeps every member listed', function 
         ->and(memberRow($payload, $developer)['hours'])->toBe(6.0);
 });
 
-test('the person filter reduces the roster to that one member', function () {
+test('the person filter reduces the roster to that one member', function (): void {
     $owner     = User::factory()->withOrganization()->create();
     $developer = memberHoldingRole($owner, DefaultOrganizationRoles::MEMBER);
 
-    $owner->currentOrganization->run(function () use ($developer) {
+    $owner->currentOrganization->run(function () use ($developer): void {
         TimeEntry::factory()->forUser($developer->id)->lasting(4 * 3600)->onDay(Carbon::today())->create();
     });
 
@@ -182,7 +182,7 @@ test('the person filter reduces the roster to that one member', function () {
     ]]);
 });
 
-test('the role filter reduces the roster to members holding that role', function () {
+test('the role filter reduces the roster to members holding that role', function (): void {
     $owner     = User::factory()->withOrganization()->create();
     $developer = memberHoldingRole($owner, DefaultOrganizationRoles::MEMBER);
 
@@ -190,11 +190,11 @@ test('the role filter reduces the roster to members holding that role', function
         ->toBe([$developer->id]);
 });
 
-test('the rows re-resolve when the range changes', function () {
+test('the rows re-resolve when the range changes', function (): void {
     $owner     = User::factory()->withOrganization()->create();
     $developer = memberHoldingRole($owner, DefaultOrganizationRoles::MEMBER);
 
-    $owner->currentOrganization->run(function () use ($developer) {
+    $owner->currentOrganization->run(function () use ($developer): void {
         TimeEntry::factory()->forUser($developer->id)->lasting(3600)->onDay(Carbon::today())->create();
         TimeEntry::factory()->forUser($developer->id)->lasting(5 * 3600)
             ->onDay(Carbon::today()->subDays(10))->create();
@@ -204,7 +204,7 @@ test('the rows re-resolve when the range changes', function () {
         ->and(memberRow(teamActivityPayload($owner, ['range' => 14]), $developer)['hours'])->toBe(6.0);
 });
 
-test('a deactivated member drops off the roster', function () {
+test('a deactivated member drops off the roster', function (): void {
     $owner     = User::factory()->withOrganization()->create();
     $developer = memberHoldingRole($owner, DefaultOrganizationRoles::MEMBER);
 
@@ -213,7 +213,7 @@ test('a deactivated member drops off the roster', function () {
     expect(collect(teamActivityPayload($owner))->pluck('userId'))->not->toContain($developer->id);
 });
 
-test('a member holding a role the organization defined for itself carries that role name', function () {
+test('a member holding a role the organization defined for itself carries that role name', function (): void {
     $owner   = User::factory()->withOrganization()->create();
     $analyst = User::factory()->create();
 
@@ -226,12 +226,12 @@ test('a member holding a role the organization defined for itself carries that r
     expect(memberRow(teamActivityPayload($owner), $analyst)['role'])->toBe('Data Analyst');
 });
 
-test('rows on equal hours are ordered by name so the list does not shuffle', function () {
+test('rows on equal hours are ordered by name so the list does not shuffle', function (): void {
     $owner = User::factory()->withOrganization()->create(['name' => 'Bravo']);
     $alpha = memberHoldingRole($owner, DefaultOrganizationRoles::MEMBER);
     $alpha->update(['name' => 'Alpha']);
 
-    $owner->currentOrganization->run(function () use ($owner, $alpha) {
+    $owner->currentOrganization->run(function () use ($owner, $alpha): void {
         TimeEntry::factory()->forUser($owner->id)->lasting(2 * 3600)->onDay(Carbon::today())->create();
         TimeEntry::factory()->forUser($alpha->id)->lasting(2 * 3600)->onDay(Carbon::today())->create();
     });
@@ -240,12 +240,12 @@ test('rows on equal hours are ordered by name so the list does not shuffle', fun
         ->toBe(['Alpha', 'Bravo']);
 });
 
-test('a product manager sees only their own team roster and hours', function () {
+test('a product manager sees only their own team roster and hours', function (): void {
     $manager  = User::factory()->withOrganization(role: DefaultOrganizationRoles::MANAGER)->withOrganizationPermission(OrganizationPermission::ViewAdminDashboard)->create();
     $teammate = memberHoldingRole($manager, DefaultOrganizationRoles::MEMBER);
     $outsider = memberHoldingRole($manager, DefaultOrganizationRoles::MEMBER);
 
-    $manager->currentOrganization->run(function () use ($manager, $teammate, $outsider) {
+    $manager->currentOrganization->run(function () use ($manager, $teammate, $outsider): void {
         $own       = Project::factory()->create();
         $elsewhere = Project::factory()->create();
 
@@ -266,11 +266,11 @@ test('a product manager sees only their own team roster and hours', function () 
         ->and(memberRow($payload, $teammate)['hours'])->toBe(3.0);
 });
 
-test('a developer is denied the team roster and keeps only their own hours', function () {
+test('a developer is denied the team roster and keeps only their own hours', function (): void {
     $developer = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->withOrganizationPermission(OrganizationPermission::ViewAdminDashboard)->create();
     $teammate  = memberHoldingRole($developer, DefaultOrganizationRoles::MEMBER);
 
-    $developer->currentOrganization->run(function () use ($developer, $teammate) {
+    $developer->currentOrganization->run(function () use ($developer, $teammate): void {
         $project = Project::factory()->create();
 
         DB::table('project_user')->insert([
@@ -290,18 +290,18 @@ test('a developer is denied the team roster and keeps only their own hours', fun
         ->and($surface['hours'])->toBe(2.0);
 });
 
-test('another organization members and tracked time never reach the roster', function () {
+test('another organization members and tracked time never reach the roster', function (): void {
     $owner = User::factory()->withOrganization()->create();
     $other = Organization::factory()->create();
 
-    $other->run(function () {
+    $other->run(function (): void {
         TimeEntry::factory()->lasting(36000)->onDay(Carbon::today())->create();
     });
 
     expect(teamActivityPayload($owner))->toHaveCount(1);
 });
 
-test('the roster defaults to 10 members per page', function () {
+test('the roster defaults to 10 members per page', function (): void {
     $owner = User::factory()->withOrganization()->create();
 
     User::factory()->count(12)->create()->each(
@@ -317,7 +317,7 @@ test('the roster defaults to 10 members per page', function () {
         ->and($response['last_page'])->toBe(2);
 });
 
-test('a second page returns the remaining members without repeating the first page', function () {
+test('a second page returns the remaining members without repeating the first page', function (): void {
     $owner = User::factory()->withOrganization()->create();
 
     User::factory()->count(12)->create()->each(

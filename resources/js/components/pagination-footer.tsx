@@ -23,7 +23,7 @@ export default function PaginationFooter({
     readonly className?: string;
     readonly preserveUrl?: boolean;
 }) {
-    if (paginator.last_page <= 1) {
+    if (paginator.total === 0) {
         return null;
     }
 
@@ -56,26 +56,21 @@ export default function PaginationFooter({
     return (
         <div
             className={cn(
-                'flex flex-col gap-3 border-t border-slate-200 px-5 py-4 @min-[640px]:flex-row @min-[640px]:items-center @min-[640px]:justify-between dark:border-slate-700',
+                'flex flex-col gap-3 border-t border-border p-4 @min-[640px]:flex-row @min-[640px]:items-center @min-[640px]:justify-between',
                 className,
             )}
         >
-            <p className="hidden text-sm text-muted-foreground @min-[640px]:block">
-                Showing {paginator.from ?? 0}–{paginator.to ?? 0} of{' '}
-                {paginator.total}
+            <p className="hidden text-[13px]/[18px] font-medium text-muted-foreground @min-[640px]:block">
+                {paginator.from ?? 0}–{paginator.to ?? 0} of {paginator.total}{' '}
+                entries
             </p>
             <Pagination className="mx-auto w-fit @min-[640px]:mx-0">
-                <PaginationContent className="gap-3">
+                <PaginationContent className="gap-2">
                     {previousLink && (
                         <PaginationItem>
                             <PaginationPrevious
                                 href={previousLink.url ?? '#'}
                                 aria-disabled={!previousLink.url}
-                                className={
-                                    previousLink.url
-                                        ? undefined
-                                        : 'pointer-events-none opacity-50'
-                                }
                                 onClick={(event) =>
                                     goTo(event, previousLink.url)
                                 }
@@ -125,11 +120,6 @@ export default function PaginationFooter({
                             <PaginationNext
                                 href={nextLink.url ?? '#'}
                                 aria-disabled={!nextLink.url}
-                                className={
-                                    nextLink.url
-                                        ? undefined
-                                        : 'pointer-events-none opacity-50'
-                                }
                                 onClick={(event) => goTo(event, nextLink.url)}
                             />
                         </PaginationItem>

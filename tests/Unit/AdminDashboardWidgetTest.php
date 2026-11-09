@@ -5,14 +5,14 @@ declare(strict_types = 1);
 use App\Enums\AdminDashboardWidget;
 use App\Enums\DashboardScope;
 
-test('organization and project scope are entitled to every widget', function (DashboardScope $scope) {
+test('organization and project scope are entitled to every widget', function (DashboardScope $scope): void {
     expect(AdminDashboardWidget::visibleIn($scope))->toBe(AdminDashboardWidget::cases());
 })->with([
     DashboardScope::Organization,
     DashboardScope::Projects,
 ]);
 
-test('self scope is denied the widgets that describe other people', function () {
+test('self scope is denied the widgets that describe other people', function (): void {
     $visible = AdminDashboardWidget::visibleIn(DashboardScope::Self);
 
     expect($visible)->not->toContain(AdminDashboardWidget::ActiveProjects)
@@ -21,7 +21,7 @@ test('self scope is denied the widgets that describe other people', function () 
         ->and($visible)->toHaveCount(count(AdminDashboardWidget::cases()) - 3);
 });
 
-test('the widgets self scope keeps describe only the caller', function (AdminDashboardWidget $widget) {
+test('the widgets self scope keeps describe only the caller', function (AdminDashboardWidget $widget): void {
     expect($widget->availableIn(DashboardScope::Self))->toBeTrue();
 })->with([
     AdminDashboardWidget::TotalTracked,
@@ -31,6 +31,6 @@ test('the widgets self scope keeps describe only the caller', function (AdminDas
     AdminDashboardWidget::TimeByProject,
 ]);
 
-test('every widget is accounted for by the scope rule', function (AdminDashboardWidget $widget) {
+test('every widget is accounted for by the scope rule', function (AdminDashboardWidget $widget): void {
     expect($widget->availableIn(DashboardScope::Organization))->toBeTrue();
 })->with(AdminDashboardWidget::cases());

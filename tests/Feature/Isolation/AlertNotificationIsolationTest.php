@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Event;
 
 use function Pest\Laravel\artisan;
 
-test('the sweep keeps each organization\'s crossings, recipients and ledger to itself', function () {
+test('the sweep keeps each organization\'s crossings, recipients and ledger to itself', function (): void {
     [$organizationA, $memberA] = hoursFixture(7200);
     [$organizationB, $memberB] = hoursFixture(7200);
 

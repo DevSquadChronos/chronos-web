@@ -11,7 +11,7 @@ use App\Support\DefaultOrganizationRoles;
 
 use function Pest\Laravel\actingAs;
 
-test('a user with ManageProjects can create a task with only a title', function () {
+test('a user with ManageProjects can create a task with only a title', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -30,7 +30,7 @@ test('a user with ManageProjects can create a task with only a title', function 
         ->and($task->description)->toBeNull();
 });
 
-test('a task can be created with a description', function () {
+test('a task can be created with a description', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -49,7 +49,7 @@ test('a task can be created with a description', function () {
     expect($task->description)->toBe('Cover every shipped change.');
 });
 
-test('a task requires a title', function () {
+test('a task requires a title', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -66,7 +66,7 @@ test('a task requires a title', function () {
     expect($taskCount)->toBe(0);
 });
 
-test('an empty description is stored as null', function () {
+test('an empty description is stored as null', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -85,7 +85,7 @@ test('an empty description is stored as null', function () {
     expect($task->description)->toBeNull();
 });
 
-test('a task cannot be added to an archived project', function () {
+test('a task cannot be added to an archived project', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -102,7 +102,7 @@ test('a task cannot be added to an archived project', function () {
     expect($taskCount)->toBe(0);
 });
 
-test('creating a task requires ManageProjects', function () {
+test('creating a task requires ManageProjects', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -128,7 +128,7 @@ test('creating a task requires ManageProjects', function () {
         ->assertSessionHasNoErrors();
 });
 
-test('a user with ManageProjects can create multiple tasks from a template payload', function () {
+test('a user with ManageProjects can create multiple tasks from a template payload', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -153,7 +153,7 @@ test('a user with ManageProjects can create multiple tasks from a template paylo
         ->and($tasks[1]->description)->toBeNull();
 });
 
-test('creating tasks from a template requires at least one task', function () {
+test('creating tasks from a template requires at least one task', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -170,7 +170,7 @@ test('creating tasks from a template requires at least one task', function () {
     expect($taskCount)->toBe(0);
 });
 
-test('creating tasks from a template rejects more than 200 tasks', function () {
+test('creating tasks from a template rejects more than 200 tasks', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -189,7 +189,7 @@ test('creating tasks from a template rejects more than 200 tasks', function () {
     expect($taskCount)->toBe(0);
 });
 
-test('a blank title in a template task payload is rejected', function () {
+test('a blank title in a template task payload is rejected', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -202,7 +202,7 @@ test('a blank title in a template task payload is rejected', function () {
         ->assertSessionHasErrors('tasks.0.title');
 });
 
-test('tasks from a template cannot be added to an archived project', function () {
+test('tasks from a template cannot be added to an archived project', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -219,7 +219,7 @@ test('tasks from a template cannot be added to an archived project', function ()
     expect($taskCount)->toBe(0);
 });
 
-test('creating tasks from a template requires ManageProjects', function () {
+test('creating tasks from a template requires ManageProjects', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -235,7 +235,7 @@ test('creating tasks from a template requires ManageProjects', function () {
         ->assertForbidden();
 });
 
-test('tasks created from a template have no reference to the source template', function () {
+test('tasks created from a template have no reference to the source template', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -252,7 +252,7 @@ test('tasks created from a template have no reference to the source template', f
     expect($task->getAttributes())->not->toHaveKeys(['task_template_id', 'task_template_task_id']);
 });
 
-test('a user with ManageProjects can update a task', function () {
+test('a user with ManageProjects can update a task', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -280,7 +280,7 @@ test('a user with ManageProjects can update a task', function () {
         ->and($task->description)->toBe('Updated description');
 });
 
-test('updating a task requires a title', function () {
+test('updating a task requires a title', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -299,7 +299,7 @@ test('updating a task requires a title', function () {
     expect($task->fresh()->title)->toBe('Original title');
 });
 
-test('a task cannot be updated on an archived project', function () {
+test('a task cannot be updated on an archived project', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -318,7 +318,7 @@ test('a task cannot be updated on an archived project', function () {
     expect($task->fresh()->title)->toBe('Original title');
 });
 
-test('updating a task requires ManageProjects', function () {
+test('updating a task requires ManageProjects', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -338,7 +338,7 @@ test('updating a task requires ManageProjects', function () {
         ->assertForbidden();
 });
 
-test('a task cannot be updated through a project it does not belong to', function () {
+test('a task cannot be updated through a project it does not belong to', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -358,7 +358,7 @@ test('a task cannot be updated through a project it does not belong to', functio
     expect($task->fresh()->title)->toBe('Original title');
 });
 
-test('a user with ManageProjects can delete a task', function () {
+test('a user with ManageProjects can delete a task', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -378,7 +378,7 @@ test('a user with ManageProjects can delete a task', function () {
     expect($exists)->toBeFalse();
 });
 
-test('a task cannot be deleted from an archived project', function () {
+test('a task cannot be deleted from an archived project', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -397,7 +397,7 @@ test('a task cannot be deleted from an archived project', function () {
     expect($exists)->toBeTrue();
 });
 
-test('deleting a task requires ManageProjects', function () {
+test('deleting a task requires ManageProjects', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -419,7 +419,7 @@ test('deleting a task requires ManageProjects', function () {
     expect($exists)->toBeTrue();
 });
 
-test('a task cannot be deleted through a project it does not belong to', function () {
+test('a task cannot be deleted through a project it does not belong to', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -439,7 +439,7 @@ test('a task cannot be deleted through a project it does not belong to', functio
     expect($exists)->toBeTrue();
 });
 
-test('a jira task can be neither updated nor deleted', function () {
+test('a jira task can be neither updated nor deleted', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 

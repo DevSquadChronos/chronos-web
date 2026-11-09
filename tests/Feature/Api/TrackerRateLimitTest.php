@@ -6,7 +6,7 @@ use App\Models\Organization;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config([
         'services.dtt_app.rate_limits.read' => 3,
         'services.dtt_app.rate_limits.sync' => 2,
@@ -21,7 +21,7 @@ beforeEach(function () {
     ]);
 });
 
-test('tracker reads are throttled at the configured read limit', function () {
+test('tracker reads are throttled at the configured read limit', function (): void {
     $headers = tokenHeaderFor($this->member);
 
     for ($attempt = 1; $attempt <= 3; $attempt++) {
@@ -31,7 +31,7 @@ test('tracker reads are throttled at the configured read limit', function () {
     $this->withHeaders($headers)->getJson('/api/organizations')->assertTooManyRequests();
 });
 
-test('tracker sync writes are throttled at the configured sync limit', function () {
+test('tracker sync writes are throttled at the configured sync limit', function (): void {
     $headers = tokenHeaderFor($this->member);
     $url     = "/api/organizations/{$this->organization->slug}/tracking/sessions";
 
@@ -42,7 +42,7 @@ test('tracker sync writes are throttled at the configured sync limit', function 
     $this->withHeaders($headers)->postJson($url)->assertTooManyRequests();
 });
 
-test('usb device uploads share the tracker sync limit', function () {
+test('usb device uploads share the tracker sync limit', function (): void {
     $headers = tokenHeaderFor($this->member);
 
     for ($attempt = 1; $attempt <= 2; $attempt++) {
@@ -56,7 +56,7 @@ test('usb device uploads share the tracker sync limit', function () {
         ->assertTooManyRequests();
 });
 
-test('exhausting the sync limit does not block tracker reads', function () {
+test('exhausting the sync limit does not block tracker reads', function (): void {
     $headers = tokenHeaderFor($this->member);
     $url     = "/api/organizations/{$this->organization->slug}/tracking/sessions";
 
@@ -68,7 +68,7 @@ test('exhausting the sync limit does not block tracker reads', function () {
     $this->withHeaders($headers)->getJson('/api/organizations')->assertOk();
 });
 
-test('exhausting the read limit does not block tracker sync writes', function () {
+test('exhausting the read limit does not block tracker sync writes', function (): void {
     $headers = tokenHeaderFor($this->member);
 
     for ($attempt = 1; $attempt <= 4; $attempt++) {
@@ -81,7 +81,7 @@ test('exhausting the read limit does not block tracker sync writes', function ()
         ->assertUnprocessable();
 });
 
-test('each member has their own tracker limit', function () {
+test('each member has their own tracker limit', function (): void {
     $teammate = User::factory()->create();
 
     $this->organization->users()->attach($teammate, [
@@ -95,7 +95,7 @@ test('each member has their own tracker limit', function () {
     $this->withHeaders(tokenHeaderFor($teammate))->getJson('/api/organizations')->assertOk();
 });
 
-test('the default tracker limits allow 120 reads and 300 sync writes per minute', function () {
+test('the default tracker limits allow 120 reads and 300 sync writes per minute', function (): void {
     expect(config('services.dtt_app.rate_limits'))->toBe(['read' => 3, 'sync' => 2]);
 
     $defaults = require config_path('services.php');

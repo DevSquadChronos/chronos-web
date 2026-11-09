@@ -73,7 +73,7 @@ function storedTimeboxes(): array
         ->all();
 }
 
-test('setting a timebox stores it for the caller and returns it', function () {
+test('setting a timebox stores it for the caller and returns it', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $task         = timeboxableTaskFor($organization, $member);
@@ -106,7 +106,7 @@ test('setting a timebox stores it for the caller and returns it', function () {
     ]]);
 });
 
-test('an all time timebox without the warning is stored as chosen', function () {
+test('an all time timebox without the warning is stored as chosen', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $task         = timeboxableTaskFor($organization, $member);
@@ -124,7 +124,7 @@ test('an all time timebox without the warning is stored as chosen', function () 
         ->assertJsonPath('timebox.pauses_timer', false);
 });
 
-test('a task cannot get a second timebox from the same member', function () {
+test('a task cannot get a second timebox from the same member', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $task         = timeboxableTaskFor($organization, $member);
@@ -140,7 +140,7 @@ test('a task cannot get a second timebox from the same member', function () {
     expect(array_column(storedTimeboxes(), 'limit_seconds'))->toBe([10800]);
 });
 
-test('a duplicate created at the same moment is refused, not a server error', function () {
+test('a duplicate created at the same moment is refused, not a server error', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $task         = timeboxableTaskFor($organization, $member);
@@ -173,7 +173,7 @@ test('a duplicate created at the same moment is refused, not a server error', fu
     expect(array_column(storedTimeboxes(), 'limit_seconds'))->toBe([3600]);
 });
 
-test('each member keeps their own timebox on the same task', function () {
+test('each member keeps their own timebox on the same task', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $colleague    = activeMemberOf($organization);
@@ -219,7 +219,7 @@ dataset('invalid timeboxes', [
     'a warning choice that is no bool' => [['warn_before_limit' => 'sometimes'], 'warn_before_limit'],
 ]);
 
-test('an invalid timebox is refused', function (array $overrides, string $field) {
+test('an invalid timebox is refused', function (array $overrides, string $field): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $task         = timeboxableTaskFor($organization, $member);
@@ -228,10 +228,10 @@ test('an invalid timebox is refused', function (array $overrides, string $field)
 
     $response->assertUnprocessable();
     $response->assertJsonValidationErrors($field);
-    expect(storedTimeboxes())->toBe([]);
+    expect(storedTimeboxes())->toBeEmpty();
 })->with('invalid timeboxes');
 
-test('the largest limits are accepted', function (array $overrides) {
+test('the largest limits are accepted', function (array $overrides): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $task         = timeboxableTaskFor($organization, $member);
@@ -245,7 +245,7 @@ test('the largest limits are accepted', function (array $overrides) {
     'a single minute'               => [['limit_seconds' => 60]],
 ]);
 
-test('sent dates in the body are ignored', function () {
+test('sent dates in the body are ignored', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $task         = timeboxableTaskFor($organization, $member);
@@ -263,7 +263,7 @@ test('sent dates in the body are ignored', function () {
     ]);
 });
 
-test('a timebox cannot be set on a task the caller cannot see', function (Closure $makeTask) {
+test('a timebox cannot be set on a task the caller cannot see', function (Closure $makeTask): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $task         = $makeTask($organization, $member);
@@ -272,7 +272,7 @@ test('a timebox cannot be set on a task the caller cannot see', function (Closur
         ->postJson(timeboxUrl($organization, $task->id), timeboxPayload())
         ->assertNotFound();
 
-    expect(storedTimeboxes())->toBe([]);
+    expect(storedTimeboxes())->toBeEmpty();
 })->with([
     'project the caller has not joined' => [fn(Organization $organization) => $organization->run(
         fn() => Task::factory()->create(['project_id' => Project::factory()->create()->id]),
@@ -295,17 +295,17 @@ test('a timebox cannot be set on a task the caller cannot see', function (Closur
     }],
 ]);
 
-test('an unknown task id is not found', function () {
+test('an unknown task id is not found', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
 
     $this->withHeaders(tokenHeaderFor($member))->postJson(timeboxUrl($organization, 999_999), timeboxPayload())->assertNotFound();
     $this->withHeaders(tokenHeaderFor($member))->postJson(timeboxUrl($organization, 'abc'), timeboxPayload())->assertNotFound();
 
-    expect(storedTimeboxes())->toBe([]);
+    expect(storedTimeboxes())->toBeEmpty();
 });
 
-test('a deactivated member is forbidden', function () {
+test('a deactivated member is forbidden', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $task         = timeboxableTaskFor($organization, $member);
@@ -316,20 +316,20 @@ test('a deactivated member is forbidden', function () {
         ->postJson(timeboxUrl($organization, $task->id), timeboxPayload())
         ->assertForbidden();
 
-    expect(storedTimeboxes())->toBe([]);
+    expect(storedTimeboxes())->toBeEmpty();
 });
 
-test('an unauthenticated request is refused', function () {
+test('an unauthenticated request is refused', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $task         = timeboxableTaskFor($organization, $member);
 
     $this->postJson(timeboxUrl($organization, $task->id), timeboxPayload())->assertUnauthorized();
 
-    expect(storedTimeboxes())->toBe([]);
+    expect(storedTimeboxes())->toBeEmpty();
 });
 
-test('editing a timebox replaces its settings and arms its notifications again', function (array $overrides) {
+test('editing a timebox replaces its settings and arms its notifications again', function (array $overrides): void {
     $this->travelTo(Carbon::parse('2026-10-26 15:00:00', 'UTC'));
 
     $organization = Organization::factory()->create();
@@ -362,7 +362,7 @@ test('editing a timebox replaces its settings and arms its notifications again',
     'only the limit action' => [['on_limit' => 'notify_and_pause']],
 ]);
 
-test('an invalid edit is refused and leaves the timebox untouched', function (array $overrides, string $field) {
+test('an invalid edit is refused and leaves the timebox untouched', function (array $overrides, string $field): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $task         = timeboxableTaskFor($organization, $member);
@@ -377,7 +377,7 @@ test('an invalid edit is refused and leaves the timebox untouched', function (ar
     expect(array_column(storedTimeboxes(), 'limit_seconds'))->toBe([7200]);
 })->with('invalid timeboxes');
 
-test('removing a timebox deletes it', function () {
+test('removing a timebox deletes it', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $task         = timeboxableTaskFor($organization, $member);
@@ -386,10 +386,10 @@ test('removing a timebox deletes it', function () {
 
     $this->withHeaders(tokenHeaderFor($member))->deleteJson(timeboxUrl($organization, $task->id))->assertNoContent();
 
-    expect(storedTimeboxes())->toBe([]);
+    expect(storedTimeboxes())->toBeEmpty();
 });
 
-test('a task without a timebox of the caller has nothing to edit or remove', function (string $method) {
+test('a task without a timebox of the caller has nothing to edit or remove', function (string $method): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $task         = timeboxableTaskFor($organization, $member);
@@ -399,13 +399,13 @@ test('a task without a timebox of the caller has nothing to edit or remove', fun
         ->assertNotFound();
 })->with(['edit' => ['PATCH'], 'remove' => ['DELETE']]);
 
-test('a member cannot edit or remove a colleague timebox', function (string $method) {
+test('a member cannot edit or remove a colleague timebox', function (string $method): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $colleague    = activeMemberOf($organization);
     $task         = timeboxableTaskFor($organization, $member);
 
-    $organization->run(function () use ($organization, $task, $colleague, $member) {
+    $organization->run(function () use ($organization, $task, $colleague, $member): void {
         DB::table('project_user')->insert([
             'organization_id' => $organization->id,
             'project_id'      => $task->project_id,
@@ -426,7 +426,7 @@ test('a member cannot edit or remove a colleague timebox', function (string $met
     expect(storedTimeboxes())->toBe($before);
 })->with(['edit' => ['PATCH'], 'remove' => ['DELETE']]);
 
-test('editing or removing on a task the caller cannot see is not found', function (string $method) {
+test('editing or removing on a task the caller cannot see is not found', function (string $method): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $task         = timeboxableTaskFor($organization, $member, projectAttributes: ['archived_at' => now()]);
@@ -442,7 +442,7 @@ test('editing or removing on a task the caller cannot see is not found', functio
     expect(storedTimeboxes())->toBe($before);
 })->with(['edit' => ['PATCH'], 'remove' => ['DELETE']]);
 
-test('a deactivated member can neither edit nor remove', function (string $method) {
+test('a deactivated member can neither edit nor remove', function (string $method): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $task         = timeboxableTaskFor($organization, $member);
@@ -457,7 +457,7 @@ test('a deactivated member can neither edit nor remove', function (string $metho
     expect(storedTimeboxes())->toHaveCount(1);
 })->with(['edit' => ['PATCH'], 'remove' => ['DELETE']]);
 
-test('a timebox goes away with its task or its member', function (string $deleted) {
+test('a timebox goes away with its task or its member', function (string $deleted): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $task         = timeboxableTaskFor($organization, $member);
@@ -468,7 +468,7 @@ test('a timebox goes away with its task or its member', function (string $delete
         ? $organization->run(fn() => $task->delete())
         : $member->delete();
 
-    expect(storedTimeboxes())->toBe([]);
+    expect(storedTimeboxes())->toBeEmpty();
 })->with(['task' => ['task'], 'member' => ['member']]);
 
 function timeboxNotificationUrl(Organization $organization, int $taskId): string
@@ -488,7 +488,7 @@ function memberWithTimebox(array $attributes = [], ?Closure $configure = null): 
     $member       = activeMemberOf($organization);
     $task         = timeboxableTaskFor($organization, $member);
 
-    $organization->run(function () use ($member, $task, $attributes, $configure) {
+    $organization->run(function () use ($member, $task, $attributes, $configure): void {
         $factory = Timebox::factory();
         $factory = $configure instanceof Closure ? $configure($factory) : $factory;
 
@@ -498,7 +498,7 @@ function memberWithTimebox(array $attributes = [], ?Closure $configure = null): 
     return [$organization, $member, $task];
 }
 
-test('recording the warning marks it as sent for the member today', function () {
+test('recording the warning marks it as sent for the member today', function (): void {
     $this->travelTo(Carbon::parse('2026-10-26 15:00:00', 'UTC'));
 
     [$organization, $member, $task] = memberWithTimebox();
@@ -512,7 +512,7 @@ test('recording the warning marks it as sent for the member today', function () 
     expect(storedTimeboxes()[0])->toMatchArray(['warning_sent_on' => '2026-10-26', 'limit_sent_on' => null]);
 });
 
-test('recording the same notification again changes nothing', function () {
+test('recording the same notification again changes nothing', function (): void {
     $this->travelTo(Carbon::parse('2026-10-26 15:00:00', 'UTC'));
 
     [$organization, $member, $task] = memberWithTimebox();
@@ -532,7 +532,7 @@ test('recording the same notification again changes nothing', function () {
     expect(storedTimeboxes())->toBe($before);
 });
 
-test('the limit notification says whether the app pauses the timer', function (string $onLimit, bool $pausesTimer) {
+test('the limit notification says whether the app pauses the timer', function (string $onLimit, bool $pausesTimer): void {
     [$organization, $member, $task] = memberWithTimebox(['on_limit' => $onLimit]);
 
     $response = $this->withHeaders(tokenHeaderFor($member))
@@ -546,7 +546,7 @@ test('the limit notification says whether the app pauses the timer', function (s
     'notify only'                => ['notify', false],
 ]);
 
-test('the limit can be recorded without a warning for a timebox saved already over', function () {
+test('the limit can be recorded without a warning for a timebox saved already over', function (): void {
     [$organization, $member, $task] = memberWithTimebox();
 
     $response = $this->withHeaders(tokenHeaderFor($member))
@@ -557,7 +557,7 @@ test('the limit can be recorded without a warning for a timebox saved already ov
         ->assertJsonPath('timebox.limit_sent', true);
 });
 
-test('a warning cannot be recorded when the timebox has none', function () {
+test('a warning cannot be recorded when the timebox has none', function (): void {
     [$organization, $member, $task] = memberWithTimebox(configure: fn($factory) => $factory->withoutWarning());
 
     $response = $this->withHeaders(tokenHeaderFor($member))
@@ -568,7 +568,7 @@ test('a warning cannot be recorded when the timebox has none', function () {
     expect(storedTimeboxes()[0]['warning_sent_on'])->toBeNull();
 });
 
-test('an unknown notification kind is refused', function (array $payload) {
+test('an unknown notification kind is refused', function (array $payload): void {
     [$organization, $member, $task] = memberWithTimebox();
 
     $this->withHeaders(tokenHeaderFor($member))
@@ -580,7 +580,7 @@ test('an unknown notification kind is refused', function (array $payload) {
     'unknown kind' => [['kind' => 'snooze']],
 ]);
 
-test('a today timebox notified yesterday is armed again today', function () {
+test('a today timebox notified yesterday is armed again today', function (): void {
     $this->travelTo(Carbon::parse('2026-10-26 15:00:00', 'UTC'));
 
     [$organization, $member, $task] = memberWithTimebox(
@@ -600,7 +600,7 @@ test('a today timebox notified yesterday is armed again today', function () {
     expect(storedTimeboxes()[0]['limit_sent_on'])->toBe('2026-10-26');
 });
 
-test('an all time timebox stays notified on the following days', function () {
+test('an all time timebox stays notified on the following days', function (): void {
     $this->travelTo(Carbon::parse('2026-10-26 15:00:00', 'UTC'));
 
     [$organization, $member, $task] = memberWithTimebox(
@@ -619,7 +619,7 @@ test('an all time timebox stays notified on the following days', function () {
     expect(storedTimeboxes()[0]['limit_sent_on'])->toBe('2026-10-20');
 });
 
-test('the day a notification is sent is the member local day', function (?string $timezone, string $expectedDay) {
+test('the day a notification is sent is the member local day', function (?string $timezone, string $expectedDay): void {
     $this->travelTo(Carbon::parse('2026-10-26 23:30:00', 'UTC'));
 
     [$organization, $member, $task] = memberWithTimebox();
@@ -637,13 +637,13 @@ test('the day a notification is sent is the member local day', function (?string
     'no timezone falls back to utc'    => [null, '2026-10-26'],
 ]);
 
-test('notifications cannot be recorded on a timebox the caller does not own', function () {
+test('notifications cannot be recorded on a timebox the caller does not own', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $colleague    = activeMemberOf($organization);
     $task         = timeboxableTaskFor($organization, $member);
 
-    $organization->run(function () use ($organization, $task, $colleague, $member) {
+    $organization->run(function () use ($organization, $task, $colleague, $member): void {
         DB::table('project_user')->insert([
             'organization_id' => $organization->id,
             'project_id'      => $task->project_id,
@@ -662,7 +662,7 @@ test('notifications cannot be recorded on a timebox the caller does not own', fu
     expect(storedTimeboxes()[0]['limit_sent_on'])->toBeNull();
 });
 
-test('notifications cannot be recorded without a timebox', function () {
+test('notifications cannot be recorded without a timebox', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $task         = timeboxableTaskFor($organization, $member);
