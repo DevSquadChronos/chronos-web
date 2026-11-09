@@ -4,12 +4,12 @@ declare(strict_types = 1);
 
 namespace App\Services\TimeDoctor;
 
-use App\Services\TimeDoctor\Data\TimeDoctorAuthorization;
-use App\Services\TimeDoctor\Data\TimeDoctorProject;
-use App\Services\TimeDoctor\Data\TimeDoctorTask;
-use App\Services\TimeDoctor\Data\TimeDoctorToken;
-use App\Services\TimeDoctor\Data\TimeDoctorUser;
-use App\Services\TimeDoctor\Data\TimeDoctorWorklogEntry;
+use App\Services\TimeDoctor\DTO\TimeDoctorAuthorization;
+use App\Services\TimeDoctor\DTO\TimeDoctorProject;
+use App\Services\TimeDoctor\DTO\TimeDoctorTask;
+use App\Services\TimeDoctor\DTO\TimeDoctorToken;
+use App\Services\TimeDoctor\DTO\TimeDoctorUser;
+use App\Services\TimeDoctor\DTO\TimeDoctorWorklogEntry;
 use App\Services\TimeDoctor\Exceptions\TimeDoctorException;
 use App\Services\TimeDoctor\Exceptions\TimeDoctorInvalidCredentialsException;
 use App\Services\TimeDoctor\Exceptions\TimeDoctorLoginLockedException;
@@ -25,7 +25,6 @@ use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\LazyCollection;
-use Illuminate\Support\Sleep;
 use Throwable;
 
 class TimeDoctorService
@@ -36,7 +35,7 @@ class TimeDoctorService
 
     private const int CONNECT_TIMEOUT_SECONDS = 5;
 
-    private const int MAX_DELAY_SECONDS = 60;
+    private const int DEFAULT_RETRY_AFTER_SECONDS = 30;
 
     private const string ERROR_TOTP_NEEDED = 'totpNeeded';
 
@@ -221,11 +220,11 @@ class TimeDoctorService
     }
 
     /**
-     * Sends with bounded retries on 429, 5xx and connection failures. Returns any other response
-     * untouched (including 4xx) for the caller to interpret. A Retry-After longer than
-     * MAX_DELAY_SECONDS is not slept through: it throws at once with the full wait so the queue
-     * job can release itself. Connection exceptions are not chained, because their message holds
-     * the request URL and with it the `token` query parameter.
+     * Sends once. A 429, a 5xx or a connection failure throws a retryable exception carrying how long
+     * to wait (the Retry-After header, else a default), so the queue job releases itself instead of
+     * this service sleeping. Any other response is returned untouched (including 4xx) for the caller
+     * to interpret. Connection exceptions are not chained, because their message holds the request
+     * URL and with it the `token` query parameter.
      *
      * @param Closure(PendingRequest): Response $call
      * @param (Closure(Response): bool)|null $isNonRetryable
@@ -234,40 +233,32 @@ class TimeDoctorService
      */
     private function send(string $path, Closure $call, ?Closure $isNonRetryable = null): Response
     {
-        $maxAttempts = max(1, (int) config('services.time_doctor.max_attempts', 5));
+        $status = null;
+        $delay  = self::DEFAULT_RETRY_AFTER_SECONDS;
 
-        for ($attempt = 1; ; $attempt++) {
-            $status = null;
-            $delay  = $this->backoff($attempt);
-
-            try {
-                $response = $call($this->request());
-            } catch (ConnectionException) {
-                $response = null;
-            }
-
-            if ($response !== null) {
-                $status = $response->status();
-
-                if ($status !== 429 && $status < 500) {
-                    return $response;
-                }
-
-                if ($isNonRetryable instanceof Closure && $isNonRetryable($response)) {
-                    return $response;
-                }
-
-                $delay = $this->retryAfter($response) ?? $delay;
-            }
-
-            Log::warning('Time Doctor request failed', ['path' => $path, 'status' => $status, 'attempt' => $attempt]);
-
-            if ($attempt >= $maxAttempts || $delay > self::MAX_DELAY_SECONDS) {
-                throw TimeDoctorRetryableException::exhausted($status, $delay);
-            }
-
-            Sleep::for($delay)->seconds();
+        try {
+            $response = $call($this->request());
+        } catch (ConnectionException) {
+            $response = null;
         }
+
+        if ($response !== null) {
+            $status = $response->status();
+
+            if ($status !== 429 && $status < 500) {
+                return $response;
+            }
+
+            if ($isNonRetryable instanceof Closure && $isNonRetryable($response)) {
+                return $response;
+            }
+
+            $delay = $this->retryAfter($response) ?? $delay;
+        }
+
+        Log::warning('Time Doctor request failed', ['path' => $path, 'status' => $status]);
+
+        throw TimeDoctorRetryableException::unavailable($status, $delay);
     }
 
     private function request(): PendingRequest
@@ -277,11 +268,6 @@ class TimeDoctorService
             ->connectTimeout(self::CONNECT_TIMEOUT_SECONDS)
             ->acceptJson()
             ->asJson();
-    }
-
-    private function backoff(int $attempt): int
-    {
-        return min(1 << min($attempt - 1, 6), self::MAX_DELAY_SECONDS);
     }
 
     private function retryAfter(Response $response): ?int

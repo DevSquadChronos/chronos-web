@@ -2,19 +2,17 @@
 
 declare(strict_types = 1);
 
-namespace App\Services\TimeDoctor\Data;
+namespace App\Services\TimeDoctor\DTO;
 
 use App\Services\TimeDoctor\Exceptions\TimeDoctorException;
 
-readonly class TimeDoctorCompany
+readonly class TimeDoctorProject
 {
-    private const array ADMIN_ROLES = ['owner', 'admin'];
-
     public function __construct(
         public string $id,
         public string $name,
-        public ?string $role,
-        public ?string $timezone,
+        public ?string $slug,
+        public bool $archived,
     ) {}
 
     /**
@@ -27,13 +25,8 @@ readonly class TimeDoctorCompany
         return new self(
             TimeDoctorValue::id($row['id'] ?? null),
             TimeDoctorValue::name($row['name'] ?? null),
-            TimeDoctorValue::nullableString($row['role'] ?? $row['userRole'] ?? null),
-            TimeDoctorValue::nullableString($row['timezone'] ?? null),
+            TimeDoctorValue::nullableString($row['slug'] ?? null),
+            (bool) ($row['archived'] ?? false),
         );
-    }
-
-    public function isAdmin(): bool
-    {
-        return in_array($this->role, self::ADMIN_ROLES, true);
     }
 }

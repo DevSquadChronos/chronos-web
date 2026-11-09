@@ -2,19 +2,19 @@
 
 declare(strict_types = 1);
 
-namespace App\Services\TimeDoctor\Data;
+namespace App\Services\TimeDoctor\DTO;
 
 use App\Services\TimeDoctor\Exceptions\TimeDoctorException;
-use Carbon\CarbonImmutable;
 
-readonly class TimeDoctorUser
+readonly class TimeDoctorCompany
 {
+    private const array ADMIN_ROLES = ['owner', 'admin'];
+
     public function __construct(
         public string $id,
-        public ?string $email,
         public string $name,
-        public bool $active,
-        public ?CarbonImmutable $deletedAt,
+        public ?string $role,
+        public ?string $timezone,
     ) {}
 
     /**
@@ -26,10 +26,14 @@ readonly class TimeDoctorUser
     {
         return new self(
             TimeDoctorValue::id($row['id'] ?? null),
-            TimeDoctorValue::nullableString($row['email'] ?? null),
             TimeDoctorValue::name($row['name'] ?? null),
-            (bool) ($row['active'] ?? true),
-            TimeDoctorValue::date($row['deletedAt'] ?? null),
+            TimeDoctorValue::nullableString($row['role'] ?? $row['userRole'] ?? null),
+            TimeDoctorValue::nullableString($row['timezone'] ?? null),
         );
+    }
+
+    public function isAdmin(): bool
+    {
+        return in_array($this->role, self::ADMIN_ROLES, true);
     }
 }

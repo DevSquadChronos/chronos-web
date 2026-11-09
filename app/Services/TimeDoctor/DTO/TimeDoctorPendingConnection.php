@@ -2,7 +2,7 @@
 
 declare(strict_types = 1);
 
-namespace App\Services\TimeDoctor\Data;
+namespace App\Services\TimeDoctor\DTO;
 
 use Carbon\CarbonImmutable;
 
