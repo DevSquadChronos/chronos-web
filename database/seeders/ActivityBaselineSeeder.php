@@ -57,8 +57,6 @@ class ActivityBaselineSeeder extends Seeder
                 $this->seedPerson($organization, $project, $task, $key, $person);
             }
         });
-
-        $this->command?->info('Activity baseline: open Reports → Activity baseline → This week as ' . self::OWNER_EMAIL . '.');
     }
 
     /** @param array{name: string, timezone: ?string, usual: int, week: ?int, historyDays: int, changes: list<array{int, string, int, int}>} $person */
