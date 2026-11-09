@@ -2,7 +2,6 @@
 
 declare(strict_types = 1);
 
-use App\Actions\Reports\ResolveProjectPendingSync;
 use App\Models\Organization;
 use App\Models\Project;
 use App\Models\User;
@@ -12,7 +11,7 @@ use Illuminate\Testing\TestResponse;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 
-const HOURS_BY_PROJECT_EXPORT_HEADER = ['Project', 'Person', 'Tracked', 'Sync pending'];
+const HOURS_BY_PROJECT_EXPORT_HEADER = ['Project', 'Person', 'Tracked'];
 
 /** @return array<int, array<int, string|null>> */
 function hoursByProjectCsv(TestResponse $response): array
@@ -50,7 +49,7 @@ test('the export has one line per project and person with their tracked time', f
     $rows = hoursByProjectCsv(actingAs($owner)->get(reportsHoursByProjectExportUrl($organization)));
 
     expect($rows[0])->toBe(HOURS_BY_PROJECT_EXPORT_HEADER)
-        ->and(array_map(fn(array $row) => array_slice($row, 0, 3), array_slice($rows, 1)))->toBe([
+        ->and(array_slice($rows, 1))->toBe([
             ['Apollo', 'Dev One', '2:00:00'],
             ['Apollo', 'Olivia Owner', '1:00:00'],
             ['Borealis', 'Dev One', '1:30:00'],
@@ -66,24 +65,9 @@ test('a pto day is left out of the export', function () {
     $response = actingAs($owner)->get(reportsHoursByProjectExportUrl($organization, ['group' => 'person']));
 
     $response->assertOk();
-    expect(array_map(fn(array $row) => array_slice($row, 0, 3), array_slice(hoursByProjectCsv($response), 1)))->toBe([
+    expect(array_slice(hoursByProjectCsv($response), 1))->toBe([
         ['Apollo', 'Olivia Owner', '1:00:00'],
     ]);
-});
-
-test('the sync pending column repeats the pending time of the project', function () {
-    ['owner' => $owner, 'organization' => $organization, 'project' => $apollo] = reportsOrganization();
-
-    $dev = reportsMember($organization, 'Dev One');
-
-    reportsTrack($organization, $owner, $apollo, seconds: 3600);
-    reportsTrack($organization, $dev, $apollo, '2026-10-22 10:00:00', 7200);
-
-    $this->mock(ResolveProjectPendingSync::class)->shouldReceive('handle')->andReturn(5400);
-
-    $rows = hoursByProjectCsv(actingAs($owner)->get(reportsHoursByProjectExportUrl($organization)));
-
-    expect(array_column(array_slice($rows, 1), 3))->toBe(['1:30:00', '1:30:00']);
 });
 
 test('grouped by person the file lists each person with their projects first', function () {

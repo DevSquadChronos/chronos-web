@@ -1,7 +1,6 @@
 import { ChevronRight } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
-import SyncStatusBadge from '@/components/reports/hours-by-project/sync-status-badge';
 import UserAvatar from '@/components/user-avatar';
 import {
     AVATAR_INITIALS_CLASSES,
@@ -9,7 +8,6 @@ import {
     formatDashboardDuration,
 } from '@/lib/dashboard';
 import { colorForProjectRank } from '@/lib/project-colors';
-import { formatPending } from '@/lib/reports';
 import { cn } from '@/lib/utils';
 import type {
     HoursByProject,
@@ -27,7 +25,7 @@ const FRAME_CLASSES =
 export const ROW_BASE_CLASSES = 'grid items-center gap-x-6 px-6 tabular-nums';
 
 const PROJECT_COLUMNS =
-    'grid-cols-[24px_minmax(180px,1.4fr)_minmax(0,0.6fr)_minmax(0,1fr)_minmax(110px,1fr)_minmax(140px,1fr)]';
+    'grid-cols-[24px_minmax(200px,1.2fr)_minmax(0,0.5fr)_minmax(0,0.8fr)_minmax(200px,2fr)]';
 
 const PERSON_COLUMNS =
     'grid-cols-[24px_minmax(200px,1.4fr)_minmax(0,0.6fr)_minmax(0,1fr)_minmax(160px,1fr)]';
@@ -75,7 +73,7 @@ function ShareBar({
         <span className="flex items-center gap-2">
             <span
                 aria-hidden="true"
-                className="relative block h-1.5 w-[72px] shrink-0 rounded-full bg-muted"
+                className="relative block h-1.5 min-w-20 flex-1 rounded-full bg-muted"
             >
                 <span
                     className={cn(
@@ -370,12 +368,6 @@ function ProjectGroupRows({
                 <div role="cell">
                     <ShareBar percent={project.share} colorClass={colorClass} />
                 </div>
-                <div role="cell">
-                    <SyncStatusBadge
-                        status={project.sync.status}
-                        pendingSeconds={project.sync.pendingSeconds}
-                    />
-                </div>
             </div>
             {expanded ? (
                 <DetailRow panelId={panelId}>
@@ -496,16 +488,7 @@ function TotalRow({
             <div role="cell" className="text-right whitespace-nowrap">
                 {formatDashboardDuration(data.totalSeconds)}
             </div>
-            {byProject ? (
-                <>
-                    <div role="cell">100%</div>
-                    <div role="cell" className="whitespace-nowrap">
-                        {formatPending(data.pendingSeconds)}
-                    </div>
-                </>
-            ) : (
-                <div role="cell" />
-            )}
+            <div role="cell">{byProject ? '100%' : null}</div>
         </div>
     );
 }
@@ -543,7 +526,7 @@ function TableContent({ data, groupBy }: Props) {
             <div
                 role="table"
                 aria-label={`Hours by ${byProject ? 'project' : 'person'}`}
-                className="min-w-[680px]"
+                className="min-w-170"
             >
                 <div role="rowgroup">
                     {byProject ? (
@@ -554,7 +537,6 @@ function TableContent({ data, groupBy }: Props) {
                                 { label: 'People', end: true },
                                 { label: 'Tracked', end: true },
                                 { label: 'Share' },
-                                { label: 'OS hub sync' },
                             ]}
                         />
                     ) : (

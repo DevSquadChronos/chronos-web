@@ -12,7 +12,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class BuildHoursByProjectCsv
 {
-    private const array HEADER = ['Project', 'Person', 'Tracked', 'Sync pending'];
+    private const array HEADER = ['Project', 'Person', 'Tracked'];
 
     private const array FORMULA_TRIGGERS = ['=', '+', '-', '@', "\t", "\r"];
 
@@ -46,14 +46,9 @@ class BuildHoursByProjectCsv
     private function rows(HoursByProjectDTO $data, HoursByProjectGroup $group): Generator
     {
         if ($group === HoursByProjectGroup::Person) {
-            $pending = array_combine(
-                array_column($data->projects, 'id'),
-                array_map(fn(array $project) => $project['sync']['pendingSeconds'], $data->projects),
-            );
-
             foreach ($data->people as $person) {
                 foreach ($person['projects'] as $project) {
-                    yield $this->row($project['name'], $person['name'], $project['seconds'], $pending[$project['id']] ?? 0);
+                    yield $this->row($project['name'], $person['name'], $project['seconds']);
                 }
             }
 
@@ -62,19 +57,18 @@ class BuildHoursByProjectCsv
 
         foreach ($data->projects as $project) {
             foreach ($project['people'] as $person) {
-                yield $this->row($project['name'], $person['name'], $person['seconds'], $project['sync']['pendingSeconds']);
+                yield $this->row($project['name'], $person['name'], $person['seconds']);
             }
         }
     }
 
     /** @return list<string> */
-    private function row(string $project, string $person, int $trackedSeconds, int $pendingSeconds): array
+    private function row(string $project, string $person, int $trackedSeconds): array
     {
         return [
             $this->escapeFormula($project),
             $this->escapeFormula($person),
             $this->duration($trackedSeconds),
-            $this->duration($pendingSeconds),
         ];
     }
 

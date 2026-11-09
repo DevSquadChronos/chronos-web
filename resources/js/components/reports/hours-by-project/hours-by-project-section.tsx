@@ -92,7 +92,7 @@ export default function HoursByProjectSection({ range, exportHref }: Props) {
     return (
         <OverviewSection
             title="Hours by project"
-            subtitle={`${summary}. Open a row to see who worked on it. Sync shows hours not yet in the OS hub.`}
+            subtitle={`${summary}. Open a row to see who worked on it.`}
             action={
                 <div className="flex flex-wrap items-center gap-3">
                     <Tabs
