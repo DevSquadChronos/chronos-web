@@ -44,7 +44,7 @@ export default function TimeDoctorIntegration({
 
     const { start, stop } = usePoll(
         3000,
-        { only: ['timeDoctorImport', 'timeDoctorImportItems'] },
+        { only: ['timeDoctor', 'timeDoctorImport', 'timeDoctorImportItems'] },
         { autoStart: false },
     );
 
@@ -215,6 +215,9 @@ export default function TimeDoctorIntegration({
                         organization={currentOrganization}
                         timeDoctorImport={timeDoctorImport}
                         items={timeDoctorImportItems}
+                        credentialsStored={
+                            timeDoctor?.credentialsStored ?? false
+                        }
                     />
                 )}
             </div>

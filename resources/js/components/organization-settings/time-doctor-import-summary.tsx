@@ -1,5 +1,6 @@
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
+import InputError from '@/components/input-error';
 import TimeDoctorImportCounts from '@/components/organization-settings/time-doctor-import-counts';
 import TimeDoctorImportItemsList from '@/components/organization-settings/time-doctor-import-items';
 import { Badge } from '@/components/ui/badge';
@@ -17,6 +18,7 @@ type Props = {
     readonly organization: { readonly slug: string };
     readonly timeDoctorImport: TimeDoctorImportProps;
     readonly items: TimeDoctorImportItems | null;
+    readonly credentialsStored: boolean;
 };
 
 const dateTimeFormat = new Intl.DateTimeFormat(undefined, {
@@ -33,8 +35,10 @@ export default function TimeDoctorImportSummary({
     organization,
     timeDoctorImport,
     items,
+    credentialsStored,
 }: Props) {
     const [resuming, setResuming] = useState(false);
+    const [resumeError, setResumeError] = useState<string | undefined>();
 
     function resumeImport() {
         router.post(
@@ -45,7 +49,11 @@ export default function TimeDoctorImportSummary({
             {},
             {
                 preserveScroll: true,
-                onStart: () => setResuming(true),
+                onStart: () => {
+                    setResuming(true);
+                    setResumeError(undefined);
+                },
+                onError: (errors) => setResumeError(errors.import),
                 onFinish: () => setResuming(false),
             },
         );
@@ -68,7 +76,7 @@ export default function TimeDoctorImportSummary({
                         <Button
                             type="button"
                             variant="outline-neutral"
-                            disabled={resuming}
+                            disabled={resuming || !credentialsStored}
                             onClick={resumeImport}
                         >
                             {resuming && <Spinner />}
@@ -76,6 +84,14 @@ export default function TimeDoctorImportSummary({
                         </Button>
                     )}
                 </div>
+
+                {timeDoctorImport.status === 'failed' && !credentialsStored && (
+                    <p className="text-sm text-muted-foreground">
+                        Reconnect Time Doctor to resume this import.
+                    </p>
+                )}
+
+                <InputError message={resumeError} />
 
                 {timeDoctorImport.lastError !== null && (
                     <p className="text-sm text-destructive">
