@@ -515,9 +515,10 @@ function connectedTimeDoctorOrganization(string $companyId = 'co1'): array
 }
 
 /**
- * Fakes the Time Doctor API per company id. Each company: users, projects, tasks rows (single page).
+ * Fakes the Time Doctor API per company id. Each company: users, projects, tasks rows (single page) and
+ * worklogs rows keyed by Time Doctor user id (each window gets the rows that start inside its from/to).
  *
- * @param array<string, array{users?: list<array<string, mixed>>, projects?: list<array<string, mixed>>, tasks?: list<array<string, mixed>>}> $companies
+ * @param array<string, array{users?: list<array<string, mixed>>, projects?: list<array<string, mixed>>, tasks?: list<array<string, mixed>>, worklogs?: array<string, list<array<string, mixed>>>}> $companies
  */
 function fakeTimeDoctorCompanies(array $companies): void
 {
@@ -534,6 +535,15 @@ function fakeTimeDoctorCompanies(array $companies): void
         parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
         $company = $companies[$query['company'] ?? ''] ?? [];
 
+        if ($path === '/api/1.0/activity/worklog') {
+            $inWindow = array_values(array_filter(
+                $company['worklogs'][$query['user'] ?? ''] ?? [],
+                fn(array $row) => strtotime($row['start']) >= strtotime($query['from']) && strtotime($row['start']) < strtotime($query['to']),
+            ));
+
+            return Http::response(['data' => [$inWindow]]);
+        }
+
         $rows = match ($path) {
             '/api/1.0/users'    => $company['users'] ?? [],
             '/api/1.0/projects' => $company['projects'] ?? [],
@@ -546,7 +556,7 @@ function fakeTimeDoctorCompanies(array $companies): void
 }
 
 /**
- * @param array{users?: list<array<string, mixed>>, projects?: list<array<string, mixed>>, tasks?: list<array<string, mixed>>} $company
+ * @param array{users?: list<array<string, mixed>>, projects?: list<array<string, mixed>>, tasks?: list<array<string, mixed>>, worklogs?: array<string, list<array<string, mixed>>>} $company
  */
 function fakeTimeDoctorCompany(array $company, string $companyId = 'co1'): void
 {
@@ -569,6 +579,16 @@ function tdProjectRow(string $id, string $name, bool $archived = false): array
 function tdTaskRow(string $id, ?string $projectId, string $name, array $extra = []): array
 {
     return ['id' => $id, 'project' => $projectId === null ? null : ['id' => $projectId], 'name' => $name, 'status' => 'active', 'active' => true, 'deletedAt' => null, 'modifiedAt' => '2020-01-01T00:00:00Z', ...$extra];
+}
+
+/**
+ * @param array<string, mixed> $extra
+ *
+ * @return array<string, mixed>
+ */
+function tdWorklogRow(string $userId, string $start, int $seconds, array $extra = []): array
+{
+    return ['userId' => $userId, 'start' => $start, 'time' => $seconds, 'mode' => 'computer', ...$extra];
 }
 
 /** Starts an import in the organization; with the sync queue the whole run happens inline. */

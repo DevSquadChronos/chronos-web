@@ -42,7 +42,7 @@ test('an owner starts an import', function () {
         ->and($import->started_by_user_id)->toBe($owner->id)
         ->and($import->start_date?->toDateString())->toBe('2026-01-15')
         ->and($import->current_phase)->toBe(TimeDoctorImportPhase::Users)
-        ->and($import->total_steps)->toBe(3)
+        ->and($import->total_steps)->toBe(5)
         ->and($import->completed_steps)->toBe(0)
         ->and($import->time_doctor_connection_id)->toBe($connection->id);
 

@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
 
@@ -23,6 +24,10 @@ use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
  * @property TimeDoctorImportWindowStatus $status
  * @property int $attempts
  * @property ?string $last_error
+ * @property int $created
+ * @property int $updated
+ * @property int $skipped
+ * @property int $failed
  * @property ?Carbon $created_at
  * @property ?Carbon $updated_at
  */
@@ -34,6 +39,10 @@ use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
     'status',
     'attempts',
     'last_error',
+    'created',
+    'updated',
+    'skipped',
+    'failed',
 ])]
 class TimeDoctorImportWindow extends Model
 {
@@ -47,6 +56,12 @@ class TimeDoctorImportWindow extends Model
         return $this->belongsTo(TimeDoctorImport::class, 'time_doctor_import_id');
     }
 
+    /** @return HasMany<TimeDoctorImportItem, $this> */
+    public function items(): HasMany
+    {
+        return $this->hasMany(TimeDoctorImportItem::class);
+    }
+
     /** @return array<string, string> */
     protected function casts(): array
     {
@@ -55,6 +70,10 @@ class TimeDoctorImportWindow extends Model
             'ends_on'   => 'date',
             'status'    => TimeDoctorImportWindowStatus::class,
             'attempts'  => 'integer',
+            'created'   => 'integer',
+            'updated'   => 'integer',
+            'skipped'   => 'integer',
+            'failed'    => 'integer',
         ];
     }
 }

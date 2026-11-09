@@ -6,6 +6,7 @@ namespace App\Services\TimeDoctor\Actions;
 
 use App\Enums\TimeDoctorImportPhase;
 use App\Enums\TimeDoctorImportStatus;
+use App\Enums\TimeDoctorImportWindowStatus;
 use App\Models\TimeDoctorConnection;
 use App\Models\TimeDoctorImport;
 use App\Services\TimeDoctor\Exceptions\TimeDoctorException;
@@ -21,6 +22,7 @@ class RunTimeDoctorImportPhase
         private readonly RefreshTimeDoctorToken $refreshToken,
         private readonly CompleteTimeDoctorImport $completeImport,
         private readonly FailTimeDoctorImport $failImport,
+        private readonly AdvanceTimeDoctorImport $advanceImport,
     ) {}
 
     /**
@@ -58,7 +60,15 @@ class RunTimeDoctorImportPhase
         }
 
         try {
-            $this->runPhase($import, $connection, $phase);
+            $importer = TimeDoctorImportPhases::importerFor($phase);
+
+            if ($importer instanceof DispatchesTimeDoctorWindows) {
+                $importer->dispatch($import);
+
+                return $this->hasPendingWindows($import) ? false : $this->advanceImport->handle($import, $phase);
+            }
+
+            $this->runPhase($import, $connection, $phase, $importer);
         } catch (TimeDoctorRetryableException $exception) {
             throw $exception;
         } catch (TimeDoctorException $exception) {
@@ -67,41 +77,34 @@ class RunTimeDoctorImportPhase
             return false;
         }
 
-        $next = TimeDoctorImportPhases::after($phase);
+        return $this->advanceImport->handle($import, $phase);
+    }
 
-        $import->update([
-            'current_phase'   => $next,
-            'completed_steps' => $import->completed_steps + 1,
-        ]);
-
-        if (!$next instanceof TimeDoctorImportPhase) {
-            $this->completeImport->handle($import);
-
-            return false;
-        }
-
-        return true;
+    /** Window jobs advance the import once the last one has finished. */
+    private function hasPendingWindows(TimeDoctorImport $import): bool
+    {
+        return $import->windows()->where('status', TimeDoctorImportWindowStatus::Pending)->exists();
     }
 
     /** @throws TimeDoctorException */
-    private function runPhase(TimeDoctorImport $import, TimeDoctorConnection $connection, TimeDoctorImportPhase $phase): void
+    private function runPhase(TimeDoctorImport $import, TimeDoctorConnection $connection, TimeDoctorImportPhase $phase, ImportsTimeDoctorPhase $importer): void
     {
         $token = $this->resolveToken->handle($connection);
 
         try {
-            $this->runImporter($import, $connection, $phase, $token);
+            $this->runImporter($import, $connection, $phase, $importer, $token);
         } catch (TimeDoctorTokenExpiredException) {
-            $this->runImporter($import, $connection, $phase, $this->refreshToken->handle($connection));
+            $this->runImporter($import, $connection, $phase, $importer, $this->refreshToken->handle($connection));
         }
     }
 
     /** @throws TimeDoctorException */
-    private function runImporter(TimeDoctorImport $import, TimeDoctorConnection $connection, TimeDoctorImportPhase $phase, string $token): void
+    private function runImporter(TimeDoctorImport $import, TimeDoctorConnection $connection, TimeDoctorImportPhase $phase, ImportsTimeDoctorPhase $importer, string $token): void
     {
         $recorder = TimeDoctorImportRecorder::begin($import, $phase);
 
         try {
-            TimeDoctorImportPhases::importerFor($phase)->handle($import, $connection, $token, $recorder);
+            $importer->handle($import, $connection, $token, $recorder);
         } finally {
             $recorder->flush();
         }

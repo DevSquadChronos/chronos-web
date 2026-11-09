@@ -18,6 +18,7 @@ use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
  * @property int $id
  * @property int $organization_id
  * @property int $time_doctor_import_id
+ * @property ?int $time_doctor_import_window_id
  * @property TimeDoctorImportEntity $entity
  * @property TimeDoctorImportItemOutcome $outcome
  * @property ?string $external_id
@@ -28,6 +29,7 @@ use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
  */
 #[Fillable([
     'time_doctor_import_id',
+    'time_doctor_import_window_id',
     'entity',
     'outcome',
     'external_id',
@@ -44,6 +46,12 @@ class TimeDoctorImportItem extends Model
     public function import(): BelongsTo
     {
         return $this->belongsTo(TimeDoctorImport::class, 'time_doctor_import_id');
+    }
+
+    /** @return BelongsTo<TimeDoctorImportWindow, $this> */
+    public function window(): BelongsTo
+    {
+        return $this->belongsTo(TimeDoctorImportWindow::class, 'time_doctor_import_window_id');
     }
 
     /** @return array<string, string> */

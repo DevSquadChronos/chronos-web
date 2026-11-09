@@ -25,7 +25,7 @@ test('an import with an empty company completes and clears credentials', functio
 
     expect($import->status)->toBe(TimeDoctorImportStatus::Completed)
         ->and($import->current_phase)->toBeNull()
-        ->and($import->completed_steps)->toBe(3)
+        ->and($import->completed_steps)->toBe(5)
         ->and($import->started_at)->not->toBeNull()
         ->and($import->finished_at)->not->toBeNull()
         ->and($import->summary['users'])->toEqual(['created' => 0, 'updated' => 0, 'skipped' => 0, 'failed' => 0])
@@ -58,11 +58,12 @@ test('a 401 mid phase logs in again and re-runs the phase without double countin
         'td.test/api/1.0/users*' => Http::sequence()
             ->push(['message' => 'expired'], 401)
             ->push(['data' => [tdUserRow('u1', 'ana@example.com', 'Ana'), tdUserRow('u2', 'bia@example.com', 'Bia')]]),
-        'td.test/api/1.0/projects*' => Http::response(['data' => []]),
-        'td.test/api/1.0/tasks*'    => Http::response(['data' => []]),
+        'td.test/api/1.0/projects*'         => Http::response(['data' => []]),
+        'td.test/api/1.0/tasks*'            => Http::response(['data' => []]),
+        'td.test/api/1.0/activity/worklog*' => Http::response(['data' => [[]]]),
     ]);
 
-    $import = runTimeDoctorImport($organization, $owner);
+    $import = runTimeDoctorImport($organization, $owner, now()->toDateString());
 
     expect($import->status)->toBe(TimeDoctorImportStatus::Completed)
         ->and($import->summary['users']['created'])->toBe(2)
@@ -92,7 +93,7 @@ test('a long rate limit releases the job with the retry delay', function () {
         'time_doctor_connection_id' => $organization->run(fn() => App\Models\TimeDoctorConnection::query()->value('id')),
         'started_by_user_id'        => $owner->id,
         'current_phase'             => TimeDoctorImportPhase::Users,
-        'total_steps'               => 3,
+        'total_steps'               => 5,
     ]));
 
     $job = (new RunTimeDoctorImportJob($organization, $import->id))->withFakeQueueInteractions();
@@ -113,7 +114,7 @@ test('a resumed import skips completed phases', function () {
         'started_by_user_id'        => $owner->id,
         'current_phase'             => TimeDoctorImportPhase::Tasks,
         'completed_steps'           => 2,
-        'total_steps'               => 3,
+        'total_steps'               => 5,
     ]));
 
     $organization->run(fn() => resolve(App\Services\TimeDoctor\Actions\ResumeTimeDoctorImport::class)->handle($import));
@@ -121,7 +122,7 @@ test('a resumed import skips completed phases', function () {
     $import = $organization->run(fn() => $import->fresh());
 
     expect($import->status)->toBe(TimeDoctorImportStatus::Completed)
-        ->and($import->completed_steps)->toBe(3)
+        ->and($import->completed_steps)->toBe(5)
         ->and(tdRequestsTo('/api/1.0/users'))->toBe(0)
         ->and(tdRequestsTo('/api/1.0/projects'))->toBe(0)
         ->and(tdRequestsTo('/api/1.0/tasks'))->toBe(1);

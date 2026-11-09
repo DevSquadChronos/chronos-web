@@ -19,6 +19,10 @@ return new class extends Migration {
             $table->string('status')->default('pending');
             $table->unsignedSmallInteger('attempts')->default(0);
             $table->text('last_error')->nullable();
+            $table->unsignedInteger('created')->default(0);
+            $table->unsignedInteger('updated')->default(0);
+            $table->unsignedInteger('skipped')->default(0);
+            $table->unsignedInteger('failed')->default(0);
             $table->timestamps();
 
             $table->unique(['time_doctor_import_id', 'time_doctor_user_id', 'starts_on'], 'td_import_windows_import_user_start_unique');

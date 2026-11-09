@@ -5,24 +5,29 @@ declare(strict_types = 1);
 namespace App\Services\TimeDoctor;
 
 use App\Enums\TimeDoctorImportPhase;
+use App\Services\TimeDoctor\Actions\DispatchesTimeDoctorWindows;
 use App\Services\TimeDoctor\Actions\ImportsTimeDoctorPhase;
+use App\Services\TimeDoctor\Actions\ImportTimeDoctorMemberships;
 use App\Services\TimeDoctor\Actions\ImportTimeDoctorProjects;
 use App\Services\TimeDoctor\Actions\ImportTimeDoctorTasks;
 use App\Services\TimeDoctor\Actions\ImportTimeDoctorUsers;
+use App\Services\TimeDoctor\Actions\ImportTimeDoctorWorklogs;
 
 final class TimeDoctorImportPhases
 {
     /**
      * Ordered registry, keyed by phase value. A new phase is one class plus one entry here.
      *
-     * @return array<string, class-string<ImportsTimeDoctorPhase>>
+     * @return array<string, class-string<ImportsTimeDoctorPhase | DispatchesTimeDoctorWindows>>
      */
     public static function ordered(): array
     {
         return [
-            TimeDoctorImportPhase::Users->value    => ImportTimeDoctorUsers::class,
-            TimeDoctorImportPhase::Projects->value => ImportTimeDoctorProjects::class,
-            TimeDoctorImportPhase::Tasks->value    => ImportTimeDoctorTasks::class,
+            TimeDoctorImportPhase::Users->value       => ImportTimeDoctorUsers::class,
+            TimeDoctorImportPhase::Projects->value    => ImportTimeDoctorProjects::class,
+            TimeDoctorImportPhase::Tasks->value       => ImportTimeDoctorTasks::class,
+            TimeDoctorImportPhase::Worklogs->value    => ImportTimeDoctorWorklogs::class,
+            TimeDoctorImportPhase::Memberships->value => ImportTimeDoctorMemberships::class,
         ];
     }
 
@@ -43,7 +48,7 @@ final class TimeDoctorImportPhases
         return TimeDoctorImportPhase::from($keys[$position + 1]);
     }
 
-    public static function importerFor(TimeDoctorImportPhase $phase): ImportsTimeDoctorPhase
+    public static function importerFor(TimeDoctorImportPhase $phase): ImportsTimeDoctorPhase | DispatchesTimeDoctorWindows
     {
         return resolve(self::ordered()[$phase->value]);
     }

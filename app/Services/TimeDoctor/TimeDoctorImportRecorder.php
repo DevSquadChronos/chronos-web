@@ -9,6 +9,7 @@ use App\Enums\TimeDoctorImportItemOutcome;
 use App\Enums\TimeDoctorImportPhase;
 use App\Enums\TimeDoctorRecordOutcome;
 use App\Models\TimeDoctorImport;
+use App\Models\TimeDoctorImportWindow;
 use App\Services\TimeDoctor\Exceptions\TimeDoctorRecordRejected;
 use Closure;
 use Illuminate\Support\Facades\DB;
@@ -29,6 +30,7 @@ class TimeDoctorImportRecorder
         private readonly TimeDoctorImport $import,
         private readonly TimeDoctorImportPhase $phase,
         private readonly TimeDoctorImportEntity $entity,
+        private readonly ?TimeDoctorImportWindow $window = null,
     ) {}
 
     /**
@@ -40,13 +42,29 @@ class TimeDoctorImportRecorder
     {
         $entity = $phase->entity();
 
-        $import->items()->where('entity', $entity->value)->delete();
+        $import->items()->where('entity', $entity->value)->whereNull('time_doctor_import_window_id')->delete();
 
         $recorder = new self($import, $phase, $entity);
         $previous = $import->summary[$phase->value] ?? [];
 
         $recorder->counts['created'] = (int) ($previous['created'] ?? 0);
         $recorder->counts['updated'] = (int) ($previous['updated'] ?? 0);
+
+        return $recorder;
+    }
+
+    /**
+     * Starts an attempt of one worklog window. Counts live on the window row and follow the same
+     * carry-over rule as {@see begin()}; only this window's items are dropped and re-recorded.
+     */
+    public static function forWindow(TimeDoctorImport $import, TimeDoctorImportWindow $window): self
+    {
+        $import->items()->where('time_doctor_import_window_id', $window->id)->delete();
+
+        $recorder = new self($import, TimeDoctorImportPhase::Worklogs, TimeDoctorImportPhase::Worklogs->entity(), $window);
+
+        $recorder->counts['created'] = $window->created;
+        $recorder->counts['updated'] = $window->updated;
 
         return $recorder;
     }
@@ -124,6 +142,13 @@ class TimeDoctorImportRecorder
 
     public function flush(): void
     {
+        if ($this->window instanceof TimeDoctorImportWindow) {
+            $this->window->forceFill($this->counts)->save();
+            $this->unflushed = 0;
+
+            return;
+        }
+
         $summary                      = $this->import->summary ?? [];
         $summary[$this->phase->value] = $this->counts;
 
@@ -136,11 +161,12 @@ class TimeDoctorImportRecorder
     private function item(TimeDoctorImportItemOutcome $outcome, string $externalId, string $reason, array $context): void
     {
         $this->import->items()->create([
-            'entity'      => $this->entity,
-            'outcome'     => $outcome,
-            'external_id' => $externalId,
-            'reason'      => $reason,
-            'context'     => $context === [] ? null : $context,
+            'time_doctor_import_window_id' => $this->window?->id,
+            'entity'                       => $this->entity,
+            'outcome'                      => $outcome,
+            'external_id'                  => $externalId,
+            'reason'                       => $reason,
+            'context'                      => $context === [] ? null : $context,
         ]);
     }
 }
