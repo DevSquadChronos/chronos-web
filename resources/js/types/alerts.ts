@@ -1,3 +1,5 @@
+import type { Paginator } from '@/types/pagination';
+
 export type AlertStatusFilter = 'all' | 'active' | 'paused';
 
 export type AlertTypeValue = 'hourly' | 'estimate' | 'idle';
@@ -93,7 +95,7 @@ export type AlertFormOptions = {
 };
 
 export type AlertsPageProps = {
-    alerts: AlertRow[];
+    alerts: Paginator<AlertRow>;
     filters: AlertsFilters;
     counts: AlertCounts;
     editor: AlertEditor | null;

@@ -1,9 +1,5 @@
-import {
-    ALERT_CELL_CLASSES,
-    HIDE_BELOW_MD_CLASSES,
-} from '@/components/alerts/alert-row';
+import { ALERT_CELL_CLASSES } from '@/components/alerts/alert-row';
 import { SkeletonBlock } from '@/components/dashboard/section-card';
-import { cn } from '@/lib/utils';
 
 const ROWS = ['first', 'second', 'third', 'fourth', 'fifth'];
 
@@ -16,13 +12,7 @@ export default function AlertsSkeletonRows() {
             className="h-[68px] border-t border-divider first:border-t-0"
         >
             {WIDTHS.map((width, columnIndex) => (
-                <td
-                    key={width}
-                    className={cn(
-                        ALERT_CELL_CLASSES,
-                        columnIndex > 0 && HIDE_BELOW_MD_CLASSES,
-                    )}
-                >
+                <td key={width} className={ALERT_CELL_CLASSES}>
                     <SkeletonBlock
                         className={`h-3 ${WIDTHS[(rowIndex + columnIndex) % WIDTHS.length]}`}
                     />

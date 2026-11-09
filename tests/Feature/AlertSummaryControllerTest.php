@@ -117,7 +117,7 @@ test('the summary of a draft matches the list row of the same saved alert', func
     actingAs($owner)
         ->get(route('alerts.index', ['organization' => $organization->slug]))
         ->assertInertia(function (Assert $page) use (&$row, $alert) {
-            $row = collect($page->toArray()['props']['alerts'])->firstWhere('id', $alert->id);
+            $row = collect($page->toArray()['props']['alerts']['data'])->firstWhere('id', $alert->id);
 
             return $page;
         });
