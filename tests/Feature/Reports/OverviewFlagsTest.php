@@ -2,7 +2,7 @@
 
 declare(strict_types = 1);
 
-test('high manual needs more than 10% of tracked time added by hand', function () {
+test('high manual needs more than 10% of tracked time added by hand', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 
     $over  = reportsMember($organization, 'Over Dev');
@@ -19,7 +19,7 @@ test('high manual needs more than 10% of tracked time added by hand', function (
         ->and($people['Exact Dev']['flags'])->toBe([]);
 });
 
-test('flags come in display order and flagged people are counted once', function () {
+test('flags come in display order and flagged people are counted once', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 
     $mia     = reportsMember($organization, 'Mia Dev');

@@ -29,7 +29,7 @@ function overviewExportOrganization(): array
     return $setup;
 }
 
-test('the activity summary export follows the requested sort and lists every flag', function () {
+test('the activity summary export follows the requested sort and lists every flag', function (): void {
     ['owner' => $owner, 'organization' => $organization] = overviewExportOrganization();
 
     $rows = reportsCsv(actingAs($owner)->get(reportsExportUrl($organization, 'activity-summary', ['period' => 'last-week', 'sort' => 'manual', 'direction' => 'desc'])));
@@ -42,7 +42,7 @@ test('the activity summary export follows the requested sort and lists every fla
     ]);
 });
 
-test('the activity summary export defaults to tracked time, highest first', function () {
+test('the activity summary export defaults to tracked time, highest first', function (): void {
     ['owner' => $owner, 'organization' => $organization] = overviewExportOrganization();
 
     $rows = reportsCsv(actingAs($owner)->get(reportsExportUrl($organization, 'activity-summary', ['period' => 'last-week'])));
@@ -50,7 +50,7 @@ test('the activity summary export defaults to tracked time, highest first', func
     expect(array_column($rows, 0))->toBe(['Person', 'Amy Dev', 'Zed Dev', 'Olivia Owner']);
 });
 
-test('the hours by day export has one column per date and rows by name', function () {
+test('the hours by day export has one column per date and rows by name', function (): void {
     ['owner' => $owner, 'organization' => $organization] = overviewExportOrganization();
 
     $rows = reportsCsv(actingAs($owner)->get(reportsExportUrl($organization, 'hours-by-day', ['period' => 'last-week'])));
@@ -63,7 +63,7 @@ test('the hours by day export has one column per date and rows by name', functio
     ]);
 });
 
-test('an export with nobody in scope holds only the header row', function (string $export, array $header) {
+test('an export with nobody in scope holds only the header row', function (string $export, array $header): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 
     $rows = reportsCsv(actingAs($owner)->get(reportsExportUrl($organization, $export, ['period' => 'yesterday', 'project' => [$project->id]])));
@@ -74,7 +74,7 @@ test('an export with nobody in scope holds only the header row', function (strin
     'hours by day'     => ['hours-by-day', ['Person', '2026-10-28']],
 ]);
 
-test('names that look like formulas are escaped', function () {
+test('names that look like formulas are escaped', function (): void {
     ['owner' => $owner, 'organization' => $organization] = reportsOrganization();
 
     reportsMember($organization, '=HYPERLINK("x")');
@@ -86,7 +86,7 @@ test('names that look like formulas are escaped', function () {
         ->and(array_column($heatmap, 0))->toContain('\'=HYPERLINK("x")');
 });
 
-test('the download is named after the export and the period and is never cached', function () {
+test('the download is named after the export and the period and is never cached', function (): void {
     ['owner' => $owner, 'organization' => $organization] = reportsOrganization();
 
     $response = actingAs($owner)->get(reportsExportUrl($organization, 'activity-summary', ['period' => 'last-week']));
@@ -97,7 +97,7 @@ test('the download is named after the export and the period and is never cached'
         ->and($response->headers->get('Cache-Control'))->toContain('no-store');
 });
 
-test('a viewer without report access is refused', function () {
+test('a viewer without report access is refused', function (): void {
     ['organization' => $organization] = reportsOrganization();
 
     $member = reportsMember($organization, 'Mo Member');
@@ -106,7 +106,7 @@ test('a viewer without report access is refused', function () {
     actingAs($member)->get(reportsExportUrl($organization, 'activity-summary'))->assertForbidden();
 });
 
-test('an invalid sort is a validation error and an unknown export is not found', function () {
+test('an invalid sort is a validation error and an unknown export is not found', function (): void {
     ['owner' => $owner, 'organization' => $organization] = reportsOrganization();
 
     actingAs($owner)->get(reportsExportUrl($organization, 'activity-summary', ['sort' => 'salary']))->assertInvalid(['sort']);
@@ -114,7 +114,7 @@ test('an invalid sort is a validation error and an unknown export is not found',
     actingAs($owner)->get(reportsExportUrl($organization, 'payroll'))->assertNotFound();
 });
 
-test('the export is throttled to ten requests a minute', function () {
+test('the export is throttled to ten requests a minute', function (): void {
     ['owner' => $owner, 'organization' => $organization] = reportsOrganization();
 
     $url = reportsExportUrl($organization, 'hours-by-day');

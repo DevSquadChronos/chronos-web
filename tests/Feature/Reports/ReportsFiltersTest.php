@@ -5,7 +5,7 @@ declare(strict_types = 1);
 use App\Models\Project;
 use App\Support\DefaultOrganizationRoles;
 
-test('team options are the roles with the number of active people holding each', function () {
+test('team options are the roles with the number of active people holding each', function (): void {
     ['owner' => $owner, 'organization' => $organization] = reportsOrganization();
 
     reportsMember($organization, 'Dev One');
@@ -29,7 +29,7 @@ test('team options are the roles with the number of active people holding each',
         ->and($options[DefaultOrganizationRoles::MEMBER]['label'])->toBe('Developer');
 });
 
-test('selecting a team narrows the people to that role', function () {
+test('selecting a team narrows the people to that role', function (): void {
     ['owner' => $owner, 'organization' => $organization] = reportsOrganization();
 
     reportsMember($organization, 'Dev One');
@@ -42,7 +42,7 @@ test('selecting a team narrows the people to that role', function () {
         ->and($props['hasPeople'])->toBeTrue();
 });
 
-test('a team slug that does not exist is dropped', function () {
+test('a team slug that does not exist is dropped', function (): void {
     ['owner' => $owner] = reportsOrganization();
 
     $props = reportsProps($owner, ['team' => ['engineering']]);
@@ -51,7 +51,7 @@ test('a team slug that does not exist is dropped', function () {
         ->and(reportsOfferedPeople($props))->toBe(['Olivia Owner']);
 });
 
-test('selecting a project keeps only people who tracked time on it inside the period', function () {
+test('selecting a project keeps only people who tracked time on it inside the period', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 
     $tracked  = reportsMember($organization, 'Tracked Dev');
@@ -78,7 +78,7 @@ test('selecting a project keeps only people who tracked time on it inside the pe
         ->and($props['hasPeople'])->toBeTrue();
 });
 
-test('team, person and project filters combine', function () {
+test('team, person and project filters combine', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 
     $dev     = reportsMember($organization, 'Dev One');
@@ -97,7 +97,7 @@ test('team, person and project filters combine', function () {
         ->and($props['filters']['people'])->toBe([(string) $manager->id]);
 });
 
-test('a selected person who falls outside the other filters is dropped', function () {
+test('a selected person who falls outside the other filters is dropped', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 
     $dev = reportsMember($organization, 'Dev One');
@@ -108,7 +108,7 @@ test('a selected person who falls outside the other filters is dropped', functio
     expect($props['filters']['people'])->toBe([]);
 });
 
-test('a selected person stays selected when a project they did not track time on is picked', function () {
+test('a selected person stays selected when a project they did not track time on is picked', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 
     $idle    = reportsMember($organization, 'Idle Dev');
@@ -124,7 +124,7 @@ test('a selected person stays selected when a project they did not track time on
         ->and($props['hasPeople'])->toBeFalse();
 });
 
-test('a selected person who tracked time on the picked project is the only one listed', function () {
+test('a selected person who tracked time on the picked project is the only one listed', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 
     $dev   = reportsMember($organization, 'Dev One');
@@ -139,7 +139,7 @@ test('a selected person who tracked time on the picked project is the only one l
         ->and($props['hasPeople'])->toBeTrue();
 });
 
-test('no one matches when nobody tracked time on the selected project in the period', function () {
+test('no one matches when nobody tracked time on the selected project in the period', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 
     reportsTrack($organization, reportsMember($organization, 'Dev One'), $project, '2026-10-10 10:00:00');
@@ -147,10 +147,10 @@ test('no one matches when nobody tracked time on the selected project in the per
     $props = reportsProps($owner, ['project' => [$project->id]]);
 
     expect($props['hasPeople'])->toBeFalse()
-        ->and(reportsOfferedPeople($props))->toBe([]);
+        ->and(reportsOfferedPeople($props))->toBeEmpty();
 });
 
-test('project and person options keep the dashboard shape without a client', function () {
+test('project and person options keep the dashboard shape without a client', function (): void {
     ['owner' => $owner, 'organization' => $organization] = reportsOrganization();
 
     $organization->run(fn() => Project::factory()->create(['name' => 'Zeus']));
@@ -162,7 +162,7 @@ test('project and person options keep the dashboard shape without a client', fun
         ->and($props['personOptions']['active'][0])->toHaveKeys(['value', 'label', 'avatar', 'role']);
 });
 
-test('each person option carries the role of that person', function () {
+test('each person option carries the role of that person', function (): void {
     ['owner' => $owner, 'organization' => $organization] = reportsOrganization();
 
     reportsMember($organization, 'Dev One');

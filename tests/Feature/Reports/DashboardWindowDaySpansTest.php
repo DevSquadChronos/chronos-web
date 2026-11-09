@@ -5,7 +5,7 @@ declare(strict_types = 1);
 use App\DTO\Dashboard\DashboardWindowDTO;
 use App\Enums\DashboardPeriod;
 
-test('day spans list every date of the window ascending, weekends included', function () {
+test('day spans list every date of the window ascending, weekends included', function (): void {
     $window = DashboardWindowDTO::forDates(DashboardPeriod::Range, '2026-10-23', '2026-10-26', 'UTC');
 
     $spans = $window->daySpans();
@@ -16,7 +16,7 @@ test('day spans list every date of the window ascending, weekends included', fun
         ->and($spans[0]['to']->toDateTimeString())->toBe('2026-10-24 00:00:00');
 });
 
-test('day spans start at local midnight converted to UTC across a DST change', function () {
+test('day spans start at local midnight converted to UTC across a DST change', function (): void {
     $window = DashboardWindowDTO::forDates(DashboardPeriod::Range, '2026-10-31', '2026-11-02', 'America/New_York');
 
     $spans = $window->daySpans();

@@ -7,7 +7,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
 
-test('overview is a deferred prop on the overview tab', function () {
+test('overview is a deferred prop on the overview tab', function (): void {
     ['owner' => $owner, 'organization' => $organization] = reportsOrganization();
 
     actingAs($owner)
@@ -21,7 +21,7 @@ test('overview is a deferred prop on the overview tab', function () {
                 ->has('overview.totals')));
 });
 
-test('overview is never sent for other tabs', function (ReportTab $tab) {
+test('overview is never sent for other tabs', function (ReportTab $tab): void {
     ['owner' => $owner, 'organization' => $organization] = reportsOrganization();
 
     $page = actingAs($owner)->get(reportsUrl($organization, ['tab' => $tab->value]))->assertOk()->viewData('page');
@@ -30,7 +30,7 @@ test('overview is never sent for other tabs', function (ReportTab $tab) {
         ->and(collect($page['deferredProps'] ?? [])->flatten()->all())->not->toContain('overview');
 })->with(array_values(array_filter(ReportTab::cases(), fn(ReportTab $tab) => $tab !== ReportTab::Overview)));
 
-test('overview is never sent when no one matches the filters', function () {
+test('overview is never sent when no one matches the filters', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 
     $page = actingAs($owner)->get(reportsUrl($organization, ['project' => [$project->id]]))->assertOk()->viewData('page');

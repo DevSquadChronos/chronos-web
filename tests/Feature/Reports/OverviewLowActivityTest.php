@@ -23,7 +23,7 @@ function lowActivityFlags(User $viewer, string $name = 'Lia Dev'): array
     return reportsOverviewPeople(reportsOverview($viewer, ['period' => 'last-week']))[$name]['flags'];
 }
 
-test('a day below the usual level minus 8 points raises low activity', function () {
+test('a day below the usual level minus 8 points raises low activity', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'session' => $session] = lowActivityPerson();
 
     reportsSamples($organization, $session, '2026-10-01 10:00:00', mouse: 70);
@@ -32,7 +32,7 @@ test('a day below the usual level minus 8 points raises low activity', function 
     expect(lowActivityFlags($owner))->toContain('low-activity');
 });
 
-test('a day exactly at the bottom of the normal range is not flagged', function () {
+test('a day exactly at the bottom of the normal range is not flagged', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'session' => $session] = lowActivityPerson();
 
     reportsSamples($organization, $session, '2026-10-01 10:00:00', mouse: 70);
@@ -41,7 +41,7 @@ test('a day exactly at the bottom of the normal range is not flagged', function 
     expect(lowActivityFlags($owner))->not->toContain('low-activity');
 });
 
-test('days above the normal range never raise low activity', function () {
+test('days above the normal range never raise low activity', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'session' => $session] = lowActivityPerson();
 
     reportsSamples($organization, $session, '2026-10-01 10:00:00', mouse: 70);
@@ -50,7 +50,7 @@ test('days above the normal range never raise low activity', function () {
     expect(lowActivityFlags($owner))->not->toContain('low-activity');
 });
 
-test('without samples in the baseline window there is no low activity flag', function () {
+test('without samples in the baseline window there is no low activity flag', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'session' => $session] = lowActivityPerson();
 
     reportsSamples($organization, $session, '2026-10-20 10:00:00', mouse: 5);
@@ -58,7 +58,7 @@ test('without samples in the baseline window there is no low activity flag', fun
     expect(lowActivityFlags($owner))->not->toContain('low-activity');
 });
 
-test('the baseline covers the 56 days before the period and ignores the period itself', function () {
+test('the baseline covers the 56 days before the period and ignores the period itself', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'session' => $session] = lowActivityPerson();
 
     reportsSamples($organization, $session, '2026-08-24 00:30:00', mouse: 70);
@@ -68,7 +68,7 @@ test('the baseline covers the 56 days before the period and ignores the period i
     expect(lowActivityFlags($owner))->toContain('low-activity');
 });
 
-test('the baseline only uses projects the viewer may see', function () {
+test('the baseline only uses projects the viewer may see', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $shared] = reportsOrganization();
 
     $manager = reportsMember($organization, 'Pat Manager', DefaultOrganizationRoles::MANAGER);

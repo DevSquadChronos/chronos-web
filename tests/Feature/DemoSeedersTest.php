@@ -131,7 +131,7 @@ test('the user dashboard seeder does nothing without the dev account', function 
     $this->organization->run(fn() => expect(TimeEntry::query()->count())->toBe(0));
 });
 
-test('the reports overview seeder fills every active member under one demo project and can run again', function () {
+test('the reports overview seeder fills every active member under one demo project and can run again', function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-10-29 22:00:00', 'UTC'));
 
     $dev = User::factory()->create([

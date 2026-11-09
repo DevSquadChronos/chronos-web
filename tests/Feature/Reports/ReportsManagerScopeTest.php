@@ -27,7 +27,7 @@ function reportsManagerOrganization(): array
     return ['manager' => $manager, 'organization' => $organization, 'shared' => $shared, 'other' => $other];
 }
 
-test('a product manager sees only project peers and themself in the people and team counts', function () {
+test('a product manager sees only project peers and themself in the people and team counts', function (): void {
     ['manager' => $manager] = reportsManagerOrganization();
 
     $props = reportsProps($manager);
@@ -41,7 +41,7 @@ test('a product manager sees only project peers and themself in the people and t
         ->and(array_column($props['projectOptions'], 'label'))->toBe(['Apollo']);
 });
 
-test('a product manager cannot widen the scope with a person or project id', function () {
+test('a product manager cannot widen the scope with a person or project id', function (): void {
     ['manager' => $manager, 'organization' => $organization, 'other' => $other] = reportsManagerOrganization();
 
     $bob = $organization->users()->where('name', 'Bob Stranger')->firstOrFail();
@@ -53,7 +53,7 @@ test('a product manager cannot widen the scope with a person or project id', fun
         ->and(reportsOfferedPeople($props))->toEqualCanonicalizing(['Pat Manager', 'Alice Peer']);
 });
 
-test('the project filter for a product manager never lists someone outside their reach', function () {
+test('the project filter for a product manager never lists someone outside their reach', function (): void {
     ['manager' => $manager, 'organization' => $organization, 'shared' => $shared] = reportsManagerOrganization();
 
     $bob   = $organization->users()->where('name', 'Bob Stranger')->firstOrFail();
@@ -67,7 +67,7 @@ test('the project filter for a product manager never lists someone outside their
     expect(reportsOfferedPeople($props))->toBe(['Alice Peer']);
 });
 
-test('a product manager without peers sees only themself', function () {
+test('a product manager without peers sees only themself', function (): void {
     ['owner' => $owner, 'organization' => $organization] = reportsOrganization();
 
     $manager = reportsMember($organization, 'Lonely Manager', DefaultOrganizationRoles::MANAGER);
@@ -79,7 +79,7 @@ test('a product manager without peers sees only themself', function () {
         ->and($props['hasPeople'])->toBeTrue();
 });
 
-test('admins and owners see everyone including the owner', function (string $role) {
+test('admins and owners see everyone including the owner', function (string $role): void {
     ['organization' => $organization] = reportsOrganization();
 
     $viewer = reportsMember($organization, 'Ada Admin', $role);
@@ -93,7 +93,7 @@ test('admins and owners see everyone including the owner', function (string $rol
     DefaultOrganizationRoles::ADMIN,
 ]);
 
-test('a role with nobody in the visible set is still listed with a zero count', function () {
+test('a role with nobody in the visible set is still listed with a zero count', function (): void {
     ['manager' => $manager] = reportsManagerOrganization();
 
     $teams = collect(reportsProps($manager)['teamOptions'])->keyBy('value');
@@ -102,7 +102,7 @@ test('a role with nobody in the visible set is still listed with a zero count', 
         ->and($teams[DefaultOrganizationRoles::ADMIN]['count'])->toBe(0);
 });
 
-test('a product manager\'s overview never counts time on projects they do not manage', function () {
+test('a product manager\'s overview never counts time on projects they do not manage', function (): void {
     ['manager' => $manager, 'organization' => $organization, 'shared' => $shared, 'other' => $other] = reportsManagerOrganization();
 
     $alice = $organization->users()->where('name', 'Alice Peer')->firstOrFail();
@@ -126,7 +126,7 @@ test('a product manager\'s overview never counts time on projects they do not ma
     ])->and(array_column($row['days'], 'seconds'))->toBe([28800, 28800, 28800, 28800, 28800, 0, 0]);
 });
 
-test('a product manager\'s exports leave out unmanaged projects and the flags they would raise', function () {
+test('a product manager\'s exports leave out unmanaged projects and the flags they would raise', function (): void {
     ['manager' => $manager, 'organization' => $organization, 'shared' => $shared, 'other' => $other] = reportsManagerOrganization();
 
     $alice = $organization->users()->where('name', 'Alice Peer')->firstOrFail();

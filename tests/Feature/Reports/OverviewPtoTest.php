@@ -4,7 +4,7 @@ declare(strict_types = 1);
 
 use function Pest\Laravel\actingAs;
 
-test('a PTO on Wednesday shows in the heatmap and takes 8h off the expected hours', function () {
+test('a PTO on Wednesday shows in the heatmap and takes 8h off the expected hours', function (): void {
     ['owner' => $owner, 'organization' => $organization] = reportsOrganization();
 
     $pia = reportsMember($organization, 'Pia Dev');
@@ -18,7 +18,7 @@ test('a PTO on Wednesday shows in the heatmap and takes 8h off the expected hour
         ->and($people['Olivia Owner']['expectedSeconds'])->toBe(144000);
 });
 
-test('a PTO only lowers expected hours and never counts as tracked or manual time', function () {
+test('a PTO only lowers expected hours and never counts as tracked or manual time', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 
     $pia = reportsMember($organization, 'Pia Dev');
@@ -40,7 +40,7 @@ test('a PTO only lowers expected hours and never counts as tracked or manual tim
         ->and($overview['totals']['manualSeconds'])->toBe(0);
 });
 
-test('a PTO on a weekend reads PTO but keeps the expected hours', function () {
+test('a PTO on a weekend reads PTO but keeps the expected hours', function (): void {
     ['owner' => $owner, 'organization' => $organization] = reportsOrganization();
 
     $pia = reportsMember($organization, 'Pia Dev');
@@ -53,7 +53,7 @@ test('a PTO on a weekend reads PTO but keeps the expected hours', function () {
         ->and($row['days'][5])->toBe(['seconds' => 0, 'state' => 'pto']);
 });
 
-test('PTO on every workday expects nothing and raises no expected-hours flag', function () {
+test('PTO on every workday expects nothing and raises no expected-hours flag', function (): void {
     ['owner' => $owner, 'organization' => $organization] = reportsOrganization();
 
     $pia = reportsMember($organization, 'Pia Dev');
@@ -68,7 +68,7 @@ test('PTO on every workday expects nothing and raises no expected-hours flag', f
         ->and($row['flags'])->toBe([]);
 });
 
-test('time tracked on a PTO day still reads PTO and counts toward tracked', function () {
+test('time tracked on a PTO day still reads PTO and counts toward tracked', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 
     $pia = reportsMember($organization, 'Pia Dev');
@@ -83,7 +83,7 @@ test('time tracked on a PTO day still reads PTO and counts toward tracked', func
         ->and($row['expectedSeconds'])->toBe(115200);
 });
 
-test('a project filter keeps PTO days in the heatmap and the expected hours', function () {
+test('a project filter keeps PTO days in the heatmap and the expected hours', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 
     $pia = reportsMember($organization, 'Pia Dev');
@@ -98,7 +98,7 @@ test('a project filter keeps PTO days in the heatmap and the expected hours', fu
         ->and($row['trackedSeconds'])->toBe(3600);
 });
 
-test('the hours by day export writes PTO (8h) on a PTO day', function () {
+test('the hours by day export writes PTO (8h) on a PTO day', function (): void {
     ['owner' => $owner, 'organization' => $organization] = reportsOrganization();
 
     $pia = reportsMember($organization, 'Pia Dev');

@@ -14,7 +14,7 @@ function reportsOwner(string $timezone = 'UTC'): User
     return User::factory()->withOrganization(role: DefaultOrganizationRoles::OWNER)->create(['timezone' => $timezone]);
 }
 
-test('reports open on last week by default', function () {
+test('reports open on last week by default', function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-10-29 15:00:00', 'UTC'));
 
     actingAs($user = reportsOwner())
@@ -25,7 +25,7 @@ test('reports open on last week by default', function () {
             ->where('window', ['startDate' => '2026-10-19', 'endDate' => '2026-10-25', 'isSingleDay' => false]));
 });
 
-test('each preset resolves to the expected window and never ends after today', function (string $period, string $startDate, string $endDate) {
+test('each preset resolves to the expected window and never ends after today', function (string $period, string $startDate, string $endDate): void {
     $this->travelTo(CarbonImmutable::parse('2026-10-29 15:00:00', 'UTC'));
 
     actingAs($user = reportsOwner())
@@ -40,7 +40,7 @@ test('each preset resolves to the expected window and never ends after today', f
     'this month' => ['this-month', '2026-10-01', '2026-10-29'],
 ]);
 
-test('this week is a single day on a monday', function () {
+test('this week is a single day on a monday', function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-10-26 15:00:00', 'UTC'));
 
     actingAs($user = reportsOwner())
@@ -49,7 +49,7 @@ test('this week is a single day on a monday', function () {
             ->where('window', ['startDate' => '2026-10-26', 'endDate' => '2026-10-26', 'isSingleDay' => true]));
 });
 
-test('this month is a single day on the first', function () {
+test('this month is a single day on the first', function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-11-01 15:00:00', 'UTC'));
 
     actingAs($user = reportsOwner())
@@ -58,7 +58,7 @@ test('this month is a single day on the first', function () {
             ->where('window', ['startDate' => '2026-11-01', 'endDate' => '2026-11-01', 'isSingleDay' => true]));
 });
 
-test('the viewer timezone decides which day is today', function () {
+test('the viewer timezone decides which day is today', function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-10-29 02:00:00', 'UTC'));
 
     actingAs($user = reportsOwner('America/Sao_Paulo'))
@@ -68,7 +68,7 @@ test('the viewer timezone decides which day is today', function () {
             ->where('window.endDate', '2026-10-28'));
 });
 
-test('time tracked after today is not counted', function () {
+test('time tracked after today is not counted', function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-10-29 15:00:00', 'UTC'));
 
     $user         = reportsOwner();
@@ -85,7 +85,7 @@ test('time tracked after today is not counted', function () {
             ->where('hasPeople', true));
 });
 
-test('a custom range keeps its dates and is clamped to today', function (string $start, string $end, string $expectedEnd) {
+test('a custom range keeps its dates and is clamped to today', function (string $start, string $end, string $expectedEnd): void {
     $this->travelTo(CarbonImmutable::parse('2026-10-29 15:00:00', 'UTC'));
 
     actingAs($user = reportsOwner())
@@ -99,7 +99,7 @@ test('a custom range keeps its dates and is clamped to today', function (string 
     'ends in future' => ['2026-10-25', '2026-11-05', '2026-10-29'],
 ]);
 
-test('an invalid custom range is rejected', function (array $query, string $field) {
+test('an invalid custom range is rejected', function (array $query, string $field): void {
     $this->travelTo(CarbonImmutable::parse('2026-10-29 15:00:00', 'UTC'));
 
     $user = reportsOwner();
@@ -117,7 +117,7 @@ test('an invalid custom range is rejected', function (array $query, string $fiel
     'bad format'       => [['start' => '12/10/2026', 'end' => '2026-10-12'], 'start'],
 ]);
 
-test('start and end are ignored when the period is a preset', function () {
+test('start and end are ignored when the period is a preset', function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-10-29 15:00:00', 'UTC'));
 
     actingAs($user = reportsOwner())
@@ -125,7 +125,7 @@ test('start and end are ignored when the period is a preset', function () {
         ->assertInertia(fn(Assert $page) => $page->where('window.startDate', '2026-10-28'));
 });
 
-test('the export follows a custom range', function () {
+test('the export follows a custom range', function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-10-29 15:00:00', 'UTC'));
 
     actingAs($user = reportsOwner())
