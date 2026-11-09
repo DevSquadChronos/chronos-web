@@ -41,10 +41,10 @@ function dailyAveragePayload(User $user, array $query = []): array
     return $payload;
 }
 
-test('the average divides by the days that had work, not by the length of the range', function () {
+test('the average divides by the days that had work, not by the length of the range', function (): void {
     $user = User::factory()->withOrganization()->create();
 
-    $user->currentOrganization->run(function () use ($user) {
+    $user->currentOrganization->run(function () use ($user): void {
         TimeEntry::factory()->forUser($user->id)->lasting(6 * 3600)->onDay(Carbon::today())->create();
         TimeEntry::factory()->forUser($user->id)->lasting(4 * 3600)->onDay(Carbon::today()->subDays(3))->create();
     });
@@ -52,10 +52,10 @@ test('the average divides by the days that had work, not by the length of the ra
     expect(dailyAveragePayload($user)['hours'])->toBe(5.0);
 });
 
-test('the same total spread over more active days lowers the average', function () {
+test('the same total spread over more active days lowers the average', function (): void {
     $user = User::factory()->withOrganization()->create();
 
-    $user->currentOrganization->run(function () use ($user) {
+    $user->currentOrganization->run(function () use ($user): void {
         foreach ([0, 1, 2, 3] as $daysAgo) {
             TimeEntry::factory()->forUser($user->id)->lasting(2 * 3600)
                 ->onDay(Carbon::today()->subDays($daysAgo))->create();
@@ -65,10 +65,10 @@ test('the same total spread over more active days lowers the average', function 
     expect(dailyAveragePayload($user)['hours'])->toBe(2.0);
 });
 
-test('several entries on the same day count as one active day', function () {
+test('several entries on the same day count as one active day', function (): void {
     $user = User::factory()->withOrganization()->create();
 
-    $user->currentOrganization->run(function () use ($user) {
+    $user->currentOrganization->run(function () use ($user): void {
         TimeEntry::factory()->forUser($user->id)->lasting(3 * 3600)->onDay(Carbon::today())->create();
         TimeEntry::factory()->forUser($user->id)->lasting(2 * 3600)->onDay(Carbon::today())->create();
     });
@@ -76,10 +76,10 @@ test('several entries on the same day count as one active day', function () {
     expect(dailyAveragePayload($user)['hours'])->toBe(5.0);
 });
 
-test('the average re-resolves when the range changes', function () {
+test('the average re-resolves when the range changes', function (): void {
     $user = User::factory()->withOrganization()->create();
 
-    $user->currentOrganization->run(function () use ($user) {
+    $user->currentOrganization->run(function () use ($user): void {
         TimeEntry::factory()->forUser($user->id)->lasting(3600)->onDay(Carbon::today())->create();
         TimeEntry::factory()->forUser($user->id)->lasting(5 * 3600)->onDay(Carbon::today()->subDays(10))->create();
     });
@@ -88,7 +88,7 @@ test('the average re-resolves when the range changes', function () {
         ->and(dailyAveragePayload($user, ['range' => 14])['hours'])->toBe(3.0);
 });
 
-test('the filters narrow both the total and the count of active days', function () {
+test('the filters narrow both the total and the count of active days', function (): void {
     $user = User::factory()->withOrganization()->create();
 
     $projectId = $user->currentOrganization->run(function () use ($user) {
@@ -107,10 +107,10 @@ test('the filters narrow both the total and the count of active days', function 
         ->and(dailyAveragePayload($user, ['project' => $projectId])['hours'])->toBe(4.0);
 });
 
-test('a day whose only tracked time was removed is not an active day', function () {
+test('a day whose only tracked time was removed is not an active day', function (): void {
     $user = User::factory()->withOrganization()->create();
 
-    $user->currentOrganization->run(function () use ($user) {
+    $user->currentOrganization->run(function () use ($user): void {
         TimeEntry::factory()->forUser($user->id)->lasting(4 * 3600)->onDay(Carbon::today())->create();
 
         $emptied = TimeEntry::factory()->forUser($user->id)->lasting(3600)
@@ -122,10 +122,10 @@ test('a day whose only tracked time was removed is not an active day', function 
     expect(dailyAveragePayload($user)['hours'])->toBe(4.0);
 });
 
-test('the average reconciles with the total shown by the first card', function () {
+test('the average reconciles with the total shown by the first card', function (): void {
     $user = User::factory()->withOrganization()->create();
 
-    $user->currentOrganization->run(function () use ($user) {
+    $user->currentOrganization->run(function () use ($user): void {
         TimeEntry::factory()->forUser($user->id)->lasting(3 * 3600)->onDay(Carbon::today())->create();
         TimeEntry::factory()->forUser($user->id)->lasting(2 * 3600)->onDay(Carbon::today()->subDay())->create();
         TimeEntry::factory()->forUser($user->id)->lasting(3600)->onDay(Carbon::today()->subDays(4))->create();
@@ -150,12 +150,12 @@ test('the average reconciles with the total shown by the first card', function (
         ->toEqualWithDelta($totalTracked['hours'], 0.1);
 });
 
-test('a developer average divides their own hours by their own active days', function () {
+test('a developer average divides their own hours by their own active days', function (): void {
     $developer = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->withOrganizationPermission(OrganizationPermission::ViewAdminDashboard)->create();
     $teammate  = User::factory()->create();
     $developer->currentOrganization->users()->attach($teammate, ['role_id' => $developer->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
-    $developer->currentOrganization->run(function () use ($developer, $teammate) {
+    $developer->currentOrganization->run(function () use ($developer, $teammate): void {
         $project = Project::factory()->create();
 
         DB::table('project_user')->insert([
@@ -177,12 +177,12 @@ test('a developer average divides their own hours by their own active days', fun
     expect(dailyAveragePayload($developer)['hours'])->toBe(3.0);
 });
 
-test('a day the developer did not work is not an active day for them even if the team worked', function () {
+test('a day the developer did not work is not an active day for them even if the team worked', function (): void {
     $developer = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->withOrganizationPermission(OrganizationPermission::ViewAdminDashboard)->create();
     $teammate  = User::factory()->create();
     $developer->currentOrganization->users()->attach($teammate, ['role_id' => $developer->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
-    $developer->currentOrganization->run(function () use ($developer, $teammate) {
+    $developer->currentOrganization->run(function () use ($developer, $teammate): void {
         $project = Project::factory()->create();
 
         DB::table('project_user')->insert([
@@ -199,12 +199,12 @@ test('a day the developer did not work is not an active day for them even if the
     expect(dailyAveragePayload($developer)['hours'])->toBe(5.0);
 });
 
-test('a product manager average spans every member on their projects', function () {
+test('a product manager average spans every member on their projects', function (): void {
     $manager  = User::factory()->withOrganization(role: DefaultOrganizationRoles::MANAGER)->withOrganizationPermission(OrganizationPermission::ViewAdminDashboard)->create();
     $teammate = User::factory()->create();
     $manager->currentOrganization->users()->attach($teammate, ['role_id' => $manager->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
-    $manager->currentOrganization->run(function () use ($manager, $teammate) {
+    $manager->currentOrganization->run(function () use ($manager, $teammate): void {
         $own       = Project::factory()->create();
         $elsewhere = Project::factory()->create();
 
@@ -224,16 +224,16 @@ test('a product manager average spans every member on their projects', function 
     expect(dailyAveragePayload($manager)['hours'])->toBe(6.0);
 });
 
-test('an organization with no tracked time reads zero rather than dividing by zero', function () {
+test('an organization with no tracked time reads zero rather than dividing by zero', function (): void {
     $user = User::factory()->withOrganization()->create();
 
     expect(dailyAveragePayload($user))->toBe(['hours' => 0.0]);
 });
 
-test('filters that match nothing read zero rather than the unfiltered average', function () {
+test('filters that match nothing read zero rather than the unfiltered average', function (): void {
     $user = User::factory()->withOrganization()->create();
 
-    $user->currentOrganization->run(function () use ($user) {
+    $user->currentOrganization->run(function () use ($user): void {
         TimeEntry::factory()->forUser($user->id)->lasting(3600)->onDay(Carbon::today())->create();
     });
 
@@ -241,10 +241,10 @@ test('filters that match nothing read zero rather than the unfiltered average', 
         ->toBe(['hours' => 0.0]);
 });
 
-test('a range holding only entries whose time was removed reads zero', function () {
+test('a range holding only entries whose time was removed reads zero', function (): void {
     $user = User::factory()->withOrganization()->create();
 
-    $user->currentOrganization->run(function () use ($user) {
+    $user->currentOrganization->run(function () use ($user): void {
         $entry = TimeEntry::factory()->forUser($user->id)->lasting(3600)->onDay(Carbon::today())->create();
 
         app(DeleteScreencasts::class)->handle($user, $user, [Screenshot::factory()->lasting(3600)->create(['time_entry_id' => $entry->id])->id]);

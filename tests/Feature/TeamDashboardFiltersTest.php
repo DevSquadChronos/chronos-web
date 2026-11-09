@@ -25,7 +25,7 @@ function captureTeamDashboardQuery(User $viewer, array $query = []): TeamDashboa
 {
     $captured = null;
 
-    partialMock(TeamDashboardWidgets::class, function (MockInterface $mock) use (&$captured) {
+    partialMock(TeamDashboardWidgets::class, function (MockInterface $mock) use (&$captured): void {
         $mock->shouldReceive('summary')->andReturnUsing(function (TeamDashboardQueryDTO $resolved) use (&$captured) {
             $captured = $resolved;
 
@@ -89,7 +89,7 @@ function teamMemberOn(Organization $organization, Project $project, string $name
     return $member;
 }
 
-test('the filters default to empty when no query params are given', function () {
+test('the filters default to empty when no query params are given', function (): void {
     $lead = teamLead();
 
     actingAs($lead)
@@ -100,7 +100,7 @@ test('the filters default to empty when no query params are given', function () 
             ->where('filters.people', []));
 });
 
-test('the project filter accepts a project belonging to the current organization', function () {
+test('the project filter accepts a project belonging to the current organization', function (): void {
     $lead         = teamLead();
     $organization = $lead->currentOrganization;
 
@@ -113,7 +113,7 @@ test('the project filter accepts a project belonging to the current organization
         ->assertInertia(fn(Assert $page) => $page->where('filters.projects', [(string) $project->id]));
 });
 
-test('the project filter accepts a legacy scalar project param', function () {
+test('the project filter accepts a legacy scalar project param', function (): void {
     $lead         = teamLead();
     $organization = $lead->currentOrganization;
 
@@ -127,7 +127,7 @@ test('the project filter accepts a legacy scalar project param', function () {
         ->assertInertia(fn(Assert $page) => $page->where('filters.projects', [(string) $project->id]));
 });
 
-test('the project filter drops a nonexistent or cross-organization project', function () {
+test('the project filter drops a nonexistent or cross-organization project', function (): void {
     $lead           = teamLead();
     $organization   = $lead->currentOrganization;
     $otherOrg       = Organization::factory()->create();
@@ -142,7 +142,7 @@ test('the project filter drops a nonexistent or cross-organization project', fun
         ->assertInertia(fn(Assert $page) => $page->where('filters.projects', []));
 });
 
-test('selecting multiple projects narrows the person options to members of any of them', function () {
+test('selecting multiple projects narrows the person options to members of any of them', function (): void {
     $lead         = teamLead();
     $organization = $lead->currentOrganization;
 
@@ -164,7 +164,7 @@ test('selecting multiple projects narrows the person options to members of any o
         ));
 });
 
-test('the role filter accepts a built-in role slug', function (string $role) {
+test('the role filter accepts a built-in role slug', function (string $role): void {
     $lead = teamLead();
 
     actingAs($lead)
@@ -177,7 +177,7 @@ test('the role filter accepts a built-in role slug', function (string $role) {
     DefaultOrganizationRoles::MEMBER,
 ]);
 
-test('the role filter accepts a legacy scalar role param', function () {
+test('the role filter accepts a legacy scalar role param', function (): void {
     $lead = teamLead();
 
     actingAs($lead)
@@ -186,7 +186,7 @@ test('the role filter accepts a legacy scalar role param', function () {
         ->assertInertia(fn(Assert $page) => $page->where('filters.roles', [DefaultOrganizationRoles::MEMBER]));
 });
 
-test('the role filter drops unknown slugs', function (string $role) {
+test('the role filter drops unknown slugs', function (string $role): void {
     $lead = teamLead();
 
     actingAs($lead)
@@ -194,7 +194,7 @@ test('the role filter drops unknown slugs', function (string $role) {
         ->assertInertia(fn(Assert $page) => $page->where('filters.roles', []));
 })->with(['not-a-role']);
 
-test('the role filter accepts an organization-defined custom role', function () {
+test('the role filter accepts an organization-defined custom role', function (): void {
     $lead         = teamLead();
     $organization = $lead->currentOrganization;
 
@@ -217,7 +217,7 @@ test('the role filter accepts an organization-defined custom role', function () 
             ));
 });
 
-test('the role filter drops invalid slugs and deduplicates valid ones', function () {
+test('the role filter drops invalid slugs and deduplicates valid ones', function (): void {
     $lead = teamLead();
 
     actingAs($lead)
@@ -227,7 +227,7 @@ test('the role filter drops invalid slugs and deduplicates valid ones', function
         ->assertInertia(fn(Assert $page) => $page->where('filters.roles', [DefaultOrganizationRoles::MEMBER]));
 });
 
-test('selecting multiple roles narrows the person options to members holding any of them', function () {
+test('selecting multiple roles narrows the person options to members holding any of them', function (): void {
     $lead         = teamLead();
     $organization = $lead->currentOrganization;
 
@@ -250,7 +250,7 @@ test('selecting multiple roles narrows the person options to members holding any
         ));
 });
 
-test('combining a project and role filter narrows to members matching both', function () {
+test('combining a project and role filter narrows to members matching both', function (): void {
     $lead         = teamLead();
     $organization = $lead->currentOrganization;
 
@@ -272,7 +272,7 @@ test('combining a project and role filter narrows to members matching both', fun
         ));
 });
 
-test('the people filter accepts a member of the current organization, active or deactivated', function () {
+test('the people filter accepts a member of the current organization, active or deactivated', function (): void {
     $lead         = teamLead();
     $organization = $lead->currentOrganization;
     $member       = activeMemberOf($organization);
@@ -290,7 +290,7 @@ test('the people filter accepts a member of the current organization, active or 
         ->assertInertia(fn(Assert $page) => $page->where('filters.people', [(string) $member->id]));
 });
 
-test('the people filter accepts a legacy scalar people param', function () {
+test('the people filter accepts a legacy scalar people param', function (): void {
     $lead         = teamLead();
     $organization = $lead->currentOrganization;
     $member       = activeMemberOf($organization);
@@ -303,7 +303,7 @@ test('the people filter accepts a legacy scalar people param', function () {
         ->assertInertia(fn(Assert $page) => $page->where('filters.people', [(string) $member->id]));
 });
 
-test('the people filter drops a nonexistent or cross-organization person', function () {
+test('the people filter drops a nonexistent or cross-organization person', function (): void {
     $lead          = teamLead();
     $organization  = $lead->currentOrganization;
     $foreignPerson = User::factory()->withOrganization()->create();
@@ -319,7 +319,7 @@ test('the people filter drops a nonexistent or cross-organization person', funct
     expect(captureTeamDashboardQuery($lead, ['people' => [$foreignPerson->id, 999999]])->peopleIds)->toBe([$lead->id]);
 });
 
-test('the dashboard combines project, role and people filters simultaneously', function () {
+test('the dashboard combines project, role and people filters simultaneously', function (): void {
     $lead         = teamLead();
     $organization = $lead->currentOrganization;
     $project      = $organization->run(fn() => Project::factory()->create());
@@ -340,7 +340,7 @@ test('the dashboard combines project, role and people filters simultaneously', f
             ->where('filters.people', [(string) $member->id]));
 });
 
-test('the dashboard exposes project, role and person options shaped for the filter dropdowns', function () {
+test('the dashboard exposes project, role and person options shaped for the filter dropdowns', function (): void {
     $lead         = teamLead();
     $organization = $lead->currentOrganization;
     $project      = $organization->run(fn() => Project::factory()->create(['name' => 'Website Redesign']));
@@ -380,7 +380,7 @@ test('the dashboard exposes project, role and person options shaped for the filt
             ));
 });
 
-test('roleOptions includes an organization-defined custom role', function () {
+test('roleOptions includes an organization-defined custom role', function (): void {
     $lead         = teamLead();
     $organization = $lead->currentOrganization;
 
@@ -399,7 +399,7 @@ test('roleOptions includes an organization-defined custom role', function () {
             ));
 });
 
-test('selecting a project narrows the person options to that project\'s members', function () {
+test('selecting a project narrows the person options to that project\'s members', function (): void {
     $lead         = teamLead();
     $organization = $lead->currentOrganization;
 
@@ -420,7 +420,7 @@ test('selecting a project narrows the person options to that project\'s members'
         ));
 });
 
-test('selecting a project drops a requested person who does not belong to it', function () {
+test('selecting a project drops a requested person who does not belong to it', function (): void {
     $lead         = teamLead();
     $organization = $lead->currentOrganization;
 
@@ -439,7 +439,7 @@ test('selecting a project drops a requested person who does not belong to it', f
         ->assertInertia(fn(Assert $page) => $page->where('filters.people', [(string) $projectMember->id]));
 });
 
-test('product managers only see projects they belong to and teammates who share those projects', function () {
+test('product managers only see projects they belong to and teammates who share those projects', function (): void {
     $manager      = User::factory()->withOrganization(role: DefaultOrganizationRoles::MANAGER)->create();
     $organization = $manager->currentOrganization;
 
@@ -462,7 +462,7 @@ test('product managers only see projects they belong to and teammates who share 
             ));
 });
 
-test('product managers cannot select a project or person outside their own projects via query params', function () {
+test('product managers cannot select a project or person outside their own projects via query params', function (): void {
     $manager      = User::factory()->withOrganization(role: DefaultOrganizationRoles::MANAGER)->create();
     $organization = $manager->currentOrganization;
 
@@ -476,7 +476,7 @@ test('product managers cannot select a project or person outside their own proje
             ->where('filters.people', []));
 });
 
-test('everyone who opens the team dashboard can select a role via query params', function (string $role) {
+test('everyone who opens the team dashboard can select a role via query params', function (string $role): void {
     $user = User::factory()->withOrganization(role: $role)->withOrganizationPermission(OrganizationPermission::ViewTeamDashboard)->create();
 
     actingAs($user)
@@ -486,7 +486,7 @@ test('everyone who opens the team dashboard can select a role via query params',
     'manager' => DefaultOrganizationRoles::MANAGER,
 ]);
 
-test('the sections resolve against the filters visibility allowed, not the ones the url asked for', function () {
+test('the sections resolve against the filters visibility allowed, not the ones the url asked for', function (): void {
     $manager      = User::factory()->withOrganization(role: DefaultOrganizationRoles::MANAGER)->create();
     $organization = $manager->currentOrganization;
 
@@ -506,7 +506,7 @@ test('the sections resolve against the filters visibility allowed, not the ones 
         ->and($captured->peopleIds)->toEqualCanonicalizing([$manager->id, $teammate->id]);
 });
 
-test('a manager reads only their own projects, whether or not they filter by one', function () {
+test('a manager reads only their own projects, whether or not they filter by one', function (): void {
     $lead          = teamLead();
     $organization  = $lead->currentOrganization;
     [$own, $other] = $organization->run(fn() => [Project::factory()->create(), Project::factory()->create()]);
@@ -517,7 +517,7 @@ test('a manager reads only their own projects, whether or not they filter by one
         ->and(captureTeamDashboardQuery($lead, ['project' => $other->id])->timeProjectIds)->toBe([$own->id]);
 });
 
-test('the people default to every active offered member', function () {
+test('the people default to every active offered member', function (): void {
     $lead         = teamLead(['name' => 'Olivia Lead']);
     $organization = $lead->currentOrganization;
     $active       = activeMemberOf($organization);
@@ -529,12 +529,11 @@ test('the people default to every active offered member', function () {
     $captured = captureTeamDashboardQuery($lead);
 
     expect($captured->peopleIds)->toEqualCanonicalizing([$lead->id, $active->id])
-        ->and($captured->peopleIds)->not->toContain($deactivated->id);
-
-    expect(teamDashboardSlot($lead, 'summary')['peopleCount'])->toBe(2);
+        ->and($captured->peopleIds)->not->toContain($deactivated->id)
+        ->and(teamDashboardSlot($lead, 'summary')['peopleCount'])->toBe(2);
 });
 
-test('a requested subset of people is honored', function () {
+test('a requested subset of people is honored', function (): void {
     $lead         = teamLead();
     $organization = $lead->currentOrganization;
     $first        = activeMemberOf($organization);
@@ -546,7 +545,7 @@ test('a requested subset of people is honored', function () {
         ->and(teamDashboardSlot($lead, 'summary', ['people' => [$first->id]])['peopleCount'])->toBe(1);
 });
 
-test('a deactivated member counts only when explicitly requested', function () {
+test('a deactivated member counts only when explicitly requested', function (): void {
     $lead         = teamLead();
     $organization = $lead->currentOrganization;
     $deactivated  = activeMemberOf($organization);
@@ -559,7 +558,7 @@ test('a deactivated member counts only when explicitly requested', function () {
         ->toEqualCanonicalizing([$lead->id, $deactivated->id]);
 });
 
-test('when every requested person is dropped the default applies', function () {
+test('when every requested person is dropped the default applies', function (): void {
     $manager      = User::factory()->withOrganization(role: DefaultOrganizationRoles::MANAGER)->create();
     $organization = $manager->currentOrganization;
 
@@ -575,7 +574,7 @@ test('when every requested person is dropped the default applies', function () {
     expect($captured->peopleIds)->toEqualCanonicalizing([$manager->id, $teammate->id]);
 });
 
-test('a manager reassigned to another project sees the new assignment and nothing of the old', function () {
+test('a manager reassigned to another project sees the new assignment and nothing of the old', function (): void {
     $manager      = User::factory()->withOrganization(role: DefaultOrganizationRoles::MANAGER)->create();
     $onAlpha      = User::factory()->create();
     $onBeta       = User::factory()->create();

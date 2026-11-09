@@ -6,7 +6,7 @@ use App\Actions\TimeEntries\ResolveTimeSubject;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 
-test('the actor is the subject when no member is requested', function () {
+test('the actor is the subject when no member is requested', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -17,7 +17,7 @@ test('the actor is the subject when no member is requested', function () {
         ->and($subject?->projectIds)->toBeNull();
 });
 
-test('an admin resolves any member without a project restriction', function () {
+test('an admin resolves any member without a project restriction', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -32,7 +32,7 @@ test('an admin resolves any member without a project restriction', function () {
         ->and($subject?->projectIds)->toBeNull();
 });
 
-test('a manager resolves a project peer restricted to their own projects', function () {
+test('a manager resolves a project peer restricted to their own projects', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -49,7 +49,7 @@ test('a manager resolves a project peer restricted to their own projects', funct
         ->and($subject?->projectIds)->toBe([$project->id]);
 });
 
-test('a deactivated member resolves as read only', function () {
+test('a deactivated member resolves as read only', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -64,7 +64,7 @@ test('a deactivated member resolves as read only', function () {
         ->and($subject?->canWrite)->toBeFalse();
 });
 
-test('a member outside the actor reach does not resolve', function () {
+test('a member outside the actor reach does not resolve', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 

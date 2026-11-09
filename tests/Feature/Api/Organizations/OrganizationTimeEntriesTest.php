@@ -41,11 +41,11 @@ function timelineEntry(User $user, string $startedAt, int $seconds, ?Project $pr
     ]);
 }
 
-test('the caller gets their own entries for the window', function () {
+test('the caller gets their own entries for the window', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
 
-    $organization->run(function () use ($member) {
+    $organization->run(function () use ($member): void {
         $project = Project::factory()->create(['name' => '[sparta] Claude Design']);
         $task    = Task::factory()->create(['project_id' => $project->id, 'title' => 'New hours section']);
 
@@ -64,12 +64,12 @@ test('the caller gets their own entries for the window', function () {
     $response->assertJsonPath('entries.0.task.title', 'New hours section');
 });
 
-test('another member entries in the same organization are excluded', function () {
+test('another member entries in the same organization are excluded', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $colleague    = activeMemberOf($organization);
 
-    $organization->run(function () use ($member, $colleague) {
+    $organization->run(function () use ($member, $colleague): void {
         timelineEntry($member, '2026-09-22T10:00:00Z', 600);
         timelineEntry($colleague, '2026-09-22T11:00:00Z', 9000);
     });
@@ -82,11 +82,11 @@ test('another member entries in the same organization are excluded', function ()
     $response->assertJsonPath('entries.0.tracked_seconds', 600);
 });
 
-test('the window is half open, so the from bound is included and the to bound is not', function () {
+test('the window is half open, so the from bound is included and the to bound is not', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
 
-    $organization->run(function () use ($member) {
+    $organization->run(function () use ($member): void {
         timelineEntry($member, '2026-09-21T23:59:00Z', 60);
         timelineEntry($member, '2026-09-22T00:00:00Z', 60);
         timelineEntry($member, '2026-09-23T00:00:00Z', 60);
@@ -100,11 +100,11 @@ test('the window is half open, so the from bound is included and the to bound is
     $response->assertJsonPath('entries.0.started_at', '2026-09-22T00:00:00.000Z');
 });
 
-test('entries come back oldest first', function () {
+test('entries come back oldest first', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
 
-    $organization->run(function () use ($member) {
+    $organization->run(function () use ($member): void {
         timelineEntry($member, '2026-09-22T15:00:00Z', 60);
         timelineEntry($member, '2026-09-22T07:54:00Z', 60);
         timelineEntry($member, '2026-09-22T11:30:00Z', 60);
@@ -119,11 +119,11 @@ test('entries come back oldest first', function () {
     $response->assertJsonPath('entries.2.started_at', '2026-09-22T15:00:00.000Z');
 });
 
-test('an open entry is serialized with a null end', function () {
+test('an open entry is serialized with a null end', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
 
-    $organization->run(function () use ($member) {
+    $organization->run(function () use ($member): void {
         TimeEntry::factory()->forUser($member->id)->open()->create([
             'project_id' => Project::factory()->create()->id,
             'started_at' => Carbon::parse('2026-09-22T12:40:00Z'),
@@ -137,11 +137,11 @@ test('an open entry is serialized with a null end', function () {
     $response->assertJsonPath('entries.0.ended_at', null);
 });
 
-test('an entry without a task is serialized with a null task', function () {
+test('an entry without a task is serialized with a null task', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
 
-    $organization->run(function () use ($member) {
+    $organization->run(function () use ($member): void {
         timelineEntry($member, '2026-09-22T10:00:00Z', 300);
     });
 
@@ -153,11 +153,11 @@ test('an entry without a task is serialized with a null task', function () {
     $response->assertJsonStructure(['entries' => [['id', 'started_at', 'ended_at', 'tracked_seconds', 'project' => ['id', 'name']]]]);
 });
 
-test('the credited seconds are returned rather than the wall clock span', function () {
+test('the credited seconds are returned rather than the wall clock span', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
 
-    $organization->run(function () use ($member) {
+    $organization->run(function () use ($member): void {
         TimeEntry::factory()
             ->forUser($member->id)
             ->lasting(3600)
@@ -177,7 +177,7 @@ test('the credited seconds are returned rather than the wall clock span', functi
     expect($response->json('entries.0'))->not->toHaveKey('captured_seconds');
 });
 
-test('a day with nothing tracked returns an empty list rather than a 404', function () {
+test('a day with nothing tracked returns an empty list rather than a 404', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
 
@@ -188,13 +188,13 @@ test('a day with nothing tracked returns an empty list rather than a 404', funct
     $response->assertExactJson(['entries' => []]);
 });
 
-test('a window that ends in the future is accepted', function () {
+test('a window that ends in the future is accepted', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
 
     $this->travelTo(Carbon::parse('2026-09-22T12:00:00Z'));
 
-    $organization->run(function () use ($member) {
+    $organization->run(function () use ($member): void {
         timelineEntry($member, '2026-09-22T09:00:00Z', 1800);
     });
 
@@ -205,11 +205,11 @@ test('a window that ends in the future is accepted', function () {
     $response->assertJsonCount(1, 'entries');
 });
 
-test('at most 500 entries come back', function () {
+test('at most 500 entries come back', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
 
-    $organization->run(function () use ($member) {
+    $organization->run(function () use ($member): void {
         $project = Project::factory()->create();
         $start   = Carbon::parse('2026-09-22T00:00:00Z');
 
@@ -243,12 +243,12 @@ test('at most 500 entries come back', function () {
     $response->assertJsonPath('entries.0.started_at', '2026-09-22T00:00:00.000Z');
 });
 
-test('entries recorded in another tenant are not returned', function () {
+test('entries recorded in another tenant are not returned', function (): void {
     $organization = Organization::factory()->create();
     $other        = Organization::factory()->create();
     $member       = activeMemberOf($organization);
 
-    $other->run(function () use ($member) {
+    $other->run(function () use ($member): void {
         timelineEntry($member, '2026-09-22T10:00:00Z', 4200);
     });
 
@@ -259,7 +259,7 @@ test('entries recorded in another tenant are not returned', function () {
     $response->assertExactJson(['entries' => []]);
 });
 
-test('a non-member is forbidden', function () {
+test('a non-member is forbidden', function (): void {
     $organization = Organization::factory()->create();
     $outsider     = activeMemberOf(Organization::factory()->create());
 
@@ -269,7 +269,7 @@ test('a non-member is forbidden', function () {
     $response->assertStatus(403);
 });
 
-test('an unknown organization slug is refused', function () {
+test('an unknown organization slug is refused', function (): void {
     $member = activeMemberOf(Organization::factory()->create());
 
     $response = $this->withHeaders(tokenHeaderFor($member))
@@ -278,7 +278,7 @@ test('an unknown organization slug is refused', function () {
     $response->assertStatus(404);
 });
 
-test('an unauthenticated request is refused', function () {
+test('an unauthenticated request is refused', function (): void {
     $organization = Organization::factory()->create();
 
     $response = $this->getJson(timeEntriesUrl($organization, '2026-09-22T00:00:00Z', '2026-09-23T00:00:00Z'));
@@ -286,7 +286,7 @@ test('an unauthenticated request is refused', function () {
     $response->assertStatus(401);
 });
 
-test('from is required', function () {
+test('from is required', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
 
@@ -296,7 +296,7 @@ test('from is required', function () {
     $response->assertStatus(422);
 });
 
-test('to is required', function () {
+test('to is required', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
 
@@ -306,7 +306,7 @@ test('to is required', function () {
     $response->assertStatus(422);
 });
 
-test('a timestamp that is not an ISO 8601 instant is refused', function () {
+test('a timestamp that is not an ISO 8601 instant is refused', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
 
@@ -319,7 +319,7 @@ test('a timestamp that is not an ISO 8601 instant is refused', function () {
     $response->assertStatus(422);
 });
 
-test('a window that ends before it starts is refused', function () {
+test('a window that ends before it starts is refused', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
 
@@ -329,7 +329,7 @@ test('a window that ends before it starts is refused', function () {
     $response->assertStatus(422);
 });
 
-test('a window spanning more than 45 days is refused', function () {
+test('a window spanning more than 45 days is refused', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
 
@@ -339,11 +339,11 @@ test('a window spanning more than 45 days is refused', function () {
     $response->assertStatus(422);
 });
 
-test('a refused request never queries the tenant time entries table', function () {
+test('a refused request never queries the tenant time entries table', function (): void {
     $organization = Organization::factory()->create();
     $outsider     = activeMemberOf(Organization::factory()->create());
 
-    $queries = capturedQueries(function () use ($outsider, $organization) {
+    $queries = capturedQueries(function () use ($outsider, $organization): void {
         $this->withHeaders(tokenHeaderFor($outsider))
             ->getJson(timeEntriesUrl($organization, '2026-09-22T00:00:00Z', '2026-09-23T00:00:00Z'))
             ->assertStatus(403);

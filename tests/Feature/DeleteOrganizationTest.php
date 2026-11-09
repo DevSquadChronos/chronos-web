@@ -27,7 +27,7 @@ use Illuminate\Support\Facades\Storage;
 
 use function Pest\Laravel\actingAs;
 
-test('an owner can delete their organization', function () {
+test('an owner can delete their organization', function (): void {
     $owner          = User::factory()->withOrganization()->create();
     $organization   = $owner->currentOrganization;
     $organizationId = $organization->id;
@@ -38,11 +38,11 @@ test('an owner can delete their organization', function () {
         ])
         ->assertRedirect(route('onboarding.organization.create'));
 
-    expect(Organization::find($organizationId))->toBeNull();
-    expect(DB::connection(config('tenancy.database.central_connection'))->table('organization_user')->where('organization_id', $organizationId)->exists())->toBeFalse();
+    expect(Organization::find($organizationId))->toBeNull()
+        ->and(DB::connection(config('tenancy.database.central_connection'))->table('organization_user')->where('organization_id', $organizationId)->exists())->toBeFalse();
 });
 
-test('deleting an organization removes its data and screenshot files and leaves another organization intact', function () {
+test('deleting an organization removes its data and screenshot files and leaves another organization intact', function (): void {
     Storage::fake('local');
 
     $owner        = User::factory()->withOrganization()->create();
@@ -50,7 +50,7 @@ test('deleting an organization removes its data and screenshot files and leaves 
     $other        = User::factory()->withOrganization()->create()->currentOrganization;
 
     $seed = function (Organization $organization, User $member): void {
-        $organization->run(function () use ($organization, $member) {
+        $organization->run(function () use ($organization, $member): void {
             $project = Project::factory()->create();
             attachToProject($organization, $project, $member);
 
@@ -112,7 +112,7 @@ test('deleting an organization removes its data and screenshot files and leaves 
     expect(Storage::disk('local')->allFiles($other->slug))->toHaveCount(1);
 });
 
-test('an organization without a slug refuses to delete its storage', function () {
+test('an organization without a slug refuses to delete its storage', function (): void {
     Storage::fake('local');
     Storage::disk('local')->put('unrelated/file.png', 'png');
 
@@ -120,13 +120,12 @@ test('an organization without a slug refuses to delete its storage', function ()
     $organization = $owner->currentOrganization;
     $organization->forceFill(['slug' => ''])->saveQuietly();
 
-    expect(fn() => app(DeleteOrganization::class)->handle($organization, $owner))->toThrow(LogicException::class);
-
-    expect(Organization::query()->whereKey($organization->id)->exists())->toBeTrue()
+    expect(fn() => app(DeleteOrganization::class)->handle($organization, $owner))->toThrow(LogicException::class)
+        ->and(Organization::query()->whereKey($organization->id)->exists())->toBeTrue()
         ->and(Storage::disk('local')->exists('unrelated/file.png'))->toBeTrue();
 });
 
-test('a deleted organization leaves no row behind in any state', function () {
+test('a deleted organization leaves no row behind in any state', function (): void {
     $owner          = User::factory()->withOrganization()->create();
     $organization   = $owner->currentOrganization;
     $organizationId = $organization->id;
@@ -144,7 +143,7 @@ test('a deleted organization leaves no row behind in any state', function () {
     expect($survivingRows)->toBe(0);
 });
 
-test('a member of a deleted organization is refused with a not found response', function () {
+test('a member of a deleted organization is refused with a not found response', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $slug         = $organization->slug;
@@ -162,7 +161,7 @@ test('a member of a deleted organization is refused with a not found response', 
         ->assertNotFound();
 });
 
-test('a workspace admin cannot delete the organization', function () {
+test('a workspace admin cannot delete the organization', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -178,7 +177,7 @@ test('a workspace admin cannot delete the organization', function () {
     expect(Organization::find($organization->id))->not->toBeNull();
 });
 
-test('deleting with the wrong confirmation name fails validation', function () {
+test('deleting with the wrong confirmation name fails validation', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -191,7 +190,7 @@ test('deleting with the wrong confirmation name fails validation', function () {
     expect(Organization::find($organization->id))->not->toBeNull();
 });
 
-test('a non-owner role granted every remaining permission still cannot delete the organization', function () {
+test('a non-owner role granted every remaining permission still cannot delete the organization', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -222,7 +221,7 @@ test('a non-owner role granted every remaining permission still cannot delete th
     expect(Organization::find($organization->id))->not->toBeNull();
 });
 
-test('a member who belongs to another organization is reassigned to it after deletion', function () {
+test('a member who belongs to another organization is reassigned to it after deletion', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -240,7 +239,7 @@ test('a member who belongs to another organization is reassigned to it after del
     expect($member->refresh()->current_organization_id)->toBe($otherOrganization->id);
 });
 
-test('a member with no other organization is left without a current organization', function () {
+test('a member with no other organization is left without a current organization', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -259,7 +258,7 @@ test('a member with no other organization is left without a current organization
         ->assertRedirect(route('onboarding.organization.create'));
 });
 
-test('the owner is redirected to another organization they belong to after deleting the current one', function () {
+test('the owner is redirected to another organization they belong to after deleting the current one', function (): void {
     $owner                = User::factory()->withOrganization()->create();
     $organizationToDelete = $owner->currentOrganization;
 
@@ -275,7 +274,7 @@ test('the owner is redirected to another organization they belong to after delet
     expect($owner->refresh()->current_organization_id)->toBe($otherOrganization->id);
 });
 
-test('a member whose current organization is not the one being deleted is left untouched', function () {
+test('a member whose current organization is not the one being deleted is left untouched', function (): void {
     $owner                = User::factory()->withOrganization()->create();
     $organizationToDelete = $owner->currentOrganization;
 

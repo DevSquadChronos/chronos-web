@@ -42,7 +42,7 @@ function applicationModels(): array
         ->all();
 }
 
-test('every organization data model is scoped to the current organization', function () {
+test('every organization data model is scoped to the current organization', function (): void {
     $unscoped = collect(applicationModels())
         ->reject(fn(string $class) => in_array($class, UNSCOPED_MODELS, true))
         ->reject(function (string $class) {
@@ -53,19 +53,19 @@ test('every organization data model is scoped to the current organization', func
         ->values()
         ->all();
 
-    expect($unscoped)->toBe([]);
+    expect($unscoped)->toBeEmpty();
 });
 
-test('no model lets organization_id be mass assigned', function () {
+test('no model lets organization_id be mass assigned', function (): void {
     $assignable = collect(applicationModels())
         ->filter(fn(string $class) => in_array('organization_id', new $class()->getFillable(), true))
         ->values()
         ->all();
 
-    expect($assignable)->toBe([]);
+    expect($assignable)->toBeEmpty();
 });
 
-test('every route that takes an organization initializes tenancy', function () {
+test('every route that takes an organization initializes tenancy', function (): void {
     $tenancyMiddleware = [InitializeTenancyByPath::class, InitializeTenancyFromRouteOrganization::class];
 
     $organizationRoutes = collect(Route::getRoutes()->getRoutes())
@@ -79,5 +79,5 @@ test('every route that takes an organization initializes tenancy', function () {
         ->values()
         ->all();
 
-    expect($uninitialized)->toBe([]);
+    expect($uninitialized)->toBeEmpty();
 });

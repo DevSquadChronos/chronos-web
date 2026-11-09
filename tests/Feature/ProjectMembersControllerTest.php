@@ -9,7 +9,7 @@ use App\Support\DefaultOrganizationRoles;
 
 use function Pest\Laravel\actingAs;
 
-test('a user with ManageProjects can add one or more existing workspace members to a project', function () {
+test('a user with ManageProjects can add one or more existing workspace members to a project', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -35,7 +35,7 @@ test('a user with ManageProjects can add one or more existing workspace members 
     expect($memberIds->all())->toEqualCanonicalizing([$memberA->id, $memberB->id]);
 });
 
-test('adding members does not require ManageMembers, only ManageProjects', function () {
+test('adding members does not require ManageMembers, only ManageProjects', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -64,7 +64,7 @@ test('adding members does not require ManageMembers, only ManageProjects', funct
         ->assertSessionHasNoErrors();
 });
 
-test('a user id that is not a workspace member is rejected', function () {
+test('a user id that is not a workspace member is rejected', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -85,7 +85,7 @@ test('a user id that is not a workspace member is rejected', function () {
     expect($memberIds)->toBeEmpty();
 });
 
-test('re-adding a member already on the project is a no-op', function () {
+test('re-adding a member already on the project is a no-op', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -120,7 +120,7 @@ test('re-adding a member already on the project is a no-op', function () {
     expect($memberIds->all())->toBe([$member->id]);
 });
 
-test('a member can belong to multiple projects simultaneously', function () {
+test('a member can belong to multiple projects simultaneously', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -151,7 +151,7 @@ test('a member can belong to multiple projects simultaneously', function () {
     expect($projectCount)->toBe(2);
 });
 
-test('a user with ManageProjects can remove a member from a project', function () {
+test('a user with ManageProjects can remove a member from a project', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -188,7 +188,7 @@ test('a user with ManageProjects can remove a member from a project', function (
     expect($memberIds)->toBeEmpty();
 });
 
-test('removing a member does not require ManageMembers, only ManageProjects', function () {
+test('removing a member does not require ManageMembers, only ManageProjects', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -227,7 +227,7 @@ test('removing a member does not require ManageMembers, only ManageProjects', fu
     expect($memberIds->all())->toBe([$member->id]);
 });
 
-test('removing a member from one project does not affect their membership on another', function () {
+test('removing a member from one project does not affect their membership on another', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -254,13 +254,13 @@ test('removing a member from one project does not affect their membership on ano
         ]))
         ->assertSessionHasNoErrors();
 
-    $organization->run(function () use ($projectA, $projectB, $member) {
+    $organization->run(function () use ($projectA, $projectB, $member): void {
         expect(DB::table('project_user')->where('project_id', $projectA->id)->where('user_id', $member->id)->exists())->toBeFalse()
             ->and(DB::table('project_user')->where('project_id', $projectB->id)->where('user_id', $member->id)->exists())->toBeTrue();
     });
 });
 
-test('removing a member who is not on the project is a no-op', function () {
+test('removing a member who is not on the project is a no-op', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -279,7 +279,7 @@ test('removing a member who is not on the project is a no-op', function () {
         ->assertSessionHasNoErrors();
 });
 
-test('a deactivated member cannot be added to a project', function () {
+test('a deactivated member cannot be added to a project', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 

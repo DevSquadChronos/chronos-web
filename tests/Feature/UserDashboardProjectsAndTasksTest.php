@@ -13,11 +13,11 @@ function projectsTasksUser(): User
     return User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create(['timezone' => 'UTC']);
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-10-07 15:00:00', 'UTC'));
 });
 
-test('top projects returns the five longest projects and rolls the rest into other', function () {
+test('top projects returns the five longest projects and rolls the rest into other', function (): void {
     $user         = projectsTasksUser();
     $organization = $user->currentOrganization;
 
@@ -42,7 +42,7 @@ test('top projects returns the five longest projects and rolls the rest into oth
     ]);
 });
 
-test('top projects has no other bucket when five or fewer projects have time', function () {
+test('top projects has no other bucket when five or fewer projects have time', function (): void {
     $user         = projectsTasksUser();
     $organization = $user->currentOrganization;
     $project      = $organization->run(fn() => Project::factory()->create(['name' => 'Solo']));
@@ -54,7 +54,7 @@ test('top projects has no other bucket when five or fewer projects have time', f
     ]);
 });
 
-test('an archived project keeps its name and a project without seconds is left out', function () {
+test('an archived project keeps its name and a project without seconds is left out', function (): void {
     $user         = projectsTasksUser();
     $organization = $user->currentOrganization;
 
@@ -71,11 +71,11 @@ test('an archived project keeps its name and a project without seconds is left o
     ]);
 });
 
-test('top projects is empty for a window with no time', function () {
+test('top projects is empty for a window with no time', function (): void {
     expect(userDashboardSlot(projectsTasksUser(), 'topProjects'))->toBe(['totalSeconds' => 0, 'slices' => []]);
 });
 
-test('top tasks lists at most five tasks by tracked time with their project', function () {
+test('top tasks lists at most five tasks by tracked time with their project', function (): void {
     $user         = projectsTasksUser();
     $organization = $user->currentOrganization;
 
@@ -102,7 +102,7 @@ test('top tasks lists at most five tasks by tracked time with their project', fu
         ]);
 });
 
-test('the same task title on two projects gives two rows', function () {
+test('the same task title on two projects gives two rows', function (): void {
     $user         = projectsTasksUser();
     $organization = $user->currentOrganization;
 
@@ -121,7 +121,7 @@ test('the same task title on two projects gives two rows', function () {
         ->and(array_column($rows, 'title'))->toBe(['Code review', 'Code review']);
 });
 
-test('time without a task, including a deleted task, has no title', function () {
+test('time without a task, including a deleted task, has no title', function (): void {
     $user         = projectsTasksUser();
     $organization = $user->currentOrganization;
 
@@ -144,6 +144,6 @@ test('time without a task, including a deleted task, has no title', function () 
     ]);
 });
 
-test('top tasks is empty for a window with no time', function () {
+test('top tasks is empty for a window with no time', function (): void {
     expect(userDashboardSlot(projectsTasksUser(), 'topTasks'))->toBe(['tasks' => []]);
 });

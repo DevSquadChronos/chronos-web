@@ -16,14 +16,14 @@ use App\Support\DefaultOrganizationRoles;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\getJson;
 
-test('listings only show the current organization records', function () {
+test('listings only show the current organization records', function (): void {
     $currentOwner        = User::factory()->withOrganization()->create();
     $currentOrganization = $currentOwner->currentOrganization;
 
     $foreignOwner        = User::factory()->withOrganization()->create();
     $foreignOrganization = $foreignOwner->currentOrganization;
 
-    $currentOrganization->run(function () use ($currentOwner) {
+    $currentOrganization->run(function () use ($currentOwner): void {
         Project::factory()->create(['name' => 'Current organization project']);
         TaskTemplate::factory()->create(['name' => 'Current organization template']);
         Role::factory()->create(['name' => 'Current organization role']);
@@ -65,7 +65,7 @@ test('listings only show the current organization records', function () {
             ->where('pendingInvitations.data.0.email', 'current@example.com'));
 });
 
-test('the desktop api only returns tasks of the organization in the url, for a member of two organizations', function () {
+test('the desktop api only returns tasks of the organization in the url, for a member of two organizations', function (): void {
     $member = User::factory()->create();
 
     $currentOrganization = User::factory()->withOrganization()->create()->currentOrganization;
@@ -82,7 +82,7 @@ test('the desktop api only returns tasks of the organization in the url, for a m
         return Task::factory()->create(['project_id' => $project->id]);
     });
 
-    $foreignOrganization->run(function () use ($foreignOrganization, $member) {
+    $foreignOrganization->run(function () use ($foreignOrganization, $member): void {
         $project = Project::factory()->create();
         attachToProject($foreignOrganization, $project, $member);
         Task::factory()->count(2)->create(['project_id' => $project->id]);
@@ -94,7 +94,7 @@ test('the desktop api only returns tasks of the organization in the url, for a m
         ->assertJsonPath('tasks.0.id', $currentOrganizationTask->id);
 });
 
-test('the desktop project list only returns projects of the organization in the url, for a member of two organizations', function () {
+test('the desktop project list only returns projects of the organization in the url, for a member of two organizations', function (): void {
     $member = User::factory()->create();
 
     $currentOrganization = User::factory()->withOrganization()->create()->currentOrganization;
@@ -116,7 +116,7 @@ test('the desktop project list only returns projects of the organization in the 
         ->assertJsonPath('projects.0.id', $currentOrganizationProject->id);
 });
 
-test('the desktop organization list returns each organization with the member role slug', function () {
+test('the desktop organization list returns each organization with the member role slug', function (): void {
     $member = User::factory()->create();
 
     $managedOrganization = User::factory()->withOrganization('Alpha')->create()->currentOrganization;
@@ -133,7 +133,7 @@ test('the desktop organization list returns each organization with the member ro
         ->assertJsonPath('organizations.1.role', DefaultOrganizationRoles::MEMBER);
 });
 
-test('the usb devices list of a member of two organizations only shows the current organization events', function () {
+test('the usb devices list of a member of two organizations only shows the current organization events', function (): void {
     $currentOwner        = User::factory()->withOrganization()->create();
     $currentOrganization = $currentOwner->currentOrganization;
     $foreignOrganization = User::factory()->withOrganization()->create()->currentOrganization;
@@ -159,7 +159,7 @@ test('the usb devices list of a member of two organizations only shows the curre
     expect(collect($usbDeviceEvents['data'])->pluck('id')->all())->toBe([$currentOrganizationEvent->id]);
 });
 
-test('the alerts list only shows and counts the current organization alerts', function () {
+test('the alerts list only shows and counts the current organization alerts', function (): void {
     $owner = User::factory()->withOrganization()->create();
     $a     = $owner->currentOrganization;
 
@@ -176,7 +176,7 @@ test('the alerts list only shows and counts the current organization alerts', fu
             ->where('counts', ['all' => 1, 'active' => 1, 'paused' => 0]));
 });
 
-test('the alerts search never matches another organization alerts', function () {
+test('the alerts search never matches another organization alerts', function (): void {
     $owner = User::factory()->withOrganization()->create();
     $a     = $owner->currentOrganization;
 
@@ -190,7 +190,7 @@ test('the alerts search never matches another organization alerts', function () 
         ->assertInertia(fn($page) => $page->has('alerts', 0));
 });
 
-test('the git remotes list of a member of two organizations only shows the current organization events', function () {
+test('the git remotes list of a member of two organizations only shows the current organization events', function (): void {
     $currentOwner        = User::factory()->withOrganization()->create();
     $currentOrganization = $currentOwner->currentOrganization;
     $foreignOrganization = User::factory()->withOrganization()->create()->currentOrganization;
@@ -216,20 +216,20 @@ test('the git remotes list of a member of two organizations only shows the curre
     expect(collect($gitRemoteEvents['data'])->pluck('id')->all())->toBe([$currentOrganizationEvent->id]);
 });
 
-test('the projects list ignores product managers and tasks of another organization', function () {
+test('the projects list ignores product managers and tasks of another organization', function (): void {
     $currentOwner        = User::factory()->withOrganization()->create();
     $currentOrganization = $currentOwner->currentOrganization;
     $foreignOrganization = User::factory()->withOrganization()->create()->currentOrganization;
 
     $foreignManager = activeMemberOf($foreignOrganization, DefaultOrganizationRoles::MANAGER);
 
-    $currentOrganization->run(function () use ($currentOrganization) {
+    $currentOrganization->run(function () use ($currentOrganization): void {
         $project = Project::factory()->create(['name' => 'Current organization project']);
         Task::factory()->count(2)->create(['project_id' => $project->id]);
         attachToProject($currentOrganization, $project, activeMemberOf($currentOrganization));
     });
 
-    $foreignOrganization->run(function () use ($foreignOrganization, $foreignManager) {
+    $foreignOrganization->run(function () use ($foreignOrganization, $foreignManager): void {
         $project = Project::factory()->create();
         Task::factory()->count(3)->completed()->create(['project_id' => $project->id]);
         attachToProject($foreignOrganization, $project, $foreignManager);

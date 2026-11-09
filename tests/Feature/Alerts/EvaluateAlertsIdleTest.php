@@ -64,7 +64,7 @@ function idleFixture(int $trackedSeconds, int $idleSamples): array
     return [$organization, $member, $alert];
 }
 
-test('fires once above the threshold after enough tracked time, with no task id', function () {
+test('fires once above the threshold after enough tracked time, with no task id', function (): void {
     [$organization, $member] = idleFixture(14400, 50);
 
     Event::fake([AlertNotification::class]);
@@ -78,7 +78,7 @@ test('fires once above the threshold after enough tracked time, with no task id'
         && $event->body === 'Your idle time today is 21%. Pause the timer.');
 });
 
-test('stays silent below the start-checking-after floor', function () {
+test('stays silent below the start-checking-after floor', function (): void {
     [$organization] = idleFixture(3600, 50);
 
     Event::fake([AlertNotification::class]);
@@ -88,7 +88,7 @@ test('stays silent below the start-checking-after floor', function () {
     Event::assertNotDispatched(AlertNotification::class);
 });
 
-test('stays silent below the idle threshold', function () {
+test('stays silent below the idle threshold', function (): void {
     [$organization] = idleFixture(14400, 10);
 
     Event::fake([AlertNotification::class]);
@@ -98,7 +98,7 @@ test('stays silent below the idle threshold', function () {
     Event::assertNotDispatched(AlertNotification::class);
 });
 
-test('a second sweep the same day stays silent', function () {
+test('a second sweep the same day stays silent', function (): void {
     [$organization] = idleFixture(14400, 50);
 
     Event::fake([AlertNotification::class]);
