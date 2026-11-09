@@ -45,7 +45,7 @@ function baselineExportFixture(): array
     return [$owner, $mia, $formula];
 }
 
-test('the baseline export has one row per person matching the table', function () {
+test('the baseline export has one row per person matching the table', function (): void {
     [$owner, $mia] = baselineExportFixture();
 
     $rows   = ActivityBaselineReport::rows($owner);
@@ -59,7 +59,7 @@ test('the baseline export has one row per person matching the table', function (
         ->and($byName["'=SUM(1)"])->toBe(["'=SUM(1)", '50', '', '', '']);
 });
 
-test('the flagged periods export has one row per stretch', function () {
+test('the flagged periods export has one row per stretch', function (): void {
     [$owner] = baselineExportFixture();
 
     $csv = baselineCsv(actingAs($owner)->get(route('reports.activity-baseline.flagged-periods.export', ['organization' => $owner->currentOrganization->slug, ...ActivityBaselineReport::MONDAY])));
@@ -71,7 +71,7 @@ test('the flagged periods export has one row per stretch', function () {
     ]);
 });
 
-test('the exports are downloads that are never cached', function (string $route, string $filename) {
+test('the exports are downloads that are never cached', function (string $route, string $filename): void {
     ['owner' => $owner] = reportsOrganization();
 
     actingAs($owner)
@@ -85,7 +85,7 @@ test('the exports are downloads that are never cached', function (string $route,
     'flagged periods' => ['reports.activity-baseline.flagged-periods.export', 'chronos-flagged-periods-2026-10-19-2026-10-19.csv'],
 ]);
 
-test('a developer cannot download the exports', function (string $route) {
+test('a developer cannot download the exports', function (string $route): void {
     ['organization' => $organization] = reportsOrganization();
 
     actingAs(activeMemberOf($organization))
@@ -93,7 +93,7 @@ test('a developer cannot download the exports', function (string $route) {
         ->assertForbidden();
 })->with(['reports.activity-baseline.export', 'reports.activity-baseline.flagged-periods.export']);
 
-test('the exports are throttled to ten requests a minute', function () {
+test('the exports are throttled to ten requests a minute', function (): void {
     ['owner' => $owner] = reportsOrganization();
     $url                = route('reports.activity-baseline.export', ['organization' => $owner->currentOrganization->slug, ...ActivityBaselineReport::MONDAY]);
 
@@ -104,7 +104,7 @@ test('the exports are throttled to ten requests a minute', function () {
     actingAs($owner)->get($url)->assertTooManyRequests();
 });
 
-test('names with a comma or a quote survive the CSV round trip', function () {
+test('names with a comma or a quote survive the CSV round trip', function (): void {
     ['owner' => $owner, 'organization' => $organization] = reportsOrganization();
     trackActivity(baselineSession($organization, reportsMember($organization, 'Lee, Mia "ML"')), '2026-10-19 09:00', 10, 70);
 

@@ -4,7 +4,7 @@ declare(strict_types = 1);
 
 use Tests\Support\ActivityBaselineReport;
 
-test('each row carries its tracked days and its flagged periods ordered by date and start', function () {
+test('each row carries its tracked days and its flagged periods ordered by date and start', function (): void {
     ['owner' => $owner, 'organization' => $organization] = reportsOrganization();
     $mia                                                 = reportsMember($organization, 'Mia Lee');
     $session                                             = baselineSession($organization, $mia);
@@ -32,7 +32,7 @@ test('each row carries its tracked days and its flagged periods ordered by date 
         ->and(array_column($row['days'], 'flagged'))->toBe([true, true]);
 });
 
-test('a tracked day with every block inside the normal range is not flagged', function () {
+test('a tracked day with every block inside the normal range is not flagged', function (): void {
     ['owner' => $owner, 'organization' => $organization] = reportsOrganization();
     $mia                                                 = reportsMember($organization, 'Mia Lee');
     $session                                             = baselineSession($organization, $mia);

@@ -28,11 +28,11 @@ class MeasureActivityBlocks
 
         $rows = Activity::query()
             ->insideTrackedTime(array_keys($timezones), $from, $to, $projectIds)
-            ->selectRaw('sessions.user_id as user_id')
+            ->selectRaw('spans.user_id as user_id')
             ->selectRaw('FLOOR(TIMESTAMPDIFF(MINUTE, ?, activities.captured_at) / ' . self::BLOCK_MINUTES . ') as bucket', [self::EPOCH])
             ->selectActivityTotals()
-            ->groupBy('sessions.user_id', 'bucket')
-            ->orderBy('sessions.user_id')
+            ->groupBy('spans.user_id', 'bucket')
+            ->orderBy('spans.user_id')
             ->orderBy('bucket')
             ->toBase()
             ->cursor();

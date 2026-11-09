@@ -25,7 +25,7 @@ function baselineQueryCount(User $owner): int
     return queriesTouching($queries, 'activities');
 }
 
-test('the number of activity queries does not grow with the number of people', function () {
+test('the number of activity queries does not grow with the number of people', function (): void {
     ['owner' => $few, 'organization' => $small] = reportsOrganization();
     seedBaselinePeople($small, 4);
     $fewQueries = baselineQueryCount($few);

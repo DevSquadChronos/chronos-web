@@ -9,7 +9,7 @@ use function Pest\Laravel\actingAs;
 
 use Tests\Support\ActivityBaselineReport;
 
-test('the activity baseline never shows another organization\'s people or activity', function () {
+test('the activity baseline never shows another organization\'s people or activity', function (): void {
     ['owner' => $ownerA, 'organization' => $organizationA] = reportsOrganization();
     $ana                                                   = reportsMember($organizationA, 'Ana');
     trackBaseline(baselineSession($organizationA, $ana), '2026-10-19', 70);
@@ -28,14 +28,14 @@ test('the activity baseline never shows another organization\'s people or activi
         ->and(ActivityBaselineReport::rowOf($rows, $ana)['usual'])->toBe(70);
 });
 
-test('a user of one organization cannot open another organization\'s activity baseline', function () {
+test('a user of one organization cannot open another organization\'s activity baseline', function (): void {
     ['owner' => $ownerA] = reportsOrganization();
     $ownerB              = User::factory()->withOrganization(role: DefaultOrganizationRoles::OWNER)->create();
 
     actingAs($ownerA)->get(ActivityBaselineReport::url($ownerB->currentOrganization))->assertNotFound();
 });
 
-test('the activity baseline exports never include another organization and refuse its slug', function (string $route) {
+test('the activity baseline exports never include another organization and refuse its slug', function (string $route): void {
     ['owner' => $ownerA, 'organization' => $organizationA] = reportsOrganization();
     $ana                                                   = reportsMember($organizationA, 'Ana');
     $sessionA                                              = baselineSession($organizationA, $ana);

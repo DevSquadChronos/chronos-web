@@ -7,7 +7,7 @@ use Illuminate\Support\Benchmark;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\ActivityBaselineReport;
 
-test('the usual level comes from the 8 weeks before the period and leaves the period out', function () {
+test('the usual level comes from the 8 weeks before the period and leaves the period out', function (): void {
     ['owner' => $owner, 'organization' => $organization] = reportsOrganization();
     $ana                                                 = reportsMember($organization, 'Ana');
     $session                                             = baselineSession($organization, $ana);
@@ -27,7 +27,7 @@ test('the usual level comes from the 8 weeks before the period and leaves the pe
         ]);
 });
 
-test('activity older than 8 weeks before the period does not count', function () {
+test('activity older than 8 weeks before the period does not count', function (): void {
     ['owner' => $owner, 'organization' => $organization] = reportsOrganization();
     $ana                                                 = reportsMember($organization, 'Ana');
     $session                                             = baselineSession($organization, $ana);
@@ -38,7 +38,7 @@ test('activity older than 8 weeks before the period does not count', function ()
     expect(ActivityBaselineReport::rowOf(ActivityBaselineReport::rows($owner), $ana)['usual'])->toBe(70);
 });
 
-test('a person needs 10 tracked days before the period to get a usual level', function (int $days, ?int $usual) {
+test('a person needs 10 tracked days before the period to get a usual level', function (int $days, ?int $usual): void {
     ['owner' => $owner, 'organization' => $organization] = reportsOrganization();
     $bruno                                               = reportsMember($organization, 'Bruno');
     $session                                             = baselineSession($organization, $bruno);
@@ -56,7 +56,7 @@ test('a person needs 10 tracked days before the period to get a usual level', fu
     'ten days, baseline'     => [10, 70],
 ]);
 
-test('manual time without activity rows does not change the usual level', function () {
+test('manual time without activity rows does not change the usual level', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
     $ana                                                                        = reportsMember($organization, 'Ana');
 
@@ -69,7 +69,7 @@ test('manual time without activity rows does not change the usual level', functi
     expect(ActivityBaselineReport::rowOf(ActivityBaselineReport::rows($owner), $ana)['usual'])->toBe(70);
 });
 
-test('tracked days use the person\'s offset on each side of a daylight saving change', function () {
+test('tracked days use the person\'s offset on each side of a daylight saving change', function (): void {
     ['owner' => $owner, 'organization' => $organization] = reportsOrganization();
     $this->travelTo(CarbonImmutable::parse('2026-11-10 12:00:00', 'UTC'));
     $ana = reportsMember($organization, 'Ana');
@@ -87,7 +87,7 @@ test('tracked days use the person\'s offset on each side of a daylight saving ch
     expect($row['usual'])->toBe(70);
 });
 
-test('a minute counts as active with mouse or keyboard, so its activity is the higher of the two (DTT-227)', function () {
+test('a minute counts as active with mouse or keyboard, so its activity is the higher of the two (DTT-227)', function (): void {
     ['owner' => $owner, 'organization' => $organization] = reportsOrganization();
     $ana                                                 = reportsMember($organization, 'Ana');
     $session                                             = baselineSession($organization, $ana);
@@ -117,7 +117,7 @@ test('a minute counts as active with mouse or keyboard, so its activity is the h
         ->and($row['activity'])->toBe(90);
 });
 
-test('history the person discarded from tracked time does not count toward the usual level', function () {
+test('history the person discarded from tracked time does not count toward the usual level', function (): void {
     ['owner' => $owner, 'organization' => $organization] = reportsOrganization();
     $ana                                                 = reportsMember($organization, 'Ana');
     $session                                             = baselineSession($organization, $ana);
@@ -131,7 +131,7 @@ test('history the person discarded from tracked time does not count toward the u
     expect(ActivityBaselineReport::rowOf(ActivityBaselineReport::rows($owner), $ana)['usual'])->toBe(70);
 });
 
-test('a long time entry history does not slow the usual level down', function () {
+test('a long time entry history does not slow the usual level down', function (): void {
     ['owner' => $owner, 'organization' => $organization] = reportsOrganization();
     $ana                                                 = reportsMember($organization, 'Ana');
     $session                                             = baselineSession($organization, $ana);

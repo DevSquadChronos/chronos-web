@@ -7,7 +7,7 @@ use App\Support\DefaultOrganizationRoles;
 
 use function Pest\Laravel\actingAs;
 
-test('a time window on another organization\'s member is refused with a not found response', function () {
+test('a time window on another organization\'s member is refused with a not found response', function (): void {
     $ownerA = User::factory()->withOrganization(role: DefaultOrganizationRoles::OWNER)->create();
     $ownerB = User::factory()->withOrganization(role: DefaultOrganizationRoles::OWNER)->create();
     $bruno  = reportsMember($ownerB->currentOrganization, 'Bruno B');

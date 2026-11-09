@@ -20,7 +20,7 @@ function timeRangeCapture(Organization $organization, User $member, string $capt
     });
 }
 
-test('from and to narrow the day to that window in the member timezone', function () {
+test('from and to narrow the day to that window in the member timezone', function (): void {
     $member       = User::factory()->withOrganization()->create(['timezone' => 'America/Sao_Paulo']);
     $organization = $member->currentOrganization;
 
@@ -42,7 +42,7 @@ test('from and to narrow the day to that window in the member timezone', functio
             ->where('rangeEnd', '2026-10-19'));
 });
 
-test('the offset picks the right hour when the clocks go back', function (string $offset, string $kept, string $skipped) {
+test('the offset picks the right hour when the clocks go back', function (string $offset, string $kept, string $skipped): void {
     $member       = User::factory()->withOrganization()->create(['timezone' => 'America/New_York']);
     $organization = $member->currentOrganization;
 
@@ -61,7 +61,7 @@ test('the offset picks the right hour when the clocks go back', function (string
     'second 01:00 (EST)' => ['-05:00', '2026-11-01T06:10:00Z', '2026-11-01T05:10:00Z'],
 ]);
 
-test('without from and to the whole day is shown', function () {
+test('without from and to the whole day is shown', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
 
@@ -77,7 +77,7 @@ test('without from and to the whole day is shown', function () {
             ->where('timeWindow', null));
 });
 
-test('an invalid time window is rejected', function (array $query, string $field) {
+test('an invalid time window is rejected', function (array $query, string $field): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
 

@@ -9,7 +9,7 @@ use function Pest\Laravel\actingAs;
 
 use Tests\Support\ActivityBaselineReport;
 
-test('the baseline rows are deferred on the Activity baseline tab and absent on every other tab', function () {
+test('the baseline rows are deferred on the Activity baseline tab and absent on every other tab', function (): void {
     ['owner' => $owner, 'organization' => $organization] = reportsOrganization();
 
     $baselinePage = actingAs($owner)->get(ActivityBaselineReport::url($organization))->assertOk()->viewData('page');
@@ -20,7 +20,7 @@ test('the baseline rows are deferred on the Activity baseline tab and absent on 
         ->and($overviewPage['deferredProps']['default'] ?? [])->not->toContain('baseline');
 });
 
-test('vs. usual is the period activity minus the usual level', function () {
+test('vs. usual is the period activity minus the usual level', function (): void {
     ['owner' => $owner, 'organization' => $organization] = reportsOrganization();
     $below                                               = reportsMember($organization, 'Below');
     $within                                              = reportsMember($organization, 'Within');
@@ -37,7 +37,7 @@ test('vs. usual is the period activity minus the usual level', function () {
         ->and(ActivityBaselineReport::rowOf($rows, $within))->toMatchArray(['activity' => 71, 'vsUsual' => 1]);
 });
 
-test('rows are ordered by flagged periods, then by name, with people without a baseline last', function () {
+test('rows are ordered by flagged periods, then by name, with people without a baseline last', function (): void {
     ['owner' => $owner, 'organization' => $organization] = reportsOrganization();
 
     $people = [
@@ -64,7 +64,7 @@ test('rows are ordered by flagged periods, then by name, with people without a b
     expect($names)->toBe(['Ana', 'Bruno', 'Carla', 'Davi', 'Olivia Owner']);
 });
 
-test('the person filter narrows the rows', function () {
+test('the person filter narrows the rows', function (): void {
     ['owner' => $owner, 'organization' => $organization] = reportsOrganization();
     $ana                                                 = reportsMember($organization, 'Ana');
     reportsMember($organization, 'Bruno');
@@ -74,7 +74,7 @@ test('the person filter narrows the rows', function () {
     expect(array_column($rows, 'name'))->toBe(['Ana']);
 });
 
-test('the team filter narrows the rows to that role', function () {
+test('the team filter narrows the rows to that role', function (): void {
     ['owner' => $owner, 'organization' => $organization] = reportsOrganization();
     reportsMember($organization, 'Dev One');
     reportsMember($organization, 'Pat Manager', DefaultOrganizationRoles::MANAGER);
@@ -84,7 +84,7 @@ test('the team filter narrows the rows to that role', function () {
     expect(array_column($rows, 'name'))->toBe(['Pat Manager']);
 });
 
-test('the project filter only counts activity tracked on those projects', function () {
+test('the project filter only counts activity tracked on those projects', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $apollo] = reportsOrganization();
     $other                                                                     = $organization->run(fn() => Project::factory()->create(['name' => 'Borealis']));
     $ana                                                                       = reportsMember($organization, 'Ana');
@@ -99,7 +99,7 @@ test('the project filter only counts activity tracked on those projects', functi
     expect($row['activity'])->toBe(80);
 });
 
-test('a product manager only sees the people of their projects', function () {
+test('a product manager only sees the people of their projects', function (): void {
     ['organization' => $organization, 'project' => $apollo] = reportsOrganization();
     $manager                                                = reportsMember($organization, 'Paula PM', DefaultOrganizationRoles::MANAGER);
     $peer                                                   = reportsMember($organization, 'Peer');
@@ -113,7 +113,7 @@ test('a product manager only sees the people of their projects', function () {
         ->and($names)->not->toContain('Stranger');
 });
 
-test('a product manager only gets a peer\'s activity from the manager\'s own projects', function () {
+test('a product manager only gets a peer\'s activity from the manager\'s own projects', function (): void {
     ['organization' => $organization, 'project' => $apollo] = reportsOrganization();
     $zeus                                                   = $organization->run(fn() => Project::factory()->create(['name' => 'Zeus']));
     $manager                                                = reportsMember($organization, 'Paula PM', DefaultOrganizationRoles::MANAGER);

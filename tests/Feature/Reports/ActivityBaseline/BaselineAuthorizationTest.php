@@ -13,7 +13,7 @@ use function Pest\Laravel\get;
 
 use Tests\Support\ActivityBaselineReport;
 
-test('owners, workspace admins and product managers get the baseline rows', function (string $role) {
+test('owners, workspace admins and product managers get the baseline rows', function (string $role): void {
     $viewer = User::factory()->withOrganization(role: $role)->create(['name' => 'Viewer']);
 
     expect(ActivityBaselineReport::rows($viewer))->toBeArray();
@@ -23,7 +23,7 @@ test('owners, workspace admins and product managers get the baseline rows', func
     DefaultOrganizationRoles::MANAGER,
 ]);
 
-test('a developer and a custom role are refused', function () {
+test('a developer and a custom role are refused', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $role         = $organization->run(fn() => Role::factory()
@@ -34,13 +34,13 @@ test('a developer and a custom role are refused', function () {
     actingAs(activeMemberOf($organization, $role->slug))->get(ActivityBaselineReport::url($organization))->assertForbidden();
 });
 
-test('a guest is sent to the login page', function () {
+test('a guest is sent to the login page', function (): void {
     $owner = User::factory()->withOrganization()->create();
 
     get(ActivityBaselineReport::url($owner->currentOrganization))->assertRedirect(route('login'));
 });
 
-test('the screencasts shortcuts follow who the viewer can open in Screencasts', function () {
+test('the screencasts shortcuts follow who the viewer can open in Screencasts', function (): void {
     ['owner' => $owner, 'organization' => $organization] = reportsOrganization();
     $admin                                               = reportsMember($organization, 'Ada Admin', DefaultOrganizationRoles::ADMIN);
     $member                                              = reportsMember($organization, 'Mia Lee');
@@ -56,7 +56,7 @@ test('the screencasts shortcuts follow who the viewer can open in Screencasts', 
         ->and(ActivityBaselineReport::rowOf($rows, $owner)['canViewScreencasts'])->toBeFalse();
 });
 
-test('without view team screencasts only the viewer\'s own row has the shortcuts', function () {
+test('without view team screencasts only the viewer\'s own row has the shortcuts', function (): void {
     ['organization' => $organization] = reportsOrganization();
     $admin                            = reportsMember($organization, 'Ada Admin', DefaultOrganizationRoles::ADMIN);
     $member                           = reportsMember($organization, 'Mia Lee');

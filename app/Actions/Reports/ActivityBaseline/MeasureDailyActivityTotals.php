@@ -25,13 +25,13 @@ class MeasureDailyActivityTotals
 
         $rows = Activity::query()
             ->insideTrackedTime(array_keys($timezones), $from, $to, $projectIds)
-            ->selectRaw('sessions.user_id as user_id')
+            ->selectRaw('spans.user_id as user_id')
             ->selectRaw(
                 'DATE(DATE_ADD(activities.captured_at, INTERVAL (CASE WHEN activities.captured_at < ? THEN ? WHEN activities.captured_at < ? THEN ? WHEN activities.captured_at < ? THEN ? ELSE ? END) MINUTE)) as day',
                 $this->utcOffsetBindings($timezone, $from, $to),
             )
             ->selectActivityTotals()
-            ->groupBy('sessions.user_id', 'day')
+            ->groupBy('spans.user_id', 'day')
             ->toBase()
             ->get();
 

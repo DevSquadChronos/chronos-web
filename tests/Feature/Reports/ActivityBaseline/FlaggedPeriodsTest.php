@@ -17,7 +17,7 @@ function miaMonday(): array
     return [$owner, $mia, $session];
 }
 
-test('every stretch of 20 minutes or more outside the normal range is its own flagged period, and a 10-minute pause is not', function () {
+test('every stretch of 20 minutes or more outside the normal range is its own flagged period, and a 10-minute pause is not', function (): void {
     [$owner, $mia, $session] = miaMonday();
 
     trackActivity($session, '2026-10-19 09:00', 30, 72);
@@ -38,7 +38,7 @@ test('every stretch of 20 minutes or more outside the normal range is its own fl
         ->and($row['days'])->toBe([['date' => '2026-10-19', 'activity' => 55, 'flagged' => true]]);
 });
 
-test('a 20-minute stretch exactly on the edge of the normal range is not flagged', function (int $activity, int $periods) {
+test('a 20-minute stretch exactly on the edge of the normal range is not flagged', function (int $activity, int $periods): void {
     [$owner, $mia, $session] = miaMonday();
 
     trackActivity($session, '2026-10-19 09:00', 20, $activity);
@@ -51,7 +51,7 @@ test('a 20-minute stretch exactly on the edge of the normal range is not flagged
     'above 82'     => [82, 1],
 ]);
 
-test('activity above the normal range is flagged as above usual', function () {
+test('activity above the normal range is flagged as above usual', function (): void {
     [$owner, $mia, $session] = miaMonday();
 
     trackActivity($session, '2026-10-19 10:00', 30, 95);
@@ -61,7 +61,7 @@ test('activity above the normal range is flagged as above usual', function () {
     expect($period)->toMatchArray(['start' => '10:00', 'end' => '10:30', 'activity' => 95, 'direction' => 'above']);
 });
 
-test('a gap with the timer stopped splits a stretch in two', function () {
+test('a gap with the timer stopped splits a stretch in two', function (): void {
     [$owner, $mia, $session] = miaMonday();
 
     trackActivity($session, '2026-10-19 13:10', 30, 33);
@@ -73,7 +73,7 @@ test('a gap with the timer stopped splits a stretch in two', function () {
     ]);
 });
 
-test('a person without a baseline gets no flagged periods', function () {
+test('a person without a baseline gets no flagged periods', function (): void {
     ['owner' => $owner, 'organization' => $organization] = reportsOrganization();
     $bruno                                               = reportsMember($organization, 'Bruno');
 
@@ -82,7 +82,7 @@ test('a person without a baseline gets no flagged periods', function () {
     expect(ActivityBaselineReport::rowOf(ActivityBaselineReport::rows($owner), $bruno)['flaggedPeriods'])->toBe([]);
 });
 
-test('blocks and days follow the person timezone, not the viewer timezone', function () {
+test('blocks and days follow the person timezone, not the viewer timezone', function (): void {
     ['owner' => $owner, 'organization' => $organization] = reportsOrganization();
     $owner->update(['timezone' => 'America/Sao_Paulo']);
     $kenji = reportsMember($organization, 'Kenji');
@@ -101,7 +101,7 @@ test('blocks and days follow the person timezone, not the viewer timezone', func
         ]);
 });
 
-test('a low stretch across the autumn clock change is split into two valid windows', function () {
+test('a low stretch across the autumn clock change is split into two valid windows', function (): void {
     ['owner' => $owner, 'organization' => $organization] = reportsOrganization();
     $this->travelTo(CarbonImmutable::parse('2026-11-10 12:00:00', 'UTC'));
     $ana = reportsMember($organization, 'Ana');
@@ -120,7 +120,7 @@ test('a low stretch across the autumn clock change is split into two valid windo
         ->and(array_column($row['flaggedPeriods'], 'offset'))->toBe(['-04:00', '-05:00']);
 });
 
-test('two short dips split by a block inside the range are not flagged', function () {
+test('two short dips split by a block inside the range are not flagged', function (): void {
     [$owner, $mia, $session] = miaMonday();
 
     trackActivity($session, '2026-10-19 09:00', 10, 20);
@@ -134,7 +134,7 @@ test('two short dips split by a block inside the range are not flagged', functio
         ->and($row['activity'])->toBe(37);
 });
 
-test('a 15-minute pause kept as work spans two blocks and is flagged', function () {
+test('a 15-minute pause kept as work spans two blocks and is flagged', function (): void {
     [$owner, $mia, $session] = miaMonday();
 
     trackActivity($session, '2026-10-19 09:00', 60, 72);
@@ -146,7 +146,7 @@ test('a 15-minute pause kept as work spans two blocks and is flagged', function 
     ]);
 });
 
-test('a short timer session is not flagged even when it touches two blocks', function (string $from, int $minutes) {
+test('a short timer session is not flagged even when it touches two blocks', function (string $from, int $minutes): void {
     [$owner, $mia, $session] = miaMonday();
 
     trackActivity($session, "2026-10-19 {$from}", $minutes, 0);
@@ -157,7 +157,7 @@ test('a short timer session is not flagged even when it touches two blocks', fun
     '15 minutes from 10:00'  => ['10:00', 15],
 ]);
 
-test('minutes the person discarded from tracked time are ignored', function () {
+test('minutes the person discarded from tracked time are ignored', function (): void {
     [$owner, $mia, $session] = miaMonday();
 
     trackActivity($session, '2026-10-19 09:00', 60, 72);
@@ -169,7 +169,7 @@ test('minutes the person discarded from tracked time are ignored', function () {
         ->and($row['activity'])->toBe(72);
 });
 
-test('a manual entry over minutes the person discarded does not bring them back', function () {
+test('a manual entry over minutes the person discarded does not bring them back', function (): void {
     [$owner, $mia, $session] = miaMonday();
 
     trackActivity($session, '2026-10-19 09:00', 60, 72);
