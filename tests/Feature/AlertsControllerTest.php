@@ -820,10 +820,10 @@ test('saving an alert returns to the page of the list it was opened from', funct
         ->put(updateAlertUrl($organization, $alert, ['status' => 'paused', 'page' => $page]), alertPayload())
         ->assertRedirect(alertsUrl($organization, ['status' => 'paused', ...$expected]));
 })->with([
-    'a later page'      => [3, ['page' => 3]],
-    'the first page'    => [1, []],
-    'a made up page'    => ['abc', []],
-    'a zero page'       => [0, []],
+    'a later page'   => [3, ['page' => 3]],
+    'the first page' => [1, []],
+    'a made up page' => ['abc', []],
+    'a zero page'    => [0, []],
 ]);
 
 test('saving an alert never changes whether it is active', function () {
