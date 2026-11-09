@@ -5,7 +5,6 @@ import type { ReactNode } from 'react';
 import ConnectJiraSheet from '@/components/organization-settings/connect-jira-sheet';
 import ConnectTimeDoctorSheet from '@/components/organization-settings/connect-time-doctor-sheet';
 import type { TimeDoctorCompanyOption } from '@/components/organization-settings/connect-time-doctor-sheet';
-import DisconnectTimeDoctorDialog from '@/components/organization-settings/disconnect-time-doctor-dialog';
 import ExternalApiKeyDialog from '@/components/organization-settings/external-api-key-dialog';
 import IntegrationCard from '@/components/organization-settings/integration-card';
 import InvalidateExternalApiKeyDialog from '@/components/organization-settings/invalidate-external-api-key-dialog';
@@ -16,6 +15,7 @@ import { integrations } from '@/lib/integrations';
 import type { IntegrationId } from '@/lib/integrations';
 import { store as storeExternalApiKey } from '@/routes/integrations/external-api';
 import { show as jiraIntegration } from '@/routes/integrations/jira';
+import { show as timeDoctorIntegration } from '@/routes/integrations/time-doctor';
 import type { Organization } from '@/types';
 
 type OrganizationApiKey = {
@@ -98,8 +98,6 @@ export default function Integrations({
     const [connectTimeDoctorOpen, setConnectTimeDoctorOpen] = useState(
         timeDoctorCompanies !== null,
     );
-    const [disconnectTimeDoctorOpen, setDisconnectTimeDoctorOpen] =
-        useState(false);
     const [dismissedExternalApiKey, setDismissedExternalApiKey] = useState<
         string | null
     >(null);
@@ -126,6 +124,10 @@ export default function Integrations({
     }
 
     const jiraHref = jiraIntegration({
+        organization: currentOrganization.slug,
+    });
+
+    const timeDoctorHref = timeDoctorIntegration({
         organization: currentOrganization.slug,
     });
 
@@ -196,12 +198,11 @@ export default function Integrations({
                 Connect
             </Button>
         ) : (
-            <Button
-                size="sm"
-                variant="ghost"
-                onClick={() => setDisconnectTimeDoctorOpen(true)}
-            >
-                Disconnect
+            <Button size="sm" variant="ghost" asChild>
+                <Link href={timeDoctorHref}>
+                    Manage
+                    <ChevronRight />
+                </Link>
             </Button>
         );
 
@@ -260,12 +261,6 @@ export default function Integrations({
                 organization={currentOrganization}
                 companies={timeDoctorCompanies}
                 onConnected={() => setConnectTimeDoctorOpen(false)}
-            />
-
-            <DisconnectTimeDoctorDialog
-                open={disconnectTimeDoctorOpen}
-                onOpenChange={setDisconnectTimeDoctorOpen}
-                organization={currentOrganization}
             />
 
             <ExternalApiKeyDialog

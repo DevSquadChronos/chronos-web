@@ -33,7 +33,7 @@ test('an owner starts an import', function () {
 
     actingAs($owner)
         ->post(importStoreRoute($organization), ['start_date' => '2026-01-15'])
-        ->assertRedirect(route('integrations.index', ['organization' => $organization->slug]))
+        ->assertRedirect(route('integrations.time-doctor.show', ['organization' => $organization->slug]))
         ->assertInertiaFlash('toast', ['type' => 'success', 'message' => 'Time Doctor import started']);
 
     $import = $organization->run(fn() => TimeDoctorImport::query()->sole());
@@ -116,7 +116,7 @@ test('a failed import resumes at its phase', function () {
 
     actingAs($owner)
         ->post(importResumeRoute($organization, $import))
-        ->assertRedirect(route('integrations.index', ['organization' => $organization->slug]))
+        ->assertRedirect(route('integrations.time-doctor.show', ['organization' => $organization->slug]))
         ->assertInertiaFlash('toast', ['type' => 'success', 'message' => 'Time Doctor import resumed']);
 
     $import = $organization->run(fn() => $import->fresh());

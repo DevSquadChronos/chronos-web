@@ -76,6 +76,7 @@ Route::prefix('settings/integrations')->as('integrations.')->group(function () {
     Route::delete('/external-api', [ExternalApiIntegrationController::class, 'destroy'])->name('external-api.destroy');
 
     Route::prefix('time-doctor')->as('time-doctor.')->group(function () {
+        Route::get('/', [TimeDoctorIntegrationController::class, 'show'])->name('show');
         Route::post('/connect', [TimeDoctorIntegrationController::class, 'connect'])->middleware('throttle:10,1')->name('connect');
         Route::post('/company', [TimeDoctorIntegrationController::class, 'selectCompany'])->middleware('throttle:10,1')->name('company');
         Route::delete('/', [TimeDoctorIntegrationController::class, 'destroy'])->name('destroy');

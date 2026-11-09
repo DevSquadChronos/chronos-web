@@ -1,0 +1,110 @@
+import { useForm } from '@inertiajs/react';
+import type { FormEvent } from 'react';
+import InputError from '@/components/input-error';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Spinner } from '@/components/ui/spinner';
+import { store } from '@/routes/integrations/time-doctor/imports';
+
+type Props = {
+    readonly organization: { readonly slug: string };
+    readonly credentialsStored: boolean;
+    readonly importActive: boolean;
+};
+
+function todayLocal(): string {
+    return new Intl.DateTimeFormat('en-CA').format(new Date());
+}
+
+function disabledReason(
+    credentialsStored: boolean,
+    importActive: boolean,
+): string | null {
+    if (importActive) {
+        return 'An import is already running.';
+    }
+
+    if (!credentialsStored) {
+        return 'Reconnect Time Doctor to run another import.';
+    }
+
+    return null;
+}
+
+export default function TimeDoctorImportForm({
+    organization,
+    credentialsStored,
+    importActive,
+}: Props) {
+    const form = useForm({ start_date: '' });
+    const reason = disabledReason(credentialsStored, importActive);
+    const disabled = reason !== null || form.processing;
+
+    function submit(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+
+        form.transform((data) => ({ start_date: data.start_date || null }));
+        form.submit(store({ organization: organization.slug }), {
+            preserveScroll: true,
+        });
+    }
+
+    return (
+        <Card>
+            <CardContent>
+                <form onSubmit={submit} className="flex flex-col gap-4">
+                    <div className="space-y-0.5">
+                        <h2 className="text-base font-medium">Import data</h2>
+                        <p className="text-sm text-muted-foreground">
+                            Import users, projects, tasks and time entries from
+                            Time Doctor.
+                        </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-end gap-4">
+                        <div className="flex min-w-48 flex-col gap-2">
+                            <Label htmlFor="time-doctor-start-date">
+                                Start date
+                            </Label>
+                            <Input
+                                id="time-doctor-start-date"
+                                type="date"
+                                max={todayLocal()}
+                                value={form.data.start_date}
+                                disabled={disabled}
+                                onChange={(event) =>
+                                    form.setData(
+                                        'start_date',
+                                        event.target.value,
+                                    )
+                                }
+                            />
+                        </div>
+
+                        <Button type="submit" disabled={disabled}>
+                            {form.processing && <Spinner />}
+                            Start import
+                        </Button>
+                    </div>
+
+                    <p className="text-sm text-muted-foreground">
+                        Leave empty to import the full history.
+                    </p>
+
+                    {reason !== null && (
+                        <p className="text-sm text-muted-foreground">
+                            {reason}
+                        </p>
+                    )}
+
+                    <InputError message={form.errors.start_date} />
+                    <InputError
+                        message={(form.errors as Record<string, string>).import}
+                    />
+                </form>
+            </CardContent>
+        </Card>
+    );
+}

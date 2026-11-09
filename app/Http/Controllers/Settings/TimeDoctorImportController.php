@@ -55,6 +55,6 @@ class TimeDoctorImportController
         /** @var Organization $organization */
         $organization = tenant();
 
-        return to_route('integrations.index', ['organization' => $organization->slug]);
+        return to_route('integrations.time-doctor.show', ['organization' => $organization->slug]);
     }
 }
