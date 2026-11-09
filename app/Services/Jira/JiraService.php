@@ -196,6 +196,49 @@ class JiraService
     }
 
     /**
+     * @param array<int, string> $issueIds
+     * @return list<string>
+     *
+     * @throws JiraConnectionFailed
+     */
+    public function fetchDoneIssueIds(string $cloudId, string $accessToken, array $issueIds): array
+    {
+        foreach ($issueIds as $issueId) {
+            if (!ctype_digit($issueId)) {
+                throw new InvalidArgumentException("Jira issue id [{$issueId}] is not numeric.");
+            }
+        }
+
+        $doneIds = [];
+
+        foreach (array_chunk($issueIds, self::ISSUES_PAGE_SIZE) as $chunk) {
+            $nextPageToken = null;
+
+            do {
+                $query = [
+                    'jql'        => 'id in (' . implode(',', $chunk) . ') AND statusCategory = Done',
+                    'fields'     => 'id',
+                    'maxResults' => self::ISSUES_PAGE_SIZE,
+                ];
+
+                if (is_string($nextPageToken)) {
+                    $query['nextPageToken'] = $nextPageToken;
+                }
+
+                $response = $this->apiGet($cloudId, $accessToken, '/search/jql', $query);
+
+                foreach ($this->listOf($response->json('issues')) as $issue) {
+                    $doneIds[] = (string) $issue['id'];
+                }
+
+                $nextPageToken = $response->json('nextPageToken');
+            } while (is_string($nextPageToken) && $response->json('isLast') !== true);
+        }
+
+        return $doneIds;
+    }
+
+    /**
      * @param array<string, int|string> $query
      *
      * @throws JiraConnectionFailed

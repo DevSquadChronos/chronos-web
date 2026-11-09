@@ -11,10 +11,10 @@ use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Event;
 
-test('deleting a screenshot removes its time from the entry hours of record', function () {
+test('deleting a screenshot removes its time from the entry hours of record', function (): void {
     $user = User::factory()->withOrganization()->create();
 
-    $user->currentOrganization->run(function () use ($user) {
+    $user->currentOrganization->run(function () use ($user): void {
         $entry = TimeEntry::factory()->forUser($user->id)->lasting(3600)->onDay(Carbon::today())->create();
 
         $screenshot = Screenshot::factory()->lasting(600)->create(['time_entry_id' => $entry->id]);
@@ -27,10 +27,10 @@ test('deleting a screenshot removes its time from the entry hours of record', fu
     });
 });
 
-test('removing more time than the entry holds floors the hours of record at zero', function () {
+test('removing more time than the entry holds floors the hours of record at zero', function (): void {
     $user = User::factory()->withOrganization()->create();
 
-    $user->currentOrganization->run(function () use ($user) {
+    $user->currentOrganization->run(function () use ($user): void {
         $entry = TimeEntry::factory()->forUser($user->id)->lasting(300)->onDay(Carbon::today())->create();
 
         $screenshot = Screenshot::factory()->lasting(600)->create(['time_entry_id' => $entry->id]);
@@ -41,10 +41,10 @@ test('removing more time than the entry holds floors the hours of record at zero
     });
 });
 
-test('deleting an already deleted screenshot does not remove its time twice', function () {
+test('deleting an already deleted screenshot does not remove its time twice', function (): void {
     $user = User::factory()->withOrganization()->create();
 
-    $user->currentOrganization->run(function () use ($user) {
+    $user->currentOrganization->run(function () use ($user): void {
         $entry = TimeEntry::factory()->forUser($user->id)->lasting(3600)->onDay(Carbon::today())->create();
 
         $screenshot = Screenshot::factory()->lasting(600)->create(['time_entry_id' => $entry->id]);
@@ -56,12 +56,12 @@ test('deleting an already deleted screenshot does not remove its time twice', fu
     });
 });
 
-test('deleting a screenshot notifies the entry owner', function () {
+test('deleting a screenshot notifies the entry owner', function (): void {
     $user = User::factory()->withOrganization()->create();
 
     Event::fake([TimeEntryChanged::class]);
 
-    $user->currentOrganization->run(function () use ($user) {
+    $user->currentOrganization->run(function () use ($user): void {
         $entry      = TimeEntry::factory()->forUser($user->id)->lasting(3600)->onDay(Carbon::today())->create();
         $screenshot = Screenshot::factory()->lasting(600)->create(['time_entry_id' => $entry->id]);
 
@@ -77,10 +77,10 @@ test('deleting a screenshot notifies the entry owner', function () {
     });
 });
 
-test('deleting an already deleted screenshot notifies nobody', function () {
+test('deleting an already deleted screenshot notifies nobody', function (): void {
     $user = User::factory()->withOrganization()->create();
 
-    $user->currentOrganization->run(function () use ($user) {
+    $user->currentOrganization->run(function () use ($user): void {
         $entry      = TimeEntry::factory()->forUser($user->id)->lasting(3600)->onDay(Carbon::today())->create();
         $screenshot = Screenshot::factory()->lasting(600)->create(['time_entry_id' => $entry->id, 'deleted_at' => now()]);
 
@@ -92,12 +92,12 @@ test('deleting an already deleted screenshot notifies nobody', function () {
     });
 });
 
-test('deleting many screenshots updates each entry once and notifies the owner once', function () {
+test('deleting many screenshots updates each entry once and notifies the owner once', function (): void {
     $owner = User::factory()->withOrganization()->create();
 
     Event::fake([TimeEntryChanged::class]);
 
-    $owner->currentOrganization->run(function () use ($owner) {
+    $owner->currentOrganization->run(function () use ($owner): void {
         $first  = TimeEntry::factory()->forUser($owner->id)->lasting(3600)->onDay(Carbon::today())->create();
         $second = TimeEntry::factory()->forUser($owner->id)->lasting(3600)->onDay(Carbon::today())->create();
 

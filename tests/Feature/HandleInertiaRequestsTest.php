@@ -10,7 +10,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
 
-test('can.organization reflects every permission for a user with all of them', function () {
+test('can.organization reflects every permission for a user with all of them', function (): void {
     $owner = User::factory()->withOrganization()->create();
 
     actingAs($owner)
@@ -24,7 +24,7 @@ test('can.organization reflects every permission for a user with all of them', f
         );
 });
 
-test('can.organization reflects only the permissions granted to a lesser role', function () {
+test('can.organization reflects only the permissions granted to a lesser role', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -42,7 +42,7 @@ test('can.organization reflects only the permissions granted to a lesser role', 
         );
 });
 
-test('can.organization.viewTeamScreencasts follows the role default permissions', function () {
+test('can.organization.viewTeamScreencasts follows the role default permissions', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -61,7 +61,7 @@ test('can.organization.viewTeamScreencasts follows the role default permissions'
         ->assertInertia(fn(Assert $page) => $page->where('can.organization.viewTeamScreencasts', false));
 });
 
-test('can.organization.manageAlerts is granted to owners and not to members', function () {
+test('can.organization.manageAlerts is granted to owners and not to members', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -77,7 +77,7 @@ test('can.organization.manageAlerts is granted to owners and not to members', fu
         ->assertInertia(fn(Assert $page) => $page->where('can.organization.manageAlerts', false));
 });
 
-test('organizations prop exposes the role display name instead of the raw slug', function () {
+test('organizations prop exposes the role display name instead of the raw slug', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -92,7 +92,7 @@ test('organizations prop exposes the role display name instead of the raw slug',
         );
 });
 
-test('can.organization.updateMonitoring is true for a non-owner member holding only ManageOrganization', function () {
+test('can.organization.updateMonitoring is true for a non-owner member holding only ManageOrganization', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -116,7 +116,7 @@ test('can.organization.updateMonitoring is true for a non-owner member holding o
         );
 });
 
-test('can.organization is all false for a user with no current organization', function () {
+test('can.organization is all false for a user with no current organization', function (): void {
     $user = User::factory()->create();
 
     actingAs($user)
@@ -130,7 +130,7 @@ test('can.organization is all false for a user with no current organization', fu
         );
 });
 
-test('can.organization.manageIntegrations is true for the owner and a workspace admin', function () {
+test('can.organization.manageIntegrations is true for the owner and a workspace admin', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -144,7 +144,7 @@ test('can.organization.manageIntegrations is true for the owner and a workspace 
     }
 });
 
-test('can.organization.manageIntegrations is false for managers, developers and custom roles holding ManageOrganization', function () {
+test('can.organization.manageIntegrations is false for managers, developers and custom roles holding ManageOrganization', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
