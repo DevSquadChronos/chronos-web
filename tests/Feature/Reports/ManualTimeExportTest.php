@@ -28,8 +28,7 @@ test('the manual hours export matches the table and ends with a totals row', fun
         ->and(reportsCsvRows($response))->toBe([
             ['Person', 'Manual time', 'Tracked time', 'Manual share', 'Edits', 'High manual'],
             ['Alice Dev', '5h 0m', '40h 0m', '12.5%', '1', 'Yes'],
-            ['Bruno Dev', '0h 0m', '8h 0m', '0.0%', '0', 'No'],
-            ['Total', '5h 0m', '48h 0m', '10.4%', '1', 'Yes'],
+            ['Total', '5h 0m', '40h 0m', '12.5%', '1', 'Yes'],
         ]);
 });
 
@@ -38,8 +37,8 @@ test('the manual hours export follows the filters', function (): void {
 
     $alice = reportsMember($organization, 'Alice Dev');
 
-    manualTimeEntry($organization, $alice, $project, 3600);
-    manualTimeEntry($organization, reportsMember($organization, 'Bruno Dev'), $project, 3600);
+    manualTimeAdded($organization, $alice, $project, 3600);
+    manualTimeAdded($organization, reportsMember($organization, 'Bruno Dev'), $project, 3600);
 
     $rows = reportsCsvRows(actingAs($owner)->get(reportsExportUrl($organization, 'summary', ['person' => [$alice->id]])));
 
@@ -121,7 +120,7 @@ test('text that a spreadsheet would run as a formula is escaped', function (): v
     $alice = reportsMember($organization, '=Alice Dev');
     $entry = manualTimeEntry($organization, $alice, $project, 3600);
 
-    manualTimeAdjustment($organization, $entry, TimeEntryAdjustmentAction::Updated, reason: '=HYPERLINK("http://evil.test")');
+    manualTimeAdjustment($organization, $entry, TimeEntryAdjustmentAction::Created, reason: '=HYPERLINK("http://evil.test")');
 
     $log     = reportsCsvRows(actingAs($owner)->get(reportsExportUrl($organization, 'log')));
     $summary = reportsCsvRows(actingAs($owner)->get(reportsExportUrl($organization, 'summary')));

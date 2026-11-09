@@ -76,8 +76,8 @@ export default function ManualHoursTable({ summary, action }: Props) {
                     <SectionEmptyState
                         icon={Users}
                         framed={false}
-                        title="No time tracked"
-                        body="Nobody in these filters tracked time in this period."
+                        title="No manual time"
+                        body="Nobody in these filters added time by hand in this period."
                     />
                 ) : (
                     <div className="overflow-x-auto">

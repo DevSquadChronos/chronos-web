@@ -61,19 +61,20 @@ test('a share of exactly 10% is not highlighted', function (): void {
         ->and($row['isHighManual'])->toBeFalse();
 });
 
-test('a person with no manual time has a 0% share and no edits', function (): void {
+test('people who only tracked time without adding any by hand are not listed', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 
     $alice = reportsMember($organization, 'Alice Dev');
+    $bruno = reportsMember($organization, 'Bruno Dev');
 
     manualTimeEntry($organization, $alice, $project, 8 * 3600);
+    manualTimeAdded($organization, $alice, $project, 3600);
+    manualTimeEntry($organization, $bruno, $project, 8 * 3600);
 
-    $row = manualTimeRow(manualTimeSummary($owner), 'Alice Dev');
+    $summary = manualTimeSummary($owner);
 
-    expect($row['manualSeconds'])->toBe(0)
-        ->and($row['share'])->toEqual(0.0)
-        ->and($row['isHighManual'])->toBeFalse()
-        ->and($row['edits'])->toBe(0);
+    expect(array_column($summary['rows'], 'name'))->toBe(['Alice Dev'])
+        ->and($summary['totals']['trackedSeconds'])->toBe(9 * 3600);
 });
 
 test('an entry added by hand and then lengthened counts once at its current length', function (): void {
@@ -124,6 +125,7 @@ test('deleted entries count toward neither manual nor tracked time but their cha
     $removed = manualTimeAdded($organization, $alice, $project, 3600);
 
     manualTimeEntry($organization, $alice, $project, 4 * 3600);
+    manualTimeAdded($organization, $alice, $project, 1800, '2026-10-22 18:00:00');
     $organization->run(fn() => $removed->delete());
     manualTimeAdjustment($organization, $removed, TimeEntryAdjustmentAction::Deleted, [
         'before' => manualTimeSnapshot('2026-10-21 18:00:00', '2026-10-21 19:00:00', $project->id),
@@ -132,9 +134,9 @@ test('deleted entries count toward neither manual nor tracked time but their cha
 
     $row = manualTimeRow(manualTimeSummary($owner), 'Alice Dev');
 
-    expect($row['manualSeconds'])->toBe(0)
-        ->and($row['trackedSeconds'])->toBe(4 * 3600)
-        ->and($row['edits'])->toBe(2);
+    expect($row['manualSeconds'])->toBe(1800)
+        ->and($row['trackedSeconds'])->toBe(4 * 3600 + 1800)
+        ->and($row['edits'])->toBe(3);
 });
 
 test('the re-created tail of a split entry is not manual time', function (): void {
@@ -148,11 +150,12 @@ test('the re-created tail of a split entry is not manual time', function (): voi
         'before' => [],
         'after'  => [...manualTimeSnapshot('2026-10-21 11:00:00', '2026-10-21 12:00:00', $project->id), 'split_from' => $source->id],
     ]);
+    manualTimeAdded($organization, $alice, $project, 1800, '2026-10-22 18:00:00');
 
     $row = manualTimeRow(manualTimeSummary($owner), 'Alice Dev');
 
-    expect($row['manualSeconds'])->toBe(0)
-        ->and($row['edits'])->toBe(1);
+    expect($row['manualSeconds'])->toBe(1800)
+        ->and($row['edits'])->toBe(2);
 });
 
 test('the period follows the day of the entry, not the day of the change', function (): void {
@@ -221,7 +224,7 @@ test('people without tracked time in the period are not listed', function (): vo
     $alice = reportsMember($organization, 'Alice Dev');
     reportsMember($organization, 'Idle Ivan');
 
-    manualTimeEntry($organization, $alice, $project, 3600);
+    manualTimeAdded($organization, $alice, $project, 3600);
 
     expect(array_column(manualTimeSummary($owner)['rows'], 'name'))->toBe(['Alice Dev']);
 });

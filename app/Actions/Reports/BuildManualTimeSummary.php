@@ -16,7 +16,8 @@ use Illuminate\Support\Collection;
 
 /**
  * Manual time per person: entries added by hand at their current length, plus the time edits added to other
- * entries. Shortening or deleting never lowers it, and entries that no longer exist do not count.
+ * entries. Shortening or deleting never lowers it, and entries that no longer exist do not count. Only people with
+ * manual time in the period are listed.
  */
 class BuildManualTimeSummary
 {
@@ -27,7 +28,8 @@ class BuildManualTimeSummary
         $tracked                                 = $this->trackedSeconds($query);
         ['manual' => $manual, 'edits' => $edits] = $this->manualSecondsAndEdits($query);
 
-        $names = User::query()->whereKey($tracked->keys())->pluck('name', 'id');
+        $tracked = $tracked->filter(fn(int $seconds, int $userId) => ($manual[$userId] ?? 0) > 0);
+        $names   = User::query()->whereKey($tracked->keys())->pluck('name', 'id');
 
         $rows = array_values($tracked
             ->map(fn(int $seconds, int $userId) => new ManualTimeRowDTO(
