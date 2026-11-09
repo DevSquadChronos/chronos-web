@@ -12,7 +12,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
 
-test('projects no longer have a settings page', function () {
+test('projects no longer have a settings page', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $project      = $organization->run(fn() => Project::factory()->create());
@@ -26,13 +26,13 @@ test('projects no longer have a settings page', function () {
         ->assertInertia(fn(Assert $page) => $page->missing('canManageIntegrations'));
 });
 
-test('the api token schema is gone', function () {
+test('the api token schema is gone', function (): void {
     expect(Schema::hasTable('project_jira_links'))->toBeFalse()
         ->and(Schema::hasColumns('jira_connections', ['email']))->toBeFalse()
         ->and(Schema::hasColumns('jira_connections', ['api_token']))->toBeFalse();
 });
 
-test('tasks imported from a jira sprint stay trackable', function () {
+test('tasks imported from a jira sprint stay trackable', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $member       = activeMemberOf($organization);

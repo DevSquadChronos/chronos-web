@@ -46,7 +46,7 @@ function memberWithRole(Organization $organization, Role $role): User
     return $user;
 }
 
-test('the reach counts the selected projects members in the chosen teams', function () {
+test('the reach counts the selected projects members in the chosen teams', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -74,7 +74,7 @@ test('the reach counts the selected projects members in the chosen teams', funct
         ]);
 });
 
-test('the summary describes the trigger and the recipients', function (array $overrides, string $triggerSummary, string $notifiesLabel) {
+test('the summary describes the trigger and the recipients', function (array $overrides, string $triggerSummary, string $notifiesLabel): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -91,7 +91,7 @@ test('the summary describes the trigger and the recipients', function (array $ov
     'no recipients'                => [['recipients' => []], 'Every 1h added to a task', 'No one'],
 ]);
 
-test('the summary of a draft matches the list row of the same saved alert', function () {
+test('the summary of a draft matches the list row of the same saved alert', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $member       = activeMemberOf($organization);
@@ -137,7 +137,7 @@ test('the summary of a draft matches the list row of the same saved alert', func
     ])->all());
 });
 
-test('another organization ids add nothing to the reach', function () {
+test('another organization ids add nothing to the reach', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -155,7 +155,7 @@ test('another organization ids add nothing to the reach', function () {
         ->assertJson(['projectsLabel' => 'No active projects', 'peopleLabel' => 'No one', 'reach' => 0, 'reachLabel' => '0 people']);
 });
 
-test('the summary is forbidden without the manage alerts permission', function () {
+test('the summary is forbidden without the manage alerts permission', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -164,7 +164,7 @@ test('the summary is forbidden without the manage alerts permission', function (
         ->assertForbidden();
 });
 
-test('the summary runs a constant number of queries', function () {
+test('the summary runs a constant number of queries', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -180,7 +180,7 @@ test('the summary runs a constant number of queries', function () {
         ->toBe($countFor($projects->pluck('id')->all()));
 });
 
-test('the summary endpoint is rate limited', function () {
+test('the summary endpoint is rate limited', function (): void {
     $route = app('router')->getRoutes()->getByName('alerts.summary');
 
     expect($route->gatherMiddleware())->toContain('throttle:120,1');

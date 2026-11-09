@@ -10,7 +10,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 
-test('a submission is recorded only in the organization it was sent to', function () {
+test('a submission is recorded only in the organization it was sent to', function (): void {
     $first    = Organization::factory()->create();
     $second   = Organization::factory()->create();
     $member   = activeMemberOf($first);
@@ -29,17 +29,17 @@ test('a submission is recorded only in the organization it was sent to', functio
 
     $this->withHeaders(tokenHeaderFor($member))->postJson("/api/organizations/{$first->slug}/tracking/sessions", $payload)->assertAccepted();
 
-    $first->run(function () use ($clientId) {
+    $first->run(function () use ($clientId): void {
         expect(TrackingSubmission::query()->count())->toBe(1)
             ->and(TrackingSession::query()->forClientSession($clientId)->count())->toBe(1);
     });
-    $second->run(function () {
+    $second->run(function (): void {
         expect(TrackingSubmission::query()->count())->toBe(0)
             ->and(TrackingSession::query()->count())->toBe(0);
     });
 });
 
-test('draining a session does not touch the same client session id in another organization', function () {
+test('draining a session does not touch the same client session id in another organization', function (): void {
     $first    = Organization::factory()->create();
     $second   = Organization::factory()->create();
     $member   = activeMemberOf($first);
@@ -59,7 +59,7 @@ test('draining a session does not touch the same client session id in another or
     $second->run(fn() => expect($other->fresh()->status)->toBe(TrackingSubmissionStatus::Pending));
 });
 
-test('another organization cannot send submissions for a session it does not own', function () {
+test('another organization cannot send submissions for a session it does not own', function (): void {
     Queue::fake();
 
     $first    = Organization::factory()->create();

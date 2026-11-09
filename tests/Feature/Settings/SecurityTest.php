@@ -8,7 +8,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
 
-test('security page is displayed', function () {
+test('security page is displayed', function (): void {
     $user = User::factory()->create();
 
     actingAs($user)
@@ -20,7 +20,7 @@ test('security page is displayed', function () {
         );
 });
 
-test('security page is displayed for accounts with no password', function () {
+test('security page is displayed for accounts with no password', function (): void {
     $user = User::factory()->create(['password' => null]);
 
     actingAs($user)
@@ -33,7 +33,7 @@ test('security page is displayed for accounts with no password', function () {
         );
 });
 
-test('password can be updated', function () {
+test('password can be updated', function (): void {
     $user = User::factory()->create();
 
     $response = $this
@@ -52,7 +52,7 @@ test('password can be updated', function () {
     expect(Hash::check('new-password', $user->refresh()->password))->toBeTrue();
 });
 
-test('correct password must be provided to update password', function () {
+test('correct password must be provided to update password', function (): void {
     $user = User::factory()->create();
 
     $response = $this
@@ -69,7 +69,7 @@ test('correct password must be provided to update password', function () {
         ->assertRedirect(route('security.edit'));
 });
 
-test('a user with no password can set one without providing a current password', function () {
+test('a user with no password can set one without providing a current password', function (): void {
     $user = User::factory()->create(['password' => null]);
 
     $response = $this

@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['signing.enforce' => true]);
 });
 
@@ -62,19 +62,19 @@ function signedSyncOpenSessionFor(Organization $organization, User $member): Tra
     });
 }
 
-test('the published JSON vector verifies', function () {
+test('the published JSON vector verifies', function (): void {
     $key = SigningKey::factory()->make(['key_id' => 'key-1', 'key' => 'c2VjcmV0LWtleS1mb3ItdGVzdHMtb25seS0zMmJ5dGVzIQ==']);
 
     $digest = jsonBodyDigest('{"client_session_id":"s1"}');
 
-    expect($digest)->toBe('4282b4896e172690d0b6db9abe68f15a2fbc610b16b8fce72426ae368bce419b');
-    expect(signatureHeaders($key, 'POST', '/api/organizations/acme/tracking/sessions', $digest))->toBe([
-        'X-Signature'        => 'v1=339dbc3500f308f2c084f49564be8a3ea65ab5d61947ba2b236e8291fa66e46d',
-        'X-Signature-Key-Id' => 'key-1',
-    ]);
+    expect($digest)->toBe('4282b4896e172690d0b6db9abe68f15a2fbc610b16b8fce72426ae368bce419b')
+        ->and(signatureHeaders($key, 'POST', '/api/organizations/acme/tracking/sessions', $digest))->toBe([
+            'X-Signature'        => 'v1=339dbc3500f308f2c084f49564be8a3ea65ab5d61947ba2b236e8291fa66e46d',
+            'X-Signature-Key-Id' => 'key-1',
+        ]);
 });
 
-test('the published multipart vector verifies', function () {
+test('the published multipart vector verifies', function (): void {
     $digest = screenshotBodyDigest(
         ['display_index' => '0', 'client_id' => 'abc123', 'captured_at' => '2026-10-06T10:00:00+00:00'],
         "\x01\x02\x03",
@@ -83,7 +83,7 @@ test('the published multipart vector verifies', function () {
     expect($digest)->toBe('fdd9392b0d24c694eb461e0001234805a6471539b7d31e63598ce5938267921b');
 });
 
-test('the backend accepts the published JSON vector as correctly signed', function () {
+test('the backend accepts the published JSON vector as correctly signed', function (): void {
     $organization = Organization::factory()->create(['slug' => 'acme']);
     $member       = activeMemberOf($organization);
 
@@ -98,7 +98,7 @@ test('the backend accepts the published JSON vector as correctly signed', functi
     $response->assertUnprocessable();
 });
 
-test('a signed session upsert is accepted', function () {
+test('a signed session upsert is accepted', function (): void {
     ['organization' => $organization, 'member' => $member, 'key' => $key] = signedSyncContext();
 
     $body = json_encode([
@@ -118,7 +118,7 @@ test('a signed session upsert is accepted', function () {
     $response->assertAccepted();
 });
 
-test('a signed time report is accepted', function () {
+test('a signed time report is accepted', function (): void {
     ['organization' => $organization, 'member' => $member, 'key' => $key, 'session' => $session] = signedSyncContext();
 
     $body = json_encode(['elapsed_ms' => 60000, 'captured_at' => now()->toIso8601String()], JSON_THROW_ON_ERROR);
@@ -132,7 +132,7 @@ test('a signed time report is accepted', function () {
     $response->assertAccepted();
 });
 
-test('a signed activity report is accepted', function () {
+test('a signed activity report is accepted', function (): void {
     ['organization' => $organization, 'member' => $member, 'key' => $key, 'session' => $session] = signedSyncContext();
 
     $body = json_encode([
@@ -150,7 +150,7 @@ test('a signed activity report is accepted', function () {
     $response->assertAccepted();
 });
 
-test('a signed screenshot upload is accepted', function () {
+test('a signed screenshot upload is accepted', function (): void {
     Storage::fake(config('filesystems.default'));
 
     $organization = Organization::factory()->create();
@@ -174,7 +174,7 @@ test('a signed screenshot upload is accepted', function () {
     $response->assertAccepted();
 });
 
-test('a screenshot upload signs every text field it sends', function () {
+test('a screenshot upload signs every text field it sends', function (): void {
     Storage::fake(config('filesystems.default'));
 
     $organization = Organization::factory()->create();
@@ -199,7 +199,7 @@ test('a screenshot upload signs every text field it sends', function () {
     $response->assertAccepted();
 });
 
-test('JSON field order and whitespace do not matter, only the bytes that were signed', function (string $body) {
+test('JSON field order and whitespace do not matter, only the bytes that were signed', function (string $body): void {
     ['organization' => $organization, 'member' => $member, 'key' => $key, 'session' => $session] = signedSyncContext();
 
     $path = "/api/organizations/{$organization->slug}/tracking/sessions/{$session->client_session_id}/time";
@@ -216,7 +216,7 @@ test('JSON field order and whitespace do not matter, only the bytes that were si
     'pretty-printed' => "{\n    \"elapsed_ms\": 1000,\n    \"captured_at\": \"2026-10-06T10:00:00+00:00\"\n}",
 ]);
 
-test('the path is signed as sent, with percent-encoding kept', function () {
+test('the path is signed as sent, with percent-encoding kept', function (): void {
     ['organization' => $organization, 'member' => $member, 'key' => $key] = signedSyncContext();
 
     $session = $organization->run(fn(): TrackingSession => TrackingSession::factory()->startedBy($member)->create(['client_session_id' => 'my session']));
@@ -234,7 +234,7 @@ test('the path is signed as sent, with percent-encoding kept', function () {
     $response->assertAccepted();
 });
 
-test('the query string is not part of the signed path', function () {
+test('the query string is not part of the signed path', function (): void {
     ['organization' => $organization, 'member' => $member, 'key' => $key, 'session' => $session] = signedSyncContext();
 
     $body = '{"elapsed_ms":1000,"captured_at":"2026-10-06T10:00:00+00:00"}';

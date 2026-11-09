@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\URL;
 
 use function Pest\Laravel\actingAs;
 
-test('a user with ManageMembers can cancel a pending invitation', function () {
+test('a user with ManageMembers can cancel a pending invitation', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -26,7 +26,7 @@ test('a user with ManageMembers can cancel a pending invitation', function () {
     expect(OrganizationInvitation::query()->find($invitation->id))->toBeNull();
 });
 
-test('a user without ManageMembers cannot cancel an invitation', function () {
+test('a user without ManageMembers cannot cancel an invitation', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -45,7 +45,7 @@ test('a user without ManageMembers cannot cancel an invitation', function () {
     expect(OrganizationInvitation::query()->find($invitation->id))->not->toBeNull();
 });
 
-test('an invitation belonging to a different organization cannot be cancelled from this one', function () {
+test('an invitation belonging to a different organization cannot be cancelled from this one', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -58,7 +58,7 @@ test('an invitation belonging to a different organization cannot be cancelled fr
     expect(OrganizationInvitation::query()->find($otherInvitation->id))->not->toBeNull();
 });
 
-test('a cancelled invitation link no longer admits anyone', function () {
+test('a cancelled invitation link no longer admits anyone', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -80,7 +80,7 @@ test('a cancelled invitation link no longer admits anyone', function () {
         ->assertInertia(fn($page) => $page->component('invitations/invalid'));
 });
 
-test('cancelling while the invitee is mid-login attaches them to nothing', function () {
+test('cancelling while the invitee is mid-login attaches them to nothing', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -113,7 +113,7 @@ test('cancelling while the invitee is mid-login attaches them to nothing', funct
     expect($organization->users()->where('users.id', $invitee->id)->exists())->toBeFalse();
 });
 
-test('an expired invitation can still be cancelled', function () {
+test('an expired invitation can still be cancelled', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 

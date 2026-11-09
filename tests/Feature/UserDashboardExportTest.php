@@ -52,11 +52,11 @@ function exportProject(Organization $organization, string $name): Project
     return $organization->run(fn() => Project::factory()->create(['name' => $name]));
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-10-07 15:00:00', 'UTC'));
 });
 
-test('the export downloads a private csv named after the window', function () {
+test('the export downloads a private csv named after the window', function (): void {
     $user = exportUser();
 
     $response = actingAs($user)->get(userDashboardExportUrl($user->currentOrganization, ['period' => '7d']));
@@ -68,7 +68,7 @@ test('the export downloads a private csv named after the window', function () {
         ->and($response->headers->get('Cache-Control'))->toContain('no-store');
 });
 
-test('rows are the user closed entries of the window in local time', function () {
+test('rows are the user closed entries of the window in local time', function (): void {
     $user         = exportUser();
     $organization = $user->currentOrganization;
     $project      = exportProject($organization, 'DevSquad Chronos');
@@ -86,7 +86,7 @@ test('rows are the user closed entries of the window in local time', function ()
     ]);
 });
 
-test('open entries, other members entries and deleted entries are left out', function () {
+test('open entries, other members entries and deleted entries are left out', function (): void {
     $user         = exportUser();
     $organization = $user->currentOrganization;
     $teammate     = activeMemberOf($organization);
@@ -96,7 +96,7 @@ test('open entries, other members entries and deleted entries are left out', fun
     userDashboardEntry($organization, $teammate, exportLocal('2026-10-07 08:00'), 600, ['project_id' => $project->id]);
     $deleted = userDashboardEntry($organization, $user, exportLocal('2026-10-07 09:00'), 600, ['project_id' => $project->id]);
 
-    $organization->run(function () use ($deleted, $user, $project) {
+    $organization->run(function () use ($deleted, $user, $project): void {
         $deleted->delete();
 
         TimeEntry::factory()->forUser($user->id)->forProject($project)->open()->create([
@@ -110,7 +110,7 @@ test('open entries, other members entries and deleted entries are left out', fun
         ->and($rows[1][1])->toBe('08:00');
 });
 
-test('the durations add up to the tracked time on the dashboard', function () {
+test('the durations add up to the tracked time on the dashboard', function (): void {
     $user         = exportUser();
     $organization = $user->currentOrganization;
 
@@ -133,7 +133,7 @@ test('the durations add up to the tracked time on the dashboard', function () {
         ->and($seconds)->toBe(userDashboardSlot($user, 'summary', ['period' => '7d'])['trackedSeconds']);
 });
 
-test('names that a spreadsheet would run as a formula are escaped', function (string $name) {
+test('names that a spreadsheet would run as a formula are escaped', function (string $name): void {
     $user         = exportUser();
     $organization = $user->currentOrganization;
     $project      = exportProject($organization, $name);
@@ -154,7 +154,7 @@ test('names that a spreadsheet would run as a formula are escaped', function (st
     'carriage return' => "\rReturned",
 ]);
 
-test('a member parameter is ignored and the file holds only the signed-in user rows', function () {
+test('a member parameter is ignored and the file holds only the signed-in user rows', function (): void {
     $user         = exportUser();
     $organization = $user->currentOrganization;
     $teammate     = activeMemberOf($organization);
@@ -168,7 +168,7 @@ test('a member parameter is ignored and the file holds only the signed-in user r
         ->and($rows[1][1])->toBe('08:00');
 });
 
-test('an invalid range redirects back with errors', function () {
+test('an invalid range redirects back with errors', function (): void {
     $user = exportUser();
 
     actingAs($user)
@@ -177,13 +177,13 @@ test('an invalid range redirects back with errors', function () {
         ->assertSessionHasErrors('end');
 });
 
-test('an empty window exports the header row only', function () {
+test('an empty window exports the header row only', function (): void {
     $user = exportUser();
 
     expect(exportRows(actingAs($user)->get(userDashboardExportUrl($user->currentOrganization))))->toBe([exportHeader()]);
 });
 
-test('the export is limited to ten downloads a minute', function () {
+test('the export is limited to ten downloads a minute', function (): void {
     $user = exportUser();
     $url  = userDashboardExportUrl($user->currentOrganization);
 
