@@ -21,7 +21,7 @@ function storeDomain(User $actor, Organization $organization, array $payload)
     );
 }
 
-test('a member with manage members can allow a domain', function () {
+test('a member with manage members can allow a domain', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -32,7 +32,7 @@ test('a member with manage members can allow a domain', function () {
     expect($organization->allowedDomains()->pluck('domain')->all())->toBe(['acme.com']);
 });
 
-test('an organization can allow more than one domain', function () {
+test('an organization can allow more than one domain', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -43,7 +43,7 @@ test('an organization can allow more than one domain', function () {
         ->toBe(['acme.com', 'acme.com.br']);
 });
 
-test('a domain is stored normalized, so casing and spacing cannot produce a second entry', function () {
+test('a domain is stored normalized, so casing and spacing cannot produce a second entry', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -57,7 +57,7 @@ test('a domain is stored normalized, so casing and spacing cannot produce a seco
     expect($organization->allowedDomains()->count())->toBe(1);
 });
 
-test('a domain the organization already allows is refused', function () {
+test('a domain the organization already allows is refused', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -69,7 +69,7 @@ test('a domain the organization already allows is refused', function () {
     expect($organization->allowedDomains()->count())->toBe(1);
 });
 
-test('a malformed domain is refused', function (string $value) {
+test('a malformed domain is refused', function (string $value): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -90,7 +90,7 @@ test('a malformed domain is refused', function (string $value) {
     'underscore'    => 'ac_me.com',
 ]);
 
-test('a public email domain is refused without an explicit confirmation', function () {
+test('a public email domain is refused without an explicit confirmation', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -100,7 +100,7 @@ test('a public email domain is refused without an explicit confirmation', functi
     expect($organization->allowedDomains()->count())->toBe(0);
 });
 
-test('a public email domain is allowed once the confirmation is given', function () {
+test('a public email domain is allowed once the confirmation is given', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -110,7 +110,7 @@ test('a public email domain is allowed once the confirmation is given', function
     expect($organization->allowedDomains()->pluck('domain')->all())->toBe(['gmail.com']);
 });
 
-test('the public domain rule is enforced on the server, not only in the interface', function () {
+test('the public domain rule is enforced on the server, not only in the interface', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -120,7 +120,7 @@ test('the public domain rule is enforced on the server, not only in the interfac
     expect($organization->allowedDomains()->count())->toBe(0);
 });
 
-test('a member without manage members cannot allow a domain', function () {
+test('a member without manage members cannot allow a domain', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -133,7 +133,7 @@ test('a member without manage members cannot allow a domain', function () {
     expect($organization->allowedDomains()->count())->toBe(0);
 });
 
-test('a member of another organization gets a 404, not a 403', function () {
+test('a member of another organization gets a 404, not a 403', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -145,7 +145,7 @@ test('a member of another organization gets a 404, not a 403', function () {
     expect($organization->allowedDomains()->count())->toBe(0);
 });
 
-test('one organization cannot see or reuse another organization domain list', function () {
+test('one organization cannot see or reuse another organization domain list', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -159,7 +159,7 @@ test('one organization cannot see or reuse another organization domain list', fu
         ->and($other->allowedDomains()->count())->toBe(1);
 });
 
-test('adding a domain records who added it and when', function () {
+test('adding a domain records who added it and when', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -172,7 +172,7 @@ test('adding a domain records who added it and when', function () {
         ->and($allowed->creator->name)->toBe($owner->name);
 });
 
-test('the members page carries the allowed domains and the permission flag', function () {
+test('the members page carries the allowed domains and the permission flag', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -193,7 +193,7 @@ test('the members page carries the allowed domains and the permission flag', fun
             ->where('allowedDomains.0.createdBy', $owner->name));
 });
 
-test('a member without manage members sees the flag turned off', function () {
+test('a member without manage members sees the flag turned off', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -205,7 +205,7 @@ test('a member without manage members sees the flag turned off', function () {
         ->assertForbidden();
 });
 
-test('adding a domain leaves every existing member untouched', function () {
+test('adding a domain leaves every existing member untouched', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -232,7 +232,7 @@ test('adding a domain leaves every existing member untouched', function () {
     expect($after)->toBe($before);
 });
 
-test('adding a matching domain does not reactivate a deactivated member', function () {
+test('adding a matching domain does not reactivate a deactivated member', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -247,7 +247,7 @@ test('adding a matching domain does not reactivate a deactivated member', functi
     expect($membership->fresh()->isDeactivated())->toBeTrue();
 });
 
-test('a domain records the role its joiners will receive', function () {
+test('a domain records the role its joiners will receive', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -260,7 +260,7 @@ test('a domain records the role its joiners will receive', function () {
         ->toBe(DefaultOrganizationRoles::MANAGER);
 });
 
-test('a domain cannot hand out ownership', function () {
+test('a domain cannot hand out ownership', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -272,7 +272,7 @@ test('a domain cannot hand out ownership', function () {
     expect($organization->allowedDomains()->count())->toBe(0);
 });
 
-test('the custom placeholder is not a valid default role', function () {
+test('the custom placeholder is not a valid default role', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -285,7 +285,7 @@ test('the custom placeholder is not a valid default role', function () {
     expect($organization->allowedDomains()->count())->toBe(0);
 });
 
-test('a domain cannot use a role the organization does not have', function () {
+test('a domain cannot use a role the organization does not have', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -297,7 +297,7 @@ test('a domain cannot use a role the organization does not have', function () {
     expect($organization->allowedDomains()->count())->toBe(0);
 });
 
-test('a domain requires a role to be chosen', function () {
+test('a domain requires a role to be chosen', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -309,14 +309,14 @@ test('a domain requires a role to be chosen', function () {
     expect($organization->allowedDomains()->count())->toBe(0);
 });
 
-test('the members page offers every role except owner', function () {
+test('the members page offers every role except owner', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
     actingAs($owner)
         ->get(route('members.index', ['organization' => $organization->slug]))
         ->assertOk()
-        ->assertInertia(function ($page) {
+        ->assertInertia(function ($page): void {
             $offered = collect($page->toArray()['props']['selfJoinRoles'])->pluck('value');
 
             expect($offered)->not->toContain(DefaultOrganizationRoles::OWNER)
@@ -326,7 +326,7 @@ test('the members page offers every role except owner', function () {
         });
 });
 
-test('the members page shows which role each domain hands out', function () {
+test('the members page shows which role each domain hands out', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -343,7 +343,7 @@ test('the members page shows which role each domain hands out', function () {
         ->assertInertia(fn($page) => $page->where('allowedDomains.0.role', 'Product Manager'));
 });
 
-test('permissions sent alongside a built-in role are ignored', function () {
+test('permissions sent alongside a built-in role are ignored', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -362,7 +362,7 @@ test('permissions sent alongside a built-in role are ignored', function () {
     expect($role->permissionKeys())->not->toContain(OrganizationPermission::ManageOrganization->value);
 });
 
-test('a domain longer than a hostname can be is refused', function () {
+test('a domain longer than a hostname can be is refused', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -374,7 +374,7 @@ test('a domain longer than a hostname can be is refused', function () {
     expect($organization->allowedDomains()->count())->toBe(0);
 });
 
-test('the database itself refuses a duplicate, so two administrators cannot race one in', function () {
+test('the database itself refuses a duplicate, so two administrators cannot race one in', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -390,12 +390,11 @@ test('the database itself refuses a duplicate, so two administrators cannot race
         'domain'          => 'acme.com',
         'default_role'    => DefaultOrganizationRoles::MEMBER,
         'created_by'      => $owner->id,
-    ]))->toThrow(QueryException::class);
-
-    expect($organization->allowedDomains()->count())->toBe(1);
+    ]))->toThrow(QueryException::class)
+        ->and($organization->allowedDomains()->count())->toBe(1);
 });
 
-test('the same domain in two organizations is not a duplicate', function () {
+test('the same domain in two organizations is not a duplicate', function (): void {
     $owner = User::factory()->withOrganization()->create();
     $other = User::factory()->withOrganization()->create();
 
@@ -405,7 +404,7 @@ test('the same domain in two organizations is not a duplicate', function () {
     expect(OrganizationAllowedDomain::query()->where('domain', 'acme.com')->count())->toBe(2);
 });
 
-test('confirming a public domain does not also wave through a duplicate', function () {
+test('confirming a public domain does not also wave through a duplicate', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -418,7 +417,7 @@ test('confirming a public domain does not also wave through a duplicate', functi
     expect($organization->allowedDomains()->count())->toBe(1);
 });
 
-test('the exact payload the form sends is accepted', function () {
+test('the exact payload the form sends is accepted', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -447,7 +446,7 @@ function removeDomain(User $actor, Organization $organization, OrganizationAllow
     );
 }
 
-test('a member with manage members can remove an allowed domain', function () {
+test('a member with manage members can remove an allowed domain', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -462,7 +461,7 @@ test('a member with manage members can remove an allowed domain', function () {
     expect($organization->allowedDomains()->count())->toBe(0);
 });
 
-test('removing one domain leaves the organization other domains alone', function () {
+test('removing one domain leaves the organization other domains alone', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -476,7 +475,7 @@ test('removing one domain leaves the organization other domains alone', function
     expect($organization->allowedDomains()->pluck('domain')->all())->toBe(['acme.com.br']);
 });
 
-test('a removed domain can be allowed again', function () {
+test('a removed domain can be allowed again', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -490,7 +489,7 @@ test('a removed domain can be allowed again', function () {
     expect($organization->allowedDomains()->pluck('domain')->all())->toBe(['acme.com']);
 });
 
-test('removing a domain leaves every member who joined through it untouched', function () {
+test('removing a domain leaves every member who joined through it untouched', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -521,7 +520,7 @@ test('removing a domain leaves every member who joined through it untouched', fu
         ->and($organization->users()->whereKey($joiner->id)->exists())->toBeTrue();
 });
 
-test('removing a domain that is already gone answers not found', function () {
+test('removing a domain that is already gone answers not found', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -533,14 +532,14 @@ test('removing a domain that is already gone answers not found', function () {
     removeDomain($owner, $organization, $allowed)->assertNotFound();
 });
 
-test('removing a domain id that never existed answers not found', function () {
+test('removing a domain id that never existed answers not found', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
     removeDomain($owner, $organization, 999_999)->assertNotFound();
 });
 
-test('the members page drops the domain once it is removed', function () {
+test('the members page drops the domain once it is removed', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -555,7 +554,7 @@ test('the members page drops the domain once it is removed', function () {
         ->assertInertia(fn($page) => $page->has('allowedDomains', 0));
 });
 
-test('a member without manage members cannot remove a domain', function () {
+test('a member without manage members cannot remove a domain', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -570,7 +569,7 @@ test('a member without manage members cannot remove a domain', function () {
     expect($organization->allowedDomains()->count())->toBe(1);
 });
 
-test('an owner cannot remove a domain belonging to another organization, and gets a 404 rather than a 403', function () {
+test('an owner cannot remove a domain belonging to another organization, and gets a 404 rather than a 403', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -586,7 +585,7 @@ test('an owner cannot remove a domain belonging to another organization, and get
     expect($other->allowedDomains()->count())->toBe(1);
 });
 
-test('a member of another organization cannot reach the removal route at all', function () {
+test('a member of another organization cannot reach the removal route at all', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -600,7 +599,7 @@ test('a member of another organization cannot reach the removal route at all', f
     expect($organization->allowedDomains()->count())->toBe(1);
 });
 
-test('a guest cannot remove a domain', function () {
+test('a guest cannot remove a domain', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 

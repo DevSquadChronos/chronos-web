@@ -59,7 +59,7 @@ function estimateFixture(int $trackedSeconds, ?int $estimateSeconds, array $thre
     return [$organization, $member, $alert, $task];
 }
 
-test('fires at the reached threshold with the filled body and task id', function () {
+test('fires at the reached threshold with the filled body and task id', function (): void {
     [$organization, $member, , $task] = estimateFixture(28800, 36000, [80]);
 
     Event::fake([AlertNotification::class]);
@@ -73,7 +73,7 @@ test('fires at the reached threshold with the filled body and task id', function
         && $event->body === 'You have used 80% of the 10h estimate for API cleanup.');
 });
 
-test('fires once for the highest reached threshold and records the lower ones silently', function () {
+test('fires once for the highest reached threshold and records the lower ones silently', function (): void {
     [$organization, $member, $alert, $task] = estimateFixture(30600, 36000, [50, 80, 100]);
 
     Event::fake([AlertNotification::class]);
@@ -92,7 +92,7 @@ test('fires once for the highest reached threshold and records the lower ones si
     expect($keys)->toEqualCanonicalizing(["t{$task->id}:th:50", "t{$task->id}:th:80"]);
 });
 
-test('skips a task without an estimate', function () {
+test('skips a task without an estimate', function (): void {
     [$organization] = estimateFixture(28800, null, [50]);
 
     Event::fake([AlertNotification::class]);
@@ -102,7 +102,7 @@ test('skips a task without an estimate', function () {
     Event::assertNotDispatched(AlertNotification::class);
 });
 
-test('a second sweep with no new time stays silent', function () {
+test('a second sweep with no new time stays silent', function (): void {
     [$organization] = estimateFixture(28800, 36000, [80]);
 
     Event::fake([AlertNotification::class]);

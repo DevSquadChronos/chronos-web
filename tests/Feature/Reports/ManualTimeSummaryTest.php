@@ -30,7 +30,7 @@ function manualTimeRow(array $summary, string $name): array
     return collect($summary['rows'])->firstWhere('name', $name) ?? throw new RuntimeException("No row for {$name}");
 }
 
-test('a person with 5h manual of 40h tracked shows 12.5% and is highlighted', function () {
+test('a person with 5h manual of 40h tracked shows 12.5% and is highlighted', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 
     $alice = reportsMember($organization, 'Alice Dev');
@@ -47,7 +47,7 @@ test('a person with 5h manual of 40h tracked shows 12.5% and is highlighted', fu
         ->and($row['edits'])->toBe(1);
 });
 
-test('a share of exactly 10% is not highlighted', function () {
+test('a share of exactly 10% is not highlighted', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 
     $alice = reportsMember($organization, 'Alice Dev');
@@ -61,7 +61,7 @@ test('a share of exactly 10% is not highlighted', function () {
         ->and($row['isHighManual'])->toBeFalse();
 });
 
-test('a person with no manual time has a 0% share and no edits', function () {
+test('a person with no manual time has a 0% share and no edits', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 
     $alice = reportsMember($organization, 'Alice Dev');
@@ -76,7 +76,7 @@ test('a person with no manual time has a 0% share and no edits', function () {
         ->and($row['edits'])->toBe(0);
 });
 
-test('an entry added by hand and then lengthened counts once at its current length', function () {
+test('an entry added by hand and then lengthened counts once at its current length', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 
     $alice = reportsMember($organization, 'Alice Dev');
@@ -95,7 +95,7 @@ test('an entry added by hand and then lengthened counts once at its current leng
         ->and($row['edits'])->toBe(2);
 });
 
-test('lengthening a tracked entry counts the added time and shortening one counts nothing', function () {
+test('lengthening a tracked entry counts the added time and shortening one counts nothing', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 
     $alice     = reportsMember($organization, 'Alice Dev');
@@ -117,7 +117,7 @@ test('lengthening a tracked entry counts the added time and shortening one count
         ->and($row['edits'])->toBe(2);
 });
 
-test('deleted entries count toward neither manual nor tracked time but their changes count as edits', function () {
+test('deleted entries count toward neither manual nor tracked time but their changes count as edits', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 
     $alice   = reportsMember($organization, 'Alice Dev');
@@ -137,7 +137,7 @@ test('deleted entries count toward neither manual nor tracked time but their cha
         ->and($row['edits'])->toBe(2);
 });
 
-test('the re-created tail of a split entry is not manual time', function () {
+test('the re-created tail of a split entry is not manual time', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 
     $alice  = reportsMember($organization, 'Alice Dev');
@@ -155,14 +155,14 @@ test('the re-created tail of a split entry is not manual time', function () {
         ->and($row['edits'])->toBe(1);
 });
 
-test('the period follows the day of the entry, not the day of the change', function () {
+test('the period follows the day of the entry, not the day of the change', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 
     $alice   = reportsMember($organization, 'Alice Dev');
     $inside  = manualTimeAdded($organization, $alice, $project, 3600, '2026-10-21 18:00:00');
     $outside = manualTimeAdded($organization, $alice, $project, 1800, '2026-10-14 18:00:00');
 
-    $organization->run(function () use ($inside, $outside) {
+    $organization->run(function () use ($inside, $outside): void {
         TimeEntryAdjustment::query()->whereBelongsTo($inside)->update(['created_at' => '2026-10-28 10:00:00']);
         TimeEntryAdjustment::query()->whereBelongsTo($outside)->update(['created_at' => '2026-10-21 10:00:00']);
     });
@@ -174,7 +174,7 @@ test('the period follows the day of the entry, not the day of the change', funct
         ->and($row['edits'])->toBe(1);
 });
 
-test('the project filter narrows both manual and tracked time', function () {
+test('the project filter narrows both manual and tracked time', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $apollo] = reportsOrganization();
 
     $alice  = reportsMember($organization, 'Alice Dev');
@@ -192,7 +192,7 @@ test('the project filter narrows both manual and tracked time', function () {
         ->and($row['edits'])->toBe(1);
 });
 
-test('rows are sorted by share and summed in a totals row', function () {
+test('rows are sorted by share and summed in a totals row', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 
     $alice = reportsMember($organization, 'Alice Dev');
@@ -215,7 +215,7 @@ test('rows are sorted by share and summed in a totals row', function () {
         ]);
 });
 
-test('people without tracked time in the period are not listed', function () {
+test('people without tracked time in the period are not listed', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 
     $alice = reportsMember($organization, 'Alice Dev');
@@ -226,7 +226,7 @@ test('people without tracked time in the period are not listed', function () {
     expect(array_column(manualTimeSummary($owner)['rows'], 'name'))->toBe(['Alice Dev']);
 });
 
-test('the summary is deferred on the manual time tab and absent on other tabs', function () {
+test('the summary is deferred on the manual time tab and absent on other tabs', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 
     manualTimeEntry($organization, reportsMember($organization, 'Alice Dev'), $project, 3600);

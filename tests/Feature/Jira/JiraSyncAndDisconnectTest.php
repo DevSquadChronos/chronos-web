@@ -19,7 +19,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
 
-test('owners and workspace admins start a sync', function (string $role) {
+test('owners and workspace admins start a sync', function (string $role): void {
     Queue::fake();
 
     $owner        = User::factory()->withOrganization()->create();
@@ -36,13 +36,13 @@ test('owners and workspace admins start a sync', function (string $role) {
     Queue::assertPushed(SyncJiraProjectsJob::class, 1);
 })->with([DefaultOrganizationRoles::OWNER, DefaultOrganizationRoles::ADMIN]);
 
-test('a running sync is not started twice unless it went stale', function (int $minutesAgo, int $pushed) {
+test('a running sync is not started twice unless it went stale', function (int $minutesAgo, int $pushed): void {
     Queue::fake();
 
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
-    $organization->run(function () use ($minutesAgo) {
+    $organization->run(function () use ($minutesAgo): void {
         $connection             = JiraConnection::factory()->syncing()->create();
         $connection->timestamps = false;
         $connection->forceFill(['updated_at' => now()->subMinutes($minutesAgo)])->save();
@@ -58,7 +58,7 @@ test('a running sync is not started twice unless it went stale', function (int $
     'stale (11 m)' => [11, 1],
 ]);
 
-test('sync now needs a connection', function () {
+test('sync now needs a connection', function (): void {
     $owner = User::factory()->withOrganization()->create();
 
     actingAs($owner)
@@ -66,7 +66,7 @@ test('sync now needs a connection', function () {
         ->assertNotFound();
 });
 
-test('managers cannot sync or disconnect', function () {
+test('managers cannot sync or disconnect', function (): void {
     $organization = User::factory()->withOrganization()->create()->currentOrganization;
     $organization->run(fn() => JiraConnection::factory()->create());
     $manager = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
@@ -80,7 +80,7 @@ test('managers cannot sync or disconnect', function () {
         ->assertForbidden();
 });
 
-test('disconnect removes the connection and its synced copy only', function () {
+test('disconnect removes the connection and its synced copy only', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $other        = User::factory()->withOrganization()->create()->currentOrganization;
@@ -100,7 +100,7 @@ test('disconnect removes the connection and its synced copy only', function () {
         ->assertRedirect(route('integrations.jira.show', ['organization' => $organization->slug]))
         ->assertInertiaFlash('toast', ['type' => 'success', 'message' => 'Jira disconnected']);
 
-    $organization->run(function () use ($task, $timeEntry) {
+    $organization->run(function () use ($task, $timeEntry): void {
         expect(JiraConnection::query()->exists())->toBeFalse()
             ->and(JiraProject::query()->exists())->toBeFalse()
             ->and(JiraTask::query()->exists())->toBeFalse()
@@ -116,7 +116,7 @@ test('disconnect removes the connection and its synced copy only', function () {
         ->assertInertia(fn(Assert $page) => $page->where('jiraConnected', false));
 });
 
-test('disconnect retires every live jira task and keeps their time entries', function () {
+test('disconnect retires every live jira task and keeps their time entries', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -132,14 +132,14 @@ test('disconnect retires every live jira task and keeps their time entries', fun
         ->delete(route('integrations.jira.destroy', ['organization' => $organization->slug]))
         ->assertRedirect();
 
-    $organization->run(function () use ($task, $timeEntry) {
+    $organization->run(function () use ($task, $timeEntry): void {
         expect($task->refresh()->jira_task_id)->toBeNull()
             ->and($task->is_from_jira)->toBeTrue()
             ->and($timeEntry->refresh()->task_id)->toBe($task->id);
     });
 });
 
-test('disconnect needs a connection', function () {
+test('disconnect needs a connection', function (): void {
     $owner = User::factory()->withOrganization()->create();
 
     actingAs($owner)
@@ -147,14 +147,14 @@ test('disconnect needs a connection', function () {
         ->assertNotFound();
 });
 
-test('a sync handled after disconnect writes nothing', function () {
+test('a sync handled after disconnect writes nothing', function (): void {
     Http::preventStrayRequests();
     Http::fake();
 
     $organization = User::factory()->withOrganization()->create()->currentOrganization;
     $connection   = $organization->run(fn() => JiraConnection::factory()->syncing()->create());
 
-    $organization->run(function () use ($organization, $connection) {
+    $organization->run(function () use ($organization, $connection): void {
         $connection->delete();
 
         new SyncJiraProjectsJob($organization, $connection->id)->handle(app(SyncJiraProjects::class));

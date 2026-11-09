@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Log;
 
 use function Pest\Laravel\artisan;
 
-test('the scheduled command evaluates active alerts and dispatches notifications', function () {
+test('the scheduled command evaluates active alerts and dispatches notifications', function (): void {
     [$organization, $member] = hoursFixture(7200);
 
     Event::fake([AlertNotification::class]);
@@ -21,7 +21,7 @@ test('the scheduled command evaluates active alerts and dispatches notifications
         && $event->organizationSlug === $organization->slug);
 });
 
-test('a failing organization is logged and does not stop the sweep', function () {
+test('a failing organization is logged and does not stop the sweep', function (): void {
     User::factory()->withOrganization()->create();
     User::factory()->withOrganization()->create();
 

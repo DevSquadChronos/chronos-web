@@ -8,7 +8,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
 
-test('profile page is displayed', function () {
+test('profile page is displayed', function (): void {
     $user = User::factory()->create();
 
     actingAs($user)
@@ -16,7 +16,7 @@ test('profile page is displayed', function () {
         ->assertOk();
 });
 
-test('profile information can be updated', function () {
+test('profile information can be updated', function (): void {
     $user = User::factory()->create();
 
     actingAs($user)
@@ -36,7 +36,7 @@ test('profile information can be updated', function () {
         ->and($user->email_verified_at)->toBeNull();
 });
 
-test('email verification status is unchanged when the email address is unchanged', function () {
+test('email verification status is unchanged when the email address is unchanged', function (): void {
     $user = User::factory()->create();
 
     actingAs($user)
@@ -50,7 +50,7 @@ test('email verification status is unchanged when the email address is unchanged
     expect($user->refresh()->email_verified_at)->not->toBeNull();
 });
 
-test('user can delete their account', function () {
+test('user can delete their account', function (): void {
     $user = User::factory()->create();
 
     actingAs($user)
@@ -65,7 +65,7 @@ test('user can delete their account', function () {
     expect($user->fresh())->toBeNull();
 });
 
-test('deleting an account with permissions assigned removes it without a foreign key error', function () {
+test('deleting an account with permissions assigned removes it without a foreign key error', function (): void {
     seedPermissions();
 
     $user = User::factory()->can(Can::AccessAdmin)->create();
@@ -80,7 +80,7 @@ test('deleting an account with permissions assigned removes it without a foreign
     expect($user->fresh())->toBeNull();
 });
 
-test('correct password must be provided to delete account', function () {
+test('correct password must be provided to delete account', function (): void {
     $user = User::factory()->create();
 
     actingAs($user)
@@ -94,7 +94,7 @@ test('correct password must be provided to delete account', function () {
     expect($user->fresh())->not->toBeNull();
 });
 
-test('a Google-only account can delete itself without a password', function () {
+test('a Google-only account can delete itself without a password', function (): void {
     $user = User::factory()->create(['password' => null]);
 
     actingAs($user)
@@ -107,7 +107,7 @@ test('a Google-only account can delete itself without a password', function () {
     expect($user->fresh())->toBeNull();
 });
 
-test('danger zone page is displayed', function () {
+test('danger zone page is displayed', function (): void {
     $user = User::factory()->create();
 
     actingAs($user)
@@ -115,7 +115,7 @@ test('danger zone page is displayed', function () {
         ->assertOk();
 });
 
-test('danger zone page reports whether the account has a password', function () {
+test('danger zone page reports whether the account has a password', function (): void {
     $withPassword    = User::factory()->create();
     $withoutPassword = User::factory()->create(['password' => null]);
 

@@ -9,7 +9,7 @@ use App\Support\DefaultOrganizationRoles;
 
 use function Pest\Laravel\actingAs;
 
-test('an impersonator sees the impersonated member organization, and only that one', function () {
+test('an impersonator sees the impersonated member organization, and only that one', function (): void {
     seedPermissions();
 
     $impersonator = User::factory()->withOrganization('Impersonator Org')->can(Can::Impersonate)->create();
@@ -19,7 +19,7 @@ test('an impersonator sees the impersonated member organization, and only that o
     $targetOrg = $target->currentOrganization;
 
     $ownOrg->run(fn() => Project::factory()->create(['name' => 'Impersonator project']));
-    $targetOrg->run(function () use ($targetOrg, $target) {
+    $targetOrg->run(function () use ($targetOrg, $target): void {
         $project = Project::factory()->create(['name' => 'Target project']);
         attachToProject($targetOrg, $project, $target);
     });

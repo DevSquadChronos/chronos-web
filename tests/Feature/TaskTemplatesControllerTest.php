@@ -10,11 +10,11 @@ use App\Support\DefaultOrganizationRoles;
 
 use function Pest\Laravel\actingAs;
 
-test('a user with ManageProjects sees the task templates page', function () {
+test('a user with ManageProjects sees the task templates page', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
-    $organization->run(function () {
+    $organization->run(function (): void {
         $withTasks = TaskTemplate::factory()->create(['name' => 'Bug Triage']);
         TaskTemplateTask::factory()->count(3)->create(['task_template_id' => $withTasks->id]);
 
@@ -35,7 +35,7 @@ test('a user with ManageProjects sees the task templates page', function () {
         );
 });
 
-test('a user without ManageProjects cannot view task templates', function () {
+test('a user without ManageProjects cannot view task templates', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -47,11 +47,11 @@ test('a user without ManageProjects cannot view task templates', function () {
         ->assertForbidden();
 });
 
-test('task templates can be searched by name or description', function () {
+test('task templates can be searched by name or description', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
-    $organization->run(function () {
+    $organization->run(function (): void {
         TaskTemplate::factory()->create(['name' => 'Bug Triage', 'description' => 'Weekly bug review']);
         TaskTemplate::factory()->create(['name' => 'Onboarding Checklist', 'description' => 'New hire setup']);
     });
@@ -65,7 +65,7 @@ test('task templates can be searched by name or description', function () {
         );
 });
 
-test('a user with ManageProjects can create a task template with tasks', function () {
+test('a user with ManageProjects can create a task template with tasks', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -81,7 +81,7 @@ test('a user with ManageProjects can create a task template with tasks', functio
         ->assertRedirect()
         ->assertSessionHasNoErrors();
 
-    $organization->run(function () {
+    $organization->run(function (): void {
         $taskTemplate = TaskTemplate::query()->where('name', 'Bug Triage')->firstOrFail();
 
         $taskTemplateTasks = TaskTemplateTask::query()
@@ -98,7 +98,7 @@ test('a user with ManageProjects can create a task template with tasks', functio
     });
 });
 
-test('a task blueprint with a blank title is rejected', function () {
+test('a task blueprint with a blank title is rejected', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -110,7 +110,7 @@ test('a task blueprint with a blank title is rejected', function () {
         ->assertSessionHasErrors('tasks.0.title');
 });
 
-test('a user without ManageProjects cannot create a task template', function () {
+test('a user without ManageProjects cannot create a task template', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -125,7 +125,7 @@ test('a user without ManageProjects cannot create a task template', function () 
         ->assertForbidden();
 });
 
-test('a duplicate task template name is rejected', function () {
+test('a duplicate task template name is rejected', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -139,7 +139,7 @@ test('a duplicate task template name is rejected', function () {
         ->assertSessionHasErrors('name');
 });
 
-test('a task template requires at least one task', function () {
+test('a task template requires at least one task', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -151,7 +151,7 @@ test('a task template requires at least one task', function () {
         ->assertSessionHasErrors('tasks');
 });
 
-test('creating a task template does not create a real task', function () {
+test('creating a task template does not create a real task', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -162,12 +162,12 @@ test('creating a task template does not create a real task', function () {
         ])
         ->assertSessionHasNoErrors();
 
-    $organization->run(function () {
+    $organization->run(function (): void {
         expect(Task::query()->count())->toBe(0);
     });
 });
 
-test('a user with ManageProjects can view a task template and its tasks', function () {
+test('a user with ManageProjects can view a task template and its tasks', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -207,7 +207,7 @@ test('a user with ManageProjects can view a task template and its tasks', functi
         );
 });
 
-test('a user without ManageProjects cannot view a task template', function () {
+test('a user without ManageProjects cannot view a task template', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -221,7 +221,7 @@ test('a user without ManageProjects cannot view a task template', function () {
         ->assertForbidden();
 });
 
-test('a task template with no tasks shows an empty list', function () {
+test('a task template with no tasks shows an empty list', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -233,7 +233,7 @@ test('a task template with no tasks shows an empty list', function () {
         ->assertInertia(fn($page) => $page->has('tasks', 0));
 });
 
-test('a task template name, description and tasks can be updated', function () {
+test('a task template name, description and tasks can be updated', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -263,7 +263,7 @@ test('a task template name, description and tasks can be updated', function () {
         ->assertRedirect()
         ->assertSessionHasNoErrors();
 
-    $organization->run(function () use ($taskTemplate) {
+    $organization->run(function () use ($taskTemplate): void {
         $taskTemplate = TaskTemplate::query()->findOrFail($taskTemplate->id);
 
         $taskTemplateTasks = TaskTemplateTask::query()
@@ -281,7 +281,7 @@ test('a task template name, description and tasks can be updated', function () {
     });
 });
 
-test('a user without ManageProjects cannot update a task template', function () {
+test('a user without ManageProjects cannot update a task template', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -300,7 +300,7 @@ test('a user without ManageProjects cannot update a task template', function () 
     expect($organization->run(fn() => TaskTemplate::query()->findOrFail($taskTemplate->id))->name)->toBe('Bug Triage');
 });
 
-test('an updated task template requires at least one task', function () {
+test('an updated task template requires at least one task', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -314,7 +314,7 @@ test('an updated task template requires at least one task', function () {
         ->assertSessionHasErrors('tasks');
 });
 
-test('an updated task template name must be unique, ignoring itself', function () {
+test('an updated task template name must be unique, ignoring itself', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -339,7 +339,7 @@ test('an updated task template name must be unique, ignoring itself', function (
         ->assertSessionHasErrors('name');
 });
 
-test('updating a task template does not create or modify any real tasks', function () {
+test('updating a task template does not create or modify any real tasks', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -352,12 +352,12 @@ test('updating a task template does not create or modify any real tasks', functi
         ])
         ->assertSessionHasNoErrors();
 
-    $organization->run(function () {
+    $organization->run(function (): void {
         expect(Task::query()->count())->toBe(0);
     });
 });
 
-test('a user with ManageProjects can fetch edit data for a task template', function () {
+test('a user with ManageProjects can fetch edit data for a task template', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -379,7 +379,7 @@ test('a user with ManageProjects can fetch edit data for a task template', funct
         ->assertJsonPath('tasks.0.title', 'Review new reports');
 });
 
-test('a user without ManageProjects cannot fetch edit data for a task template', function () {
+test('a user without ManageProjects cannot fetch edit data for a task template', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -393,7 +393,7 @@ test('a user without ManageProjects cannot fetch edit data for a task template',
         ->assertForbidden();
 });
 
-test('an updated task template with a blank title is rejected', function () {
+test('an updated task template with a blank title is rejected', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -407,7 +407,7 @@ test('an updated task template with a blank title is rejected', function () {
         ->assertSessionHasErrors('tasks.0.title');
 });
 
-test('a user with ManageProjects can delete a task template and its tasks', function () {
+test('a user with ManageProjects can delete a task template and its tasks', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -427,13 +427,13 @@ test('a user with ManageProjects can delete a task template and its tasks', func
         ->assertRedirect()
         ->assertSessionHasNoErrors();
 
-    $organization->run(function () use ($taskTemplate) {
+    $organization->run(function () use ($taskTemplate): void {
         expect(TaskTemplate::query()->find($taskTemplate->id))->toBeNull()
             ->and(TaskTemplateTask::query()->where('task_template_id', $taskTemplate->id)->count())->toBe(0);
     });
 });
 
-test('a user without ManageProjects cannot delete a task template', function () {
+test('a user without ManageProjects cannot delete a task template', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -449,7 +449,7 @@ test('a user without ManageProjects cannot delete a task template', function () 
     expect($organization->run(fn() => TaskTemplate::query()->findOrFail($taskTemplate->id))->name)->toBe('Bug Triage');
 });
 
-test('deleting a task template does not delete any real tasks', function () {
+test('deleting a task template does not delete any real tasks', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -469,16 +469,16 @@ test('deleting a task template does not delete any real tasks', function () {
         ->assertRedirect()
         ->assertSessionHasNoErrors();
 
-    $organization->run(function () {
+    $organization->run(function (): void {
         expect(Task::query()->count())->toBe(0);
     });
 });
 
-test('a user with ManageProjects can list all task templates as options', function () {
+test('a user with ManageProjects can list all task templates as options', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
-    $organization->run(function () {
+    $organization->run(function (): void {
         $withTasks = TaskTemplate::factory()->create(['name' => 'Bug Triage']);
         TaskTemplateTask::factory()->count(2)->create(['task_template_id' => $withTasks->id]);
 
@@ -495,7 +495,7 @@ test('a user with ManageProjects can list all task templates as options', functi
         ->assertJsonCount(2);
 });
 
-test('a user without ManageProjects cannot list task template options', function () {
+test('a user without ManageProjects cannot list task template options', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 

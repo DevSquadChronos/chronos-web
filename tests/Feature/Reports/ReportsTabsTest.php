@@ -7,7 +7,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
 
-test('the page lists the six tabs in order', function () {
+test('the page lists the six tabs in order', function (): void {
     ['owner' => $owner] = reportsOrganization();
 
     actingAs($owner)
@@ -24,7 +24,7 @@ test('the page lists the six tabs in order', function () {
             ]));
 });
 
-test('switching tab keeps the period and the filters', function (ReportTab $tab) {
+test('switching tab keeps the period and the filters', function (ReportTab $tab): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 
     $dev = reportsMember($organization, 'Dev One');

@@ -25,7 +25,7 @@ function dayIntervals(): array
         ->all();
 }
 
-test('an overlapping entry is still blocked when the member did not confirm the overwrite', function () {
+test('an overlapping entry is still blocked when the member did not confirm the overwrite', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -37,7 +37,7 @@ test('an overlapping entry is still blocked when the member did not confirm the 
         ->assertSessionHasErrors('started_at');
 });
 
-test('a confirmed overwrite removes, trims and splits the entries the new one covers', function () {
+test('a confirmed overwrite removes, trims and splits the entries the new one covers', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -57,7 +57,7 @@ test('a confirmed overwrite removes, trims and splits the entries the new one co
     ]));
 });
 
-test('a confirmed overwrite splits an entry that spans the new one and moves the later screenshots', function () {
+test('a confirmed overwrite splits an entry that spans the new one and moves the later screenshots', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -73,7 +73,7 @@ test('a confirmed overwrite splits an entry that spans the new one and moves the
         ->post(timeEntryStoreUrl($organization), timeEntryStorePayload($project, ['overwrite' => true]))
         ->assertSessionHasNoErrors();
 
-    $organization->run(function () use ($late, $spanning, $task) {
+    $organization->run(function () use ($late, $spanning, $task): void {
         expect(dayIntervals())->toBe([
             ['2026-09-15T12:00:00Z', '2026-09-15T13:00:00Z'],
             ['2026-09-15T13:00:00Z', '2026-09-15T14:30:00Z'],
@@ -88,7 +88,7 @@ test('a confirmed overwrite splits an entry that spans the new one and moves the
     });
 });
 
-test('a confirmed overwrite marks the re-created tail of a split entry with its source', function () {
+test('a confirmed overwrite marks the re-created tail of a split entry with its source', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -98,7 +98,7 @@ test('a confirmed overwrite marks the re-created tail of a split entry with its 
         ->post(timeEntryStoreUrl($organization), timeEntryStorePayload($project, ['overwrite' => true]))
         ->assertSessionHasNoErrors();
 
-    $organization->run(function () use ($spanning) {
+    $organization->run(function () use ($spanning): void {
         $tail   = TimeEntry::query()->where('started_at', '2026-09-15 14:30:00')->sole();
         $manual = TimeEntry::query()->where('started_at', '2026-09-15 13:00:00')->sole();
 
@@ -112,7 +112,7 @@ test('a confirmed overwrite marks the re-created tail of a split entry with its 
     });
 });
 
-test('a confirmed overwrite while editing leaves the edited entry itself alone', function () {
+test('a confirmed overwrite while editing leaves the edited entry itself alone', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -130,7 +130,7 @@ test('a confirmed overwrite while editing leaves the edited entry itself alone',
     ]));
 });
 
-test('a running entry is never overwritten', function () {
+test('a running entry is never overwritten', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);

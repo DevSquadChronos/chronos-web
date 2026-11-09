@@ -7,7 +7,7 @@ use App\Events\AlertNotification;
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
 
-test('broadcasts a task-kind notification on the recipient private channel with taskId', function () {
+test('broadcasts a task-kind notification on the recipient private channel with taskId', function (): void {
     $event = new AlertNotification(
         recipientId: 42,
         id: 'alert-1-u42-t5:mult:2',
@@ -36,7 +36,7 @@ test('broadcasts a task-kind notification on the recipient private channel with 
         ]);
 });
 
-test('omits the taskId key for idle notifications', function () {
+test('omits the taskId key for idle notifications', function (): void {
     $event = new AlertNotification(
         recipientId: 7,
         id: 'alert-9-u7-day:2026-10-26',
@@ -56,7 +56,7 @@ test('omits the taskId key for idle notifications', function () {
     ])->and($event->broadcastWith())->not->toHaveKey('taskId');
 });
 
-test('never leaks a taskId for idle even if one is passed', function () {
+test('never leaks a taskId for idle even if one is passed', function (): void {
     $event = new AlertNotification(
         recipientId: 7,
         id: 'alert-9-u7-day:2026-10-26',

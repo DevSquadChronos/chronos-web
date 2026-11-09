@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Notification;
 
 use function Pest\Laravel\actingAs;
 
-test('a user with ManageMembers can invite one or more emails to an existing role', function () {
+test('a user with ManageMembers can invite one or more emails to an existing role', function (): void {
     Notification::fake();
 
     $owner        = User::factory()->withOrganization()->create();
@@ -26,8 +26,8 @@ test('a user with ManageMembers can invite one or more emails to an existing rol
 
     $invitations = OrganizationInvitation::query()->where('organization_id', $organization->id)->get();
 
-    expect($invitations)->toHaveCount(2);
-    expect($invitations->pluck('role')->unique()->all())->toBe([DefaultOrganizationRoles::MANAGER]);
+    expect($invitations)->toHaveCount(2)
+        ->and($invitations->pluck('role')->unique()->all())->toBe([DefaultOrganizationRoles::MANAGER]);
 
     Notification::assertSentOnDemand(
         OrganizationInvitationReceived::class,
@@ -35,7 +35,7 @@ test('a user with ManageMembers can invite one or more emails to an existing rol
     );
 });
 
-test('the custom placeholder is not a valid invite role', function () {
+test('the custom placeholder is not a valid invite role', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -50,7 +50,7 @@ test('the custom placeholder is not a valid invite role', function () {
     expect(OrganizationInvitation::query()->count())->toBe(0);
 });
 
-test('inviting an email that is already a member is rejected', function () {
+test('inviting an email that is already a member is rejected', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -67,7 +67,7 @@ test('inviting an email that is already a member is rejected', function () {
     expect(OrganizationInvitation::query()->count())->toBe(0);
 });
 
-test('inviting an email with an existing pending invitation is rejected', function () {
+test('inviting an email with an existing pending invitation is rejected', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -87,7 +87,7 @@ test('inviting an email with an existing pending invitation is rejected', functi
     expect(OrganizationInvitation::query()->count())->toBe(1);
 });
 
-test('inviting someone as Owner is rejected', function () {
+test('inviting someone as Owner is rejected', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -101,7 +101,7 @@ test('inviting someone as Owner is rejected', function () {
     expect(OrganizationInvitation::query()->count())->toBe(0);
 });
 
-test('a user without ManageMembers cannot invite', function () {
+test('a user without ManageMembers cannot invite', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 

@@ -22,7 +22,7 @@ function manualEditLog(User $viewer, array $query = []): array
     return $log;
 }
 
-test('an edit shows the interval before and after, the difference, who edited and why', function () {
+test('an edit shows the interval before and after, the difference, who edited and why', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 
     $alice = reportsMember($organization, 'Alice Dev');
@@ -47,7 +47,7 @@ test('an edit shows the interval before and after, the difference, who edited an
     ]]);
 });
 
-test('an added entry shows the new interval and a positive difference', function () {
+test('an added entry shows the new interval and a positive difference', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 
     manualTimeAdded($organization, reportsMember($organization, 'Alice Dev'), $project, 3600, '2026-10-21 14:00:00');
@@ -61,7 +61,7 @@ test('an added entry shows the new interval and a positive difference', function
         ->and($row['changedBy'])->toBe('Alice Dev');
 });
 
-test('a deleted entry is still listed with the removed interval and a negative difference', function () {
+test('a deleted entry is still listed with the removed interval and a negative difference', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 
     $alice = reportsMember($organization, 'Alice Dev');
@@ -81,7 +81,7 @@ test('a deleted entry is still listed with the removed interval and a negative d
         ->and($row['differenceSeconds'])->toBe(-2700);
 });
 
-test('an edit that only moves the entry to another project has no time difference', function () {
+test('an edit that only moves the entry to another project has no time difference', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $apollo] = reportsOrganization();
 
     $hermes = $organization->run(fn() => Project::factory()->create(['name' => 'Hermes']));
@@ -98,7 +98,7 @@ test('an edit that only moves the entry to another project has no time differenc
         ->and($row['differenceSeconds'])->toBe(0);
 });
 
-test('changes are listed newest first', function () {
+test('changes are listed newest first', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 
     $alice = reportsMember($organization, 'Alice Dev');
@@ -111,7 +111,7 @@ test('changes are listed newest first', function () {
     expect(array_column(manualEditLog($owner)['data'], 'reason'))->toBe(['third', 'second', 'first']);
 });
 
-test('the period follows the day of the entry, not the day of the change', function () {
+test('the period follows the day of the entry, not the day of the change', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 
     $alice   = reportsMember($organization, 'Alice Dev');
@@ -124,7 +124,7 @@ test('the period follows the day of the entry, not the day of the change', funct
     expect(array_column(manualEditLog($owner)['data'], 'reason'))->toBe(['inside']);
 });
 
-test('an addition recorded before snapshots were stored falls back to the current interval', function () {
+test('an addition recorded before snapshots were stored falls back to the current interval', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 
     $entry = manualTimeEntry($organization, reportsMember($organization, 'Alice Dev'), $project, 1800, '2026-10-21 16:00:00');
@@ -137,7 +137,7 @@ test('an addition recorded before snapshots were stored falls back to the curren
         ->and($row['differenceSeconds'])->toBe(1800);
 });
 
-test('a change made by someone who deleted their account shows a deleted user', function () {
+test('a change made by someone who deleted their account shows a deleted user', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 
     $admin = reportsMember($organization, 'Gone Admin', DefaultOrganizationRoles::ADMIN);
@@ -149,7 +149,7 @@ test('a change made by someone who deleted their account shows a deleted user', 
     expect(manualEditLog($owner)['data'][0]['changedBy'])->toBe('Deleted user');
 });
 
-test('the tail of a split entry is listed as added', function () {
+test('the tail of a split entry is listed as added', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 
     $alice  = reportsMember($organization, 'Alice Dev');
@@ -164,7 +164,7 @@ test('the tail of a split entry is listed as added', function () {
     expect(manualEditLog($owner)['data'][0]['type'])->toBe('added');
 });
 
-test('the log is paginated 25 per page and keeps the filters across pages', function () {
+test('the log is paginated 25 per page and keeps the filters across pages', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 
     $alice = reportsMember($organization, 'Alice Dev');
@@ -187,7 +187,7 @@ test('the log is paginated 25 per page and keeps the filters across pages', func
         ->and($second['current_page'])->toBe(2);
 });
 
-test('an invalid log page is rejected', function (mixed $page) {
+test('an invalid log page is rejected', function (mixed $page): void {
     ['owner' => $owner, 'organization' => $organization] = reportsOrganization();
 
     actingAs($owner)
@@ -195,7 +195,7 @@ test('an invalid log page is rejected', function (mixed $page) {
         ->assertSessionHasErrors('log_page');
 })->with([0, 'abc']);
 
-test('the log is deferred on the manual time tab only', function () {
+test('the log is deferred on the manual time tab only', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 
     manualTimeEntry($organization, reportsMember($organization, 'Alice Dev'), $project, 3600);

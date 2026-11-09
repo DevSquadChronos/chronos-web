@@ -45,7 +45,11 @@ class ResolveReportQuery
             $this->peopleWhoTracked($visibility->userIds, $projects, $window),
             $roles,
         );
-        $people = $this->resolveDashboardFilters->people($requestedPersonIds, $offeredIds, $organization);
+
+        $selectedIds = $this->selectedPeople($organization, $visibility->userIds, $roles, $requestedPersonIds);
+        $people      = $selectedIds === []
+            ? $this->resolveDashboardFilters->people([], $offeredIds, $organization)
+            : array_values(array_filter($selectedIds, fn(int $id) => $offeredIds === null || in_array($id, $offeredIds, true)));
 
         return new ReportQueryDTO(
             window: $window,
@@ -54,11 +58,32 @@ class ResolveReportQuery
             peopleIds: $people,
             projectIds: $projects,
             roleSlugs: $roles,
-            selectedPeopleIds: array_values(array_intersect($people, $requestedPersonIds)),
+            selectedPeopleIds: $selectedIds,
             offeredPeopleIds: $offeredIds,
             visibleProjectIds: $visibility->projectIds,
             visiblePeopleIds: $visibility->userIds,
         );
+    }
+
+    /**
+     * Requested people the viewer may see and who pass the team filter. The project filter is not applied here, so a
+     * selected person stays selected when a project they did not track time on is picked; they then match no one.
+     *
+     * @param ?array<int, int> $visibleUserIds
+     * @param ?array<int, string> $roles
+     * @param array<int, int> $requestedPersonIds
+     * @return array<int, int>
+     */
+    private function selectedPeople(Organization $organization, ?array $visibleUserIds, ?array $roles, array $requestedPersonIds): array
+    {
+        if ($requestedPersonIds === []) {
+            return [];
+        }
+
+        $selectable = $this->buildDashboardFilterOptions->roleVisibleIds($organization, $visibleUserIds, $roles);
+        $resolved   = $this->resolveDashboardFilters->people($requestedPersonIds, $selectable, $organization);
+
+        return array_values(array_intersect($resolved, $requestedPersonIds));
     }
 
     /**

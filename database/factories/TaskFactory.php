@@ -35,6 +35,11 @@ class TaskFactory extends Factory
         return $this->state(fn() => ['is_ad_hoc' => true]);
     }
 
+    public function completed(): static
+    {
+        return $this->state(fn() => ['completed_at' => now()]);
+    }
+
     public function withEstimate(int $seconds): static
     {
         return $this->state(fn() => ['estimate_seconds' => $seconds]);
