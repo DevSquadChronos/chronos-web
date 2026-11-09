@@ -74,11 +74,14 @@ Route::prefix('settings/integrations')->as('integrations.')->group(function () {
     Route::post('/external-api', [ExternalApiIntegrationController::class, 'store'])->middleware('throttle:10,1')->name('external-api.store');
     Route::put('/external-api', [ExternalApiIntegrationController::class, 'update'])->middleware('throttle:10,1')->name('external-api.update');
     Route::delete('/external-api', [ExternalApiIntegrationController::class, 'destroy'])->name('external-api.destroy');
-    Route::post('/time-doctor/connect', [TimeDoctorIntegrationController::class, 'connect'])->middleware('throttle:10,1')->name('time-doctor.connect');
-    Route::post('/time-doctor/company', [TimeDoctorIntegrationController::class, 'selectCompany'])->middleware('throttle:10,1')->name('time-doctor.company');
-    Route::delete('/time-doctor', [TimeDoctorIntegrationController::class, 'destroy'])->name('time-doctor.destroy');
-    Route::post('/time-doctor/imports', [TimeDoctorImportController::class, 'store'])->middleware('throttle:10,1')->name('time-doctor.imports.store');
-    Route::post('/time-doctor/imports/{timeDoctorImport}/resume', [TimeDoctorImportController::class, 'resume'])->middleware('throttle:10,1')->name('time-doctor.imports.resume');
+
+    Route::prefix('time-doctor')->as('time-doctor.')->group(function () {
+        Route::post('/connect', [TimeDoctorIntegrationController::class, 'connect'])->middleware('throttle:10,1')->name('connect');
+        Route::post('/company', [TimeDoctorIntegrationController::class, 'selectCompany'])->middleware('throttle:10,1')->name('company');
+        Route::delete('/', [TimeDoctorIntegrationController::class, 'destroy'])->name('destroy');
+        Route::post('/imports', [TimeDoctorImportController::class, 'store'])->middleware('throttle:10,1')->name('imports.store');
+        Route::post('/imports/{timeDoctorImport}/resume', [TimeDoctorImportController::class, 'resume'])->middleware('throttle:10,1')->name('imports.resume');
+    });
 });
 
 Route::prefix('roles')->as('roles.')->group(function () {
