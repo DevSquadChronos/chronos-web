@@ -11,7 +11,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
 
-test('organization settings page is displayed for the owner', function () {
+test('organization settings page is displayed for the owner', function (): void {
     $user = User::factory()->withOrganization()->create();
 
     actingAs($user)
@@ -19,7 +19,7 @@ test('organization settings page is displayed for the owner', function () {
         ->assertOk();
 });
 
-test('the owner can rename the organization', function () {
+test('the owner can rename the organization', function (): void {
     $user = User::factory()->withOrganization()->create();
     $slug = $user->currentOrganization->slug;
 
@@ -31,7 +31,7 @@ test('the owner can rename the organization', function () {
     expect($user->currentOrganization->fresh()->name)->toBe('New name');
 });
 
-test('a user without ManageOrganization cannot view the organization settings page', function () {
+test('a user without ManageOrganization cannot view the organization settings page', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -43,7 +43,7 @@ test('a user without ManageOrganization cannot view the organization settings pa
         ->assertForbidden();
 });
 
-test('a user without ManageOrganization cannot rename the organization', function () {
+test('a user without ManageOrganization cannot rename the organization', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -57,7 +57,7 @@ test('a user without ManageOrganization cannot rename the organization', functio
     expect($organization->fresh()->name)->not->toBe('New name');
 });
 
-test('an admin can view and update the organization settings', function () {
+test('an admin can view and update the organization settings', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -75,7 +75,7 @@ test('an admin can view and update the organization settings', function () {
     expect($organization->fresh()->name)->toBe('Renamed by admin');
 });
 
-test('the owner can rename the organization to a name at either length boundary', function (int $length) {
+test('the owner can rename the organization to a name at either length boundary', function (int $length): void {
     $user = User::factory()->withOrganization()->create();
     $slug = $user->currentOrganization->slug;
     $name = str_repeat('a', $length);
@@ -90,7 +90,7 @@ test('the owner can rename the organization to a name at either length boundary'
     'upper boundary' => 60,
 ]);
 
-test('the owner cannot rename the organization to a name outside the length boundaries', function (string $name) {
+test('the owner cannot rename the organization to a name outside the length boundaries', function (string $name): void {
     $user         = User::factory()->withOrganization()->create();
     $organization = $user->currentOrganization;
     $original     = $organization->name;
@@ -106,7 +106,7 @@ test('the owner cannot rename the organization to a name outside the length boun
     'too long once trimmed' => '  ' . str_repeat('a', 61) . '  ',
 ]);
 
-test('the owner can save the organization settings without changing the name', function () {
+test('the owner can save the organization settings without changing the name', function (): void {
     $user         = User::factory()->withOrganization()->create();
     $organization = $user->currentOrganization;
 
@@ -117,7 +117,7 @@ test('the owner can save the organization settings without changing the name', f
     expect($organization->fresh()->name)->toBe($organization->name);
 });
 
-test('the owner cannot rename the organization to the name of another organization they own', function () {
+test('the owner cannot rename the organization to the name of another organization they own', function (): void {
     $user  = User::factory()->withOrganization()->create();
     $other = Organization::factory()->create(['name' => 'Acme Industries']);
     $other->addOwner($user);
@@ -132,7 +132,7 @@ test('the owner cannot rename the organization to the name of another organizati
     expect($organization->fresh()->name)->toBe($original);
 });
 
-test('organization name length is counted in characters rather than bytes', function () {
+test('organization name length is counted in characters rather than bytes', function (): void {
     $user = User::factory()->withOrganization()->create();
     $slug = $user->currentOrganization->slug;
     $name = str_repeat('á', 60);
@@ -144,7 +144,7 @@ test('organization name length is counted in characters rather than bytes', func
     expect($user->currentOrganization->fresh()->name)->toBe($name);
 });
 
-test('renaming the organization stores the trimmed name', function () {
+test('renaming the organization stores the trimmed name', function (): void {
     $user = User::factory()->withOrganization()->create();
     $slug = $user->currentOrganization->slug;
 
@@ -155,7 +155,7 @@ test('renaming the organization stores the trimmed name', function () {
     expect($user->currentOrganization->fresh()->name)->toBe('Acme Industries');
 });
 
-test('the owner cannot rename the organization to a whitespace only name', function () {
+test('the owner cannot rename the organization to a whitespace only name', function (): void {
     $user         = User::factory()->withOrganization()->create();
     $organization = $user->currentOrganization;
     $original     = $organization->name;
@@ -167,7 +167,7 @@ test('the owner cannot rename the organization to a whitespace only name', funct
     expect($organization->fresh()->name)->toBe($original);
 });
 
-test('renaming the organization updates the name shared with every page', function () {
+test('renaming the organization updates the name shared with every page', function (): void {
     $user         = User::factory()->withOrganization()->create();
     $organization = $user->currentOrganization;
 
@@ -184,7 +184,7 @@ test('renaming the organization updates the name shared with every page', functi
         );
 });
 
-test('an invitation sent after a rename carries the new organization name', function () {
+test('an invitation sent after a rename carries the new organization name', function (): void {
     Notification::fake();
 
     $user         = User::factory()->withOrganization()->create();
@@ -207,7 +207,7 @@ test('an invitation sent after a rename carries the new organization name', func
     );
 });
 
-test('the general tab is the organization settings landing page', function () {
+test('the general tab is the organization settings landing page', function (): void {
     $user = User::factory()->withOrganization()->create();
 
     actingAs($user)
@@ -216,7 +216,7 @@ test('the general tab is the organization settings landing page', function () {
         ->assertInertia(fn(Assert $page) => $page->component('organization-settings/general'));
 });
 
-test('the danger zone tab is a separate page reachable by an owner', function () {
+test('the danger zone tab is a separate page reachable by an owner', function (): void {
     $user         = User::factory()->withOrganization()->create();
     $organization = $user->currentOrganization;
 
@@ -230,7 +230,7 @@ test('the danger zone tab is a separate page reachable by an owner', function ()
         );
 });
 
-test('the danger zone tab is refused to a member who cannot delete the organization', function () {
+test('the danger zone tab is refused to a member who cannot delete the organization', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 

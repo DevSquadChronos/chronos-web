@@ -53,7 +53,7 @@ function destroyPayloadFor(TimeEntry $entry): array
     ];
 }
 
-test('creating an entry for a member notifies that member', function () {
+test('creating an entry for a member notifies that member', function (): void {
     [$organization, $admin, $member, $project] = changedFixture();
 
     Event::fake([TimeEntryChanged::class]);
@@ -66,7 +66,7 @@ test('creating an entry for a member notifies that member', function () {
     assertChangedDispatchedTo($member, $organization, TimeEntryAdjustmentAction::Created);
 });
 
-test('updating an entry notifies the entry owner, not the editor', function () {
+test('updating an entry notifies the entry owner, not the editor', function (): void {
     [$organization, $admin, $member, $project, $entry] = changedFixture();
 
     Event::fake([TimeEntryChanged::class]);
@@ -83,7 +83,7 @@ test('updating an entry notifies the entry owner, not the editor', function () {
     assertChangedDispatchedTo($member, $organization, TimeEntryAdjustmentAction::Updated);
 });
 
-test('deleting an entry notifies the entry owner', function () {
+test('deleting an entry notifies the entry owner', function (): void {
     [$organization, $admin, $member, , $entry] = changedFixture();
 
     Event::fake([TimeEntryChanged::class]);
@@ -99,7 +99,7 @@ test('deleting an entry notifies the entry owner', function () {
     assertChangedDispatchedTo($member, $organization, TimeEntryAdjustmentAction::Deleted);
 });
 
-test('a member editing their own entry is notified too', function () {
+test('a member editing their own entry is notified too', function (): void {
     [$organization, , $member, $project, $entry] = changedFixture();
 
     Event::fake([TimeEntryChanged::class]);
@@ -114,7 +114,7 @@ test('a member editing their own entry is notified too', function () {
     assertChangedDispatchedTo($member, $organization, TimeEntryAdjustmentAction::Updated);
 });
 
-test('changing the viewed day or the timezone sends nothing', function () {
+test('changing the viewed day or the timezone sends nothing', function (): void {
     [$organization, , $member] = changedFixture();
 
     Event::fake([TimeEntryChanged::class]);
@@ -130,7 +130,7 @@ test('changing the viewed day or the timezone sends nothing', function () {
     Event::assertNotDispatched(TimeEntryChanged::class);
 });
 
-test('a refused edit sends nothing', function () {
+test('a refused edit sends nothing', function (): void {
     [$organization, $admin, $member, $project, $entry] = changedFixture();
 
     $developer = activeMemberOf($organization, DefaultOrganizationRoles::MEMBER);
@@ -158,7 +158,7 @@ test('a refused edit sends nothing', function () {
     Event::assertNotDispatched(TimeEntryChanged::class);
 });
 
-test('the message goes to the owner private channel and carries only the action and organization', function () {
+test('the message goes to the owner private channel and carries only the action and organization', function (): void {
     $event = new TimeEntryChanged(42, 'acme', TimeEntryAdjustmentAction::Updated);
 
     $channels = $event->broadcastOn();
@@ -173,7 +173,7 @@ test('the message goes to the owner private channel and carries only the action 
         ->and($event->broadcastWith())->toBe(['action' => 'updated', 'organization' => 'acme']);
 });
 
-test('the broadcast is queued, so the edit never waits on the websocket server', function () {
+test('the broadcast is queued, so the edit never waits on the websocket server', function (): void {
     [$organization, $admin, $member, $project, $entry] = changedFixture();
 
     Queue::fake();

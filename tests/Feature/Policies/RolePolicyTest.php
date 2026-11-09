@@ -6,7 +6,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 
-test('a user with ManageRoles can view and create roles', function () {
+test('a user with ManageRoles can view and create roles', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -18,7 +18,7 @@ test('a user with ManageRoles can view and create roles', function () {
     tenancy()->end();
 });
 
-test('a user without ManageRoles cannot view or create roles', function () {
+test('a user without ManageRoles cannot view or create roles', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -33,7 +33,7 @@ test('a user without ManageRoles cannot view or create roles', function () {
     tenancy()->end();
 });
 
-test('roles cannot be viewed or created outside a tenant context', function () {
+test('roles cannot be viewed or created outside a tenant context', function (): void {
     $owner = User::factory()->withOrganization()->create();
 
     expect(tenant())->toBeNull()
@@ -41,7 +41,7 @@ test('roles cannot be viewed or created outside a tenant context', function () {
         ->and($owner->can('create', Role::class))->toBeFalse();
 });
 
-test('a user with ManageRoles can delete a custom role but not a default role', function () {
+test('a user with ManageRoles can delete a custom role but not a default role', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -58,7 +58,7 @@ test('a user with ManageRoles can delete a custom role but not a default role', 
     tenancy()->end();
 });
 
-test('none of the default roles can be deleted, even by an owner', function () {
+test('none of the default roles can be deleted, even by an owner', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -73,7 +73,7 @@ test('none of the default roles can be deleted, even by an owner', function () {
     tenancy()->end();
 });
 
-test('a user without ManageRoles cannot delete a custom role', function () {
+test('a user without ManageRoles cannot delete a custom role', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 

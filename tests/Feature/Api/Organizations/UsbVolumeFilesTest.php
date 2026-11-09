@@ -35,7 +35,7 @@ function usbVolumeFileEntries(): array
  */
 function fillUsbVolumeFiles(Organization $organization, UsbDeviceEvent $event, int $count): void
 {
-    $organization->run(function () use ($event, $count) {
+    $organization->run(function () use ($event, $count): void {
         collect(range(1, $count))
             ->map(fn(int $index) => [
                 'usb_device_event_id' => $event->id,
@@ -50,7 +50,7 @@ function fillUsbVolumeFiles(Organization $organization, UsbDeviceEvent $event, i
     });
 }
 
-test('a chunk of entries is stored for the member connected event', function () {
+test('a chunk of entries is stored for the member connected event', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $event        = connectedUsbEventFor($organization, $member);
@@ -63,7 +63,7 @@ test('a chunk of entries is stored for the member connected event', function () 
     $response->assertCreated();
     $response->assertExactJson(['received' => 3]);
 
-    $organization->run(function () use ($event) {
+    $organization->run(function () use ($event): void {
         $files = UsbVolumeFile::query()->where('usb_device_event_id', $event->id)->orderBy('id')->get();
 
         expect($files)->toHaveCount(3)
@@ -76,7 +76,7 @@ test('a chunk of entries is stored for the member connected event', function () 
     });
 });
 
-test('a re-sent chunk does not duplicate entries', function () {
+test('a re-sent chunk does not duplicate entries', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $event        = connectedUsbEventFor($organization, $member);
@@ -90,7 +90,7 @@ test('a re-sent chunk does not duplicate entries', function () {
     $response->assertExactJson(['received' => 3]);
 });
 
-test('duplicate entries inside one chunk are stored once', function () {
+test('duplicate entries inside one chunk are stored once', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $event        = connectedUsbEventFor($organization, $member);
@@ -102,7 +102,7 @@ test('duplicate entries inside one chunk are stored once', function () {
     )->assertCreated()->assertExactJson(['received' => 1]);
 });
 
-test('an unknown client event id is not found', function () {
+test('an unknown client event id is not found', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
 
@@ -112,7 +112,7 @@ test('an unknown client event id is not found', function () {
     )->assertNotFound();
 });
 
-test('an event of another member is not found', function () {
+test('an event of another member is not found', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $owner        = activeMemberOf($organization);
@@ -126,7 +126,7 @@ test('an event of another member is not found', function () {
     $organization->run(fn() => expect(UsbVolumeFile::query()->count())->toBe(0));
 });
 
-test('entries for a removed event are rejected', function () {
+test('entries for a removed event are rejected', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $event        = $organization->run(fn(): UsbDeviceEvent => UsbDeviceEvent::factory()->by($member)->removed()->create());
@@ -137,7 +137,7 @@ test('entries for a removed event are rejected', function () {
     )->assertUnprocessable();
 });
 
-test('entries beyond the snapshot cap are rejected', function () {
+test('entries beyond the snapshot cap are rejected', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $event        = connectedUsbEventFor($organization, $member);
@@ -152,7 +152,7 @@ test('entries beyond the snapshot cap are rejected', function () {
     $organization->run(fn() => expect(UsbVolumeFile::query()->count())->toBe(UsbDeviceEvent::MAX_FILE_SNAPSHOT_ENTRIES - 1));
 });
 
-test('re-sending stored entries at the cap is still accepted', function () {
+test('re-sending stored entries at the cap is still accepted', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $event        = connectedUsbEventFor($organization, $member);
@@ -165,7 +165,7 @@ test('re-sending stored entries at the cap is still accepted', function () {
     )->assertCreated()->assertExactJson(['received' => UsbDeviceEvent::MAX_FILE_SNAPSHOT_ENTRIES]);
 });
 
-test('an invalid chunk is rejected', function (Closure $files) {
+test('an invalid chunk is rejected', function (Closure $files): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $event        = connectedUsbEventFor($organization, $member);
@@ -188,7 +188,7 @@ test('an invalid chunk is rejected', function (Closure $files) {
     'is directory is not boolean' => [fn() => [['parent_path' => '/', 'name' => 'a', 'is_directory' => 'yes', 'size_bytes' => 1]]],
 ]);
 
-test('entries are refused when usb monitoring is disabled', function () {
+test('entries are refused when usb monitoring is disabled', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $event        = connectedUsbEventFor($organization, $member);
@@ -201,7 +201,7 @@ test('entries are refused when usb monitoring is disabled', function () {
     )->assertForbidden();
 });
 
-test('an unauthenticated request is refused', function () {
+test('an unauthenticated request is refused', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $event        = connectedUsbEventFor($organization, $member);
@@ -210,7 +210,7 @@ test('an unauthenticated request is refused', function () {
         ->assertUnauthorized();
 });
 
-test('a member of another organization is refused', function () {
+test('a member of another organization is refused', function (): void {
     $organization = Organization::factory()->create();
     $outsider     = activeMemberOf(Organization::factory()->create());
 

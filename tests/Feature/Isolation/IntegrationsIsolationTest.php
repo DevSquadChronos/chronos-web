@@ -10,7 +10,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
 
-test('each organization sees only its own jira connection', function () {
+test('each organization sees only its own jira connection', function (): void {
     $ownerA = User::factory()->withOrganization()->create();
     $ownerB = User::factory()->withOrganization()->create();
     $a      = $ownerA->currentOrganization;
@@ -31,7 +31,7 @@ test('each organization sees only its own jira connection', function () {
         ->assertInertia(fn(Assert $page) => $page->where('jira', null)->where('jiraProjects', []));
 });
 
-test("an owner of one organization gets a 404 on another organization's jira routes", function (string $method, string $routeName) {
+test("an owner of one organization gets a 404 on another organization's jira routes", function (string $method, string $routeName): void {
     $ownerA = User::factory()->withOrganization()->create();
     $b      = User::factory()->withOrganization()->create()->currentOrganization;
 
@@ -51,7 +51,7 @@ test("an owner of one organization gets a 404 on another organization's jira rou
     ['delete', 'integrations.jira.destroy'],
 ]);
 
-test("linking refuses another organization's jira project and chronos project", function () {
+test("linking refuses another organization's jira project and chronos project", function (): void {
     $ownerA = User::factory()->withOrganization()->create();
     $a      = $ownerA->currentOrganization;
     $b      = User::factory()->withOrganization()->create()->currentOrganization;
