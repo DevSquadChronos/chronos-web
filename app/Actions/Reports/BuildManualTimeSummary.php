@@ -49,7 +49,7 @@ class BuildManualTimeSummary
     private function trackedSeconds(ReportQueryDTO $query): Collection
     {
         return TimeEntry::query()
-            ->forPeopleBetween($query->peopleIds, $query->window->from, $query->window->to, $query->projectIds)
+            ->forPeopleBetween($query->peopleIds, $query->window->from, $query->window->to, $query->timeProjectIds())
             ->toBase()
             ->select('user_id')
             ->selectRaw('SUM(tracked_seconds) as tracked_seconds')
@@ -63,7 +63,7 @@ class BuildManualTimeSummary
     private function manualSecondsAndEdits(ReportQueryDTO $query): array
     {
         $entries = TimeEntry::withTrashed()
-            ->forPeopleBetween($query->peopleIds, $query->window->from, $query->window->to, $query->projectIds)
+            ->forPeopleBetween($query->peopleIds, $query->window->from, $query->window->to, $query->timeProjectIds())
             ->select('id');
 
         $adjustments = TimeEntryAdjustment::query()

@@ -29,7 +29,7 @@ class QueryManualEditLog
             ->whereIn('time_entries.user_id', $query->peopleIds)
             ->where('time_entries.started_at', '>=', $query->window->from->format($format))
             ->where('time_entries.started_at', '<', $query->window->to->format($format))
-            ->when($query->projectIds !== null, fn(Builder $builder) => $builder->whereIn('time_entries.project_id', $query->projectIds ?? []))
+            ->when($query->timeProjectIds() !== null, fn(Builder $builder) => $builder->whereIn('time_entries.project_id', $query->timeProjectIds() ?? []))
             ->select([
                 'time_entry_adjustments.*',
                 'time_entries.user_id as entry_user_id',
