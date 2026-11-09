@@ -13,6 +13,11 @@ use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
 
+beforeEach(function (): void {
+    // Full-page GETs render the Blade shell, which must not need built assets.
+    $this->withoutVite();
+});
+
 function timeDoctorPageRoute(object $organization): string
 {
     return route('integrations.time-doctor.show', ['organization' => $organization->slug]);

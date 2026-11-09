@@ -20,6 +20,9 @@ beforeEach(function (): void {
     config(['services.time_doctor.base_url' => 'https://td.test']);
 
     Http::preventStrayRequests();
+
+    // Full-page GETs render the Blade shell, which must not need built assets.
+    $this->withoutVite();
 });
 
 function resetTimeDoctorFake(): void
