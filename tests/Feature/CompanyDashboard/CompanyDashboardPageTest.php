@@ -36,7 +36,6 @@ test('the page carries the header context, team options and an export link, with
                 ['slug' => DefaultOrganizationRoles::OWNER, 'name' => 'Owner'],
                 ['slug' => DefaultOrganizationRoles::MANAGER, 'name' => 'Product Manager'],
             ])
-            ->where('exportHref', companyDashboardExportUrl($organization, ['role' => DefaultOrganizationRoles::MANAGER]))
             ->missing('kpis'));
 });
 

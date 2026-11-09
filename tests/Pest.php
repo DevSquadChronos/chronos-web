@@ -345,12 +345,6 @@ function companyDashboardUrl(Organization $organization, array $query = []): str
     return route('dashboard.company', ['organization' => $organization->slug, ...$query]);
 }
 
-/** @param array<string, mixed> $query */
-function companyDashboardExportUrl(Organization $organization, array $query = []): string
-{
-    return route('dashboard.company.export', ['organization' => $organization->slug, ...$query]);
-}
-
 /**
  * @param array<string, mixed> $query
  *

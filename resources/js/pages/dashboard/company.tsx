@@ -57,7 +57,6 @@ export default function CompanyDashboard() {
         timezone,
         filters,
         roles,
-        exportHref,
     } = usePage<PageProps>().props;
     const organization =
         organizations.find(
@@ -79,8 +78,6 @@ export default function CompanyDashboard() {
                     title="Company overview"
                     context={`${companyName} · ${formatRange(window.startDate, window.endDate)} · compared with the previous ${days}`}
                     href={companyDashboard.url({ organization })}
-                    exportHref={exportHref}
-                    exportLabel="Export report"
                     query={filterQuery}
                     period={period}
                     periodOptions={COMPANY_PERIOD_OPTIONS}

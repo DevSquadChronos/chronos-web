@@ -32,7 +32,6 @@ Route::prefix('dashboard')->as('dashboard.')->group(function () {
     Route::get('/team/export', [TeamDashboardController::class, 'export'])->middleware('throttle:10,1')->name('team.export');
     Route::get('/admin', [AdminDashboardController::class, 'index'])->name('admin');
     Route::get('/company', [CompanyDashboardController::class, 'index'])->name('company');
-    Route::get('/company/export', [CompanyDashboardController::class, 'export'])->middleware('throttle:10,1')->name('company.export');
     Route::get('/export', [UserDashboardController::class, 'export'])->middleware('throttle:10,1')->name('export');
 });
 

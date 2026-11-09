@@ -78,7 +78,6 @@ export type CompanyDashboardPageProps = {
     filters: { role: string | null };
     roles: CompanyRole[];
     companyName: string;
-    exportHref: string;
     kpis?: CompanyKpis;
     timeByProject?: CompanyTimeByProject;
     timeAllocation?: CompanyTimeAllocation;

@@ -8,7 +8,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
 
-test('only the owner opens the company dashboard and its export', function () {
+test('only the owner opens the company dashboard', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -17,10 +17,6 @@ test('only the owner opens the company dashboard and its export', function () {
         ->assertInertia(fn(Assert $page) => $page
             ->component('dashboard/company')
             ->where('can.organization.viewCompanyInsights', true));
-
-    actingAs($owner)->get(companyDashboardExportUrl($organization))
-        ->assertOk()
-        ->assertHeader('Content-Type', 'text/csv; charset=UTF-8');
 });
 
 test('other roles are sent to the dashboard they may open, without company data', function (string $role, string $expectedRoute) {
@@ -31,7 +27,6 @@ test('other roles are sent to the dashboard they may open, without company data'
     $expected = route($expectedRoute, ['organization' => $organization->slug]);
 
     actingAs($viewer)->get(companyDashboardUrl($organization))->assertRedirect($expected);
-    actingAs($viewer)->get(companyDashboardExportUrl($organization))->assertRedirect($expected);
 
     actingAs($viewer)->followingRedirects()->get(companyDashboardUrl($organization))
         ->assertInertia(fn(Assert $page) => $page->where('can.organization.viewCompanyInsights', false));
