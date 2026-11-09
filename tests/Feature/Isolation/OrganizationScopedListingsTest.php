@@ -171,8 +171,8 @@ test('the alerts list only shows and counts the current organization alerts', fu
     actingAs($owner)
         ->get(alertsUrl($a))
         ->assertInertia(fn($page) => $page
-            ->has('alerts', 1)
-            ->where('alerts.0.name', 'Own alert')
+            ->has('alerts.data', 1)
+            ->where('alerts.data.0.name', 'Own alert')
             ->where('counts', ['all' => 1, 'active' => 1, 'paused' => 0]));
 });
 
@@ -187,7 +187,7 @@ test('the alerts search never matches another organization alerts', function () 
 
     actingAs($owner)
         ->get(alertsUrl($a, ['search' => 'Foreign']))
-        ->assertInertia(fn($page) => $page->has('alerts', 0));
+        ->assertInertia(fn($page) => $page->has('alerts.data', 0));
 });
 
 test('the git remotes list of a member of two organizations only shows the current organization events', function () {
