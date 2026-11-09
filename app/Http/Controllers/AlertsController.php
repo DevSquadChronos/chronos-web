@@ -244,7 +244,7 @@ class AlertsController
                 'idlePercents'   => AlertTriggerOptions::IDLE_PERCENTS,
                 'idleAfterHours' => AlertTriggerOptions::IDLE_AFTER_HOURS,
             ],
-            'projects' => Project::query()->active()->orderBy('name')->get(['id', 'name'])
+            'projects' => Project::query()->active()->withoutCalendar()->orderBy('name')->get(['id', 'name'])
                 ->map(fn(Project $project) => ['value' => (string) $project->id, 'label' => $project->name])
                 ->all(),
             'roles' => Role::query()->orderBy('name')->get(['id', 'name'])

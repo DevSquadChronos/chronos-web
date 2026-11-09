@@ -353,6 +353,23 @@ test('an updated project name must be unique within the organization', function 
     expect($organization->run(fn() => Project::query()->findOrFail($project->id))->name)->toBe('Website Redesign');
 });
 
+test('a project can be renamed to the name of the google calendar system project', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $project = $organization->run(function () {
+        Project::factory()->create(['name' => Project::CALENDAR_NAME, 'is_calendar' => true]);
+
+        return Project::factory()->create(['name' => 'Website Redesign']);
+    });
+
+    actingAs($owner)
+        ->put(route('projects.update', ['organization' => $organization->slug, 'project' => $project->id]), ['name' => Project::CALENDAR_NAME])
+        ->assertSessionHasNoErrors();
+
+    expect($organization->run(fn() => Project::query()->findOrFail($project->id))->name)->toBe(Project::CALENDAR_NAME);
+});
+
 test('an updated project name uniqueness ignores letter case within an organization', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;

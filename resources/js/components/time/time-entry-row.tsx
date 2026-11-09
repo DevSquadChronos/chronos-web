@@ -24,6 +24,7 @@ import type {
     EditTimeProjectOption,
     EditTimeTaskOption,
     NotWorkingRow as GapRow,
+    TimeEntryProject,
     TimeEntryRow as EntryRow,
     TimeEntryTask,
 } from '@/types/time-entries';
@@ -218,6 +219,7 @@ type EditProps = {
     readonly errors: Readonly<Record<string, string>>;
     readonly processing: boolean;
     readonly isAddRow?: boolean;
+    readonly currentProject?: TimeEntryProject | null;
     readonly currentTask?: TimeEntryTask | null;
     readonly startedSuggestion?: string;
     readonly limitToNowIn?: string;
@@ -236,6 +238,7 @@ export function TimeEntryEditRow({
     errors,
     processing,
     isAddRow = false,
+    currentProject = null,
     currentTask = null,
     startedSuggestion,
     limitToNowIn,
@@ -278,6 +281,21 @@ export function TimeEntryEditRow({
     const project =
         projects.find((option) => String(option.id) === draft.projectId) ??
         null;
+
+    const projectOptions = projects.map((option) => ({
+        value: String(option.id),
+        label: option.name,
+    }));
+
+    if (
+        currentProject !== null &&
+        !projects.some((option) => option.id === currentProject.id)
+    ) {
+        projectOptions.push({
+            value: String(currentProject.id),
+            label: currentProject.name,
+        });
+    }
 
     const projectTasks = project?.tasks ?? [];
 
@@ -357,10 +375,7 @@ export function TimeEntryEditRow({
                     ariaLabel="Project"
                     placeholder="Search projects"
                     emptyText="No projects match"
-                    options={projects.map((option) => ({
-                        value: String(option.id),
-                        label: option.name,
-                    }))}
+                    options={projectOptions}
                     value={draft.projectId}
                     invalid={Boolean(errors.project_id)}
                     onChange={(value) =>

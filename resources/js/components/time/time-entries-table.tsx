@@ -792,6 +792,7 @@ export default function TimeEntriesTable({
                                             timezone,
                                         )}
                                         {...workedNeighbors(rows, index)}
+                                        currentProject={entry.project}
                                         currentTask={entry.task}
                                         draft={draft}
                                         projects={projects}

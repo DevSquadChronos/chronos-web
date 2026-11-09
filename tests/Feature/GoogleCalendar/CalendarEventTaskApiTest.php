@@ -8,6 +8,7 @@ use App\Models\Project;
 use App\Models\Task;
 use App\Models\TimeEntry;
 use App\Models\User;
+use App\Support\DefaultOrganizationRoles;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\DB;
@@ -141,6 +142,49 @@ test('asking again returns the same task with what was pinned and tracked today'
     });
 });
 
+test('colleagues attending the same meeting each get a task of their own', function () {
+    $organization = Organization::factory()->create();
+    $member       = calendarConnectedMemberOf($organization);
+    $colleague    = calendarConnectedMemberOf($organization);
+
+    fakeGoogleCalendarEvent();
+
+    $memberTaskId    = postJson(calendarEventTaskUrl($organization), [], tokenHeaderFor($member))->assertCreated()->json('task.id');
+    $colleagueTaskId = postJson(calendarEventTaskUrl($organization), [], tokenHeaderFor($colleague))->assertCreated()->json('task.id');
+
+    expect($colleagueTaskId)->not->toBe($memberTaskId)
+        ->and($organization->run(fn() => Task::query()->orderBy('id')->pluck('user_id')->all()))->toBe([$member->id, $colleague->id]);
+});
+
+test('the same event becomes a separate task in each organization of the member', function () {
+    $organization      = Organization::factory()->create();
+    $otherOrganization = Organization::factory()->create();
+    $member            = calendarConnectedMemberOf($organization);
+    $headers           = tokenHeaderFor($member);
+
+    $otherOrganization->users()->attach($member, ['role_id' => $otherOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
+
+    fakeGoogleCalendarEvent();
+
+    $task      = postJson(calendarEventTaskUrl($organization), [], $headers)->assertCreated()->json('task');
+    $otherTask = postJson(calendarEventTaskUrl($otherOrganization), [], $headers)->assertCreated()->json('task');
+
+    expect($otherTask['id'])->not->toBe($task['id'])
+        ->and($otherTask['project']['id'])->not->toBe($task['project']['id'])
+        ->and($otherOrganization->run(fn() => [Task::query()->sole()->id, Project::query()->sole()->id]))->toBe([$otherTask['id'], $otherTask['project']['id']]);
+});
+
+test('a long event name is cut to fit the task title', function () {
+    $organization = Organization::factory()->create();
+    $member       = calendarConnectedMemberOf($organization);
+
+    fakeGoogleCalendarEvent(str_repeat('é', 300));
+
+    postJson(calendarEventTaskUrl($organization), [], tokenHeaderFor($member))
+        ->assertCreated()
+        ->assertJsonPath('task.title', str_repeat('é', 255));
+});
+
 test('a user project named Google Calendar is never reused', function () {
     $organization = Organization::factory()->create();
     $member       = calendarConnectedMemberOf($organization);
@@ -227,10 +271,9 @@ test('the task list carries only the caller own event tasks of the last 45 days'
     $organization->run(function () use ($member, $colleague) {
         $project = Project::factory()->create(['name' => 'Atlas']);
         joinCalendarTestProject($project, $member);
-        Task::factory()->create(['project_id' => $project->id, 'title' => 'Offline sync']);
+        Task::factory()->create(['project_id' => $project->id, 'title' => 'Offline sync', 'created_at' => now()->subDays(100)]);
 
         $calendarProject = Project::factory()->create(['name' => Project::CALENDAR_NAME, 'is_calendar' => true]);
-        joinCalendarTestProject($calendarProject, $member);
 
         calendarEventTaskOf($calendarProject, $member, ['title' => 'Daily standup', 'calendar_event_id' => STANDUP_EVENT_ID, 'created_at' => now()->subDays(44)]);
         calendarEventTaskOf($calendarProject, $member, ['title' => 'Old retro', 'created_at' => now()->subDays(46)]);

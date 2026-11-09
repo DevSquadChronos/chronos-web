@@ -495,6 +495,7 @@ test('the alert sheet offers active projects, active members and the organizatio
         Project::factory()->create(['name' => 'Chronos Redesign']),
         Project::factory()->archived()->create(),
         Role::factory()->create(['name' => 'QA']),
+        Project::factory()->create(['name' => Project::CALENDAR_NAME, 'is_calendar' => true]),
     ]);
 
     [, $otherOrganization] = alertsOwner();
@@ -717,6 +718,7 @@ test('creating an alert refuses values outside the options or the organization',
     'unknown recipient'            => [fn() => ['recipients' => ['client']], 'recipients.0'],
     'too many projects'            => [fn() => ['project_ids' => range(1, 501)], 'project_ids'],
     'archived project'             => [fn(Organization $organization) => ['project_ids' => [$organization->run(fn() => Project::factory()->archived()->create()->id)]], 'project_ids.0'],
+    'google calendar project'      => [fn(Organization $organization) => ['project_ids' => [$organization->run(fn() => Project::factory()->create(['name' => Project::CALENDAR_NAME, 'is_calendar' => true])->id)]], 'project_ids.0'],
     'another organization project' => [fn(Organization $organization, Organization $other) => ['project_ids' => [$other->run(fn() => Project::factory()->create()->id)]], 'project_ids.0'],
     'another organization role'    => [fn(Organization $organization, Organization $other) => ['audience' => 'teams', 'role_ids' => [$other->run(fn() => Role::factory()->create()->id)]], 'role_ids.0'],
     'another organization member'  => [fn(Organization $organization, Organization $other) => ['audience' => 'people', 'member_ids' => [activeMemberOf($other)->id]], 'member_ids.0'],
