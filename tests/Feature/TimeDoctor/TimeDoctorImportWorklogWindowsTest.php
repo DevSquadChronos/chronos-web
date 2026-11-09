@@ -266,3 +266,44 @@ test('a window of an unlinked time doctor user fails that window only', function
     expect($organization->run(fn() => $window->fresh()->last_error))->toBe('The Time Doctor user is no longer linked to a member.')
         ->and(tdWorklogRequests())->toBeEmpty();
 });
+
+test('a retried job of an already written window still moves the import on', function () {
+    [$organization, $owner, $import] = importAtWorklogPhase();
+    $window                          = $organization->run(fn() => TimeDoctorImportWindow::factory()->done()->create(['time_doctor_import_id' => $import->id, 'time_doctor_user_id' => 'u1', 'starts_on' => '2026-11-02', 'ends_on' => '2026-11-08', 'created' => 2]));
+
+    fakeWorklogEndpoint(fn() => tdWorklogResponse([]));
+    $organization->run(fn() => resolve(Dispatcher::class)->dispatchNow(new ImportTimeDoctorWorklogWindowJob($organization, $import->id, $window->id)));
+
+    $import = $organization->run(fn() => $import->fresh());
+
+    expect($import->status)->toBe(TimeDoctorImportStatus::Completed)
+        ->and($import->summary['worklogs'])->toEqual(['created' => 2, 'updated' => 0, 'skipped' => 0, 'failed' => 0])
+        ->and(tdWorklogRequests())->toBeEmpty();
+});
+
+test('a second job for a window that is being imported is dropped', function () {
+    [$organization, $owner, $import] = importAtWorklogPhase();
+    $window                          = $organization->run(fn() => TimeDoctorImportWindow::factory()->create(['time_doctor_import_id' => $import->id, 'time_doctor_user_id' => 'u1', 'starts_on' => '2026-11-02', 'ends_on' => '2026-11-08']));
+
+    fakeWorklogEndpoint(fn() => tdWorklogResponse([tdWorklogRow('u1', '2026-11-03T09:00:00Z', 3600)]));
+
+    $job  = new ImportTimeDoctorWorklogWindowJob($organization, $import->id, $window->id);
+    $lock = Illuminate\Support\Facades\Cache::lock($job->middleware()[0]->getLockKey($job), 60);
+    $lock->get();
+
+    $organization->run(fn() => ImportTimeDoctorWorklogWindowJob::dispatchSync($organization, $import->id, $window->id));
+
+    expect(tdWorklogRequests())->toBeEmpty()
+        ->and($organization->run(fn() => $window->fresh()->status))->toBe(TimeDoctorImportWindowStatus::Pending);
+
+    $lock->release();
+});
+
+test('a failed window drops its skipped count together with its skipped items', function () {
+    [$organization, $owner, $import] = importAtWorklogPhase();
+    $window                          = $organization->run(fn() => TimeDoctorImportWindow::factory()->create(['time_doctor_import_id' => $import->id, 'time_doctor_user_id' => 'u1', 'starts_on' => '2026-11-02', 'ends_on' => '2026-11-08', 'skipped' => 3]));
+
+    (new ImportTimeDoctorWorklogWindowJob($organization, $import->id, $window->id))->failed(null);
+
+    expect($organization->run(fn() => $import->fresh()->summary['worklogs']))->toEqual(['created' => 0, 'updated' => 0, 'skipped' => 0, 'failed' => 1]);
+});

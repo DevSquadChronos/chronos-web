@@ -36,7 +36,14 @@ class ImportTimeDoctorWorklogWindow
         $import = TimeDoctorImport::query()->find($importId);
         $window = TimeDoctorImportWindow::query()->where('time_doctor_import_id', $importId)->find($windowId);
 
-        if (!$import instanceof TimeDoctorImport || $import->isFinished() || !$window instanceof TimeDoctorImportWindow || $window->status === TimeDoctorImportWindowStatus::Done) {
+        if (!$import instanceof TimeDoctorImport || $import->isFinished() || !$window instanceof TimeDoctorImportWindow) {
+            return;
+        }
+
+        if ($window->status === TimeDoctorImportWindowStatus::Done) {
+            // A retry after the window was written but before the import moved on must still move it on.
+            $this->finishWindow->handle($import);
+
             return;
         }
 

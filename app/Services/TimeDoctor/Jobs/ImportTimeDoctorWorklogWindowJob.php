@@ -16,6 +16,7 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\Middleware\WithoutOverlapping;
 use Illuminate\Queue\SerializesModels;
 use Throwable;
 
@@ -40,6 +41,21 @@ class ImportTimeDoctorWorklogWindowJob implements ShouldQueue
     ) {
         $this->onConnection('redis-long-timeout');
         $this->onQueue(QueuePriority::LongTimeout->value);
+    }
+
+    /**
+     * A resume re-queues every pending window while an older, released job for the same window may still
+     * come back; only one of them may write the window at a time, the other is dropped.
+     *
+     * @return list<object>
+     */
+    public function middleware(): array
+    {
+        return [
+            new WithoutOverlapping("time-doctor-worklog-window:{$this->windowId}")
+                ->dontRelease()
+                ->expireAfter($this->timeout + 60),
+        ];
     }
 
     public function handle(ImportTimeDoctorWorklogWindow $importWindow): void

@@ -42,6 +42,7 @@ class FailTimeDoctorWorklogWindow
         $window->update([
             'status'     => TimeDoctorImportWindowStatus::Failed,
             'last_error' => $reason,
+            'skipped'    => 0,
             'failed'     => 1,
         ]);
 
