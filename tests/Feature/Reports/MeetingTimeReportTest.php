@@ -123,3 +123,15 @@ test('a row exposes only what the table needs', function () {
 
     expect(array_keys($row))->toBe(['userId', 'name', 'avatar', 'meetingSeconds', 'trackedSeconds', 'sharePercent']);
 });
+
+test('people without calendar data show no meeting time, no share, are listed last and stay out of the totals', function () {
+    userDashboardEntry($this->organization, $this->ana, CarbonImmutable::parse('2026-10-21 08:00:00', 'UTC'), 36000);
+    userDashboardEntry($this->organization, $this->bruno, CarbonImmutable::parse('2026-10-21 08:00:00', 'UTC'), 108000);
+    AppsMeetings::fakeMeetingSeconds([$this->ana->id => 18000, $this->bruno->id => null, $this->carla->id => 0, $this->owner->id => 0]);
+
+    $payload = AppsMeetings::payload($this->owner, $this->query);
+
+    expect(meetingRow($payload, 'Bruno Costa'))->toMatchArray(['meetingSeconds' => null, 'trackedSeconds' => 108000, 'sharePercent' => null])
+        ->and(meetingRowNames($payload))->toBe(['Ana Silva', 'Carla Dias', 'Olivia Owner', 'Bruno Costa'])
+        ->and($payload['meetings']['total'])->toBe(['meetingSeconds' => 18000, 'trackedSeconds' => 36000, 'sharePercent' => 50]);
+});

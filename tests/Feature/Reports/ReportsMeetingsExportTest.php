@@ -103,3 +103,15 @@ test('a viewer without the reports permission gets 403', function () {
 
     actingAs($member)->get(meetingsExportUrl($this->organization))->assertForbidden();
 });
+
+test('a person without calendar data has an empty meetings cell in the csv and is left out of the total', function () {
+    AppsMeetings::fakeMeetingSeconds([$this->ana->id => 28800, $this->bruno->id => null, $this->owner->id => 0]);
+
+    $csv = meetingsCsvRows(actingAs($this->owner)->get(meetingsExportUrl($this->organization))->assertOk());
+
+    $lastPersonRow = $csv[count($csv) - 2];
+
+    expect($csv[2])->toBe(['Olivia Owner', '0h 00m', '0h 00m', ''])
+        ->and($lastPersonRow)->toBe(['Bruno Costa', '', '10h 00m', ''])
+        ->and(end($csv))->toBe(['Total', '8h 00m', '40h 00m', '20%']);
+});

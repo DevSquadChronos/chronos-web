@@ -20,16 +20,14 @@ class BuildMeetingTimeCsv
             function () use ($report): void {
                 $output = fopen('php://output', 'w');
 
-                if ($output === false) {
-                    throw new RuntimeException('Unable to open the output stream for the meetings export.');
-                }
+                throw_if(!$output, RuntimeException::class, 'Unable to open the output stream for the meetings export.');
 
                 fputcsv($output, self::HEADER, escape: '');
 
                 foreach ($report->rows as $row) {
                     fputcsv($output, [
                         $this->sanitizeCsvCell->handle($row->name),
-                        $this->duration($row->meetingSeconds),
+                        is_null($row->meetingSeconds) ? '' : $this->duration($row->meetingSeconds),
                         $this->duration($row->trackedSeconds),
                         $this->share($row->sharePercent),
                     ], escape: '');
@@ -61,6 +59,6 @@ class BuildMeetingTimeCsv
 
     private function share(?int $percent): string
     {
-        return $percent === null ? '' : $percent . '%';
+        return is_null($percent) ? '' : $percent . '%';
     }
 }

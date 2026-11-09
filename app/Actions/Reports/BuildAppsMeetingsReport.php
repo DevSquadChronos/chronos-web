@@ -32,11 +32,11 @@ class BuildAppsMeetingsReport
         return [
             'peopleCount' => count($query->peopleIds),
             'usage'       => [
-                'available' => $usage !== null,
+                'available' => !is_null($usage),
                 'items'     => $this->topUsage($usage ?? []),
             ],
             'meetings' => [
-                'available' => $meeting !== null,
+                'available' => !is_null($meeting),
                 'rows'      => array_map(fn(MeetingTimeRowDTO $row) => new MeetingTimeRowResource($row)->resolve(), $meeting->rows ?? []),
                 'total'     => [
                     'meetingSeconds' => $meeting->totalMeetingSeconds ?? 0,
@@ -53,7 +53,7 @@ class BuildAppsMeetingsReport
      */
     private function topUsage(array $usage): array
     {
-        usort($usage, fn(array $a, array $b) => $b['seconds'] <=> $a['seconds'] ?: strcmp($a['name'], $b['name']));
+        usort($usage, fn(array $firstUsage, array $secondUsage) => $secondUsage['seconds'] <=> $firstUsage['seconds'] ?: strcmp($firstUsage['name'], $secondUsage['name']));
 
         return array_slice($usage, 0, self::TOP_USAGE_LIMIT);
     }

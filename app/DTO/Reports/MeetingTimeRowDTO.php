@@ -4,14 +4,14 @@ declare(strict_types = 1);
 
 namespace App\DTO\Reports;
 
-class MeetingTimeRowDTO
+readonly class MeetingTimeRowDTO
 {
     public function __construct(
-        public readonly int $userId,
-        public readonly string $name,
-        public readonly ?string $avatar,
-        public readonly int $meetingSeconds,
-        public readonly int $trackedSeconds,
-        public readonly ?int $sharePercent,
+        public int     $userId,
+        public string  $name,
+        public ?string $avatar,
+        public ?int    $meetingSeconds,
+        public int     $trackedSeconds,
+        public ?int    $sharePercent,
     ) {}
 }

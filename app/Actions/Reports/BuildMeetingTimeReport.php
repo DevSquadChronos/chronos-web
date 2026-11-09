@@ -10,19 +10,19 @@ use App\DTO\Reports\MeetingTimeRowDTO;
 use App\DTO\Reports\ReportQueryDTO;
 use App\Models\User;
 
-class BuildMeetingTimeReport
+readonly class BuildMeetingTimeReport
 {
     public function __construct(
-        private readonly MeasureMeetingTime $measureMeetingTime,
-        private readonly MeasureTrackedTime $measureTrackedTime,
+        private MeasureMeetingTime $measureMeetingTime,
+        private MeasureTrackedTime $measureTrackedTime,
     ) {}
 
-    /** Null while the meeting data source is unavailable. */
+    /** Null while nobody listed has calendar data. People without calendar data are listed last and left out of the totals. */
     public function handle(ReportQueryDTO $query): ?MeetingTimeReportDTO
     {
         $meetingSeconds = $this->measureMeetingTime->handle($query->peopleIds, $query->window);
 
-        if ($meetingSeconds === null) {
+        if (is_null($meetingSeconds)) {
             return null;
         }
 
@@ -30,13 +30,15 @@ class BuildMeetingTimeReport
 
         $rows = User::query()
             ->whereIn('id', $query->peopleIds)
-            ->get(['id', 'name', 'avatar'])
-            ->map(fn(User $person) => $this->row($person, $meetingSeconds[$person->id] ?? 0, $tracked[$person->id]['trackedSeconds'] ?? 0))
-            ->sort(fn(MeetingTimeRowDTO $a, MeetingTimeRowDTO $b) => $this->compare($a, $b))
+            ->select(['id', 'name', 'avatar'])
+            ->get()
+            ->map(fn(User $person) => $this->row($person, array_key_exists($person->id, $meetingSeconds) ? $meetingSeconds[$person->id] : 0, $tracked[$person->id]['trackedSeconds'] ?? 0))
+            ->sort(fn(MeetingTimeRowDTO $firstRow, MeetingTimeRowDTO $secondRow) => $this->compare($firstRow, $secondRow))
             ->values();
 
-        $totalMeeting = (int) $rows->sum('meetingSeconds');
-        $totalTracked = (int) $rows->sum('trackedSeconds');
+        $withCalendar = $rows->filter(fn(MeetingTimeRowDTO $row) => !is_null($row->meetingSeconds));
+        $totalMeeting = (int) $withCalendar->sum('meetingSeconds');
+        $totalTracked = (int) $withCalendar->sum('trackedSeconds');
 
         return new MeetingTimeReportDTO(
             rows: array_values($rows->all()),
@@ -46,7 +48,8 @@ class BuildMeetingTimeReport
         );
     }
 
-    private function row(User $person, int $meetingSeconds, int $trackedSeconds): MeetingTimeRowDTO
+    /** A null `$meetingSeconds` means the person has no calendar data. */
+    private function row(User $person, ?int $meetingSeconds, int $trackedSeconds): MeetingTimeRowDTO
     {
         return new MeetingTimeRowDTO(
             userId: $person->id,
@@ -58,17 +61,18 @@ class BuildMeetingTimeReport
         );
     }
 
-    private function share(int $meetingSeconds, int $trackedSeconds): ?int
+    private function share(?int $meetingSeconds, int $trackedSeconds): ?int
     {
-        return $trackedSeconds === 0 ? null : (int) round($meetingSeconds / $trackedSeconds * 100);
+        return is_null($meetingSeconds) || $trackedSeconds === 0 ? null : (int) round($meetingSeconds / $trackedSeconds * 100);
     }
 
-    /** Highest share first, people without a share last, ties by name then id. */
-    private function compare(MeetingTimeRowDTO $a, MeetingTimeRowDTO $b): int
+    /** Highest share first, then people without a share, then people without calendar data; ties by name then id. */
+    private function compare(MeetingTimeRowDTO $firstRow, MeetingTimeRowDTO $secondRow): int
     {
-        return (($a->sharePercent === null) <=> ($b->sharePercent === null))
-            ?: ($b->sharePercent <=> $a->sharePercent)
-            ?: strcmp(mb_strtolower($a->name), mb_strtolower($b->name))
-            ?: ($a->userId <=> $b->userId);
+        return ((is_null($firstRow->meetingSeconds)) <=> (is_null($secondRow->meetingSeconds)))
+            ?: ((is_null($firstRow->sharePercent)) <=> (is_null($secondRow->sharePercent)))
+            ?: ($secondRow->sharePercent <=> $firstRow->sharePercent)
+            ?: strcmp(mb_strtolower($firstRow->name), mb_strtolower($secondRow->name))
+            ?: ($firstRow->userId <=> $secondRow->userId);
     }
 }

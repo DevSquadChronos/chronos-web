@@ -37,7 +37,7 @@ final class AppsMeetings
         return $payload;
     }
 
-    /** @param array<int, int>|null $secondsByUser Null makes the meeting source unavailable. */
+    /** @param array<int, ?int>|null $secondsByUser Null makes the meeting source unavailable; a null value means that person has no calendar data. */
     public static function fakeMeetingSeconds(?array $secondsByUser): void
     {
         $mock = Mockery::mock(MeasureMeetingTime::class);
