@@ -3,6 +3,8 @@
 declare(strict_types = 1);
 
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Benchmark;
+use Illuminate\Support\Facades\DB;
 use Tests\Support\ActivityBaselineReport;
 
 test('the usual level comes from the 8 weeks before the period and leaves the period out', function () {
@@ -127,4 +129,42 @@ test('history the person discarded from tracked time does not count toward the u
     }
 
     expect(ActivityBaselineReport::rowOf(ActivityBaselineReport::rows($owner), $ana)['usual'])->toBe(70);
+});
+
+test('a long time entry history does not slow the usual level down', function () {
+    ['owner' => $owner, 'organization' => $organization] = reportsOrganization();
+    $ana                                                 = reportsMember($organization, 'Ana');
+    $session                                             = baselineSession($organization, $ana);
+    $projectId                                           = DB::table('tasks')->where('id', $session->task_id)->value('project_id');
+
+    foreach (range(1, 40) as $day) {
+        $from = CarbonImmutable::parse('2026-10-19')->subDays($day)->format('Y-m-d');
+        untrackedActivity($session, $from . ' 09:00', 8 * 60, 70);
+        trackTimeEntry($session, $from . ' 09:00', 8 * 60);
+    }
+
+    $history = CarbonImmutable::parse('2025-06-01 00:00:00');
+
+    foreach (array_chunk(range(0, 500), 100) as $chunk) {
+        DB::table('time_entries')->insert(array_map(fn(int $hour): array => [
+            'organization_id'  => $session->organization_id,
+            'project_id'       => $projectId,
+            'task_id'          => $session->task_id,
+            'user_id'          => $session->user_id,
+            'started_at'       => $history->addHours($hour)->format('Y-m-d H:i:s'),
+            'ended_at'         => $history->addHours($hour)->addMinutes(50)->format('Y-m-d H:i:s'),
+            'captured_seconds' => 3000,
+            'tracked_seconds'  => 3000,
+            'created_at'       => now(),
+            'updated_at'       => now(),
+        ], $chunk));
+    }
+
+    $rows = [];
+    $took = Benchmark::measure(function () use ($owner, &$rows): void {
+        $rows = ActivityBaselineReport::rows($owner);
+    });
+
+    expect(ActivityBaselineReport::rowOf($rows, $ana)['usual'])->toBe(70)
+        ->and($took)->toBeLessThan(1000.0);
 });

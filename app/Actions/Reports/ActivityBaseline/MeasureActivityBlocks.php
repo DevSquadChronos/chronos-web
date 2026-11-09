@@ -13,6 +13,7 @@ use Carbon\CarbonImmutable;
 use DateTimeZone;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Database\Query\JoinClause;
 
 class MeasureActivityBlocks
 {
@@ -118,19 +119,22 @@ class MeasureActivityBlocks
             ->whereIn('user_id', array_keys($timezones))
             ->when($projectIds !== null, fn(Builder $query) => $query->whereIn('task_id', Task::query()->whereIn('project_id', $projectIds ?? [])->select('id')));
 
-        $withinTrackedTime = TimeEntry::query()
-            ->whereColumn('time_entries.user_id', 'sessions.user_id')
-            ->whereColumn('time_entries.started_at', '<=', 'activities.captured_at')
-            ->where(fn(Builder $query) => $query
-                ->whereNull('time_entries.ended_at')
-                ->orWhereColumn('time_entries.ended_at', '>', 'activities.captured_at'))
-            ->when($projectIds !== null, fn(Builder $query) => $query->whereIn('time_entries.project_id', $projectIds ?? []));
+        $entries = TimeEntry::query()
+            ->select('user_id', 'started_at', 'ended_at')
+            ->whereIn('user_id', array_keys($timezones))
+            ->overlapping($from, $to)
+            ->when($projectIds !== null, fn(Builder $query) => $query->whereIn('project_id', $projectIds ?? []));
 
         return Activity::query()
             ->joinSub($sessions, 'sessions', 'sessions.id', '=', 'activities.tracking_session_id')
+            ->joinSub($entries, 'entries', fn(JoinClause $join) => $join
+                ->on('entries.user_id', '=', 'sessions.user_id')
+                ->on('entries.started_at', '<=', 'activities.captured_at')
+                ->where(fn(JoinClause $query) => $query
+                    ->whereNull('entries.ended_at')
+                    ->orWhereColumn('entries.ended_at', '>', 'activities.captured_at')))
             ->where('activities.captured_at', '>=', $from->format($format))
             ->where('activities.captured_at', '<', $to->format($format))
-            ->whereExists($withinTrackedTime)
             ->toBase();
     }
 
