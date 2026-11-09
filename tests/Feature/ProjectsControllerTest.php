@@ -1041,7 +1041,7 @@ test('the projects list runs the same number of queries for one or ten projects'
 
     $seedProjects(9);
 
-    expect(count($visitProjectsList()))->toBe($queriesForOneProject);
+    expect($visitProjectsList())->toHaveCount($queriesForOneProject);
 });
 
 test('the manager filter lists only projects that person manages', function (): void {
