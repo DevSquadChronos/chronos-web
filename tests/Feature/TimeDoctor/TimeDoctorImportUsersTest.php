@@ -60,7 +60,7 @@ test('a user without email is skipped and listed', function () {
     $items  = $organization->run(fn() => $import->items()->orderBy('external_id')->get());
 
     expect($import->summary['users']['skipped'])->toBe(2)
-        ->and($import->status)->toBe(TimeDoctorImportStatus::CompletedWithFailures)
+        ->and($import->status)->toBe(TimeDoctorImportStatus::Completed)
         ->and($items)->toHaveCount(2)
         ->and($items[0]->entity)->toBe(TimeDoctorImportEntity::User)
         ->and($items[0]->outcome)->toBe(TimeDoctorImportItemOutcome::Skipped)

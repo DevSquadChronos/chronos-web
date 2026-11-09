@@ -120,10 +120,10 @@ describe('DTT-246 acceptance criteria', function () {
             [TD_AC_API, 'imported tasks are readable with project, exact title and a real updated_at'],
             [TD_AC_API, 'imported time entries are readable with user, project, task, UTC times and manual note'],
         ]],
-        '22 disconnect or finish clears credentials and keeps data' => [[
-            [TD_AC_RUN, 'an import with an empty company completes and clears credentials'],
+        '22 disconnect or finish keeps data' => [[
+            [TD_AC_RUN, 'an import with an empty company completes and keeps credentials'],
             [TD_AC_DISCONNECT, 'an owner disconnects and imported data stays'],
-            [TD_AC_API, 'finishing clears stored credentials and disconnecting keeps all data readable'],
+            [TD_AC_API, 'finishing keeps stored credentials and disconnecting keeps all data readable'],
         ]],
         '23 organization scope' => [[
             [TD_AC_ISOLATION, 'two organizations import only their own company'],

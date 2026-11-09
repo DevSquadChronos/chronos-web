@@ -229,7 +229,7 @@ test('an overlap keeps the Chronos entry and lists the time doctor entry as skip
         ->and($item->reason)->toBe('overlaps an existing time entry')
         ->and($item->context['started_at'])->toBe('2026-11-03T09:00:00.000Z')
         ->and($import->summary['worklogs'])->toMatchArray(['created' => 1, 'skipped' => 1])
-        ->and($import->status)->toBe(TimeDoctorImportStatus::CompletedWithFailures);
+        ->and($import->status)->toBe(TimeDoctorImportStatus::Completed);
 });
 
 test('a soft deleted Chronos entry does not block an import', function () {

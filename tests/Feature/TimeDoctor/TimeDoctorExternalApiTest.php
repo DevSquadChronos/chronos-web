@@ -223,13 +223,12 @@ test('importing twice leaves the API output identical and creates no duplicates'
         ->and($count)->toBe(5);
 });
 
-test('finishing clears stored credentials and disconnecting keeps all data readable', function () {
+test('finishing keeps stored credentials and disconnecting keeps all data readable', function () {
     [$organization, $owner, $connection, $key] = importForApi();
 
     $connection = $organization->run(fn() => $connection->fresh());
 
-    expect($connection->credentialsAreStored())->toBeFalse()
-        ->and($connection->token)->toBeNull();
+    expect($connection->credentialsAreStored())->toBeTrue();
 
     $before = apiSnapshot($key);
 

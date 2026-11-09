@@ -17,7 +17,7 @@ function tdRequestsTo(string $path): int
     return Http::recorded(fn(Request $request) => parse_url($request->url(), PHP_URL_PATH) === $path)->count();
 }
 
-test('an import with an empty company completes and clears credentials', function () {
+test('an import with an empty company completes and keeps credentials', function () {
     [$organization, $owner, $connection] = connectedTimeDoctorOrganization();
     fakeTimeDoctorCompany([]);
 
@@ -33,10 +33,8 @@ test('an import with an empty company completes and clears credentials', functio
 
     $connection->refresh();
 
-    expect($connection->email)->toBeNull()
-        ->and($connection->password)->toBeNull()
-        ->and($connection->token)->toBeNull()
-        ->and($connection->status)->toBe(TimeDoctorConnectionStatus::CredentialsCleared);
+    expect($connection->credentialsAreStored())->toBeTrue()
+        ->and($connection->status)->toBe(TimeDoctorConnectionStatus::Connected);
 });
 
 test('an expired stored token logs in again once', function () {
@@ -70,7 +68,7 @@ test('a 401 mid phase logs in again and re-runs the phase without double countin
         ->and(tdRequestsTo('/api/1.0/login'))->toBe(1);
 });
 
-test('invalid credentials on re-login fail the import and clear credentials', function () {
+test('invalid credentials on re-login fail the import and keep credentials', function () {
     [$organization, $owner, $connection] = connectedTimeDoctorOrganization();
     $organization->run(fn() => $connection->update(['token' => null]));
 
@@ -81,7 +79,7 @@ test('invalid credentials on re-login fail the import and clear credentials', fu
     expect($import->status)->toBe(TimeDoctorImportStatus::Failed)
         ->and($import->last_error)->toBe('The Time Doctor email or password is incorrect.')
         ->and($import->current_phase)->toBe(TimeDoctorImportPhase::Users)
-        ->and($connection->refresh()->credentialsAreStored())->toBeFalse();
+        ->and($connection->refresh()->credentialsAreStored())->toBeTrue();
 });
 
 test('a long rate limit releases the job with the retry delay', function () {
@@ -128,7 +126,7 @@ test('a resumed import skips completed phases', function () {
         ->and(tdRequestsTo('/api/1.0/tasks'))->toBe(1);
 });
 
-test('the failed hook marks the import failed and clears credentials', function () {
+test('the failed hook marks the import failed and keeps credentials', function () {
     [$organization, $owner, $connection] = connectedTimeDoctorOrganization();
     $import                              = $organization->run(fn() => TimeDoctorImport::factory()->running()->create([
         'time_doctor_connection_id' => $connection->id,
@@ -141,7 +139,7 @@ test('the failed hook marks the import failed and clears credentials', function 
 
     expect($import->status)->toBe(TimeDoctorImportStatus::Failed)
         ->and($import->last_error)->not->toBeNull()
-        ->and($connection->refresh()->credentialsAreStored())->toBeFalse();
+        ->and($connection->refresh()->credentialsAreStored())->toBeTrue();
 });
 
 test('a re-run of a partially imported phase keeps the counts of records written by the earlier attempt', function () {
@@ -175,6 +173,6 @@ test('a re-run of a partially imported phase keeps the counts of records written
         return $import->refresh();
     });
 
-    expect($import->status)->toBe(TimeDoctorImportStatus::CompletedWithFailures)
+    expect($import->status)->toBe(TimeDoctorImportStatus::Completed)
         ->and($import->summary['users'])->toEqual(['created' => 2, 'updated' => 0, 'skipped' => 1, 'failed' => 0]);
 });

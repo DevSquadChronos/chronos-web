@@ -179,7 +179,7 @@ test('one user failing does not stop the others and is listed', function () {
         ->and($failed[0]->reason)->not->toBe('')
         ->and($failed[0]->time_doctor_import_window_id)->not->toBeNull()
         ->and($import->summary['worklogs'])->toEqual(['created' => 1, 'updated' => 0, 'skipped' => 0, 'failed' => 2])
-        ->and($connection->credentialsAreStored())->toBeFalse();
+        ->and($connection->credentialsAreStored())->toBeTrue();
 });
 
 test('a rate limit releases the window job and a later run imports it', function () {

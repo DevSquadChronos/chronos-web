@@ -9,8 +9,6 @@ use App\Models\TimeDoctorImport;
 
 class FailTimeDoctorImport
 {
-    public function __construct(private readonly ClearTimeDoctorCredentials $clearCredentials) {}
-
     /** The phase pointer is kept so a resume continues where the import stopped. */
     public function handle(TimeDoctorImport $import, string $message): void
     {
@@ -19,7 +17,5 @@ class FailTimeDoctorImport
             'last_error'  => $message,
             'finished_at' => now(),
         ]);
-
-        $this->clearCredentials->handle($import);
     }
 }
