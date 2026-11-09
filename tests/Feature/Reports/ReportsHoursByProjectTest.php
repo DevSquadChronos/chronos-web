@@ -14,7 +14,7 @@ function hoursByProjectProject(Organization $organization, string $name): Projec
     return $organization->run(fn() => Project::factory()->create(['name' => $name]));
 }
 
-test('the section is only sent on the overview tab when people match', function () {
+test('the section is only sent on the overview tab when people match', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 
     reportsTrack($organization, $owner, $project);
@@ -25,7 +25,7 @@ test('the section is only sent on the overview tab when people match', function 
         ->and(reportsHoursByProject($owner, ['team' => [DefaultOrganizationRoles::ADMIN]]))->toBeNull();
 });
 
-test('a project share is its tracked time over the total tracked time', function () {
+test('a project share is its tracked time over the total tracked time', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $apollo] = reportsOrganization();
 
     $borealis = hoursByProjectProject($organization, 'Borealis');
@@ -40,7 +40,7 @@ test('a project share is its tracked time over the total tracked time', function
         ->and(collect($section['projects'])->pluck('share', 'name')->all())->toBe(['Borealis' => 75, 'Apollo' => 25]);
 });
 
-test('rounded project shares always add up to 100', function () {
+test('rounded project shares always add up to 100', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $apollo] = reportsOrganization();
 
     $borealis = hoursByProjectProject($organization, 'Borealis');
@@ -57,7 +57,7 @@ test('rounded project shares always add up to 100', function () {
         ->and(array_sum(array_column($section['people'][0]['projects'], 'share')))->toBe(100);
 });
 
-test('projects are ordered by tracked time with a name tie-break and the total is their sum', function () {
+test('projects are ordered by tracked time with a name tie-break and the total is their sum', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $apollo] = reportsOrganization();
 
     $zeta = hoursByProjectProject($organization, 'Zeta');
@@ -74,7 +74,7 @@ test('projects are ordered by tracked time with a name tie-break and the total i
         ->and($section['totalSeconds'])->toBe(4 * HOURS_BY_PROJECT_HOUR);
 });
 
-test('each project lists the people who worked on it with their share of the project', function () {
+test('each project lists the people who worked on it with their share of the project', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 
     $dev = reportsMember($organization, 'Dev One');
@@ -91,7 +91,7 @@ test('each project lists the people who worked on it with their share of the pro
         ->and(array_sum(array_column($row['people'], 'seconds')))->toBe($row['seconds']);
 });
 
-test('the chart shows the five projects with the most time and no other slice', function () {
+test('the chart shows the five projects with the most time and no other slice', function (): void {
     ['owner' => $owner, 'organization' => $organization] = reportsOrganization();
 
     foreach (range(1, 7) as $hours) {
@@ -106,7 +106,7 @@ test('the chart shows the five projects with the most time and no other slice', 
         ->and($section['projectCount'])->toBe(7);
 });
 
-test('the chart shows every project when there are fewer than five', function () {
+test('the chart shows every project when there are fewer than five', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 
     reportsTrack($organization, $owner, $project);
@@ -115,7 +115,7 @@ test('the chart shows every project when there are fewer than five', function ()
     expect(reportsHoursByProject($owner)['slices'])->toHaveCount(2);
 });
 
-test('selecting a project leaves that project alone at one hundred percent', function () {
+test('selecting a project leaves that project alone at one hundred percent', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $apollo] = reportsOrganization();
 
     $borealis = hoursByProjectProject($organization, 'Borealis');
@@ -130,7 +130,7 @@ test('selecting a project leaves that project alone at one hundred percent', fun
         ->and($section['totalSeconds'])->toBe(600);
 });
 
-test('the person and team filters narrow every figure', function () {
+test('the person and team filters narrow every figure', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 
     $dev     = reportsMember($organization, 'Dev One');
@@ -145,7 +145,7 @@ test('the person and team filters narrow every figure', function () {
         ->and(reportsHoursByProject($owner, ['team' => [DefaultOrganizationRoles::MANAGER], 'person' => [$manager->id]])['peopleCount'])->toBe(1);
 });
 
-test('days after today and deleted entries are not counted', function () {
+test('days after today and deleted entries are not counted', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 
     reportsTrack($organization, $owner, $project, '2026-10-27 10:00:00');
@@ -165,7 +165,7 @@ test('days after today and deleted entries are not counted', function () {
     expect(reportsHoursByProject($owner, ['period' => 'this-week'])['totalSeconds'])->toBe(600);
 });
 
-test('a pto day is not counted as project time', function () {
+test('a pto day is not counted as project time', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $apollo] = reportsOrganization();
 
     reportsTrack($organization, $owner, $apollo, seconds: 2 * HOURS_BY_PROJECT_HOUR);
@@ -179,7 +179,7 @@ test('a pto day is not counted as project time', function () {
         ->and($section['people'][0]['mainProject'])->toBe(['id' => $apollo->id, 'name' => 'Apollo']);
 });
 
-test('the period follows the viewer timezone', function () {
+test('the period follows the viewer timezone', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 
     $owner->update(['timezone' => 'Europe/Berlin']);
@@ -190,7 +190,7 @@ test('the period follows the viewer timezone', function () {
         ->and(reportsHoursByProject($owner, ['period' => 'this-week'])['totalSeconds'])->toBe(600);
 });
 
-test('people who matched but tracked nothing give an empty section', function () {
+test('people who matched but tracked nothing give an empty section', function (): void {
     ['owner' => $owner] = reportsOrganization();
 
     $section = reportsHoursByProject($owner);
@@ -201,7 +201,7 @@ test('people who matched but tracked nothing give an empty section', function ()
         ->and($section['projectCount'])->toBe(0);
 });
 
-test('each person lists their projects with their share of the person and a main project', function () {
+test('each person lists their projects with their share of the person and a main project', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $apollo] = reportsOrganization();
 
     $borealis = hoursByProjectProject($organization, 'Borealis');
@@ -220,7 +220,7 @@ test('each person lists their projects with their share of the person and a main
         ->and(array_sum(array_column($person['projects'], 'seconds')))->toBe($person['seconds']);
 });
 
-test('the main project of a tie is the first by name', function () {
+test('the main project of a tie is the first by name', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $apollo] = reportsOrganization();
 
     $zeta     = hoursByProjectProject($organization, 'Zeta');
@@ -233,7 +233,7 @@ test('the main project of a tie is the first by name', function () {
     expect(reportsHoursByProject($owner)['people'][0]['mainProject']['name'])->toBe('Apollo');
 });
 
-test('people are ordered by tracked time and a person on several projects counts once', function () {
+test('people are ordered by tracked time and a person on several projects counts once', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $apollo] = reportsOrganization();
 
     $borealis = hoursByProjectProject($organization, 'Borealis');
@@ -251,7 +251,7 @@ test('people are ordered by tracked time and a person on several projects counts
         ->and(array_sum(array_column($section['people'], 'seconds')))->toBe($section['totalSeconds']);
 });
 
-test('with a project filter a person only lists the selected project', function () {
+test('with a project filter a person only lists the selected project', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $apollo] = reportsOrganization();
 
     $borealis = hoursByProjectProject($organization, 'Borealis');

@@ -66,7 +66,7 @@ test('the project filter for a product manager never lists someone outside their
     expect(reportsOfferedPeople($props))->toBe(['Alice Peer']);
 });
 
-test('hours by project counts only the time of people and projects a product manager can see', function () {
+test('hours by project counts only the time of people and projects a product manager can see', function (): void {
     ['manager' => $manager, 'organization' => $organization, 'shared' => $shared, 'other' => $other] = reportsManagerOrganization();
 
     $alice = $organization->users()->where('name', 'Alice Peer')->firstOrFail();
@@ -87,7 +87,7 @@ test('hours by project counts only the time of people and projects a product man
         ->and($section['peopleCount'])->toBe(2);
 });
 
-test('hours by project counts only the time of people and projects a product manager can see', function () {
+test('hours by project counts only the time of people and projects a product manager can see', function (): void {
     ['manager' => $manager, 'organization' => $organization, 'shared' => $shared, 'other' => $other] = reportsManagerOrganization();
 
     $alice = $organization->users()->where('name', 'Alice Peer')->firstOrFail();
@@ -143,7 +143,7 @@ test('a role with nobody in the visible set is still listed with a zero count', 
         ->and($teams[DefaultOrganizationRoles::ADMIN]['count'])->toBe(0);
 });
 
-test('hours by project lists only people a product manager can see in the person grouping', function () {
+test('hours by project lists only people a product manager can see in the person grouping', function (): void {
     ['manager' => $manager, 'organization' => $organization, 'shared' => $shared, 'other' => $other] = reportsManagerOrganization();
 
     $alice = $organization->users()->where('name', 'Alice Peer')->firstOrFail();
@@ -160,7 +160,7 @@ test('hours by project lists only people a product manager can see in the person
         ->and(array_column($people[0]['projects'], 'name'))->toBe(['Apollo']);
 });
 
-test('hours by project lists only people a product manager can see in the person grouping', function () {
+test('hours by project lists only people a product manager can see in the person grouping', function (): void {
     ['manager' => $manager, 'organization' => $organization, 'shared' => $shared, 'other' => $other] = reportsManagerOrganization();
 
     $alice = $organization->users()->where('name', 'Alice Peer')->firstOrFail();

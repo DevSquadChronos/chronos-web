@@ -101,7 +101,7 @@ test('a user of one organization cannot export the overview of another', functio
         ->assertNotFound();
 });
 
-test('hours by project never mixes two organizations', function () {
+test('hours by project never mixes two organizations', function (): void {
     ['owner' => $ownerA, 'organization' => $organizationA, 'project' => $projectA] = reportsOrganization();
 
     $ownerB        = User::factory()->withOrganization(role: DefaultOrganizationRoles::OWNER)->create(['name' => 'Bella Boss']);
@@ -121,7 +121,7 @@ test('hours by project never mixes two organizations', function () {
         ->and($section['peopleCount'])->toBe(1);
 });
 
-test('the hours by project export never contains another organization', function () {
+test('the hours by project export never contains another organization', function (): void {
     ['owner' => $ownerA, 'organization' => $organizationA, 'project' => $projectA] = reportsOrganization();
 
     $ownerB        = User::factory()->withOrganization(role: DefaultOrganizationRoles::OWNER)->create(['name' => 'Bella Boss']);
@@ -141,7 +141,7 @@ test('the hours by project export never contains another organization', function
         ->and($content)->not->toContain('Bella Boss');
 });
 
-test('a user of one organization cannot export the hours by project of another', function () {
+test('a user of one organization cannot export the hours by project of another', function (): void {
     ['owner' => $ownerA] = reportsOrganization();
 
     $ownerB = User::factory()->withOrganization(role: DefaultOrganizationRoles::OWNER)->create();

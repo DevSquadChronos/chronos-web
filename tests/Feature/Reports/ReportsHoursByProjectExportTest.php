@@ -36,7 +36,7 @@ function hoursByProjectExportProject(Organization $organization, string $name): 
     return $organization->run(fn() => Project::factory()->create(['name' => $name]));
 }
 
-test('the export has one line per project and person with their tracked time', function () {
+test('the export has one line per project and person with their tracked time', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $apollo] = reportsOrganization();
 
     $borealis = hoursByProjectExportProject($organization, 'Borealis');
@@ -56,7 +56,7 @@ test('the export has one line per project and person with their tracked time', f
         ]);
 });
 
-test('a pto day is left out of the export', function () {
+test('a pto day is left out of the export', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $apollo] = reportsOrganization();
 
     reportsTrack($organization, $owner, $apollo, seconds: 3600);
@@ -70,7 +70,7 @@ test('a pto day is left out of the export', function () {
     ]);
 });
 
-test('grouped by person the file lists each person with their projects first', function () {
+test('grouped by person the file lists each person with their projects first', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $apollo] = reportsOrganization();
 
     $borealis = hoursByProjectExportProject($organization, 'Borealis');
@@ -86,7 +86,7 @@ test('grouped by person the file lists each person with their projects first', f
         ->toBe(['Olivia Owner / Borealis', 'Olivia Owner / Apollo', 'Dev One / Apollo']);
 });
 
-test('an invalid grouping is refused', function () {
+test('an invalid grouping is refused', function (): void {
     ['owner' => $owner, 'organization' => $organization] = reportsOrganization();
 
     actingAs($owner)
@@ -94,7 +94,7 @@ test('an invalid grouping is refused', function () {
         ->assertSessionHasErrors('group');
 });
 
-test('the period and filters apply to the export', function () {
+test('the period and filters apply to the export', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $apollo] = reportsOrganization();
 
     $borealis = hoursByProjectExportProject($organization, 'Borealis');
@@ -116,7 +116,7 @@ test('the period and filters apply to the export', function () {
         ->and($lines(['period' => 'this-month']))->toBe(['Apollo / Dev One', 'Apollo / Olivia Owner', 'Borealis / Dev One']);
 });
 
-test('a product manager only exports the people they manage', function () {
+test('a product manager only exports the people they manage', function (): void {
     ['manager' => $manager, 'organization' => $organization, 'shared' => $shared, 'other' => $other] = reportsManagerOrganization();
 
     $alice = $organization->users()->where('name', 'Alice Peer')->firstOrFail();
@@ -131,7 +131,7 @@ test('a product manager only exports the people they manage', function () {
     expect(array_map(fn(array $row) => array_slice($row, 0, 2), array_slice($rows, 1)))->toBe([['Apollo', 'Alice Peer']]);
 });
 
-test('names that look like formulas are escaped', function () {
+test('names that look like formulas are escaped', function (): void {
     ['owner' => $owner, 'organization' => $organization] = reportsOrganization();
 
     $evil = hoursByProjectExportProject($organization, '=HYPERLINK("http://evil")');
@@ -145,7 +145,7 @@ test('names that look like formulas are escaped', function () {
         ->and($row[1])->toBe("'@Olivia");
 });
 
-test('the export is only the header when no one matches', function () {
+test('the export is only the header when no one matches', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 
     reportsTrack($organization, $owner, $project);
@@ -155,7 +155,7 @@ test('the export is only the header when no one matches', function () {
     expect(hoursByProjectCsv($response))->toBe([HOURS_BY_PROJECT_EXPORT_HEADER]);
 });
 
-test('the file is a csv download named after the period', function () {
+test('the file is a csv download named after the period', function (): void {
     ['owner' => $owner, 'organization' => $organization] = reportsOrganization();
 
     actingAs($owner)
@@ -165,7 +165,7 @@ test('the file is a csv download named after the period', function () {
         ->assertHeader('Content-Type', 'text/csv; charset=UTF-8');
 });
 
-test('a developer and a guest are refused', function () {
+test('a developer and a guest are refused', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -176,7 +176,7 @@ test('a developer and a guest are refused', function () {
         ->assertForbidden();
 });
 
-test('the export is throttled to ten requests a minute', function () {
+test('the export is throttled to ten requests a minute', function (): void {
     ['owner' => $owner, 'organization' => $organization] = reportsOrganization();
 
     $url = reportsHoursByProjectExportUrl($organization);
