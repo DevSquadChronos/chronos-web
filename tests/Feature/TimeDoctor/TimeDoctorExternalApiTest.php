@@ -102,7 +102,7 @@ test('imported users are readable with deactivated ones flagged', function () {
 
     $users = collect(apiGet($key, 'api.external.users.index')->assertOk()->json('data'))->keyBy('email');
 
-    expect($users->keys()->sort()->values()->all())->toBe(['ana@example.com', 'bob@example.com', 'cid@example.com', $owner->email])
+    expect($users->keys()->sort()->values()->all())->toBe(collect(['ana@example.com', 'bob@example.com', 'cid@example.com', $owner->email])->sort()->values()->all())
         ->and($users['ana@example.com']['name'])->toBe('Ana Silva')
         ->and($users['ana@example.com']['active'])->toBeTrue()
         ->and($users['ana@example.com']['deactivated_at'])->toBeNull()
