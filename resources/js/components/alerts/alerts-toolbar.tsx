@@ -90,7 +90,7 @@ export default function AlertsToolbar({
                         size="sm"
                         aria-label="Alert type"
                         className={cn(
-                            'w-[168px] shrink-0',
+                            'h-[42px] w-[168px] shrink-0',
                             type === null && 'text-muted-foreground',
                         )}
                     >
@@ -113,7 +113,7 @@ export default function AlertsToolbar({
                     aria-label="Search alerts"
                     value={search}
                     onChange={(event) => onSearchChange(event.target.value)}
-                    className="w-[260px] max-w-full shrink-0"
+                    className="w-[260px] max-w-full shrink-0 [&>input]:h-[42px]"
                 />
             </div>
         </div>

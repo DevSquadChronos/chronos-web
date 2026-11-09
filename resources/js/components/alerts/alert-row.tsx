@@ -120,11 +120,13 @@ export default function AlertRow({
             <td className={ALERT_CELL_CLASSES}>
                 <TwoLine
                     title={alert.projectsLabel}
-                    meta={`${alert.peopleLabel} · ${alert.reachLabel}`}
+                    meta={`${alert.peopleLabel} · reaches ${alert.reachLabel}`}
                 />
             </td>
             <td className={ALERT_CELL_CLASSES}>
-                <span className="block truncate">{alert.notifiesLabel}</span>
+                <span className="block truncate" title={alert.notifiesLabel}>
+                    {alert.notifiesLabel}
+                </span>
             </td>
             <td className={`${ALERT_CELL_CLASSES} relative z-10`}>
                 <Switch

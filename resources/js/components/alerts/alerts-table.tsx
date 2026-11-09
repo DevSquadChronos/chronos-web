@@ -29,14 +29,14 @@ export default function AlertsTable({
         <div className="overflow-hidden rounded-2xl border border-border bg-card">
             <div className="overflow-x-auto">
                 <table
-                    className="w-full min-w-[880px] table-fixed"
+                    className="w-full min-w-[980px] table-fixed"
                     aria-busy={body === undefined ? undefined : true}
                 >
                     <caption className="sr-only">Alerts</caption>
                     <colgroup>
-                        <col className="w-[36%]" />
-                        <col className="w-[18%]" />
-                        <col className="w-[26%]" />
+                        <col className="w-[30%]" />
+                        <col className="w-[190px]" />
+                        <col className="w-[28%]" />
                         <col className="w-[20%]" />
                         <col className="w-[88px]" />
                         <col className="w-[68px]" />
