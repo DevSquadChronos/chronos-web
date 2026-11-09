@@ -74,6 +74,16 @@ test('the person filter narrows the rows', function () {
     expect(array_column($rows, 'name'))->toBe(['Ana']);
 });
 
+test('the team filter narrows the rows to that role', function () {
+    ['owner' => $owner, 'organization' => $organization] = reportsOrganization();
+    reportsMember($organization, 'Dev One');
+    reportsMember($organization, 'Pat Manager', DefaultOrganizationRoles::MANAGER);
+
+    $rows = ActivityBaselineReport::rows($owner, [...ActivityBaselineReport::MONDAY, 'team' => [DefaultOrganizationRoles::MANAGER]]);
+
+    expect(array_column($rows, 'name'))->toBe(['Pat Manager']);
+});
+
 test('the project filter only counts activity tracked on those projects', function () {
     ['owner' => $owner, 'organization' => $organization, 'project' => $apollo] = reportsOrganization();
     $other                                                                     = $organization->run(fn() => Project::factory()->create(['name' => 'Borealis']));

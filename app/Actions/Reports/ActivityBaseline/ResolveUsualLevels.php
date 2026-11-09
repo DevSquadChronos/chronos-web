@@ -13,7 +13,7 @@ class ResolveUsualLevels
 
     public const int MIN_TRACKED_DAYS = 10;
 
-    public function __construct(private readonly MeasureActivityBlocks $measureActivityBlocks) {}
+    public function __construct(private readonly MeasureDailyActivityTotals $measureDailyActivityTotals) {}
 
     /**
      * @param array<int, string> $timezones person id => timezone
@@ -30,7 +30,7 @@ class ResolveUsualLevels
         foreach (collect($timezones)->groupBy(fn(string $timezone) => $timezone, preserveKeys: true) as $timezone => $group) {
             $to = CarbonImmutable::createFromFormat('Y-m-d H:i:s', $periodStartDate . ' 00:00:00', $timezone);
 
-            foreach ($this->measureActivityBlocks->dailyTotals($group->all(), $timezone, $to->subDays(self::BASELINE_DAYS)->utc(), $to->utc(), $projectIds) as $day) {
+            foreach ($this->measureDailyActivityTotals->handle($group->all(), $timezone, $to->subDays(self::BASELINE_DAYS)->utc(), $to->utc(), $projectIds) as $day) {
                 $sums[$day['userId']] += $day['activitySum'];
                 $minutes[$day['userId']] += $day['minutes'];
                 $days[$day['userId']]++;

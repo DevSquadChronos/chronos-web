@@ -168,3 +168,16 @@ test('minutes the person discarded from tracked time are ignored', function () {
     expect($row['flaggedPeriods'])->toBe([])
         ->and($row['activity'])->toBe(72);
 });
+
+test('a manual entry over minutes the person discarded does not bring them back', function () {
+    [$owner, $mia, $session] = miaMonday();
+
+    trackActivity($session, '2026-10-19 09:00', 60, 72);
+    untrackedActivity($session, '2026-10-19 10:00', 40, 0);
+    userDashboardEntry($owner->currentOrganization, $mia, CarbonImmutable::parse('2026-10-19 10:00:00', 'UTC'), 40 * 60, ['manually_adjusted_at' => now()]);
+
+    $row = ActivityBaselineReport::rowOf(ActivityBaselineReport::rows($owner), $mia);
+
+    expect($row['flaggedPeriods'])->toBe([])
+        ->and($row['activity'])->toBe(72);
+});

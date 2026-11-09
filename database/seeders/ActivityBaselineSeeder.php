@@ -9,6 +9,7 @@ use App\Models\Project;
 use App\Models\Task;
 use App\Models\TimeEntry;
 use App\Models\TrackingSession;
+use App\Models\TrackingSessionPeriod;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Carbon\CarbonImmutable;
@@ -186,7 +187,14 @@ class ActivityBaselineSeeder extends Seeder
                 DB::table('activities')->insert($chunk);
             }
 
-            $this->timeEntry($user, $project, $task, $start, count($rows) * 60);
+            $entry = $this->timeEntry($user, $project, $task, $start, count($rows) * 60);
+
+            TrackingSessionPeriod::query()->create([
+                'tracking_session_id' => $session->id,
+                'time_entry_id'       => $entry->id,
+                'started_at'          => $entry->started_at,
+                'ended_at'            => $entry->ended_at,
+            ]);
         }
     }
 
@@ -198,9 +206,9 @@ class ActivityBaselineSeeder extends Seeder
         return $minute % 2 === 0 ? [$activity, $lower] : [$lower, $activity];
     }
 
-    private function timeEntry(User $user, Project $project, Task $task, CarbonImmutable $startedAt, int $seconds): void
+    private function timeEntry(User $user, Project $project, Task $task, CarbonImmutable $startedAt, int $seconds): TimeEntry
     {
-        TimeEntry::factory()->create([
+        return TimeEntry::factory()->create([
             'user_id'          => $user->id,
             'project_id'       => $project->id,
             'task_id'          => $task->id,

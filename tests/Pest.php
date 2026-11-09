@@ -586,23 +586,31 @@ function untrackedActivity(TrackingSession $session, string $from, int $minutes,
 }
 
 /**
- * A finished time entry covering `$minutes` from `$from` on the session's task, so its activity counts as tracked time.
+ * A finished time entry covering `$minutes` from `$from` on the session's task, with the timer period that produced it, so its activity counts as tracked time.
  */
 function trackTimeEntry(TrackingSession $session, string $from, int $minutes, string $timezone = 'UTC'): void
 {
     $start = CarbonImmutable::parse($from, $timezone)->utc();
+    $span  = ['started_at' => $start->format('Y-m-d H:i:s'), 'ended_at' => $start->addMinutes($minutes)->format('Y-m-d H:i:s')];
 
-    DB::table('time_entries')->insert([
-        'organization_id'  => $session->organization_id,
-        'project_id'       => DB::table('tasks')->where('id', $session->task_id)->value('project_id'),
-        'task_id'          => $session->task_id,
-        'user_id'          => $session->user_id,
-        'started_at'       => $start->format('Y-m-d H:i:s'),
-        'ended_at'         => $start->addMinutes($minutes)->format('Y-m-d H:i:s'),
+    $entryId = DB::table('time_entries')->insertGetId([
+        'organization_id' => $session->organization_id,
+        'project_id'      => DB::table('tasks')->where('id', $session->task_id)->value('project_id'),
+        'task_id'         => $session->task_id,
+        'user_id'         => $session->user_id,
+        ...$span,
         'captured_seconds' => $minutes * 60,
         'tracked_seconds'  => $minutes * 60,
         'created_at'       => now(),
         'updated_at'       => now(),
+    ]);
+
+    DB::table('tracking_session_periods')->insert([
+        'tracking_session_id' => $session->id,
+        'time_entry_id'       => $entryId,
+        ...$span,
+        'created_at' => now(),
+        'updated_at' => now(),
     ]);
 }
 

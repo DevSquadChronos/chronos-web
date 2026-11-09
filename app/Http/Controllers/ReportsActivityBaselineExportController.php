@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace App\Http\Controllers;
 
 use App\Actions\Reports\ActivityBaseline\BuildActivityBaselineExport;
+use App\Actions\Reports\ActivityBaseline\BuildFlaggedPeriodsExport;
 use App\Actions\Reports\ResolveReportQuery;
 use App\Actions\Reports\ResolveReportWindow;
 use App\DTO\Reports\ReportQueryDTO;
@@ -20,17 +21,18 @@ class ReportsActivityBaselineExportController
     public function __construct(
         private readonly ResolveReportWindow $resolveReportWindow,
         private readonly ResolveReportQuery $resolveReportQuery,
-        private readonly BuildActivityBaselineExport $export,
+        private readonly BuildActivityBaselineExport $buildActivityBaselineExport,
+        private readonly BuildFlaggedPeriodsExport $buildFlaggedPeriodsExport,
     ) {}
 
     public function baseline(ReportsRequest $request, #[CurrentUser] User $user): StreamedResponse
     {
-        return $this->export->baseline($user, $this->query($request, $user));
+        return $this->buildActivityBaselineExport->handle($user, $this->query($request, $user));
     }
 
     public function flaggedPeriods(ReportsRequest $request, #[CurrentUser] User $user): StreamedResponse
     {
-        return $this->export->flaggedPeriods($user, $this->query($request, $user));
+        return $this->buildFlaggedPeriodsExport->handle($user, $this->query($request, $user));
     }
 
     private function query(ReportsRequest $request, User $user): ReportQueryDTO
