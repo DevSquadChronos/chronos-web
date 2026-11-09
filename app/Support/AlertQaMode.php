@@ -4,8 +4,6 @@ declare(strict_types = 1);
 
 namespace App\Support;
 
-use Illuminate\Support\Facades\App;
-
 /**
  * The QA mode gate, plus the trigger option lists widened with the short QA windows for faster alert
  * testing. Callers decide which list to use with enabled(): the widened list in QA mode, the normal
@@ -15,7 +13,7 @@ final class AlertQaMode
 {
     public static function enabled(): bool
     {
-        return !App::isProduction();
+        return !app()->isProduction();
     }
 
     /** @return array<int, string> */
