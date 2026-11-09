@@ -43,7 +43,7 @@ export default function ClientPaginationFooter({
 }: Props) {
     const pageCount = Math.ceil(total / perPage);
 
-    if (pageCount <= 1) {
+    if (total === 0) {
         return null;
     }
 
@@ -51,12 +51,12 @@ export default function ClientPaginationFooter({
     const to = Math.min(page * perPage, total);
 
     return (
-        <div className="flex flex-col gap-3 border-t border-slate-200 px-5 py-4 @min-[640px]:flex-row @min-[640px]:items-center @min-[640px]:justify-between dark:border-slate-700">
-            <p className="hidden text-sm text-muted-foreground @min-[640px]:block">
-                Showing {from}–{to} of {total}
+        <div className="flex flex-col gap-3 border-t border-border p-4 @min-[640px]:flex-row @min-[640px]:items-center @min-[640px]:justify-between">
+            <p className="hidden text-[13px]/[18px] font-medium text-muted-foreground @min-[640px]:block">
+                {from}–{to} of {total} entries
             </p>
             <Pagination className="mx-auto w-fit @min-[640px]:mx-0">
-                <PaginationContent className="gap-3">
+                <PaginationContent className="gap-2">
                     <PaginationItem>
                         <button
                             type="button"

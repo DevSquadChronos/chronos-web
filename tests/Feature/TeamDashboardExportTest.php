@@ -82,7 +82,7 @@ test('rows list closed entries by person then start, in the viewer local time, a
     userDashboardEntry($organization, $lead, teamExportLocal('2026-10-07 09:26'), 34 * 60, ['project_id' => $project->id, 'task_id' => $task->id]);
     userDashboardEntry($organization, $bruno, teamExportLocal('2026-10-07 10:00'), 600, ['project_id' => $project->id, 'manually_adjusted_at' => now()]);
     userDashboardEntry($organization, $bruno, teamExportLocal('2026-10-06 22:30'), 3600 + 5, ['project_id' => $project->id]);
-    userDashboardEntry($organization, $lead, teamExportLocal('2026-10-07 11:00'), 0, ['project_id' => $project->id, 'ended_at' => null]);
+    userDashboardEntry($organization, $lead, teamExportLocal('2026-10-07 12:00'), 0, ['project_id' => $project->id, 'ended_at' => null]);
 
     leadEveryProject($lead);
 

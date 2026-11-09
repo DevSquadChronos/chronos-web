@@ -10,6 +10,7 @@ use App\Models\Project;
 use App\Models\Role;
 use App\Models\Task;
 use App\Models\TaskTemplate;
+use App\Models\Timebox;
 use App\Models\TimeEntry;
 use App\Models\UsbDeviceEvent;
 use App\Models\UsbVolumeFile;
@@ -206,6 +207,35 @@ test('the usb devices tab of a member of another organization is not found', fun
         ->get(route('members.show', ['organization' => $a->slug, 'user' => $outsider->id, 'tab' => 'usb-devices']))
         ->assertNotFound();
 });
+
+test('a timebox on a task of another organization cannot be reached through an own organization', function (string $method, string $routeName, array $payload) {
+    $a      = Organization::factory()->create();
+    $b      = Organization::factory()->create();
+    $member = activeMemberOf($a);
+
+    $b->users()->attach($member, ['role_id' => $b->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
+
+    $project = $b->run(fn(): Project => Project::factory()->create());
+    attachToProject($b, $project, $member);
+
+    $task = $b->run(fn(): Task => Task::factory()->create(['project_id' => $project->id]));
+    $b->run(fn() => Timebox::factory()->create(['user_id' => $member->id, 'task_id' => $task->id, 'limit_seconds' => 7200]));
+
+    $before = DB::table('timeboxes')->get()->toArray();
+
+    $this->withHeaders(tokenHeaderFor($member))->json(
+        $method,
+        route($routeName, ['organization' => $a->slug, 'taskId' => $task->id]),
+        $payload,
+    )->assertNotFound();
+
+    expect(DB::table('timeboxes')->get()->toArray())->toEqual($before);
+})->with([
+    'create'              => ['POST', 'api.organizations.tasks.timebox.store', ['limit_seconds' => 3600, 'counts' => 'today', 'on_limit' => 'notify', 'warn_before_limit' => true]],
+    'edit'                => ['PATCH', 'api.organizations.tasks.timebox.update', ['limit_seconds' => 3600, 'counts' => 'today', 'on_limit' => 'notify', 'warn_before_limit' => true]],
+    'remove'              => ['DELETE', 'api.organizations.tasks.timebox.destroy', []],
+    'record notification' => ['POST', 'api.organizations.tasks.timebox.notifications.store', ['kind' => 'limit']],
+]);
 
 test('the git remotes tab of a member of another organization is not found', function () {
     $owner    = User::factory()->withOrganization()->create();
