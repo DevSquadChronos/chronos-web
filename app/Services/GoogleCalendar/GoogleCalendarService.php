@@ -27,6 +27,8 @@ class GoogleCalendarService
 
     private const int MAX_EVENTS = 250;
 
+    private const int MAX_PAGES = 10;
+
     private const int TIMEOUT_SECONDS = 10;
 
     private const int CONNECT_TIMEOUT_SECONDS = 5;
@@ -57,29 +59,39 @@ class GoogleCalendarService
      */
     public function listEvents(string $accessToken, CarbonInterface $from, CarbonInterface $to): array
     {
-        $response = $this->send(self::EVENTS_URL, fn(PendingRequest $request) => $request->withToken($accessToken)->get(self::EVENTS_URL, [
-            'timeMin'      => $from->toImmutable()->utc()->toIso8601ZuluString('millisecond'),
-            'timeMax'      => $to->toImmutable()->utc()->toIso8601ZuluString('millisecond'),
-            'singleEvents' => 'true',
-            'orderBy'      => 'startTime',
-            'eventTypes'   => 'default',
-            'maxResults'   => self::MAX_EVENTS,
-        ]), $this->revokedOrUnreachable(...));
+        $events    = [];
+        $pageToken = null;
 
-        $timezone = $response->json('timeZone');
-        $items    = $response->json('items');
+        for ($page = 0; $page < self::MAX_PAGES; $page++) {
+            $response = $this->send(self::EVENTS_URL, fn(PendingRequest $request) => $request->withToken($accessToken)->get(self::EVENTS_URL, array_filter([
+                'timeMin'      => $from->toImmutable()->utc()->toIso8601ZuluString('millisecond'),
+                'timeMax'      => $to->toImmutable()->utc()->toIso8601ZuluString('millisecond'),
+                'singleEvents' => 'true',
+                'orderBy'      => 'startTime',
+                'eventTypes'   => 'default',
+                'maxResults'   => self::MAX_EVENTS,
+                'pageToken'    => $pageToken,
+            ], fn(mixed $value) => !is_null($value))), $this->revokedOrUnreachable(...));
 
-        if (!is_string($timezone) || !is_array($items)) {
-            throw GoogleCalendarConnectionFailed::unreachable();
-        }
+            $timezone = $response->json('timeZone');
+            $items    = $response->json('items');
 
-        $events = [];
+            if (!is_string($timezone) || !is_array($items)) {
+                throw GoogleCalendarConnectionFailed::unreachable();
+            }
 
-        foreach (array_filter($items, is_array(...)) as $item) {
-            $event = GoogleCalendarEvent::fromArray($item, $timezone);
+            foreach (array_filter($items, is_array(...)) as $item) {
+                $event = GoogleCalendarEvent::fromArray($item, $timezone);
 
-            if ($event instanceof GoogleCalendarEvent) {
-                $events[] = $event;
+                if ($event instanceof GoogleCalendarEvent) {
+                    $events[] = $event;
+                }
+            }
+
+            $pageToken = $response->json('nextPageToken');
+
+            if (!is_string($pageToken) || $pageToken === '') {
+                break;
             }
         }
 
