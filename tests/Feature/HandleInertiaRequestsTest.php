@@ -165,7 +165,7 @@ test('can.organization.manageIntegrations is false for managers, developers and 
     }
 });
 
-test('can.organization.viewReports is true for owners, admins and managers and false for a developer', function (string $role, bool $expected) {
+test('can.organization.viewReports is true for owners, admins and managers and false for a developer', function (string $role, bool $expected): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 

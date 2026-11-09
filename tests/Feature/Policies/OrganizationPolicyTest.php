@@ -232,7 +232,7 @@ test('a non-member can view none of the dashboards', function (): void {
         ->and($stranger->can('viewUserDashboard', $organization))->toBeFalse();
 });
 
-test('owner, admin and manager can view reports', function (string $role) {
+test('owner, admin and manager can view reports', function (string $role): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $user         = activeMemberOf($organization, $role);
@@ -244,7 +244,7 @@ test('owner, admin and manager can view reports', function (string $role) {
     DefaultOrganizationRoles::MANAGER,
 ]);
 
-test('a member and a non-member cannot view reports', function () {
+test('a member and a non-member cannot view reports', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -252,7 +252,7 @@ test('a member and a non-member cannot view reports', function () {
         ->and(User::factory()->create()->can('viewReports', $organization))->toBeFalse();
 });
 
-test('a custom role cannot view reports even when it holds the dashboard permissions', function () {
+test('a custom role cannot view reports even when it holds the dashboard permissions', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 

@@ -7,7 +7,7 @@ use App\Actions\Reports\ResolveReportWindow;
 use App\Enums\ReportPeriod;
 use App\Enums\ReportTab;
 
-test('the resolved people are every match, unpaginated and ordered by name', function () {
+test('the resolved people are every match, unpaginated and ordered by name', function (): void {
     ['owner' => $owner, 'organization' => $organization] = reportsOrganization();
 
     $expected = [$owner->id];

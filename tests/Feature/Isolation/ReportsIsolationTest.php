@@ -10,7 +10,7 @@ use Carbon\CarbonImmutable;
 
 use function Pest\Laravel\actingAs;
 
-test('reports never mix two organizations', function () {
+test('reports never mix two organizations', function (): void {
     ['owner' => $ownerA, 'organization' => $organizationA, 'project' => $projectA] = reportsOrganization();
 
     $ownerB        = User::factory()->withOrganization(role: DefaultOrganizationRoles::OWNER)->create(['name' => 'Bella Boss']);
@@ -33,7 +33,7 @@ test('reports never mix two organizations', function () {
     $organizationA->run(fn() => expect(Project::query()->whereKey($projectB->id)->exists())->toBeFalse());
 });
 
-test('a user of one organization cannot open the reports of another', function () {
+test('a user of one organization cannot open the reports of another', function (): void {
     ['owner' => $ownerA] = reportsOrganization();
 
     $ownerB = User::factory()->withOrganization(role: DefaultOrganizationRoles::OWNER)->create();
