@@ -53,13 +53,15 @@ test('creating a task returns it as a pinned task list row', function () {
 
     $response->assertCreated();
     $response->assertExactJson(['task' => [
-        'id'                    => $task->id,
-        'title'                 => 'Write release notes',
-        'jira_key'              => null,
-        'project'               => ['id' => $project->id, 'name' => 'Chronos'],
-        'tracked_seconds_today' => 0,
-        'pinned_today'          => true,
-        'requested_by'          => ['id' => $member->id, 'name' => $member->name, 'avatar' => $member->avatar],
+        'id'                       => $task->id,
+        'title'                    => 'Write release notes',
+        'jira_key'                 => null,
+        'project'                  => ['id' => $project->id, 'name' => 'Chronos'],
+        'tracked_seconds_today'    => 0,
+        'tracked_seconds_all_time' => 0,
+        'pinned_today'             => true,
+        'requested_by'             => ['id' => $member->id, 'name' => $member->name, 'avatar' => $member->avatar],
+        'timebox'                  => null,
     ]]);
 });
 

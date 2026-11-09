@@ -68,7 +68,7 @@ test('idle time is capped per person at that person tracked time', function () {
     $member       = activeMemberOf($organization);
 
     userDashboardEntry($organization, $lead, teamSummaryLocal('2026-10-07 08:00'), 3600);
-    userDashboardEntry($organization, $member, teamSummaryLocal('2026-10-07 08:00'), 120);
+    userDashboardEntry($organization, $member, teamSummaryLocal('2026-10-07 08:00'), 90);
 
     $organization->run(function () use ($lead, $member) {
         $ownerSession  = TrackingSession::factory()->startedBy($lead)->create();
@@ -78,9 +78,8 @@ test('idle time is capped per person at that person tracked time', function () {
             Activity::factory()->forSession($ownerSession)->idle()->at(teamSummaryLocal('2026-10-07 08:00')->addMinutes($minute))->create();
         }
 
-        foreach (range(1, 5) as $minute) {
-            Activity::factory()->forSession($memberSession)->idle()->at(teamSummaryLocal('2026-10-07 08:00')->addMinutes($minute))->create();
-        }
+        Activity::factory()->forSession($memberSession)->idle()->at(teamSummaryLocal('2026-10-07 08:00')->addSeconds(30))->create();
+        Activity::factory()->forSession($memberSession)->idle()->at(teamSummaryLocal('2026-10-07 08:01'))->create();
 
         Activity::factory()->forSession($ownerSession)->active()->at(teamSummaryLocal('2026-10-07 09:00'))->create();
         Activity::factory()->forSession($ownerSession)->idle()->at(teamSummaryLocal('2026-10-06 23:59'))->create();
@@ -88,7 +87,7 @@ test('idle time is capped per person at that person tracked time', function () {
 
     leadEveryProject($lead);
 
-    expect(teamDashboardSlot($lead, 'summary')['idleSeconds'])->toBe(600 + 120);
+    expect(teamDashboardSlot($lead, 'summary')['idleSeconds'])->toBe(600 + 90);
 });
 
 test('working now counts running sessions synced or active in the last five minutes', function () {
