@@ -13,11 +13,11 @@ function teamProjectsLead(): User
     return teamLead(['timezone' => 'UTC']);
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-10-07 15:00:00', 'UTC'));
 });
 
-test('top projects ranks the selected people time, keeps five and rolls the rest into other', function () {
+test('top projects ranks the selected people time, keeps five and rolls the rest into other', function (): void {
     $lead         = teamProjectsLead();
     $organization = $lead->currentOrganization;
     $member       = activeMemberOf($organization);
@@ -45,7 +45,7 @@ test('top projects ranks the selected people time, keeps five and rolls the rest
     ]);
 });
 
-test('top tasks lists the five longest tasks and time without a task has no title', function () {
+test('top tasks lists the five longest tasks and time without a task has no title', function (): void {
     $lead         = teamProjectsLead();
     $organization = $lead->currentOrganization;
     $member       = activeMemberOf($organization);
@@ -77,7 +77,7 @@ test('top tasks lists the five longest tasks and time without a task has no titl
         ]);
 });
 
-test('only the selected people count', function () {
+test('only the selected people count', function (): void {
     $lead         = teamProjectsLead();
     $organization = $lead->currentOrganization;
     $member       = activeMemberOf($organization);
@@ -93,7 +93,7 @@ test('only the selected people count', function () {
         ->and(teamDashboardSlot($lead, 'topTasks', ['people' => [$member->id]])['tasks'][0]['seconds'])->toBe(300);
 });
 
-test('the project filter and the manager restriction narrow the ranking', function () {
+test('the project filter and the manager restriction narrow the ranking', function (): void {
     $lead         = teamProjectsLead();
     $organization = $lead->currentOrganization;
     $manager      = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
@@ -120,7 +120,7 @@ test('the project filter and the manager restriction narrow the ranking', functi
         ->and(array_column(teamDashboardSlot($lead, 'topProjects')['slices'], 'label'))->toBe(['Other', 'Own']);
 });
 
-test('the payloads are empty for a window with no time', function () {
+test('the payloads are empty for a window with no time', function (): void {
     $lead = teamProjectsLead();
 
     leadEveryProject($lead);

@@ -15,7 +15,7 @@ use Laravel\Socialite\Two\InvalidStateException;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Http::preventStrayRequests();
 
     config()->set('services.google.calendar_redirect', 'https://chronos.test/integrations/google-calendar/callback');
@@ -41,7 +41,7 @@ function mockGoogleCalendarRedirect(string $target): void
     Socialite::shouldReceive('redirect')->andReturn(new RedirectResponse($target));
 }
 
-test('a member starts the google consent for their own account', function () {
+test('a member starts the google consent for their own account', function (): void {
     $organization = User::factory()->withOrganization()->create()->currentOrganization;
     $member       = activeMemberOf($organization);
 
@@ -55,7 +55,7 @@ test('a member starts the google consent for their own account', function () {
         ->assertSessionHas('google_calendar_oauth', ['organization' => $organization->slug, 'user_id' => $member->id]);
 });
 
-test('the callback stores the connection with encrypted tokens', function () {
+test('the callback stores the connection with encrypted tokens', function (): void {
     $this->freezeSecond();
 
     $owner        = User::factory()->withOrganization()->create();
@@ -80,7 +80,7 @@ test('the callback stores the connection with encrypted tokens', function () {
         ->and(DB::table('google_calendar_connections')->value('refresh_token'))->not->toBe('refresh-token');
 });
 
-test('the callback refuses the connection and explains why', function (array $approvedScopes, ?string $refreshToken, string $message) {
+test('the callback refuses the connection and explains why', function (array $approvedScopes, ?string $refreshToken, string $message): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -99,7 +99,7 @@ test('the callback refuses the connection and explains why', function (array $ap
     'no refresh token'         => [[ConnectGoogleCalendar::CALENDAR_SCOPE], null, 'Google Calendar was not connected. Please try again.'],
 ]);
 
-test('the callback keeps nothing when the user cancels the consent', function () {
+test('the callback keeps nothing when the user cancels the consent', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -115,7 +115,7 @@ test('the callback keeps nothing when the user cancels the consent', function ()
     expect(GoogleCalendarConnection::query()->count())->toBe(0);
 });
 
-test('the callback refuses a consent the signed in user did not start', function (bool $startedByAnotherUser) {
+test('the callback refuses a consent the signed in user did not start', function (bool $startedByAnotherUser): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $session      = $startedByAnotherUser ? ['google_calendar_oauth' => googleCalendarOAuthSession($organization, User::factory()->create())] : [];
@@ -132,7 +132,7 @@ test('the callback refuses a consent the signed in user did not start', function
     expect(GoogleCalendarConnection::query()->count())->toBe(0);
 })->with(['no pending consent' => false, 'consent started by another user' => true]);
 
-test('the callback reports a failed code exchange', function () {
+test('the callback reports a failed code exchange', function (): void {
     Exceptions::fake();
 
     $owner        = User::factory()->withOrganization()->create();
@@ -154,7 +154,7 @@ test('the callback reports a failed code exchange', function () {
     expect(GoogleCalendarConnection::query()->count())->toBe(0);
 });
 
-test('connecting again with another account replaces the single connection', function () {
+test('connecting again with another account replaces the single connection', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -175,7 +175,7 @@ test('connecting again with another account replaces the single connection', fun
         ->and($connection->refresh_token)->toBe('new-refresh');
 });
 
-test('connect is throttled after ten attempts a minute', function () {
+test('connect is throttled after ten attempts a minute', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $connectUrl   = route('integrations.google-calendar.connect', ['organization' => $organization->slug]);

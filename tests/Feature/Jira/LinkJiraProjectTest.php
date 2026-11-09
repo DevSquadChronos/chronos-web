@@ -33,7 +33,7 @@ function linkJiraProjectRoute(Organization $organization, int $jiraProjectId): s
     return route('integrations.jira.projects.link', ['organization' => $organization->slug, 'jiraProject' => $jiraProjectId]);
 }
 
-test('the owner links a jira project to a chronos project', function () {
+test('the owner links a jira project to a chronos project', function (): void {
     [$owner, $organization, $jiraProject, $project] = jiraLinkSetup();
 
     actingAs($owner)
@@ -45,7 +45,7 @@ test('the owner links a jira project to a chronos project', function () {
     expect($organization->run(fn() => $jiraProject->refresh()->project_id))->toBe($project->id);
 });
 
-test('changing the chronos project replaces the link', function () {
+test('changing the chronos project replaces the link', function (): void {
     [$owner, $organization, $jiraProject, $project] = jiraLinkSetup();
 
     $other = $organization->run(function () use ($jiraProject, $project) {
@@ -62,7 +62,7 @@ test('changing the chronos project replaces the link', function () {
     expect($organization->run(fn() => $jiraProject->refresh()->project_id))->toBe($other->id);
 });
 
-test('a null project unlinks the jira project', function () {
+test('a null project unlinks the jira project', function (): void {
     [$owner, $organization, $jiraProject, $project] = jiraLinkSetup();
 
     $organization->run(fn() => $jiraProject->update(['project_id' => $project->id]));
@@ -75,7 +75,7 @@ test('a null project unlinks the jira project', function () {
     expect($organization->run(fn() => $jiraProject->refresh()->project_id))->toBeNull();
 });
 
-test('linking clears the new mark and unlinking leaves it as it was', function () {
+test('linking clears the new mark and unlinking leaves it as it was', function (): void {
     [$owner, $organization, $jiraProject, $project] = jiraLinkSetup(['is_new' => true]);
 
     $other = $organization->run(fn() => JiraProject::factory()->for($jiraProject->jiraConnection)->newlySynced()->create());
@@ -87,7 +87,7 @@ test('linking clears the new mark and unlinking leaves it as it was', function (
         ->and($organization->run(fn() => $other->refresh()->is_new))->toBeTrue();
 });
 
-test('an archived chronos project can be linked', function () {
+test('an archived chronos project can be linked', function (): void {
     [$owner, $organization, $jiraProject] = jiraLinkSetup();
 
     $archived = $organization->run(fn() => Project::factory()->archived()->create());
@@ -100,7 +100,7 @@ test('an archived chronos project can be linked', function () {
     expect($organization->run(fn() => $jiraProject->refresh()->project_id))->toBe($archived->id);
 });
 
-test('the google calendar system project cannot be linked', function () {
+test('the google calendar system project cannot be linked', function (): void {
     [$owner, $organization, $jiraProject] = jiraLinkSetup();
 
     $calendarProject = $organization->run(fn() => Project::factory()->create(['name' => Project::CALENDAR_NAME, 'is_calendar' => true]));
@@ -112,7 +112,7 @@ test('the google calendar system project cannot be linked', function () {
     expect($organization->run(fn() => $jiraProject->refresh()->project_id))->toBeNull();
 });
 
-test('two jira projects can link to the same chronos project', function () {
+test('two jira projects can link to the same chronos project', function (): void {
     [$owner, $organization, $jiraProject, $project] = jiraLinkSetup();
 
     $second = $organization->run(fn() => JiraProject::factory()->for($jiraProject->jiraConnection)->create());
@@ -123,7 +123,7 @@ test('two jira projects can link to the same chronos project', function () {
     expect($organization->run(fn() => JiraProject::query()->where('project_id', $project->id)->count()))->toBe(2);
 });
 
-test('a workspace admin can link', function () {
+test('a workspace admin can link', function (): void {
     [, $organization, $jiraProject, $project] = jiraLinkSetup();
 
     actingAs(activeMemberOf($organization, DefaultOrganizationRoles::ADMIN))
@@ -133,7 +133,7 @@ test('a workspace admin can link', function () {
     expect($organization->run(fn() => $jiraProject->refresh()->project_id))->toBe($project->id);
 });
 
-test('managers and members are forbidden from linking', function (string $role) {
+test('managers and members are forbidden from linking', function (string $role): void {
     [, $organization, $jiraProject, $project] = jiraLinkSetup();
 
     actingAs(activeMemberOf($organization, $role))
@@ -143,7 +143,7 @@ test('managers and members are forbidden from linking', function (string $role) 
     expect($organization->run(fn() => $jiraProject->refresh()->project_id))->toBeNull();
 })->with([DefaultOrganizationRoles::MANAGER, DefaultOrganizationRoles::MEMBER]);
 
-test('an unknown chronos project is rejected', function () {
+test('an unknown chronos project is rejected', function (): void {
     [$owner, $organization, $jiraProject] = jiraLinkSetup();
 
     actingAs($owner)
@@ -153,7 +153,7 @@ test('an unknown chronos project is rejected', function () {
     expect($organization->run(fn() => $jiraProject->refresh()->project_id))->toBeNull();
 });
 
-test('an unknown jira project is not found', function () {
+test('an unknown jira project is not found', function (): void {
     [$owner, $organization, , $project] = jiraLinkSetup();
 
     actingAs($owner)
@@ -161,7 +161,7 @@ test('an unknown jira project is not found', function () {
         ->assertNotFound();
 });
 
-test('linking creates the tasks and unlinking retires them without touching time entries', function () {
+test('linking creates the tasks and unlinking retires them without touching time entries', function (): void {
     [$owner, $organization, $jiraProject, $project] = jiraLinkSetup();
 
     $jiraTask = $organization->run(fn() => JiraTask::factory()->for($jiraProject)->create(['key' => 'MOB-1', 'name' => 'Login screen']));
@@ -182,7 +182,7 @@ test('linking creates the tasks and unlinking retires them without touching time
 
     actingAs($owner)->put(linkJiraProjectRoute($organization, $jiraProject->id), ['project_id' => null])->assertRedirect();
 
-    $organization->run(function () use ($task, $snapshot) {
+    $organization->run(function () use ($task, $snapshot): void {
         expect($task->refresh()->jira_task_id)->toBeNull()
             ->and(TimeEntry::query()->get(['id', 'task_id', 'project_id', 'tracked_seconds'])->toArray())->toBe($snapshot);
     });

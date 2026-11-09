@@ -6,13 +6,13 @@ use App\Models\Role;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 
-test('withOrganization defaults to owner', function () {
+test('withOrganization defaults to owner', function (): void {
     $user = User::factory()->withOrganization()->create();
 
     expect($user->isOwnerOf($user->currentOrganization))->toBeTrue();
 });
 
-test('withOrganization can assign a non-owner role', function () {
+test('withOrganization can assign a non-owner role', function (): void {
     $user = User::factory()->withOrganization(role: DefaultOrganizationRoles::MANAGER)->create();
 
     $role = $user->organizationRole($user->currentOrganization);

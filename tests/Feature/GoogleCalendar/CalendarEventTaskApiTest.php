@@ -21,7 +21,7 @@ use function Pest\Laravel\putJson;
 
 const STANDUP_EVENT_ID = '7kq0abc_20261106T123000Z';
 
-beforeEach(function () {
+beforeEach(function (): void {
     Http::preventStrayRequests();
 
     $this->travelTo(CarbonImmutable::parse('2026-11-06T15:00:00Z'));
@@ -81,7 +81,7 @@ function calendarEventTaskOf(Project $calendarProject, User $owner, array $attri
     ]);
 }
 
-test('an event becomes a task of the organization google calendar project', function () {
+test('an event becomes a task of the organization google calendar project', function (): void {
     $organization = Organization::factory()->create();
     $member       = calendarConnectedMemberOf($organization);
 
@@ -112,7 +112,7 @@ test('an event becomes a task of the organization google calendar project', func
         && $request->hasHeader('Authorization', 'Bearer fresh-access'));
 });
 
-test('asking again returns the same task with what was pinned, tracked and timeboxed', function () {
+test('asking again returns the same task with what was pinned, tracked and timeboxed', function (): void {
     $organization = Organization::factory()->create();
     $member       = calendarConnectedMemberOf($organization);
     $headers      = tokenHeaderFor($member);
@@ -130,7 +130,7 @@ test('asking again returns the same task with what was pinned, tracked and timeb
         'warn_before_limit' => true,
     ], $headers)->assertCreated();
 
-    $organization->run(function () use ($member, $taskId) {
+    $organization->run(function () use ($member, $taskId): void {
         $projectId = Task::query()->findOrFail($taskId)->project_id;
 
         foreach ([now()->subHours(2), now()->subDay()] as $startedAt) {
@@ -154,13 +154,13 @@ test('asking again returns the same task with what was pinned, tracked and timeb
         ->assertJsonPath('task.timebox.limit_seconds', 3600)
         ->assertJsonPath('task.timebox.remaining_seconds', 2400);
 
-    $organization->run(function () {
+    $organization->run(function (): void {
         expect(Task::query()->count())->toBe(1)
             ->and(Project::query()->count())->toBe(1);
     });
 });
 
-test('colleagues attending the same meeting each get a task of their own', function () {
+test('colleagues attending the same meeting each get a task of their own', function (): void {
     $organization = Organization::factory()->create();
     $member       = calendarConnectedMemberOf($organization);
     $colleague    = calendarConnectedMemberOf($organization);
@@ -174,7 +174,7 @@ test('colleagues attending the same meeting each get a task of their own', funct
         ->and($organization->run(fn() => Task::query()->orderBy('id')->pluck('user_id')->all()))->toBe([$member->id, $colleague->id]);
 });
 
-test('the same event becomes a separate task in each organization of the member', function () {
+test('the same event becomes a separate task in each organization of the member', function (): void {
     $organization      = Organization::factory()->create();
     $otherOrganization = Organization::factory()->create();
     $member            = calendarConnectedMemberOf($organization);
@@ -192,7 +192,7 @@ test('the same event becomes a separate task in each organization of the member'
         ->and($otherOrganization->run(fn() => [Task::query()->sole()->id, Project::query()->sole()->id]))->toBe([$otherTask['id'], $otherTask['project']['id']]);
 });
 
-test('a long event name is cut to fit the task title', function () {
+test('a long event name is cut to fit the task title', function (): void {
     $organization = Organization::factory()->create();
     $member       = calendarConnectedMemberOf($organization);
 
@@ -203,7 +203,7 @@ test('a long event name is cut to fit the task title', function () {
         ->assertJsonPath('task.title', str_repeat('é', 255));
 });
 
-test('a user project named Google Calendar is never reused', function () {
+test('a user project named Google Calendar is never reused', function (): void {
     $organization = Organization::factory()->create();
     $member       = calendarConnectedMemberOf($organization);
     $userProject  = $organization->run(fn() => Project::factory()->create(['name' => 'Google Calendar']));
@@ -218,7 +218,7 @@ test('a user project named Google Calendar is never reused', function () {
         ->and($organization->run(fn() => Project::query()->findOrFail($projectId)->is_calendar))->toBeTrue();
 });
 
-test('a member without a calendar connection is told to connect it and google is not called', function () {
+test('a member without a calendar connection is told to connect it and google is not called', function (): void {
     $organization = Organization::factory()->create();
 
     postJson(calendarEventTaskUrl($organization), [], tokenHeaderFor(activeMemberOf($organization)))
@@ -228,7 +228,7 @@ test('a member without a calendar connection is told to connect it and google is
     Http::assertNothingSent();
 });
 
-test('revoked google access drops the connection and is reported as not connected', function () {
+test('revoked google access drops the connection and is reported as not connected', function (): void {
     $organization = Organization::factory()->create();
     $member       = calendarConnectedMemberOf($organization);
 
@@ -240,7 +240,7 @@ test('revoked google access drops the connection and is reported as not connecte
         ->and($organization->run(fn() => Task::query()->count()))->toBe(0);
 });
 
-test('an event the member does not have in their calendar is not found', function (int $status, array $overrides) {
+test('an event the member does not have in their calendar is not found', function (int $status, array $overrides): void {
     $organization = Organization::factory()->create();
     $member       = calendarConnectedMemberOf($organization);
 
@@ -250,7 +250,7 @@ test('an event the member does not have in their calendar is not found', functio
 
     postJson(calendarEventTaskUrl($organization), [], tokenHeaderFor($member))->assertNotFound();
 
-    $organization->run(function () {
+    $organization->run(function (): void {
         expect(Task::query()->count())->toBe(0)
             ->and(Project::query()->count())->toBe(0);
     });
@@ -261,7 +261,7 @@ test('an event the member does not have in their calendar is not found', functio
     'declined'  => [200, ['attendees' => [['email' => 'me@example.com', 'self' => true, 'responseStatus' => 'declined']]]],
 ]);
 
-test('an unreachable google is reported as unavailable', function () {
+test('an unreachable google is reported as unavailable', function (): void {
     $organization = Organization::factory()->create();
     $member       = calendarConnectedMemberOf($organization);
 
@@ -272,7 +272,7 @@ test('an unreachable google is reported as unavailable', function () {
     expect(GoogleCalendarConnection::query()->count())->toBe(1);
 });
 
-test('a user outside the organization is forbidden and google is not called', function () {
+test('a user outside the organization is forbidden and google is not called', function (): void {
     $organization = Organization::factory()->create();
     $outsider     = calendarConnectedMemberOf(Organization::factory()->create());
 
@@ -281,12 +281,12 @@ test('a user outside the organization is forbidden and google is not called', fu
     Http::assertNothingSent();
 });
 
-test('the task list carries only the caller own event tasks of the last 45 days', function () {
+test('the task list carries only the caller own event tasks of the last 45 days', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $colleague    = activeMemberOf($organization);
 
-    $organization->run(function () use ($member, $colleague) {
+    $organization->run(function () use ($member, $colleague): void {
         $project = Project::factory()->create(['name' => 'Atlas']);
         joinCalendarTestProject($project, $member);
         Task::factory()->create(['project_id' => $project->id, 'title' => 'Offline sync', 'created_at' => now()->subDays(100)]);
@@ -307,7 +307,7 @@ test('the task list carries only the caller own event tasks of the last 45 days'
         ->and($tasks[1]['project']['name'])->toBe('Google Calendar');
 });
 
-test('the projects list never offers the google calendar project', function () {
+test('the projects list never offers the google calendar project', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
 
@@ -324,7 +324,7 @@ test('the projects list never offers the google calendar project', function () {
         ->assertExactJson(['projects' => [['id' => $project->id, 'name' => 'Atlas']]]);
 });
 
-test('time tracked on an event task is recorded on the google calendar project', function () {
+test('time tracked on an event task is recorded on the google calendar project', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $headers      = tokenHeaderFor($member);
@@ -354,7 +354,7 @@ test('time tracked on an event task is recorded on the google calendar project',
         ->assertJsonPath('entries.0.task.id', $task->id);
 });
 
-test('a colleague can neither pin nor track someone else event task', function () {
+test('a colleague can neither pin nor track someone else event task', function (): void {
     $organization = Organization::factory()->create();
     $owner        = activeMemberOf($organization);
     $colleague    = activeMemberOf($organization);

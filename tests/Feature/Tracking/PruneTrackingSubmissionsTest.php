@@ -5,7 +5,7 @@ declare(strict_types = 1);
 use App\Models\Organization;
 use App\Models\TrackingSubmission;
 
-test('old processed and failed submissions are pruned and the rest is kept', function () {
+test('old processed and failed submissions are pruned and the rest is kept', function (): void {
     $organization = Organization::factory()->create();
 
     $kept = $organization->run(function (): array {

@@ -27,7 +27,7 @@ function meetingTaskOf(Organization $organization, User $member): array
     });
 }
 
-test('an entry tracked on a meeting can have its times changed', function (string $actorRole) {
+test('an entry tracked on a meeting can have its times changed', function (string $actorRole): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $member       = activeMemberOf($organization);
@@ -51,7 +51,7 @@ test('an entry tracked on a meeting can have its times changed', function (strin
         ->and($entry->task_id)->toBe($meetingTask->id);
 })->with(['member', 'admin']);
 
-test('an entry on a project the member has left still cannot be saved as it is', function () {
+test('an entry on a project the member has left still cannot be saved as it is', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -68,7 +68,7 @@ test('an entry on a project the member has left still cannot be saved as it is',
         ->assertSessionHasErrors('project_id');
 });
 
-test('an entry cannot be moved onto a meeting task', function () {
+test('an entry cannot be moved onto a meeting task', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -83,7 +83,7 @@ test('an entry cannot be moved onto a meeting task', function () {
     expect($organization->run(fn() => TimeEntry::query()->findOrFail($entry->id)->project_id))->toBe($project->id);
 });
 
-test('an entry tracked on a meeting keeps the meeting only as a pair', function (string $swapped, string $errorField) {
+test('an entry tracked on a meeting keeps the meeting only as a pair', function (string $swapped, string $errorField): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);

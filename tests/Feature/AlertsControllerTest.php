@@ -38,10 +38,10 @@ function alertRow(User $viewer, Organization $organization, Alert $alert): array
     return collect($rows)->firstWhere('id', $alert->id);
 }
 
-test('an owner sees every alert with the active and paused counts', function () {
+test('an owner sees every alert with the active and paused counts', function (): void {
     [$owner, $organization] = alertsOwner();
 
-    $organization->run(function () {
+    $organization->run(function (): void {
         Alert::factory()->count(3)->create();
         Alert::factory()->paused()->create();
     });
@@ -56,10 +56,10 @@ test('an owner sees every alert with the active and paused counts', function () 
             ->where('filters', ['status' => 'all', 'type' => null, 'search' => null]));
 });
 
-test('alerts are listed newest first', function () {
+test('alerts are listed newest first', function (): void {
     [$owner, $organization] = alertsOwner();
 
-    $organization->run(function () {
+    $organization->run(function (): void {
         Alert::factory()->create(['name' => 'Oldest', 'created_at' => now()->subDays(2)]);
         Alert::factory()->create(['name' => 'Newest', 'created_at' => now()]);
         Alert::factory()->create(['name' => 'Middle', 'created_at' => now()->subDay()]);
@@ -73,7 +73,7 @@ test('alerts are listed newest first', function () {
             ->where('alerts.2.name', 'Oldest'));
 });
 
-test('a member without the manage alerts permission is forbidden', function () {
+test('a member without the manage alerts permission is forbidden', function (): void {
     [, $organization] = alertsOwner();
 
     actingAs(activeMemberOf($organization))
@@ -81,7 +81,7 @@ test('a member without the manage alerts permission is forbidden', function () {
         ->assertForbidden();
 });
 
-test('a custom role holding the manage alerts permission can open the alerts page', function () {
+test('a custom role holding the manage alerts permission can open the alerts page', function (): void {
     [, $organization] = alertsOwner();
 
     $role = $organization->run(fn() => Role::factory()->withPermissions(OrganizationPermission::ManageAlerts)->create());
@@ -93,7 +93,7 @@ test('a custom role holding the manage alerts permission can open the alerts pag
         ->assertOk();
 });
 
-test('each row carries the type label, trigger summary and notifies label', function (Closure $factory, string $typeLabel, string $summary) {
+test('each row carries the type label, trigger summary and notifies label', function (Closure $factory, string $typeLabel, string $summary): void {
     [$owner, $organization] = alertsOwner();
 
     $alert = $organization->run(fn() => $factory()->create());
@@ -111,7 +111,7 @@ test('each row carries the type label, trigger summary and notifies label', func
     'idle after two hours' => [fn() => Alert::factory()->idle(20, 2), 'Idle time', 'Idle above 20% · after 2h tracked'],
 ]);
 
-test('notifies lists the recipients in a fixed order', function (array $recipients, string $label) {
+test('notifies lists the recipients in a fixed order', function (array $recipients, string $label): void {
     [$owner, $organization] = alertsOwner();
 
     $alert = $organization->run(fn() => Alert::factory()->notifying(...$recipients)->create());
@@ -123,7 +123,7 @@ test('notifies lists the recipients in a fixed order', function (array $recipien
     'no one'             => [[], 'No one'],
 ]);
 
-test('a paused alert reports itself as inactive', function () {
+test('a paused alert reports itself as inactive', function (): void {
     [$owner, $organization] = alertsOwner();
 
     $alert = $organization->run(fn() => Alert::factory()->paused()->create());
@@ -131,7 +131,7 @@ test('a paused alert reports itself as inactive', function () {
     expect(alertRow($owner, $organization, $alert)['active'])->toBeFalse();
 });
 
-test('applies to names the scope of projects', function () {
+test('applies to names the scope of projects', function (): void {
     [$owner, $organization] = alertsOwner();
 
     [$all, $single, $several] = $organization->run(function () {
@@ -150,7 +150,7 @@ test('applies to names the scope of projects', function () {
         ->and(alertRow($owner, $organization, $several)['projectsLabel'])->toBe('2 projects');
 });
 
-test('archived projects drop out of the scope and the reach', function () {
+test('archived projects drop out of the scope and the reach', function (): void {
     [$owner, $organization] = alertsOwner();
     $member                 = activeMemberOf($organization);
 
@@ -173,7 +173,7 @@ test('archived projects drop out of the scope and the reach', function () {
         ]);
 });
 
-test('reach counts each active member of the scoped projects once', function () {
+test('reach counts each active member of the scoped projects once', function (): void {
     [$owner, $organization] = alertsOwner();
     $both                   = activeMemberOf($organization);
     $onlyFirst              = activeMemberOf($organization);
@@ -202,7 +202,7 @@ test('reach counts each active member of the scoped projects once', function () 
     ]);
 });
 
-test('teams filter the reach by role and show the current role names', function () {
+test('teams filter the reach by role and show the current role names', function (): void {
     [$owner, $organization] = alertsOwner();
     activeMemberOf($organization);
     activeMemberOf($organization);
@@ -229,7 +229,7 @@ test('teams filter the reach by role and show the current role names', function 
     ]);
 });
 
-test('a team whose role was deleted drops out of the label and the reach', function () {
+test('a team whose role was deleted drops out of the label and the reach', function (): void {
     [$owner, $organization] = alertsOwner();
 
     $alert = $organization->run(function () {
@@ -246,7 +246,7 @@ test('a team whose role was deleted drops out of the label and the reach', funct
     ]);
 });
 
-test('people filter the reach to the chosen members', function () {
+test('people filter the reach to the chosen members', function (): void {
     [$owner, $organization] = alertsOwner();
     $chosen                 = activeMemberOf($organization);
     $other                  = activeMemberOf($organization);
@@ -272,14 +272,14 @@ test('people filter the reach to the chosen members', function () {
     ]);
 });
 
-test('the listing runs the same number of queries for one alert or twenty', function () {
+test('the listing runs the same number of queries for one alert or twenty', function (): void {
     [$owner, $organization] = alertsOwner();
 
     $organization->run(fn() => Alert::factory()->create());
 
     $one = count(capturedQueries(fn() => actingAs($owner->fresh())->get(alertsUrl($organization))->assertOk()));
 
-    $organization->run(function () {
+    $organization->run(function (): void {
         $project = Project::factory()->create();
         $role    = Role::factory()->create();
 
@@ -293,10 +293,10 @@ test('the listing runs the same number of queries for one alert or twenty', func
     expect($twenty)->toBe($one);
 });
 
-test('status, type and search combine to narrow the list', function () {
+test('status, type and search combine to narrow the list', function (): void {
     [$owner, $organization] = alertsOwner();
 
-    $organization->run(function () {
+    $organization->run(function (): void {
         Alert::factory()->estimate()->create(['name' => 'Estimate warning']);
         Alert::factory()->estimate()->paused()->create(['name' => 'Paused estimate warning']);
         Alert::factory()->estimate()->create(['name' => 'Budget guard', 'message' => 'You are over budget on {task}.']);
@@ -313,10 +313,10 @@ test('status, type and search combine to narrow the list', function () {
             ->where('counts', ['all' => 4, 'active' => 3, 'paused' => 1]));
 });
 
-test('the paused tab only lists paused alerts', function () {
+test('the paused tab only lists paused alerts', function (): void {
     [$owner, $organization] = alertsOwner();
 
-    $organization->run(function () {
+    $organization->run(function (): void {
         Alert::factory()->create(['name' => 'Running']);
         Alert::factory()->paused()->create(['name' => 'On hold']);
     });
@@ -326,10 +326,10 @@ test('the paused tab only lists paused alerts', function () {
         ->assertInertia(fn(Assert $page) => $page->has('alerts', 1)->where('alerts.0.name', 'On hold'));
 });
 
-test('the search matches the message and ignores case', function () {
+test('the search matches the message and ignores case', function (): void {
     [$owner, $organization] = alertsOwner();
 
-    $organization->run(function () {
+    $organization->run(function (): void {
         Alert::factory()->idle()->create(['name' => 'Away check', 'message' => 'Your idle time today is {idle}.']);
         Alert::factory()->hourly()->create(['name' => 'Hourly check-in', 'message' => 'You have added {hours} to {task}.']);
     });
@@ -339,7 +339,7 @@ test('the search matches the message and ignores case', function () {
         ->assertInertia(fn(Assert $page) => $page->has('alerts', 1)->where('alerts.0.name', 'Away check'));
 });
 
-test('unknown status and type values fall back to the defaults', function () {
+test('unknown status and type values fall back to the defaults', function (): void {
     [$owner, $organization] = alertsOwner();
 
     $organization->run(fn() => Alert::factory()->count(2)->create());
@@ -352,7 +352,7 @@ test('unknown status and type values fall back to the defaults', function () {
             ->where('filters', ['status' => 'all', 'type' => null, 'search' => null]));
 });
 
-test('a search longer than one hundred characters is rejected', function () {
+test('a search longer than one hundred characters is rejected', function (): void {
     [$owner, $organization] = alertsOwner();
 
     actingAs($owner)
@@ -360,7 +360,7 @@ test('a search longer than one hundred characters is rejected', function () {
         ->assertSessionHasErrors('search');
 });
 
-test('an organization with no alerts gets an empty list and zero counts', function () {
+test('an organization with no alerts gets an empty list and zero counts', function (): void {
     [$owner, $organization] = alertsOwner();
 
     actingAs($owner)
@@ -372,7 +372,7 @@ test('an organization with no alerts gets an empty list and zero counts', functi
             ->where('counts', ['all' => 0, 'active' => 0, 'paused' => 0]));
 });
 
-test('the alerts list has no open alert sheet', function () {
+test('the alerts list has no open alert sheet', function (): void {
     [$owner, $organization] = alertsOwner();
 
     actingAs($owner)
@@ -384,7 +384,7 @@ test('the alerts list has no open alert sheet', function () {
             ->missing('formOptions'));
 });
 
-test('new alert opens the alert sheet over the list with the defaults', function () {
+test('new alert opens the alert sheet over the list with the defaults', function (): void {
     [$owner, $organization] = alertsOwner();
 
     $organization->run(fn() => Alert::factory()->create());
@@ -420,7 +420,7 @@ test('new alert opens the alert sheet over the list with the defaults', function
             ->has('formOptions'));
 });
 
-test('opening the alert sheet from the list reloads only the sheet props', function () {
+test('opening the alert sheet from the list reloads only the sheet props', function (): void {
     [$owner, $organization] = alertsOwner();
 
     $organization->run(fn() => Alert::factory()->create());
@@ -437,7 +437,7 @@ test('opening the alert sheet from the list reloads only the sheet props', funct
                 ->missing('filters')));
 });
 
-test('edit alert opens the alert sheet with the stored values', function () {
+test('edit alert opens the alert sheet with the stored values', function (): void {
     [$owner, $organization] = alertsOwner();
 
     $alert = $organization->run(fn() => Alert::factory()
@@ -472,7 +472,7 @@ test('edit alert opens the alert sheet with the stored values', function () {
             ->where('editor.summary.notifiesLabel', 'Member · Manager'));
 });
 
-test('the alert sheet summary of an alert matches its list row', function () {
+test('the alert sheet summary of an alert matches its list row', function (): void {
     [$owner, $organization] = alertsOwner();
 
     $alert = $organization->run(fn() => Alert::factory()->idle(25, 3)->notifying(AlertRecipient::Admin)->create());
@@ -485,7 +485,7 @@ test('the alert sheet summary of an alert matches its list row', function () {
         ])->all()));
 });
 
-test('the alert sheet offers active projects, active members and the organization roles', function () {
+test('the alert sheet offers active projects, active members and the organization roles', function (): void {
     [$owner, $organization] = alertsOwner();
     $member                 = activeMemberOf($organization);
     $deactivated            = activeMemberOf($organization);
@@ -537,7 +537,7 @@ test('the alert sheet offers active projects, active members and the organizatio
         });
 });
 
-test('the alert sheet is forbidden without the manage alerts permission', function () {
+test('the alert sheet is forbidden without the manage alerts permission', function (): void {
     [, $organization] = alertsOwner();
     $member           = activeMemberOf($organization);
 
@@ -552,7 +552,7 @@ test('the alert sheet is forbidden without the manage alerts permission', functi
         ->assertForbidden();
 });
 
-test('editing another organization alert is not found', function () {
+test('editing another organization alert is not found', function (): void {
     [$owner, $organization] = alertsOwner();
     [, $otherOrganization]  = alertsOwner();
 
@@ -563,7 +563,7 @@ test('editing another organization alert is not found', function () {
         ->assertNotFound();
 });
 
-test('editing an alert that does not exist is not found', function () {
+test('editing an alert that does not exist is not found', function (): void {
     [$owner, $organization] = alertsOwner();
 
     actingAs($owner)
@@ -599,7 +599,7 @@ function storeAlertUrl(Organization $organization): string
     return route('alerts.store', ['organization' => $organization->slug]);
 }
 
-test('creating an alert saves only the chosen type trigger and redirects to the unfiltered list', function (array $overrides, array $expected) {
+test('creating an alert saves only the chosen type trigger and redirects to the unfiltered list', function (array $overrides, array $expected): void {
     [$owner, $organization] = alertsOwner();
 
     actingAs($owner)
@@ -628,7 +628,7 @@ test('creating an alert saves only the chosen type trigger and redirects to the 
     ],
 ]);
 
-test('creating an alert keeps only the chosen audience ids', function () {
+test('creating an alert keeps only the chosen audience ids', function (): void {
     [$owner, $organization] = alertsOwner();
     $member                 = activeMemberOf($organization);
     $role                   = $organization->run(fn() => Role::factory()->create());
@@ -667,7 +667,7 @@ test('creating an alert keeps only the chosen audience ids', function () {
     ]);
 });
 
-test('a new alert is trimmed, always active and listed first', function () {
+test('a new alert is trimmed, always active and listed first', function (): void {
     [$owner, $organization] = alertsOwner();
 
     $this->travel(-1)->days();
@@ -688,7 +688,7 @@ test('a new alert is trimmed, always active and listed first', function () {
         ->assertInertia(fn(Assert $page) => $page->where('alerts.0.name', 'Estimate warning'));
 });
 
-test('creating an alert is forbidden without the manage alerts permission', function () {
+test('creating an alert is forbidden without the manage alerts permission', function (): void {
     [, $organization] = alertsOwner();
     $member           = activeMemberOf($organization);
 
@@ -699,7 +699,7 @@ test('creating an alert is forbidden without the manage alerts permission', func
     expect($organization->run(fn() => Alert::query()->count()))->toBe(0);
 });
 
-test('creating an alert refuses values outside the options or the organization', function (Closure $payload, string $field) {
+test('creating an alert refuses values outside the options or the organization', function (Closure $payload, string $field): void {
     [$owner, $organization] = alertsOwner();
     [, $otherOrganization]  = alertsOwner();
 
@@ -736,7 +736,7 @@ function updateAlertUrl(Organization $organization, Alert $alert, array $query =
     return route('alerts.update', ['organization' => $organization->slug, 'alert' => $alert->id, ...$query]);
 }
 
-test('saving an alert updates its trigger summary and confirms the change', function () {
+test('saving an alert updates its trigger summary and confirms the change', function (): void {
     [$owner, $organization] = alertsOwner();
 
     $alert = $organization->run(fn() => Alert::factory()->hourly(1)->create(['name' => 'Hourly check-in']));
@@ -751,7 +751,7 @@ test('saving an alert updates its trigger summary and confirms the change', func
     expect(alertRow($owner, $organization, $alert)['triggerSummary'])->toBe('Every 4h added to a task');
 });
 
-test('saving an alert returns to the list with its filters', function () {
+test('saving an alert returns to the list with its filters', function (): void {
     [$owner, $organization] = alertsOwner();
 
     $alert = $organization->run(fn() => Alert::factory()->create());
@@ -765,7 +765,7 @@ test('saving an alert returns to the list with its filters', function () {
         ->assertRedirect(alertsUrl($organization));
 });
 
-test('saving an alert never changes whether it is active', function () {
+test('saving an alert never changes whether it is active', function (): void {
     [$owner, $organization] = alertsOwner();
 
     $alert = $organization->run(fn() => Alert::factory()->paused()->create());
@@ -777,7 +777,7 @@ test('saving an alert never changes whether it is active', function () {
     expect($organization->run(fn() => $alert->fresh()->active))->toBeFalse();
 });
 
-test('saving an alert clears the settings its new type and audience no longer use', function () {
+test('saving an alert clears the settings its new type and audience no longer use', function (): void {
     [$owner, $organization] = alertsOwner();
 
     $role  = $organization->run(fn() => Role::factory()->create());
@@ -796,7 +796,7 @@ test('saving an alert clears the settings its new type and audience no longer us
         ->and($alert->role_ids)->toBe([]);
 });
 
-test('saving an alert keeps an archived project it already had but refuses a new one', function () {
+test('saving an alert keeps an archived project it already had but refuses a new one', function (): void {
     [$owner, $organization] = alertsOwner();
 
     [$picked, $other] = $organization->run(fn() => [
@@ -816,7 +816,7 @@ test('saving an alert keeps an archived project it already had but refuses a new
     expect($organization->run(fn() => $alert->fresh()->project_ids))->toBe([$picked->id]);
 });
 
-test('saving another organization alert is not found and saving without permission is forbidden', function () {
+test('saving another organization alert is not found and saving without permission is forbidden', function (): void {
     [$owner, $organization] = alertsOwner();
     [, $otherOrganization]  = alertsOwner();
 
@@ -863,7 +863,7 @@ function alertSettings(Organization $organization, Alert $alert): array
     ]));
 }
 
-test('pausing an alert takes it out of the active alerts and returns to the list with its filters', function () {
+test('pausing an alert takes it out of the active alerts and returns to the list with its filters', function (): void {
     [$owner, $organization] = alertsOwner();
 
     $alert = $organization->run(fn() => Alert::factory()->hourly()->create(['name' => 'Hourly check-in']));
@@ -876,7 +876,7 @@ test('pausing an alert takes it out of the active alerts and returns to the list
         ->assertInertiaFlash('toast.type', 'success')
         ->assertInertiaFlash('toast.message', 'Hourly check-in paused');
 
-    $organization->run(function () use ($alert) {
+    $organization->run(function () use ($alert): void {
         expect($alert->fresh()->active)->toBeFalse()
             ->and(Alert::query()->active()->whereKey($alert->id)->exists())->toBeFalse();
     });
@@ -886,7 +886,7 @@ test('pausing an alert takes it out of the active alerts and returns to the list
         ->assertInertia(fn(Assert $page) => $page->where('counts', ['all' => 2, 'active' => 0, 'paused' => 2]));
 });
 
-test('pausing an alert that is already paused keeps it paused', function () {
+test('pausing an alert that is already paused keeps it paused', function (): void {
     [$owner, $organization] = alertsOwner();
 
     $alert = $organization->run(fn() => Alert::factory()->paused()->create(['name' => 'Hourly check-in']));
@@ -899,7 +899,7 @@ test('pausing an alert that is already paused keeps it paused', function () {
     expect($organization->run(fn() => $alert->fresh()->active))->toBeFalse();
 });
 
-test('resuming an alert puts it back in the active alerts', function () {
+test('resuming an alert puts it back in the active alerts', function (): void {
     [$owner, $organization] = alertsOwner();
 
     $alert = $organization->run(fn() => Alert::factory()->paused()->create(['name' => 'Hourly check-in']));
@@ -911,13 +911,13 @@ test('resuming an alert puts it back in the active alerts', function () {
         ->assertInertiaFlash('toast.type', 'success')
         ->assertInertiaFlash('toast.message', 'Hourly check-in resumed');
 
-    $organization->run(function () use ($alert) {
+    $organization->run(function () use ($alert): void {
         expect($alert->fresh()->active)->toBeTrue()
             ->and(Alert::query()->active()->whereKey($alert->id)->exists())->toBeTrue();
     });
 });
 
-test('resuming an alert that is already active keeps it active', function () {
+test('resuming an alert that is already active keeps it active', function (): void {
     [$owner, $organization] = alertsOwner();
 
     $alert = $organization->run(fn() => Alert::factory()->create());
@@ -929,7 +929,7 @@ test('resuming an alert that is already active keeps it active', function () {
     expect($organization->run(fn() => $alert->fresh()->active))->toBeTrue();
 });
 
-test('pausing and resuming change nothing but whether the alert is active', function () {
+test('pausing and resuming change nothing but whether the alert is active', function (): void {
     [$owner, $organization] = alertsOwner();
 
     $role  = $organization->run(fn() => Role::factory()->create());
@@ -944,7 +944,7 @@ test('pausing and resuming change nothing but whether the alert is active', func
     expect(alertSettings($organization, $alert))->toEqual($before);
 });
 
-test('a custom role holding the manage alerts permission can pause and resume an alert', function () {
+test('a custom role holding the manage alerts permission can pause and resume an alert', function (): void {
     [, $organization] = alertsOwner();
 
     $role = $organization->run(fn() => Role::factory()->withPermissions(OrganizationPermission::ManageAlerts)->create());
@@ -960,7 +960,7 @@ test('a custom role holding the manage alerts permission can pause and resume an
     expect($organization->run(fn() => $alert->fresh()->active))->toBeTrue();
 });
 
-test('pausing or resuming without the manage alerts permission is forbidden', function () {
+test('pausing or resuming without the manage alerts permission is forbidden', function (): void {
     [, $organization] = alertsOwner();
     $member           = activeMemberOf($organization);
 
@@ -970,13 +970,13 @@ test('pausing or resuming without the manage alerts permission is forbidden', fu
     actingAs($member)->post(pauseAlertUrl($organization, $active))->assertForbidden();
     actingAs($member)->post(resumeAlertUrl($organization, $paused))->assertForbidden();
 
-    $organization->run(function () use ($active, $paused) {
+    $organization->run(function () use ($active, $paused): void {
         expect($active->fresh()->active)->toBeTrue()
             ->and($paused->fresh()->active)->toBeFalse();
     });
 });
 
-test('pausing or resuming a missing or another organization alert is not found', function () {
+test('pausing or resuming a missing or another organization alert is not found', function (): void {
     [$owner, $organization] = alertsOwner();
     [, $otherOrganization]  = alertsOwner();
 
@@ -996,7 +996,7 @@ test('pausing or resuming a missing or another organization alert is not found',
     expect($otherOrganization->run(fn() => $foreignAlert->fresh()->active))->toBeTrue();
 });
 
-test('deleting an alert removes it and returns to the list with its filters', function () {
+test('deleting an alert removes it and returns to the list with its filters', function (): void {
     [$owner, $organization] = alertsOwner();
 
     $alert = $organization->run(fn() => Alert::factory()->idle()->create(['name' => 'Idle warning']));
@@ -1016,7 +1016,7 @@ test('deleting an alert removes it and returns to the list with its filters', fu
         ->assertInertia(fn(Assert $page) => $page->where('counts', ['all' => 1, 'active' => 1, 'paused' => 0]));
 });
 
-test('deleting the only alert leaves an empty list', function () {
+test('deleting the only alert leaves an empty list', function (): void {
     [$owner, $organization] = alertsOwner();
 
     $alert = $organization->run(fn() => Alert::factory()->create());
@@ -1030,7 +1030,7 @@ test('deleting the only alert leaves an empty list', function () {
             ->where('counts', ['all' => 0, 'active' => 0, 'paused' => 0]));
 });
 
-test('a custom role holding the manage alerts permission can delete an alert', function () {
+test('a custom role holding the manage alerts permission can delete an alert', function (): void {
     [, $organization] = alertsOwner();
 
     $role = $organization->run(fn() => Role::factory()->withPermissions(OrganizationPermission::ManageAlerts)->create());
@@ -1044,7 +1044,7 @@ test('a custom role holding the manage alerts permission can delete an alert', f
     $this->assertModelMissing($alert);
 });
 
-test('deleting an alert without the manage alerts permission is forbidden', function () {
+test('deleting an alert without the manage alerts permission is forbidden', function (): void {
     [, $organization] = alertsOwner();
 
     $alert = $organization->run(fn() => Alert::factory()->create());
@@ -1056,7 +1056,7 @@ test('deleting an alert without the manage alerts permission is forbidden', func
     $this->assertModelExists($alert);
 });
 
-test('deleting a missing or another organization alert is not found', function () {
+test('deleting a missing or another organization alert is not found', function (): void {
     [$owner, $organization] = alertsOwner();
     [, $otherOrganization]  = alertsOwner();
 
@@ -1071,7 +1071,7 @@ test('deleting a missing or another organization alert is not found', function (
     $this->assertModelExists($foreignAlert);
 });
 
-test('duplicating an alert creates a paused copy with every setting, listed first', function () {
+test('duplicating an alert creates a paused copy with every setting, listed first', function (): void {
     [$owner, $organization] = alertsOwner();
 
     [$project, $role] = $organization->run(fn() => [Project::factory()->create(), Role::factory()->create()]);
@@ -1103,7 +1103,7 @@ test('duplicating an alert creates a paused copy with every setting, listed firs
         ->assertInertia(fn(Assert $page) => $page->where('alerts.0.id', $copy->id));
 });
 
-test('a duplicated alert name stays within one hundred twenty characters', function (string $name, string $expected) {
+test('a duplicated alert name stays within one hundred twenty characters', function (string $name, string $expected): void {
     [$owner, $organization] = alertsOwner();
 
     $alert = $organization->run(fn() => Alert::factory()->create(['name' => $name]));
@@ -1120,7 +1120,7 @@ test('a duplicated alert name stays within one hundred twenty characters', funct
     'already a copy' => ['Hourly check-in copy', 'Hourly check-in copy copy'],
 ]);
 
-test('duplicating an alert twice gives two copies', function () {
+test('duplicating an alert twice gives two copies', function (): void {
     [$owner, $organization] = alertsOwner();
 
     $alert = $organization->run(fn() => Alert::factory()->create(['name' => 'Hourly check-in']));
@@ -1131,7 +1131,7 @@ test('duplicating an alert twice gives two copies', function () {
     expect($organization->run(fn() => Alert::query()->where('name', 'Hourly check-in copy')->count()))->toBe(2);
 });
 
-test('a custom role holding the manage alerts permission can duplicate an alert', function () {
+test('a custom role holding the manage alerts permission can duplicate an alert', function (): void {
     [, $organization] = alertsOwner();
 
     $role = $organization->run(fn() => Role::factory()->withPermissions(OrganizationPermission::ManageAlerts)->create());
@@ -1145,7 +1145,7 @@ test('a custom role holding the manage alerts permission can duplicate an alert'
     expect($organization->run(fn() => Alert::query()->count()))->toBe(2);
 });
 
-test('duplicating an alert without the manage alerts permission is forbidden', function () {
+test('duplicating an alert without the manage alerts permission is forbidden', function (): void {
     [, $organization] = alertsOwner();
 
     $alert = $organization->run(fn() => Alert::factory()->create());
@@ -1157,7 +1157,7 @@ test('duplicating an alert without the manage alerts permission is forbidden', f
     expect($organization->run(fn() => Alert::query()->count()))->toBe(1);
 });
 
-test('duplicating a missing or another organization alert is not found', function () {
+test('duplicating a missing or another organization alert is not found', function (): void {
     [$owner, $organization] = alertsOwner();
     [, $otherOrganization]  = alertsOwner();
 
@@ -1173,7 +1173,7 @@ test('duplicating a missing or another organization alert is not found', functio
         ->and($otherOrganization->run(fn() => Alert::query()->count()))->toBe(1);
 });
 
-test('each alert type offers its default message and variables in order', function () {
+test('each alert type offers its default message and variables in order', function (): void {
     [$owner, $organization] = alertsOwner();
 
     actingAs($owner)
@@ -1187,7 +1187,7 @@ test('each alert type offers its default message and variables in order', functi
             ->where('formOptions.types.2.variables', ['{member}', '{idle}', '{tracked}']));
 });
 
-test('an incomplete alert shows the message for what is missing and is not saved', function (string $method, array $overrides, string $field, string $message) {
+test('an incomplete alert shows the message for what is missing and is not saved', function (string $method, array $overrides, string $field, string $message): void {
     [$owner, $organization] = alertsOwner();
 
     $alert = $organization->run(fn() => Alert::factory()->create(['name' => 'Untouched']));
@@ -1210,7 +1210,7 @@ test('an incomplete alert shows the message for what is missing and is not saved
     'no recipient'     => [['recipients' => []], 'recipients', 'Pick at least one recipient.'],
 ]);
 
-test('fields the chosen type and audience do not use are not validated', function () {
+test('fields the chosen type and audience do not use are not validated', function (): void {
     [$owner, $organization] = alertsOwner();
 
     actingAs($owner)
@@ -1224,7 +1224,7 @@ test('fields the chosen type and audience do not use are not validated', functio
         ->assertSessionHasNoErrors();
 });
 
-test('the alert sheet offers the archived projects an alert still has so they can be removed', function () {
+test('the alert sheet offers the archived projects an alert still has so they can be removed', function (): void {
     [$owner, $organization] = alertsOwner();
 
     [$archived, $otherArchived] = $organization->run(fn() => [

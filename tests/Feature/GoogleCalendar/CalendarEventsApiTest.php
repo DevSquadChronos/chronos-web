@@ -15,7 +15,7 @@ const GOOGLE_EVENTS_URL = 'https://www.googleapis.com/calendar/v3/calendars/prim
 
 const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token';
 
-beforeEach(function () {
+beforeEach(function (): void {
     Http::preventStrayRequests();
 
     config()->set('services.google.client_id', 'google-client');
@@ -47,7 +47,7 @@ function googleEvent(string $id, string $summary, string $start, string $end, ar
     ];
 }
 
-test('a user without a connection gets no events and google is not called', function () {
+test('a user without a connection gets no events and google is not called', function (): void {
     getJson(calendarEventsUrl(), tokenHeaderFor(User::factory()->create()))
         ->assertOk()
         ->assertExactJson(['connected' => false, 'account' => null, 'events' => []]);
@@ -55,7 +55,7 @@ test('a user without a connection gets no events and google is not called', func
     Http::assertNothingSent();
 });
 
-test('a connected user gets the events of their primary calendar for the window', function () {
+test('a connected user gets the events of their primary calendar for the window', function (): void {
     $connection = GoogleCalendarConnection::factory()->create(['google_email' => 'ana@example.com', 'access_token' => 'fresh-access']);
 
     Http::fake([GOOGLE_EVENTS_URL => googleEventsResponse([
@@ -85,7 +85,7 @@ test('a connected user gets the events of their primary calendar for the window'
         && $request['eventTypes'] === 'default');
 });
 
-test('cancelled and declined events are dropped, untitled and all day events are kept', function () {
+test('cancelled and declined events are dropped, untitled and all day events are kept', function (): void {
     $connection = GoogleCalendarConnection::factory()->create();
 
     Http::fake([GOOGLE_EVENTS_URL => googleEventsResponse([
@@ -110,7 +110,7 @@ test('cancelled and declined events are dropped, untitled and all day events are
     ]);
 });
 
-test('an expired access token is refreshed before reading the calendar', function () {
+test('an expired access token is refreshed before reading the calendar', function (): void {
     $this->freezeSecond();
 
     $connection = GoogleCalendarConnection::factory()->expired()->create(['access_token' => 'old-access', 'refresh_token' => 'the-refresh']);
@@ -143,7 +143,7 @@ test('an expired access token is refreshed before reading the calendar', functio
         ->and($connection->token_expires_at->timestamp)->toBe(now()->addSeconds(3599)->timestamp);
 });
 
-test('a refresh refused by google drops the connection', function () {
+test('a refresh refused by google drops the connection', function (): void {
     Log::spy();
 
     $connection = GoogleCalendarConnection::factory()->expired()->create();
@@ -161,7 +161,7 @@ test('a refresh refused by google drops the connection', function () {
     Log::shouldHaveReceived('warning')->with('Google request failed', ['user_id' => $user->id, 'url' => GOOGLE_TOKEN_URL, 'status' => 400])->once();
 });
 
-test('a calendar read refused by google drops the connection', function () {
+test('a calendar read refused by google drops the connection', function (): void {
     $connection = GoogleCalendarConnection::factory()->create();
 
     Http::fake([GOOGLE_EVENTS_URL => Http::response(['error' => ['code' => 401, 'message' => 'Invalid Credentials']], 401)]);
@@ -173,7 +173,7 @@ test('a calendar read refused by google drops the connection', function () {
     expect(GoogleCalendarConnection::query()->count())->toBe(0);
 });
 
-test('google being down keeps the connection and answers 503', function () {
+test('google being down keeps the connection and answers 503', function (): void {
     $connection = GoogleCalendarConnection::factory()->create();
 
     Http::fake([GOOGLE_EVENTS_URL => Http::response(['error' => ['code' => 503]], 503)]);
@@ -187,7 +187,7 @@ test('google being down keeps the connection and answers 503', function () {
     expect(GoogleCalendarConnection::query()->count())->toBe(1);
 });
 
-test('the window must be a valid range of at most 50 hours', function (array $query, string $field, ?string $message) {
+test('the window must be a valid range of at most 50 hours', function (array $query, string $field, ?string $message): void {
     $connection = GoogleCalendarConnection::factory()->create();
 
     $response = getJson(calendarEventsUrl($query), tokenHeaderFor($connection->user))
@@ -207,7 +207,7 @@ test('the window must be a valid range of at most 50 hours', function (array $qu
     'not an instant' => [['from' => '2026-11-05', 'to' => '2026-11-07T03:00:00.000Z'], 'from', 'The from must be an ISO 8601 instant carrying a time zone, such as 2026-09-04T13:00:00.000Z.'],
 ]);
 
-test('guests cannot read calendar events', function () {
+test('guests cannot read calendar events', function (): void {
     getJson(calendarEventsUrl())->assertUnauthorized();
 
     Http::assertNothingSent();

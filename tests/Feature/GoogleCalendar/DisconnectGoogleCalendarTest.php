@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Log;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\getJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Http::preventStrayRequests();
 });
 
@@ -21,7 +21,7 @@ function googleCalendarDestroyUrl(User $user): string
     return route('integrations.google-calendar.destroy', ['organization' => $user->currentOrganization->slug]);
 }
 
-test('disconnecting revokes the grant at google and deletes the connection', function () {
+test('disconnecting revokes the grant at google and deletes the connection', function (): void {
     $owner = User::factory()->withOrganization()->create();
 
     GoogleCalendarConnection::factory()->for($owner)->create(['refresh_token' => 'the-refresh']);
@@ -42,7 +42,7 @@ test('disconnecting revokes the grant at google and deletes the connection', fun
     expect(GoogleCalendarConnection::query()->count())->toBe(0);
 });
 
-test('disconnecting still deletes the connection when google cannot revoke', function (Closure $failingRevokeResponse) {
+test('disconnecting still deletes the connection when google cannot revoke', function (Closure $failingRevokeResponse): void {
     Log::spy();
 
     $owner = User::factory()->withOrganization()->create();
@@ -64,7 +64,7 @@ test('disconnecting still deletes the connection when google cannot revoke', fun
     'connection error' => fn() => fn() => throw new ConnectionException('Connection timed out'),
 ]);
 
-test('disconnecting without a connection does nothing', function () {
+test('disconnecting without a connection does nothing', function (): void {
     $owner = User::factory()->withOrganization()->create();
 
     actingAs($owner)
@@ -74,7 +74,7 @@ test('disconnecting without a connection does nothing', function () {
     Http::assertNothingSent();
 });
 
-test('after disconnecting the tracker gets no events', function () {
+test('after disconnecting the tracker gets no events', function (): void {
     $owner = User::factory()->withOrganization()->create();
 
     GoogleCalendarConnection::factory()->for($owner)->create();
@@ -88,7 +88,7 @@ test('after disconnecting the tracker gets no events', function () {
         ->assertExactJson(['connected' => false, 'account' => null, 'events' => []]);
 });
 
-test('disconnect is throttled after ten attempts a minute', function () {
+test('disconnect is throttled after ten attempts a minute', function (): void {
     $owner = User::factory()->withOrganization()->create();
 
     for ($attempt = 1; $attempt <= 10; $attempt++) {
