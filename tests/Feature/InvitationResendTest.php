@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\URL;
 
 use function Pest\Laravel\actingAs;
 
-test('a user with ManageMembers can resend an expired invitation', function () {
+test('a user with ManageMembers can resend an expired invitation', function (): void {
     Notification::fake();
 
     $owner        = User::factory()->withOrganization()->create();
@@ -36,10 +36,10 @@ test('a user with ManageMembers can resend an expired invitation', function () {
 
     $invitation->refresh();
 
-    expect($invitation->token)->not->toBe($originalToken);
-    expect($invitation->expires_at->isFuture())->toBeTrue();
-    expect($invitation->last_sent_at)->not->toBeNull();
-    expect($invitation->created_at->equalTo($createdAt))->toBeTrue();
+    expect($invitation->token)->not->toBe($originalToken)
+        ->and($invitation->expires_at->isFuture())->toBeTrue()
+        ->and($invitation->last_sent_at)->not->toBeNull()
+        ->and($invitation->created_at->equalTo($createdAt))->toBeTrue();
 
     Notification::assertSentOnDemand(
         OrganizationInvitationReceived::class,
@@ -47,7 +47,7 @@ test('a user with ManageMembers can resend an expired invitation', function () {
     );
 });
 
-test('a user with ManageMembers can resend a pending invitation', function () {
+test('a user with ManageMembers can resend a pending invitation', function (): void {
     Notification::fake();
 
     $owner        = User::factory()->withOrganization()->create();
@@ -68,7 +68,7 @@ test('a user with ManageMembers can resend a pending invitation', function () {
     Notification::assertSentOnDemandTimes(OrganizationInvitationReceived::class, 1);
 });
 
-test('resending within the cooldown window does not send another email or change the invitation', function () {
+test('resending within the cooldown window does not send another email or change the invitation', function (): void {
     Notification::fake();
 
     $owner        = User::factory()->withOrganization()->create();
@@ -91,7 +91,7 @@ test('resending within the cooldown window does not send another email or change
     Notification::assertNothingSent();
 });
 
-test('a user without ManageMembers cannot resend an invitation', function () {
+test('a user without ManageMembers cannot resend an invitation', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -108,7 +108,7 @@ test('a user without ManageMembers cannot resend an invitation', function () {
         ->assertForbidden();
 });
 
-test('an invitation belonging to a different organization cannot be resent from this one', function () {
+test('an invitation belonging to a different organization cannot be resent from this one', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -119,7 +119,7 @@ test('an invitation belonging to a different organization cannot be resent from 
         ->assertNotFound();
 });
 
-test('an invitation that was already accepted cannot be resent', function () {
+test('an invitation that was already accepted cannot be resent', function (): void {
     Notification::fake();
 
     $owner        = User::factory()->withOrganization()->create();
@@ -142,14 +142,14 @@ test('an invitation that was already accepted cannot be resent', function () {
 
     $invitation->refresh();
 
-    expect($invitation->token)->toBe($originalToken);
-    expect($invitation->expires_at->equalTo($originalExpiry))->toBeTrue();
-    expect($invitation->last_sent_at)->toBeNull();
+    expect($invitation->token)->toBe($originalToken)
+        ->and($invitation->expires_at->equalTo($originalExpiry))->toBeTrue()
+        ->and($invitation->last_sent_at)->toBeNull();
 
     Notification::assertNothingSent();
 });
 
-test('accepting an invitation stops it from being resent, so a stale members page cannot revive the link', function () {
+test('accepting an invitation stops it from being resent, so a stale members page cannot revive the link', function (): void {
     Notification::fake();
 
     $owner        = User::factory()->withOrganization()->create();

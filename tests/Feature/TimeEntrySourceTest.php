@@ -12,7 +12,7 @@ use Illuminate\Support\Str;
 
 use function Pest\Laravel\actingAs;
 
-test('an entry synced by the tracker is tracked', function () {
+test('an entry synced by the tracker is tracked', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $taskId       = taskReachableBy($organization, $member);
@@ -30,7 +30,7 @@ test('an entry synced by the tracker is tracked', function () {
     $organization->run(fn() => expect(TimeEntry::query()->sole()->source)->toBe(TimeEntrySource::Tracked));
 });
 
-test('an entry added on the edit time page is manual', function () {
+test('an entry added on the edit time page is manual', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -42,7 +42,7 @@ test('an entry added on the edit time page is manual', function () {
     $organization->run(fn() => expect(TimeEntry::query()->sole()->source)->toBe(TimeEntrySource::Manual));
 });
 
-test('editing a tracked entry makes it manual', function () {
+test('editing a tracked entry makes it manual', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -57,11 +57,11 @@ test('editing a tracked entry makes it manual', function () {
     $organization->run(fn() => expect($entry->fresh()->source)->toBe(TimeEntrySource::Manual));
 });
 
-test('the tail split off by an overwrite keeps the source of the original entry', function () {
+test('the tail split off by an overwrite keeps the source of the original entry', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
 
-    $organization->run(function () use ($member) {
+    $organization->run(function () use ($member): void {
         TimeEntry::factory()->pto()->forUser($member->id)->create([
             'started_at' => '2026-09-15 06:00:00',
             'ended_at'   => '2026-09-15 14:00:00',
@@ -80,11 +80,11 @@ test('the tail split off by an overwrite keeps the source of the original entry'
     });
 });
 
-test('trimming a pto entry keeps it a pto', function () {
+test('trimming a pto entry keeps it a pto', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
 
-    $organization->run(function () use ($member) {
+    $organization->run(function () use ($member): void {
         $pto = TimeEntry::factory()->pto()->forUser($member->id)->create([
             'started_at' => '2026-09-15 06:00:00',
             'ended_at'   => '2026-09-15 14:00:00',

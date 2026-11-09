@@ -11,7 +11,7 @@ use App\Services\Jira\Exceptions\JiraConnectionFailed;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Http::preventStrayRequests();
 
     config()->set('services.atlassian', [
@@ -21,12 +21,12 @@ beforeEach(function () {
     ]);
 });
 
-test('a token valid for more than a minute is used as it is', function () {
+test('a token valid for more than a minute is used as it is', function (): void {
     Http::fake();
 
     $organization = Organization::factory()->create();
 
-    $organization->run(function () {
+    $organization->run(function (): void {
         $connection = JiraConnection::factory()->create(['access_token' => 'still-valid', 'token_expires_at' => now()->addMinutes(2)]);
 
         expect(app(RefreshJiraAccessToken::class)->handle($connection))->toBe('still-valid');
@@ -35,7 +35,7 @@ test('a token valid for more than a minute is used as it is', function () {
     Http::assertNothingSent();
 });
 
-test('an expiring token is refreshed and the rotated tokens are saved', function () {
+test('an expiring token is refreshed and the rotated tokens are saved', function (): void {
     Http::fake(['auth.atlassian.com/oauth/token' => Http::response([
         'access_token'  => 'fresh-access',
         'refresh_token' => 'rotated-refresh',
@@ -44,7 +44,7 @@ test('an expiring token is refreshed and the rotated tokens are saved', function
 
     $organization = Organization::factory()->create();
 
-    $organization->run(function () {
+    $organization->run(function (): void {
         $connection = JiraConnection::factory()->expiredToken()->create(['refresh_token' => 'old-refresh']);
 
         expect(app(RefreshJiraAccessToken::class)->handle($connection))->toBe('fresh-access');
@@ -62,12 +62,12 @@ test('an expiring token is refreshed and the rotated tokens are saved', function
         && $request['client_secret'] === 'client-secret');
 });
 
-test('a refused refresh means access was revoked', function (int $status, array $body) {
+test('a refused refresh means access was revoked', function (int $status, array $body): void {
     Http::fake(['auth.atlassian.com/oauth/token' => Http::response($body, $status)]);
 
     $organization = Organization::factory()->create();
 
-    $organization->run(function () {
+    $organization->run(function (): void {
         $connection = JiraConnection::factory()->expiredToken()->create();
 
         app(RefreshJiraAccessToken::class)->handle($connection);
@@ -77,7 +77,7 @@ test('a refused refresh means access was revoked', function (int $status, array 
     'unauthorized'  => [401, []],
 ])->throws(JiraConnectionFailed::class, 'Chronos lost access to Jira. Disconnect Jira and connect again.');
 
-test('a sync with an expired token refreshes it first', function () {
+test('a sync with an expired token refreshes it first', function (): void {
     Http::fake([
         'auth.atlassian.com/oauth/token'                         => Http::response(['access_token' => 'fresh-access', 'refresh_token' => 'rotated', 'expires_in' => 3600]),
         'api.atlassian.com/ex/jira/*/rest/api/3/project/search*' => Http::response(['values' => [], 'isLast' => true]),
@@ -86,7 +86,7 @@ test('a sync with an expired token refreshes it first', function () {
 
     $organization = Organization::factory()->create();
 
-    $organization->run(function () {
+    $organization->run(function (): void {
         $connection = JiraConnection::factory()->expiredToken()->syncing()->create();
 
         app(SyncJiraProjects::class)->handle($connection);
@@ -98,12 +98,12 @@ test('a sync with an expired token refreshes it first', function () {
         && $request->header('Authorization') === ['Bearer fresh-access']);
 });
 
-test('a sync whose refresh is refused records lost access', function () {
+test('a sync whose refresh is refused records lost access', function (): void {
     Http::fake(['auth.atlassian.com/oauth/token' => Http::response(['error' => 'invalid_grant'], 403)]);
 
     $organization = Organization::factory()->create();
 
-    $organization->run(function () {
+    $organization->run(function (): void {
         $connection = JiraConnection::factory()->expiredToken()->syncing()->create();
 
         app(SyncJiraProjects::class)->handle($connection);

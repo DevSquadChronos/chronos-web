@@ -42,12 +42,13 @@ class SyncLinkedJiraTasks
                 'jira_issue_key'   => $row->key,
                 'is_from_jira'     => true,
                 'jira_task_id'     => $row->id,
+                'completed_at'     => null,
                 'story_points'     => $row->estimate_points,
                 'estimate_seconds' => $this->estimateSeconds($row->estimate_points, $row->hours_per_point),
             ]);
 
         foreach ($rows->chunk(self::UPSERT_CHUNK_SIZE) as $chunk) {
-            Task::query()->upsert($chunk->values()->all(), ['project_id', 'jira_issue_id'], ['title', 'jira_issue_key', 'is_from_jira', 'jira_task_id', 'story_points', 'estimate_seconds']);
+            Task::query()->upsert($chunk->values()->all(), ['project_id', 'jira_issue_id'], ['title', 'jira_issue_key', 'is_from_jira', 'jira_task_id', 'completed_at', 'story_points', 'estimate_seconds']);
         }
     }
 

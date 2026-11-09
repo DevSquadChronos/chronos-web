@@ -43,7 +43,7 @@ use Tests\TestCase;
 
 pest()->extend(TestCase::class)
     ->use(RefreshDatabase::class)
-    ->afterEach(function () {
+    ->afterEach(function (): void {
         if (tenancy()->initialized) {
             tenancy()->end();
         }
@@ -95,7 +95,7 @@ function mockGoogleUser(
     Socialite::shouldReceive('redirectUrl')->andReturnSelf();
 
     Socialite::shouldReceive('user')->andReturn(
-        Mockery::mock(SocialiteUserContract::class, function (MockInterface $mock) use ($id, $email, $name, $emailVerified, $avatar) {
+        Mockery::mock(SocialiteUserContract::class, function (MockInterface $mock) use ($id, $email, $name, $emailVerified, $avatar): void {
             $mock->shouldReceive('getId')->andReturn($id);
             $mock->shouldReceive('getEmail')->andReturn($email);
             $mock->shouldReceive('getName')->andReturn($name);

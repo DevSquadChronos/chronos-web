@@ -45,7 +45,7 @@ function teamMembersSurfaceFor(User $user): array
     return ['slots' => array_keys($page['deferredProps'])];
 }
 
-test('the count is every active member of the organization', function () {
+test('the count is every active member of the organization', function (): void {
     $owner = User::factory()->withOrganization()->create();
     User::factory()->count(3)->create()->each(
         fn(User $member) => $owner->currentOrganization->users()->attach($member, ['role_id' => $owner->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)])
@@ -54,7 +54,7 @@ test('the count is every active member of the organization', function () {
     expect(teamMembersPayload($owner)['count'])->toBe(4);
 });
 
-test('a deactivated member is not counted', function () {
+test('a deactivated member is not counted', function (): void {
     $owner  = User::factory()->withOrganization()->create();
     $member = User::factory()->create();
     $owner->currentOrganization->users()->attach($member, ['role_id' => $owner->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
@@ -63,12 +63,12 @@ test('a deactivated member is not counted', function () {
     expect(teamMembersPayload($owner)['count'])->toBe(1);
 });
 
-test('a member whose latest session ended within the last 15 minutes counts as online', function () {
+test('a member whose latest session ended within the last 15 minutes counts as online', function (): void {
     $owner  = User::factory()->withOrganization()->create();
     $member = User::factory()->create();
     $owner->currentOrganization->users()->attach($member, ['role_id' => $owner->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
-    $owner->currentOrganization->run(function () use ($member) {
+    $owner->currentOrganization->run(function () use ($member): void {
         TimeEntry::factory()->forUser($member->id)->create([
             'started_at' => Carbon::now()->subMinutes(20),
             'ended_at'   => Carbon::now()->subMinutes(5),
@@ -78,12 +78,12 @@ test('a member whose latest session ended within the last 15 minutes counts as o
     expect(teamMembersPayload($owner)['online'])->toBe(1);
 });
 
-test('a member whose latest session ended more than 15 minutes ago does not count as online', function () {
+test('a member whose latest session ended more than 15 minutes ago does not count as online', function (): void {
     $owner  = User::factory()->withOrganization()->create();
     $member = User::factory()->create();
     $owner->currentOrganization->users()->attach($member, ['role_id' => $owner->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
-    $owner->currentOrganization->run(function () use ($member) {
+    $owner->currentOrganization->run(function () use ($member): void {
         TimeEntry::factory()->forUser($member->id)->create([
             'started_at' => Carbon::now()->subMinutes(40),
             'ended_at'   => Carbon::now()->subMinutes(20),
@@ -93,12 +93,12 @@ test('a member whose latest session ended more than 15 minutes ago does not coun
     expect(teamMembersPayload($owner)['online'])->toBe(0);
 });
 
-test('a member with several recent sessions counts once', function () {
+test('a member with several recent sessions counts once', function (): void {
     $owner  = User::factory()->withOrganization()->create();
     $member = User::factory()->create();
     $owner->currentOrganization->users()->attach($member, ['role_id' => $owner->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
-    $owner->currentOrganization->run(function () use ($member) {
+    $owner->currentOrganization->run(function () use ($member): void {
         TimeEntry::factory()->forUser($member->id)->count(3)->create([
             'started_at' => Carbon::now()->subMinutes(10),
             'ended_at'   => Carbon::now()->subMinutes(2),
@@ -108,12 +108,12 @@ test('a member with several recent sessions counts once', function () {
     expect(teamMembersPayload($owner)['online'])->toBe(1);
 });
 
-test('online is not affected by the selected date range', function () {
+test('online is not affected by the selected date range', function (): void {
     $owner  = User::factory()->withOrganization()->create();
     $member = User::factory()->create();
     $owner->currentOrganization->users()->attach($member, ['role_id' => $owner->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
-    $owner->currentOrganization->run(function () use ($member) {
+    $owner->currentOrganization->run(function () use ($member): void {
         TimeEntry::factory()->forUser($member->id)->create([
             'started_at' => Carbon::now()->subMinutes(10),
             'ended_at'   => Carbon::now()->subMinutes(2),
@@ -138,14 +138,14 @@ test('online is not affected by the selected date range', function () {
     expect($payload['online'])->toBe(1);
 });
 
-test('a product manager count and online figure are scoped to their own team', function () {
+test('a product manager count and online figure are scoped to their own team', function (): void {
     $manager  = User::factory()->withOrganization(role: DefaultOrganizationRoles::MANAGER)->withOrganizationPermission(OrganizationPermission::ViewAdminDashboard)->create();
     $teammate = User::factory()->create();
     $outsider = User::factory()->create();
     $manager->currentOrganization->users()->attach($teammate, ['role_id' => $manager->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
     $manager->currentOrganization->users()->attach($outsider, ['role_id' => $manager->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
-    $manager->currentOrganization->run(function () use ($manager, $teammate, $outsider) {
+    $manager->currentOrganization->run(function () use ($manager, $teammate, $outsider): void {
         $own       = Project::factory()->create();
         $unrelated = Project::factory()->create();
 
@@ -167,13 +167,13 @@ test('a product manager count and online figure are scoped to their own team', f
         ->and($payload['online'])->toBe(0);
 });
 
-test('a developer is denied the team members figure', function () {
+test('a developer is denied the team members figure', function (): void {
     $developer = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->withOrganizationPermission(OrganizationPermission::ViewAdminDashboard)->create();
 
     expect(teamMembersSurfaceFor($developer)['slots'])->not->toContain('teamMembers');
 });
 
-test('the count reflects a role filter', function () {
+test('the count reflects a role filter', function (): void {
     $owner = User::factory()->withOrganization()->create();
 
     $manager   = User::factory()->create();
@@ -201,7 +201,7 @@ test('the count reflects a role filter', function () {
     expect($payload['count'])->toBe(2);
 });
 
-test('the count reflects a project filter', function () {
+test('the count reflects a project filter', function (): void {
     $owner = User::factory()->withOrganization()->create();
 
     $memberOnProject    = User::factory()->create();
@@ -241,7 +241,7 @@ test('the count reflects a project filter', function () {
     expect($payload['count'])->toBe(1);
 });
 
-test('the count reflects a role filter and a project filter combined', function () {
+test('the count reflects a role filter and a project filter combined', function (): void {
     $owner = User::factory()->withOrganization()->create();
 
     $matchesBoth        = User::factory()->create();
@@ -281,7 +281,7 @@ test('the count reflects a role filter and a project filter combined', function 
     expect($payload['count'])->toBe(1);
 });
 
-test('the count returns to the total when filters are cleared', function () {
+test('the count returns to the total when filters are cleared', function (): void {
     $owner = User::factory()->withOrganization()->create();
     User::factory()->count(3)->create()->each(
         fn(User $member) => $owner->currentOrganization->users()->attach($member, ['role_id' => $owner->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)])
@@ -314,7 +314,7 @@ test('the count returns to the total when filters are cleared', function () {
         ->and($clearedPayload['count'])->toBe(4);
 });
 
-test('another organization members never reach the count', function () {
+test('another organization members never reach the count', function (): void {
     $owner = User::factory()->withOrganization()->create();
     $other = Organization::factory()->create();
 

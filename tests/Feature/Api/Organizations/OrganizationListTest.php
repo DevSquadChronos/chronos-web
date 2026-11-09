@@ -6,7 +6,7 @@ use App\Models\Organization;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 
-test('the list returns the organizations the member actively belongs to', function () {
+test('the list returns the organizations the member actively belongs to', function (): void {
     $user = User::factory()->create();
 
     $atlas = Organization::factory()->create(['name' => 'Atlas Labs']);
@@ -26,7 +26,7 @@ test('the list returns the organizations the member actively belongs to', functi
     $response->assertJsonPath('organizations.1.role', DefaultOrganizationRoles::MEMBER);
 });
 
-test('a deactivated membership is excluded from the list', function () {
+test('a deactivated membership is excluded from the list', function (): void {
     $user = User::factory()->create();
 
     $active = Organization::factory()->create(['name' => 'Atlas Labs']);
@@ -45,7 +45,7 @@ test('a deactivated membership is excluded from the list', function () {
     $response->assertJsonPath('organizations.0.slug', $active->slug);
 });
 
-test('only the current organization is flagged as current', function () {
+test('only the current organization is flagged as current', function (): void {
     $user = User::factory()->create();
 
     $atlas = Organization::factory()->create(['name' => 'Atlas Labs']);
@@ -63,7 +63,7 @@ test('only the current organization is flagged as current', function () {
     $response->assertJsonPath('organizations.1.is_current', true);
 });
 
-test('a member of no organizations receives an empty list', function () {
+test('a member of no organizations receives an empty list', function (): void {
     $user = User::factory()->create();
 
     $response = $this->withHeaders(tokenHeaderFor($user))->getJson('/api/organizations');
@@ -72,13 +72,13 @@ test('a member of no organizations receives an empty list', function () {
     $response->assertExactJson(['organizations' => []]);
 });
 
-test('an unauthenticated request is refused', function () {
+test('an unauthenticated request is refused', function (): void {
     $response = $this->getJson('/api/organizations');
 
     $response->assertStatus(401);
 });
 
-test('the list is ordered by organization name', function () {
+test('the list is ordered by organization name', function (): void {
     $user = User::factory()->create();
 
     foreach (['Zephyr Systems', 'Atlas Labs', 'Meridian'] as $name) {

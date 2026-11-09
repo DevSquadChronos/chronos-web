@@ -8,7 +8,7 @@ use App\Models\TrackingSession;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 
-test('logout revokes the current token and it then fails on me', function () {
+test('logout revokes the current token and it then fails on me', function (): void {
     $user  = User::factory()->create();
     $token = $user->createToken('test')->plainTextToken;
 
@@ -21,7 +21,7 @@ test('logout revokes the current token and it then fails on me', function () {
     $meResponse->assertStatus(401);
 });
 
-test('logout rotates the signing key', function () {
+test('logout rotates the signing key', function (): void {
     $user = User::factory()->create();
     $key  = SigningKey::factory()->for($user)->create();
 
@@ -34,7 +34,7 @@ test('logout rotates the signing key', function () {
     expect($newKey->json('key_id'))->not->toBe($key->key_id);
 });
 
-test('logout does not create a signing key for a user without one', function () {
+test('logout does not create a signing key for a user without one', function (): void {
     $user = User::factory()->create();
 
     $this->withHeaders(tokenHeaderFor($user))->postJson('/api/auth/logout')->assertOk();
@@ -42,7 +42,7 @@ test('logout does not create a signing key for a user without one', function () 
     expect(SigningKey::query()->count())->toBe(0);
 });
 
-test('a second device recovers after the first one signs out', function () {
+test('a second device recovers after the first one signs out', function (): void {
     config(['signing.enforce' => true]);
 
     $organization = Organization::factory()->create();

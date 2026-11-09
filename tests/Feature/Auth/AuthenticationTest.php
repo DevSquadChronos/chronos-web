@@ -7,14 +7,14 @@ use Illuminate\Support\Facades\RateLimiter;
 use Inertia\Support\SessionKey;
 use Inertia\Testing\AssertableInertia as Assert;
 
-test('login screen can be rendered', function () {
+test('login screen can be rendered', function (): void {
     $response = $this->get(route('login'));
 
     $response->assertOk();
     $response->assertInertia(fn(Assert $page) => $page->component('auth/login'));
 });
 
-test('users can authenticate using the login screen', function () {
+test('users can authenticate using the login screen', function (): void {
     $user = User::factory()->create();
 
     $response = $this->post(route('login.store'), [
@@ -26,7 +26,7 @@ test('users can authenticate using the login screen', function () {
     $response->assertRedirect(route('home', absolute: false));
 });
 
-test('login always remembers the user, without a remember checkbox', function () {
+test('login always remembers the user, without a remember checkbox', function (): void {
     $user = User::factory()->create();
 
     $this->post(route('login.store'), [
@@ -38,7 +38,7 @@ test('login always remembers the user, without a remember checkbox', function ()
     expect($user->fresh()->remember_token)->not->toBeNull();
 });
 
-test('users can not authenticate with invalid password', function () {
+test('users can not authenticate with invalid password', function (): void {
     $user = User::factory()->create();
 
     $this->post(route('login.store'), [
@@ -49,7 +49,7 @@ test('users can not authenticate with invalid password', function () {
     $this->assertGuest();
 });
 
-test('users can logout', function () {
+test('users can logout', function (): void {
     $user = User::factory()->create();
 
     $response = $this->actingAs($user)->post(route('logout'));
@@ -59,7 +59,7 @@ test('users can logout', function () {
     $this->assertGuest();
 });
 
-test('logout clears the Inertia history so the back button cannot reveal privileged pages', function () {
+test('logout clears the Inertia history so the back button cannot reveal privileged pages', function (): void {
     $user = User::factory()->create();
 
     $response = $this->actingAs($user)->post(route('logout'));
@@ -67,7 +67,7 @@ test('logout clears the Inertia history so the back button cannot reveal privile
     $response->assertSessionHas(SessionKey::CLEAR_HISTORY, true);
 });
 
-test('users are rate limited', function () {
+test('users are rate limited', function (): void {
     $user = User::factory()->create();
 
     RateLimiter::increment(md5('login' . implode('|', [$user->email, '127.0.0.1'])), amount: 5);

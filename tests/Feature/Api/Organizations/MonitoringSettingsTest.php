@@ -16,7 +16,7 @@ function monitoringSettingsUrl(Organization | string $organization): string
     return "/api/organizations/{$slug}/monitoring-settings";
 }
 
-test('a member with no override anywhere receives the system defaults', function () {
+test('a member with no override anywhere receives the system defaults', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
 
@@ -35,11 +35,11 @@ test('a member with no override anywhere receives the system defaults', function
     ]);
 });
 
-test('a member with no override inherits the organization-level setting', function () {
+test('a member with no override inherits the organization-level setting', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
 
-    $organization->run(function () {
+    $organization->run(function (): void {
         MonitoringSetting::storeForOrganization([
             'screenshot_capture'          => false,
             'blur_screenshots'            => true,
@@ -63,11 +63,11 @@ test('a member with no override inherits the organization-level setting', functi
     ]);
 });
 
-test('a role override wins over the organization setting for a member with that role', function () {
+test('a role override wins over the organization setting for a member with that role', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization, DefaultOrganizationRoles::MEMBER);
 
-    $organization->run(function () {
+    $organization->run(function (): void {
         MonitoringSetting::storeForOrganization([
             'screenshot_interval_minutes' => ScreenshotInterval::FiveMinutes->value,
         ]);
@@ -85,11 +85,11 @@ test('a role override wins over the organization setting for a member with that 
     $response->assertJsonPath('monitoringSettings.screenshotInterval', ScreenshotInterval::FifteenMinutes->value);
 });
 
-test('a personal override wins over both the role and the organization setting', function () {
+test('a personal override wins over both the role and the organization setting', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization, DefaultOrganizationRoles::MEMBER);
 
-    $organization->run(function () use ($member) {
+    $organization->run(function () use ($member): void {
         MonitoringSetting::storeForOrganization(['blur_screenshots' => false]);
 
         $role = Role::query()->where('slug', DefaultOrganizationRoles::MEMBER)->firstOrFail();
@@ -104,7 +104,7 @@ test('a personal override wins over both the role and the organization setting',
     $response->assertJsonPath('monitoringSettings.blurScreenshots', true);
 });
 
-test('a member with no override anywhere receives the default idle reminder', function () {
+test('a member with no override anywhere receives the default idle reminder', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
 
@@ -114,11 +114,11 @@ test('a member with no override anywhere receives the default idle reminder', fu
     $response->assertJsonPath('monitoringSettings.idleReminder', IdleReminder::FiveMinutes->value);
 });
 
-test('a member with no override inherits the organization-level idle reminder', function () {
+test('a member with no override inherits the organization-level idle reminder', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
 
-    $organization->run(function () {
+    $organization->run(function (): void {
         MonitoringSetting::storeForOrganization([
             'idle_reminder_minutes' => IdleReminder::FifteenMinutes->value,
         ]);
@@ -130,11 +130,11 @@ test('a member with no override inherits the organization-level idle reminder', 
     $response->assertJsonPath('monitoringSettings.idleReminder', IdleReminder::FifteenMinutes->value);
 });
 
-test('a role idle reminder override wins over the organization setting for a member with that role', function () {
+test('a role idle reminder override wins over the organization setting for a member with that role', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization, DefaultOrganizationRoles::MEMBER);
 
-    $organization->run(function () {
+    $organization->run(function (): void {
         MonitoringSetting::storeForOrganization([
             'idle_reminder_minutes' => IdleReminder::FifteenMinutes->value,
         ]);
@@ -152,11 +152,11 @@ test('a role idle reminder override wins over the organization setting for a mem
     $response->assertJsonPath('monitoringSettings.idleReminder', IdleReminder::TenMinutes->value);
 });
 
-test('a personal idle reminder override wins over both the role and the organization setting', function () {
+test('a personal idle reminder override wins over both the role and the organization setting', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization, DefaultOrganizationRoles::MEMBER);
 
-    $organization->run(function () use ($member) {
+    $organization->run(function () use ($member): void {
         MonitoringSetting::storeForOrganization(['idle_reminder_minutes' => IdleReminder::FifteenMinutes->value]);
 
         $role = Role::query()->where('slug', DefaultOrganizationRoles::MEMBER)->firstOrFail();
@@ -171,7 +171,7 @@ test('a personal idle reminder override wins over both the role and the organiza
     $response->assertJsonPath('monitoringSettings.idleReminder', IdleReminder::ThreeMinutes->value);
 });
 
-test('a member with no override anywhere has usb monitoring enabled by default', function () {
+test('a member with no override anywhere has usb monitoring enabled by default', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
 
@@ -181,11 +181,11 @@ test('a member with no override anywhere has usb monitoring enabled by default',
     $response->assertJsonPath('monitoringSettings.usbMonitoring', true);
 });
 
-test('a member with no override inherits the organization-level usb monitoring', function () {
+test('a member with no override inherits the organization-level usb monitoring', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
 
-    $organization->run(function () {
+    $organization->run(function (): void {
         MonitoringSetting::storeForOrganization(['usb_monitoring' => false]);
     });
 
@@ -195,11 +195,11 @@ test('a member with no override inherits the organization-level usb monitoring',
     $response->assertJsonPath('monitoringSettings.usbMonitoring', false);
 });
 
-test('a role usb monitoring override wins over the organization setting for a member with that role', function () {
+test('a role usb monitoring override wins over the organization setting for a member with that role', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization, DefaultOrganizationRoles::MEMBER);
 
-    $organization->run(function () {
+    $organization->run(function (): void {
         MonitoringSetting::storeForOrganization(['usb_monitoring' => true]);
 
         $role = Role::query()->where('slug', DefaultOrganizationRoles::MEMBER)->firstOrFail();
@@ -213,11 +213,11 @@ test('a role usb monitoring override wins over the organization setting for a me
     $response->assertJsonPath('monitoringSettings.usbMonitoring', false);
 });
 
-test('a personal usb monitoring override wins over both the role and the organization setting', function () {
+test('a personal usb monitoring override wins over both the role and the organization setting', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization, DefaultOrganizationRoles::MEMBER);
 
-    $organization->run(function () use ($member) {
+    $organization->run(function () use ($member): void {
         MonitoringSetting::storeForOrganization(['usb_monitoring' => false]);
 
         $role = Role::query()->where('slug', DefaultOrganizationRoles::MEMBER)->firstOrFail();
@@ -232,7 +232,7 @@ test('a personal usb monitoring override wins over both the role and the organiz
     $response->assertJsonPath('monitoringSettings.usbMonitoring', true);
 });
 
-test('a member with no override anywhere has git remote monitoring enabled by default', function () {
+test('a member with no override anywhere has git remote monitoring enabled by default', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
 
@@ -242,11 +242,11 @@ test('a member with no override anywhere has git remote monitoring enabled by de
     $response->assertJsonPath('monitoringSettings.gitRemoteMonitoring', true);
 });
 
-test('a member with no override inherits the organization-level git remote monitoring', function () {
+test('a member with no override inherits the organization-level git remote monitoring', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
 
-    $organization->run(function () {
+    $organization->run(function (): void {
         MonitoringSetting::storeForOrganization(['git_remote_monitoring' => false]);
     });
 
@@ -256,11 +256,11 @@ test('a member with no override inherits the organization-level git remote monit
     $response->assertJsonPath('monitoringSettings.gitRemoteMonitoring', false);
 });
 
-test('a role git remote monitoring override wins over the organization setting for a member with that role', function () {
+test('a role git remote monitoring override wins over the organization setting for a member with that role', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization, DefaultOrganizationRoles::MEMBER);
 
-    $organization->run(function () {
+    $organization->run(function (): void {
         MonitoringSetting::storeForOrganization(['git_remote_monitoring' => true]);
 
         $role = Role::query()->where('slug', DefaultOrganizationRoles::MEMBER)->firstOrFail();
@@ -274,11 +274,11 @@ test('a role git remote monitoring override wins over the organization setting f
     $response->assertJsonPath('monitoringSettings.gitRemoteMonitoring', false);
 });
 
-test('a personal git remote monitoring override wins over both the role and the organization setting', function () {
+test('a personal git remote monitoring override wins over both the role and the organization setting', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization, DefaultOrganizationRoles::MEMBER);
 
-    $organization->run(function () use ($member) {
+    $organization->run(function () use ($member): void {
         MonitoringSetting::storeForOrganization(['git_remote_monitoring' => false]);
 
         $role = Role::query()->where('slug', DefaultOrganizationRoles::MEMBER)->firstOrFail();
@@ -293,7 +293,7 @@ test('a personal git remote monitoring override wins over both the role and the 
     $response->assertJsonPath('monitoringSettings.gitRemoteMonitoring', true);
 });
 
-test('an unauthenticated request is refused', function () {
+test('an unauthenticated request is refused', function (): void {
     $organization = Organization::factory()->create();
 
     $response = $this->getJson(monitoringSettingsUrl($organization));
@@ -301,7 +301,7 @@ test('an unauthenticated request is refused', function () {
     $response->assertStatus(401);
 });
 
-test('a member of another organization is refused', function () {
+test('a member of another organization is refused', function (): void {
     $organization = Organization::factory()->create();
     $outsider     = activeMemberOf(Organization::factory()->create());
 
@@ -310,7 +310,7 @@ test('a member of another organization is refused', function () {
     $response->assertStatus(403);
 });
 
-test('a deactivated member is refused', function () {
+test('a deactivated member is refused', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
 
@@ -321,7 +321,7 @@ test('a deactivated member is refused', function () {
     $response->assertStatus(403);
 });
 
-test('an unknown organization slug is refused', function () {
+test('an unknown organization slug is refused', function (): void {
     $member = activeMemberOf(Organization::factory()->create());
 
     $response = $this->withHeaders(tokenHeaderFor($member))->getJson(monitoringSettingsUrl('not-a-real-slug'));
@@ -329,15 +329,15 @@ test('an unknown organization slug is refused', function () {
     $response->assertStatus(404);
 });
 
-test('a refused request never queries the tenant monitoring_settings table', function () {
+test('a refused request never queries the tenant monitoring_settings table', function (): void {
     $organization = Organization::factory()->create();
     $outsider     = activeMemberOf(Organization::factory()->create());
 
-    $organization->run(function () {
+    $organization->run(function (): void {
         MonitoringSetting::storeForOrganization(['blur_screenshots' => true]);
     });
 
-    $queries = capturedQueries(function () use ($outsider, $organization) {
+    $queries = capturedQueries(function () use ($outsider, $organization): void {
         $this->withHeaders(tokenHeaderFor($outsider))
             ->getJson(monitoringSettingsUrl($organization))
             ->assertStatus(403);
