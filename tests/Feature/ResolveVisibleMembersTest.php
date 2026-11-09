@@ -6,7 +6,7 @@ use App\Actions\TimeEntries\ResolveVisibleMembers;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 
-test('the owner sees every member including themselves', function () {
+test('the owner sees every member including themselves', function (): void {
     $owner        = User::factory()->withOrganization()->create(['name' => 'Olivia Owner']);
     $organization = $owner->currentOrganization;
 
@@ -18,7 +18,7 @@ test('the owner sees every member including themselves', function () {
     expect($visible?->pluck('name')->all())->toBe(['Ada Admin', 'Dana Developer', 'Olivia Owner']);
 });
 
-test('an admin sees every member except the owner', function () {
+test('an admin sees every member except the owner', function (): void {
     $owner        = User::factory()->withOrganization()->create(['name' => 'Olivia Owner']);
     $organization = $owner->currentOrganization;
 
@@ -31,7 +31,7 @@ test('an admin sees every member except the owner', function () {
     expect($visible?->pluck('name')->all())->toBe(['Ada Admin', 'Dana Developer']);
 });
 
-test('a manager sees only themselves and their project peers', function () {
+test('a manager sees only themselves and their project peers', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -50,7 +50,7 @@ test('a manager sees only themselves and their project peers', function () {
         ->toBe(collect([$manager->id, $peer->id])->sort()->values()->all());
 });
 
-test('a manager without project peers sees nobody', function () {
+test('a manager without project peers sees nobody', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -62,7 +62,7 @@ test('a manager without project peers sees nobody', function () {
     expect(app(ResolveVisibleMembers::class)->handle($organization, $manager))->toBeNull();
 });
 
-test('a member without the manage team time permission sees nobody', function () {
+test('a member without the manage team time permission sees nobody', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 

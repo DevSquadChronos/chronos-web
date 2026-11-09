@@ -9,7 +9,7 @@ use Carbon\CarbonImmutable;
 
 use function Pest\Laravel\actingAs;
 
-test('a task over its estimate shows the estimate, the difference and how far over it went', function () {
+test('a task over its estimate shows the estimate, the difference and how far over it went', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 
     estimateTask($organization, $project, 'CHR-418', 8, 21 * ESTIMATE_HOUR);
@@ -31,7 +31,7 @@ test('a task over its estimate shows the estimate, the difference and how far ov
     ]);
 });
 
-test('accuracy is on plan within fifteen percent either way and under below it', function (float $points, int $trackedSeconds, int $deviation, string $accuracy) {
+test('accuracy is on plan within fifteen percent either way and under below it', function (float $points, int $trackedSeconds, int $deviation, string $accuracy): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 
     estimateTask($organization, $project, 'CHR-1', $points, $trackedSeconds);
@@ -45,7 +45,7 @@ test('accuracy is on plan within fifteen percent either way and under below it',
     'nothing tracked yet' => [3, 0, -100, 'under'],
 ]);
 
-test('the totals add every task and show the overall percent of estimate', function () {
+test('the totals add every task and show the overall percent of estimate', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 
     estimateTask($organization, $project, 'CHR-1', 8, 21 * ESTIMATE_HOUR);
@@ -61,7 +61,7 @@ test('the totals add every task and show the overall percent of estimate', funct
     ]);
 });
 
-test('tasks are listed by their key in natural order', function () {
+test('tasks are listed by their key in natural order', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 
     estimateTask($organization, $project, 'CHR-10', 1);
@@ -71,7 +71,7 @@ test('tasks are listed by their key in natural order', function () {
     expect(array_column(estimatesProps($owner)['rows'], 'key'))->toBe(['API-3', 'CHR-9', 'CHR-10']);
 });
 
-test('only tasks completed inside the period are counted', function () {
+test('only tasks completed inside the period are counted', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 
     estimateTask($organization, $project, 'IN-1', 1);
@@ -82,7 +82,7 @@ test('only tasks completed inside the period are counted', function () {
     expect(array_column(estimatesProps($owner)['rows'], 'key'))->toBe(['IN-1']);
 });
 
-test('tasks without points stay out of the rows and totals but are counted', function () {
+test('tasks without points stay out of the rows and totals but are counted', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 
     estimateTask($organization, $project, 'CHR-1', 2, ESTIMATE_HOUR);
@@ -96,7 +96,7 @@ test('tasks without points stay out of the rows and totals but are counted', fun
         ->and($estimates['unpointedCount'])->toBe(2);
 });
 
-test('a jira project that is not linked to a chronos project is left out', function () {
+test('a jira project that is not linked to a chronos project is left out', function (): void {
     ['owner' => $owner, 'organization' => $organization] = reportsOrganization();
 
     $organization->run(fn() => JiraTask::factory()->completed(CarbonImmutable::parse('2026-10-21 12:00:00', 'UTC'))->create(['estimate_points' => 3]));
@@ -104,7 +104,7 @@ test('a jira project that is not linked to a chronos project is left out', funct
     expect(estimatesProps($owner))->toMatchArray(['rows' => [], 'unpointedCount' => 0]);
 });
 
-test('tracked time counts every entry on the task, including those before the period and by anyone', function () {
+test('tracked time counts every entry on the task, including those before the period and by anyone', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 
     $alice    = reportsMember($organization, 'Alice Dev');
@@ -114,7 +114,7 @@ test('tracked time counts every entry on the task, including those before the pe
     expect(estimatesProps($owner)['rows'][0]['trackedSeconds'])->toBe(3 * ESTIMATE_HOUR);
 });
 
-test('the estimates are only built on the estimates tab', function () {
+test('the estimates are only built on the estimates tab', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 
     estimateTask($organization, $project, 'CHR-1', 2, ESTIMATE_HOUR);
@@ -125,7 +125,7 @@ test('the estimates are only built on the estimates tab', function () {
         ->and($props['estimateGroup']->value)->toBe('sprint');
 });
 
-test('the project filter keeps only that project tasks', function () {
+test('the project filter keeps only that project tasks', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 
     $other = $organization->run(fn() => Project::factory()->create(['name' => 'Borealis']));
@@ -135,7 +135,7 @@ test('the project filter keeps only that project tasks', function () {
     expect(array_column(estimatesProps($owner, ['project' => [$other->id]])['rows'], 'key'))->toBe(['BOR-1']);
 });
 
-test('the person filter picks the tasks they worked on and keeps everyone time on them', function () {
+test('the person filter picks the tasks they worked on and keeps everyone time on them', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 
     $alice = reportsMember($organization, 'Alice Dev');
@@ -152,7 +152,7 @@ test('the person filter picks the tasks they worked on and keeps everyone time o
         ->and($rows[0]['trackedSeconds'])->toBe(4 * ESTIMATE_HOUR);
 });
 
-test('a product manager only sees tasks of projects they can see', function () {
+test('a product manager only sees tasks of projects they can see', function (): void {
     ['organization' => $organization, 'project' => $shared] = reportsOrganization();
 
     $manager = reportsMember($organization, 'Pat Manager', DefaultOrganizationRoles::MANAGER);
@@ -167,13 +167,13 @@ test('a product manager only sees tasks of projects they can see', function () {
         ->and(array_column(estimatesProps($manager, ['project' => [$other->id]])['rows'], 'key'))->toBe(['APO-1']);
 });
 
-test('a developer cannot open the estimates', function () {
+test('a developer cannot open the estimates', function (): void {
     ['organization' => $organization] = reportsOrganization();
 
     actingAs(activeMemberOf($organization))->get(reportsUrl($organization, ['tab' => 'estimates']))->assertForbidden();
 });
 
-test('an unknown grouping is refused', function () {
+test('an unknown grouping is refused', function (): void {
     ['owner' => $owner, 'organization' => $organization] = reportsOrganization();
 
     actingAs($owner)
@@ -181,7 +181,7 @@ test('an unknown grouping is refused', function () {
         ->assertSessionHasErrors('estimate_group');
 });
 
-test('sprint is the default grouping, ordered by sprint start with tasks outside a sprint last', function () {
+test('sprint is the default grouping, ordered by sprint start with tasks outside a sprint last', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 
     $sprint = fn(int $number, string $start) => ['sprint_jira_id' => (string) $number, 'sprint_name' => "Sprint {$number}", 'sprint_started_at' => CarbonImmutable::parse($start, 'UTC')];
@@ -209,7 +209,7 @@ test('sprint is the default grouping, ordered by sprint start with tasks outside
         ]);
 });
 
-test('two sprints with the same name on different boards stay apart', function () {
+test('two sprints with the same name on different boards stay apart', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 
     estimateTask($organization, $project, 'WEB-1', 1, attributes: ['sprint_jira_id' => '7', 'sprint_name' => 'Sprint 1', 'sprint_started_at' => CarbonImmutable::parse('2026-10-01', 'UTC')]);
@@ -218,7 +218,7 @@ test('two sprints with the same name on different boards stay apart', function (
     expect(array_column(estimatesProps($owner, ['estimate_group' => 'sprint'])['rows'], 'key'))->toBe(['7', '9']);
 });
 
-test('grouping by epic orders epics by name with tasks outside an epic last and keeps the totals', function () {
+test('grouping by epic orders epics by name with tasks outside an epic last and keeps the totals', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 
     estimateTask($organization, $project, 'CHR-1', 8, 21 * ESTIMATE_HOUR, ['epic_key' => 'CHR-100', 'epic_name' => 'Reports']);

@@ -2,16 +2,15 @@
 
 import { usePage } from '@inertiajs/react';
 import {
+    BellRing,
     ChartColumn,
     ClipboardList,
     Clock,
     Folder,
     LayoutGrid,
     Lock,
-    Moon,
     MonitorPlay,
     Settings,
-    Sun,
     Users,
 } from 'lucide-react';
 import * as React from 'react';
@@ -20,18 +19,16 @@ import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
 import { OrganizationSwitcher } from '@/components/organization-switcher';
+import { ThemeSwitch } from '@/components/theme-switch';
 import {
     Sidebar,
     SidebarContent,
     SidebarFooter,
     SidebarHeader,
-    SidebarMenu,
-    SidebarMenuButton,
-    SidebarMenuItem,
     SidebarRail,
     SidebarTrigger,
 } from '@/components/ui/sidebar';
-import { useAppearance } from '@/hooks/use-appearance';
+import { index as alertsIndex } from '@/routes/alerts';
 import dashboard from '@/routes/dashboard';
 import { index as integrationsIndex } from '@/routes/integrations';
 import { index as membersIndex } from '@/routes/members';
@@ -55,6 +52,7 @@ type PageProps = {
             manageRoles: boolean;
             manageMembers: boolean;
             manageProjects: boolean;
+            manageAlerts: boolean;
             manageOrganization: boolean;
             deleteOrganization: boolean;
             manageIntegrations: boolean;
@@ -66,8 +64,6 @@ type PageProps = {
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     const { organizations, currentOrganizationId, can } =
         usePage<PageProps>().props;
-    const { resolvedAppearance, updateAppearance } = useAppearance();
-    const isDark = resolvedAppearance === 'dark';
     const currentOrganization = organizations.find(
         (organization) => organization.id === currentOrganizationId,
     );
@@ -156,6 +152,17 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                         },
                     ]
                   : []),
+              ...(can.organization.manageAlerts
+                  ? [
+                        {
+                            title: 'Alerts',
+                            url: alertsIndex({
+                                organization: currentOrganization.slug,
+                            }).url,
+                            icon: BellRing,
+                        },
+                    ]
+                  : []),
               ...(can.organization.manageOrganization ||
               can.organization.deleteOrganization ||
               can.organization.manageIntegrations
@@ -198,22 +205,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                 <NavMain items={navMain} />
             </SidebarContent>
             <SidebarFooter className="relative mx-3 mb-3 gap-3 border-t border-sidebar-rule px-0 pt-3 pb-0">
-                <SidebarMenu>
-                    <SidebarMenuItem>
-                        <SidebarMenuButton
-                            variant="nav"
-                            className="h-10 text-sidebar-muted"
-                            tooltip={isDark ? 'Light mode' : 'Dark mode'}
-                            aria-pressed={isDark}
-                            onClick={() =>
-                                updateAppearance(isDark ? 'light' : 'dark')
-                            }
-                        >
-                            {isDark ? <Sun /> : <Moon />}
-                            <span>{isDark ? 'Light mode' : 'Dark mode'}</span>
-                        </SidebarMenuButton>
-                    </SidebarMenuItem>
-                </SidebarMenu>
+                <ThemeSwitch />
                 <NavUser role={currentOrganization?.role} />
             </SidebarFooter>
             <SidebarRail />

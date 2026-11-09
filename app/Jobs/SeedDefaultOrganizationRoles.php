@@ -25,8 +25,8 @@ class SeedDefaultOrganizationRoles implements ShouldQueue
 
     public function handle(): void
     {
-        $this->tenant->run(function () {
-            DB::transaction(function () {
+        $this->tenant->run(function (): void {
+            DB::transaction(function (): void {
                 foreach (DefaultOrganizationRoles::definitions() as $slug => $definition) {
                     $role = Role::query()->firstOrCreate(['slug' => $slug], ['name' => $definition['name']]);
 

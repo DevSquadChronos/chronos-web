@@ -13,14 +13,14 @@ use Illuminate\Support\Str;
 
 use function Pest\Laravel\actingAs;
 
-test('reports never mix two organizations', function () {
+test('reports never mix two organizations', function (): void {
     ['owner' => $ownerA, 'organization' => $organizationA, 'project' => $projectA] = reportsOrganization();
 
     $ownerB        = User::factory()->withOrganization(role: DefaultOrganizationRoles::OWNER)->create(['name' => 'Bella Boss']);
     $organizationB = $ownerB->currentOrganization;
     $projectB      = $organizationB->run(fn() => Project::factory()->create(['name' => 'Borealis']));
-    $secretRole    = $organizationB->run(fn() => Role::factory()->create(['name' => 'Secret Role', 'slug' => 'secret-role']));
-    $devB          = reportsMember($organizationB, 'Bruno Dev');
+    $organizationB->run(fn() => Role::factory()->create(['name' => 'Secret Role', 'slug' => 'secret-role']));
+    $devB = reportsMember($organizationB, 'Bruno Dev');
 
     userDashboardEntry($organizationB, $devB, CarbonImmutable::parse('2026-10-21 10:00:00', 'UTC'), 600, ['project_id' => $projectB->id]);
     reportsMember($organizationA, 'Alice Dev');
@@ -36,7 +36,7 @@ test('reports never mix two organizations', function () {
     $organizationA->run(fn() => expect(Project::query()->whereKey($projectB->id)->exists())->toBeFalse());
 });
 
-test('a user of one organization cannot open the reports of another', function () {
+test('a user of one organization cannot open the reports of another', function (): void {
     ['owner' => $ownerA] = reportsOrganization();
 
     $ownerB = User::factory()->withOrganization(role: DefaultOrganizationRoles::OWNER)->create();
@@ -46,7 +46,7 @@ test('a user of one organization cannot open the reports of another', function (
         ->assertNotFound();
 });
 
-test('estimates never include another organization jira tasks or tracked time', function () {
+test('estimates never include another organization jira tasks or tracked time', function (): void {
     ['owner' => $ownerA, 'organization' => $organizationA, 'project' => $projectA] = reportsOrganization();
 
     $ownerB        = User::factory()->withOrganization(role: DefaultOrganizationRoles::OWNER)->create();
@@ -62,7 +62,7 @@ test('estimates never include another organization jira tasks or tracked time', 
         ->and($estimates['total']['trackedSeconds'])->toBe(3600);
 });
 
-test('the estimates export never includes another organization tasks', function () {
+test('the estimates export never includes another organization tasks', function (): void {
     ['owner' => $ownerA, 'organization' => $organizationA, 'project' => $projectA] = reportsOrganization();
 
     $ownerB        = User::factory()->withOrganization(role: DefaultOrganizationRoles::OWNER)->create();
@@ -80,7 +80,7 @@ test('the estimates export never includes another organization tasks', function 
     expect($csv)->toContain('APO-1')->not->toContain('SEC-1');
 });
 
-test('an export link never serves a file stored for another organization', function () {
+test('an export link never serves a file stored for another organization', function (): void {
     Storage::fake();
 
     ['organization' => $organizationA] = reportsOrganization();

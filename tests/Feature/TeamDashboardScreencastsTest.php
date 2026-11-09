@@ -41,11 +41,11 @@ function teamScreencastIds(User $viewer, array $query = []): array
     return array_column(teamDashboardSlot($viewer, 'recentScreencasts', $query)['data'], 'id');
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-10-07 20:00:00', 'UTC'));
 });
 
-test('each person shows their latest screencast, newest first, at most six', function () {
+test('each person shows their latest screencast, newest first, at most six', function (): void {
     $lead         = teamScreencastsLead();
     $organization = $lead->currentOrganization;
 
@@ -62,7 +62,7 @@ test('each person shows their latest screencast, newest first, at most six', fun
     expect(teamScreencastIds($lead))->toBe($latest->reverse()->take(6)->pluck('id')->values()->all());
 });
 
-test('a screencast carries the capture fields and the person', function () {
+test('a screencast carries the capture fields and the person', function (): void {
     Storage::fake('local');
     Storage::disk('local')->put('screenshots/example.png', 'fake-bytes');
 
@@ -92,7 +92,7 @@ test('a screencast carries the capture fields and the person', function () {
         ->and($item['person'])->toBe(['id' => $person->id, 'name' => 'Paula Person', 'avatar' => 'https://example.com/paula.png']);
 });
 
-test('deleted screencasts, screencasts of deleted entries and screencasts outside the window are excluded', function () {
+test('deleted screencasts, screencasts of deleted entries and screencasts outside the window are excluded', function (): void {
     $lead         = teamScreencastsLead();
     $organization = $lead->currentOrganization;
     $first        = activeMemberOf($organization);
@@ -110,7 +110,7 @@ test('deleted screencasts, screencasts of deleted entries and screencasts outsid
     expect(teamScreencastIds($lead))->toBe([$kept->id]);
 });
 
-test('only the selected people are listed', function () {
+test('only the selected people are listed', function (): void {
     $lead         = teamScreencastsLead();
     $organization = $lead->currentOrganization;
     $first        = activeMemberOf($organization);
@@ -124,7 +124,7 @@ test('only the selected people are listed', function () {
     expect(teamScreencastIds($lead, ['people' => [$first->id]]))->toBe([$kept->id]);
 });
 
-test('a manager never receives the owner screencasts', function () {
+test('a manager never receives the owner screencasts', function (): void {
     $owner        = User::factory()->withOrganization()->create(['timezone' => 'UTC']);
     $organization = $owner->currentOrganization;
     $manager      = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
@@ -137,10 +137,10 @@ test('a manager never receives the owner screencasts', function () {
     leadEveryProject($manager, $organization);
 
     expect(teamScreencastIds($manager))->toBe([$kept->id])
-        ->and(teamScreencastIds($manager, ['people' => [$owner->id]]))->toBe([]);
+        ->and(teamScreencastIds($manager, ['people' => [$owner->id]]))->toBeEmpty();
 });
 
-test('a manager never receives screencasts on projects outside their own, even for a project peer', function () {
+test('a manager never receives screencasts on projects outside their own, even for a project peer', function (): void {
     $lead         = teamScreencastsLead();
     $organization = $lead->currentOrganization;
     $manager      = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
@@ -158,7 +158,7 @@ test('a manager never receives screencasts on projects outside their own, even f
     expect(teamScreencastIds($manager))->toBe([$kept->id]);
 });
 
-test('a viewer without team screencast access gets neither the flag nor the section', function (OrganizationPermission $revoked) {
+test('a viewer without team screencast access gets neither the flag nor the section', function (OrganizationPermission $revoked): void {
     $lead         = teamScreencastsLead();
     $organization = $lead->currentOrganization;
     $manager      = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
@@ -176,7 +176,7 @@ test('a viewer without team screencast access gets neither the flag nor the sect
     'without manage team time'      => OrganizationPermission::ManageTeamTime,
 ]);
 
-test('a screencast from another organization never appears, even for a shared user', function () {
+test('a screencast from another organization never appears, even for a shared user', function (): void {
     $lead         = teamScreencastsLead();
     $organization = $lead->currentOrganization;
     $shared       = activeMemberOf($organization);

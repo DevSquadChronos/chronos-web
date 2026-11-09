@@ -70,7 +70,7 @@ class OrganizationController
             'message' => __('Organization deleted.'),
         ]);
 
-        return $actorNextOrganization
+        return $actorNextOrganization instanceof Organization
             ? redirect($actorNextOrganization->dashboardUrl())
             : to_route('onboarding.organization.create');
     }

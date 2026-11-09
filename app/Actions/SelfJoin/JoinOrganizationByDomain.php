@@ -13,7 +13,7 @@ class JoinOrganizationByDomain
 {
     public function handle(Organization $organization, User $user, OrganizationAllowedDomain $allowedDomain): void
     {
-        DB::transaction(function () use ($organization, $user, $allowedDomain) {
+        DB::transaction(function () use ($organization, $user, $allowedDomain): void {
             $organization->users()->attach($user, ['role_id' => $organization->roleIdFor($allowedDomain->default_role)]);
 
             $user->update(['current_organization_id' => $organization->id]);

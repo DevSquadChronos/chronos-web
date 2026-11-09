@@ -18,11 +18,11 @@ function teamPeriodMidnight(string $date, string $timezone = 'America/Sao_Paulo'
     return CarbonImmutable::parse($date . ' 00:00:00', $timezone)->utc();
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-10-07 15:00:00', 'UTC'));
 });
 
-test('each period resolves to whole local days and counts everyone inside them', function (array $query, string $period, string $startDate, string $endDate) {
+test('each period resolves to whole local days and counts everyone inside them', function (array $query, string $period, string $startDate, string $endDate): void {
     $lead         = teamPeriodLead();
     $organization = $lead->currentOrganization;
     $member       = activeMemberOf($organization);
@@ -57,7 +57,7 @@ test('each period resolves to whole local days and counts everyone inside them',
     'range'     => [['period' => 'range', 'start' => '2026-09-20', 'end' => '2026-09-25'], 'range', '2026-09-20', '2026-09-25'],
 ]);
 
-test('the viewer timezone sets the day boundaries for everyone', function () {
+test('the viewer timezone sets the day boundaries for everyone', function (): void {
     $lead         = teamPeriodLead();
     $organization = $lead->currentOrganization;
     $member       = activeMemberOf($organization);
@@ -75,7 +75,7 @@ test('the viewer timezone sets the day boundaries for everyone', function () {
     expect(teamDashboardSlot($lead, 'summary')['trackedSeconds'])->toBe(600);
 });
 
-test('the date range validation applies to the team dashboard too', function (array $query, string $error) {
+test('the date range validation applies to the team dashboard too', function (array $query, string $error): void {
     $lead = teamPeriodLead();
 
     leadEveryProject($lead);

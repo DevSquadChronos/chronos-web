@@ -14,7 +14,7 @@ use App\Models\TimeEntry;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Http::preventStrayRequests();
 });
 
@@ -33,8 +33,9 @@ function jiraIssuePayload(string $id, string $key, string $summary, string $proj
 /**
  * @param  list<array{id: string, key: string, name: string}>  $projects
  * @param  list<array<string, mixed>>  $issues
+ * @param  list<string>  $doneIssueIds
  */
-function fakeJiraSite(array $projects, array $issues, ?Closure $beforeLastIssuesPage = null): void
+function fakeJiraSite(array $projects, array $issues, ?Closure $beforeLastIssuesPage = null, array $doneIssueIds = []): void
 {
     $projectIds    = array_column($projects, 'id');
     $lastProjectId = end($projectIds);
@@ -51,7 +52,13 @@ function fakeJiraSite(array $projects, array $issues, ?Closure $beforeLastIssues
             ['id' => 'customfield_10026', 'name' => 'Story Points', 'schema' => ['custom' => 'com.atlassian.jira.plugin.system.customfieldtypes:float']],
             ['id' => 'customfield_10020', 'name' => 'Sprint', 'schema' => ['custom' => 'com.pyxis.greenhopper.jira:gh-sprint']],
         ]),
-        'api.atlassian.com/ex/jira/*/rest/api/3/search/jql*' => function (Request $request) use ($issues, $lastProjectId, $beforeLastIssuesPage) {
+        'api.atlassian.com/ex/jira/*/rest/api/3/search/jql*' => function (Request $request) use ($issues, $lastProjectId, $beforeLastIssuesPage, $doneIssueIds) {
+            if (preg_match('/^id in \(([\d,]+)\) AND statusCategory = Done$/', $request->data()['jql'], $matches) === 1) {
+                $doneIssueIdsInChunk = array_values(array_intersect(explode(',', $matches[1]), $doneIssueIds));
+
+                return Http::response(['issues' => array_map(fn(string $id) => ['id' => $id], $doneIssueIdsInChunk), 'isLast' => true]);
+            }
+
             preg_match('/^project = (\d+) AND \(statusCategory != Done OR statusCategoryChangedDate >= "\d{4}-\d{2}-\d{2}"\)$/', $request->data()['jql'], $matches);
 
             $projectIssues = array_values(array_filter($issues, fn(array $issue) => $issue['fields']['project']['id'] === $matches[1]));
@@ -85,12 +92,12 @@ function fakeDefaultJiraSite(?Closure $beforeLastIssuesPage = null): void
     );
 }
 
-test('a first sync stores every project and open task of the site', function () {
+test('a first sync stores every project and open task of the site', function (): void {
     fakeDefaultJiraSite();
 
     $organization = Organization::factory()->create();
 
-    $organization->run(function () use ($organization) {
+    $organization->run(function () use ($organization): void {
         $connection = JiraConnection::factory()->syncing()->create(['cloud_id' => 'cloud-1', 'access_token' => 'bearer-token']);
 
         app(SyncJiraProjects::class)->handle($connection);
@@ -125,12 +132,12 @@ test('a first sync stores every project and open task of the site', function () 
     }
 });
 
-test('a failed sync records the reason and writes nothing', function (int $status, string $message) {
+test('a failed sync records the reason and writes nothing', function (int $status, string $message): void {
     Http::fake(['api.atlassian.com/ex/jira/*' => Http::response([], $status)]);
 
     $organization = Organization::factory()->create();
 
-    $organization->run(function () use ($message) {
+    $organization->run(function () use ($message): void {
         $connection = JiraConnection::factory()->syncing()->create();
 
         app(SyncJiraProjects::class)->handle($connection);
@@ -147,10 +154,10 @@ test('a failed sync records the reason and writes nothing', function (int $statu
     'access revoked' => [401, 'Chronos lost access to Jira. Disconnect Jira and connect again.'],
 ]);
 
-test('a sync whose connection is deleted meanwhile writes nothing', function () {
+test('a sync whose connection is deleted meanwhile writes nothing', function (): void {
     $organization = Organization::factory()->create();
 
-    $organization->run(function () {
+    $organization->run(function (): void {
         $connection = JiraConnection::factory()->syncing()->create();
 
         fakeDefaultJiraSite(fn() => JiraConnection::query()->whereKey($connection->id)->delete());
@@ -163,10 +170,10 @@ test('a sync whose connection is deleted meanwhile writes nothing', function () 
     });
 });
 
-test('a later sync marks only new projects as new and clears the mark next time', function () {
+test('a later sync marks only new projects as new and clears the mark next time', function (): void {
     $organization = Organization::factory()->create();
 
-    $organization->run(function () {
+    $organization->run(function (): void {
         $connection = JiraConnection::factory()->synced()->create();
         JiraProject::factory()->for($connection)->create(['jira_id' => '10001', 'key' => 'WEB', 'name' => 'Website']);
 
@@ -182,10 +189,10 @@ test('a later sync marks only new projects as new and clears the mark next time'
     });
 });
 
-test('a later sync updates, moves and removes tasks and projects to match jira', function () {
+test('a later sync updates, moves and removes tasks and projects to match jira', function (): void {
     $organization = Organization::factory()->create();
 
-    $organization->run(function () {
+    $organization->run(function (): void {
         $connection = JiraConnection::factory()->synced()->create();
         $web        = JiraProject::factory()->for($connection)->create(['jira_id' => '10001', 'key' => 'WEB', 'name' => 'Website']);
         $sup        = JiraProject::factory()->for($connection)->create(['jira_id' => '10002', 'key' => 'SUP', 'name' => 'Support']);
@@ -220,12 +227,12 @@ test('a later sync updates, moves and removes tasks and projects to match jira',
     });
 });
 
-test('the first successful sync after a failed one marks nothing new', function () {
+test('the first successful sync after a failed one marks nothing new', function (): void {
     fakeDefaultJiraSite();
 
     $organization = Organization::factory()->create();
 
-    $organization->run(function () {
+    $organization->run(function (): void {
         $connection = JiraConnection::factory()->failed('Jira was down.')->create();
 
         app(SyncJiraProjects::class)->handle($connection);
@@ -235,12 +242,12 @@ test('the first successful sync after a failed one marks nothing new', function 
     });
 });
 
-test('a failed later sync keeps the previous copy and last sync time', function () {
+test('a failed later sync keeps the previous copy and last sync time', function (): void {
     Http::fake(['api.atlassian.com/ex/jira/*' => Http::response([], 503)]);
 
     $organization = Organization::factory()->create();
 
-    $organization->run(function () {
+    $organization->run(function (): void {
         $connection = JiraConnection::factory()->synced()->create(['last_synced_at' => now()->subDay()]);
         $project    = JiraProject::factory()->for($connection)->create();
         JiraTask::factory()->for($project)->create();
@@ -257,12 +264,12 @@ test('a failed later sync keeps the previous copy and last sync time', function 
     });
 });
 
-test('a linked jira project keeps its link when a later sync renames it', function () {
+test('a linked jira project keeps its link when a later sync renames it', function (): void {
     fakeDefaultJiraSite();
 
     $organization = Organization::factory()->create();
 
-    $organization->run(function () {
+    $organization->run(function (): void {
         $project    = Project::factory()->create();
         $connection = JiraConnection::factory()->synced()->create();
         $web        = JiraProject::factory()->for($connection)->linkedTo($project)->create(['jira_id' => '10001', 'key' => 'WEB', 'name' => 'Old website']);
@@ -274,10 +281,10 @@ test('a linked jira project keeps its link when a later sync renames it', functi
     });
 });
 
-test('a sync keeps the tasks of a linked jira project in step and never loses tracked time', function () {
+test('a sync keeps the tasks of a linked jira project in step and never loses tracked time', function (): void {
     $organization = Organization::factory()->create();
 
-    $organization->run(function () {
+    $organization->run(function (): void {
         $project    = Project::factory()->create();
         $connection = JiraConnection::factory()->synced()->create();
         $web        = JiraProject::factory()->for($connection)->linkedTo($project)->create(['jira_id' => '10001', 'key' => 'WEB', 'name' => 'Website']);
@@ -300,12 +307,12 @@ test('a sync keeps the tasks of a linked jira project in step and never loses tr
     });
 });
 
-test('a failed sync leaves every task as it was', function () {
+test('a failed sync leaves every task as it was', function (): void {
     Http::fake(['api.atlassian.com/ex/jira/*' => Http::response([], 503)]);
 
     $organization = Organization::factory()->create();
 
-    $organization->run(function () {
+    $organization->run(function (): void {
         $project    = Project::factory()->create();
         $connection = JiraConnection::factory()->synced()->create();
         $jiraTask   = JiraTask::factory()->for(JiraProject::factory()->for($connection)->linkedTo($project))->create();
@@ -323,7 +330,7 @@ function jiraDoneFields(string $completedAt): array
     return ['status' => ['statusCategory' => ['key' => 'done']], 'statuscategorychangedate' => $completedAt];
 }
 
-test('a sync stores when an issue was completed, its last sprint and its epic', function () {
+test('a sync stores when an issue was completed, its last sprint and its epic', function (): void {
     fakeJiraSite([jiraProjectPayload('10001', 'WEB', 'Website')], [
         jiraIssuePayload('20001', 'WEB-1', 'Still open', '10001', ['status' => ['statusCategory' => ['key' => 'indeterminate']], 'statuscategorychangedate' => '2026-10-01T10:00:00.000+0000']),
         jiraIssuePayload('20002', 'WEB-2', 'Shipped', '10001', [
@@ -344,7 +351,7 @@ test('a sync stores when an issue was completed, its last sprint and its epic', 
 
     $organization = Organization::factory()->create();
 
-    $organization->run(function () {
+    $organization->run(function (): void {
         $connection = JiraConnection::factory()->syncing()->create();
 
         app(SyncJiraProjects::class)->handle($connection);
@@ -365,10 +372,10 @@ test('a sync stores when an issue was completed, its last sprint and its epic', 
     });
 });
 
-test('a sync keeps completed tasks jira no longer returns and drops open ones', function () {
+test('a sync keeps completed tasks jira no longer returns and drops open ones', function (): void {
     $organization = Organization::factory()->create();
 
-    $organization->run(function () {
+    $organization->run(function (): void {
         $connection = JiraConnection::factory()->synced()->create();
         $web        = JiraProject::factory()->for($connection)->create(['jira_id' => '10001', 'key' => 'WEB', 'name' => 'Website']);
 
@@ -388,14 +395,14 @@ test('a sync keeps completed tasks jira no longer returns and drops open ones', 
     });
 });
 
-test('the closed issue window reaches back to the last successful sync and never under 90 days', function (?int $lastSyncedDaysAgo, int $expectedDaysAgo) {
+test('the closed issue window reaches back to the last successful sync and never under 90 days', function (?int $lastSyncedDaysAgo, int $expectedDaysAgo): void {
     $this->freezeTime();
 
     fakeDefaultJiraSite();
 
     $organization = Organization::factory()->create();
 
-    $organization->run(function () use ($lastSyncedDaysAgo) {
+    $organization->run(function () use ($lastSyncedDaysAgo): void {
         $connection = JiraConnection::factory()->create([
             'last_synced_at' => $lastSyncedDaysAgo === null ? null : now()->subDays($lastSyncedDaysAgo),
         ]);
@@ -411,4 +418,122 @@ test('the closed issue window reaches back to the last successful sync and never
     'never synced'        => [null, 90],
     'synced 10 days ago'  => [10, 90],
     'synced 200 days ago' => [200, 201],
+]);
+
+function isDoneLookup(Request $request): bool
+{
+    return str_contains($request->url(), '/search/jql') && str_ends_with($request->data()['jql'], 'AND statusCategory = Done');
+}
+
+test('a sync marks the tasks whose jira issue closed as done', function (): void {
+    $organization = Organization::factory()->create();
+
+    $organization->run(function (): void {
+        $project    = Project::factory()->create();
+        $connection = JiraConnection::factory()->synced()->create();
+        JiraProject::factory()->for($connection)->linkedTo($project)->create(['jira_id' => '10001', 'key' => 'WEB', 'name' => 'Website']);
+        $taskClosedInJira   = Task::factory()->retiredFromJira()->create(['project_id' => $project->id, 'jira_issue_id' => '20009']);
+        $taskDeletedInJira  = Task::factory()->retiredFromJira()->create(['project_id' => $project->id, 'jira_issue_id' => '20010']);
+        $manuallyLinkedTask = Task::factory()->create(['project_id' => $project->id, 'jira_issue_id' => '20011']);
+
+        fakeJiraSite([jiraProjectPayload('10001', 'WEB', 'Website')], [jiraIssuePayload('20001', 'WEB-1', 'Open', '10001')], doneIssueIds: ['20009', '20011']);
+        app(SyncJiraProjects::class)->handle($connection);
+
+        expect($taskClosedInJira->refresh()->completed_at)->not->toBeNull()
+            ->and($taskDeletedInJira->refresh()->completed_at)->toBeNull()
+            ->and($manuallyLinkedTask->refresh()->completed_at)->toBeNull()
+            ->and(Task::query()->where('jira_issue_id', '20001')->sole()->completed_at)->toBeNull();
+    });
+
+    Http::assertSent(fn(Request $request) => isDoneLookup($request)
+        && $request->data()['jql'] === 'id in (20009,20010) AND statusCategory = Done'
+        && $request->data()['fields'] === 'id');
+});
+
+test('a sync marks the task done when its issue comes back closed in the recent window', function (): void {
+    $organization = Organization::factory()->create();
+
+    $organization->run(function (): void {
+        $project    = Project::factory()->create();
+        $connection = JiraConnection::factory()->synced()->create();
+        JiraProject::factory()->for($connection)->linkedTo($project)->create(['jira_id' => '10001', 'key' => 'WEB', 'name' => 'Website']);
+        $task = Task::factory()->retiredFromJira()->create(['project_id' => $project->id, 'jira_issue_id' => '20009']);
+
+        fakeJiraSite([jiraProjectPayload('10001', 'WEB', 'Website')], [
+            jiraIssuePayload('20009', 'WEB-9', 'Shipped', '10001', jiraDoneFields('2026-10-21T14:30:00.000+0000')),
+        ]);
+        app(SyncJiraProjects::class)->handle($connection);
+
+        expect($task->refresh()->completed_at)->not->toBeNull();
+    });
+
+    Http::assertNotSent(isDoneLookup(...));
+});
+
+test('a sync does not ask jira again about tasks already done', function (): void {
+    $organization = Organization::factory()->create();
+
+    $organization->run(function (): void {
+        $project    = Project::factory()->create();
+        $connection = JiraConnection::factory()->synced()->create();
+        JiraProject::factory()->for($connection)->linkedTo($project)->create(['jira_id' => '10001', 'key' => 'WEB', 'name' => 'Website']);
+        $alreadyDoneTask = Task::factory()->retiredFromJira()->completed()->create(['project_id' => $project->id, 'jira_issue_id' => '20009']);
+
+        fakeJiraSite([jiraProjectPayload('10001', 'WEB', 'Website')], [jiraIssuePayload('20001', 'WEB-1', 'Open', '10001')]);
+        app(SyncJiraProjects::class)->handle($connection);
+
+        expect($alreadyDoneTask->refresh()->completed_at)->not->toBeNull();
+    });
+
+    Http::assertNotSent(isDoneLookup(...));
+});
+
+test('a sync asks jira about closed issues in chunks of 100', function (): void {
+    $organization = Organization::factory()->create();
+
+    $organization->run(function (): void {
+        $project    = Project::factory()->create();
+        $connection = JiraConnection::factory()->synced()->create();
+        JiraProject::factory()->for($connection)->linkedTo($project)->create(['jira_id' => '10001', 'key' => 'WEB', 'name' => 'Website']);
+
+        foreach (range(30001, 30150) as $issueId) {
+            Task::factory()->retiredFromJira()->create(['project_id' => $project->id, 'jira_issue_id' => (string) $issueId]);
+        }
+
+        fakeJiraSite([jiraProjectPayload('10001', 'WEB', 'Website')], [], doneIssueIds: ['30001', '30150']);
+        app(SyncJiraProjects::class)->handle($connection);
+
+        expect(Task::query()->whereNotNull('completed_at')->orderBy('jira_issue_id')->pluck('jira_issue_id')->all())->toBe(['30001', '30150']);
+    });
+
+    $doneLookups = Http::recorded(fn(Request $request) => isDoneLookup($request))->values();
+
+    expect($doneLookups)->toHaveCount(2)
+        ->and(substr_count($doneLookups[0][0]->data()['jql'], ',') + 1)->toBe(100)
+        ->and(substr_count($doneLookups[1][0]->data()['jql'], ',') + 1)->toBe(50);
+});
+
+test('a failed done lookup marks the sync failed and changes no task', function (int $doneLookupStatus): void {
+    $organization = Organization::factory()->create();
+
+    $organization->run(function () use ($doneLookupStatus): void {
+        $project    = Project::factory()->create();
+        $connection = JiraConnection::factory()->synced()->create();
+        JiraProject::factory()->for($connection)->linkedTo($project)->create(['jira_id' => '10001', 'key' => 'WEB', 'name' => 'Website']);
+        $taskClosedInJira = Task::factory()->retiredFromJira()->create(['project_id' => $project->id, 'jira_issue_id' => '20009']);
+        $alreadyDoneTask  = Task::factory()->retiredFromJira()->completed()->create(['project_id' => $project->id, 'jira_issue_id' => '20008']);
+
+        Http::fake(['api.atlassian.com/ex/jira/*/rest/api/3/search/jql*' => fn(Request $request) => isDoneLookup($request) ? Http::response([], $doneLookupStatus) : null]);
+        fakeJiraSite([jiraProjectPayload('10001', 'WEB', 'Website')], [jiraIssuePayload('20001', 'WEB-1', 'Open', '10001')]);
+
+        app(SyncJiraProjects::class)->handle($connection);
+
+        expect($connection->refresh()->sync_status)->toBe(JiraSyncStatus::Failed)
+            ->and($taskClosedInJira->refresh()->completed_at)->toBeNull()
+            ->and($alreadyDoneTask->refresh()->completed_at)->not->toBeNull()
+            ->and(JiraTask::query()->exists())->toBeFalse();
+    });
+})->with([
+    'jira down'      => [500],
+    'access revoked' => [401],
 ]);

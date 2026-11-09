@@ -44,12 +44,12 @@ function readyExportUrl(User $viewer): string
     return (string) $url;
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     Storage::fake();
     Notification::fake();
 });
 
-test('the job stores the same csv as the direct download and emails a link', function () {
+test('the job stores the same csv as the direct download and emails a link', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 
     estimateTask($organization, $project, 'CHR-418', 8, 21 * ESTIMATE_HOUR, ['sprint_jira_id' => '42', 'sprint_name' => 'Sprint 42']);
@@ -67,7 +67,7 @@ test('the job stores the same csv as the direct download and emails a link', fun
     Queue::assertPushed(CallQueuedClosure::class, fn(CallQueuedClosure $closure) => $closure->delay?->toDateString() === now()->addDays(7)->toDateString());
 });
 
-test('a failed export emails the user and stores nothing', function () {
+test('a failed export emails the user and stores nothing', function (): void {
     ['owner' => $owner] = reportsOrganization();
 
     $job = queuedEstimatesExport($owner);
@@ -76,10 +76,10 @@ test('a failed export emails the user and stores nothing', function () {
     Notification::assertSentTo($owner, EstimatesExportFailed::class);
     Notification::assertNotSentTo($owner, EstimatesExportReady::class);
 
-    expect(Storage::allFiles())->toBe([]);
+    expect(Storage::allFiles())->toBeEmpty();
 });
 
-test('the emailed link downloads the export for the user who requested it', function () {
+test('the emailed link downloads the export for the user who requested it', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 
     estimateTask($organization, $project, 'CHR-1', 1);
@@ -91,7 +91,7 @@ test('the emailed link downloads the export for the user who requested it', func
         ->assertDownload('estimates-vs-actuals-epic.csv');
 });
 
-test('an expired link sends the user back to the report', function () {
+test('an expired link sends the user back to the report', function (): void {
     ['owner' => $owner, 'organization' => $organization] = reportsOrganization();
 
     runEstimatesExport(queuedEstimatesExport($owner));
@@ -105,7 +105,7 @@ test('an expired link sends the user back to the report', function () {
         ->assertInertiaFlash('toast.message', 'This export link has expired. Export again from the report.');
 });
 
-test('a link whose file was removed sends the user back to the report', function () {
+test('a link whose file was removed sends the user back to the report', function (): void {
     ['owner' => $owner, 'organization' => $organization] = reportsOrganization();
 
     runEstimatesExport(queuedEstimatesExport($owner));
@@ -114,7 +114,7 @@ test('a link whose file was removed sends the user back to the report', function
     actingAs($owner)->get(readyExportUrl($owner))->assertRedirect(reportsUrl($organization, ['tab' => 'estimates']));
 });
 
-test('someone moved to the developer role can no longer use their emailed link', function () {
+test('someone moved to the developer role can no longer use their emailed link', function (): void {
     ['organization' => $organization] = reportsOrganization();
 
     $manager = reportsMember($organization, 'Pat Manager', DefaultOrganizationRoles::MANAGER);
@@ -128,7 +128,7 @@ test('someone moved to the developer role can no longer use their emailed link',
     actingAs($manager->fresh())->get($url)->assertForbidden();
 });
 
-test('another user cannot use the emailed link', function () {
+test('another user cannot use the emailed link', function (): void {
     ['owner' => $owner, 'organization' => $organization] = reportsOrganization();
 
     runEstimatesExport(queuedEstimatesExport($owner));
@@ -139,7 +139,7 @@ test('another user cannot use the emailed link', function () {
     actingAs($admin)->get(readyExportUrl($owner))->assertForbidden();
 });
 
-test('the link validity follows the configured number of days', function () {
+test('the link validity follows the configured number of days', function (): void {
     config(['reports.estimates_export.link_days' => 2]);
 
     ['owner' => $owner] = reportsOrganization();
@@ -152,6 +152,6 @@ test('the link validity follows the configured number of days', function () {
     actingAs($owner)->get($url)->assertRedirect();
 });
 
-test('the export limits default to 1000 tasks and 7 days', function () {
+test('the export limits default to 1000 tasks and 7 days', function (): void {
     expect(config('reports.estimates_export'))->toBe(['sync_limit' => 1000, 'link_days' => 7]);
 });

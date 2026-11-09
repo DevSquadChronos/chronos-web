@@ -1,0 +1,110 @@
+<?php
+
+declare(strict_types = 1);
+
+use App\Enums\AlertNotificationKind;
+use App\Enums\AlertRecipient;
+use App\Events\AlertNotification;
+use App\Models\Activity;
+use App\Models\Alert;
+use App\Models\Project;
+use App\Models\Task;
+use App\Models\TimeEntry;
+use App\Models\TrackingSession;
+use App\Models\User;
+use App\Support\DefaultOrganizationRoles;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
+
+/** @return array{App\Models\Organization, User, Alert} */
+function idleFixture(int $trackedSeconds, int $idleSamples): array
+{
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $member       = activeMemberOf($organization, DefaultOrganizationRoles::MEMBER);
+
+    $alert = $organization->run(function () use ($organization, $member, $trackedSeconds, $idleSamples) {
+        $project = Project::factory()->create();
+
+        DB::table('project_user')->insert([
+            'organization_id' => $organization->id,
+            'project_id'      => $project->id,
+            'user_id'         => $member->id,
+            'created_at'      => now(),
+            'updated_at'      => now(),
+        ]);
+
+        $task  = Task::factory()->create(['project_id' => $project->id]);
+        $start = now()->startOfDay()->addHours(2);
+
+        TimeEntry::factory()->create([
+            'project_id'       => $project->id,
+            'task_id'          => $task->id,
+            'user_id'          => $member->id,
+            'started_at'       => $start,
+            'ended_at'         => $start->copy()->addSeconds($trackedSeconds),
+            'tracked_seconds'  => $trackedSeconds,
+            'captured_seconds' => $trackedSeconds,
+        ]);
+
+        $session = TrackingSession::factory()->startedBy($member)->create(['task_id' => $task->id]);
+
+        $sampleStart = now()->startOfDay()->addHours(3);
+
+        for ($offset = 0; $offset < $idleSamples; $offset++) {
+            Activity::factory()->idle()->forSession($session)->at($sampleStart->copy()->addSeconds($offset * 60))->create();
+        }
+
+        return Alert::factory()->idle(20, 2)->notifying(AlertRecipient::Member)->create([
+            'name'    => 'Idle check',
+            'message' => 'Your idle time today is {idle}. Pause the timer.',
+        ]);
+    });
+
+    return [$organization, $member, $alert];
+}
+
+test('fires once above the threshold after enough tracked time, with no task id', function (): void {
+    [$organization, $member] = idleFixture(14400, 50);
+
+    Event::fake([AlertNotification::class]);
+
+    runEvaluate($organization);
+
+    Event::assertDispatchedTimes(AlertNotification::class, 1);
+    Event::assertDispatched(AlertNotification::class, fn(AlertNotification $event): bool => $event->recipientId === $member->id
+        && $event->kind === AlertNotificationKind::IdleTime
+        && $event->taskId === null
+        && $event->body === 'Your idle time today is 21%. Pause the timer.');
+});
+
+test('stays silent below the start-checking-after floor', function (): void {
+    [$organization] = idleFixture(3600, 50);
+
+    Event::fake([AlertNotification::class]);
+
+    runEvaluate($organization);
+
+    Event::assertNotDispatched(AlertNotification::class);
+});
+
+test('stays silent below the idle threshold', function (): void {
+    [$organization] = idleFixture(14400, 10);
+
+    Event::fake([AlertNotification::class]);
+
+    runEvaluate($organization);
+
+    Event::assertNotDispatched(AlertNotification::class);
+});
+
+test('a second sweep the same day stays silent', function (): void {
+    [$organization] = idleFixture(14400, 50);
+
+    Event::fake([AlertNotification::class]);
+
+    runEvaluate($organization);
+    runEvaluate($organization);
+
+    Event::assertDispatchedTimes(AlertNotification::class, 1);
+});

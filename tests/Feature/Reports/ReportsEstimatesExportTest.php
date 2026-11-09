@@ -45,7 +45,7 @@ function seedExportTasks(): array
     return $setup;
 }
 
-test('grouped by task the export mirrors the table with a total row', function () {
+test('grouped by task the export mirrors the table with a total row', function (): void {
     ['owner' => $owner] = seedExportTasks();
 
     $response = estimatesExport($owner, ['estimate_group' => 'task']);
@@ -62,7 +62,7 @@ test('grouped by task the export mirrors the table with a total row', function (
     ]);
 });
 
-test('grouped by sprint the export lists sprints with "No sprint" last', function () {
+test('grouped by sprint the export lists sprints with "No sprint" last', function (): void {
     ['owner' => $owner] = seedExportTasks();
 
     $response = estimatesExport($owner, ['estimate_group' => 'sprint']);
@@ -77,7 +77,7 @@ test('grouped by sprint the export lists sprints with "No sprint" last', functio
     ]);
 });
 
-test('grouped by epic the export lists epics with "No epic" last', function () {
+test('grouped by epic the export lists epics with "No epic" last', function (): void {
     ['owner' => $owner] = seedExportTasks();
 
     $response = estimatesExport($owner, ['estimate_group' => 'epic']);
@@ -92,7 +92,7 @@ test('grouped by epic the export lists epics with "No epic" last', function () {
     ]);
 });
 
-test('the export rows follow the same order as the table', function (string $group) {
+test('the export rows follow the same order as the table', function (string $group): void {
     ['owner' => $owner] = seedExportTasks();
 
     $labels = array_column(estimatesProps($owner, ['estimate_group' => $group])['rows'], 'label');
@@ -103,7 +103,7 @@ test('the export rows follow the same order as the table', function (string $gro
     expect(array_column(array_slice($rows, 1, -1), $column))->toBe($labels);
 })->with(['sprint', 'epic', 'task']);
 
-test('the export follows the period and filters', function () {
+test('the export follows the period and filters', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 
     $other = $organization->run(fn() => Project::factory()->create());
@@ -116,7 +116,7 @@ test('the export follows the period and filters', function () {
     expect(array_column($rows, 0))->toBe(['Task', 'APO-1', 'Total']);
 });
 
-test('text that a spreadsheet would run as a formula is neutralised', function () {
+test('text that a spreadsheet would run as a formula is neutralised', function (): void {
     ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
 
     estimateTask($organization, $project, 'CHR-1', 1, attributes: [
@@ -132,7 +132,7 @@ test('text that a spreadsheet would run as a formula is neutralised', function (
         ->and(estimatesExportRows(estimatesExport($owner, ['estimate_group' => 'epic']))[1][0])->toBe('\'@Epic');
 });
 
-test('an export above the download limit is refused', function () {
+test('an export above the download limit is refused', function (): void {
     ['owner' => $owner] = seedExportTasks();
 
     config(['reports.estimates_export.sync_limit' => 1]);
@@ -140,7 +140,7 @@ test('an export above the download limit is refused', function () {
     estimatesExport($owner, ['estimate_group' => 'task'])->assertUnprocessable();
 });
 
-test('queuing an export dispatches the job and confirms by toast', function () {
+test('queuing an export dispatches the job and confirms by toast', function (): void {
     Queue::fake();
 
     ['owner' => $owner] = seedExportTasks();
@@ -155,7 +155,7 @@ test('queuing an export dispatches the job and confirms by toast', function () {
     Queue::assertPushed(ExportEstimatesJob::class, fn(ExportEstimatesJob $job) => $job->group === EstimateGroup::Epic && $job->user->is($owner));
 });
 
-test('someone who cannot view reports cannot export the estimates', function () {
+test('someone who cannot view reports cannot export the estimates', function (): void {
     Queue::fake();
 
     ['organization' => $organization] = reportsOrganization();
@@ -172,6 +172,6 @@ test('someone who cannot view reports cannot export the estimates', function () 
     Queue::assertNotPushed(ExportEstimatesJob::class);
 });
 
-test('the estimates exports are throttled', function (string $route) {
+test('the estimates exports are throttled', function (string $route): void {
     expect(app('router')->getRoutes()->getByName($route)->gatherMiddleware())->toContain('throttle:10,1');
 })->with(['reports.estimates.export', 'reports.estimates.export.queue']);

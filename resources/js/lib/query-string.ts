@@ -14,7 +14,11 @@ export function updateQuery(
     updates: Record<string, QueryValue>,
     resetPageKey: string | null,
     only: string[],
-    options?: { preserveUrl?: boolean },
+    options?: {
+        preserveUrl?: boolean;
+        onStart?: () => void;
+        onFinish?: () => void;
+    },
 ) {
     const sameLocation = lastQuery?.pathname === window.location.pathname;
     const params = new URLSearchParams();
@@ -60,6 +64,8 @@ export function updateQuery(
         preserveScroll: true,
         replace: true,
         preserveUrl: options?.preserveUrl ?? false,
+        onStart: options?.onStart,
+        onFinish: options?.onFinish,
     });
 }
 

@@ -2,15 +2,17 @@
 
 declare(strict_types = 1);
 
+use App\Actions\Alerts\EvaluateAlerts;
+use App\Enums\AlertRecipient;
 use App\Enums\OrganizationPermission;
-use App\Models\JiraConnection;
-use App\Models\JiraProject;
-use App\Models\JiraTask;
+use App\Models\Activity;
+use App\Models\Alert;
 use App\Models\Organization;
 use App\Models\Project;
 use App\Models\SigningKey;
 use App\Models\Task;
 use App\Models\TimeEntry;
+use App\Models\TrackingSession;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Carbon\CarbonImmutable;
@@ -306,6 +308,14 @@ function screencastsUrl(Organization | string $organization, array $query = []):
 }
 
 /** @param array<string, mixed> $query */
+function alertsUrl(Organization | string $organization, array $query = []): string
+{
+    $slug = $organization instanceof Organization ? $organization->slug : $organization;
+
+    return route('alerts.index', ['organization' => $slug, ...$query]);
+}
+
+/** @param array<string, mixed> $query */
 function userDashboardUrl(Organization $organization, array $query = []): string
 {
     return route('dashboard.index', ['organization' => $organization->slug, ...$query]);
@@ -327,6 +337,55 @@ function teamDashboardUrl(Organization $organization, array $query = []): string
 function teamDashboardExportUrl(Organization $organization, array $query = []): string
 {
     return route('dashboard.team.export', ['organization' => $organization->slug, ...$query]);
+}
+
+/** @param array<string, mixed> $query */
+function companyDashboardUrl(Organization $organization, array $query = []): string
+{
+    return route('dashboard.company', ['organization' => $organization->slug, ...$query]);
+}
+
+/**
+ * @param array<string, mixed> $query
+ *
+ * @return array<string, mixed>
+ */
+function companyDashboardSlot(User $viewer, string $slot, array $query = [], ?Organization $organization = null): array
+{
+    $url = companyDashboardUrl($organization ?? $viewer->currentOrganization, $query);
+
+    $page = actingAs($viewer)->get($url)->assertOk()->viewData('page');
+
+    /** @var array<string, mixed> $payload */
+    $payload = actingAs($viewer)
+        ->get($url, [
+            'X-Inertia'                   => 'true',
+            'X-Inertia-Version'           => $page['version'],
+            'X-Inertia-Partial-Component' => 'dashboard/company',
+            'X-Inertia-Partial-Data'      => $slot,
+        ])
+        ->assertOk()
+        ->json('props.' . $slot);
+
+    return $payload;
+}
+
+/**
+ * Consecutive one-minute activity samples for a member, active or fully idle.
+ */
+function activitySamples(Organization $organization, User $member, CarbonInterface $from, int $minutes, bool $active = true, ?TrackingSession $session = null): TrackingSession
+{
+    return $organization->run(function () use ($member, $from, $minutes, $active, $session): TrackingSession {
+        $session ??= TrackingSession::factory()->startedBy($member)->create();
+
+        foreach (range(0, $minutes - 1) as $minute) {
+            $factory = Activity::factory()->forSession($session)->at(CarbonImmutable::instance($from)->addMinutes($minute));
+
+            ($active ? $factory->active() : $factory->idle())->create();
+        }
+
+        return $session;
+    });
 }
 
 /** @param array<string, mixed> $query */
@@ -482,97 +541,47 @@ function sendRawJson(string $method, string $uri, string $rawBody, array $header
     return test()->call($method, $uri, [], [], [], $server, $rawBody);
 }
 
-/** @param array<string, mixed> $query */
-function reportsUrl(Organization $organization, array $query = []): string
+/** @return array{Organization, User, Alert, Task} */
+function hoursFixture(int $trackedSeconds, float $everyHours = 2, bool $active = true): array
 {
-    return route('reports.index', ['organization' => $organization->slug, ...$query]);
-}
-
-/**
- * @param array<string, mixed> $query
- * @return array<string, mixed>
- */
-function reportsProps(User $viewer, array $query = []): array
-{
-    return actingAs($viewer)->get(reportsUrl($viewer->currentOrganization, $query))->assertOk()->viewData('page')['props'];
-}
-
-/**
- * @param array<string, mixed> $props
- * @return array<int, string>
- */
-function reportsOfferedPeople(array $props): array
-{
-    return array_map(fn(array $option) => $option['label'], $props['personOptions']['active']);
-}
-
-/** @return array{owner: User, organization: Organization, project: Project} */
-function reportsOrganization(): array
-{
-    test()->travelTo(CarbonImmutable::parse('2026-10-29 15:00:00', 'UTC'));
-
-    $owner        = User::factory()->withOrganization(role: DefaultOrganizationRoles::OWNER)->create(['name' => 'Olivia Owner']);
+    $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
-    $project      = $organization->run(fn() => Project::factory()->create(['name' => 'Apollo']));
+    $member       = activeMemberOf($organization, DefaultOrganizationRoles::MEMBER);
 
-    return ['owner' => $owner, 'organization' => $organization, 'project' => $project];
-}
+    [$alert, $task] = $organization->run(function () use ($organization, $member, $trackedSeconds, $everyHours, $active) {
+        $project = Project::factory()->create(['name' => 'Design']);
 
-function reportsMember(Organization $organization, string $name, string $role = DefaultOrganizationRoles::MEMBER): User
-{
-    $user = activeMemberOf($organization, $role);
-    $user->update(['name' => $name]);
-
-    return $user;
-}
-
-function reportsTrack(Organization $organization, User $user, Project $project, string $startedAt = '2026-10-21 10:00:00'): void
-{
-    userDashboardEntry($organization, $user, CarbonImmutable::parse($startedAt, 'UTC'), 600, ['project_id' => $project->id]);
-}
-
-const ESTIMATE_HOUR = 3600;
-
-function estimateTask(Organization $organization, Project $project, string $key, ?float $points, int $trackedSeconds = 0, array $attributes = [], ?User $trackedBy = null): JiraTask
-{
-    $jiraTask = $organization->run(function () use ($project, $key, $points, $attributes): JiraTask {
-        $jiraProject = JiraProject::query()->where('project_id', $project->id)->first()
-            ?? JiraProject::factory()->for(JiraConnection::query()->first() ?? JiraConnection::factory()->synced())->linkedTo($project)->create();
-
-        $jiraTask = JiraTask::factory()->for($jiraProject)->create([
-            'key'             => $key,
-            'name'            => "{$key} title",
-            'estimate_points' => $points,
-            'completed_at'    => CarbonImmutable::parse('2026-10-21 12:00:00', 'UTC'),
-            ...$attributes,
+        DB::table('project_user')->insert([
+            'organization_id' => $organization->id,
+            'project_id'      => $project->id,
+            'user_id'         => $member->id,
+            'created_at'      => now(),
+            'updated_at'      => now(),
         ]);
 
-        Task::factory()->fromJira($jiraTask)->create(['project_id' => $project->id]);
+        $task = Task::factory()->create(['project_id' => $project->id, 'title' => 'Design system audit']);
 
-        return $jiraTask;
+        $factory = Alert::factory()->hourly($everyHours)->notifying(AlertRecipient::Member);
+        $alert   = ($active ? $factory : $factory->paused())->create([
+            'name'    => 'Hourly check-in',
+            'message' => 'You have added {hours} to {task}. Keep the description up to date.',
+        ]);
+
+        TimeEntry::factory()->create([
+            'project_id'       => $project->id,
+            'task_id'          => $task->id,
+            'user_id'          => $member->id,
+            'tracked_seconds'  => $trackedSeconds,
+            'captured_seconds' => $trackedSeconds,
+        ]);
+
+        return [$alert, $task];
     });
 
-    if ($trackedSeconds > 0) {
-        estimateTrack($organization, $jiraTask, $trackedSeconds, $trackedBy);
-    }
-
-    return $jiraTask;
+    return [$organization, $member, $alert, $task];
 }
 
-function estimateTrack(Organization $organization, JiraTask $jiraTask, int $seconds, ?User $user = null, string $startedAt = '2026-10-20 10:00:00'): void
+function runEvaluate(Organization $organization): int
 {
-    $task = $organization->run(fn() => Task::query()->where('jira_task_id', $jiraTask->id)->sole());
-    $user ??= $organization->users()->firstOrFail();
-
-    userDashboardEntry($organization, $user, CarbonImmutable::parse($startedAt, 'UTC'), $seconds, ['project_id' => $task->project_id, 'task_id' => $task->id]);
-}
-
-function estimatesExport(User $viewer, array $query = []): TestResponse
-{
-    return actingAs($viewer)->get(route('reports.estimates.export', ['organization' => $viewer->currentOrganization->slug, ...$query]));
-}
-
-function estimatesProps(User $viewer, array $query = []): array
-{
-    return reportsProps($viewer, ['tab' => 'estimates', 'estimate_group' => 'task', ...$query])['estimates'];
+    return $organization->run(fn(): int => app(EvaluateAlerts::class)->handle());
 }

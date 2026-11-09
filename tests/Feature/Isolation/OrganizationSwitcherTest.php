@@ -9,7 +9,7 @@ use App\Support\DefaultOrganizationRoles;
 
 use function Pest\Laravel\actingAs;
 
-test('the switcher shows the member role name of every organization, on tenant and central pages', function (string $page) {
+test('the switcher shows the member role name of every organization, on tenant and central pages', function (string $page): void {
     $member = User::factory()->create();
 
     $alpha = User::factory()->withOrganization('Alpha')->create()->currentOrganization;
@@ -40,7 +40,7 @@ test('the switcher shows the member role name of every organization, on tenant a
             ->where('organizations.2.role', 'Gamma Reviewer'));
 })->with(['tenant', 'central']);
 
-test('permissions of a role in another organization never leak into the current one', function () {
+test('permissions of a role in another organization never leak into the current one', function (): void {
     $member = User::factory()->create();
 
     $alpha = User::factory()->withOrganization()->create()->currentOrganization;

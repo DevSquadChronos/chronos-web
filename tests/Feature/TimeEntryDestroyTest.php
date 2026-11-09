@@ -29,7 +29,7 @@ function timeEntryDestroyPayload(TimeEntry $entry, array $overrides = []): array
     ];
 }
 
-test('a member removes one of their own entries', function () {
+test('a member removes one of their own entries', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -41,20 +41,20 @@ test('a member removes one of their own entries', function () {
         ->assertRedirect()
         ->assertSessionHasNoErrors();
 
-    $organization->run(function () use ($entry) {
+    $organization->run(function () use ($entry): void {
         expect(TimeEntry::query()->find($entry->id))->toBeNull()
             ->and(TimeEntry::query()->withTrashed()->findOrFail($entry->id)->deleted_at)->not->toBeNull();
     });
 });
 
-test('removing an entry keeps its screenshots', function () {
+test('removing an entry keeps its screenshots', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
 
     $entry = editTimeEntryFor($organization, $member, $project, '2026-09-15T09:00:00Z', '2026-09-15T10:00:00Z');
 
-    $organization->run(function () use ($entry) {
+    $organization->run(function () use ($entry): void {
         Screenshot::factory()->count(3)->create(['time_entry_id' => $entry->id]);
     });
 
@@ -62,12 +62,12 @@ test('removing an entry keeps its screenshots', function () {
         ->delete(timeEntryDestroyUrl($organization, $entry), timeEntryDestroyPayload($entry))
         ->assertSessionHasNoErrors();
 
-    $organization->run(function () use ($entry) {
+    $organization->run(function () use ($entry): void {
         expect(Screenshot::query()->where('time_entry_id', $entry->id)->count())->toBe(3);
     });
 });
 
-test('the removal records the actor, the action and the reason', function () {
+test('the removal records the actor, the action and the reason', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -78,7 +78,7 @@ test('the removal records the actor, the action and the reason', function () {
         ->delete(timeEntryDestroyUrl($organization, $entry), timeEntryDestroyPayload($entry))
         ->assertSessionHasNoErrors();
 
-    $organization->run(function () use ($entry, $member) {
+    $organization->run(function () use ($entry, $member): void {
         $adjustment = TimeEntryAdjustment::query()->where('time_entry_id', $entry->id)->sole();
 
         expect($adjustment->action)->toBe(TimeEntryAdjustmentAction::Deleted)
@@ -87,7 +87,7 @@ test('the removal records the actor, the action and the reason', function () {
     });
 });
 
-test('a reason is required to remove an entry', function () {
+test('a reason is required to remove an entry', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -98,12 +98,12 @@ test('a reason is required to remove an entry', function () {
         ->delete(timeEntryDestroyUrl($organization, $entry), timeEntryDestroyPayload($entry, ['reason' => '']))
         ->assertSessionHasErrors('reason');
 
-    $organization->run(function () use ($entry) {
+    $organization->run(function () use ($entry): void {
         expect(TimeEntry::query()->find($entry->id))->not->toBeNull();
     });
 });
 
-test('a running entry cannot be removed', function () {
+test('a running entry cannot be removed', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -114,12 +114,12 @@ test('a running entry cannot be removed', function () {
         ->delete(timeEntryDestroyUrl($organization, $entry), timeEntryDestroyPayload($entry))
         ->assertSessionHasErrors('reason');
 
-    $organization->run(function () use ($entry) {
+    $organization->run(function () use ($entry): void {
         expect(TimeEntry::query()->find($entry->id))->not->toBeNull();
     });
 });
 
-test('a stale version is refused and says so', function () {
+test('a stale version is refused and says so', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -132,12 +132,12 @@ test('a stale version is refused and says so', function () {
         ]))
         ->assertSessionHasErrors('version');
 
-    $organization->run(function () use ($entry) {
+    $organization->run(function () use ($entry): void {
         expect(TimeEntry::query()->find($entry->id))->not->toBeNull();
     });
 });
 
-test('another member entry is answered with a not found response', function () {
+test('another member entry is answered with a not found response', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $colleague    = activeMemberOf($organization);
@@ -149,12 +149,12 @@ test('another member entry is answered with a not found response', function () {
         ->delete(timeEntryDestroyUrl($organization, $theirs), timeEntryDestroyPayload($theirs))
         ->assertNotFound();
 
-    $organization->run(function () use ($theirs) {
+    $organization->run(function () use ($theirs): void {
         expect(TimeEntry::query()->find($theirs->id))->not->toBeNull();
     });
 });
 
-test('a destroy with no member behaves exactly as it does today', function () {
+test('a destroy with no member behaves exactly as it does today', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
