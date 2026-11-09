@@ -189,9 +189,11 @@ function Bars({
 
 function DaysTable({ days }: { readonly days: readonly DailyActivity[] }) {
     return (
-        <div className="overflow-hidden rounded-xl border border-border">
+        <div className="max-h-[420px] overflow-auto rounded-xl border border-border">
             <table className="w-full text-sm">
-                <thead className={TABLE_HEAD_BAND_CLASSES}>
+                <thead
+                    className={cn('sticky top-0 z-10', TABLE_HEAD_BAND_CLASSES)}
+                >
                     <tr className="text-[11px]/4 font-bold tracking-[0.08em] text-white uppercase">
                         <th scope="col" className="px-4 py-3 text-left">
                             Day
