@@ -85,7 +85,7 @@ class ImportTimeDoctorWorklogEntry
         $created = !$timeEntry->exists;
         $changed = $created || $timeEntry->isDirty();
 
-        $reason          = $isManual ? trim((string) $entry->reason) === '' ? '' : mb_substr((string) $entry->reason, 0, self::REASON_LIMIT) : '';
+        $reason          = $isManual ? $this->reasonFor($entry) : '';
         $needsAdjustment = $reason !== '' && ($created || !$timeEntry->adjustments()->where('reason', $reason)->exists());
 
         if ($needsAdjustment) {
@@ -122,6 +122,14 @@ class ImportTimeDoctorWorklogEntry
             'project_name'        => $entry->projectName,
             'task_name'           => $entry->taskName,
         ];
+    }
+
+    /** The manual-entry reason exactly as in Time Doctor, capped to the adjustment column; empty when blank. */
+    private function reasonFor(TimeDoctorWorklogEntry $entry): string
+    {
+        $reason = (string) $entry->reason;
+
+        return trim($reason) === '' ? '' : mb_substr($reason, 0, self::REASON_LIMIT);
     }
 
     /** A person's edit in Chronos (which records the before/after changes) is never overwritten by a re-run. */
