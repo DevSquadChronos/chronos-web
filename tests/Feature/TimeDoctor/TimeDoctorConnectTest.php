@@ -10,7 +10,6 @@ use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Sleep;
 use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
@@ -21,7 +20,6 @@ beforeEach(function (): void {
     config(['services.time_doctor.base_url' => 'https://td.test']);
 
     Http::preventStrayRequests();
-    Sleep::fake();
 });
 
 function resetTimeDoctorFake(): void

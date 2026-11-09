@@ -5,12 +5,14 @@ declare(strict_types = 1);
 namespace App\Http\Controllers\Settings;
 
 use App\Actions\TimeDoctor\ConnectTimeDoctor;
+use App\Actions\TimeDoctor\SelectTimeDoctorCompany;
 use App\Http\Requests\Settings\ConnectTimeDoctorRequest;
 use App\Http\Requests\Settings\SelectTimeDoctorCompanyRequest;
 use App\Models\Organization;
 use App\Models\TimeDoctorConnection;
 use App\Models\User;
 use App\Services\TimeDoctor\Exceptions\TimeDoctorConnectionFailed;
+use App\Services\TimeDoctor\PendingTimeDoctorConnectionStore;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -44,13 +46,13 @@ class TimeDoctorIntegrationController
         return $this->redirect();
     }
 
-    public function selectCompany(SelectTimeDoctorCompanyRequest $request, ConnectTimeDoctor $connectTimeDoctor): RedirectResponse
+    public function selectCompany(SelectTimeDoctorCompanyRequest $request, SelectTimeDoctorCompany $selectTimeDoctorCompany): RedirectResponse
     {
         /** @var User $user */
         $user = $request->user();
 
         try {
-            $connection = $connectTimeDoctor->selectCompany($request->session(), $user, $request->validated('company_id'));
+            $connection = $selectTimeDoctorCompany->handle($request->session(), $user, $request->validated('company_id'));
         } catch (TimeDoctorConnectionFailed $exception) {
             throw ValidationException::withMessages(['company_id' => $exception->getMessage()]);
         }
@@ -60,7 +62,7 @@ class TimeDoctorIntegrationController
         return $this->redirect();
     }
 
-    public function destroy(Request $request, ConnectTimeDoctor $connectTimeDoctor): RedirectResponse
+    public function destroy(Request $request, PendingTimeDoctorConnectionStore $pendingConnections): RedirectResponse
     {
         /** @var Organization $organization */
         $organization = tenant();
@@ -69,7 +71,7 @@ class TimeDoctorIntegrationController
 
         TimeDoctorConnection::query()->firstOrFail()->delete();
 
-        $connectTimeDoctor->forgetPending($request->session());
+        $pendingConnections->forget($request->session());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Time Doctor disconnected')]);
 
