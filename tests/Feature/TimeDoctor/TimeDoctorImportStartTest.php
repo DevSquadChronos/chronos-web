@@ -4,9 +4,9 @@ declare(strict_types = 1);
 
 use App\Enums\TimeDoctorImportPhase;
 use App\Enums\TimeDoctorImportStatus;
-use App\Jobs\RunTimeDoctorImportJob;
 use App\Models\TimeDoctorConnection;
 use App\Models\TimeDoctorImport;
+use App\Services\TimeDoctor\Jobs\RunTimeDoctorImportJob;
 use App\Support\DefaultOrganizationRoles;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;

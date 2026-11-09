@@ -2,12 +2,14 @@
 
 declare(strict_types = 1);
 
-namespace App\Actions\TimeDoctor\Import;
+namespace App\Services\TimeDoctor;
 
 use App\Enums\TimeDoctorImportEntity;
 use App\Enums\TimeDoctorImportItemOutcome;
 use App\Enums\TimeDoctorImportPhase;
+use App\Enums\TimeDoctorRecordOutcome;
 use App\Models\TimeDoctorImport;
+use App\Services\TimeDoctor\Exceptions\TimeDoctorRecordRejected;
 use Closure;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -36,13 +38,7 @@ class TimeDoctorImportRecorder
      */
     public static function begin(TimeDoctorImport $import, TimeDoctorImportPhase $phase): self
     {
-        $entity = match ($phase) {
-            TimeDoctorImportPhase::Users       => TimeDoctorImportEntity::User,
-            TimeDoctorImportPhase::Projects    => TimeDoctorImportEntity::Project,
-            TimeDoctorImportPhase::Tasks       => TimeDoctorImportEntity::Task,
-            TimeDoctorImportPhase::Worklogs    => TimeDoctorImportEntity::TimeEntry,
-            TimeDoctorImportPhase::Memberships => TimeDoctorImportEntity::ProjectMember,
-        };
+        $entity = $phase->entity();
 
         $import->items()->where('entity', $entity->value)->delete();
 
@@ -58,7 +54,7 @@ class TimeDoctorImportRecorder
     /**
      * Writes one record atomically. A failure is recorded and swallowed so the phase carries on.
      *
-     * @param Closure(): RecordOutcome $write
+     * @param Closure(): TimeDoctorRecordOutcome $write
      * @param array<string, mixed> $context
      */
     public function attempt(string $externalId, Closure $write, array $context = []): void
@@ -76,9 +72,9 @@ class TimeDoctorImportRecorder
         }
 
         match ($outcome) {
-            RecordOutcome::Created => $this->created(),
-            RecordOutcome::Updated => $this->updated(),
-            default                => null,
+            TimeDoctorRecordOutcome::Created => $this->created(),
+            TimeDoctorRecordOutcome::Updated => $this->updated(),
+            default                          => null,
         };
 
         if (++$this->unflushed >= self::FLUSH_EVERY) {

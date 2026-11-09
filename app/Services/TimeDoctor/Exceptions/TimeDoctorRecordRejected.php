@@ -2,7 +2,7 @@
 
 declare(strict_types = 1);
 
-namespace App\Actions\TimeDoctor\Import;
+namespace App\Services\TimeDoctor\Exceptions;
 
 use RuntimeException;
 

@@ -20,7 +20,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
-use Illuminate\Support\Sleep;
 use Illuminate\Testing\TestResponse;
 use Laravel\Socialite\Contracts\User as SocialiteUserContract;
 use Laravel\Socialite\Facades\Socialite;
@@ -485,17 +484,15 @@ function sendRawJson(string $method, string $uri, string $rawBody, array $header
     return test()->call($method, $uri, [], [], [], $server, $rawBody);
 }
 
-/** Test setup for Time Doctor import tests: sync queue, no stray HTTP, no real sleeping. */
+/** Test setup for Time Doctor import tests: sync queue, no stray HTTP. */
 function setUpTimeDoctorImport(): void
 {
     config([
         'services.time_doctor.base_url'        => 'https://td.test',
-        'services.time_doctor.max_attempts'    => 3,
         'queue.connections.redis-long-timeout' => ['driver' => 'sync'],
     ]);
 
     Http::preventStrayRequests();
-    Sleep::fake();
     Notification::fake();
     Mail::fake();
 }
@@ -578,8 +575,8 @@ function tdTaskRow(string $id, ?string $projectId, string $name, array $extra = 
 function runTimeDoctorImport(Organization $organization, User $starter, ?string $startDate = null): TimeDoctorImport
 {
     return $organization->run(function () use ($starter, $startDate): TimeDoctorImport {
-        $import = resolve(App\Actions\TimeDoctor\StartTimeDoctorImport::class)
-            ->start($starter, $startDate === null ? null : CarbonImmutable::parse($startDate));
+        $import = resolve(App\Services\TimeDoctor\Actions\StartTimeDoctorImport::class)
+            ->handle($starter, $startDate === null ? null : CarbonImmutable::parse($startDate));
 
         return $import->refresh();
     });

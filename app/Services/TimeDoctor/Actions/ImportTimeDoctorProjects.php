@@ -2,12 +2,15 @@
 
 declare(strict_types = 1);
 
-namespace App\Actions\TimeDoctor\Import;
+namespace App\Services\TimeDoctor\Actions;
 
+use App\Enums\TimeDoctorRecordOutcome;
 use App\Models\Project;
 use App\Models\TimeDoctorConnection;
 use App\Models\TimeDoctorImport;
-use App\Services\TimeDoctor\Data\TimeDoctorProject;
+use App\Services\TimeDoctor\DTO\TimeDoctorProject;
+use App\Services\TimeDoctor\Exceptions\TimeDoctorRecordRejected;
+use App\Services\TimeDoctor\TimeDoctorImportRecorder;
 use App\Services\TimeDoctor\TimeDoctorService;
 
 class ImportTimeDoctorProjects implements ImportsTimeDoctorPhase
@@ -20,14 +23,14 @@ class ImportTimeDoctorProjects implements ImportsTimeDoctorPhase
             foreach ($page as $timeDoctorProject) {
                 $recorder->attempt(
                     $timeDoctorProject->id,
-                    fn(): RecordOutcome => $this->importOne($timeDoctorProject),
-                    ['name'             => $timeDoctorProject->name],
+                    fn(): TimeDoctorRecordOutcome => $this->importOne($timeDoctorProject),
+                    ['name'                       => $timeDoctorProject->name],
                 );
             }
         }
     }
 
-    private function importOne(TimeDoctorProject $timeDoctorProject): RecordOutcome
+    private function importOne(TimeDoctorProject $timeDoctorProject): TimeDoctorRecordOutcome
     {
         $linked = Project::query()->where('time_doctor_id', $timeDoctorProject->id)->first();
 
@@ -45,13 +48,13 @@ class ImportTimeDoctorProjects implements ImportsTimeDoctorPhase
         $project->archived_at = $timeDoctorProject->archived ? now() : null;
         $project->save();
 
-        return RecordOutcome::Created;
+        return TimeDoctorRecordOutcome::Created;
     }
 
-    private function rename(Project $project, TimeDoctorProject $timeDoctorProject): RecordOutcome
+    private function rename(Project $project, TimeDoctorProject $timeDoctorProject): TimeDoctorRecordOutcome
     {
         if ($project->name === $timeDoctorProject->name) {
-            return RecordOutcome::Unchanged;
+            return TimeDoctorRecordOutcome::Unchanged;
         }
 
         $taken = Project::query()->where('name', $timeDoctorProject->name)->whereKeyNot($project->id)->exists();
@@ -62,10 +65,10 @@ class ImportTimeDoctorProjects implements ImportsTimeDoctorPhase
 
         $project->update(['name' => $timeDoctorProject->name]);
 
-        return RecordOutcome::Updated;
+        return TimeDoctorRecordOutcome::Updated;
     }
 
-    private function link(Project $project, TimeDoctorProject $timeDoctorProject): RecordOutcome
+    private function link(Project $project, TimeDoctorProject $timeDoctorProject): TimeDoctorRecordOutcome
     {
         if ($project->name !== $timeDoctorProject->name) {
             throw new TimeDoctorRecordRejected(__('A project with a similar name already exists.'));
@@ -83,6 +86,6 @@ class ImportTimeDoctorProjects implements ImportsTimeDoctorPhase
 
         $project->save();
 
-        return RecordOutcome::Updated;
+        return TimeDoctorRecordOutcome::Updated;
     }
 }

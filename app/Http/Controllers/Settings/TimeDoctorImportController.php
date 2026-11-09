@@ -4,12 +4,13 @@ declare(strict_types = 1);
 
 namespace App\Http\Controllers\Settings;
 
-use App\Actions\TimeDoctor\StartTimeDoctorImport;
 use App\Http\Requests\Settings\ResumeTimeDoctorImportRequest;
 use App\Http\Requests\Settings\StartTimeDoctorImportRequest;
 use App\Models\Organization;
 use App\Models\TimeDoctorImport;
 use App\Models\User;
+use App\Services\TimeDoctor\Actions\ResumeTimeDoctorImport;
+use App\Services\TimeDoctor\Actions\StartTimeDoctorImport;
 use App\Services\TimeDoctor\Exceptions\TimeDoctorImportRejected;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
@@ -26,7 +27,7 @@ class TimeDoctorImportController
         $startDate = $request->validated('start_date');
 
         try {
-            $startTimeDoctorImport->start($user, is_string($startDate) ? CarbonImmutable::parse($startDate) : null);
+            $startTimeDoctorImport->handle($user, is_string($startDate) ? CarbonImmutable::parse($startDate) : null);
         } catch (TimeDoctorImportRejected $exception) {
             throw ValidationException::withMessages(['import' => $exception->getMessage()]);
         }
@@ -36,10 +37,10 @@ class TimeDoctorImportController
         return $this->redirect();
     }
 
-    public function resume(ResumeTimeDoctorImportRequest $request, TimeDoctorImport $timeDoctorImport, StartTimeDoctorImport $startTimeDoctorImport): RedirectResponse
+    public function resume(ResumeTimeDoctorImportRequest $request, TimeDoctorImport $timeDoctorImport, ResumeTimeDoctorImport $resumeTimeDoctorImport): RedirectResponse
     {
         try {
-            $startTimeDoctorImport->resume($timeDoctorImport);
+            $resumeTimeDoctorImport->handle($timeDoctorImport);
         } catch (TimeDoctorImportRejected $exception) {
             throw ValidationException::withMessages(['import' => $exception->getMessage()]);
         }

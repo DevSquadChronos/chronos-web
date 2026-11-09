@@ -2,9 +2,13 @@
 
 declare(strict_types = 1);
 
-namespace App\Actions\TimeDoctor\Import;
+namespace App\Services\TimeDoctor;
 
 use App\Enums\TimeDoctorImportPhase;
+use App\Services\TimeDoctor\Actions\ImportsTimeDoctorPhase;
+use App\Services\TimeDoctor\Actions\ImportTimeDoctorProjects;
+use App\Services\TimeDoctor\Actions\ImportTimeDoctorTasks;
+use App\Services\TimeDoctor\Actions\ImportTimeDoctorUsers;
 
 final class TimeDoctorImportPhases
 {

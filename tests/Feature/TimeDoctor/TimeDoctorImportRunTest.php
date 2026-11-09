@@ -5,8 +5,8 @@ declare(strict_types = 1);
 use App\Enums\TimeDoctorConnectionStatus;
 use App\Enums\TimeDoctorImportPhase;
 use App\Enums\TimeDoctorImportStatus;
-use App\Jobs\RunTimeDoctorImportJob;
 use App\Models\TimeDoctorImport;
+use App\Services\TimeDoctor\Jobs\RunTimeDoctorImportJob;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 
@@ -116,7 +116,7 @@ test('a resumed import skips completed phases', function () {
         'total_steps'               => 3,
     ]));
 
-    $organization->run(fn() => resolve(App\Actions\TimeDoctor\StartTimeDoctorImport::class)->resume($import));
+    $organization->run(fn() => resolve(App\Services\TimeDoctor\Actions\ResumeTimeDoctorImport::class)->handle($import));
 
     $import = $organization->run(fn() => $import->fresh());
 
@@ -169,7 +169,7 @@ test('a re-run of a partially imported phase keeps the counts of records written
     ]]);
 
     $import = $organization->run(function () use ($import): TimeDoctorImport {
-        resolve(App\Actions\TimeDoctor\StartTimeDoctorImport::class)->resume($import);
+        resolve(App\Services\TimeDoctor\Actions\ResumeTimeDoctorImport::class)->handle($import);
 
         return $import->refresh();
     });

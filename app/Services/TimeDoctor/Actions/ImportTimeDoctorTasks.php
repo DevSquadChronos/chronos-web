@@ -2,13 +2,15 @@
 
 declare(strict_types = 1);
 
-namespace App\Actions\TimeDoctor\Import;
+namespace App\Services\TimeDoctor\Actions;
 
+use App\Enums\TimeDoctorRecordOutcome;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\TimeDoctorConnection;
 use App\Models\TimeDoctorImport;
-use App\Services\TimeDoctor\Data\TimeDoctorTask;
+use App\Services\TimeDoctor\DTO\TimeDoctorTask;
+use App\Services\TimeDoctor\TimeDoctorImportRecorder;
 use App\Services\TimeDoctor\TimeDoctorService;
 
 class ImportTimeDoctorTasks implements ImportsTimeDoctorPhase
@@ -43,8 +45,8 @@ class ImportTimeDoctorTasks implements ImportsTimeDoctorPhase
 
                 $recorder->attempt(
                     $timeDoctorTask->id,
-                    fn(): RecordOutcome => $this->importOne($timeDoctorTask, $projectId),
-                    ['name'             => $timeDoctorTask->name],
+                    fn(): TimeDoctorRecordOutcome => $this->importOne($timeDoctorTask, $projectId),
+                    ['name'                       => $timeDoctorTask->name],
                 );
             }
         }
@@ -60,7 +62,7 @@ class ImportTimeDoctorTasks implements ImportsTimeDoctorPhase
         return $this->projectIds[$timeDoctorProjectId];
     }
 
-    private function importOne(TimeDoctorTask $timeDoctorTask, int $projectId): RecordOutcome
+    private function importOne(TimeDoctorTask $timeDoctorTask, int $projectId): TimeDoctorRecordOutcome
     {
         $linked = Task::query()->where('time_doctor_id', $timeDoctorTask->id)->first();
 
@@ -68,12 +70,12 @@ class ImportTimeDoctorTasks implements ImportsTimeDoctorPhase
             $linked->fill(['title' => $timeDoctorTask->name, 'project_id' => $projectId]);
 
             if (!$linked->isDirty()) {
-                return RecordOutcome::Unchanged;
+                return TimeDoctorRecordOutcome::Unchanged;
             }
 
             $linked->save();
 
-            return RecordOutcome::Updated;
+            return TimeDoctorRecordOutcome::Updated;
         }
 
         $sameTitle = Task::query()
@@ -86,7 +88,7 @@ class ImportTimeDoctorTasks implements ImportsTimeDoctorPhase
         if ($sameTitle instanceof Task) {
             $sameTitle->update(['time_doctor_id' => $timeDoctorTask->id]);
 
-            return RecordOutcome::Updated;
+            return TimeDoctorRecordOutcome::Updated;
         }
 
         Task::query()->create([
@@ -96,6 +98,6 @@ class ImportTimeDoctorTasks implements ImportsTimeDoctorPhase
             'time_doctor_id' => $timeDoctorTask->id,
         ]);
 
-        return RecordOutcome::Created;
+        return TimeDoctorRecordOutcome::Created;
     }
 }

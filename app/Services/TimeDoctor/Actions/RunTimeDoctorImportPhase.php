@@ -2,7 +2,7 @@
 
 declare(strict_types = 1);
 
-namespace App\Actions\TimeDoctor\Import;
+namespace App\Services\TimeDoctor\Actions;
 
 use App\Enums\TimeDoctorImportPhase;
 use App\Enums\TimeDoctorImportStatus;
@@ -11,12 +11,16 @@ use App\Models\TimeDoctorImport;
 use App\Services\TimeDoctor\Exceptions\TimeDoctorException;
 use App\Services\TimeDoctor\Exceptions\TimeDoctorRetryableException;
 use App\Services\TimeDoctor\Exceptions\TimeDoctorTokenExpiredException;
+use App\Services\TimeDoctor\TimeDoctorImportPhases;
+use App\Services\TimeDoctor\TimeDoctorImportRecorder;
 
 class RunTimeDoctorImportPhase
 {
     public function __construct(
         private readonly ResolveTimeDoctorToken $resolveToken,
-        private readonly FinalizeTimeDoctorImport $finalize,
+        private readonly RefreshTimeDoctorToken $refreshToken,
+        private readonly CompleteTimeDoctorImport $completeImport,
+        private readonly FailTimeDoctorImport $failImport,
     ) {}
 
     /**
@@ -40,7 +44,7 @@ class RunTimeDoctorImportPhase
         $phase = $import->current_phase;
 
         if (!$phase instanceof TimeDoctorImportPhase) {
-            $this->finalize->complete($import);
+            $this->completeImport->handle($import);
 
             return false;
         }
@@ -48,7 +52,7 @@ class RunTimeDoctorImportPhase
         $connection = $import->connection;
 
         if (!$connection instanceof TimeDoctorConnection || !$connection->credentialsAreStored()) {
-            $this->finalize->fail($import, __('The Time Doctor credentials are no longer stored. Reconnect Time Doctor and resume the import.'));
+            $this->failImport->handle($import, __('The Time Doctor credentials are no longer stored. Reconnect Time Doctor and resume the import.'));
 
             return false;
         }
@@ -58,7 +62,7 @@ class RunTimeDoctorImportPhase
         } catch (TimeDoctorRetryableException $exception) {
             throw $exception;
         } catch (TimeDoctorException $exception) {
-            $this->finalize->fail($import, $exception->getMessage());
+            $this->failImport->handle($import, $exception->getMessage());
 
             return false;
         }
@@ -71,7 +75,7 @@ class RunTimeDoctorImportPhase
         ]);
 
         if (!$next instanceof TimeDoctorImportPhase) {
-            $this->finalize->complete($import);
+            $this->completeImport->handle($import);
 
             return false;
         }
@@ -87,7 +91,7 @@ class RunTimeDoctorImportPhase
         try {
             $this->runImporter($import, $connection, $phase, $token);
         } catch (TimeDoctorTokenExpiredException) {
-            $this->runImporter($import, $connection, $phase, $this->resolveToken->refresh($connection));
+            $this->runImporter($import, $connection, $phase, $this->refreshToken->handle($connection));
         }
     }
 

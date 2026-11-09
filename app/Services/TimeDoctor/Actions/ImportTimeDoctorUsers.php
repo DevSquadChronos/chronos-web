@@ -2,14 +2,17 @@
 
 declare(strict_types = 1);
 
-namespace App\Actions\TimeDoctor\Import;
+namespace App\Services\TimeDoctor\Actions;
 
+use App\Enums\TimeDoctorRecordOutcome;
 use App\Models\Organization;
 use App\Models\OrganizationUser;
 use App\Models\TimeDoctorConnection;
 use App\Models\TimeDoctorImport;
 use App\Models\User;
-use App\Services\TimeDoctor\Data\TimeDoctorUser;
+use App\Services\TimeDoctor\DTO\TimeDoctorUser;
+use App\Services\TimeDoctor\Exceptions\TimeDoctorRecordRejected;
+use App\Services\TimeDoctor\TimeDoctorImportRecorder;
 use App\Services\TimeDoctor\TimeDoctorService;
 use App\Support\DefaultOrganizationRoles;
 use Carbon\CarbonImmutable;
@@ -35,14 +38,14 @@ class ImportTimeDoctorUsers implements ImportsTimeDoctorPhase
 
                 $recorder->attempt(
                     $timeDoctorUser->id,
-                    fn(): RecordOutcome => $this->importOne($organization, $timeDoctorUser, $email),
-                    ['name'             => $timeDoctorUser->name, 'email' => $email],
+                    fn(): TimeDoctorRecordOutcome => $this->importOne($organization, $timeDoctorUser, $email),
+                    ['name'                       => $timeDoctorUser->name, 'email' => $email],
                 );
             }
         }
     }
 
-    private function importOne(Organization $organization, TimeDoctorUser $timeDoctorUser, string $email): RecordOutcome
+    private function importOne(Organization $organization, TimeDoctorUser $timeDoctorUser, string $email): TimeDoctorRecordOutcome
     {
         $alreadyLinked = OrganizationUser::query()
             ->where('organization_id', $organization->id)
@@ -50,7 +53,7 @@ class ImportTimeDoctorUsers implements ImportsTimeDoctorPhase
             ->exists();
 
         if ($alreadyLinked) {
-            return RecordOutcome::Unchanged;
+            return TimeDoctorRecordOutcome::Unchanged;
         }
 
         $user = User::query()->where('email', $email)->first();
@@ -73,7 +76,7 @@ class ImportTimeDoctorUsers implements ImportsTimeDoctorPhase
             $membership->time_doctor_id = $timeDoctorUser->id;
             $membership->save();
 
-            return RecordOutcome::Updated;
+            return TimeDoctorRecordOutcome::Updated;
         }
 
         $organization->users()->attach($user, [
@@ -84,6 +87,6 @@ class ImportTimeDoctorUsers implements ImportsTimeDoctorPhase
 
         $user->refreshOrganizationPermissions($organization);
 
-        return RecordOutcome::Created;
+        return TimeDoctorRecordOutcome::Created;
     }
 }

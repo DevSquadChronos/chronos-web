@@ -2,13 +2,13 @@
 
 declare(strict_types = 1);
 
-namespace App\Jobs;
+namespace App\Services\TimeDoctor\Jobs;
 
-use App\Actions\TimeDoctor\Import\FinalizeTimeDoctorImport;
-use App\Actions\TimeDoctor\Import\RunTimeDoctorImportPhase;
 use App\Enums\QueuePriority;
 use App\Models\Organization;
 use App\Models\TimeDoctorImport;
+use App\Services\TimeDoctor\Actions\FailTimeDoctorImport;
+use App\Services\TimeDoctor\Actions\RunTimeDoctorImportPhase;
 use App\Services\TimeDoctor\Exceptions\TimeDoctorRetryableException;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -75,7 +75,7 @@ class RunTimeDoctorImportJob implements ShouldQueue
             $import = TimeDoctorImport::query()->find($this->importId);
 
             if ($import instanceof TimeDoctorImport && !$import->isFinished()) {
-                resolve(FinalizeTimeDoctorImport::class)->fail($import, self::UNEXPECTED_FAILURE_MESSAGE);
+                resolve(FailTimeDoctorImport::class)->handle($import, self::UNEXPECTED_FAILURE_MESSAGE);
             }
         });
     }

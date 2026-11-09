@@ -2,9 +2,9 @@
 
 declare(strict_types = 1);
 
-namespace App\Actions\TimeDoctor\Import;
+namespace App\Enums;
 
-enum RecordOutcome
+enum TimeDoctorRecordOutcome
 {
     case Created;
     case Updated;
