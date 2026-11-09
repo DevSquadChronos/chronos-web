@@ -53,11 +53,11 @@ function teamExportPerson(Organization $organization, string $name, string $role
     return $person;
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-10-07 15:00:00', 'UTC'));
 });
 
-test('the export downloads a private csv named after the window', function () {
+test('the export downloads a private csv named after the window', function (): void {
     $lead = teamExportLead();
 
     leadEveryProject($lead);
@@ -72,7 +72,7 @@ test('the export downloads a private csv named after the window', function () {
         ->and($response->headers->get('Cache-Control'))->toContain('private');
 });
 
-test('rows list closed entries by person then start, in the viewer local time, adding up to the summary', function () {
+test('rows list closed entries by person then start, in the viewer local time, adding up to the summary', function (): void {
     $lead         = teamExportLead();
     $organization = $lead->currentOrganization;
     $bruno        = teamExportPerson($organization, 'Bruno Busy');
@@ -93,12 +93,11 @@ test('rows list closed entries by person then start, in the viewer local time, a
         ['Bruno Busy', '2026-10-06', '22:30', '23:30', '1:00:05', 'DevSquad Chronos', 'No task', 'Worked'],
         ['Bruno Busy', '2026-10-07', '10:00', '10:10', '0:10:00', 'DevSquad Chronos', 'No task', 'Manually adjusted'],
         ['Olivia Lead', '2026-10-07', '09:26', '10:00', '0:34:00', 'DevSquad Chronos', 'Product Management', 'Worked'],
-    ]);
-
-    expect(teamDashboardSlot($lead, 'summary', ['period' => '7d'])['trackedSeconds'])->toBe(3605 + 600 + 34 * 60);
+    ])
+        ->and(teamDashboardSlot($lead, 'summary', ['period' => '7d'])['trackedSeconds'])->toBe(3605 + 600 + 34 * 60);
 });
 
-test('the people, project and role filters apply to the export', function () {
+test('the people, project and role filters apply to the export', function (): void {
     $lead         = teamExportLead();
     $organization = $lead->currentOrganization;
     $bruno        = teamExportPerson($organization, 'Bruno Busy');
@@ -123,7 +122,7 @@ test('the people, project and role filters apply to the export', function () {
         ->and(array_column(array_slice($role, 1), 0))->toBe(['Olivia Lead']);
 });
 
-test('a manager only exports project peers on their own projects, whatever people they ask for', function () {
+test('a manager only exports project peers on their own projects, whatever people they ask for', function (): void {
     $lead         = teamExportLead();
     $organization = $lead->currentOrganization;
     $manager      = teamExportPerson($organization, 'Manny Manager', DefaultOrganizationRoles::MANAGER);
@@ -147,7 +146,7 @@ test('a manager only exports project peers on their own projects, whatever peopl
         ->and($rows[1][5])->toBe('Own');
 });
 
-test('a member cannot export the team and is sent to their user dashboard', function () {
+test('a member cannot export the team and is sent to their user dashboard', function (): void {
     $lead   = teamExportLead();
     $member = teamExportPerson($lead->currentOrganization, 'Mia Member');
 
@@ -156,7 +155,7 @@ test('a member cannot export the team and is sent to their user dashboard', func
         ->assertRedirect(userDashboardUrl($lead->currentOrganization));
 });
 
-test('text cells that look like formulas are neutralized, person names included', function () {
+test('text cells that look like formulas are neutralized, person names included', function (): void {
     $lead         = teamExportLead();
     $organization = $lead->currentOrganization;
     $lead->update(['name' => '=cmd']);
@@ -174,7 +173,7 @@ test('text cells that look like formulas are neutralized, person names included'
         ->and($rows[1][6])->toBe("'@y");
 });
 
-test('an empty selection exports only the header row', function () {
+test('an empty selection exports only the header row', function (): void {
     $lead = teamExportLead();
 
     leadEveryProject($lead);
@@ -183,7 +182,7 @@ test('an empty selection exports only the header row', function () {
         ->toBe([['Person', 'Date', 'Start', 'End', 'Duration', 'Project', 'Task', 'Type']]);
 });
 
-test('the export is throttled to ten requests a minute', function () {
+test('the export is throttled to ten requests a minute', function (): void {
     $lead = teamExportLead();
     $url  = teamDashboardExportUrl($lead->currentOrganization);
 

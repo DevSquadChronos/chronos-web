@@ -33,17 +33,17 @@ const ORGANIZATION_TABLES = [
     'git_remote_events',
 ];
 
-test('there is a single migrations folder', function () {
-    expect(is_dir(database_path('migrations/tenant')))->toBeFalse();
+test('there is a single migrations folder', function (): void {
+    expect(database_path('migrations/tenant'))->not->toBeDirectory();
 });
 
-test('every table is defined by one create migration, with no alter migrations left', function () {
+test('every table is defined by one create migration, with no alter migrations left', function (): void {
     $migrations = collect(glob(database_path('migrations/*.php')))->map(fn(string $path) => basename($path, '.php'));
 
-    expect($migrations->reject(fn(string $name) => str_contains($name, '_create_'))->values()->all())->toBe([]);
+    expect($migrations->reject(fn(string $name) => str_contains($name, '_create_'))->values()->all())->toBeEmpty();
 });
 
-test('every organization table references its organization with a cascading foreign key', function (string $table) {
+test('every organization table references its organization with a cascading foreign key', function (string $table): void {
     $foreignKey = collect(Schema::getForeignKeys($table))
         ->first(fn(array $key) => $key['columns'] === ['organization_id']);
 
@@ -53,7 +53,7 @@ test('every organization table references its organization with a cascading fore
         ->and(mb_strtolower($foreignKey['on_delete']))->toBe('cascade');
 })->with(ORGANIZATION_TABLES);
 
-test('a membership references its role through a foreign key', function () {
+test('a membership references its role through a foreign key', function (): void {
     $foreignKey = collect(Schema::getForeignKeys('organization_user'))
         ->first(fn(array $key) => $key['columns'] === ['role_id']);
 

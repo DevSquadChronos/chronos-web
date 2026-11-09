@@ -7,7 +7,7 @@ use Laravel\Socialite\Contracts\User as SocialiteUserContract;
 use Laravel\Socialite\Facades\Socialite;
 use Mockery\MockInterface;
 
-test('redirect route sends the admin to Google with the minimum scopes', function () {
+test('redirect route sends the admin to Google with the minimum scopes', function (): void {
     $response = $this->get(route('auth.google.redirect'));
 
     $response->assertRedirect();
@@ -22,7 +22,7 @@ test('redirect route sends the admin to Google with the minimum scopes', functio
     expect($scopes)->toBe(['email', 'openid', 'profile']);
 });
 
-test('a new admin is created and logged in on first Google sign-in', function () {
+test('a new admin is created and logged in on first Google sign-in', function (): void {
     mockGoogleUser('google-123', 'new@example.com', 'New Admin');
 
     $response = $this->get(route('auth.google.callback'));
@@ -31,14 +31,14 @@ test('a new admin is created and logged in on first Google sign-in', function ()
     $response->assertRedirect(route('home', absolute: false));
 
     $user = User::query()->where('email', 'new@example.com')->first();
-    expect($user)->not->toBeNull();
-    expect($user->google_id)->toBe('google-123');
-    expect($user->email_verified_at)->not->toBeNull();
-    expect($user->password)->toBeNull();
-    expect($user->avatar)->toBe('https://lh3.googleusercontent.com/a/avatar-url');
+    expect($user)->not->toBeNull()
+        ->and($user->google_id)->toBe('google-123')
+        ->and($user->email_verified_at)->not->toBeNull()
+        ->and($user->password)->toBeNull()
+        ->and($user->avatar)->toBe('https://lh3.googleusercontent.com/a/avatar-url');
 });
 
-test('an existing password account is linked, not duplicated, when the same email signs in with Google', function () {
+test('an existing password account is linked, not duplicated, when the same email signs in with Google', function (): void {
     $existing = User::factory()->unverified()->create([
         'email'    => 'existing@example.com',
         'password' => 'password',
@@ -51,13 +51,13 @@ test('an existing password account is linked, not duplicated, when the same emai
     $this->assertAuthenticatedAs($existing->refresh());
     $response->assertRedirect(route('home', absolute: false));
 
-    expect(User::query()->where('email', 'existing@example.com')->count())->toBe(1);
-    expect($existing->refresh()->google_id)->toBe('google-456');
-    expect($existing->email_verified_at)->not->toBeNull();
-    expect($existing->avatar)->toBe('https://lh3.googleusercontent.com/a/avatar-url');
+    expect(User::query()->where('email', 'existing@example.com')->count())->toBe(1)
+        ->and($existing->refresh()->google_id)->toBe('google-456')
+        ->and($existing->email_verified_at)->not->toBeNull()
+        ->and($existing->avatar)->toBe('https://lh3.googleusercontent.com/a/avatar-url');
 });
 
-test('a returning Google admin is recognized by google_id on subsequent sign-ins', function () {
+test('a returning Google admin is recognized by google_id on subsequent sign-ins', function (): void {
     $user = User::factory()->create(['google_id' => 'google-789']);
 
     mockGoogleUser('google-789', 'irrelevant@example.com', 'Irrelevant Name');
@@ -68,7 +68,7 @@ test('a returning Google admin is recognized by google_id on subsequent sign-ins
     expect(User::query()->count())->toBe(1);
 });
 
-test('a returning Google admin gets their avatar refreshed if it changed on Google', function () {
+test('a returning Google admin gets their avatar refreshed if it changed on Google', function (): void {
     $user = User::factory()->create([
         'google_id' => 'google-789',
         'avatar'    => 'https://lh3.googleusercontent.com/a/old-avatar-url',
@@ -82,7 +82,7 @@ test('a returning Google admin gets their avatar refreshed if it changed on Goog
     expect($user->refresh()->avatar)->toBe('https://lh3.googleusercontent.com/a/new-avatar-url');
 });
 
-test('a cancelled Google sign-in returns to login with a generic status and creates no user', function () {
+test('a cancelled Google sign-in returns to login with a generic status and creates no user', function (): void {
     $response = $this->get(route('auth.google.callback', ['error' => 'access_denied']));
 
     $this->assertGuest();
@@ -91,7 +91,7 @@ test('a cancelled Google sign-in returns to login with a generic status and crea
     expect(User::query()->count())->toBe(0);
 });
 
-test('a failed Google sign-in started from the register page returns to register', function () {
+test('a failed Google sign-in started from the register page returns to register', function (): void {
     $this->get(route('auth.google.redirect', ['intent' => 'register']));
 
     $response = $this->get(route('auth.google.callback', ['error' => 'access_denied']));
@@ -100,7 +100,7 @@ test('a failed Google sign-in started from the register page returns to register
     $response->assertSessionHas('status');
 });
 
-test('Google sign-in is rejected when Google reports the e-mail as unverified', function () {
+test('Google sign-in is rejected when Google reports the e-mail as unverified', function (): void {
     mockGoogleUser('google-999', 'unverified@example.com', 'Unverified Admin', emailVerified: false);
 
     $response = $this->get(route('auth.google.callback'));
@@ -111,13 +111,13 @@ test('Google sign-in is rejected when Google reports the e-mail as unverified', 
     expect(User::query()->count())->toBe(0);
 });
 
-test('Google sign-in is rejected when Google reports the e-mail as unverified via the verified_email key', function () {
+test('Google sign-in is rejected when Google reports the e-mail as unverified via the verified_email key', function (): void {
     Socialite::shouldReceive('driver')
         ->with('google')
         ->andReturnSelf();
 
     Socialite::shouldReceive('user')->andReturn(
-        Mockery::mock(SocialiteUserContract::class, function (MockInterface $mock) {
+        Mockery::mock(SocialiteUserContract::class, function (MockInterface $mock): void {
             $mock->shouldReceive('getId')->andReturn('google-999');
             $mock->shouldReceive('getEmail')->andReturn('unverified@example.com');
             $mock->shouldReceive('getName')->andReturn('Unverified Admin');
@@ -133,7 +133,7 @@ test('Google sign-in is rejected when Google reports the e-mail as unverified vi
     expect(User::query()->count())->toBe(0);
 });
 
-test('Google sign-in is rejected when the email matches a user already linked to a different google_id', function () {
+test('Google sign-in is rejected when the email matches a user already linked to a different google_id', function (): void {
     $existing = User::factory()->create([
         'email'     => 'existing@example.com',
         'google_id' => 'existing-google-id',
@@ -149,7 +149,7 @@ test('Google sign-in is rejected when the email matches a user already linked to
     expect($existing->refresh()->google_id)->toBe('existing-google-id');
 });
 
-test('deleting an account frees its email for a brand new Google sign-up', function () {
+test('deleting an account frees its email for a brand new Google sign-up', function (): void {
     $user = User::factory()->create(['email' => 'deleted@example.com']);
     $user->delete();
 
@@ -160,6 +160,6 @@ test('deleting an account frees its email for a brand new Google sign-up', funct
     $this->assertAuthenticated();
     $response->assertRedirect(route('home', absolute: false));
 
-    expect(User::query()->where('email', 'deleted@example.com')->count())->toBe(1);
-    expect(User::query()->where('email', 'deleted@example.com')->first()->google_id)->toBe('google-321');
+    expect(User::query()->where('email', 'deleted@example.com')->count())->toBe(1)
+        ->and(User::query()->where('email', 'deleted@example.com')->first()->google_id)->toBe('google-321');
 });

@@ -12,7 +12,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
 
-test('each organization sees only its own jira connection', function () {
+test('each organization sees only its own jira connection', function (): void {
     $ownerA        = User::factory()->withOrganization()->create();
     $ownerB        = User::factory()->withOrganization()->create();
     $organizationA = $ownerA->currentOrganization;
@@ -33,7 +33,7 @@ test('each organization sees only its own jira connection', function () {
         ->assertInertia(fn(Assert $page) => $page->where('jira', null)->where('jiraProjects', []));
 });
 
-test("an owner of one organization gets a 404 on another organization's jira routes", function (string $method, string $routeName) {
+test("an owner of one organization gets a 404 on another organization's jira routes", function (string $method, string $routeName): void {
     $ownerA        = User::factory()->withOrganization()->create();
     $organizationB = User::factory()->withOrganization()->create()->currentOrganization;
 
@@ -53,7 +53,7 @@ test("an owner of one organization gets a 404 on another organization's jira rou
     ['delete', 'integrations.jira.destroy'],
 ]);
 
-test("linking refuses another organization's jira project and chronos project", function () {
+test("linking refuses another organization's jira project and chronos project", function (): void {
     $ownerA        = User::factory()->withOrganization()->create();
     $organizationA = $ownerA->currentOrganization;
     $organizationB = User::factory()->withOrganization()->create()->currentOrganization;
@@ -73,7 +73,7 @@ test("linking refuses another organization's jira project and chronos project", 
         ->and($organizationB->run(fn() => $jiraProjectB->refresh()->project_id))->toBeNull();
 });
 
-test('each organization sees only its own api key', function () {
+test('each organization sees only its own api key', function (): void {
     $ownerA        = User::factory()->withOrganization()->create();
     $ownerB        = User::factory()->withOrganization()->create();
     $organizationA = $ownerA->currentOrganization;
@@ -90,7 +90,7 @@ test('each organization sees only its own api key', function () {
         ->assertNotFound();
 });
 
-test("an owner of one organization gets a 404 on another organization's api key routes", function (string $method, string $routeName) {
+test("an owner of one organization gets a 404 on another organization's api key routes", function (string $method, string $routeName): void {
     $ownerA        = User::factory()->withOrganization()->create();
     $organizationB = User::factory()->withOrganization()->create()->currentOrganization;
 
@@ -107,7 +107,7 @@ test("an owner of one organization gets a 404 on another organization's api key 
     ['delete', 'integrations.external-api.destroy'],
 ]);
 
-test("one organization's api key never opens another organization", function () {
+test("one organization's api key never opens another organization", function (): void {
     $organizationA = Organization::factory()->create();
     $organizationB = Organization::factory()->create();
     $plainTextKey  = OrganizationApiKey::generateKey();

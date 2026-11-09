@@ -14,7 +14,7 @@ use Carbon\CarbonImmutable;
 
 use function Pest\Laravel\actingAs;
 
-test('a member corrects the times of their own entry', function () {
+test('a member corrects the times of their own entry', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -26,7 +26,7 @@ test('a member corrects the times of their own entry', function () {
         ->assertRedirect()
         ->assertSessionHasNoErrors();
 
-    $organization->run(function () use ($entry) {
+    $organization->run(function () use ($entry): void {
         $fresh = TimeEntry::query()->findOrFail($entry->id);
 
         expect($fresh->ended_at->toIso8601ZuluString('millisecond'))->toBe('2026-09-15T10:00:00.000Z')
@@ -36,7 +36,7 @@ test('a member corrects the times of their own entry', function () {
     });
 });
 
-test('a successful update records the actor, the action and the reason', function () {
+test('a successful update records the actor, the action and the reason', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -47,7 +47,7 @@ test('a successful update records the actor, the action and the reason', functio
         ->put(timeEntryUpdateUrl($organization, $entry), timeEntryUpdatePayload($project, $entry))
         ->assertSessionHasNoErrors();
 
-    $organization->run(function () use ($entry, $member) {
+    $organization->run(function () use ($entry, $member): void {
         $adjustment = TimeEntryAdjustment::query()->where('time_entry_id', $entry->id)->sole();
 
         expect($adjustment->action)->toBe(TimeEntryAdjustmentAction::Updated)
@@ -58,7 +58,7 @@ test('a successful update records the actor, the action and the reason', functio
     });
 });
 
-test('a reason is required on every edit', function () {
+test('a reason is required on every edit', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -69,12 +69,12 @@ test('a reason is required on every edit', function () {
         ->put(timeEntryUpdateUrl($organization, $entry), timeEntryUpdatePayload($project, $entry, ['reason' => '']))
         ->assertSessionHasErrors('reason');
 
-    $organization->run(function () use ($entry) {
+    $organization->run(function () use ($entry): void {
         expect(TimeEntry::query()->findOrFail($entry->id)->manually_adjusted_at)->toBeNull();
     });
 });
 
-test('an end time that is not after the start time is rejected', function () {
+test('an end time that is not after the start time is rejected', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -88,7 +88,7 @@ test('an end time that is not after the start time is rejected', function () {
         ->assertSessionHasErrors('ended_at');
 });
 
-test('an overlap with another entry of the same member is rejected', function () {
+test('an overlap with another entry of the same member is rejected', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -103,7 +103,7 @@ test('an overlap with another entry of the same member is rejected', function ()
         ->assertSessionHasErrors('started_at');
 });
 
-test('a task is required on every edit', function () {
+test('a task is required on every edit', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -115,7 +115,7 @@ test('a task is required on every edit', function () {
         ->assertSessionHasErrors('task_id');
 });
 
-test('an overlapping edit names the entry it collides with', function () {
+test('an overlapping edit names the entry it collides with', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -130,7 +130,7 @@ test('an overlapping edit names the entry it collides with', function () {
         ->assertSessionHasErrors(['started_at' => 'Overlaps 10:30 AM – 11:30 AM (Notion: DevSquad)']);
 });
 
-test('an entry may keep its own range without tripping the overlap check', function () {
+test('an entry may keep its own range without tripping the overlap check', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -142,7 +142,7 @@ test('an entry may keep its own range without tripping the overlap check', funct
         ->assertSessionHasNoErrors();
 });
 
-test('an edit that keeps the exact start does not collide with the entry ending seconds before it', function () {
+test('an edit that keeps the exact start does not collide with the entry ending seconds before it', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -158,7 +158,7 @@ test('an edit that keeps the exact start does not collide with the entry ending 
         ->assertSessionHasNoErrors();
 });
 
-test('an edit that rounds the start down to the minute overlaps the entry ending seconds before it', function () {
+test('an edit that rounds the start down to the minute overlaps the entry ending seconds before it', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -174,7 +174,7 @@ test('an edit that rounds the start down to the minute overlaps the entry ending
         ->assertSessionHasErrors('started_at');
 });
 
-test('a range outside the viewed day is rejected', function () {
+test('a range outside the viewed day is rejected', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -189,7 +189,7 @@ test('a range outside the viewed day is rejected', function () {
         ->assertSessionHasErrors('ended_at');
 });
 
-test('a range in the future is rejected', function () {
+test('a range in the future is rejected', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -212,7 +212,7 @@ test('a range in the future is rejected', function () {
         ->assertSessionHasErrors('ended_at');
 });
 
-test('a running entry cannot be edited', function () {
+test('a running entry cannot be edited', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -224,7 +224,7 @@ test('a running entry cannot be edited', function () {
         ->assertSessionHasErrors('ended_at');
 });
 
-test('a stale version is refused and says so', function () {
+test('a stale version is refused and says so', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -237,12 +237,12 @@ test('a stale version is refused and says so', function () {
         ]))
         ->assertSessionHasErrors('version');
 
-    $organization->run(function () use ($entry) {
+    $organization->run(function () use ($entry): void {
         expect(TimeEntry::query()->findOrFail($entry->id)->manually_adjusted_at)->toBeNull();
     });
 });
 
-test('another member entry is answered with a not found response', function () {
+test('another member entry is answered with a not found response', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $colleague    = activeMemberOf($organization);
@@ -255,7 +255,7 @@ test('another member entry is answered with a not found response', function () {
         ->assertNotFound();
 });
 
-test('a project the member does not belong to is rejected', function () {
+test('a project the member does not belong to is rejected', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -271,7 +271,7 @@ test('a project the member does not belong to is rejected', function () {
         ->assertSessionHasErrors('project_id');
 });
 
-test('an update with no member behaves exactly as it does today', function () {
+test('an update with no member behaves exactly as it does today', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -287,7 +287,7 @@ test('an update with no member behaves exactly as it does today', function () {
     });
 });
 
-test('another member entry is still refused when no member is given', function () {
+test('another member entry is still refused when no member is given', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
 
@@ -300,14 +300,14 @@ test('another member entry is still refused when no member is given', function (
         ->assertNotFound();
 });
 
-test('a correction that leaves screenshots outside the new range warns about them', function () {
+test('a correction that leaves screenshots outside the new range warns about them', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
 
     $entry = editTimeEntryFor($organization, $member, $project, '2026-09-15T09:00:00Z', '2026-09-15T11:00:00Z');
 
-    $organization->run(function () use ($entry) {
+    $organization->run(function () use ($entry): void {
         foreach (['2026-09-15T09:30:00Z', '2026-09-15T10:30:00Z', '2026-09-15T10:45:00Z'] as $capturedAt) {
             Screenshot::factory()->create([
                 'time_entry_id' => $entry->id,
@@ -323,14 +323,14 @@ test('a correction that leaves screenshots outside the new range warns about the
         ->assertInertiaFlash('toast.message', '2 screenshot(s) now fall outside this entry.');
 });
 
-test('a correction that still covers every screenshot is confirmed without a warning', function () {
+test('a correction that still covers every screenshot is confirmed without a warning', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
 
     $entry = editTimeEntryFor($organization, $member, $project, '2026-09-15T09:00:00Z', '2026-09-15T11:00:00Z');
 
-    $organization->run(function () use ($entry) {
+    $organization->run(function () use ($entry): void {
         foreach (['2026-09-15T09:15:00Z', '2026-09-15T09:45:00Z'] as $capturedAt) {
             Screenshot::factory()->create([
                 'time_entry_id' => $entry->id,
@@ -346,7 +346,7 @@ test('a correction that still covers every screenshot is confirmed without a war
         ->assertInertiaFlash('toast.message', 'Time entry updated.');
 });
 
-test('an entry keeps its retired jira task on update, but no other entry can switch to it', function () {
+test('an entry keeps its retired jira task on update, but no other entry can switch to it', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);

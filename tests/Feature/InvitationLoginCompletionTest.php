@@ -8,7 +8,7 @@ use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Illuminate\Support\Facades\Hash;
 
-test('logging in completes a pending invitation stored in the session', function () {
+test('logging in completes a pending invitation stored in the session', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -28,11 +28,11 @@ test('logging in completes a pending invitation stored in the session', function
         ])
         ->assertRedirect(route('home'));
 
-    expect($organization->users()->where('users.id', $invitee->id)->exists())->toBeTrue();
-    expect($invitation->fresh()->isAccepted())->toBeTrue();
+    expect($organization->users()->where('users.id', $invitee->id)->exists())->toBeTrue()
+        ->and($invitation->fresh()->isAccepted())->toBeTrue();
 });
 
-test('logging in with no pending invitation behaves normally', function () {
+test('logging in with no pending invitation behaves normally', function (): void {
     $user = User::factory()->create(['password' => Hash::make('password')]);
 
     $this->post(route('login.store'), [
@@ -43,7 +43,7 @@ test('logging in with no pending invitation behaves normally', function () {
     $this->assertAuthenticatedAs($user);
 });
 
-test('logging in as a different user than the invitation does not attach them', function () {
+test('logging in as a different user than the invitation does not attach them', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -64,11 +64,11 @@ test('logging in as a different user than the invitation does not attach them', 
             'password' => 'password',
         ]);
 
-    expect($organization->users()->where('users.id', $stranger->id)->exists())->toBeFalse();
-    expect($invitation->fresh()->isAccepted())->toBeFalse();
+    expect($organization->users()->where('users.id', $stranger->id)->exists())->toBeFalse()
+        ->and($invitation->fresh()->isAccepted())->toBeFalse();
 });
 
-test('the login page pre-fills the invited email when a pending invitation is in the session', function () {
+test('the login page pre-fills the invited email when a pending invitation is in the session', function (): void {
     $organization = Organization::factory()->create();
     $owner        = User::factory()->create();
 

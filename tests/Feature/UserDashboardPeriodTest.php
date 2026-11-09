@@ -19,11 +19,11 @@ function localMidnightUtc(string $date): string
     return CarbonImmutable::parse($date . ' 00:00:00', 'America/Sao_Paulo')->utc()->toDateTimeString();
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-10-07 15:00:00', 'UTC'));
 });
 
-test('each period resolves to whole local days', function (array $query, string $period, string $startDate, string $endDate) {
+test('each period resolves to whole local days', function (array $query, string $period, string $startDate, string $endDate): void {
     $user = periodTestUser();
 
     actingAs($user)
@@ -45,7 +45,7 @@ test('each period resolves to whole local days', function (array $query, string 
     'range'     => [['period' => 'range', 'start' => '2026-09-20', 'end' => '2026-09-25'], 'range', '2026-09-20', '2026-09-25'],
 ]);
 
-test('the window starts at local midnight of the first day and ends before local midnight after the last day', function (array $query, string $startDate, string $endDate) {
+test('the window starts at local midnight of the first day and ends before local midnight after the last day', function (array $query, string $startDate, string $endDate): void {
     $user         = periodTestUser();
     $organization = $user->currentOrganization;
     $project      = editTimeProjectFor($organization, $user);
@@ -66,7 +66,7 @@ test('the window starts at local midnight of the first day and ends before local
     'range'     => [['period' => 'range', 'start' => '2026-09-20', 'end' => '2026-09-25'], '2026-09-20', '2026-09-25'],
 ]);
 
-test('an unknown period falls back to today', function () {
+test('an unknown period falls back to today', function (): void {
     $user = periodTestUser();
 
     actingAs($user)
@@ -78,7 +78,7 @@ test('an unknown period falls back to today', function () {
             ->where('window.endDate', '2026-10-07'));
 });
 
-test('a date range needs a start and an end', function () {
+test('a date range needs a start and an end', function (): void {
     $user = periodTestUser();
 
     actingAs($user)
@@ -87,7 +87,7 @@ test('a date range needs a start and an end', function () {
         ->assertSessionHasErrors(['start', 'end']);
 });
 
-test('a date range cannot end before it starts', function () {
+test('a date range cannot end before it starts', function (): void {
     $user = periodTestUser();
 
     actingAs($user)
@@ -96,7 +96,7 @@ test('a date range cannot end before it starts', function () {
         ->assertSessionHasErrors('end');
 });
 
-test('a date range spans at most 45 days including both ends', function () {
+test('a date range spans at most 45 days including both ends', function (): void {
     $user = periodTestUser();
 
     actingAs($user)
@@ -110,7 +110,7 @@ test('a date range spans at most 45 days including both ends', function () {
         ->assertSessionHasErrors('end');
 });
 
-test('a date range cannot end after today in the user timezone', function () {
+test('a date range cannot end after today in the user timezone', function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-10-08 01:00:00', 'UTC'));
 
     $user = periodTestUser();

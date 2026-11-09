@@ -36,7 +36,7 @@ function jiraRateRoute(Organization $organization, int $jiraProjectId): string
     return route('integrations.jira.projects.rate', ['organization' => $organization->slug, 'jiraProject' => $jiraProjectId]);
 }
 
-test('the owner sets the hours per story point', function () {
+test('the owner sets the hours per story point', function (): void {
     [$owner, $organization, $jiraProject, $project] = jiraRateSetup();
 
     $organization->run(fn() => $jiraProject->update(['project_id' => $project->id]));
@@ -50,7 +50,7 @@ test('the owner sets the hours per story point', function () {
     expect($organization->run(fn() => $jiraProject->refresh()->hours_per_point))->toBe(3.5);
 });
 
-test('updating the rate recomputes the estimate on linked tasks', function () {
+test('updating the rate recomputes the estimate on linked tasks', function (): void {
     [$owner, $organization, $jiraProject, $project] = jiraRateSetup();
 
     $task = $organization->run(function () use ($jiraProject, $project) {
@@ -65,7 +65,7 @@ test('updating the rate recomputes the estimate on linked tasks', function () {
     expect($organization->run(fn() => $task->refresh()->estimate_seconds))->toBe(4 * 2 * 3600);
 });
 
-test('a null rate clears it', function () {
+test('a null rate clears it', function (): void {
     [$owner, $organization, $jiraProject, $project] = jiraRateSetup();
 
     $organization->run(fn() => $jiraProject->update(['project_id' => $project->id, 'hours_per_point' => 5]));
@@ -75,7 +75,7 @@ test('a null rate clears it', function () {
     expect($organization->run(fn() => $jiraProject->refresh()->hours_per_point))->toBeNull();
 });
 
-test('a workspace admin can set the rate', function () {
+test('a workspace admin can set the rate', function (): void {
     [, $organization, $jiraProject] = jiraRateSetup();
 
     actingAs(activeMemberOf($organization, DefaultOrganizationRoles::ADMIN))
@@ -85,7 +85,7 @@ test('a workspace admin can set the rate', function () {
     expect($organization->run(fn() => $jiraProject->refresh()->hours_per_point))->toBe(3.0);
 });
 
-test('managers and members are forbidden from setting the rate', function (string $role) {
+test('managers and members are forbidden from setting the rate', function (string $role): void {
     [, $organization, $jiraProject] = jiraRateSetup();
 
     actingAs(activeMemberOf($organization, $role))
@@ -95,7 +95,7 @@ test('managers and members are forbidden from setting the rate', function (strin
     expect($organization->run(fn() => $jiraProject->refresh()->hours_per_point))->toBeNull();
 })->with([DefaultOrganizationRoles::MANAGER, DefaultOrganizationRoles::MEMBER]);
 
-test('the rate must be a positive number', function (mixed $value) {
+test('the rate must be a positive number', function (mixed $value): void {
     [$owner, $organization, $jiraProject] = jiraRateSetup();
 
     actingAs($owner)

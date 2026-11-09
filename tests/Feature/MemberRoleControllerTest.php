@@ -8,7 +8,7 @@ use App\Support\DefaultOrganizationRoles;
 
 use function Pest\Laravel\actingAs;
 
-test('an owner can change a member role', function () {
+test('an owner can change a member role', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -31,7 +31,7 @@ test('an owner can change a member role', function () {
     expect($membership->roleSlug())->toBe(DefaultOrganizationRoles::MANAGER);
 });
 
-test('an owner cannot promote a member to owner', function () {
+test('an owner cannot promote a member to owner', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -52,7 +52,7 @@ test('an owner cannot promote a member to owner', function () {
     expect($membership->roleSlug())->toBe(DefaultOrganizationRoles::MEMBER);
 });
 
-test('a non-owner with ManageRoles cannot promote a member to owner', function () {
+test('a non-owner with ManageRoles cannot promote a member to owner', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -76,7 +76,7 @@ test('a non-owner with ManageRoles cannot promote a member to owner', function (
     expect($membership->roleSlug())->toBe(DefaultOrganizationRoles::MEMBER);
 });
 
-test('a role update is rejected for an unknown role slug', function () {
+test('a role update is rejected for an unknown role slug', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -90,7 +90,7 @@ test('a role update is rejected for an unknown role slug', function () {
         ->assertSessionHasErrors(['role']);
 });
 
-test('a role update cannot target an Owner membership', function () {
+test('a role update cannot target an Owner membership', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -111,7 +111,7 @@ test('a role update cannot target an Owner membership', function () {
     expect($ownerMembership->roleSlug())->toBe(DefaultOrganizationRoles::OWNER);
 });
 
-test('a user without ManageRoles cannot change a member role', function () {
+test('a user without ManageRoles cannot change a member role', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -128,7 +128,7 @@ test('a user without ManageRoles cannot change a member role', function () {
         ->assertForbidden();
 });
 
-test('an admin cannot change their own role', function () {
+test('an admin cannot change their own role', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 

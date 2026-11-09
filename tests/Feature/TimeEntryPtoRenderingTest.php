@@ -44,7 +44,7 @@ function ptoExportRows(TestResponse $response): array
     return $rows;
 }
 
-test('the edit time page lists a pto entry without a project and labels its band pto', function () {
+test('the edit time page lists a pto entry without a project and labels its band pto', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
 
@@ -63,7 +63,7 @@ test('the edit time page lists a pto entry without a project and labels its band
             ->where('timeline.0.label', 'PTO'));
 });
 
-test('the user dashboard timeline labels a pto band pto', function () {
+test('the user dashboard timeline labels a pto band pto', function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-09-15 18:00:00', 'UTC'));
 
     $member = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create(['timezone' => 'UTC']);
@@ -76,7 +76,7 @@ test('the user dashboard timeline labels a pto band pto', function () {
         ->and($day['bands'][0]['label'])->toBe('PTO');
 });
 
-test('the dashboard export writes pto as the project of a pto entry', function () {
+test('the dashboard export writes pto as the project of a pto entry', function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-09-15 18:00:00', 'UTC'));
 
     $member       = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create(['timezone' => 'UTC']);
@@ -89,7 +89,7 @@ test('the dashboard export writes pto as the project of a pto entry', function (
     expect($rows[1])->toBe(['2026-09-15', '06:00', '14:00', '8:00:00', 'PTO', 'No task', 'Manually adjusted']);
 });
 
-test('the desktop api returns a pto entry with no project and its source', function () {
+test('the desktop api returns a pto entry with no project and its source', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
 
@@ -105,7 +105,7 @@ test('the desktop api returns a pto entry with no project and its source', funct
         ->assertJsonPath('entries.0.source', 'pto');
 });
 
-test('giving a pto entry a project on the edit time page makes it manual', function () {
+test('giving a pto entry a project on the edit time page makes it manual', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -115,7 +115,7 @@ test('giving a pto entry a project on the edit time page makes it manual', funct
         ->put(timeEntryUpdateUrl($organization, $pto), timeEntryUpdatePayload($project, $pto))
         ->assertSessionHasNoErrors();
 
-    $organization->run(function () use ($pto, $project) {
+    $organization->run(function () use ($pto, $project): void {
         $fresh = $pto->fresh();
 
         expect($fresh->source)->toBe(TimeEntrySource::Manual)

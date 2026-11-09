@@ -7,7 +7,7 @@ use App\Models\User;
 
 use function Pest\Laravel\actingAs;
 
-test('a user can create an additional organization and it becomes their current one', function () {
+test('a user can create an additional organization and it becomes their current one', function (): void {
     $user                   = User::factory()->withOrganization()->create();
     $previousOrganizationId = $user->current_organization_id;
 
@@ -27,7 +27,7 @@ test('a user can create an additional organization and it becomes their current 
         ->not->toBe($previousOrganizationId);
 });
 
-test('a user cannot own two organizations with the same name', function () {
+test('a user cannot own two organizations with the same name', function (): void {
     $user         = User::factory()->create();
     $organization = Organization::factory()->create(['name' => 'Teste']);
     $organization->addOwner($user);
@@ -37,7 +37,7 @@ test('a user cannot own two organizations with the same name', function () {
         ->assertSessionHasErrors('name');
 });
 
-test('organization name is required', function () {
+test('organization name is required', function (): void {
     $user = User::factory()->withOrganization()->create();
 
     actingAs($user)
@@ -45,7 +45,7 @@ test('organization name is required', function () {
         ->assertSessionHasErrors('name');
 });
 
-test('an organization cannot be created with a name outside the length boundaries', function (string $name) {
+test('an organization cannot be created with a name outside the length boundaries', function (string $name): void {
     $user = User::factory()->withOrganization()->create();
 
     actingAs($user)
@@ -58,7 +58,7 @@ test('an organization cannot be created with a name outside the length boundarie
     'too long'  => str_repeat('a', 61),
 ]);
 
-test('an organization can be created with a name at either length boundary', function (int $length) {
+test('an organization can be created with a name at either length boundary', function (int $length): void {
     $user = User::factory()->create();
     $name = str_repeat('a', $length);
 
