@@ -163,7 +163,7 @@ test('guests are redirected to login', function (string $routeName): void {
         ->assertRedirect(route('login'));
 })->with('integration pages');
 
-test('a member sees the catalog without the organization jira state', function () {
+test('a member sees the catalog without the organization jira state', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -177,7 +177,7 @@ test('a member sees the catalog without the organization jira state', function (
             ->where('googleCalendar', null));
 });
 
-test('a member is still forbidden from every jira route', function (string $method, string $routeName) {
+test('a member is still forbidden from every jira route', function (string $method, string $routeName): void {
     $organization = User::factory()->withOrganization()->create()->currentOrganization;
 
     actingAs(activeMemberOf($organization))
@@ -189,7 +189,7 @@ test('a member is still forbidden from every jira route', function (string $meth
     ['delete', 'integrations.jira.destroy'],
 ]);
 
-test('the catalog shows the signed in user their own google calendar account without tokens', function () {
+test('the catalog shows the signed in user their own google calendar account without tokens', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $url          = route('integrations.index', ['organization' => $organization->slug]);

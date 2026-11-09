@@ -12,7 +12,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\getJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Http::preventStrayRequests();
 
     config()->set('inertia.ssr.enabled', false);
@@ -23,7 +23,7 @@ function isolationCalendarEventsUrl(): string
     return route('api.calendar.events.index', ['from' => '2026-11-05T03:00:00.000Z', 'to' => '2026-11-07T03:00:00.000Z']);
 }
 
-test("a user never reads another user's calendar", function () {
+test("a user never reads another user's calendar", function (): void {
     $organization = User::factory()->withOrganization()->create()->currentOrganization;
     $ana          = activeMemberOf($organization);
     $bob          = activeMemberOf($organization);
@@ -48,7 +48,7 @@ test("a user never reads another user's calendar", function () {
     Http::assertNotSent(fn(Request $request) => $request->hasHeader('Authorization', 'Bearer ana-access'));
 });
 
-test("a member of the same organization does not see another member's google account", function () {
+test("a member of the same organization does not see another member's google account", function (): void {
     $organization = User::factory()->withOrganization()->create()->currentOrganization;
     $ana          = activeMemberOf($organization);
     $bob          = activeMemberOf($organization);
@@ -60,7 +60,7 @@ test("a member of the same organization does not see another member's google acc
         ->assertInertia(fn(Assert $page) => $page->where('googleCalendar', null));
 });
 
-test('one connection is shared by every organization of the user and survives leaving one', function () {
+test('one connection is shared by every organization of the user and survives leaving one', function (): void {
     $user              = User::factory()->withOrganization()->create();
     $firstOrganization = $user->currentOrganization;
     $otherOrganization = User::factory()->withOrganization()->create()->currentOrganization;
@@ -80,7 +80,7 @@ test('one connection is shared by every organization of the user and survives le
     expect($user->googleCalendarConnection()->exists())->toBeTrue();
 });
 
-test("disconnecting only ever removes the signed in user's connection", function () {
+test("disconnecting only ever removes the signed in user's connection", function (): void {
     $organization = User::factory()->withOrganization()->create()->currentOrganization;
     $ana          = activeMemberOf($organization);
     $bob          = activeMemberOf($organization);
@@ -96,7 +96,7 @@ test("disconnecting only ever removes the signed in user's connection", function
     expect($ana->googleCalendarConnection()->exists())->toBeTrue();
 });
 
-test('disconnecting from one organization removes the connection shown in the other', function () {
+test('disconnecting from one organization removes the connection shown in the other', function (): void {
     $user              = User::factory()->withOrganization()->create();
     $firstOrganization = $user->currentOrganization;
     $otherOrganization = User::factory()->withOrganization()->create()->currentOrganization;
