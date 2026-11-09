@@ -42,6 +42,10 @@ test('a user with ManageProjects can view a project and its members', function (
             fn($page) => $page
                 ->component('projects/show')
                 ->where('project.name', 'Website Redesign')
+                ->missing('project.managers')
+                ->missing('project.taskCount')
+                ->missing('project.doneTaskCount')
+                ->missing('project.progressPercent')
                 ->has('members', 1)
                 ->where('members.0.email', $member->email)
                 ->where('members.0.role', 'Product Manager')

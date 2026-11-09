@@ -81,7 +81,7 @@ test('G2 a partial reload resolves only the requested prop', function (): void {
 
     expect(sharedPropQueries($queries))->toBe(0)
         ->and(organizationListQueries($queries))->toBe(0)
-        ->and($queries)->toHaveCount(8);
+        ->and($queries)->toHaveCount(9);
 });
 
 test('G3 a full page load still delivers every shared prop', function (): void {

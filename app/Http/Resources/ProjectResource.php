@@ -24,7 +24,6 @@ class ProjectResource extends JsonResource
             'description' => $this->description,
             'isArchived'  => $this->isArchived(),
             'status'      => $this->isArchived() ? 'archived' : 'active',
-            'createdAt'   => $this->created_at?->toFormattedDateString(),
             'memberCount' => (int) $this->memberCount,
             'members'     => collect($this->members_preview ?? [])
                 ->map(fn(User $user) => [
@@ -33,6 +32,18 @@ class ProjectResource extends JsonResource
                     'avatar' => $user->avatar,
                 ])
                 ->all(),
+            'managers' => $this->whenLoaded('managers', fn() => $this->managers
+                ->map(fn(User $user) => [
+                    'id'     => $user->id,
+                    'name'   => $user->name,
+                    'avatar' => $user->avatar,
+                ])
+                ->all()),
+            'taskCount'       => $this->whenHas('taskCount', fn() => (int) $this->taskCount),
+            'doneTaskCount'   => $this->whenHas('doneTaskCount', fn() => (int) $this->doneTaskCount),
+            'progressPercent' => $this->whenHas('taskCount', fn() => (int) $this->taskCount === 0
+                ? 0
+                : (int) round((int) $this->doneTaskCount / (int) $this->taskCount * 100)),
         ];
     }
 }
