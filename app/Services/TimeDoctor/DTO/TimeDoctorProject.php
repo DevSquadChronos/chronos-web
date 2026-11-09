@@ -26,7 +26,7 @@ readonly class TimeDoctorProject
             TimeDoctorValue::id($row['id'] ?? null),
             TimeDoctorValue::name($row['name'] ?? null),
             TimeDoctorValue::nullableString($row['slug'] ?? null),
-            (bool) ($row['archived'] ?? false),
+            (bool) ($row['archived'] ?? $row['deleted'] ?? false),
         );
     }
 }

@@ -120,12 +120,53 @@ it('paginates users across three pages lazily', function (): void {
 
     Http::assertSentCount(3);
 
-    foreach ([1, 2, 3] as $page) {
-        Http::assertSent(fn(Request $r) => (int) ($r->data()['page'] ?? 0) === $page
+    foreach ([0, 200, 400] as $offset) {
+        Http::assertSent(fn(Request $r) => (int) ($r->data()['page'] ?? -1) === $offset
             && (int) $r['limit'] === 200
             && $r['company'] === 'c1'
             && $r['token'] === 'tok');
     }
+});
+
+it('starts at offset zero so the first row is never skipped', function (): void {
+    Http::fake(['td.test/api/1.0/users*' => Http::response(['data' => tdUsers(1)])]);
+
+    $users = tdService()->users('tok', 'c1')->all();
+
+    expect($users)->toHaveCount(1)->and($users[0])->toHaveCount(1);
+
+    Http::assertSentCount(1);
+    Http::assertSent(fn(Request $r) => (int) ($r->data()['page'] ?? -1) === 0);
+});
+
+it('follows paging.next as the next row offset and stops when it is null', function (): void {
+    Http::fake([
+        'td.test/api/1.0/users*' => Http::sequence()
+            ->push(['data' => tdUsers(200), 'paging' => ['cur' => 0, 'limit' => 200, 'next' => 200]])
+            ->push(['data' => tdUsers(200, 200), 'paging' => ['cur' => 200, 'limit' => 200, 'next' => 400]])
+            ->push(['data' => tdUsers(3, 400), 'paging' => ['cur' => 400, 'limit' => 200, 'next' => null]]),
+    ]);
+
+    $sizes = tdService()->users('tok', 'c1')->map(fn(array $page) => count($page))->all();
+
+    expect($sizes)->toBe([200, 200, 3]);
+
+    Http::assertSentCount(3);
+
+    foreach ([0, 200, 400] as $offset) {
+        Http::assertSent(fn(Request $r) => (int) ($r->data()['page'] ?? -1) === $offset);
+    }
+});
+
+it('does not loop when paging.next fails to advance', function (): void {
+    Http::fake(['td.test/api/1.0/users*' => Http::response([
+        'data'   => tdUsers(2),
+        'paging' => ['cur' => 0, 'limit' => 200, 'next' => 0],
+    ])]);
+
+    expect(tdService()->users('tok', 'c1')->all())->toHaveCount(1);
+
+    Http::assertSentCount(1);
 });
 
 it('maps user fields', function (): void {
@@ -148,7 +189,7 @@ it('stops after an empty first page', function (): void {
     expect(tdService()->users('tok', 'c1')->all())->toBe([[]]);
 });
 
-it('sends all=true on every project page and maps archived', function (): void {
+it('sends all=true on every active project page and maps archived', function (): void {
     $rows = fn(int $n, int $offset) => array_map(
         fn(int $i) => ['id' => "p{$i}", 'name' => "P{$i}", 'slug' => 'Slug-' . $i, 'archived' => $i % 2 === 0],
         range($offset + 1, $offset + $n),
@@ -156,18 +197,37 @@ it('sends all=true on every project page and maps archived', function (): void {
 
     Http::fake(['td.test/api/1.0/projects*' => Http::sequence()
         ->push(['data' => $rows(200, 0)])
-        ->push(['data' => $rows(2, 200)])]);
+        ->push(['data' => $rows(2, 200)])
+        ->push(['data' => []])]);
 
     $pages = tdService()->projects('tok', 'c1')->all();
 
-    expect($pages)->toHaveCount(2)
+    expect($pages)->toHaveCount(3)
         ->and($pages[0][0])->toBeInstanceOf(TimeDoctorProject::class)
         ->and($pages[0][0]->archived)->toBeFalse()
         ->and($pages[0][1]->archived)->toBeTrue()
         ->and($pages[0][0]->slug)->toBe('Slug-1');
 
+    Http::assertSentCount(3);
+    Http::assertSent(fn(Request $r) => ($r['all'] ?? null) === 'true' && !isset($r['deleted']));
+});
+
+it('fetches archived projects in a second pass because the default listing hides them', function (): void {
+    Http::fake(['td.test/api/1.0/projects*' => function (Request $request) {
+        parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
+
+        return Http::response(['data' => ($query['deleted'] ?? null) === 'true'
+            ? [['id' => 'p9', 'name' => 'Old Thing', 'deleted' => true]]
+            : [['id' => 'p1', 'name' => 'Live', 'deleted' => false]]]);
+    }]);
+
+    $projects = collect(tdService()->projects('tok', 'c1')->all())->flatten();
+
+    expect($projects->pluck('name')->all())->toBe(['Live', 'Old Thing'])
+        ->and($projects->pluck('archived')->all())->toBe([false, true]);
+
     Http::assertSentCount(2);
-    Http::assertSent(fn(Request $r) => $r['all'] === 'true');
+    Http::assertSent(fn(Request $r) => ($r['deleted'] ?? null) === 'true' && (int) $r['page'] === 0);
 });
 
 it('maps task fields', function (): void {

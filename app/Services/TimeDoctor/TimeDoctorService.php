@@ -98,7 +98,9 @@ class TimeDoctorService
     }
 
     /**
-     * Lazily yields one list of projects per page, archived ones included (`all=true`).
+     * Lazily yields one list of projects per page: the active ones first, then the archived ones. Time Doctor
+     * never returns archived projects in the default listing (`all=true` does not change that), they only
+     * come back with `deleted=true`, so they need a pass of their own.
      *
      * @return LazyCollection<int, list<TimeDoctorProject>>
      *
@@ -106,7 +108,13 @@ class TimeDoctorService
      */
     public function projects(string $token, string $companyId): LazyCollection
     {
-        return $this->paginate('/api/1.0/projects', $token, $companyId, ['all' => 'true'], TimeDoctorProject::fromArray(...));
+        return LazyCollection::make(function () use ($token, $companyId) {
+            foreach ([['all' => 'true'], ['deleted' => 'true']] as $extraQuery) {
+                foreach ($this->paginate('/api/1.0/projects', $token, $companyId, $extraQuery, TimeDoctorProject::fromArray(...)) as $page) {
+                    yield $page;
+                }
+            }
+        });
     }
 
     /**
@@ -142,6 +150,10 @@ class TimeDoctorService
     }
 
     /**
+     * Time Doctor's `page` parameter is a zero-based row offset, not a page number: `page=1` starts at the
+     * second row. The response's `paging.next` is the offset of the following slice, or null on the last one.
+     * Without a `paging` block (not seen in practice) a full page is taken to mean there is more.
+     *
      * @template TDto
      *
      * @param array<string, string> $extraQuery
@@ -152,12 +164,12 @@ class TimeDoctorService
     private function paginate(string $path, string $token, string $companyId, array $extraQuery, Closure $map): LazyCollection
     {
         return LazyCollection::make(function () use ($path, $token, $companyId, $extraQuery, $map) {
-            $page = 1;
+            $offset = 0;
 
             do {
                 $response = $this->get($path, $token, [
                     'company' => $companyId,
-                    'page'    => $page,
+                    'page'    => $offset,
                     'limit'   => self::PAGE_SIZE,
                     ...$extraQuery,
                 ]);
@@ -166,9 +178,24 @@ class TimeDoctorService
 
                 yield $dtos;
 
-                $page++;
-            } while (count($dtos) >= self::PAGE_SIZE);
+                $offset = $this->nextOffset($response, $offset, count($dtos));
+            } while ($offset !== null);
         });
+    }
+
+    private function nextOffset(Response $response, int $offset, int $rowCount): ?int
+    {
+        if ($rowCount === 0) {
+            return null;
+        }
+
+        if (is_array($response->json('paging'))) {
+            $next = $response->json('paging.next');
+
+            return is_int($next) && $next > $offset ? $next : null;
+        }
+
+        return $rowCount >= self::PAGE_SIZE ? $offset + $rowCount : null;
     }
 
     /**

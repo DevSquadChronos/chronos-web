@@ -517,6 +517,7 @@ function connectedTimeDoctorOrganization(string $companyId = 'co1'): array
 /**
  * Fakes the Time Doctor API per company id. Each company: users, projects, tasks rows (single page) and
  * worklogs rows keyed by Time Doctor user id (each window gets the rows that start inside its from/to).
+ * Like the real API, archived projects (`archived: true`) are returned only when `deleted=true` is requested.
  *
  * @param array<string, array{users?: list<array<string, mixed>>, projects?: list<array<string, mixed>>, tasks?: list<array<string, mixed>>, worklogs?: array<string, list<array<string, mixed>>>}> $companies
  */
@@ -544,11 +545,16 @@ function fakeTimeDoctorCompanies(array $companies): void
             return Http::response(['data' => [$inWindow]]);
         }
 
+        $wantsArchived = ($query['deleted'] ?? null) === 'true';
+
         $rows = match ($path) {
             '/api/1.0/users'    => $company['users'] ?? [],
-            '/api/1.0/projects' => $company['projects'] ?? [],
-            '/api/1.0/tasks'    => $company['tasks'] ?? [],
-            default             => [],
+            '/api/1.0/projects' => array_values(array_filter(
+                $company['projects'] ?? [],
+                fn(array $row) => (bool) ($row['archived'] ?? false) === $wantsArchived,
+            )),
+            '/api/1.0/tasks' => $company['tasks'] ?? [],
+            default          => [],
         };
 
         return Http::response(['data' => $rows]);
