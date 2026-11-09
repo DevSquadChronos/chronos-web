@@ -1,51 +1,81 @@
 import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
+    BAND_CELL,
+    BAND_HEAD,
+    BAND_ROW,
+    BAND_TABLE_CARD,
+    BAND_TBODY,
+    BAND_THEAD,
+} from '@/lib/band-table';
 import { phaseLabels } from '@/lib/time-doctor';
+import { cn } from '@/lib/utils';
 import type { TimeDoctorImportSummaryRow } from '@/types/time-doctor';
 
 type Props = {
     readonly rows: readonly TimeDoctorImportSummaryRow[];
 };
 
+const NUMBER_CELL = cn(BAND_CELL, 'text-right tabular-nums');
+
 export default function TimeDoctorImportCounts({ rows }: Props) {
     return (
-        <Table>
-            <TableHeader>
-                <TableRow>
-                    <TableHead>Entity</TableHead>
-                    <TableHead className="text-right">Created</TableHead>
-                    <TableHead className="text-right">Updated</TableHead>
-                    <TableHead className="text-right">Skipped</TableHead>
-                    <TableHead className="text-right">Failed</TableHead>
-                </TableRow>
-            </TableHeader>
-            <TableBody>
-                {rows.map((row) => (
-                    <TableRow key={row.phase}>
-                        <TableCell className="font-medium">
-                            {phaseLabels[row.phase]}
-                        </TableCell>
-                        <TableCell className="text-right tabular-nums">
-                            {row.created.toLocaleString()}
-                        </TableCell>
-                        <TableCell className="text-right tabular-nums">
-                            {row.updated.toLocaleString()}
-                        </TableCell>
-                        <TableCell className="text-right tabular-nums">
-                            {row.skipped.toLocaleString()}
-                        </TableCell>
-                        <TableCell className="text-right tabular-nums">
-                            {row.failed.toLocaleString()}
-                        </TableCell>
-                    </TableRow>
-                ))}
-            </TableBody>
-        </Table>
+        <div className={BAND_TABLE_CARD}>
+            <div className="overflow-x-auto">
+                <table className="w-full min-w-[520px]">
+                    <caption className="sr-only">Import counts</caption>
+                    <thead className={BAND_THEAD}>
+                        <tr className="h-11">
+                            <th scope="col" className={BAND_HEAD}>
+                                Entity
+                            </th>
+                            <th
+                                scope="col"
+                                className={cn(BAND_HEAD, 'text-right')}
+                            >
+                                Created
+                            </th>
+                            <th
+                                scope="col"
+                                className={cn(BAND_HEAD, 'text-right')}
+                            >
+                                Updated
+                            </th>
+                            <th
+                                scope="col"
+                                className={cn(BAND_HEAD, 'text-right')}
+                            >
+                                Skipped
+                            </th>
+                            <th
+                                scope="col"
+                                className={cn(BAND_HEAD, 'text-right')}
+                            >
+                                Failed
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody className={BAND_TBODY}>
+                        {rows.map((row) => (
+                            <tr key={row.phase} className={BAND_ROW}>
+                                <td className={BAND_CELL}>
+                                    {phaseLabels[row.phase]}
+                                </td>
+                                <td className={NUMBER_CELL}>
+                                    {row.created.toLocaleString()}
+                                </td>
+                                <td className={NUMBER_CELL}>
+                                    {row.updated.toLocaleString()}
+                                </td>
+                                <td className={NUMBER_CELL}>
+                                    {row.skipped.toLocaleString()}
+                                </td>
+                                <td className={NUMBER_CELL}>
+                                    {row.failed.toLocaleString()}
+                                </td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+        </div>
     );
 }

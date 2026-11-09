@@ -14,6 +14,12 @@ import {
 } from '@/components/time/time-entry-row';
 import type { EntryDraft } from '@/components/time/time-entry-row';
 import { useTimeEntryShortcuts } from '@/hooks/use-time-entry-shortcuts';
+import {
+    BAND_HEAD,
+    BAND_TABLE_CARD,
+    BAND_TBODY,
+    BAND_THEAD,
+} from '@/lib/band-table';
 import { formatDashboardDuration } from '@/lib/dashboard';
 import {
     clockToInstant,
@@ -33,9 +39,6 @@ import type {
 } from '@/types/time-entries';
 
 const ONLY = ['entries', 'notWorking'];
-
-const HEAD_CLASSES =
-    'px-3 text-left text-xs font-bold tracking-[0.08em] whitespace-nowrap text-white uppercase first:pl-6 last:pr-6';
 
 const ERROR_ORDER = [
     'started_at',
@@ -659,10 +662,7 @@ export default function TimeEntriesTable({
         <>
             <IntervalErrors errors={errors} />
 
-            <div
-                ref={container}
-                className="overflow-hidden rounded-2xl border border-border bg-card"
-            >
+            <div ref={container} className={BAND_TABLE_CARD}>
                 <div className="overflow-x-auto">
                     <table className="w-full min-w-[1040px] table-fixed">
                         <caption className="sr-only">Intervals</caption>
@@ -675,41 +675,41 @@ export default function TimeEntriesTable({
                             <col />
                             <col className="w-[168px]" />
                         </colgroup>
-                        <thead className="[--band-end:var(--color-oxford)] [background:radial-gradient(60%_260%_at_0_0,rgb(122_52_173/0.55),transparent_60%),linear-gradient(180deg,#140b2e,var(--band-end))] dark:[--band-end:#0b1122]">
+                        <thead className={BAND_THEAD}>
                             <tr className="h-11">
                                 <th
                                     scope="col"
-                                    className={cn(HEAD_CLASSES, 'text-right')}
+                                    className={cn(BAND_HEAD, 'text-right')}
                                 >
                                     Started
                                 </th>
                                 <th
                                     scope="col"
-                                    className={cn(HEAD_CLASSES, 'text-right')}
+                                    className={cn(BAND_HEAD, 'text-right')}
                                 >
                                     Ended
                                 </th>
                                 <th
                                     scope="col"
-                                    className={cn(HEAD_CLASSES, 'text-right')}
+                                    className={cn(BAND_HEAD, 'text-right')}
                                 >
                                     Total
                                 </th>
-                                <th scope="col" className={HEAD_CLASSES}>
+                                <th scope="col" className={BAND_HEAD}>
                                     Project
                                 </th>
-                                <th scope="col" className={HEAD_CLASSES}>
+                                <th scope="col" className={BAND_HEAD}>
                                     Task
                                 </th>
-                                <th scope="col" className={HEAD_CLASSES}>
+                                <th scope="col" className={BAND_HEAD}>
                                     Reason
                                 </th>
-                                <th scope="col" className={HEAD_CLASSES}>
+                                <th scope="col" className={BAND_HEAD}>
                                     <span className="sr-only">Actions</span>
                                 </th>
                             </tr>
                         </thead>
-                        <tbody className="[&>tr:nth-child(even):not([data-adjusted])]:bg-muted/45 dark:[&>tr:nth-child(even):not([data-adjusted])]:bg-white/[0.025]">
+                        <tbody className={BAND_TBODY}>
                             {canEdit &&
                                 editingId === null &&
                                 fillingGap === null && (

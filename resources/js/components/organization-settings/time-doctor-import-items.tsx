@@ -1,12 +1,13 @@
 import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
+    BAND_CELL,
+    BAND_HEAD,
+    BAND_ROW,
+    BAND_TABLE_CARD,
+    BAND_TBODY,
+    BAND_THEAD,
+} from '@/lib/band-table';
 import { entityLabels } from '@/lib/time-doctor';
+import { cn } from '@/lib/utils';
 import type {
     TimeDoctorImportItemList,
     TimeDoctorImportItemRow,
@@ -60,50 +61,70 @@ export default function TimeDoctorImportItems({ title, list }: Props) {
     const hidden = list.total - list.items.length;
 
     return (
-        <details className="group rounded-lg border">
-            <summary className="cursor-pointer px-4 py-3 text-sm font-medium">
-                {title} ({list.total})
+        <details className="group">
+            <summary className="cursor-pointer py-2 text-sm font-medium">
+                {title} ({list.total.toLocaleString()})
             </summary>
 
-            <div className="border-t">
-                <Table>
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead>Entity</TableHead>
-                            <TableHead>Time Doctor record</TableHead>
-                            <TableHead>Reason</TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {list.items.map((item) => (
-                            <TableRow key={item.id}>
-                                <TableCell className="align-top whitespace-nowrap">
-                                    {entityLabels[item.entity]}
-                                </TableCell>
-                                <TableCell className="align-top whitespace-normal">
-                                    <div className="break-words">
-                                        {recordLabel(item) || '—'}
-                                    </div>
-                                    {item.externalId !== null && (
-                                        <div className="text-xs break-all text-muted-foreground">
-                                            {item.externalId}
+            <div className={cn(BAND_TABLE_CARD, 'mt-2')}>
+                <div className="overflow-x-auto">
+                    <table className="w-full min-w-[640px]">
+                        <caption className="sr-only">{title} records</caption>
+                        <thead className={BAND_THEAD}>
+                            <tr className="h-11">
+                                <th scope="col" className={BAND_HEAD}>
+                                    Entity
+                                </th>
+                                <th scope="col" className={BAND_HEAD}>
+                                    Time Doctor record
+                                </th>
+                                <th scope="col" className={BAND_HEAD}>
+                                    Reason
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody className={BAND_TBODY}>
+                            {list.items.map((item) => (
+                                <tr key={item.id} className={BAND_ROW}>
+                                    <td className={BAND_CELL}>
+                                        {entityLabels[item.entity]}
+                                    </td>
+                                    <td
+                                        className={cn(
+                                            BAND_CELL,
+                                            'whitespace-normal',
+                                        )}
+                                    >
+                                        <div className="break-words">
+                                            {recordLabel(item) || '—'}
                                         </div>
-                                    )}
-                                </TableCell>
-                                <TableCell className="align-top whitespace-normal">
-                                    {item.reason}
-                                </TableCell>
-                            </TableRow>
-                        ))}
-                    </TableBody>
-                </Table>
-
-                {hidden > 0 && (
-                    <p className="border-t px-4 py-3 text-sm text-muted-foreground">
-                        and {hidden.toLocaleString()} more
-                    </p>
-                )}
+                                        {item.externalId !== null && (
+                                            <div className="text-xs break-all text-muted-foreground">
+                                                {item.externalId}
+                                            </div>
+                                        )}
+                                    </td>
+                                    <td
+                                        className={cn(
+                                            BAND_CELL,
+                                            'whitespace-normal text-muted-foreground',
+                                        )}
+                                    >
+                                        {item.reason}
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
             </div>
+
+            {hidden > 0 && (
+                <p className="pt-4 text-sm text-muted-foreground">
+                    Showing {list.items.length.toLocaleString()} of{' '}
+                    {list.total.toLocaleString()}
+                </p>
+            )}
         </details>
     );
 }
