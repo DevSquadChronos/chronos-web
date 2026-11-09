@@ -215,6 +215,7 @@ test('importing twice leaves the API output identical and creates no duplicates'
     $count  = $organization->run(fn() => TimeEntry::query()->count());
 
     $organization->run(fn() => $connection->update(['email' => 'a@b.com', 'password' => 'secret', 'status' => 'connected', 'token' => null]));
+    $this->travel(2)->hours();
     runTimeDoctorImport($organization, $owner, API_IMPORT_START);
 
     expect(apiSnapshot($key))->toBe($before)
@@ -290,11 +291,10 @@ describe('organization scope', function () {
         expect(array_column($a['members'][$projectA], 'email'))->toBe(['alice@example.com'])
             ->and(array_column($b['members'][$projectB], 'email'))->toBe(['bruno@example.com']);
 
-        $foreign = $orgA->run(fn() => App\Models\Project::query()->whereKey($projectB)->exists()) ? null : $projectB;
+        expect($projectA)->not->toBe($projectB);
 
-        if ($foreign !== null) {
-            apiGet($keyA, 'api.external.projects.members.index', ['projectId' => $foreign])->assertNotFound();
-        }
+        apiGet($keyA, 'api.external.projects.members.index', ['projectId' => $projectB])->assertNotFound();
+        apiGet($keyB, 'api.external.projects.members.index', ['projectId' => $projectA])->assertNotFound();
 
         expect($orgA->run(fn() => TimeEntry::query()->count()))->toBe(1)
             ->and($orgB->run(fn() => TimeEntry::query()->count()))->toBe(1)
