@@ -10,7 +10,9 @@ import { TABLE_HEAD_BAND_CLASSES } from '@/lib/dashboard';
 import { cn } from '@/lib/utils';
 import type { BaselineRow, DailyActivity } from '@/types/reports';
 
-const WEEKDAY_LABEL_MAX_DAYS = 10;
+const DENSE_AFTER_DAYS = 10;
+
+const MAX_AXIS_LABELS = 12;
 
 const AXIS_TICKS = [100, 75, 50, 25, 0];
 
@@ -33,7 +35,7 @@ export function formatDay(date: string): string {
 function columnLabel(date: string, dayCount: number): string {
     const day = new Date(`${date}T00:00:00Z`);
 
-    return dayCount > WEEKDAY_LABEL_MAX_DAYS
+    return dayCount > DENSE_AFTER_DAYS
         ? String(day.getUTCDate())
         : day.toLocaleDateString('en-US', {
               weekday: 'short',
@@ -71,6 +73,9 @@ function Bars({
     readonly normal: string | null;
 }) {
     const [hovered, setHovered] = useState<string | null>(null);
+    const isDense = days.length > DENSE_AFTER_DAYS;
+    const labelStep = Math.ceil(days.length / MAX_AXIS_LABELS);
+    const columnGap = isDense ? 'gap-1' : 'gap-2';
 
     return (
         <div className="flex gap-2">
@@ -104,7 +109,7 @@ function Bars({
                         />
                     ))}
 
-                    <div className="absolute inset-0 flex gap-2">
+                    <div className={cn('absolute inset-0 flex', columnGap)}>
                         {days.map((day) => (
                             <div key={day.date} className="relative flex-1">
                                 <Tooltip>
@@ -117,7 +122,9 @@ function Bars({
                                                     'opacity-40',
                                             )}
                                             style={{
-                                                height: `calc(${Math.min(day.activity, 100)}% + 20px)`,
+                                                height: isDense
+                                                    ? `${Math.min(day.activity, 100)}%`
+                                                    : `calc(${Math.min(day.activity, 100)}% + 20px)`,
                                             }}
                                             onMouseEnter={() =>
                                                 setHovered(day.date)
@@ -126,9 +133,11 @@ function Bars({
                                                 setHovered(null)
                                             }
                                         >
-                                            <span className="h-5 font-mono text-xs font-bold text-foreground">
-                                                {day.activity}%
-                                            </span>
+                                            {isDense ? null : (
+                                                <span className="h-5 font-mono text-xs font-bold text-foreground">
+                                                    {day.activity}%
+                                                </span>
+                                            )}
                                             <span
                                                 className={cn(
                                                     'min-h-[3px] w-full flex-1 rounded-t-md',
@@ -157,17 +166,19 @@ function Bars({
                     </div>
                 </div>
 
-                <div className="mt-2 flex gap-2">
-                    {days.map((day) => (
+                <div className={cn('mt-2 flex', columnGap)}>
+                    {days.map((day, index) => (
                         <span
                             key={day.date}
                             className={cn(
-                                'flex-1 text-center font-mono text-xs whitespace-nowrap text-muted-foreground',
+                                'flex min-w-0 flex-1 justify-center font-mono text-xs whitespace-nowrap text-muted-foreground',
                                 hovered === day.date &&
                                     'font-bold text-foreground',
                             )}
                         >
-                            {columnLabel(day.date, days.length)}
+                            {index % labelStep === 0
+                                ? columnLabel(day.date, days.length)
+                                : null}
                         </span>
                     ))}
                 </div>
