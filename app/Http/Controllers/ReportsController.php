@@ -4,12 +4,16 @@ declare(strict_types = 1);
 
 namespace App\Http\Controllers;
 
+use App\Actions\Reports\BuildManualEditLogEntry;
+use App\Actions\Reports\BuildManualTimeSummary;
 use App\Actions\Reports\BuildOverviewReport;
 use App\Actions\Reports\BuildReportFilterOptions;
 use App\Actions\Reports\BuildTodayReport;
 use App\Actions\Reports\DownloadOverviewCsv;
+use App\Actions\Reports\QueryManualEditLog;
 use App\Actions\Reports\ResolveReportQuery;
 use App\Actions\Reports\ResolveReportWindow;
+use App\DTO\Reports\ManualEditLogEntryDTO;
 use App\DTO\Reports\ReportQueryDTO;
 use App\DTO\Reports\TodayQueryDTO;
 use App\Enums\OverviewExport;
@@ -18,8 +22,10 @@ use App\Http\Requests\Reports\ReportsExportRequest;
 use App\Http\Requests\Reports\ReportsRequest;
 use App\Http\Resources\Reports\TodayRowResource;
 use App\Models\Organization;
+use App\Models\TimeEntryAdjustment;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Inertia\DeferProp;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -27,6 +33,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ReportsController
 {
+    private const int EDIT_LOG_PER_PAGE = 25;
+
     public function __construct(
         private readonly ResolveReportWindow $resolveReportWindow,
         private readonly ResolveReportQuery $resolveReportQuery,
@@ -37,6 +45,9 @@ class ReportsController
         BuildReportFilterOptions $buildReportFilterOptions,
         BuildOverviewReport $buildOverviewReport,
         BuildTodayReport $buildTodayReport,
+        BuildManualTimeSummary $buildManualTimeSummary,
+        QueryManualEditLog $queryManualEditLog,
+        BuildManualEditLogEntry $buildManualEditLogEntry,
     ): Response {
         /** @var Organization $organization */
         $organization = tenant();
@@ -64,6 +75,7 @@ class ReportsController
                 ? ['overview' => Inertia::defer(fn() => $buildOverviewReport->handle($query)->toArray())]
                 : []),
             ...$this->todayProps($organization, $query, $buildTodayReport),
+            ...$this->manualTimeProps($query, $buildManualTimeSummary, $queryManualEditLog, $buildManualEditLogEntry),
         ]);
     }
 
@@ -127,5 +139,37 @@ class ReportsController
                 $buildTodayReport->handle($organization, $todayQuery, CarbonImmutable::instance(now())),
             )->resolve()),
         ];
+    }
+
+    /** @return array<string, DeferProp> */
+    private function manualTimeProps(
+        ReportQueryDTO $query,
+        BuildManualTimeSummary $buildManualTimeSummary,
+        QueryManualEditLog $queryManualEditLog,
+        BuildManualEditLogEntry $buildManualEditLogEntry,
+    ): array {
+        if ($query->tab !== ReportTab::ManualTime || !$query->hasPeople()) {
+            return [];
+        }
+
+        return [
+            'manualTimeSummary' => Inertia::defer(fn() => $buildManualTimeSummary->handle($query)->toArray(), 'manual-time'),
+            'manualEditLog'     => Inertia::defer(fn() => $this->manualEditLog($query, $queryManualEditLog, $buildManualEditLogEntry), 'manual-time'),
+        ];
+    }
+
+    /** @return LengthAwarePaginator<int, ManualEditLogEntryDTO> */
+    private function manualEditLog(ReportQueryDTO $query, QueryManualEditLog $queryManualEditLog, BuildManualEditLogEntry $buildManualEditLogEntry): LengthAwarePaginator
+    {
+        $page = $queryManualEditLog->handle($query)
+            ->paginate(self::EDIT_LOG_PER_PAGE, pageName: 'log_page')
+            ->withQueryString();
+
+        $names = User::query()
+            ->whereKey(collect($page->items())->flatMap(fn(TimeEntryAdjustment $adjustment) => [$adjustment->user_id, $adjustment->getAttribute('entry_user_id')])->unique()->all())
+            ->pluck('name', 'id')
+            ->all();
+
+        return $page->through(fn(TimeEntryAdjustment $adjustment) => $buildManualEditLogEntry->handle($adjustment, $query->window->timezone, $names));
     }
 }

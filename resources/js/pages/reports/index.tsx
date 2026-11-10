@@ -1,6 +1,7 @@
 import { Head, usePage } from '@inertiajs/react';
 import { Users } from 'lucide-react';
 import SectionEmptyState from '@/components/dashboard/section-empty-state';
+import ManualTimeTab from '@/components/reports/manual-time/manual-time-tab';
 import OverviewTab from '@/components/reports/overview/overview-tab';
 import ReportDateRange from '@/components/reports/report-date-range';
 import ReportFilters from '@/components/reports/report-filters';
@@ -120,6 +121,11 @@ export default function Reports() {
                         />
                     ) : tab === TODAY_TAB ? (
                         <TodayTab timezone={timezone} />
+                    ) : hasPeople && tab === 'manual-time' ? (
+                        <ManualTimeTab
+                            organization={organization}
+                            query={query}
+                        />
                     ) : hasPeople ? (
                         <div className="rounded-2xl border border-dashed border-border px-6 py-12 text-center text-sm font-medium text-muted-foreground">
                             {activeTabLabel} data will appear here.

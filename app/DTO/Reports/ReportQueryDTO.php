@@ -36,4 +36,14 @@ class ReportQueryDTO
     {
         return $this->peopleIds !== [];
     }
+
+    /**
+     * The projects whose time the report counts: the selected ones, or every project the viewer can see.
+     *
+     * @return ?array<int, int>
+     */
+    public function timeProjectIds(): ?array
+    {
+        return $this->projectIds ?? $this->visibleProjectIds;
+    }
 }
