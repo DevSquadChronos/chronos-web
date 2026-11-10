@@ -16,6 +16,7 @@ use App\Http\Controllers\Api\PinTaskController;
 use App\Http\Controllers\Api\ProjectsController;
 use App\Http\Controllers\Api\RecordTimeboxNotificationController;
 use App\Http\Controllers\Api\StoreActivityController;
+use App\Http\Controllers\Api\StoreAppUsageController;
 use App\Http\Controllers\Api\StoreGitRemoteEventController;
 use App\Http\Controllers\Api\StoreTaskController;
 use App\Http\Controllers\Api\StoreTimeboxController;
@@ -124,6 +125,9 @@ Route::middleware('auth:sanctum')->group(function (): void {
 
                                 Route::post('{clientSessionId}/activity', StoreActivityController::class)
                                     ->name('activity.store');
+
+                                Route::post('{clientSessionId}/app-usage', StoreAppUsageController::class)
+                                    ->name('app-usage.store');
 
                                 Route::patch('{clientSessionId}/time', UpdateTimeReportController::class)
                                     ->name('time.update');
