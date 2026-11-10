@@ -123,6 +123,31 @@ export default function TwoFactorSetupCard({
             .then(() => setCopied(true));
     }
 
+    function downloadCodes() {
+        if (!codes) {
+            return;
+        }
+
+        const contents = [
+            'Chronos two-factor authentication recovery codes',
+            'Each code can be used once to log in if you lose your authenticator app. Keep this file somewhere safe.',
+            '',
+            ...codes,
+            '',
+        ].join('\n');
+
+        const url = URL.createObjectURL(
+            new Blob([contents], { type: 'text/plain' }),
+        );
+        const link = globalThis.document.createElement('a');
+
+        link.href = url;
+        link.download = 'chronos-recovery-codes.txt';
+        link.click();
+
+        URL.revokeObjectURL(url);
+    }
+
     return (
         <Card>
             <CardContent>
@@ -237,13 +262,23 @@ export default function TwoFactorSetupCard({
                                             <li key={code}>{code}</li>
                                         ))}
                                     </ul>
-                                    <Button
-                                        type="button"
-                                        variant="outline-neutral"
-                                        onClick={copyCodes}
-                                    >
-                                        {copied ? 'Copied' : 'Copy codes'}
-                                    </Button>
+                                    <div className="flex flex-wrap gap-2">
+                                        <Button
+                                            type="button"
+                                            variant="outline-neutral"
+                                            onClick={copyCodes}
+                                        >
+                                            {copied ? 'Copied' : 'Copy codes'}
+                                        </Button>
+                                        <Button
+                                            type="button"
+                                            variant="outline-neutral"
+                                            data-test="download-recovery-codes-button"
+                                            onClick={downloadCodes}
+                                        >
+                                            Download codes
+                                        </Button>
+                                    </div>
                                 </div>
                             )}
 
