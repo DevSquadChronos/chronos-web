@@ -5,7 +5,7 @@ declare(strict_types = 1);
 namespace App\Actions\Dashboard;
 
 use App\Models\Organization;
-use Illuminate\Support\Facades\DB;
+use App\Models\OrganizationUser;
 
 class ResolveMemberRoles
 {
@@ -20,11 +20,12 @@ class ResolveMemberRoles
             return [];
         }
 
-        return DB::table('organization_user')
+        return OrganizationUser::query()
             ->join('roles', 'roles.id', '=', 'organization_user.role_id')
             ->where('organization_user.organization_id', $organization->id)
             ->where('roles.organization_id', $organization->id)
             ->whereIn('organization_user.user_id', $userIds)
+            ->toBase()
             ->get([
                 'organization_user.user_id',
                 'organization_user.deactivated_at',

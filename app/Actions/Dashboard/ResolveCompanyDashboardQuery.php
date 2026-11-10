@@ -7,9 +7,9 @@ namespace App\Actions\Dashboard;
 use App\DTO\Dashboard\CompanyDashboardQueryDTO;
 use App\Http\Requests\Dashboard\CompanyDashboardRequest;
 use App\Models\Organization;
+use App\Models\OrganizationUser;
 use App\Models\TimeEntry;
 use Carbon\CarbonImmutable;
-use Illuminate\Support\Facades\DB;
 
 class ResolveCompanyDashboardQuery
 {
@@ -19,7 +19,7 @@ class ResolveCompanyDashboardQuery
         $roleSlug = $request->roleSlug();
 
         /** @var list<int> $userIds */
-        $userIds = DB::table('organization_user')
+        $userIds = OrganizationUser::query()
             ->where('organization_user.organization_id', $organization->id)
             ->when($roleSlug !== null, fn($query) => $query
                 ->join('roles', 'roles.id', '=', 'organization_user.role_id')
@@ -53,9 +53,8 @@ class ResolveCompanyDashboardQuery
         $format = new TimeEntry()->getDateFormat();
 
         /** @var list<int> $trackedIds */
-        $trackedIds = DB::table('time_entries')
+        $trackedIds = TimeEntry::query()
             ->where('organization_id', $organization->id)
-            ->whereNull('deleted_at')
             ->where('started_at', '>=', $from->format($format))
             ->where('started_at', '<', $to->format($format))
             ->distinct()

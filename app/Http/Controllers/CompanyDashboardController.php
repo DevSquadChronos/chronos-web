@@ -9,7 +9,7 @@ use App\DTO\Dashboard\CompanyDashboardQueryDTO;
 use App\Enums\CompanyDashboardWidget;
 use App\Http\Requests\Dashboard\CompanyDashboardRequest;
 use App\Models\Organization;
-use Illuminate\Support\Facades\DB;
+use App\Models\Role;
 use Inertia\DeferProp;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -39,13 +39,14 @@ class CompanyDashboardController
     private function rolesWithMembers(Organization $organization): array
     {
         /** @var list<array{slug: string, name: string}> $roles */
-        $roles = DB::table('roles')
+        $roles = Role::query()
             ->where('roles.organization_id', $organization->id)
             ->whereExists(fn($members) => $members
                 ->from('organization_user')
                 ->whereColumn('organization_user.role_id', 'roles.id')
                 ->where('organization_user.organization_id', $organization->id))
             ->orderBy('roles.name')
+            ->toBase()
             ->get(['roles.slug', 'roles.name'])
             ->map(fn(object $role) => ['slug' => (string) $role->slug, 'name' => (string) $role->name])
             ->all();

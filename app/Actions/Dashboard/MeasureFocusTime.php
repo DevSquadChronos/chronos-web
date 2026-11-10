@@ -97,7 +97,8 @@ class MeasureFocusTime
 
         $format = new Activity()->getDateFormat();
 
-        $samples = DB::table('activities')
+        $samples = Activity::query()
+            ->toBase()
             ->join('tracking_sessions', 'tracking_sessions.id', '=', 'activities.tracking_session_id')
             ->where('activities.organization_id', $organization->id)
             ->where('tracking_sessions.organization_id', $organization->id)
