@@ -71,7 +71,7 @@ export default function CompanyDashboard() {
         <>
             <Head title="Company overview" />
 
-            <div className="flex flex-col gap-8 pt-7 pr-8 pb-7 pl-5 font-sans">
+            <div className="flex flex-col gap-8 font-sans">
                 <DashboardHeader
                     current="company"
                     organization={organization}
