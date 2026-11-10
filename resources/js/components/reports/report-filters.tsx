@@ -2,6 +2,7 @@ import { FolderKanban, User, Users } from 'lucide-react';
 import { useMemo } from 'react';
 import { Combobox } from '@/components/ui/combobox';
 import type { ComboboxGroup, ComboboxOption } from '@/components/ui/combobox';
+import { cn } from '@/lib/utils';
 import type { ProjectOption } from '@/types/projects';
 import type {
     ReportFilters as Filters,
@@ -21,7 +22,7 @@ type Props = {
 };
 
 const PICKER_CLASSES =
-    'h-10 w-auto max-w-56 gap-2 rounded-xl px-3.5 text-[13px] font-semibold text-foreground sm:w-auto';
+    'h-10 w-full min-w-0 gap-2 rounded-xl px-3.5 text-[13px] font-semibold text-foreground sm:w-auto sm:max-w-56';
 
 function personOption(option: ReportPersonOption): ComboboxOption {
     return {
@@ -114,7 +115,7 @@ export default function ReportFilters({
                 onChange={onProjectChange}
                 size="sm"
                 chevronDown
-                className={PICKER_CLASSES}
+                className={cn(PICKER_CLASSES, 'max-sm:col-span-2')}
             />
         </>
     );
