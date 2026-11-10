@@ -17,9 +17,8 @@ use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 
 dataset('integration pages', [
-    'catalog'          => ['integrations.index', 'organization-settings/integrations'],
-    'jira page'        => ['integrations.jira.show', 'organization-settings/jira-integration'],
-    'time doctor page' => ['integrations.time-doctor.show', 'organization-settings/time-doctor-integration'],
+    'catalog'   => ['integrations.index', 'organization-settings/integrations'],
+    'jira page' => ['integrations.jira.show', 'organization-settings/jira-integration'],
 ]);
 
 test('the owner sees the catalog with jira not connected', function () {

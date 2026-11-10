@@ -6,15 +6,21 @@ use App\Enums\TimeDoctorImportPhase;
 use App\Enums\TimeDoctorImportStatus;
 use App\Models\TimeDoctorConnection;
 use App\Models\TimeDoctorImport;
+use App\Models\User;
 use App\Services\TimeDoctor\Jobs\RunTimeDoctorImportJob;
 use App\Support\DefaultOrganizationRoles;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
 
 use function Pest\Laravel\actingAs;
 
 beforeEach(function (): void {
-    setUpTimeDoctorImport();
+    config(['queue.connections.redis-long-timeout' => ['driver' => 'sync']]);
+
+    Notification::fake();
+    Mail::fake();
     Queue::fake();
 });
 
@@ -29,7 +35,7 @@ function importResumeRoute(object $organization, TimeDoctorImport $import): stri
 }
 
 test('an owner starts an import', function () {
-    [$organization, $owner, $connection] = connectedTimeDoctorOrganization();
+    [$organization, $owner, $connection] = $this->connectedTimeDoctorOrganization();
 
     actingAs($owner)
         ->post(importStoreRoute($organization), ['start_date' => '2026-01-15'])
@@ -50,7 +56,7 @@ test('an owner starts an import', function () {
 });
 
 test('start date is optional and means full history', function () {
-    [$organization, $owner] = connectedTimeDoctorOrganization();
+    [$organization, $owner] = $this->connectedTimeDoctorOrganization();
 
     actingAs($owner)->post(importStoreRoute($organization))->assertRedirect();
 
@@ -58,7 +64,7 @@ test('start date is optional and means full history', function () {
 });
 
 test('members without owner or admin role are forbidden', function () {
-    [$organization, $owner, $connection] = connectedTimeDoctorOrganization();
+    [$organization, $owner, $connection] = $this->connectedTimeDoctorOrganization();
     $import                              = $organization->run(fn() => TimeDoctorImport::factory()->failed("boom")->create(['time_doctor_connection_id' => $connection->id, 'started_by_user_id' => $owner->id]));
 
     foreach ([DefaultOrganizationRoles::MANAGER, DefaultOrganizationRoles::MEMBER] as $role) {
@@ -72,7 +78,7 @@ test('members without owner or admin role are forbidden', function () {
 });
 
 test('a second import is rejected while one is pending or running', function (TimeDoctorImportStatus $status) {
-    [$organization, $owner, $connection] = connectedTimeDoctorOrganization();
+    [$organization, $owner, $connection] = $this->connectedTimeDoctorOrganization();
     $organization->run(fn() => TimeDoctorImport::factory()->create([
         'time_doctor_connection_id' => $connection->id,
         'started_by_user_id'        => $owner->id,
@@ -86,7 +92,7 @@ test('a second import is rejected while one is pending or running', function (Ti
 })->with([TimeDoctorImportStatus::Pending, TimeDoctorImportStatus::Running]);
 
 test('an import is rejected without a connection or credentials', function () {
-    $owner = App\Models\User::factory()->withOrganization()->create();
+    $owner = User::factory()->withOrganization()->create();
 
     actingAs($owner)->post(importStoreRoute($owner->currentOrganization))->assertSessionHasErrors('import');
 
@@ -98,7 +104,7 @@ test('an import is rejected without a connection or credentials', function () {
 });
 
 test('start date must be a past or present date', function (string $value) {
-    [$organization, $owner] = connectedTimeDoctorOrganization();
+    [$organization, $owner] = $this->connectedTimeDoctorOrganization();
 
     actingAs($owner)->post(importStoreRoute($organization), ['start_date' => $value])->assertSessionHasErrors('start_date');
 
@@ -106,7 +112,7 @@ test('start date must be a past or present date', function (string $value) {
 })->with(['not a date' => 'nope', 'future' => '2999-01-01']);
 
 test('a failed import resumes at its phase', function () {
-    [$organization, $owner, $connection] = connectedTimeDoctorOrganization();
+    [$organization, $owner, $connection] = $this->connectedTimeDoctorOrganization();
     $import                              = $organization->run(fn() => TimeDoctorImport::factory()->failed('boom')->create([
         'time_doctor_connection_id' => $connection->id,
         'started_by_user_id'        => $owner->id,
@@ -131,7 +137,7 @@ test('a failed import resumes at its phase', function () {
 });
 
 test('only a failed import can be resumed', function () {
-    [$organization, $owner, $connection] = connectedTimeDoctorOrganization();
+    [$organization, $owner, $connection] = $this->connectedTimeDoctorOrganization();
     $import                              = $organization->run(fn() => TimeDoctorImport::factory()->completed()->create([
         'time_doctor_connection_id' => $connection->id,
         'started_by_user_id'        => $owner->id,
@@ -143,7 +149,7 @@ test('only a failed import can be resumed', function () {
 });
 
 test('resume is rejected when credentials are gone', function () {
-    $owner        = App\Models\User::factory()->withOrganization()->create();
+    $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $import       = $organization->run(function () use ($owner) {
         $connection = TimeDoctorConnection::factory()->withoutCredentials()->create();
@@ -157,8 +163,8 @@ test('resume is rejected when credentials are gone', function () {
 });
 
 test('resuming another organizations import is a 404', function () {
-    [$organizationA, $ownerA]               = connectedTimeDoctorOrganization();
-    [$organizationB, $ownerB, $connectionB] = connectedTimeDoctorOrganization('co2');
+    [$organizationA, $ownerA]               = $this->connectedTimeDoctorOrganization();
+    [$organizationB, $ownerB, $connectionB] = $this->connectedTimeDoctorOrganization('co2');
     $importB                                = $organizationB->run(fn() => TimeDoctorImport::factory()->failed('boom')->create([
         'time_doctor_connection_id' => $connectionB->id,
         'started_by_user_id'        => $ownerB->id,

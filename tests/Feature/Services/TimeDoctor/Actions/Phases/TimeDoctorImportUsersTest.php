@@ -4,17 +4,25 @@ declare(strict_types = 1);
 
 use App\Enums\TimeDoctorImportEntity;
 use App\Enums\TimeDoctorImportItemOutcome;
+use App\Enums\TimeDoctorImportPhase;
 use App\Enums\TimeDoctorImportStatus;
 use App\Models\Organization;
 use App\Models\OrganizationUser;
 use App\Models\Project;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 
-beforeEach(fn() => setUpTimeDoctorImport());
+beforeEach(function (): void {
+    config(['queue.connections.redis-long-timeout' => ['driver' => 'sync']]);
+
+    Notification::fake();
+    Mail::fake();
+});
 
 function membershipOf(Organization $organization, string $email): ?object
 {
@@ -27,14 +35,14 @@ function membershipOf(Organization $organization, string $email): ?object
 }
 
 test('active users are created as members and inactive or deleted ones are deactivated', function () {
-    [$organization, $owner] = connectedTimeDoctorOrganization();
-    fakeTimeDoctorCompany(['users' => [
-        tdUserRow('u1', 'bruno@example.com', ' Bruno  Batista '),
-        tdUserRow('u2', 'off@example.com', 'Off', active: false),
-        tdUserRow('u3', 'gone@example.com', 'Gone', deletedAt: '2025-01-01T00:00:00Z'),
-    ]]);
+    [$organization, , $connection] = $this->connectedTimeDoctorOrganization();
+    Http::fake(['td.test/api/1.0/users*' => Http::response(['data' => [
+        ['id' => 'u1', 'email' => 'bruno@example.com', 'name' => ' Bruno  Batista ', 'active' => true, 'deletedAt' => null],
+        ['id' => 'u2', 'email' => 'off@example.com', 'name' => 'Off', 'active' => false, 'deletedAt' => null],
+        ['id' => 'u3', 'email' => 'gone@example.com', 'name' => 'Gone', 'active' => true, 'deletedAt' => '2025-01-01T00:00:00Z'],
+    ]])]);
 
-    $import = runTimeDoctorImport($organization, $owner);
+    $import = $this->runTimeDoctorPhase($organization, $connection, TimeDoctorImportPhase::Users);
 
     $bruno = membershipOf($organization, 'bruno@example.com');
 
@@ -53,14 +61,17 @@ test('active users are created as members and inactive or deleted ones are deact
 });
 
 test('a user without email is skipped and listed', function () {
-    [$organization, $owner] = connectedTimeDoctorOrganization();
-    fakeTimeDoctorCompany(['users' => [tdUserRow('u1', null, 'No Mail'), tdUserRow('u2', '  ', 'Blank')]]);
+    [$organization, , $connection] = $this->connectedTimeDoctorOrganization();
+    Http::fake(['td.test/api/1.0/users*' => Http::response(['data' => [
+        ['id' => 'u1', 'email' => null, 'name' => 'No Mail', 'active' => true, 'deletedAt' => null],
+        ['id' => 'u2', 'email' => '  ', 'name' => 'Blank', 'active' => true, 'deletedAt' => null],
+    ]])]);
 
-    $import = runTimeDoctorImport($organization, $owner);
+    $import = $this->runTimeDoctorPhase($organization, $connection, TimeDoctorImportPhase::Users);
     $items  = $organization->run(fn() => $import->items()->orderBy('external_id')->get());
 
     expect($import->summary['users']['skipped'])->toBe(2)
-        ->and($import->status)->toBe(TimeDoctorImportStatus::Completed)
+        ->and($import->summary['users']['failed'])->toBe(0)
         ->and($items)->toHaveCount(2)
         ->and($items[0]->entity)->toBe(TimeDoctorImportEntity::User)
         ->and($items[0]->outcome)->toBe(TimeDoctorImportItemOutcome::Skipped)
@@ -70,24 +81,24 @@ test('a user without email is skipped and listed', function () {
 });
 
 test('an existing member is matched by email ignoring case and a new user is created beside them', function () {
-    [$organization, $owner] = connectedTimeDoctorOrganization();
-    $ana                    = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
+    [$organization, , $connection] = $this->connectedTimeDoctorOrganization();
+    $ana                           = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
     $ana->update(['email' => 'Ana@Example.com', 'name' => 'Ana Chronos']);
-    $usersBefore = User::query()->count();
 
-    fakeTimeDoctorCompany(['users' => [
-        tdUserRow('u1', 'ana@example.com', 'Ana TD'),
-        tdUserRow('u2', 'bruno@example.com', 'Bruno'),
-    ]]);
+    Http::fake(['td.test/api/1.0/users*' => Http::response(['data' => [
+        ['id' => 'u1', 'email' => 'ana@example.com', 'name' => 'Ana TD', 'active' => true, 'deletedAt' => null],
+        ['id' => 'u2', 'email' => 'bruno@example.com', 'name' => 'Bruno', 'active' => true, 'deletedAt' => null],
+    ]])]);
 
-    $import = runTimeDoctorImport($organization, $owner);
+    $import = $this->runTimeDoctorPhase($organization, $connection, TimeDoctorImportPhase::Users);
 
     $anaMembership = OrganizationUser::query()->forMember($organization, $ana)->sole();
 
     expect($anaMembership->time_doctor_id)->toBe('u1')
         ->and($anaMembership->role_id)->toBe($organization->roleIdFor(DefaultOrganizationRoles::MANAGER))
         ->and($ana->fresh()->name)->toBe('Ana Chronos')
-        ->and(User::query()->count())->toBe($usersBefore + 1)
+        ->and(User::query()->whereRaw('lower(email) = ?', ['ana@example.com'])->count())->toBe(1)
+        ->and(User::query()->where('email', 'bruno@example.com')->count())->toBe(1)
         ->and($import->summary['users']['updated'])->toBe(1)
         ->and($import->summary['users']['created'])->toBe(1)
         ->and(membershipOf($organization, 'bruno@example.com')->role_id)->toBe($organization->roleIdFor(DefaultOrganizationRoles::MEMBER));
@@ -97,27 +108,37 @@ test('an existing member is matched by email ignoring case and a new user is cre
 });
 
 test('a global user from another organization is attached, not duplicated', function () {
-    [$organization, $owner] = connectedTimeDoctorOrganization();
-    $outsider               = User::factory()->withOrganization()->create(['email' => 'out@example.com']);
-    $usersBefore            = User::query()->count();
+    [$organization, , $connection] = $this->connectedTimeDoctorOrganization();
+    $outsider                      = User::factory()->withOrganization()->create(['email' => 'out@example.com']);
 
-    fakeTimeDoctorCompany(['users' => [tdUserRow('u1', 'out@example.com', 'Out')]]);
+    Http::fake(['td.test/api/1.0/users*' => Http::response(['data' => [
+        ['id' => 'u1', 'email' => 'out@example.com', 'name' => 'Out', 'active' => true, 'deletedAt' => null],
+    ]])]);
 
-    $import = runTimeDoctorImport($organization, $owner);
+    $import = $this->runTimeDoctorPhase($organization, $connection, TimeDoctorImportPhase::Users);
 
-    expect(User::query()->count())->toBe($usersBefore)
+    expect(User::query()->where('email', 'out@example.com')->count())->toBe(1)
         ->and(OrganizationUser::query()->forMember($organization, $outsider)->exists())->toBeTrue()
         ->and($import->summary['users']['created'])->toBe(1);
 });
 
 test('one failing user is listed and the import continues', function () {
-    [$organization, $owner] = connectedTimeDoctorOrganization();
-    fakeTimeDoctorCompany([
-        'users'    => [tdUserRow('u1', 'same@example.com', 'First'), tdUserRow('u2', 'SAME@example.com', 'Second'), tdUserRow('u3', 'ok@example.com', 'Ok')],
-        'projects' => [tdProjectRow('p1', 'Site')],
+    [$organization, $owner] = $this->connectedTimeDoctorOrganization();
+    Http::fake([
+        'td.test/api/1.0/login*' => Http::response(['data' => ['token' => 'fresh-token', 'expiresAt' => now()->addDay()->toIso8601String()]]),
+        'td.test/api/1.0/users*' => Http::response(['data' => [
+            ['id' => 'u1', 'email' => 'same@example.com', 'name' => 'First', 'active' => true, 'deletedAt' => null],
+            ['id' => 'u2', 'email' => 'SAME@example.com', 'name' => 'Second', 'active' => true, 'deletedAt' => null],
+            ['id' => 'u3', 'email' => 'ok@example.com', 'name' => 'Ok', 'active' => true, 'deletedAt' => null],
+        ]]),
+        'td.test/api/1.0/projects*' => fn(Request $request) => Http::response(['data' => str_contains($request->url(), 'deleted=true')
+            ? []
+            : [['id' => 'p1', 'name' => 'Site', 'slug' => 'site', 'archived' => false]]]),
+        'td.test/api/1.0/tasks*'            => Http::response(['data' => []]),
+        'td.test/api/1.0/activity/worklog*' => Http::response(['data' => [[]]]),
     ]);
 
-    $import = runTimeDoctorImport($organization, $owner);
+    $import = $this->runTimeDoctorImport($organization, $owner);
     $failed = $organization->run(fn() => $import->items()->where('outcome', 'failed')->sole());
 
     expect($import->status)->toBe(TimeDoctorImportStatus::CompletedWithFailures)

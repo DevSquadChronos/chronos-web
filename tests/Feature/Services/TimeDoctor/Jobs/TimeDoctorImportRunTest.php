@@ -5,12 +5,21 @@ declare(strict_types = 1);
 use App\Enums\TimeDoctorConnectionStatus;
 use App\Enums\TimeDoctorImportPhase;
 use App\Enums\TimeDoctorImportStatus;
+use App\Models\TimeDoctorConnection;
 use App\Models\TimeDoctorImport;
+use App\Models\User;
 use App\Services\TimeDoctor\Jobs\RunTimeDoctorImportJob;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification;
 
-beforeEach(fn() => setUpTimeDoctorImport());
+beforeEach(function (): void {
+    config(['queue.connections.redis-long-timeout' => ['driver' => 'sync']]);
+
+    Notification::fake();
+    Mail::fake();
+});
 
 function tdRequestsTo(string $path): int
 {
@@ -18,10 +27,14 @@ function tdRequestsTo(string $path): int
 }
 
 test('an import with an empty company completes and keeps credentials', function () {
-    [$organization, $owner, $connection] = connectedTimeDoctorOrganization();
-    fakeTimeDoctorCompany([]);
+    [$organization, $owner, $connection] = $this->connectedTimeDoctorOrganization();
+    Http::fake([
+        'td.test/api/1.0/users*'    => Http::response(['data' => []]),
+        'td.test/api/1.0/projects*' => Http::response(['data' => []]),
+        'td.test/api/1.0/tasks*'    => Http::response(['data' => []]),
+    ]);
 
-    $import = runTimeDoctorImport($organization, $owner);
+    $import = $this->runTimeDoctorImport($organization, $owner);
 
     expect($import->status)->toBe(TimeDoctorImportStatus::Completed)
         ->and($import->current_phase)->toBeNull()
@@ -38,30 +51,36 @@ test('an import with an empty company completes and keeps credentials', function
 });
 
 test('an expired stored token logs in again once', function () {
-    [$organization, $owner, $connection] = connectedTimeDoctorOrganization();
+    [$organization, , $connection] = $this->connectedTimeDoctorOrganization();
     $organization->run(fn() => $connection->update(['token_expires_at' => now()->subMinute()]));
-    fakeTimeDoctorCompany([]);
+    Http::fake([
+        'td.test/api/1.0/login'  => Http::response(['data' => ['token' => 'fresh-token', 'expiresAt' => now()->addDay()->toIso8601String()]]),
+        'td.test/api/1.0/users*' => Http::response(['data' => []]),
+    ]);
 
-    runTimeDoctorImport($organization, $owner);
+    $this->runTimeDoctorPhase($organization, $connection, TimeDoctorImportPhase::Users);
 
     expect(tdRequestsTo('/api/1.0/login'))->toBe(1);
     Http::assertSent(fn(Request $request) => str_contains($request->url(), 'token=fresh-token'));
 });
 
 test('a 401 mid phase logs in again and re-runs the phase without double counting', function () {
-    [$organization, $owner] = connectedTimeDoctorOrganization();
+    [$organization, $owner] = $this->connectedTimeDoctorOrganization();
 
     Http::fake([
         'td.test/api/1.0/login'  => Http::response(['data' => ['token' => 'fresh-token', 'expiresAt' => null]]),
         'td.test/api/1.0/users*' => Http::sequence()
             ->push(['message' => 'expired'], 401)
-            ->push(['data' => [tdUserRow('u1', 'ana@example.com', 'Ana'), tdUserRow('u2', 'bia@example.com', 'Bia')]]),
+            ->push(['data' => [
+                ['id' => 'u1', 'email' => 'ana@example.com', 'name' => 'Ana', 'active' => true, 'deletedAt' => null],
+                ['id' => 'u2', 'email' => 'bia@example.com', 'name' => 'Bia', 'active' => true, 'deletedAt' => null],
+            ]]),
         'td.test/api/1.0/projects*'         => Http::response(['data' => []]),
         'td.test/api/1.0/tasks*'            => Http::response(['data' => []]),
         'td.test/api/1.0/activity/worklog*' => Http::response(['data' => [[]]]),
     ]);
 
-    $import = runTimeDoctorImport($organization, $owner, now()->toDateString());
+    $import = $this->runTimeDoctorImport($organization, $owner, now()->toDateString());
 
     expect($import->status)->toBe(TimeDoctorImportStatus::Completed)
         ->and($import->summary['users']['created'])->toBe(2)
@@ -69,12 +88,12 @@ test('a 401 mid phase logs in again and re-runs the phase without double countin
 });
 
 test('invalid credentials on re-login fail the import and keep credentials', function () {
-    [$organization, $owner, $connection] = connectedTimeDoctorOrganization();
+    [$organization, $owner, $connection] = $this->connectedTimeDoctorOrganization();
     $organization->run(fn() => $connection->update(['token' => null]));
 
     Http::fake(['td.test/api/1.0/login' => Http::response(['message' => 'invalid'], 401)]);
 
-    $import = runTimeDoctorImport($organization, $owner);
+    $import = $this->runTimeDoctorImport($organization, $owner);
 
     expect($import->status)->toBe(TimeDoctorImportStatus::Failed)
         ->and($import->last_error)->toBe('The Time Doctor email or password is incorrect.')
@@ -83,12 +102,12 @@ test('invalid credentials on re-login fail the import and keep credentials', fun
 });
 
 test('a long rate limit releases the job with the retry delay', function () {
-    [$organization, $owner] = connectedTimeDoctorOrganization();
+    [$organization, $owner] = $this->connectedTimeDoctorOrganization();
 
     Http::fake(['td.test/api/1.0/users*' => Http::response([], 429, ['Retry-After' => '120'])]);
 
     $import = $organization->run(fn() => TimeDoctorImport::factory()->create([
-        'time_doctor_connection_id' => $organization->run(fn() => App\Models\TimeDoctorConnection::query()->value('id')),
+        'time_doctor_connection_id' => $organization->run(fn() => TimeDoctorConnection::query()->value('id')),
         'started_by_user_id'        => $owner->id,
         'current_phase'             => TimeDoctorImportPhase::Users,
         'total_steps'               => 5,
@@ -104,8 +123,8 @@ test('a long rate limit releases the job with the retry delay', function () {
 });
 
 test('a resumed import skips completed phases', function () {
-    [$organization, $owner, $connection] = connectedTimeDoctorOrganization();
-    fakeTimeDoctorCompany(['tasks' => []]);
+    [$organization, $owner, $connection] = $this->connectedTimeDoctorOrganization();
+    Http::fake(['td.test/api/1.0/tasks*' => Http::response(['data' => []])]);
 
     $import = $organization->run(fn() => TimeDoctorImport::factory()->failed('boom')->create([
         'time_doctor_connection_id' => $connection->id,
@@ -115,7 +134,7 @@ test('a resumed import skips completed phases', function () {
         'total_steps'               => 5,
     ]));
 
-    $organization->run(fn() => resolve(App\Services\TimeDoctor\Actions\ResumeTimeDoctorImport::class)->handle($import));
+    $organization->run(fn() => resolve(App\Services\TimeDoctor\Actions\Import\ResumeTimeDoctorImport::class)->handle($import));
 
     $import = $organization->run(fn() => $import->fresh());
 
@@ -127,7 +146,7 @@ test('a resumed import skips completed phases', function () {
 });
 
 test('the failed hook marks the import failed and keeps credentials', function () {
-    [$organization, $owner, $connection] = connectedTimeDoctorOrganization();
+    [$organization, $owner, $connection] = $this->connectedTimeDoctorOrganization();
     $import                              = $organization->run(fn() => TimeDoctorImport::factory()->running()->create([
         'time_doctor_connection_id' => $connection->id,
         'started_by_user_id'        => $owner->id,
@@ -143,8 +162,8 @@ test('the failed hook marks the import failed and keeps credentials', function (
 });
 
 test('a re-run of a partially imported phase keeps the counts of records written by the earlier attempt', function () {
-    [$organization, $owner, $connection] = connectedTimeDoctorOrganization();
-    $ana                                 = App\Models\User::factory()->create(['email' => 'ana@example.com']);
+    [$organization, $owner, $connection] = $this->connectedTimeDoctorOrganization();
+    $ana                                 = User::factory()->create(['email' => 'ana@example.com']);
 
     $import = $organization->run(function () use ($organization, $ana, $owner, $connection): TimeDoctorImport {
         $organization->users()->attach($ana, [
@@ -155,20 +174,26 @@ test('a re-run of a partially imported phase keeps the counts of records written
         return TimeDoctorImport::factory()->failed('rate limited')->create([
             'time_doctor_connection_id' => $connection->id,
             'started_by_user_id'        => $owner->id,
+            'start_date'                => '2026-11-01',
             'current_phase'             => TimeDoctorImportPhase::Users,
             'completed_steps'           => 0,
             'summary'                   => ['users' => ['created' => 1, 'updated' => 0, 'skipped' => 1, 'failed' => 0]],
         ]);
     });
 
-    fakeTimeDoctorCompany(['users' => [
-        tdUserRow('u1', 'ana@example.com', 'Ana'),
-        tdUserRow('u2', 'bia@example.com', 'Bia'),
-        tdUserRow('u3', null, 'No Mail'),
-    ]]);
+    Http::fake([
+        'td.test/api/1.0/users*' => Http::response(['data' => [
+            ['id' => 'u1', 'email' => 'ana@example.com', 'name' => 'Ana', 'active' => true, 'deletedAt' => null],
+            ['id' => 'u2', 'email' => 'bia@example.com', 'name' => 'Bia', 'active' => true, 'deletedAt' => null],
+            ['id' => 'u3', 'email' => null, 'name' => 'No Mail', 'active' => true, 'deletedAt' => null],
+        ]]),
+        'td.test/api/1.0/projects*'         => Http::response(['data' => []]),
+        'td.test/api/1.0/tasks*'            => Http::response(['data' => []]),
+        'td.test/api/1.0/activity/worklog*' => Http::response(['data' => [[]]]),
+    ]);
 
     $import = $organization->run(function () use ($import): TimeDoctorImport {
-        resolve(App\Services\TimeDoctor\Actions\ResumeTimeDoctorImport::class)->handle($import);
+        resolve(App\Services\TimeDoctor\Actions\Import\ResumeTimeDoctorImport::class)->handle($import);
 
         return $import->refresh();
     });

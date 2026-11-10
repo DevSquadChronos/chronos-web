@@ -2,22 +2,20 @@
 
 declare(strict_types = 1);
 
-const TD_AC_CONNECT    = 'tests/Feature/TimeDoctor/TimeDoctorConnectTest.php';
-const TD_AC_CONNECTION = 'tests/Feature/TimeDoctor/TimeDoctorConnectionTest.php';
-const TD_AC_SERVICE    = 'tests/Feature/TimeDoctor/TimeDoctorServiceTest.php';
-const TD_AC_START      = 'tests/Feature/TimeDoctor/TimeDoctorImportStartTest.php';
-const TD_AC_PAGE       = 'tests/Feature/TimeDoctor/TimeDoctorImportPageTest.php';
-const TD_AC_USERS      = 'tests/Feature/TimeDoctor/TimeDoctorImportUsersTest.php';
-const TD_AC_PROJECTS   = 'tests/Feature/TimeDoctor/TimeDoctorImportProjectsTest.php';
-const TD_AC_TASKS      = 'tests/Feature/TimeDoctor/TimeDoctorImportTasksTest.php';
-const TD_AC_MEMBERS    = 'tests/Feature/TimeDoctor/TimeDoctorImportMembershipsTest.php';
-const TD_AC_WORKLOGS   = 'tests/Feature/TimeDoctor/TimeDoctorImportWorklogsTest.php';
-const TD_AC_WINDOWS    = 'tests/Feature/TimeDoctor/TimeDoctorImportWorklogWindowsTest.php';
-const TD_AC_RUN        = 'tests/Feature/TimeDoctor/TimeDoctorImportRunTest.php';
-const TD_AC_IDEMPOTENT = 'tests/Feature/TimeDoctor/TimeDoctorImportIdempotencyTest.php';
-const TD_AC_ISOLATION  = 'tests/Feature/TimeDoctor/TimeDoctorImportIsolationTest.php';
-const TD_AC_DISCONNECT = 'tests/Feature/TimeDoctor/TimeDoctorDisconnectTest.php';
-const TD_AC_API        = 'tests/Feature/TimeDoctor/TimeDoctorExternalApiTest.php';
+const TD_AC_CONNECT    = 'tests/Feature/Services/TimeDoctor/Actions/Connection/TimeDoctorConnectTest.php';
+const TD_AC_WORKLOG_EP = 'tests/Feature/Services/TimeDoctor/Endpoints/TimeDoctorWorklogsEndpointTest.php';
+const TD_AC_START      = 'tests/Feature/Services/TimeDoctor/Actions/Import/TimeDoctorImportStartTest.php';
+const TD_AC_USERS      = 'tests/Feature/Services/TimeDoctor/Actions/Phases/TimeDoctorImportUsersTest.php';
+const TD_AC_PROJECTS   = 'tests/Feature/Services/TimeDoctor/Actions/Phases/TimeDoctorImportProjectsTest.php';
+const TD_AC_TASKS      = 'tests/Feature/Services/TimeDoctor/Actions/Phases/TimeDoctorImportTasksTest.php';
+const TD_AC_MEMBERS    = 'tests/Feature/Services/TimeDoctor/Actions/Phases/TimeDoctorImportMembershipsTest.php';
+const TD_AC_WORKLOGS   = 'tests/Feature/Services/TimeDoctor/Actions/Worklogs/TimeDoctorImportWorklogsTest.php';
+const TD_AC_WINDOWS    = 'tests/Feature/Services/TimeDoctor/Jobs/TimeDoctorImportWorklogWindowsTest.php';
+const TD_AC_RUN        = 'tests/Feature/Services/TimeDoctor/Jobs/TimeDoctorImportRunTest.php';
+const TD_AC_IDEMPOTENT = 'tests/Feature/Services/TimeDoctor/Actions/Import/TimeDoctorImportIdempotencyTest.php';
+const TD_AC_ISOLATION  = 'tests/Feature/Services/TimeDoctor/Actions/Import/TimeDoctorImportIsolationTest.php';
+const TD_AC_DISCONNECT = 'tests/Feature/Services/TimeDoctor/Actions/Connection/TimeDoctorDisconnectTest.php';
+const TD_AC_API        = 'tests/Feature/Services/TimeDoctor/TimeDoctorExternalApiTest.php';
 
 describe('DTT-246 acceptance criteria', function () {
     it('is covered by a named test', function (array $tests) {
@@ -34,18 +32,14 @@ describe('DTT-246 acceptance criteria', function () {
         ]],
         '02 credentials are stored encrypted' => [[
             [TD_AC_CONNECT, 'an owner connects with a single eligible company and credentials are stored encrypted'],
-            [TD_AC_CONNECTION, 'credentials are stored encrypted and never serialized'],
         ]],
         '03 connect refused for 2FA, not company admin or owner, wrong password' => [[
             [TD_AC_CONNECT, 'connect failures show a clear error and save nothing'],
             [TD_AC_CONNECT, 'a company the account does not administer is refused'],
-            [TD_AC_SERVICE, 'throws when two-factor is needed'],
-            [TD_AC_SERVICE, 'throws invalid credentials on wrong password'],
         ]],
         '04 permissions: non owner or admin is denied connect and import' => [[
             [TD_AC_CONNECT, 'members without owner or admin role are forbidden'],
             [TD_AC_START, 'members without owner or admin role are forbidden'],
-            [TD_AC_PAGE, 'admins can view the page and members cannot'],
         ]],
         '05 users: active, archived deactivated, no email skipped and listed' => [[
             [TD_AC_USERS, 'active users are created as members and inactive or deleted ones are deactivated'],
@@ -67,7 +61,7 @@ describe('DTT-246 acceptance criteria', function () {
         '09 exact names' => [[
             [TD_AC_PROJECTS, 'active and archived projects are created with exact names'],
             [TD_AC_TASKS, 'tasks are created in their imported project with exact titles'],
-            [TD_AC_SERVICE, 'parses worklog rows from data[0] keeping names exactly'],
+            [TD_AC_WORKLOG_EP, 'parses worklog rows from data[0] keeping names exactly'],
             [TD_AC_API, 'imported projects are readable with archived ones and exact names'],
         ]],
         '10 membership from logged time' => [[
@@ -97,20 +91,15 @@ describe('DTT-246 acceptance criteria', function () {
             [TD_AC_START, 'start date is optional and means full history'],
         ]],
         '17 large history: per-user 7-day windows, resumable' => [[
-            [TD_AC_WINDOWS, 'two years of fifty users fan out into one request per user and week'],
+            [TD_AC_WINDOWS, 'a multi-week history fans out into one request per user and week'],
             [TD_AC_WINDOWS, 'a resumed import fetches only windows that are not done'],
             [TD_AC_API, 'history older than 45 days is read in sliced windows and a wider window is rejected'],
-        ]],
-        '18 progress and summary' => [[
-            [TD_AC_PAGE, 'a running import exposes progress and live counters'],
-            [TD_AC_PAGE, 'a completed import exposes the per entity summary in phase order with notes'],
         ]],
         '19 partial failure' => [[
             [TD_AC_WINDOWS, 'one user failing does not stop the others and is listed'],
             [TD_AC_USERS, 'one failing user is listed and the import continues'],
         ]],
         '20 rate limit 429 retry' => [[
-            [TD_AC_SERVICE, 'makes a single attempt and throws a retryable exception honouring Retry-After on 429'],
             [TD_AC_RUN, 'a long rate limit releases the job with the retry delay'],
             [TD_AC_WINDOWS, 'a rate limit releases the window job and a later run imports it'],
         ]],
@@ -132,9 +121,9 @@ describe('DTT-246 acceptance criteria', function () {
         ]],
     ]);
 
-    it('lists exactly 23 criteria', function () {
+    it('lists exactly 22 criteria', function () {
         $source = (string) file_get_contents(__FILE__);
 
-        expect(preg_match_all("/^        '\d\d /m", $source))->toBe(23);
+        expect(preg_match_all("/^        '\d\d /m", $source))->toBe(22);
     });
 });

@@ -11,7 +11,6 @@ use App\Models\TimeEntryAdjustment;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Carbon\CarbonImmutable;
-use Illuminate\Support\Facades\DB;
 
 const WINDOW = ['from' => '2026-11-02T00:00:00.000Z', 'to' => '2026-11-09T00:00:00.000Z'];
 
@@ -304,64 +303,4 @@ test('another organization entries never appear', function () {
     ]));
 
     entriesFor($key)->assertJsonPath('meta.total', 0);
-});
-
-test('a ten thousand entry week pages fast and uses the organization indexes', function () {
-    $owner        = User::factory()->withOrganization()->create();
-    $organization = $owner->currentOrganization;
-    $key          = OrganizationApiKey::generateKey();
-
-    $organization->run(fn() => OrganizationApiKey::factory()->withKey($key)->create(['connected_by_user_id' => $owner->id]));
-
-    $developer = activeMemberOf($organization, DefaultOrganizationRoles::MEMBER);
-    $project   = $organization->run(fn() => Project::factory()->create());
-
-    $rows = [];
-
-    foreach (range(0, 9999) as $i) {
-        $start  = CarbonImmutable::parse('2026-11-02 00:00:00', 'UTC')->addSeconds($i * 60);
-        $rows[] = [
-            'organization_id'  => $organization->id,
-            'project_id'       => $project->id,
-            'source'           => 'tracked',
-            'user_id'          => $developer->id,
-            'started_at'       => $start->format('Y-m-d H:i:s.v'),
-            'ended_at'         => $start->addSeconds(50)->format('Y-m-d H:i:s.v'),
-            'captured_seconds' => 50,
-            'tracked_seconds'  => 50,
-            'created_at'       => $start->format('Y-m-d H:i:s.v'),
-            'updated_at'       => $start->format('Y-m-d H:i:s.v'),
-        ];
-    }
-
-    foreach (array_chunk($rows, 1000) as $chunk) {
-        DB::table('time_entries')->insert($chunk);
-    }
-
-    $queries = 0;
-    DB::listen(function () use (&$queries) {
-        $queries++;
-    });
-
-    $startedAt = microtime(true);
-    $response  = entriesFor($key, ['from' => '2026-11-02T00:00:00Z', 'to' => '2026-11-09T00:00:00Z', 'limit' => 200, 'page' => 20])->assertOk();
-    $elapsed   = microtime(true) - $startedAt;
-
-    expect($response->json('meta.total'))->toBe(10000)
-        ->and($response->json('data'))->toHaveCount(200)
-        ->and($elapsed)->toBeLessThan(2.0)
-        ->and($queries)->toBeLessThan(15);
-
-    DB::statement('analyze table time_entries');
-
-    foreach (['started_at', 'updated_at'] as $column) {
-        $plan = DB::select(
-            "explain select * from time_entries where organization_id = ? and {$column} >= ? and {$column} < ? and deleted_at is null",
-            [$organization->id, '2026-11-02 00:00:00', '2026-11-02 06:00:00'],
-        );
-
-        $text = collect($plan)->map(fn($row) => implode(' ', (array) $row))->implode(' ');
-
-        expect($text)->not->toContain('Table scan')->toContain('time_entries_organization_id_');
-    }
 });

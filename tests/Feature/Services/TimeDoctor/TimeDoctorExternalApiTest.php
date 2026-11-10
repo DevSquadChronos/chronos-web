@@ -4,52 +4,64 @@ declare(strict_types = 1);
 
 use App\Models\Organization;
 use App\Models\OrganizationApiKey;
+use App\Models\TimeDoctorConnection;
 use App\Models\TimeEntry;
 use App\Models\User;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification;
 
 use function Pest\Laravel\actingAs;
 
 beforeEach(function () {
-    setUpTimeDoctorImport();
+    config(['queue.connections.redis-long-timeout' => ['driver' => 'sync']]);
+
+    Notification::fake();
+    Mail::fake();
     $this->travelTo('2026-11-10 12:00:00');
 });
 
 const API_IMPORT_START = '2026-08-01';
 const API_WINDOW       = ['from' => '2026-10-20T00:00:00Z', 'to' => '2026-11-10T12:00:00Z'];
 
-/** @return array<string, mixed> */
-function apiCompany(): array
+/**
+ * Company `co1` as Time Doctor serves it. The import (from API_IMPORT_START) reads worklogs in 7-day windows per user,
+ * so each row is only returned for the window it falls in: 2026-08-15 holds the August row, 2026-10-31 the November ones.
+ */
+function fakeApiCompany(): void
 {
-    return [
-        'users' => [
-            tdUserRow('u1', 'ana@example.com', 'Ana Silva'),
-            tdUserRow('u2', 'bob@example.com', 'Bob', active: false),
-            tdUserRow('u3', 'cid@example.com', 'Cid', deletedAt: '2026-10-01T00:00:00Z'),
-            tdUserRow('u4', null, 'Ghost'),
-        ],
-        'projects' => [
-            tdProjectRow('p1', ' Marketing Site '),
-            tdProjectRow('p2', 'Old Intranet', archived: true),
-        ],
-        'tasks' => [
-            tdTaskRow('t1', 'p1', '[Dev] Login page'),
-            tdTaskRow('t2', 'p2', 'Legacy cleanup'),
-            tdTaskRow('t3', null, 'Orphan'),
-        ],
-        'worklogs' => [
-            'u1' => [
-                tdWorklogRow('u1', '2026-11-03T09:00:00Z', 21600, ['projectId' => 'p1', 'taskId' => 't1']),
-                tdWorklogRow('u1', '2026-11-04T13:00:00Z', 1800, ['projectId' => 'p1', 'mode' => 'manual', 'reason' => 'Forgot to start the timer']),
-                tdWorklogRow('u1', '2026-11-05T09:00:00Z', 900),
-                tdWorklogRow('u1', '2026-11-06T09:00:00Z', 0, ['projectId' => 'p1']),
-                tdWorklogRow('u1', '2026-08-20T09:00:00Z', 3600, ['projectId' => 'p1', 'taskId' => 't1']),
-            ],
-            'u2' => [
-                tdWorklogRow('u2', '2026-11-02T10:00:00Z', 3600, ['projectId' => 'p2', 'taskId' => 't2']),
-            ],
-        ],
-    ];
+    Http::fake([
+        'td.test/api/1.0/login*' => Http::response(['data' => ['token' => 'fresh-token', 'expiresAt' => now()->addDay()->toIso8601String()]]),
+        'td.test/api/1.0/users*' => Http::response(['data' => [
+            ['id' => 'u1', 'email' => 'ana@example.com', 'name' => 'Ana Silva', 'active' => true, 'deletedAt' => null],
+            ['id' => 'u2', 'email' => 'bob@example.com', 'name' => 'Bob', 'active' => false, 'deletedAt' => null],
+            ['id' => 'u3', 'email' => 'cid@example.com', 'name' => 'Cid', 'active' => true, 'deletedAt' => '2026-10-01T00:00:00Z'],
+            ['id' => 'u4', 'email' => null, 'name' => 'Ghost', 'active' => true, 'deletedAt' => null],
+        ]]),
+        'td.test/api/1.0/projects*' => fn(Request $request) => Http::response(['data' => str_contains($request->url(), 'deleted=true')
+            ? [['id' => 'p2', 'name' => 'Old Intranet', 'slug' => 'slug-p2', 'archived' => true]]
+            : [['id' => 'p1', 'name' => ' Marketing Site ', 'slug' => 'slug-p1', 'archived' => false]]]),
+        'td.test/api/1.0/tasks*' => Http::response(['data' => [
+            ['id' => 't1', 'project' => ['id' => 'p1'], 'name' => '[Dev] Login page', 'status' => 'active', 'active' => true, 'deletedAt' => null, 'modifiedAt' => '2020-01-01T00:00:00Z'],
+            ['id' => 't2', 'project' => ['id' => 'p2'], 'name' => 'Legacy cleanup', 'status' => 'active', 'active' => true, 'deletedAt' => null, 'modifiedAt' => '2020-01-01T00:00:00Z'],
+            ['id' => 't3', 'project' => null, 'name' => 'Orphan', 'status' => 'active', 'active' => true, 'deletedAt' => null, 'modifiedAt' => '2020-01-01T00:00:00Z'],
+        ]]),
+        'td.test/api/1.0/activity/worklog?company=co1&user=u1&from=2026-08-15*' => Http::response(['data' => [[
+            ['userId' => 'u1', 'start' => '2026-08-20T09:00:00Z', 'time' => 3600, 'mode' => 'computer', 'projectId' => 'p1', 'taskId' => 't1'],
+        ]]]),
+        'td.test/api/1.0/activity/worklog?company=co1&user=u1&from=2026-10-31*' => Http::response(['data' => [[
+            ['userId' => 'u1', 'start' => '2026-11-03T09:00:00Z', 'time' => 21600, 'mode' => 'computer', 'projectId' => 'p1', 'taskId' => 't1'],
+            ['userId' => 'u1', 'start' => '2026-11-04T13:00:00Z', 'time' => 1800, 'mode' => 'manual', 'projectId' => 'p1', 'reason' => 'Forgot to start the timer'],
+            ['userId' => 'u1', 'start' => '2026-11-05T09:00:00Z', 'time' => 900, 'mode' => 'computer'],
+            ['userId' => 'u1', 'start' => '2026-11-06T09:00:00Z', 'time' => 0, 'mode' => 'computer', 'projectId' => 'p1'],
+        ]]]),
+        'td.test/api/1.0/activity/worklog?company=co1&user=u2&from=2026-10-31*' => Http::response(['data' => [[
+            ['userId' => 'u2', 'start' => '2026-11-02T10:00:00Z', 'time' => 3600, 'mode' => 'computer', 'projectId' => 'p2', 'taskId' => 't2'],
+        ]]]),
+        'td.test/api/1.0/activity/worklog*' => Http::response(['data' => [[]]]),
+    ]);
 }
 
 function apiKeyFor(Organization $organization, User $owner): string
@@ -61,12 +73,12 @@ function apiKeyFor(Organization $organization, User $owner): string
     return $key;
 }
 
-/** @return array{0: Organization, 1: User, 2: App\Models\TimeDoctorConnection, 3: string} */
-function importForApi(string $companyId = 'co1', ?array $company = null): array
+/** @return array{0: Organization, 1: User, 2: TimeDoctorConnection, 3: string} */
+function importForApi(): array
 {
-    [$organization, $owner, $connection] = connectedTimeDoctorOrganization($companyId);
-    fakeTimeDoctorCompany($company ?? apiCompany(), $companyId);
-    runTimeDoctorImport($organization, $owner, API_IMPORT_START);
+    [$organization, $owner, $connection] = test()->connectedTimeDoctorOrganization();
+    fakeApiCompany();
+    test()->runTimeDoctorImport($organization, $owner, API_IMPORT_START);
 
     return [$organization, $owner, $connection, apiKeyFor($organization, $owner)];
 }
@@ -216,7 +228,7 @@ test('importing twice leaves the API output identical and creates no duplicates'
 
     $organization->run(fn() => $connection->update(['email' => 'a@b.com', 'password' => 'secret', 'status' => 'connected', 'token' => null]));
     $this->travel(2)->hours();
-    runTimeDoctorImport($organization, $owner, API_IMPORT_START);
+    $this->runTimeDoctorImport($organization, $owner, API_IMPORT_START);
 
     expect(apiSnapshot($key))->toBe($before)
         ->and($organization->run(fn() => TimeEntry::query()->count()))->toBe($count)
@@ -239,28 +251,44 @@ test('finishing keeps stored credentials and disconnecting keeps all data readab
 });
 
 describe('organization scope', function () {
-    /** @return array<string, mixed> */
-    function scopedCompany(string $ownUser, string $ownProject, bool $sharedActive, int $seconds): array
+    /**
+     * Stubs for one company: its shared user (always u1), its own user (u2), one project with a task, and u2's single
+     * worklog row in the 7-day window starting 2026-11-02 (the import starts on 2026-10-26).
+     *
+     * @return array<string, mixed>
+     */
+    function scopedCompanyStubs(string $companyId, string $ownUser, string $ownProject, bool $sharedActive, int $seconds): array
     {
         return [
-            'users'    => [tdUserRow('u1', 'shared@example.com', 'Shared', active: $sharedActive), tdUserRow('u2', "{$ownUser}@example.com", $ownUser)],
-            'projects' => [tdProjectRow('p1', $ownProject)],
-            'tasks'    => [tdTaskRow('t1', 'p1', "{$ownProject} task")],
-            'worklogs' => ['u2' => [tdWorklogRow('u2', '2026-11-03T09:00:00Z', $seconds, ['projectId' => 'p1', 'taskId' => 't1'])]],
+            "td.test/api/1.0/users?company={$companyId}*" => Http::response(['data' => [
+                ['id' => 'u1', 'email' => 'shared@example.com', 'name' => 'Shared', 'active' => $sharedActive, 'deletedAt' => null],
+                ['id' => 'u2', 'email' => "{$ownUser}@example.com", 'name' => $ownUser, 'active' => true, 'deletedAt' => null],
+            ]]),
+            "td.test/api/1.0/projects?company={$companyId}*" => fn(Request $request) => Http::response(['data' => str_contains($request->url(), 'deleted=true')
+                ? []
+                : [['id' => 'p1', 'name' => $ownProject, 'slug' => 'slug-p1', 'archived' => false]]]),
+            "td.test/api/1.0/tasks?company={$companyId}*" => Http::response(['data' => [
+                ['id' => 't1', 'project' => ['id' => 'p1'], 'name' => "{$ownProject} task", 'status' => 'active', 'active' => true, 'deletedAt' => null, 'modifiedAt' => '2020-01-01T00:00:00Z'],
+            ]]),
+            "td.test/api/1.0/activity/worklog?company={$companyId}&user=u2&from=2026-11-02*" => Http::response(['data' => [[
+                ['userId' => 'u2', 'start' => '2026-11-03T09:00:00Z', 'time' => $seconds, 'mode' => 'computer', 'projectId' => 'p1', 'taskId' => 't1'],
+            ]]]),
         ];
     }
 
     test('each organization key sees only its own imported data', function () {
-        [$orgA, $ownerA] = connectedTimeDoctorOrganization('coA');
-        [$orgB, $ownerB] = connectedTimeDoctorOrganization('coB');
+        [$orgA, $ownerA] = $this->connectedTimeDoctorOrganization('coA');
+        [$orgB, $ownerB] = $this->connectedTimeDoctorOrganization('coB');
 
-        fakeTimeDoctorCompanies([
-            'coA' => scopedCompany('alice', 'Alpha', true, 3600),
-            'coB' => scopedCompany('bruno', 'Beta', false, 7200),
+        Http::fake([
+            'td.test/api/1.0/login*' => Http::response(['data' => ['token' => 'fresh-token', 'expiresAt' => now()->addDay()->toIso8601String()]]),
+            ...scopedCompanyStubs('coA', 'alice', 'Alpha', true, 3600),
+            ...scopedCompanyStubs('coB', 'bruno', 'Beta', false, 7200),
+            'td.test/api/1.0/activity/worklog*' => Http::response(['data' => [[]]]),
         ]);
 
-        runTimeDoctorImport($orgA, $ownerA, '2026-10-26');
-        runTimeDoctorImport($orgB, $ownerB, '2026-10-26');
+        $this->runTimeDoctorImport($orgA, $ownerA, '2026-10-26');
+        $this->runTimeDoctorImport($orgB, $ownerB, '2026-10-26');
 
         $keyA = apiKeyFor($orgA, $ownerA);
         $keyB = apiKeyFor($orgB, $ownerB);

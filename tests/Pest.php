@@ -7,8 +7,6 @@ use App\Models\Organization;
 use App\Models\Project;
 use App\Models\SigningKey;
 use App\Models\Task;
-use App\Models\TimeDoctorConnection;
-use App\Models\TimeDoctorImport;
 use App\Models\TimeEntry;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
@@ -18,14 +16,14 @@ use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\Notification;
 use Illuminate\Testing\TestResponse;
 use Laravel\Socialite\Contracts\User as SocialiteUserContract;
 use Laravel\Socialite\Facades\Socialite;
 use Mockery\MockInterface;
 
 use function Pest\Laravel\actingAs;
+
+use Tests\Concerns\InteractsWithTimeDoctor;
 
 use Tests\TestCase;
 
@@ -42,12 +40,15 @@ use Tests\TestCase;
 
 pest()->extend(TestCase::class)
     ->use(RefreshDatabase::class)
+    ->beforeEach(fn() => Http::preventStrayRequests())
     ->afterEach(function () {
         if (tenancy()->initialized) {
             tenancy()->end();
         }
     })
     ->in('Feature');
+
+pest()->use(InteractsWithTimeDoctor::class)->in('Feature/Services/TimeDoctor');
 
 /*
 |--------------------------------------------------------------------------
@@ -482,128 +483,4 @@ function sendRawJson(string $method, string $uri, string $rawBody, array $header
     }
 
     return test()->call($method, $uri, [], [], [], $server, $rawBody);
-}
-
-/** Test setup for Time Doctor import tests: sync queue, no stray HTTP. */
-function setUpTimeDoctorImport(): void
-{
-    config([
-        'services.time_doctor.base_url'        => 'https://td.test',
-        'queue.connections.redis-long-timeout' => ['driver' => 'sync'],
-    ]);
-
-    Http::preventStrayRequests();
-    Notification::fake();
-    Mail::fake();
-}
-
-/**
- * An owner with an organization connected to Time Doctor company `co1`.
- *
- * @return array{0: Organization, 1: User, 2: TimeDoctorConnection}
- */
-function connectedTimeDoctorOrganization(string $companyId = 'co1'): array
-{
-    $owner        = User::factory()->withOrganization()->create();
-    $organization = $owner->currentOrganization;
-    $connection   = $organization->run(fn() => TimeDoctorConnection::factory()->create([
-        'company_id'           => $companyId,
-        'connected_by_user_id' => $owner->id,
-    ]));
-
-    return [$organization, $owner, $connection];
-}
-
-/**
- * Fakes the Time Doctor API per company id. Each company: users, projects, tasks rows (single page) and
- * worklogs rows keyed by Time Doctor user id (each window gets the rows that start inside its from/to).
- * Like the real API, archived projects (`archived: true`) are returned only when `deleted=true` is requested.
- *
- * @param array<string, array{users?: list<array<string, mixed>>, projects?: list<array<string, mixed>>, tasks?: list<array<string, mixed>>, worklogs?: array<string, list<array<string, mixed>>>}> $companies
- */
-function fakeTimeDoctorCompanies(array $companies): void
-{
-    Http::swap(new Illuminate\Http\Client\Factory());
-    Http::preventStrayRequests();
-
-    Http::fake(function (Illuminate\Http\Client\Request $request) use ($companies) {
-        $path = (string) parse_url($request->url(), PHP_URL_PATH);
-
-        if ($path === '/api/1.0/login') {
-            return Http::response(['data' => ['token' => 'fresh-token', 'expiresAt' => now()->addDay()->toIso8601String()]]);
-        }
-
-        parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
-        $company = $companies[$query['company'] ?? ''] ?? [];
-
-        if ($path === '/api/1.0/activity/worklog') {
-            $inWindow = array_values(array_filter(
-                $company['worklogs'][$query['user'] ?? ''] ?? [],
-                fn(array $row) => strtotime($row['start']) >= strtotime($query['from']) && strtotime($row['start']) < strtotime($query['to']),
-            ));
-
-            return Http::response(['data' => [$inWindow]]);
-        }
-
-        $wantsArchived = ($query['deleted'] ?? null) === 'true';
-
-        $rows = match ($path) {
-            '/api/1.0/users'    => $company['users'] ?? [],
-            '/api/1.0/projects' => array_values(array_filter(
-                $company['projects'] ?? [],
-                fn(array $row) => (bool) ($row['archived'] ?? false) === $wantsArchived,
-            )),
-            '/api/1.0/tasks' => $company['tasks'] ?? [],
-            default          => [],
-        };
-
-        return Http::response(['data' => $rows]);
-    });
-}
-
-/**
- * @param array{users?: list<array<string, mixed>>, projects?: list<array<string, mixed>>, tasks?: list<array<string, mixed>>, worklogs?: array<string, list<array<string, mixed>>>} $company
- */
-function fakeTimeDoctorCompany(array $company, string $companyId = 'co1'): void
-{
-    fakeTimeDoctorCompanies([$companyId => $company]);
-}
-
-/** @return array<string, mixed> */
-function tdUserRow(string $id, ?string $email, string $name = 'Someone', bool $active = true, ?string $deletedAt = null): array
-{
-    return ['id' => $id, 'email' => $email, 'name' => $name, 'active' => $active, 'deletedAt' => $deletedAt];
-}
-
-/** @return array<string, mixed> */
-function tdProjectRow(string $id, string $name, bool $archived = false): array
-{
-    return ['id' => $id, 'name' => $name, 'slug' => 'slug-' . $id, 'archived' => $archived];
-}
-
-/** @return array<string, mixed> */
-function tdTaskRow(string $id, ?string $projectId, string $name, array $extra = []): array
-{
-    return ['id' => $id, 'project' => $projectId === null ? null : ['id' => $projectId], 'name' => $name, 'status' => 'active', 'active' => true, 'deletedAt' => null, 'modifiedAt' => '2020-01-01T00:00:00Z', ...$extra];
-}
-
-/**
- * @param array<string, mixed> $extra
- *
- * @return array<string, mixed>
- */
-function tdWorklogRow(string $userId, string $start, int $seconds, array $extra = []): array
-{
-    return ['userId' => $userId, 'start' => $start, 'time' => $seconds, 'mode' => 'computer', ...$extra];
-}
-
-/** Starts an import in the organization; with the sync queue the whole run happens inline. */
-function runTimeDoctorImport(Organization $organization, User $starter, ?string $startDate = null): TimeDoctorImport
-{
-    return $organization->run(function () use ($starter, $startDate): TimeDoctorImport {
-        $import = resolve(App\Services\TimeDoctor\Actions\StartTimeDoctorImport::class)
-            ->handle($starter, $startDate === null ? null : CarbonImmutable::parse($startDate));
-
-        return $import->refresh();
-    });
 }
