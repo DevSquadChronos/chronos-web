@@ -15,8 +15,8 @@ use App\Models\Organization;
 use App\Models\TimeDoctorConnection;
 use App\Models\TimeDoctorImport;
 use App\Models\User;
+use App\Services\TimeDoctor\Actions\Connection\ForgetPendingTimeDoctorConnection;
 use App\Services\TimeDoctor\Exceptions\TimeDoctorConnectionFailed;
-use App\Services\TimeDoctor\PendingTimeDoctorConnectionStore;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -91,7 +91,7 @@ class TimeDoctorIntegrationController
         return $this->redirect();
     }
 
-    public function destroy(Request $request, PendingTimeDoctorConnectionStore $pendingConnections): RedirectResponse
+    public function destroy(Request $request, ForgetPendingTimeDoctorConnection $forgetPending): RedirectResponse
     {
         /** @var Organization $organization */
         $organization = tenant();
@@ -100,7 +100,7 @@ class TimeDoctorIntegrationController
 
         TimeDoctorConnection::query()->firstOrFail()->delete();
 
-        $pendingConnections->forget($request->session());
+        $forgetPending->handle($request->session());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Time Doctor disconnected')]);
 

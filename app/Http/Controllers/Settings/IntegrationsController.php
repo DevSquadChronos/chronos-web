@@ -9,7 +9,7 @@ use App\Models\Organization;
 use App\Models\OrganizationApiKey;
 use App\Models\TimeDoctorConnection;
 use App\Models\User;
-use App\Services\TimeDoctor\PendingTimeDoctorConnectionStore;
+use App\Services\TimeDoctor\Actions\Connection\ResolvePendingTimeDoctorConnection;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -19,7 +19,7 @@ class IntegrationsController
 {
     use AuthorizesRequests;
 
-    public function index(Request $request, PendingTimeDoctorConnectionStore $pendingConnections): Response
+    public function index(Request $request, ResolvePendingTimeDoctorConnection $resolvePending): Response
     {
         /** @var Organization $organization */
         $organization = tenant();
@@ -33,7 +33,7 @@ class IntegrationsController
             'jiraConnected'       => JiraConnection::query()->exists(),
             'externalApi'         => $this->externalApi(),
             'timeDoctor'          => $this->timeDoctor(),
-            'timeDoctorCompanies' => $pendingConnections->companies($request->session(), $user),
+            'timeDoctorCompanies' => $resolvePending->handle($request->session(), $user)?->companyChoices(),
         ]);
     }
 

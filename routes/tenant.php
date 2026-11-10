@@ -77,11 +77,11 @@ Route::prefix('settings/integrations')->as('integrations.')->group(function () {
 
     Route::prefix('time-doctor')->as('time-doctor.')->group(function () {
         Route::get('/', [TimeDoctorIntegrationController::class, 'show'])->name('show');
-        Route::post('/connect', [TimeDoctorIntegrationController::class, 'connect'])->middleware('throttle:10,1')->name('connect');
-        Route::post('/company', [TimeDoctorIntegrationController::class, 'selectCompany'])->middleware('throttle:10,1')->name('company');
+        Route::post('/connect', [TimeDoctorIntegrationController::class, 'connect'])->name('connect');
+        Route::post('/company', [TimeDoctorIntegrationController::class, 'selectCompany'])->name('company');
         Route::delete('/', [TimeDoctorIntegrationController::class, 'destroy'])->name('destroy');
-        Route::post('/imports', [TimeDoctorImportController::class, 'store'])->middleware('throttle:10,1')->name('imports.store');
-        Route::post('/imports/{timeDoctorImport}/resume', [TimeDoctorImportController::class, 'resume'])->middleware('throttle:10,1')->name('imports.resume');
+        Route::post('/imports', [TimeDoctorImportController::class, 'store'])->name('imports.store');
+        Route::post('/imports/{timeDoctorImport}/resume', [TimeDoctorImportController::class, 'resume'])->name('imports.resume');
     });
 });
 
