@@ -122,11 +122,21 @@ test('a pto overlapping a running entry is refused and stores nothing', function
 
     addPto()
         ->assertConflict()
-        ->assertJsonPath('message', "{$this->member->name} has a timer running since 2026-11-04T10:00:00Z that overlaps the PTO.");
+        ->assertExactJson([
+            'message' => "{$this->member->name} has a timer running since 2026-11-04T10:00:00Z that overlaps the PTO.",
+            'code'    => 'running_entry_overlaps',
+        ]);
 
     $this->organization->run(fn() => expect(TimeEntry::query()->count())->toBe(1)
         ->and($running->fresh()->ended_at)->toBeNull()
         ->and($running->fresh()->started_at->toIso8601ZuluString())->toBe('2026-11-04T10:00:00Z'));
+});
+
+test('a running entry does not block a pto that starts later', function (): void {
+    $this->travelTo(CarbonImmutable::parse('2026-11-04T12:00:00Z'));
+    ptoEntry($this->member, '2026-11-04T10:00:00Z', null);
+
+    addPto(['start' => '2026-12-24T11:00:00.000Z', 'end' => '2026-12-24T19:00:00.000Z'])->assertCreated();
 });
 
 test('a running entry that starts after the pto ends does not block it', function (): void {
@@ -140,7 +150,10 @@ test('a second pto on the same local day is refused and stores nothing', functio
 
     addPto(['start' => '2026-11-04T15:00:00.000Z', 'end' => '2026-11-04T16:00:00.000Z', 'reason' => 'Again'])
         ->assertConflict()
-        ->assertJsonPath('message', "{$this->member->name} already has a PTO on 2026-11-04.");
+        ->assertExactJson([
+            'message' => "{$this->member->name} already has a PTO on 2026-11-04.",
+            'code'    => 'pto_already_exists',
+        ]);
 
     $this->organization->run(fn() => expect(TimeEntry::query()->count())->toBe(1));
 });

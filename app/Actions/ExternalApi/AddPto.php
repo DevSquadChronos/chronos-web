@@ -95,12 +95,17 @@ class AddPto
             ->exists();
     }
 
+    /** A running entry covers only started_at to now, so a PTO that starts later never overlaps it. */
     private function runningEntryOverlapping(User $member, CarbonImmutable $start, CarbonImmutable $end): ?TimeEntry
     {
+        if ($start->greaterThanOrEqualTo(CarbonImmutable::now())) {
+            return null;
+        }
+
         return TimeEntry::query()
             ->where('user_id', $member->id)
             ->whereNull('ended_at')
-            ->overlapping($start, $end)
+            ->where('started_at', '<', $end->format(new TimeEntry()->getDateFormat()))
             ->first();
     }
 }

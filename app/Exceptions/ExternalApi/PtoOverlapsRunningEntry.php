@@ -12,6 +12,8 @@ use RuntimeException;
 
 class PtoOverlapsRunningEntry extends RuntimeException
 {
+    public const string CODE = 'running_entry_overlaps';
+
     public static function on(User $member, TimeEntry $running): self
     {
         return new self(__(':name has a timer running since :time that overlaps the PTO.', [
@@ -22,6 +24,6 @@ class PtoOverlapsRunningEntry extends RuntimeException
 
     public function render(): JsonResponse
     {
-        return response()->json(['message' => $this->getMessage()], Response::HTTP_CONFLICT);
+        return response()->json(['message' => $this->getMessage(), 'code' => self::CODE], Response::HTTP_CONFLICT);
     }
 }
