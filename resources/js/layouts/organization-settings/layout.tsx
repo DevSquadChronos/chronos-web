@@ -1,7 +1,13 @@
 import { Link, usePage } from '@inertiajs/react';
 import type { PropsWithChildren } from 'react';
 import PageHeader from '@/components/page-header';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import {
+    Tabs,
+    TabsList,
+    TabsTrigger,
+    segmentTabsListClasses,
+    segmentTabsTriggerClasses,
+} from '@/components/ui/tabs';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { index as integrationsIndex } from '@/routes/integrations';
 import { edit as editMonitoring } from '@/routes/monitoring';
@@ -73,13 +79,14 @@ export default function OrganizationSettingsLayout({
             <Tabs value={activeTab ?? ''}>
                 <TabsList
                     aria-label="Organization settings"
-                    className="max-w-full flex-wrap"
+                    className={`${segmentTabsListClasses} max-w-full flex-wrap`}
                 >
                     {tabs.map((tab) => (
                         <TabsTrigger
                             key={tab.title}
                             value={tab.href.url}
                             asChild
+                            className={segmentTabsTriggerClasses}
                         >
                             <Link href={tab.href}>{tab.title}</Link>
                         </TabsTrigger>
