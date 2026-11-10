@@ -84,12 +84,12 @@ test('restored time never exceeds the captured seconds', function (): void {
     $organization->run(fn() => expect($entry->fresh()->tracked_seconds)->toBe(3600));
 });
 
-test('restoring puts back only the time the delete removed from each entry', function (): void {
+test('restoring puts back only the time the delete removed from a manually adjusted entry and recomputes a tracked one', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
     [$capped, $full, $ids] = $organization->run(function () use ($owner): array {
-        $capped = TimeEntry::factory()->forUser($owner->id)->lasting(3600)->onDay(Carbon::today())->create(['tracked_seconds' => 600]);
+        $capped = TimeEntry::factory()->forUser($owner->id)->lasting(3600)->onDay(Carbon::today())->manuallyAdjusted()->create(['tracked_seconds' => 600]);
         $full   = TimeEntry::factory()->forUser($owner->id)->lasting(3600)->onDay(Carbon::today())->create();
 
         $ids = [
@@ -117,11 +117,11 @@ test('restoring puts back only the time the delete removed from each entry', fun
     });
 });
 
-test('restoring without a recorded removal falls back to the capture interval once per moment', function (): void {
+test('restoring a manually adjusted entry without a recorded removal falls back to the capture interval once per moment', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
-    $entry = $organization->run(fn() => TimeEntry::factory()->forUser($owner->id)->lasting(3600)->onDay(Carbon::today())->create(['tracked_seconds' => 1800]));
+    $entry = $organization->run(fn() => TimeEntry::factory()->forUser($owner->id)->lasting(3600)->onDay(Carbon::today())->manuallyAdjusted()->create(['tracked_seconds' => 1800]));
 
     $screenshots = $organization->run(function () use ($owner, $entry): array {
         $screenshots = [
@@ -143,13 +143,31 @@ test('restoring without a recorded removal falls back to the capture interval on
     $organization->run(fn() => expect($entry->fresh()->tracked_seconds)->toBe(1800));
 });
 
+test('restoring keeps out the time of the entry screencasts that stay deleted', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    ['entry' => $entry, 'screenshots' => $screenshots] = restoreScreencastsDeletedMoment($organization, $owner);
+
+    $organization->run(function () use ($entry): void {
+        Screenshot::factory()->lasting(600)->deleted()->create(['time_entry_id' => $entry->id, 'captured_at' => '2026-09-16T11:00:00Z']);
+        $entry->forceFill(['tracked_seconds' => 2400])->save();
+    });
+
+    actingAs($owner)
+        ->post(screencastsRestoreUrl($organization), ['ids' => restoreScreencastsIds($screenshots)])
+        ->assertRedirect();
+
+    $organization->run(fn() => expect($entry->fresh()->tracked_seconds)->toBe(3000));
+});
+
 test('restoring twice adds the time back once', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
     ['entry' => $entry, 'screenshots' => $screenshots] = restoreScreencastsDeletedMoment($organization, $owner);
 
-    $organization->run(fn() => $entry->forceFill(['tracked_seconds' => 1000])->save());
+    $organization->run(fn() => $entry->forceFill(['tracked_seconds' => 1000, 'manually_adjusted_at' => now()])->save());
 
     actingAs($owner)->post(screencastsRestoreUrl($organization), ['ids' => restoreScreencastsIds($screenshots)])->assertRedirect();
     actingAs($owner)->post(screencastsRestoreUrl($organization), ['ids' => restoreScreencastsIds($screenshots)])->assertRedirect();

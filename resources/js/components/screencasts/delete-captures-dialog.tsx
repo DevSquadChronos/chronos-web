@@ -25,6 +25,7 @@ export const DANGER_TRIGGER_CLASS_NAME =
 type DeletionImpact = {
     intervalSeconds: number | null;
     removedSeconds: number;
+    earlierDaySeconds: number;
     runningSeconds: number;
 };
 
@@ -34,6 +35,7 @@ function deletionImpactFor(groups: CaptureGroup[]): DeletionImpact {
         {
             trackedSeconds: number;
             running: boolean;
+            inPeriod: boolean;
             moments: Map<string, number>;
         }
     >();
@@ -42,6 +44,7 @@ function deletionImpactFor(groups: CaptureGroup[]): DeletionImpact {
         const entry = entries.get(capture.timeEntryId) ?? {
             trackedSeconds: capture.timeEntryTrackedSeconds,
             running: capture.timeEntryRunning,
+            inPeriod: capture.timeEntryInPeriod,
             moments: new Map<string, number>(),
         };
 
@@ -57,6 +60,7 @@ function deletionImpactFor(groups: CaptureGroup[]): DeletionImpact {
 
     const intervals = new Set<number>();
     let removedSeconds = 0;
+    let earlierDaySeconds = 0;
     let runningSeconds = 0;
 
     for (const entry of entries.values()) {
@@ -69,16 +73,21 @@ function deletionImpactFor(groups: CaptureGroup[]): DeletionImpact {
             0,
         );
 
+        const cappedSeconds = Math.min(entry.trackedSeconds, seconds);
+
         if (entry.running) {
             runningSeconds += seconds;
+        } else if (entry.inPeriod) {
+            removedSeconds += cappedSeconds;
         } else {
-            removedSeconds += Math.min(entry.trackedSeconds, seconds);
+            earlierDaySeconds += cappedSeconds;
         }
     }
 
     return {
         intervalSeconds: intervals.size === 1 ? [...intervals][0] : null,
         removedSeconds,
+        earlierDaySeconds,
         runningSeconds,
     };
 }
@@ -90,7 +99,10 @@ export type DeleteContext = {
     periodLabel: string;
     trackedSeconds: number;
     reloadOnly: string[];
-    onDeleted: (flash: ScreencastsDeletedFlash) => void;
+    onDeleted: (
+        flash: ScreencastsDeletedFlash,
+        trackedSecondsAfter: number,
+    ) => void;
 };
 
 type Props = Readonly<
@@ -117,10 +129,26 @@ export default function DeleteCapturesDialog({
 }: Props) {
     const { delete: destroyCaptures, processing, transform } = useForm({});
     const single = count === 1;
-    const { intervalSeconds, removedSeconds, runningSeconds } =
-        deletionImpactFor(groups);
+    const {
+        intervalSeconds,
+        removedSeconds,
+        earlierDaySeconds,
+        runningSeconds,
+    } = deletionImpactFor(groups);
     const after = Math.max(0, trackedSeconds - removedSeconds);
     const them = single ? 'it' : 'them';
+    const total = `${memberName}'s total for ${periodLabel}`;
+    const sentences = [
+        intervalSeconds !== null &&
+            `Each screencast stands for ${formatDashboardDuration(intervalSeconds)} of tracked time.`,
+        removedSeconds > 0 || (earlierDaySeconds === 0 && runningSeconds === 0)
+            ? `Deleting ${them} also removes ${formatDashboardDuration(removedSeconds)} from ${total}: ${formatDashboardDuration(trackedSeconds)} becomes ${formatDashboardDuration(after)}.`
+            : `${total} stays ${formatDashboardDuration(trackedSeconds)}.`,
+        earlierDaySeconds > 0 &&
+            `${formatDashboardDuration(earlierDaySeconds)} comes off the earlier day ${single ? 'its' : 'their'} time entry started on.`,
+        runningSeconds > 0 &&
+            `${formatDashboardDuration(runningSeconds)} comes off the running timer when it stops.`,
+    ].filter(Boolean);
 
     function submit() {
         transform(() => ({ ids: captureIds, member: memberId }));
@@ -133,7 +161,7 @@ export default function DeleteCapturesDialog({
                     | undefined;
 
                 if (flash) {
-                    onDeleted(flash);
+                    onDeleted(flash, Number(page.props.trackedSeconds));
                 }
             },
         });
@@ -151,14 +179,7 @@ export default function DeleteCapturesDialog({
                             : `Delete ${count} screencasts?`}
                     </AlertDialogTitle>
                     <AlertDialogDescription>
-                        {intervalSeconds !== null &&
-                            `Each screencast stands for ${formatDashboardDuration(intervalSeconds)} of tracked time. `}
-                        {(removedSeconds > 0 || runningSeconds === 0) &&
-                            `Deleting ${them} also removes ${formatDashboardDuration(removedSeconds)} from ${memberName}'s total for ${periodLabel}: ${formatDashboardDuration(trackedSeconds)} becomes ${formatDashboardDuration(after)}. `}
-                        {runningSeconds > 0 &&
-                            (removedSeconds > 0
-                                ? `Another ${formatDashboardDuration(runningSeconds)} comes off the running timer when it stops.`
-                                : `Deleting ${them} takes ${formatDashboardDuration(runningSeconds)} off the running timer when it stops; ${memberName}'s total for ${periodLabel} stays ${formatDashboardDuration(trackedSeconds)} until then.`)}
+                        {sentences.join(' ')}
                     </AlertDialogDescription>
                 </AlertDialogHeader>
 

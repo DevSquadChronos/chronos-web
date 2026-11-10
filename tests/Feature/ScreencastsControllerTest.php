@@ -817,6 +817,37 @@ test('capture rows flag the captures that belong to a running timer', function (
             ->where('captures.data.1.timeEntryRunning', false));
 });
 
+test('capture rows flag whether their time entry counts toward the period total', function (): void {
+    $member       = App\Models\User::factory()->withOrganization()->create(['timezone' => 'UTC']);
+    $organization = $member->currentOrganization;
+
+    $organization->run(function () use ($member): void {
+        $overnight = TimeEntry::factory()->forUser($member->id)->create([
+            'started_at'       => '2026-09-15T23:50:00Z',
+            'ended_at'         => '2026-09-16T00:20:00Z',
+            'captured_seconds' => 1800,
+            'tracked_seconds'  => 1800,
+        ]);
+        $daytime = TimeEntry::factory()->forUser($member->id)->create([
+            'started_at'       => '2026-09-16T00:00:00Z',
+            'ended_at'         => '2026-09-16T01:00:00Z',
+            'captured_seconds' => 3600,
+            'tracked_seconds'  => 3600,
+        ]);
+
+        Screenshot::factory()->create(['time_entry_id' => $overnight->id, 'captured_at' => '2026-09-16T00:10:00Z']);
+        Screenshot::factory()->create(['time_entry_id' => $daytime->id, 'captured_at' => '2026-09-16T00:30:00Z']);
+    });
+
+    actingAs($member)
+        ->get(screencastsUrl($organization, ['view' => 'day', 'date' => '2026-09-16']))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->where('trackedSeconds', 3600)
+            ->where('captures.data.0.timeEntryInPeriod', true)
+            ->where('captures.data.1.timeEntryInPeriod', false));
+});
+
 test('activityPeaks holds the busiest counts per local day in the member timezone', function (): void {
     $member       = App\Models\User::factory()->withOrganization()->create(['timezone' => 'America/Sao_Paulo']);
     $organization = $member->currentOrganization;

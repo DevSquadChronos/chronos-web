@@ -3,6 +3,7 @@
 declare(strict_types = 1);
 
 use App\Actions\Screencasts\DeleteScreencasts;
+use App\Actions\Screencasts\RestoreScreencasts;
 use App\Actions\Tracking\UpsertTrackingSession;
 use App\Enums\MonitoringScope;
 use App\Http\Resources\Api\TrackingSessionResource;
@@ -914,6 +915,47 @@ test('a screencast deleted while the timer runs comes off its time once the time
         ->assertAccepted();
 
     $organization->run(fn() => expect(TimeEntry::query()->sole()->tracked_seconds)->toBe(20 * 60));
+});
+
+test('undoing a delete after the timer stopped gives the screencast time back', function (): void {
+    $organization = Organization::factory()->create();
+    $member       = trackingMemberOf($organization);
+    $taskId       = trackingTaskFor($organization, $member);
+    $clientId     = Str::uuid()->toString();
+
+    $this->withHeaders(tokenHeaderFor($member))
+        ->postJson(trackingSessionsUrl($organization), trackingPayload($taskId, 'running', [
+            ['2026-09-04T13:00:00Z', null],
+        ], clientSessionId: $clientId))
+        ->assertAccepted();
+
+    $screenshot = $organization->run(function () use ($member): Screenshot {
+        new MonitoringSetting()
+            ->forceFill([
+                'scope_type'                     => MonitoringScope::Organization,
+                'scope_id'                       => tenant()->getTenantKey(),
+                'members_can_delete_screenshots' => true,
+            ])
+            ->save();
+
+        $screenshot = Screenshot::factory()->lasting(5 * 60)->create(['time_entry_id' => TimeEntry::query()->sole()->id, 'captured_at' => '2026-09-04T13:10:00Z']);
+
+        new DeleteScreencasts()->handle($member, $member, [$screenshot->id]);
+
+        return $screenshot;
+    });
+
+    $this->withHeaders(tokenHeaderFor($member))
+        ->postJson(trackingSessionsUrl($organization), trackingPayload($taskId, 'paused', [
+            ['2026-09-04T13:00:00Z', '2026-09-04T13:25:00Z'],
+        ], clientSessionId: $clientId))
+        ->assertAccepted();
+
+    $organization->run(fn() => expect(TimeEntry::query()->sole()->tracked_seconds)->toBe(20 * 60));
+
+    $organization->run(fn() => new RestoreScreencasts()->handle($member, $member, [$screenshot->id]));
+
+    $organization->run(fn() => expect(TimeEntry::query()->sole()->tracked_seconds)->toBe(25 * 60));
 });
 
 test('the tracked total on the time entries matches the session duration', function (): void {

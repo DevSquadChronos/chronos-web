@@ -47,12 +47,15 @@ class RestoreScreencasts
 
             Screenshot::query()->onlyTrashed()->whereKey($screenshots->modelKeys())->restore();
 
-            foreach ($screenshots->groupBy('time_entry_id') as $entryScreenshots) {
-                $entry = $entryScreenshots->firstOrFail()->timeEntry;
+            $discarded = Screenshot::discardedSecondsByEntry($screenshots->pluck('time_entry_id')->unique()->values()->all());
 
+            foreach ($screenshots->groupBy('time_entry_id') as $entryScreenshots) {
+                $entry           = $entryScreenshots->firstOrFail()->timeEntry;
                 $restoredSeconds = (int) Cache::pull(self::removedSecondsKey($entryScreenshots), $this->momentSeconds($entryScreenshots));
 
-                $entry->tracked_seconds = min($entry->captured_seconds, $entry->tracked_seconds + $restoredSeconds);
+                $entry->tracked_seconds = $entry->isManuallyAdjusted()
+                    ? min($entry->captured_seconds, $entry->tracked_seconds + $restoredSeconds)
+                    : max(0, $entry->captured_seconds - ($discarded[$entry->id] ?? 0));
                 $entry->save();
             }
 

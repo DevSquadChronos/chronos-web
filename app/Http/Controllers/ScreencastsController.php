@@ -96,6 +96,7 @@ class ScreencastsController
                 'timeEntryId'             => $screenshot->time_entry_id,
                 'timeEntryTrackedSeconds' => $screenshot->timeEntry->tracked_seconds,
                 'timeEntryRunning'        => $screenshot->timeEntry->isRunning(),
+                'timeEntryInPeriod'       => $screenshot->timeEntry->started_at->gte($rangeStart) && $screenshot->timeEntry->started_at->lt($rangeEnd),
             ]),
             'timezone'          => $timezone,
             'hasStoredTimezone' => $actor->timezone !== null,

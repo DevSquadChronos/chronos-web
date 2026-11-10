@@ -354,8 +354,7 @@ export default function ScreencastsIndex({
     const peakFor = (capturedAt: string) =>
         activityPeaks[localDateOf(capturedAt, timezone)];
 
-    const handleDeleted = (flash: ScreencastsDeletedFlash) => {
-        const after = Math.max(0, trackedSeconds - flash.seconds);
+    const handleDeleted = (flash: ScreencastsDeletedFlash, after: number) => {
         const openGroup =
             viewerIndex === null ? undefined : captureGroups[viewerIndex];
 
@@ -374,7 +373,7 @@ export default function ScreencastsIndex({
                 ? 'Screencast deleted'
                 : `${flash.count} screencasts deleted`,
             {
-                description: `${formatDashboardDuration(flash.seconds)} removed from ${periodLabel}. Total is now ${formatDashboardDuration(after)}.`,
+                description: `${formatDashboardDuration(Math.max(0, trackedSeconds - after))} removed from ${periodLabel}. Total is now ${formatDashboardDuration(after)}.`,
                 duration: 8000,
                 action: {
                     label: 'Undo',
