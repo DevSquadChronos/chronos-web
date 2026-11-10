@@ -9,7 +9,6 @@ use App\Models\Project;
 use App\Models\Task;
 use App\Models\TimeEntry;
 use App\Models\TrackingSession;
-use App\Models\TrackingSessionPeriod;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Carbon\CarbonImmutable;
@@ -27,17 +26,25 @@ class ActivityBaselineSeeder extends Seeder
 
     private const array WEEK_SCHEDULE = [['09:00', 180], ['13:00', 240]];
 
-    private const array HISTORY_SCHEDULE = [['09:00', 180], ['13:00', 120]];
+    private const array HISTORY_SCHEDULE = [['09:00', 120], ['13:00', 60]];
+
+    private const int INSERT_CHUNK = 2000;
+
+    /** @var list<array<string, mixed>> */
+    private array $activityRows = [];
+
+    /** @var list<array{int, int}> start timestamp and seconds of each work block to save as a time entry */
+    private array $blocks = [];
 
     /** @var array<string, array{name: string, timezone: ?string, usual: int, week: ?int, historyDays: int, changes: list<array{int, string, int, int}>}> */
     private const array PEOPLE = [
-        'mia'     => ['name' => 'Mia Lee', 'timezone' => 'America/Sao_Paulo', 'usual' => 70, 'week' => 70, 'historyDays' => 40, 'changes' => [[1, '09:00', 60, 30], [1, '13:10', 100, 35], [2, '11:40', 10, 20]]],
-        'gabriel' => ['name' => 'Gabriel Lima', 'timezone' => null, 'usual' => 70, 'week' => 60, 'historyDays' => 40, 'changes' => []],
-        'carla'   => ['name' => 'Carla Dias', 'timezone' => null, 'usual' => 70, 'week' => 62, 'historyDays' => 40, 'changes' => []],
-        'bruno'   => ['name' => 'Bruno Costa', 'timezone' => null, 'usual' => 70, 'week' => 71, 'historyDays' => 40, 'changes' => []],
-        'diego'   => ['name' => 'Diego Alves', 'timezone' => null, 'usual' => 60, 'week' => 66, 'historyDays' => 40, 'changes' => [[2, '10:00', 60, 90]]],
+        'mia'     => ['name' => 'Mia Lee', 'timezone' => 'America/Sao_Paulo', 'usual' => 70, 'week' => 70, 'historyDays' => 12, 'changes' => [[1, '09:00', 60, 30], [1, '13:10', 100, 35], [2, '11:40', 10, 20]]],
+        'gabriel' => ['name' => 'Gabriel Lima', 'timezone' => null, 'usual' => 70, 'week' => 60, 'historyDays' => 12, 'changes' => []],
+        'carla'   => ['name' => 'Carla Dias', 'timezone' => null, 'usual' => 70, 'week' => 62, 'historyDays' => 12, 'changes' => []],
+        'bruno'   => ['name' => 'Bruno Costa', 'timezone' => null, 'usual' => 70, 'week' => 71, 'historyDays' => 12, 'changes' => []],
+        'diego'   => ['name' => 'Diego Alves', 'timezone' => null, 'usual' => 60, 'week' => 66, 'historyDays' => 12, 'changes' => [[2, '10:00', 60, 90]]],
         'eva'     => ['name' => 'Eva Rocha', 'timezone' => null, 'usual' => 70, 'week' => 50, 'historyDays' => 5, 'changes' => []],
-        'helena'  => ['name' => 'Helena Martins', 'timezone' => null, 'usual' => 70, 'week' => null, 'historyDays' => 40, 'changes' => []],
+        'helena'  => ['name' => 'Helena Martins', 'timezone' => null, 'usual' => 70, 'week' => null, 'historyDays' => 12, 'changes' => []],
     ];
 
     public function run(): void
@@ -49,7 +56,7 @@ class ActivityBaselineSeeder extends Seeder
             return;
         }
 
-        $organization->run(function () use ($organization): void {
+        $organization->run(fn() => DB::transaction(function () use ($organization): void {
             $project = Project::query()->active()->orderBy('id')->first() ?? Project::factory()->create(['name' => 'Activity baseline demo']);
             $task    = Task::query()->where('project_id', $project->id)->where('title', 'Activity baseline demo')->first()
                 ?? Task::factory()->create(['project_id' => $project->id, 'title' => 'Activity baseline demo']);
@@ -57,7 +64,7 @@ class ActivityBaselineSeeder extends Seeder
             foreach (self::PEOPLE as $key => $person) {
                 $this->seedPerson($organization, $project, $task, $key, $person);
             }
-        });
+        }));
     }
 
     /** @param array{name: string, timezone: ?string, usual: int, week: ?int, historyDays: int, changes: list<array{int, string, int, int}>} $person */
@@ -66,12 +73,15 @@ class ActivityBaselineSeeder extends Seeder
         $user = $this->member($organization, $project, $key, $person);
         $this->forget($user);
 
+        $this->activityRows = [];
+        $this->blocks       = [];
+
         $timezone = $user->resolvedTimezone();
         $monday   = CarbonImmutable::now($timezone)->startOfWeek();
         $session  = TrackingSession::factory()->startedBy($user)->create(['task_id' => $task->id, 'started_at' => $monday->subWeeks(self::HISTORY_WEEKS)]);
 
         foreach ($this->historyDays($monday, $person['historyDays']) as $day) {
-            $this->work($user, $session, $project, $task, $day, self::HISTORY_SCHEDULE, fn(): int => $person['usual']);
+            $this->work($session, $day, self::HISTORY_SCHEDULE, fn(): int => $person['usual']);
         }
 
         for ($day = $monday; $day->lessThanOrEqualTo(CarbonImmutable::now($timezone)) && !$day->isWeekend(); $day = $day->addDay()) {
@@ -81,9 +91,11 @@ class ActivityBaselineSeeder extends Seeder
                 continue;
             }
 
-            $weekday = $monday->diffInDays($day);
-            $this->work($user, $session, $project, $task, $day, self::WEEK_SCHEDULE, fn(CarbonImmutable $minute): int => $this->activityAt($person, (int) $weekday, $minute));
+            $windows = $this->changeWindows($person['changes'], (int) $monday->diffInDays($day), $day);
+            $this->work($session, $day, self::WEEK_SCHEDULE, fn(int $timestamp): int => $this->activityAt($windows, $timestamp, (int) $person['week']));
         }
+
+        $this->save($user, $session, $project, $task);
     }
 
     /** @param array{name: string, timezone: ?string} $person */
@@ -133,68 +145,121 @@ class ActivityBaselineSeeder extends Seeder
         return $days;
     }
 
-    /** @param array{week: ?int, changes: list<array{int, string, int, int}>} $person */
-    private function activityAt(array $person, int $weekday, CarbonImmutable $minute): int
+    /**
+     * @param list<array{int, string, int, int}> $changes
+     * @return list<array{int, int, int}> start timestamp, end timestamp and activity of each change on that weekday
+     */
+    private function changeWindows(array $changes, int $weekday, CarbonImmutable $day): array
     {
-        foreach ($person['changes'] as [$changeDay, $from, $minutes, $activity]) {
-            $start = $minute->setTimeFromTimeString($from);
+        $windows = [];
 
-            if ($changeDay === $weekday && $minute->greaterThanOrEqualTo($start) && $minute->lessThan($start->addMinutes($minutes))) {
+        foreach ($changes as [$changeDay, $from, $minutes, $activity]) {
+            if ($changeDay !== $weekday) {
+                continue;
+            }
+
+            $start     = $day->setTimeFromTimeString($from);
+            $windows[] = [$start->getTimestamp(), $start->addMinutes($minutes)->getTimestamp(), $activity];
+        }
+
+        return $windows;
+    }
+
+    /** @param list<array{int, int, int}> $windows */
+    private function activityAt(array $windows, int $timestamp, int $usual): int
+    {
+        foreach ($windows as [$start, $end, $activity]) {
+            if ($timestamp >= $start && $timestamp < $end) {
                 return $activity;
             }
         }
 
-        return (int) $person['week'];
+        return $usual;
     }
 
     /**
+     * Collects the activity rows and time entry blocks of one day; `save()` writes them.
+     *
      * @param list<array{string, int}> $schedule
-     * @param callable(CarbonImmutable): int $activityAt
+     * @param callable(int): int $activityAt receives the minute's timestamp
      */
-    private function work(User $user, TrackingSession $session, Project $project, Task $task, CarbonImmutable $day, array $schedule, callable $activityAt): void
+    private function work(TrackingSession $session, CarbonImmutable $day, array $schedule, callable $activityAt): void
     {
-        $now = CarbonImmutable::now();
+        $now       = CarbonImmutable::now();
+        $nowStamp  = $now->getTimestamp();
+        $nowString = $now->format('Y-m-d H:i:s');
 
         foreach ($schedule as [$from, $minutes]) {
-            $start = $day->setTimeFromTimeString($from);
-            $rows  = [];
+            $startStamp = $day->setTimeFromTimeString($from)->getTimestamp();
+            $count      = 0;
 
             for ($offset = 0; $offset < $minutes; $offset++) {
-                $minute = $start->addMinutes($offset);
+                $timestamp = $startStamp + $offset * 60;
 
-                if ($minute->greaterThan($now)) {
+                if ($timestamp > $nowStamp) {
                     break;
                 }
 
-                [$keyboard, $mouse] = $this->inputSplit($activityAt($minute), $offset);
+                [$keyboard, $mouse] = $this->inputSplit($activityAt($timestamp), $offset);
 
-                $rows[] = [
+                $this->activityRows[] = [
                     'organization_id'           => $session->organization_id,
                     'tracking_session_id'       => $session->id,
                     'keyboard_activity_percent' => $keyboard,
                     'mouse_activity_percent'    => $mouse,
-                    'captured_at'               => $minute->utc()->format('Y-m-d H:i:s'),
-                    'created_at'                => $now,
-                    'updated_at'                => $now,
+                    'captured_at'               => gmdate('Y-m-d H:i:s', $timestamp),
+                    'created_at'                => $nowString,
+                    'updated_at'                => $nowString,
                 ];
+
+                $count++;
             }
 
-            if ($rows === []) {
-                continue;
+            if ($count > 0) {
+                $this->blocks[] = [$startStamp, $count * 60];
             }
+        }
+    }
 
-            foreach (array_chunk($rows, 1000) as $chunk) {
-                DB::table('activities')->insert($chunk);
-            }
+    /** Writes the collected activity, time entries and tracking session periods in a few large inserts. */
+    private function save(User $user, TrackingSession $session, Project $project, Task $task): void
+    {
+        foreach (array_chunk($this->activityRows, self::INSERT_CHUNK) as $chunk) {
+            DB::table('activities')->insert($chunk);
+        }
 
-            $entry = $this->timeEntry($user, $project, $task, $start, count($rows) * 60);
+        $now     = CarbonImmutable::now()->format('Y-m-d H:i:s');
+        $entries = array_map(fn(array $block): array => [
+            'organization_id'  => $session->organization_id,
+            'project_id'       => $project->id,
+            'task_id'          => $task->id,
+            'user_id'          => $user->id,
+            'started_at'       => gmdate('Y-m-d H:i:s', $block[0]),
+            'ended_at'         => gmdate('Y-m-d H:i:s', $block[0] + $block[1]),
+            'captured_seconds' => $block[1],
+            'tracked_seconds'  => $block[1],
+            'created_at'       => $now,
+            'updated_at'       => $now,
+        ], $this->blocks);
 
-            TrackingSessionPeriod::query()->create([
-                'tracking_session_id' => $session->id,
-                'time_entry_id'       => $entry->id,
-                'started_at'          => $entry->started_at,
-                'ended_at'            => $entry->ended_at,
-            ]);
+        foreach (array_chunk($entries, self::INSERT_CHUNK) as $chunk) {
+            DB::table('time_entries')->insert($chunk);
+        }
+
+        $entryIds = DB::table('time_entries')->where('user_id', $user->id)->pluck('id', 'started_at')
+            ->mapWithKeys(fn(int $id, string $startedAt): array => [substr($startedAt, 0, 19) => $id]);
+
+        $periods = array_map(fn(array $entry): array => [
+            'tracking_session_id' => $session->id,
+            'time_entry_id'       => $entryIds[$entry['started_at']],
+            'started_at'          => $entry['started_at'] . '.000',
+            'ended_at'            => $entry['ended_at'] . '.000',
+            'created_at'          => $now . '.000',
+            'updated_at'          => $now . '.000',
+        ], $entries);
+
+        foreach (array_chunk($periods, self::INSERT_CHUNK) as $chunk) {
+            DB::table('tracking_session_periods')->insert($chunk);
         }
     }
 
