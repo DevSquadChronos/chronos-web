@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Http\Requests\Reports;
 
+use App\Enums\EstimateGroup;
 use App\Enums\ReportPeriod;
 use App\Enums\ReportTab;
 use App\Models\Organization;
@@ -40,17 +41,18 @@ class ReportsRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'period'    => ['nullable', Rule::enum(ReportPeriod::class)],
-            'start'     => ['required_if:period,range', 'nullable', 'date_format:Y-m-d'],
-            'end'       => ['required_if:period,range', 'nullable', 'date_format:Y-m-d', 'after_or_equal:start'],
-            'tab'       => ['nullable', Rule::enum(ReportTab::class)],
-            'team'      => ['array', 'max:' . self::MAX_FILTER_VALUES],
-            'team.*'    => ['string'],
-            'person'    => ['array', 'max:' . self::MAX_FILTER_VALUES],
-            'person.*'  => ['integer', 'min:1'],
-            'project'   => ['array', 'max:' . self::MAX_FILTER_VALUES],
-            'project.*' => ['integer', 'min:1'],
-            'log_page'  => ['nullable', 'integer', 'min:1'],
+            'period'         => ['nullable', Rule::enum(ReportPeriod::class)],
+            'start'          => ['required_if:period,range', 'nullable', 'date_format:Y-m-d'],
+            'end'            => ['required_if:period,range', 'nullable', 'date_format:Y-m-d', 'after_or_equal:start'],
+            'tab'            => ['nullable', Rule::enum(ReportTab::class)],
+            'estimate_group' => ['nullable', Rule::enum(EstimateGroup::class)],
+            'team'           => ['array', 'max:' . self::MAX_FILTER_VALUES],
+            'team.*'         => ['string'],
+            'person'         => ['array', 'max:' . self::MAX_FILTER_VALUES],
+            'person.*'       => ['integer', 'min:1'],
+            'project'        => ['array', 'max:' . self::MAX_FILTER_VALUES],
+            'project.*'      => ['integer', 'min:1'],
+            'log_page'       => ['nullable', 'integer', 'min:1'],
         ];
     }
 
@@ -82,6 +84,11 @@ class ReportsRequest extends FormRequest
     public function tab(): ReportTab
     {
         return $this->enum('tab', ReportTab::class) ?? ReportTab::default();
+    }
+
+    public function estimateGroup(): EstimateGroup
+    {
+        return $this->enum('estimate_group', EstimateGroup::class) ?? EstimateGroup::default();
     }
 
     public function rangeStart(): ?string

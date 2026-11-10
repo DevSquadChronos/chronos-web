@@ -2,6 +2,7 @@ import { Head, usePage } from '@inertiajs/react';
 import { Users } from 'lucide-react';
 import SectionEmptyState from '@/components/dashboard/section-empty-state';
 import ActivityBaselineTab from '@/components/reports/activity-baseline/activity-baseline-tab';
+import EstimatesTab from '@/components/reports/estimates-tab';
 import ManualTimeTab from '@/components/reports/manual-time/manual-time-tab';
 import OverviewTab from '@/components/reports/overview/overview-tab';
 import ReportDateRange from '@/components/reports/report-date-range';
@@ -11,7 +12,10 @@ import TodayTab from '@/components/reports/today/today-tab';
 import { Button } from '@/components/ui/button';
 import { useAutoSaveTimezone } from '@/hooks/use-auto-save-timezone';
 import { useReportQuery } from '@/hooks/use-report-query';
+import { formatDateRange } from '@/lib/calendar';
 import { cn } from '@/lib/utils';
+import { exportMethod as estimatesExport } from '@/routes/reports/estimates';
+import { queue as queueEstimatesExport } from '@/routes/reports/estimates/export';
 import type { Organization } from '@/types';
 import type { ReportsPageProps } from '@/types/reports';
 
@@ -39,6 +43,9 @@ export default function Reports() {
         projectOptions,
         personOptions,
         hasPeople,
+        estimateGroup,
+        estimates,
+        estimatesExportLimit,
     } = usePage<PageProps>().props;
     const organization =
         organizations.find(
@@ -55,6 +62,7 @@ export default function Reports() {
         setPreset,
         setRange,
         setTab,
+        setEstimateGroup,
         setTeam,
         setPerson,
         setProject,
@@ -64,6 +72,7 @@ export default function Reports() {
         startDate: window.startDate,
         endDate: window.endDate,
         tab,
+        estimateGroup,
         filters,
     });
 
@@ -133,6 +142,24 @@ export default function Reports() {
                         <ManualTimeTab
                             organization={organization}
                             query={query}
+                        />
+                    ) : hasPeople && tab === 'estimates' ? (
+                        <EstimatesTab
+                            estimates={estimates}
+                            periodLabel={formatDateRange(
+                                window.startDate,
+                                window.endDate,
+                            )}
+                            exportUrl={estimatesExport.url(
+                                { organization },
+                                { query },
+                            )}
+                            queueExportUrl={queueEstimatesExport.url({
+                                organization,
+                            })}
+                            exportQuery={query}
+                            exportLimit={estimatesExportLimit}
+                            onGroupChange={setEstimateGroup}
                         />
                     ) : hasPeople ? (
                         <div className="rounded-2xl border border-dashed border-border px-6 py-12 text-center text-sm font-medium text-muted-foreground">

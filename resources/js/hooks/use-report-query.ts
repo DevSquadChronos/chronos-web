@@ -2,6 +2,7 @@ import { router } from '@inertiajs/react';
 import { useMemo } from 'react';
 import { index as reportsIndex } from '@/routes/reports';
 import type {
+    EstimateGroup,
     ReportFilters,
     ReportPeriod,
     ReportPreset,
@@ -16,6 +17,7 @@ type Options = {
     startDate: string;
     endDate: string;
     tab: string;
+    estimateGroup: EstimateGroup;
     filters: Readonly<ReportFilters>;
 };
 
@@ -31,16 +33,17 @@ function listOf(value: string | null): string[] {
 
 export function useReportQuery(
     organization: string,
-    { period, startDate, endDate, tab, filters }: Options,
+    { period, startDate, endDate, tab, estimateGroup, filters }: Options,
 ) {
     const filterQuery = useMemo<ReportQuery>(
         () => ({
             tab,
+            ...(tab === 'estimates' && { estimate_group: estimateGroup }),
             team: filters.teams,
             person: filters.people,
             project: filters.projects,
         }),
-        [tab, filters],
+        [tab, estimateGroup, filters],
     );
 
     const query = useMemo<ReportQuery>(
@@ -66,6 +69,11 @@ export function useReportQuery(
         setRange: (start: string, end: string) =>
             visit({ ...filterQuery, period: 'range', start, end }),
         setTab: (next: string) => visit({ ...query, tab: next }),
+        setEstimateGroup: (group: EstimateGroup) =>
+            visit(
+                { ...query, estimate_group: group },
+                { only: ['estimates', 'estimateGroup'], preserveState: true },
+            ),
         setTeam: (team: string | null) =>
             visit({ ...query, team: listOf(team) }),
         setPerson: (person: string | null) =>

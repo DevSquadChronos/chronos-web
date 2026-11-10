@@ -132,11 +132,48 @@ export type ReportsPageProps = {
     projectOptions: ProjectOption[];
     personOptions: ReportPersonOptionGroups;
     hasPeople: boolean;
+    estimateGroup: EstimateGroup;
+    estimates: EstimatesReport | null;
+    estimatesExportLimit: number;
     baseline?: BaselineRow[];
     hoursByProject?: HoursByProject;
     manualTimeSummary?: ManualTimeSummary;
     manualEditLog?: ManualEditLog;
     overview?: OverviewReport;
+};
+
+export type EstimateGroup = 'sprint' | 'epic' | 'task';
+
+export type EstimateAccuracy = 'on_plan' | 'over' | 'under';
+
+export type EstimateRow = {
+    key: string;
+    label: string;
+    taskKey: string | null;
+    project: { id: number; name: string } | null;
+    taskCount: number;
+    points: number;
+    estimatedSeconds: number;
+    trackedSeconds: number;
+    differenceSeconds: number;
+    deviation: number;
+    accuracy: EstimateAccuracy;
+};
+
+export type EstimatesTotal = {
+    taskCount: number;
+    points: number;
+    estimatedSeconds: number;
+    trackedSeconds: number;
+    differenceSeconds: number;
+    percentOfEstimate: number;
+};
+
+export type EstimatesReport = {
+    group: EstimateGroup;
+    rows: EstimateRow[];
+    total: EstimatesTotal;
+    unpointedCount: number;
 };
 
 export type ReportFlag =

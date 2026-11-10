@@ -7,6 +7,9 @@ use App\Models\Role;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Str;
 
 use function Pest\Laravel\actingAs;
 
@@ -41,6 +44,61 @@ test('a user of one organization cannot open the reports of another', function (
     actingAs($ownerA)
         ->get(reportsUrl($ownerB->currentOrganization))
         ->assertNotFound();
+});
+
+test('estimates never include another organization jira tasks or tracked time', function (): void {
+    ['owner' => $ownerA, 'organization' => $organizationA, 'project' => $projectA] = reportsOrganization();
+
+    $ownerB        = User::factory()->withOrganization(role: DefaultOrganizationRoles::OWNER)->create();
+    $organizationB = $ownerB->currentOrganization;
+    $projectB      = $organizationB->run(fn() => Project::factory()->create());
+
+    estimateTask($organizationA, $projectA, 'APO-1', 2, 3600);
+    estimateTask($organizationB, $projectB, 'SEC-1', 5, 7200);
+
+    $estimates = estimatesProps($ownerA, ['project' => [$projectB->id]]);
+
+    expect(array_column($estimates['rows'], 'key'))->toBe(['APO-1'])
+        ->and($estimates['total']['trackedSeconds'])->toBe(3600);
+});
+
+test('the estimates export never includes another organization tasks', function (): void {
+    ['owner' => $ownerA, 'organization' => $organizationA, 'project' => $projectA] = reportsOrganization();
+
+    $ownerB        = User::factory()->withOrganization(role: DefaultOrganizationRoles::OWNER)->create();
+    $organizationB = $ownerB->currentOrganization;
+    $projectB      = $organizationB->run(fn() => Project::factory()->create());
+
+    estimateTask($organizationA, $projectA, 'APO-1', 2);
+    estimateTask($organizationB, $projectB, 'SEC-1', 5);
+
+    $csv = actingAs($ownerA)
+        ->get(route('reports.estimates.export', ['organization' => $organizationA->slug, 'estimate_group' => 'task', 'project' => [$projectB->id]]))
+        ->assertOk()
+        ->streamedContent();
+
+    expect($csv)->toContain('APO-1')->not->toContain('SEC-1');
+});
+
+test('an export link never serves a file stored for another organization', function (): void {
+    Storage::fake();
+
+    ['organization' => $organizationA] = reportsOrganization();
+
+    $ownerB        = User::factory()->withOrganization(role: DefaultOrganizationRoles::OWNER)->create();
+    $organizationB = $ownerB->currentOrganization;
+    $export        = (string) Str::uuid();
+
+    Storage::put("exports/{$organizationA->id}/estimates/{$export}.csv", 'secret');
+
+    $url = URL::temporarySignedRoute('reports.estimates.download', now()->addDay(), [
+        'organization' => $organizationB->slug,
+        'export'       => $export,
+        'group'        => 'task',
+        'user'         => $ownerB->id,
+    ]);
+
+    actingAs($ownerB)->get($url)->assertRedirect(reportsUrl($organizationB, ['tab' => 'estimates']));
 });
 
 test('manual time never includes another organization', function (): void {
