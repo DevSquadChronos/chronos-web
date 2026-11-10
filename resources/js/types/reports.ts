@@ -52,6 +52,87 @@ export type ReportsPageProps = {
     hasPeople: boolean;
     manualTimeSummary?: ManualTimeSummary;
     manualEditLog?: ManualEditLog;
+    overview?: OverviewReport;
+};
+
+export type ReportFlag =
+    | 'below-expected'
+    | 'above-expected'
+    | 'low-activity'
+    | 'high-manual';
+
+export type OverviewDayState =
+    | 'expected'
+    | 'over'
+    | 'short'
+    | 'missing'
+    | 'weekend-off'
+    | 'pto'
+    | 'in-progress';
+
+export type OverviewDay = {
+    date: string;
+    isWeekend: boolean;
+};
+
+export type OverviewPersonDay = {
+    seconds: number;
+    state: OverviewDayState;
+};
+
+export type OverviewPerson = {
+    id: number;
+    name: string;
+    avatar: string | null;
+    role: string | null;
+    trackedSeconds: number;
+    idleSeconds: number;
+    manualSeconds: number;
+    idlePercent: number;
+    manualPercent: number;
+    activityPercent: number | null;
+    expectedSeconds: number;
+    flags: ReportFlag[];
+    days: OverviewPersonDay[];
+};
+
+export type OverviewReport = {
+    days: OverviewDay[];
+    people: OverviewPerson[];
+    totals: {
+        trackedSeconds: number;
+        idleSeconds: number;
+        manualSeconds: number;
+        idlePercent: number;
+        manualPercent: number;
+        activityPercent: number | null;
+        belowCount: number;
+        aboveCount: number;
+        flaggedCount: number;
+    };
+};
+
+export type TodayStatus = 'working' | 'paused' | 'not_started' | 'time_off';
+
+export type TodayBand = {
+    startedAt: string;
+    endedAt: string;
+    label: string;
+};
+
+export type TodayRow = {
+    userId: number;
+    name: string;
+    avatar: string | null;
+    timezone: string;
+    date: string;
+    status: TodayStatus;
+    pausedSince: string | null;
+    workedSeconds: number;
+    startedAt: string | null;
+    expectedEndAt: string | null;
+    leftSeconds: number;
+    bands: TodayBand[];
 };
 
 export type ManualTimeRow = {

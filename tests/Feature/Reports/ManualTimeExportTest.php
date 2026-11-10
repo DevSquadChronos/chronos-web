@@ -18,7 +18,7 @@ test('the manual hours export matches the table and ends with a totals row', fun
     manualTimeAdded($organization, $alice, $project, 5 * 3600, '2026-10-22 09:00:00');
     manualTimeEntry($organization, $bruno, $project, 8 * 3600);
 
-    $response = actingAs($owner)->get(reportsExportUrl($organization, 'summary'))
+    $response = actingAs($owner)->get(reportsManualTimeExportUrl($organization, 'summary'))
         ->assertOk()
         ->assertHeader('Content-Type', 'text/csv; charset=UTF-8')
         ->assertDownload('chronos-manual-time-2026-10-19-2026-10-25.csv');
@@ -40,7 +40,7 @@ test('the manual hours export follows the filters', function (): void {
     manualTimeAdded($organization, $alice, $project, 3600);
     manualTimeAdded($organization, reportsMember($organization, 'Bruno Dev'), $project, 3600);
 
-    $rows = reportsCsvRows(actingAs($owner)->get(reportsExportUrl($organization, 'summary', ['person' => [$alice->id]])));
+    $rows = reportsCsvRows(actingAs($owner)->get(reportsManualTimeExportUrl($organization, 'summary', ['person' => [$alice->id]])));
 
     expect(array_column($rows, 0))->toBe(['Person', 'Alice Dev', 'Total']);
 });
@@ -55,11 +55,11 @@ test('both exports follow a custom range', function (): void {
 
     $range = ['period' => 'range', 'start' => '2026-10-05', 'end' => '2026-10-11'];
 
-    $summary = actingAs($owner)->get(reportsExportUrl($organization, 'summary', $range))
+    $summary = actingAs($owner)->get(reportsManualTimeExportUrl($organization, 'summary', $range))
         ->assertOk()
         ->assertDownload('chronos-manual-time-2026-10-05-2026-10-11.csv');
 
-    $log = actingAs($owner)->get(reportsExportUrl($organization, 'log', $range))
+    $log = actingAs($owner)->get(reportsManualTimeExportUrl($organization, 'log', $range))
         ->assertOk()
         ->assertDownload('chronos-edit-log-2026-10-05-2026-10-11.csv');
 
@@ -82,7 +82,7 @@ test('the edit log export lists every matching change, newest first, ignoring th
         'after'  => manualTimeSnapshot('2026-10-21 09:00:00', '2026-10-21 10:30:00', $project->id),
     ], '2026-10-23 08:15:00', $owner, 'Client call ran long');
 
-    $response = actingAs($owner)->get(reportsExportUrl($organization, 'log', ['log_page' => 2]))
+    $response = actingAs($owner)->get(reportsManualTimeExportUrl($organization, 'log', ['log_page' => 2]))
         ->assertOk()
         ->assertDownload('chronos-edit-log-2026-10-19-2026-10-25.csv');
 
@@ -106,7 +106,7 @@ test('added and deleted changes leave the missing side empty', function (): void
         'after'  => [],
     ], '2026-10-23 10:00:00');
 
-    $rows = reportsCsvRows(actingAs($owner)->get(reportsExportUrl($organization, 'log')));
+    $rows = reportsCsvRows(actingAs($owner)->get(reportsManualTimeExportUrl($organization, 'log')));
 
     expect(array_map(fn(array $row) => array_slice($row, 3, 4), array_slice($rows, 1)))->toBe([
         ['Deleted', '11:00 – 11:45', '', '-0h 45m'],
@@ -122,8 +122,8 @@ test('text that a spreadsheet would run as a formula is escaped', function (): v
 
     manualTimeAdjustment($organization, $entry, TimeEntryAdjustmentAction::Created, reason: '=HYPERLINK("http://evil.test")');
 
-    $log     = reportsCsvRows(actingAs($owner)->get(reportsExportUrl($organization, 'log')));
-    $summary = reportsCsvRows(actingAs($owner)->get(reportsExportUrl($organization, 'summary')));
+    $log     = reportsCsvRows(actingAs($owner)->get(reportsManualTimeExportUrl($organization, 'log')));
+    $summary = reportsCsvRows(actingAs($owner)->get(reportsManualTimeExportUrl($organization, 'summary')));
 
     expect($log[1][1])->toBe("'=Alice Dev")
         ->and($log[1][8])->toBe("'=HYPERLINK(\"http://evil.test\")")
@@ -146,8 +146,8 @@ test('a product manager exports only the people in their scope', function (): vo
     manualTimeAdded($organization, $alice, $shared, 3600);
     manualTimeAdded($organization, $bob, $other, 3600);
 
-    $summary = reportsCsvRows(actingAs($manager)->get(reportsExportUrl($organization, 'summary', ['person' => [$bob->id]])));
-    $log     = reportsCsvRows(actingAs($manager)->get(reportsExportUrl($organization, 'log')));
+    $summary = reportsCsvRows(actingAs($manager)->get(reportsManualTimeExportUrl($organization, 'summary', ['person' => [$bob->id]])));
+    $log     = reportsCsvRows(actingAs($manager)->get(reportsManualTimeExportUrl($organization, 'log')));
 
     expect(array_column($summary, 0))->toBe(['Person', 'Alice Peer', 'Total'])
         ->and(array_column($log, 1))->toBe(['Person', 'Alice Peer']);
@@ -157,14 +157,14 @@ test('a developer cannot export', function (string $export): void {
     ['organization' => $organization] = reportsOrganization();
 
     actingAs(activeMemberOf($organization))
-        ->get(reportsExportUrl($organization, $export))
+        ->get(reportsManualTimeExportUrl($organization, $export))
         ->assertForbidden();
 })->with(['summary', 'log']);
 
 test('the exports are throttled to ten requests a minute', function (string $export): void {
     ['owner' => $owner, 'organization' => $organization] = reportsOrganization();
 
-    $url = reportsExportUrl($organization, $export);
+    $url = reportsManualTimeExportUrl($organization, $export);
 
     foreach (range(1, 10) as $_) {
         actingAs($owner)->get($url)->assertOk();
@@ -176,6 +176,6 @@ test('the exports are throttled to ten requests a minute', function (string $exp
 test('an export with nothing to show still has its header', function (): void {
     ['owner' => $owner, 'organization' => $organization] = reportsOrganization();
 
-    expect(reportsCsvRows(actingAs($owner)->get(reportsExportUrl($organization, 'log'))))
+    expect(reportsCsvRows(actingAs($owner)->get(reportsManualTimeExportUrl($organization, 'log'))))
         ->toBe([['Day', 'Person', 'Changed at', 'Change', 'Before', 'After', 'Difference', 'Changed by', 'Reason']]);
 });

@@ -6,6 +6,7 @@ use App\Actions\Alerts\EvaluateAlerts;
 use App\Enums\AlertRecipient;
 use App\Enums\OrganizationPermission;
 use App\Enums\TimeEntryAdjustmentAction;
+use App\Models\Activity;
 use App\Models\Alert;
 use App\Models\Organization;
 use App\Models\Project;
@@ -13,10 +14,12 @@ use App\Models\SigningKey;
 use App\Models\Task;
 use App\Models\TimeEntry;
 use App\Models\TimeEntryAdjustment;
+use App\Models\TrackingSession;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Factories\Sequence;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -613,7 +616,7 @@ function manualTimeAdded(Organization $organization, User $user, Project $projec
 }
 
 /** @param array<string, mixed> $query */
-function reportsExportUrl(Organization $organization, string $export, array $query = []): string
+function reportsManualTimeExportUrl(Organization $organization, string $export, array $query = []): string
 {
     return route("reports.manual-time.{$export}-export", ['organization' => $organization->slug, ...$query]);
 }
@@ -636,9 +639,94 @@ function reportsCsvRows(TestResponse $response): array
     return $rows;
 }
 
-function reportsTrack(Organization $organization, User $user, Project $project, string $startedAt = '2026-10-21 10:00:00'): void
+/** @param array<string, mixed> $attributes */
+function reportsTrack(Organization $organization, User $user, Project $project, string $startedAt = '2026-10-21 10:00:00', int $seconds = 600, array $attributes = []): void
 {
-    userDashboardEntry($organization, $user, CarbonImmutable::parse($startedAt, 'UTC'), 600, ['project_id' => $project->id]);
+    userDashboardEntry($organization, $user, CarbonImmutable::parse($startedAt, 'UTC'), $seconds, ['project_id' => $project->id, ...$attributes]);
+}
+
+function reportsPto(Organization $organization, User $user, string $startedAt): void
+{
+    $organization->run(fn() => TimeEntry::factory()->pto()->create([
+        'user_id'    => $user->id,
+        'started_at' => CarbonImmutable::parse($startedAt, 'UTC'),
+    ]));
+}
+
+/**
+ * @param array<string, mixed> $query
+ * @return array<string, mixed>
+ */
+function reportsOverview(User $viewer, array $query = []): array
+{
+    $url  = reportsUrl($viewer->currentOrganization, $query);
+    $page = actingAs($viewer)->get($url)->assertOk()->viewData('page');
+
+    /** @var array<string, mixed> $overview */
+    $overview = actingAs($viewer)
+        ->get($url, [
+            'X-Inertia-Version'           => $page['version'],
+            'X-Inertia-Partial-Component' => 'reports/index',
+            'X-Inertia-Partial-Data'      => 'overview',
+        ])
+        ->assertOk()
+        ->viewData('page')['props']['overview'];
+
+    return $overview;
+}
+
+/**
+ * @param array<string, mixed> $overview
+ * @return array<string, array<string, mixed>>
+ */
+function reportsOverviewPeople(array $overview): array
+{
+    return collect($overview['people'])->keyBy('name')->all();
+}
+
+function reportsSession(Organization $organization, User $user, Project $project): TrackingSession
+{
+    return $organization->run(fn() => TrackingSession::factory()->startedBy($user)->create([
+        'task_id' => Task::factory()->create(['project_id' => $project->id])->id,
+    ]));
+}
+
+function reportsSamples(Organization $organization, TrackingSession $session, string $capturedAt, int $mouse, int $keyboard = 0, int $count = 1): void
+{
+    $start = CarbonImmutable::parse($capturedAt, 'UTC');
+
+    $organization->run(fn() => Activity::factory()
+        ->count($count)
+        ->forSession($session)
+        ->sequence(fn(Sequence $sequence) => ['captured_at' => $start->addMinutes($sequence->index)])
+        ->create(['mouse_activity_percent' => $mouse, 'keyboard_activity_percent' => $keyboard]));
+}
+
+/** @param array<string, mixed> $query */
+function reportsExportUrl(Organization $organization, string $export, array $query = []): string
+{
+    return route('reports.export', ['organization' => $organization->slug, 'export' => $export, ...$query]);
+}
+
+/**
+ * @param TestResponse<Symfony\Component\HttpFoundation\Response> $response
+ * @return array<int, array<int, string|null>>
+ */
+function reportsCsv(TestResponse $response): array
+{
+    $stream = fopen('php://memory', 'r+');
+    fwrite($stream, $response->assertOk()->streamedContent());
+    rewind($stream);
+
+    $rows = [];
+
+    while (($row = fgetcsv($stream, null, ',', '"', '')) !== false) {
+        $rows[] = $row;
+    }
+
+    fclose($stream);
+
+    return $rows;
 }
 
 /** @return array{Organization, User, Alert, Task} */

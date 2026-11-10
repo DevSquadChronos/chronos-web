@@ -19,7 +19,7 @@ class BuildDashboardExportRows
 
     public const array TEAM_HEADER = ['Person', ...self::USER_HEADER];
 
-    private const array FORMULA_TRIGGERS = ['=', '+', '-', '@', "\t", "\r"];
+    public const array FORMULA_TRIGGERS = ['=', '+', '-', '@', "\t", "\r"];
 
     /**
      * @param array<int, int> $userIds
@@ -86,7 +86,7 @@ class BuildDashboardExportRows
             $startedAt->format('H:i'),
             $endedAt->copy()->setTimezone($timezone)->format('H:i'),
             $this->duration($entry->tracked_seconds),
-            $this->escapeFormula($entry->project->name),
+            $this->escapeFormula($entry->project->name ?? __('PTO')),
             $this->escapeFormula($entry->task->title ?? 'No task'),
             $entry->isManuallyAdjusted() ? 'Manually adjusted' : 'Worked',
         ];

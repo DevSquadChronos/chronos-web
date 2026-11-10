@@ -1,5 +1,7 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { cn } from '@/lib/utils';
 import type { ReportTabOption } from '@/types/reports';
 
 const TRIGGER_CLASSES =
@@ -13,6 +15,28 @@ type Props = {
 };
 
 export default function ReportTabs({ tabs, value, onChange, children }: Props) {
+    const listRef = useRef<HTMLDivElement>(null);
+    const [hasMoreToScroll, setHasMoreToScroll] = useState(false);
+
+    const updateScrollHint = useCallback(() => {
+        const list = listRef.current;
+
+        if (list === null) {
+            return;
+        }
+
+        setHasMoreToScroll(
+            list.scrollLeft + list.clientWidth < list.scrollWidth - 1,
+        );
+    }, []);
+
+    useEffect(() => {
+        updateScrollHint();
+        window.addEventListener('resize', updateScrollHint);
+
+        return () => window.removeEventListener('resize', updateScrollHint);
+    }, [tabs, updateScrollHint]);
+
     return (
         <Tabs
             value={value}
@@ -25,9 +49,15 @@ export default function ReportTabs({ tabs, value, onChange, children }: Props) {
         >
             <div className="border-b border-border">
                 <TabsList
+                    ref={listRef}
+                    onScroll={updateScrollHint}
                     variant="line"
                     aria-label="Report tabs"
-                    className="-mb-px h-9! gap-6 rounded-none p-0"
+                    className={cn(
+                        '-mb-px h-9! w-full [scrollbar-width:none] gap-6 rounded-none p-0 [&::-webkit-scrollbar]:hidden',
+                        hasMoreToScroll &&
+                            '[mask-image:linear-gradient(to_right,black_calc(100%-2.5rem),transparent)]',
+                    )}
                 >
                     {tabs.map((tab) => (
                         <TabsTrigger

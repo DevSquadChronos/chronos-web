@@ -21,7 +21,7 @@ type Props = {
     readonly children?: ReactNode;
 };
 
-function MetricCard({
+export function MetricCard({
     label,
     icon: Icon,
     value,
