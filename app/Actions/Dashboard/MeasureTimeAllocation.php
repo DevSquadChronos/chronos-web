@@ -13,14 +13,13 @@ class MeasureTimeAllocation
     private const float INSIGHT_TEAM_SHARE = 0.5;
 
     public function __construct(
-        private readonly MeasureTrackedTime $measureTrackedTime,
         private readonly ResolveMemberRoles $resolveMemberRoles,
     ) {}
 
     /** @return array<string, mixed> */
     public function handle(CompanyDashboardQueryDTO $query): array
     {
-        $measured = $this->measureTrackedTime->perPerson($query->userIds, $query->window);
+        $measured = $query->trackedTime();
 
         $tracked   = array_sum(array_column($measured, 'trackedSeconds'));
         $idle      = array_sum(array_column($measured, 'idleSeconds'));

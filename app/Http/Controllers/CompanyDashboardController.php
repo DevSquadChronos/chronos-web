@@ -29,7 +29,7 @@ class CompanyDashboardController
             'timezone'    => $query->window->timezone,
             'previous'    => ['startDate' => $query->previous->startDate, 'endDate' => $query->previous->endDate],
             'filters'     => ['role' => $query->roleSlug],
-            'roles'       => $this->rolesWithMembers($organization),
+            'roles'       => fn() => $this->rolesWithMembers($organization),
             'companyName' => $organization->name,
             ...$this->deferredWidgets($query),
         ]);
@@ -58,7 +58,7 @@ class CompanyDashboardController
     {
         return collect(CompanyDashboardWidget::cases())
             ->mapWithKeys(fn(CompanyDashboardWidget $widget) => [
-                $widget->value => Inertia::defer(fn() => $widget->measure($query), $widget->value),
+                $widget->value => Inertia::defer(fn() => $widget->measure($query), $widget->group()),
             ])
             ->all();
     }

@@ -23,6 +23,17 @@ enum CompanyDashboardWidget: string
     case Focus          = 'focus';
     case Risk           = 'risk';
 
+    /**
+     * Widgets built from the same per-person tracked time share one deferred request.
+     */
+    public function group(): string
+    {
+        return match ($this) {
+            self::Kpis, self::TimeAllocation, self::Utilization => 'time',
+            default                                             => $this->value,
+        };
+    }
+
     /** @return array<int, string> */
     public static function slots(): array
     {

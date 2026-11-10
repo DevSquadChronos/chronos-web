@@ -2,12 +2,13 @@
 
 declare(strict_types = 1);
 
-use App\Enums\CompanyDashboardWidget;
+use App\Actions\Dashboard\MeasureTrackedTime;
 use App\Models\Role;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Illuminate\Support\Carbon;
 use Inertia\Testing\AssertableInertia as Assert;
+use Mockery\MockInterface;
 
 use function Pest\Laravel\actingAs;
 
@@ -22,7 +23,13 @@ test('the page carries the header context, team options and an export link, with
     $response = actingAs($owner)->get(companyDashboardUrl($organization, ['role' => DefaultOrganizationRoles::MANAGER]))
         ->assertOk();
 
-    expect(array_keys($response->viewData('page')['deferredProps']))->toEqualCanonicalizing(CompanyDashboardWidget::slots());
+    expect($response->viewData('page')['deferredProps'])->toEqual([
+        'time'          => ['kpis', 'timeAllocation', 'utilization'],
+        'timeByProject' => ['timeByProject'],
+        'overwork'      => ['overwork'],
+        'focus'         => ['focus'],
+        'risk'          => ['risk'],
+    ]);
 
     $response
         ->assertInertia(fn(Assert $page) => $page
@@ -37,6 +44,29 @@ test('the page carries the header context, team options and an export link, with
                 ['slug' => DefaultOrganizationRoles::MANAGER, 'name' => 'Product Manager'],
             ])
             ->missing('kpis'));
+});
+
+test('the time widgets load together and measure the current period once', function (): void {
+    $owner = User::factory()->withOrganization()->create();
+    activeMemberOf($owner->currentOrganization);
+
+    $url  = companyDashboardUrl($owner->currentOrganization);
+    $page = actingAs($owner)->get($url)->assertOk()->viewData('page');
+
+    // One call for the current period, shared by the three widgets, and one for the KPI comparison.
+    $this->partialMock(MeasureTrackedTime::class, function (MockInterface $mock): void {
+        $mock->shouldReceive('perPerson')->twice()->passthru();
+    });
+
+    actingAs($owner)
+        ->get($url, [
+            'X-Inertia'                   => 'true',
+            'X-Inertia-Version'           => $page['version'],
+            'X-Inertia-Partial-Component' => 'dashboard/company',
+            'X-Inertia-Partial-Data'      => 'kpis,timeAllocation,utilization',
+        ])
+        ->assertOk()
+        ->assertJsonStructure(['props' => ['kpis', 'timeAllocation', 'utilization']]);
 });
 
 test('a team that does not belong to the workspace is rejected', function (): void {

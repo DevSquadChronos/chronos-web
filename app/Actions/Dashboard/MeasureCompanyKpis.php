@@ -19,8 +19,8 @@ class MeasureCompanyKpis
     /** @return array<string, mixed> */
     public function handle(CompanyDashboardQueryDTO $query): array
     {
-        $current  = $this->totals($query->userIds, $query->window);
-        $previous = $this->totals($query->userIds, $query->previous);
+        $current  = $this->totals($query->trackedTime(), $query->window);
+        $previous = $this->totals($this->measureTrackedTime->perPerson($query->userIds, $query->previous), $query->previous);
 
         $hasPrevious = $previous['tracked'] > 0;
 
@@ -37,14 +37,12 @@ class MeasureCompanyKpis
     }
 
     /**
-     * @param list<int> $userIds
+     * @param array<int, array{trackedSeconds: int, manualSeconds: int, idleSeconds: int}> $measured
      *
      * @return array{tracked: int, avgPerPersonDay: int, idlePercent: float}
      */
-    private function totals(array $userIds, DashboardWindowDTO $window): array
+    private function totals(array $measured, DashboardWindowDTO $window): array
     {
-        $measured = $this->measureTrackedTime->perPerson($userIds, $window);
-
         $tracked  = array_sum(array_column($measured, 'trackedSeconds'));
         $idle     = array_sum(array_column($measured, 'idleSeconds'));
         $tracking = count(array_filter($measured, fn(array $person) => $person['trackedSeconds'] > 0));
