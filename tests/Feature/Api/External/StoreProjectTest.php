@@ -17,7 +17,7 @@ function externalApiContext(): array
     return [$organization, $key];
 }
 
-test('a project is created in the key organization and returned in the list shape', function () {
+test('a project is created in the key organization and returned in the list shape', function (): void {
     [$organization, $key] = externalApiContext();
 
     $response = $this->withToken($key)
@@ -31,7 +31,7 @@ test('a project is created in the key organization and returned in the list shap
         ->and($project->organization_id)->toBe($organization->getTenantKey());
 });
 
-test('the description is optional', function () {
+test('the description is optional', function (): void {
     [$organization, $key] = externalApiContext();
 
     $this->withToken($key)->postJson(route('api.external.projects.store'), ['name' => 'Apollo'])->assertCreated();
@@ -39,7 +39,7 @@ test('the description is optional', function () {
     expect($organization->run(fn() => Project::query()->sole()->description))->toBeNull();
 });
 
-test('a duplicate name in the same organization is rejected', function () {
+test('a duplicate name in the same organization is rejected', function (): void {
     [$organization, $key] = externalApiContext();
 
     $organization->run(fn() => Project::factory()->create(['name' => 'Apollo']));
@@ -51,7 +51,7 @@ test('a duplicate name in the same organization is rejected', function () {
     expect($organization->run(fn() => Project::query()->count()))->toBe(1);
 });
 
-test('the same name is allowed in another organization', function () {
+test('the same name is allowed in another organization', function (): void {
     [, $key]             = externalApiContext();
     [$otherOrganization] = externalApiContext();
 
@@ -60,7 +60,7 @@ test('the same name is allowed in another organization', function () {
     $this->withToken($key)->postJson(route('api.external.projects.store'), ['name' => 'Apollo'])->assertCreated();
 });
 
-test('invalid payloads are rejected', function (array $payload, string $field) {
+test('invalid payloads are rejected', function (array $payload, string $field): void {
     [, $key] = externalApiContext();
 
     $this->withToken($key)->postJson(route('api.external.projects.store'), $payload)
@@ -72,6 +72,6 @@ test('invalid payloads are rejected', function (array $payload, string $field) {
     'description long' => [['name' => 'Apollo', 'description' => str_repeat('a', 1001)], 'description'],
 ]);
 
-test('a request without a valid key is unauthenticated', function () {
+test('a request without a valid key is unauthenticated', function (): void {
     $this->postJson(route('api.external.projects.store'), ['name' => 'Apollo'])->assertUnauthorized();
 });
