@@ -7,17 +7,17 @@ use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Support\Facades\Notification;
 use Laravel\Fortify\Features;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->skipUnlessFortifyHas(Features::resetPasswords());
 });
 
-test('reset password link screen can be rendered', function () {
+test('reset password link screen can be rendered', function (): void {
     $response = $this->get(route('password.request'));
 
     $response->assertOk();
 });
 
-test('reset password link can be requested', function () {
+test('reset password link can be requested', function (): void {
     Notification::fake();
 
     $user = User::factory()->create();
@@ -27,7 +27,7 @@ test('reset password link can be requested', function () {
     Notification::assertSentTo($user, ResetPassword::class);
 });
 
-test('requesting a reset link for an existing email shows the neutral status message', function () {
+test('requesting a reset link for an existing email shows the neutral status message', function (): void {
     Notification::fake();
 
     $user = User::factory()->create();
@@ -39,7 +39,7 @@ test('requesting a reset link for an existing email shows the neutral status mes
         ->assertSessionHas('status', "If an account exists for that email address, we've sent a password reset link.");
 });
 
-test('requesting a reset link for an unknown email shows the exact same neutral status message, not an error', function () {
+test('requesting a reset link for an unknown email shows the exact same neutral status message, not an error', function (): void {
     $response = $this->post(route('password.email'), ['email' => 'unknown@example.com']);
 
     $response
@@ -47,7 +47,7 @@ test('requesting a reset link for an unknown email shows the exact same neutral 
         ->assertSessionHas('status', "If an account exists for that email address, we've sent a password reset link.");
 });
 
-test('reset password screen can be rendered', function () {
+test('reset password screen can be rendered', function (): void {
     Notification::fake();
 
     $user = User::factory()->create();
@@ -63,7 +63,7 @@ test('reset password screen can be rendered', function () {
     });
 });
 
-test('password can be reset with valid token', function () {
+test('password can be reset with valid token', function (): void {
     Notification::fake();
 
     $user = User::factory()->create();
@@ -86,7 +86,7 @@ test('password can be reset with valid token', function () {
     });
 });
 
-test('password cannot be reset with invalid token', function () {
+test('password cannot be reset with invalid token', function (): void {
     $user = User::factory()->create();
 
     $response = $this->post(route('password.update'), [

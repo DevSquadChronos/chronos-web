@@ -17,7 +17,7 @@ function externalApiUsersHeaders(Organization $organization): array
     return ['Authorization' => "Bearer {$key}"];
 }
 
-test('the external api lists every member of the organization, deactivated included', function () {
+test('the external api lists every member of the organization, deactivated included', function (): void {
     $organization = Organization::factory()->create();
     $ana          = activeMemberOf($organization);
     $bruno        = activeMemberOf($organization);
@@ -54,7 +54,7 @@ test('the external api lists every member of the organization, deactivated inclu
         ]);
 });
 
-test('members of other organizations are left out', function () {
+test('members of other organizations are left out', function (): void {
     $organization = Organization::factory()->create();
     $other        = Organization::factory()->create();
     $member       = activeMemberOf($organization);
@@ -68,7 +68,7 @@ test('members of other organizations are left out', function () {
         ->assertJsonMissing(['id' => $outsider->id]);
 });
 
-test('members are ordered by id', function () {
+test('members are ordered by id', function (): void {
     $organization = Organization::factory()->create();
     $members      = collect(range(1, 3))->map(fn() => activeMemberOf($organization));
 
@@ -79,7 +79,7 @@ test('members are ordered by id', function () {
     expect($ids)->toBe($members->pluck('id')->sort()->values()->all());
 });
 
-test('a regenerated key locks the old one out', function () {
+test('a regenerated key locks the old one out', function (): void {
     $organization = Organization::factory()->create();
     $owner        = activeMemberOf($organization);
     $oldKey       = OrganizationApiKey::generateKey();

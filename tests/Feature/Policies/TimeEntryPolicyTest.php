@@ -5,7 +5,7 @@ declare(strict_types = 1);
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 
-test('a member may edit their own entry', function () {
+test('a member may edit their own entry', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -15,7 +15,7 @@ test('a member may edit their own entry', function () {
     expect($member->can('update', $entry))->toBeTrue();
 });
 
-test('a member may not edit an entry belonging to another member', function () {
+test('a member may not edit an entry belonging to another member', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $project      = editTimeProjectFor($organization, $owner);
@@ -30,7 +30,7 @@ test('a member may not edit an entry belonging to another member', function () {
     });
 });
 
-test('a member may delete their own entry', function () {
+test('a member may delete their own entry', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -40,7 +40,7 @@ test('a member may delete their own entry', function () {
     expect($member->can('delete', $entry))->toBeTrue();
 });
 
-test('a member may not delete an entry belonging to another member', function () {
+test('a member may not delete an entry belonging to another member', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $project      = editTimeProjectFor($organization, $owner);
@@ -55,7 +55,7 @@ test('a member may not delete an entry belonging to another member', function ()
     });
 });
 
-test('an admin may edit and delete an active member entry', function () {
+test('an admin may edit and delete an active member entry', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -71,7 +71,7 @@ test('an admin may edit and delete an active member entry', function () {
     });
 });
 
-test('an admin may not edit or delete a deactivated member entry', function () {
+test('an admin may not edit or delete a deactivated member entry', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -89,7 +89,7 @@ test('an admin may not edit or delete a deactivated member entry', function () {
     });
 });
 
-test('a manager may not edit an entry logged outside the projects they share', function () {
+test('a manager may not edit an entry logged outside the projects they share', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 

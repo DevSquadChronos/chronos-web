@@ -11,7 +11,7 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Testing\TestResponse;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->organization = Organization::factory()->create();
     $this->member       = activeMemberOf($this->organization);
     $this->key          = OrganizationApiKey::generateKey();
@@ -34,7 +34,7 @@ function statsDay(User $member): array
 
 function statsEntry(User $member, string $startedAt, int $seconds): void
 {
-    test()->organization->run(function () use ($member, $startedAt, $seconds) {
+    test()->organization->run(function () use ($member, $startedAt, $seconds): void {
         $started = CarbonImmutable::parse($startedAt);
 
         TimeEntry::factory()->forUser($member->id)->create([
@@ -48,7 +48,7 @@ function statsEntry(User $member, string $startedAt, int $seconds): void
 
 function idleMinutes(User $member, string $from, int $minutes): void
 {
-    test()->organization->run(function () use ($member, $from, $minutes) {
+    test()->organization->run(function () use ($member, $from, $minutes): void {
         $session = TrackingSession::factory()->startedBy($member)->create();
         $start   = CarbonImmutable::parse($from);
 
@@ -60,7 +60,7 @@ function idleMinutes(User $member, string $from, int $minutes): void
     });
 }
 
-test('a day with 8 hours tracked and 2 idle reports a quarter idle', function () {
+test('a day with 8 hours tracked and 2 idle reports a quarter idle', function (): void {
     statsEntry($this->member, '2026-11-03T11:00:00Z', 8 * 3600);
     idleMinutes($this->member, '2026-11-03T12:00:00Z', 120);
 
@@ -74,7 +74,7 @@ test('a day with 8 hours tracked and 2 idle reports a quarter idle', function ()
         ]]);
 });
 
-test('a day without time reports zeros', function () {
+test('a day without time reports zeros', function (): void {
     externalApiStats(statsDay($this->member))
         ->assertOk()
         ->assertExactJson(['data' => [
@@ -85,9 +85,14 @@ test('a day without time reports zeros', function () {
         ]]);
 });
 
-test('idle is capped at the tracked total', function () {
-    statsEntry($this->member, '2026-11-03T11:00:00Z', 30 * 60);
-    idleMinutes($this->member, '2026-11-03T12:00:00Z', 45);
+test('idle is capped at the tracked total', function (): void {
+    $this->organization->run(fn() => TimeEntry::factory()->forUser($this->member->id)->create([
+        'started_at'       => CarbonImmutable::parse('2026-11-03T11:00:00Z'),
+        'ended_at'         => CarbonImmutable::parse('2026-11-03T12:00:00Z'),
+        'captured_seconds' => 30 * 60,
+        'tracked_seconds'  => 30 * 60,
+    ]));
+    idleMinutes($this->member, '2026-11-03T11:00:00Z', 45);
 
     externalApiStats(statsDay($this->member))
         ->assertJsonPath('data.total_mins', 30)
@@ -95,14 +100,14 @@ test('idle is capped at the tracked total', function () {
         ->assertJsonPath('data.idle_mins_ratio', 1);
 });
 
-test('the ratio is rounded to four decimals', function () {
+test('the ratio is rounded to four decimals', function (): void {
     statsEntry($this->member, '2026-11-03T11:00:00Z', 3 * 3600);
     idleMinutes($this->member, '2026-11-03T12:00:00Z', 1);
 
     externalApiStats(statsDay($this->member))->assertJsonPath('data.idle_mins_ratio', 0.0056);
 });
 
-test('an invalid query is refused', function (array $query, string $field) {
+test('an invalid query is refused', function (array $query, string $field): void {
     $outsider = activeMemberOf(Organization::factory()->create());
 
     $query = array_map(fn($value) => $value === 'outsider' ? $outsider->id : $value, $query);

@@ -62,7 +62,7 @@ class StoreRequest extends FormRequest
 
     public function withValidator(Validator $validator): void
     {
-        $validator->after(function (Validator $validator) {
+        $validator->after(function (Validator $validator): void {
             $this->validateDefaultRole($validator);
             $this->validatePublicDomain($validator);
         });

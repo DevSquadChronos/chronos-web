@@ -10,11 +10,11 @@ use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-10-08 12:00:00', 'UTC'));
 });
 
-test('an entry crossing midnight UTC counts on the local day it starts', function () {
+test('an entry crossing midnight UTC counts on the local day it starts', function (): void {
     $user         = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create(['timezone' => 'America/Sao_Paulo']);
     $organization = $user->currentOrganization;
 
@@ -24,7 +24,7 @@ test('an entry crossing midnight UTC counts on the local day it starts', functio
         ->and(userDashboardSlot($user, 'summary', ['period' => 'today'])['trackedSeconds'])->toBe(0);
 });
 
-test('changing the stored timezone shifts the window and the totals', function () {
+test('changing the stored timezone shifts the window and the totals', function (): void {
     $user         = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create(['timezone' => 'America/Sao_Paulo']);
     $organization = $user->currentOrganization;
 
@@ -47,7 +47,7 @@ test('changing the stored timezone shifts the window and the totals', function (
         ->and(userDashboardSlot($user, 'summary', ['period' => 'yesterday'])['trackedSeconds'])->toBe(0);
 });
 
-test('the selected period applies to every section', function (string $period, int $expectedSeconds) {
+test('the selected period applies to every section', function (string $period, int $expectedSeconds): void {
     $user         = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create(['timezone' => 'America/Sao_Paulo']);
     $organization = $user->currentOrganization;
     $project      = $organization->run(fn() => Project::factory()->create(['name' => 'Chronos']));
@@ -66,7 +66,7 @@ test('the selected period applies to every section', function (string $period, i
     '7d'        => ['7d', 100 + 200 + 400],
 ]);
 
-test('a user without a stored timezone uses UTC', function () {
+test('a user without a stored timezone uses UTC', function (): void {
     $user = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create(['timezone' => null]);
 
     actingAs($user)

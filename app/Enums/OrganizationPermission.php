@@ -10,6 +10,7 @@ enum OrganizationPermission: string
     case ManageMembers       = 'manage members';
     case ManageRoles         = 'manage roles';
     case ManageProjects      = 'manage projects';
+    case ManageAlerts        = 'manage alerts';
     case ManageTeamTime      = 'manage team time';
     case ViewTeamScreencasts = 'view team screencasts';
     case ViewAdminDashboard  = 'view admin dashboard';
@@ -23,6 +24,7 @@ enum OrganizationPermission: string
             self::ManageMembers       => 'Manage members',
             self::ManageRoles         => 'Manage roles',
             self::ManageProjects      => 'Manage projects',
+            self::ManageAlerts        => 'Manage alerts',
             self::ManageTeamTime      => 'Manage team time',
             self::ViewTeamScreencasts => 'View team screencasts',
             self::ViewAdminDashboard  => 'View admin dashboard',
@@ -38,6 +40,7 @@ enum OrganizationPermission: string
             self::ManageMembers       => 'Invite and remove members',
             self::ManageRoles         => "Change a member's role",
             self::ManageProjects      => 'Create and manage projects',
+            self::ManageAlerts        => 'Create and manage alerts',
             self::ManageTeamTime      => "View and correct other members' time",
             self::ViewTeamScreencasts => "View other members' screencasts",
             self::ViewAdminDashboard  => 'View organization-wide time and activity',

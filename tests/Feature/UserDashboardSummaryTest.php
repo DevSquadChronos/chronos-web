@@ -3,6 +3,7 @@
 declare(strict_types = 1);
 
 use App\Models\Activity;
+use App\Models\TimeEntry;
 use App\Models\TrackingSession;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
@@ -18,11 +19,11 @@ function summaryUser(): User
     return User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create(['timezone' => 'America/Sao_Paulo']);
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-10-07 15:00:00', 'UTC'));
 });
 
-test('tracked time sums the user own entries that start in the window', function () {
+test('tracked time sums the user own entries that start in the window', function (): void {
     $user         = summaryUser();
     $organization = $user->currentOrganization;
 
@@ -32,7 +33,7 @@ test('tracked time sums the user own entries that start in the window', function
     expect(userDashboardSlot($user, 'summary')['trackedSeconds'])->toBe(5400);
 });
 
-test('another member entries in the same organization are excluded', function () {
+test('another member entries in the same organization are excluded', function (): void {
     $user         = summaryUser();
     $organization = $user->currentOrganization;
     $teammate     = activeMemberOf($organization);
@@ -43,7 +44,7 @@ test('another member entries in the same organization are excluded', function ()
     expect(userDashboardSlot($user, 'summary')['trackedSeconds'])->toBe(3600);
 });
 
-test('soft-deleted entries are excluded', function () {
+test('soft-deleted entries are excluded', function (): void {
     $user         = summaryUser();
     $organization = $user->currentOrganization;
 
@@ -55,7 +56,7 @@ test('soft-deleted entries are excluded', function () {
     expect(userDashboardSlot($user, 'summary')['trackedSeconds'])->toBe(3600);
 });
 
-test('an entry reduced by deleted screencasts counts its reduced value', function () {
+test('an entry reduced by deleted screencasts counts its reduced value', function (): void {
     $user         = summaryUser();
     $organization = $user->currentOrganization;
 
@@ -64,7 +65,7 @@ test('an entry reduced by deleted screencasts counts its reduced value', functio
     expect(userDashboardSlot($user, 'summary')['trackedSeconds'])->toBe(3000);
 });
 
-test('week to date starts on local Monday', function () {
+test('week to date starts on local Monday', function (): void {
     $user         = summaryUser();
     $organization = $user->currentOrganization;
 
@@ -80,7 +81,7 @@ test('week to date starts on local Monday', function () {
         ->and($summary)->not->toHaveKey('monthSeconds');
 });
 
-test('week to date ignores the selected period', function () {
+test('week to date ignores the selected period', function (): void {
     $user         = summaryUser();
     $organization = $user->currentOrganization;
 
@@ -94,7 +95,7 @@ test('week to date ignores the selected period', function () {
         ->and($summary)->not->toHaveKey('monthSeconds');
 });
 
-test('the daily average divides tracked time by the local days with tracked time', function () {
+test('the daily average divides tracked time by the local days with tracked time', function (): void {
     $user         = summaryUser();
     $organization = $user->currentOrganization;
 
@@ -107,7 +108,7 @@ test('the daily average divides tracked time by the local days with tracked time
         ->and($summary['dailyAverageSeconds'])->toBe(intdiv(5401, 2));
 });
 
-test('entries on the same local day count as one day for the daily average', function () {
+test('entries on the same local day count as one day for the daily average', function (): void {
     $user         = summaryUser();
     $organization = $user->currentOrganization;
 
@@ -119,7 +120,7 @@ test('entries on the same local day count as one day for the daily average', fun
     expect($summary['dailyAverageSeconds'])->toBe(5400);
 });
 
-test('an entry late in the local evening counts on its local day for the daily average', function () {
+test('an entry late in the local evening counts on its local day for the daily average', function (): void {
     $user         = summaryUser();
     $organization = $user->currentOrganization;
 
@@ -131,7 +132,7 @@ test('an entry late in the local evening counts on its local day for the daily a
     expect($summary['dailyAverageSeconds'])->toBe(5400);
 });
 
-test('an entry with no tracked seconds does not count as a day for the daily average', function () {
+test('an entry with no tracked seconds does not count as a day for the daily average', function (): void {
     $user         = summaryUser();
     $organization = $user->currentOrganization;
 
@@ -143,7 +144,7 @@ test('an entry with no tracked seconds does not count as a day for the daily ave
     expect($summary['dailyAverageSeconds'])->toBe(3600);
 });
 
-test('the daily average is zero when nothing was tracked', function () {
+test('the daily average is zero when nothing was tracked', function (): void {
     $user = summaryUser();
 
     $summary = userDashboardSlot($user, 'summary', ['period' => 'range', 'start' => '2026-10-01', 'end' => '2026-10-07']);
@@ -151,7 +152,7 @@ test('the daily average is zero when nothing was tracked', function () {
     expect($summary['dailyAverageSeconds'])->toBe(0);
 });
 
-test('108h 14m over 23 tracked days averages 16940 seconds', function () {
+test('108h 14m over 23 tracked days averages 16940 seconds', function (): void {
     $user         = summaryUser();
     $organization = $user->currentOrganization;
 
@@ -165,7 +166,7 @@ test('108h 14m over 23 tracked days averages 16940 seconds', function () {
         ->and($summary['dailyAverageSeconds'])->toBe(16940);
 });
 
-test('manual time counts only manually adjusted entries', function () {
+test('manual time counts only manually adjusted entries', function (): void {
     $user         = summaryUser();
     $organization = $user->currentOrganization;
 
@@ -178,52 +179,115 @@ test('manual time counts only manually adjusted entries', function () {
         ->and($summary['manualSeconds'])->toBe(900);
 });
 
-test('idle time is one minute per idle activity sample of the user own sessions in the window', function () {
+test('idle time derives partial idle per minute from the activity percentages', function (): void {
     $user         = summaryUser();
     $organization = $user->currentOrganization;
     $teammate     = activeMemberOf($organization);
 
     userDashboardEntry($organization, $user, summaryLocal('2026-10-07 08:00'), 3600);
 
-    $organization->run(function () use ($user, $teammate) {
+    $organization->run(function () use ($user, $teammate): void {
         $session      = TrackingSession::factory()->startedBy($user)->create();
         $otherSession = TrackingSession::factory()->startedBy($teammate)->create();
 
-        foreach (['08:01', '08:02', '08:03'] as $minute) {
-            Activity::factory()->forSession($session)->idle()->at(summaryLocal("2026-10-07 {$minute}"))->create();
+        $samples = [
+            '08:01' => [0, 0],
+            '08:02' => [50, 33],
+            '08:03' => [100, 0],
+            '08:04' => [20, 10],
+        ];
+
+        foreach ($samples as $minute => [$mouse, $keyboard]) {
+            Activity::factory()->forSession($session)->at(summaryLocal("2026-10-07 {$minute}"))->create([
+                'mouse_activity_percent'    => $mouse,
+                'keyboard_activity_percent' => $keyboard,
+            ]);
         }
 
-        Activity::factory()->forSession($session)->active()->at(summaryLocal('2026-10-07 08:04'))->create();
-        Activity::factory()->forSession($session)->active()->at(summaryLocal('2026-10-07 08:05'))->create();
         Activity::factory()->forSession($otherSession)->idle()->at(summaryLocal('2026-10-07 08:01'))->create();
         Activity::factory()->forSession($session)->idle()->at(summaryLocal('2026-10-06 23:59'))->create();
         Activity::factory()->forSession($session)->idle()->at(summaryLocal('2026-10-08 00:00'))->create();
     });
 
-    expect(userDashboardSlot($user, 'summary')['idleSeconds'])->toBe(180);
+    expect(userDashboardSlot($user, 'summary')['idleSeconds'])->toBe(138);
 });
 
-test('idle time never exceeds tracked time', function () {
+test('idle time rounds a partial minute to the nearest second', function (): void {
     $user         = summaryUser();
     $organization = $user->currentOrganization;
 
-    userDashboardEntry($organization, $user, summaryLocal('2026-10-07 08:00'), 100);
+    userDashboardEntry($organization, $user, summaryLocal('2026-10-07 08:00'), 3600);
 
-    $organization->run(function () use ($user) {
+    $organization->run(function () use ($user): void {
         $session = TrackingSession::factory()->startedBy($user)->create();
 
-        foreach (['08:01', '08:02', '08:03'] as $minute) {
-            Activity::factory()->forSession($session)->idle()->at(summaryLocal("2026-10-07 {$minute}"))->create();
-        }
+        Activity::factory()->forSession($session)->at(summaryLocal('2026-10-07 08:01'))->create([
+            'mouse_activity_percent'    => 17,
+            'keyboard_activity_percent' => 17,
+        ]);
+    });
+
+    expect(userDashboardSlot($user, 'summary')['idleSeconds'])->toBe(50);
+});
+
+test('idle time counts only activity inside the user tracked intervals', function (): void {
+    $user         = summaryUser();
+    $organization = $user->currentOrganization;
+
+    userDashboardEntry($organization, $user, summaryLocal('2026-10-07 08:00'), 600);
+    $deleted = userDashboardEntry($organization, $user, summaryLocal('2026-10-07 09:00'), 600);
+    $organization->run(fn() => $deleted->delete());
+
+    $organization->run(function () use ($user): void {
+        $session = TrackingSession::factory()->startedBy($user)->create();
+
+        Activity::factory()->forSession($session)->idle()->at(summaryLocal('2026-10-07 08:05'))->create();
+        Activity::factory()->forSession($session)->idle()->at(summaryLocal('2026-10-07 08:30'))->create();
+        Activity::factory()->forSession($session)->idle()->at(summaryLocal('2026-10-07 09:05'))->create();
+    });
+
+    expect(userDashboardSlot($user, 'summary')['idleSeconds'])->toBe(60);
+});
+
+test('idle time never exceeds tracked time', function (): void {
+    $user         = summaryUser();
+    $organization = $user->currentOrganization;
+
+    userDashboardEntry($organization, $user, summaryLocal('2026-10-07 08:00'), 90);
+
+    $organization->run(function () use ($user): void {
+        $session = TrackingSession::factory()->startedBy($user)->create();
+
+        Activity::factory()->forSession($session)->idle()->at(summaryLocal('2026-10-07 08:00')->addSeconds(30))->create();
+        Activity::factory()->forSession($session)->idle()->at(summaryLocal('2026-10-07 08:01'))->create();
     });
 
     $summary = userDashboardSlot($user, 'summary');
 
-    expect($summary['trackedSeconds'])->toBe(100)
-        ->and($summary['idleSeconds'])->toBe(100);
+    expect($summary['trackedSeconds'])->toBe(90)
+        ->and($summary['idleSeconds'])->toBe(90);
 });
 
-test('a window with no data returns zeros', function () {
+test('a running entry counts its elapsed time so its idle reflects in real time', function (): void {
+    $user         = summaryUser();
+    $organization = $user->currentOrganization;
+
+    $organization->run(function () use ($user): void {
+        TimeEntry::factory()->forUser($user->id)->open()->create([
+            'started_at' => summaryLocal('2026-10-07 08:00'),
+        ]);
+
+        $session = TrackingSession::factory()->startedBy($user)->create();
+        Activity::factory()->forSession($session)->idle()->at(summaryLocal('2026-10-07 09:00'))->create();
+    });
+
+    $summary = userDashboardSlot($user, 'summary');
+
+    expect($summary['trackedSeconds'])->toBe(4 * 3600)
+        ->and($summary['idleSeconds'])->toBe(60);
+});
+
+test('a window with no data returns zeros', function (): void {
     $user = summaryUser();
 
     expect(userDashboardSlot($user, 'summary'))->toBe([

@@ -17,7 +17,7 @@ function callbackRedirectQuery(Illuminate\Testing\TestResponse $response): array
     return $query;
 }
 
-test('the full redirect, callback, exchange sequence issues a token', function () {
+test('the full redirect, callback, exchange sequence issues a token', function (): void {
     $user = User::factory()->create(['email' => 'member@example.com', 'google_id' => 'google-123']);
 
     mockGoogleUser('google-123', 'member@example.com', 'Member Name');
@@ -28,8 +28,8 @@ test('the full redirect, callback, exchange sequence issues a token', function (
     $callbackResponse->assertRedirect();
 
     $query = callbackRedirectQuery($callbackResponse);
-    expect($query['state'])->toBe('client-state-abc');
-    expect($query['code'] ?? null)->toBeString()->not->toBeEmpty();
+    expect($query['state'])->toBe('client-state-abc')
+        ->and($query['code'] ?? null)->toBeString()->not->toBeEmpty();
 
     $exchangeResponse = $this->postJson('/api/auth/google/exchange', ['code' => $query['code']]);
 
@@ -38,7 +38,7 @@ test('the full redirect, callback, exchange sequence issues a token', function (
     expect($exchangeResponse->json('member.email'))->toBe('member@example.com');
 });
 
-test('callback with no matching account redirects with error=no_account and creates no user', function () {
+test('callback with no matching account redirects with error=no_account and creates no user', function (): void {
     mockGoogleUser('google-unknown', 'unmatched@example.com', 'Unmatched Person');
 
     $this->get('/api/auth/google/redirect?state=client-state-xyz');
@@ -46,24 +46,21 @@ test('callback with no matching account redirects with error=no_account and crea
     $callbackResponse = $this->get('/api/auth/google/callback');
 
     $query = callbackRedirectQuery($callbackResponse);
-    expect($query['error'])->toBe('no_account');
-    expect($query['state'])->toBe('client-state-xyz');
-    expect($query['code'] ?? null)->toBeNull();
-
-    expect(User::query()->where('email', 'unmatched@example.com')->exists())->toBeFalse();
+    expect($query)->toMatchArray(['error' => 'no_account', 'state' => 'client-state-xyz'])
+        ->and($query['code'] ?? null)->toBeNull()
+        ->and(User::query()->where('email', 'unmatched@example.com')->exists())->toBeFalse();
 });
 
-test('callback after consent is cancelled redirects with error=cancelled and echoes state', function () {
+test('callback after consent is cancelled redirects with error=cancelled and echoes state', function (): void {
     $this->get('/api/auth/google/redirect?state=client-state-cancel');
 
     $callbackResponse = $this->get('/api/auth/google/callback?error=access_denied');
 
     $query = callbackRedirectQuery($callbackResponse);
-    expect($query['error'])->toBe('cancelled');
-    expect($query['state'])->toBe('client-state-cancel');
+    expect($query)->toMatchArray(['error' => 'cancelled', 'state' => 'client-state-cancel']);
 });
 
-test('callback ignores a client-supplied state and only echoes what this session actually has', function () {
+test('callback ignores a client-supplied state and only echoes what this session actually has', function (): void {
     $user = User::factory()->create(['google_id' => 'google-123']);
 
     mockGoogleUser('google-123', $user->email, $user->name);
@@ -72,11 +69,11 @@ test('callback ignores a client-supplied state and only echoes what this session
     $response = $this->get('/api/auth/google/callback?state=attacker-supplied');
 
     $query = callbackRedirectQuery($response);
-    expect($query['state'] ?? '')->not->toBe('attacker-supplied');
-    expect($query['state'] ?? '')->toBe('');
+    expect($query['state'] ?? '')->not->toBe('attacker-supplied')
+        ->and($query['state'] ?? '')->toBeEmpty();
 });
 
-test('exchanging the same code twice fails the second attempt', function () {
+test('exchanging the same code twice fails the second attempt', function (): void {
     $user = User::factory()->create(['google_id' => 'google-123']);
 
     mockGoogleUser('google-123', $user->email, $user->name);
@@ -93,7 +90,7 @@ test('exchanging the same code twice fails the second attempt', function () {
     $second->assertJson(['error' => 'invalid_or_expired_code']);
 });
 
-test('exchanging an expired code fails with 400 invalid_or_expired_code', function () {
+test('exchanging an expired code fails with 400 invalid_or_expired_code', function (): void {
     $user = User::factory()->create(['google_id' => 'google-123']);
 
     mockGoogleUser('google-123', $user->email, $user->name);
@@ -110,7 +107,7 @@ test('exchanging an expired code fails with 400 invalid_or_expired_code', functi
     $response->assertJson(['error' => 'invalid_or_expired_code']);
 });
 
-test('exchanging an unknown code fails with 400 invalid_or_expired_code', function () {
+test('exchanging an unknown code fails with 400 invalid_or_expired_code', function (): void {
     $response = $this->postJson('/api/auth/google/exchange', ['code' => 'never-issued-code']);
 
     $response->assertStatus(400);

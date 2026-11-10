@@ -31,7 +31,7 @@ function organizationApiKeyOf(Organization $organization): ?OrganizationApiKey
     return $organization->run(fn() => OrganizationApiKey::query()->first());
 }
 
-test('the owner generates the api key and gets it once', function () {
+test('the owner generates the api key and gets it once', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -48,7 +48,7 @@ test('the owner generates the api key and gets it once', function () {
         ->and($connection->connected_by_user_id)->toBe($owner->id);
 });
 
-test('connecting twice keeps the existing connection', function () {
+test('connecting twice keeps the existing connection', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $existing     = $organization->run(fn() => OrganizationApiKey::factory()->create(['connected_by_user_id' => $owner->id]));
@@ -63,7 +63,7 @@ test('connecting twice keeps the existing connection', function () {
         ->and(organizationApiKeyOf($organization)->key_hash)->toBe($existing->key_hash);
 });
 
-test('an admin regenerates the key and the old one stops matching', function () {
+test('an admin regenerates the key and the old one stops matching', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $admin        = activeMemberOf($organization, DefaultOrganizationRoles::ADMIN);
@@ -85,7 +85,7 @@ test('an admin regenerates the key and the old one stops matching', function () 
         ->and($connection->connected_by_user_id)->toBe($admin->id);
 });
 
-test('the owner invalidates the api key', function () {
+test('the owner invalidates the api key', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -99,7 +99,7 @@ test('the owner invalidates the api key', function () {
     expect(organizationApiKeyOf($organization))->toBeNull();
 });
 
-test('regenerating or disconnecting without a connection is not found', function (string $method, string $action) {
+test('regenerating or disconnecting without a connection is not found', function (string $method, string $action): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -109,7 +109,7 @@ test('regenerating or disconnecting without a connection is not found', function
     'disconnect' => ['delete', 'destroy'],
 ]);
 
-test('managers and members are forbidden', function (string $role, string $method, string $action) {
+test('managers and members are forbidden', function (string $role, string $method, string $action): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -133,7 +133,7 @@ test('managers and members are forbidden', function (string $role, string $metho
     'disconnect' => ['delete', 'destroy'],
 ]);
 
-test('the catalog shows the api key as not generated', function () {
+test('the catalog shows the api key as not generated', function (): void {
     $owner = User::factory()->withOrganization()->create();
 
     actingAs($owner)
@@ -141,7 +141,7 @@ test('the catalog shows the api key as not generated', function () {
         ->assertInertia(fn(Assert $page) => $page->where('externalApi', null));
 });
 
-test('the catalog shows who generated the api key and when it was last used, never the key', function () {
+test('the catalog shows who generated the api key and when it was last used, never the key', function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-11-03 12:00:00'));
 
     $owner        = User::factory()->withOrganization()->create(['name' => 'Tracy Nice']);
@@ -158,7 +158,7 @@ test('the catalog shows who generated the api key and when it was last used, nev
         ]));
 });
 
-test('the generated key reaches the page as flash data after the redirect', function () {
+test('the generated key reaches the page as flash data after the redirect', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $index        = route('integrations.index', ['organization' => $organization->slug]);

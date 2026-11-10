@@ -17,10 +17,10 @@ function timeEntriesSnapshot(): array
     return TimeEntry::query()->orderBy('id')->get(['id', 'task_id', 'project_id', 'tracked_seconds'])->toArray();
 }
 
-test('tasks of a linked jira project become live tasks of its chronos project', function () {
+test('tasks of a linked jira project become live tasks of its chronos project', function (): void {
     $organization = Organization::factory()->create();
 
-    $organization->run(function () use ($organization) {
+    $organization->run(function () use ($organization): void {
         $project    = Project::factory()->create();
         $connection = JiraConnection::factory()->synced()->create();
         $linked     = JiraProject::factory()->for($connection)->linkedTo($project)->create();
@@ -42,10 +42,63 @@ test('tasks of a linked jira project become live tasks of its chronos project', 
     });
 });
 
-test('relinking retires the old tasks, unlinking retires them and linking back revives the same rows', function () {
+test('story points and the project rate convert into the task estimate', function (): void {
     $organization = Organization::factory()->create();
 
-    $organization->run(function () {
+    $organization->run(function (): void {
+        $project    = Project::factory()->create();
+        $connection = JiraConnection::factory()->synced()->create();
+        $linked     = JiraProject::factory()->for($connection)->linkedTo($project)->create(['hours_per_point' => 3]);
+        JiraTask::factory()->for($linked)->estimated(2)->create();
+
+        app(SyncLinkedJiraTasks::class)->handle($connection);
+
+        $task = Task::query()->sole();
+
+        expect($task->story_points)->toBe(2.0)
+            ->and($task->estimate_seconds)->toBe(2 * 3 * 3600);
+    });
+});
+
+test('without a project rate the estimate falls back to the configured default', function (): void {
+    config(['jira.hours_per_point' => 2]);
+
+    $organization = Organization::factory()->create();
+
+    $organization->run(function (): void {
+        $project    = Project::factory()->create();
+        $connection = JiraConnection::factory()->synced()->create();
+        $linked     = JiraProject::factory()->for($connection)->linkedTo($project)->create(['hours_per_point' => null]);
+        JiraTask::factory()->for($linked)->estimated(5)->create();
+
+        app(SyncLinkedJiraTasks::class)->handle($connection);
+
+        expect(Task::query()->sole()->estimate_seconds)->toBe(5 * 2 * 3600);
+    });
+});
+
+test('a jira task without story points carries no estimate', function (): void {
+    $organization = Organization::factory()->create();
+
+    $organization->run(function (): void {
+        $project    = Project::factory()->create();
+        $connection = JiraConnection::factory()->synced()->create();
+        $linked     = JiraProject::factory()->for($connection)->linkedTo($project)->create(['hours_per_point' => 3]);
+        JiraTask::factory()->for($linked)->create();
+
+        app(SyncLinkedJiraTasks::class)->handle($connection);
+
+        $task = Task::query()->sole();
+
+        expect($task->story_points)->toBeNull()
+            ->and($task->estimate_seconds)->toBeNull();
+    });
+});
+
+test('relinking retires the old tasks, unlinking retires them and linking back revives the same rows', function (): void {
+    $organization = Organization::factory()->create();
+
+    $organization->run(function (): void {
         $first       = Project::factory()->create();
         $second      = Project::factory()->create();
         $connection  = JiraConnection::factory()->synced()->create();
@@ -84,10 +137,10 @@ test('relinking retires the old tasks, unlinking retires them and linking back r
     });
 });
 
-test('a legacy task with the same issue id in the linked project is adopted, others stay untouched', function () {
+test('a legacy task with the same issue id in the linked project is adopted, others stay untouched', function (): void {
     $organization = Organization::factory()->create();
 
-    $organization->run(function () {
+    $organization->run(function (): void {
         $project   = Project::factory()->create();
         $elsewhere = Project::factory()->create();
         $legacy    = Task::factory()->create(['project_id' => $project->id, 'title' => 'Old title', 'jira_issue_id' => '20001', 'jira_issue_key' => 'MOB-1']);
@@ -110,10 +163,10 @@ test('a legacy task with the same issue id in the linked project is adopted, oth
     });
 });
 
-test('a jira rename updates the title and key', function () {
+test('a jira rename updates the title and key', function (): void {
     $organization = Organization::factory()->create();
 
-    $organization->run(function () {
+    $organization->run(function (): void {
         $project    = Project::factory()->create();
         $connection = JiraConnection::factory()->synced()->create();
         $jiraTask   = JiraTask::factory()->for(JiraProject::factory()->for($connection)->linkedTo($project))->create(['key' => 'MOB-1', 'name' => 'Login']);
@@ -128,10 +181,26 @@ test('a jira rename updates the title and key', function () {
     });
 });
 
-test('a jira task moved to a jira project linked elsewhere is retired in the first and live in the second', function () {
+test('a done task whose jira issue is open again is no longer done', function (): void {
     $organization = Organization::factory()->create();
 
-    $organization->run(function () {
+    $organization->run(function (): void {
+        $project      = Project::factory()->create();
+        $connection   = JiraConnection::factory()->synced()->create();
+        $jiraTask     = JiraTask::factory()->for(JiraProject::factory()->for($connection)->linkedTo($project))->create();
+        $reopenedTask = Task::factory()->retiredFromJira()->completed()->create(['project_id' => $project->id, 'jira_issue_id' => $jiraTask->jira_id]);
+
+        app(SyncLinkedJiraTasks::class)->handle($connection);
+
+        expect($reopenedTask->refresh()->completed_at)->toBeNull()
+            ->and($reopenedTask->jira_task_id)->toBe($jiraTask->id);
+    });
+});
+
+test('a jira task moved to a jira project linked elsewhere is retired in the first and live in the second', function (): void {
+    $organization = Organization::factory()->create();
+
+    $organization->run(function (): void {
         $first      = Project::factory()->create();
         $second     = Project::factory()->create();
         $connection = JiraConnection::factory()->synced()->create();
@@ -151,7 +220,7 @@ test('a jira task moved to a jira project linked elsewhere is retired in the fir
     });
 });
 
-test("another organization's tasks are never touched", function () {
+test("another organization's tasks are never touched", function (): void {
     $organization = Organization::factory()->create();
     $other        = Organization::factory()->create();
 
@@ -161,7 +230,7 @@ test("another organization's tasks are never touched", function () {
         return Task::factory()->fromJira($jiraTask)->create(['title' => 'Untouched', 'project_id' => $jiraTask->jiraProject->project_id]);
     });
 
-    $organization->run(function () {
+    $organization->run(function (): void {
         $project    = Project::factory()->create();
         $connection = JiraConnection::factory()->synced()->create();
         JiraTask::factory()->for(JiraProject::factory()->for($connection)->linkedTo($project))->create();
@@ -172,7 +241,7 @@ test("another organization's tasks are never touched", function () {
         expect(Task::query()->count())->toBe(1);
     });
 
-    $other->run(function () use ($otherTask) {
+    $other->run(function () use ($otherTask): void {
         expect($otherTask->refresh()->jira_task_id)->not->toBeNull()
             ->and($otherTask->title)->toBe('Untouched')
             ->and(Task::query()->count())->toBe(1);

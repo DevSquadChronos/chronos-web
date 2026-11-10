@@ -14,7 +14,7 @@ use Carbon\CarbonImmutable;
 
 use function Pest\Laravel\actingAs;
 
-test('a member fills a gap with a new entry', function () {
+test('a member fills a gap with a new entry', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -24,7 +24,7 @@ test('a member fills a gap with a new entry', function () {
         ->assertRedirect()
         ->assertSessionHasNoErrors();
 
-    $organization->run(function () use ($member, $project) {
+    $organization->run(function () use ($member, $project): void {
         $entry = TimeEntry::query()->sole();
 
         expect($entry->user_id)->toBe($member->id)
@@ -37,7 +37,7 @@ test('a member fills a gap with a new entry', function () {
     });
 });
 
-test('the creation records the actor, the action and the reason', function () {
+test('the creation records the actor, the action and the reason', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -46,7 +46,7 @@ test('the creation records the actor, the action and the reason', function () {
         ->post(timeEntryStoreUrl($organization), timeEntryStorePayload($project))
         ->assertSessionHasNoErrors();
 
-    $organization->run(function () use ($member) {
+    $organization->run(function () use ($member): void {
         $adjustment = TimeEntryAdjustment::query()->sole();
 
         expect($adjustment->action)->toBe(TimeEntryAdjustmentAction::Created)
@@ -56,7 +56,7 @@ test('the creation records the actor, the action and the reason', function () {
     });
 });
 
-test('a reason is required to create an entry', function () {
+test('a reason is required to create an entry', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -68,7 +68,7 @@ test('a reason is required to create an entry', function () {
     $organization->run(fn() => expect(TimeEntry::query()->count())->toBe(0));
 });
 
-test('an overlap with an existing entry is rejected', function () {
+test('an overlap with an existing entry is rejected', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -82,7 +82,7 @@ test('an overlap with an existing entry is rejected', function () {
     $organization->run(fn() => expect(TimeEntry::query()->count())->toBe(1));
 });
 
-test('a task is required to create an entry', function () {
+test('a task is required to create an entry', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -94,7 +94,7 @@ test('a task is required to create an entry', function () {
     $organization->run(fn() => expect(TimeEntry::query()->count())->toBe(0));
 });
 
-test('an overlap names the entry it collides with', function () {
+test('an overlap names the entry it collides with', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -109,7 +109,7 @@ test('an overlap names the entry it collides with', function () {
         ->assertSessionHasErrors(['started_at' => 'Overlaps 10:42 AM – 12:00 PM (Notion: DevSquad)']);
 });
 
-test('an overlap with a running entry says it is still running', function () {
+test('an overlap with a running entry says it is still running', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -121,7 +121,7 @@ test('an overlap with a running entry says it is still running', function () {
         ->assertSessionHasErrors(['started_at' => 'Overlaps 1:15 PM – now (Notion: DevSquad)']);
 });
 
-test('an overlap names the colliding entry in the member timezone', function () {
+test('an overlap names the colliding entry in the member timezone', function (): void {
     $member       = User::factory()->withOrganization()->create(['timezone' => 'America/Sao_Paulo']);
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -136,7 +136,7 @@ test('an overlap names the colliding entry in the member timezone', function () 
         ->assertSessionHasErrors(['started_at' => 'Overlaps 10:42 AM – 12:00 PM (Notion: DevSquad)']);
 });
 
-test('an entry that ends before it starts is rejected', function () {
+test('an entry that ends before it starts is rejected', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -148,7 +148,7 @@ test('an entry that ends before it starts is rejected', function () {
         ->assertSessionHasErrors('ended_at');
 });
 
-test('an entry that leaves the viewed day is rejected', function () {
+test('an entry that leaves the viewed day is rejected', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -161,7 +161,7 @@ test('an entry that leaves the viewed day is rejected', function () {
         ->assertSessionHasErrors('ended_at');
 });
 
-test('an entry in the future is rejected', function () {
+test('an entry in the future is rejected', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -177,7 +177,7 @@ test('an entry in the future is rejected', function () {
         ->assertSessionHasErrors('ended_at');
 });
 
-test('a project the member is not assigned to is rejected', function () {
+test('a project the member is not assigned to is rejected', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
 
@@ -188,7 +188,7 @@ test('a project the member is not assigned to is rejected', function () {
         ->assertSessionHasErrors('project_id');
 });
 
-test('an archived project is rejected', function () {
+test('an archived project is rejected', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -200,7 +200,7 @@ test('an archived project is rejected', function () {
         ->assertSessionHasErrors('project_id');
 });
 
-test('validation messages name the fields the way the page labels them', function () {
+test('validation messages name the fields the way the page labels them', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -216,7 +216,7 @@ test('validation messages name the fields the way the page labels them', functio
         ]);
 });
 
-test('a store with no member still belongs to whoever created it', function () {
+test('a store with no member still belongs to whoever created it', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -231,7 +231,7 @@ test('a store with no member still belongs to whoever created it', function () {
     });
 });
 
-test('a live jira task can be picked and a retired one is rejected', function () {
+test('a live jira task can be picked and a retired one is rejected', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);

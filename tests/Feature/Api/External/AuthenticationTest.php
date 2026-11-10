@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Route;
 
 const EXTERNAL_API_PROBE_URL = '/api/external/_probe';
 
-beforeEach(function () {
+beforeEach(function (): void {
     Route::middleware(['api', 'throttle:external-api', AuthenticateExternalApiKey::class])
         ->get(EXTERNAL_API_PROBE_URL, fn() => response()->json([
             'organization_id' => tenant()?->getTenantKey(),
@@ -29,7 +29,7 @@ function externalApiHeaders(string $key): array
     return ['Authorization' => "Bearer {$key}"];
 }
 
-test('every external api route lives under the consumer-agnostic prefix', function () {
+test('every external api route lives under the consumer-agnostic prefix', function (): void {
     $uris = collect(Route::getRoutes()->getRoutes())
         ->filter(fn(Illuminate\Routing\Route $route) => str_starts_with((string) $route->getName(), 'api.external.'))
         ->map(fn(Illuminate\Routing\Route $route) => $route->uri())
@@ -53,7 +53,7 @@ test('every external api route lives under the consumer-agnostic prefix', functi
     ]);
 });
 
-test('a request without a valid key is unauthenticated', function (?string $header) {
+test('a request without a valid key is unauthenticated', function (?string $header): void {
     $organization = Organization::factory()->create();
     organizationApiKeyWithKey($organization, 'chr_' . str_repeat('a', 48));
 
@@ -67,7 +67,7 @@ test('a request without a valid key is unauthenticated', function (?string $head
     'unknown'   => ['Bearer chr_' . str_repeat('b', 48)],
 ]);
 
-test('a valid key initializes tenancy for its organization', function () {
+test('a valid key initializes tenancy for its organization', function (): void {
     $organization = Organization::factory()->create();
     Organization::factory()->create();
     $key        = OrganizationApiKey::generateKey();
@@ -82,7 +82,7 @@ test('a valid key initializes tenancy for its organization', function () {
         ]);
 });
 
-test('the key is stored only as a hash', function () {
+test('the key is stored only as a hash', function (): void {
     $organization = Organization::factory()->create();
     $key          = OrganizationApiKey::generateKey();
     $connection   = organizationApiKeyWithKey($organization, $key);
@@ -92,7 +92,7 @@ test('the key is stored only as a hash', function () {
         ->and($connection->toArray())->not->toHaveKey('key_hash');
 });
 
-test('last used is touched at most once a minute', function () {
+test('last used is touched at most once a minute', function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-11-03 12:00:00'));
 
     $organization = Organization::factory()->create();
@@ -116,7 +116,7 @@ test('last used is touched at most once a minute', function () {
     expect($lastUsedAt())->toBe('2026-11-03T12:01:30Z');
 });
 
-test('a deleted connection no longer authenticates', function () {
+test('a deleted connection no longer authenticates', function (): void {
     $organization = Organization::factory()->create();
     $key          = OrganizationApiKey::generateKey();
     $connection   = organizationApiKeyWithKey($organization, $key);
@@ -126,7 +126,7 @@ test('a deleted connection no longer authenticates', function () {
     $this->withHeaders(externalApiHeaders($key))->getJson(EXTERNAL_API_PROBE_URL)->assertUnauthorized();
 });
 
-test('invalid keys are throttled before authentication', function () {
+test('invalid keys are throttled before authentication', function (): void {
     config(['services.external_api.rate_limit' => 2]);
 
     $headers = externalApiHeaders('chr_' . str_repeat('z', 48));
@@ -136,7 +136,7 @@ test('invalid keys are throttled before authentication', function () {
     $this->withHeaders($headers)->getJson(EXTERNAL_API_PROBE_URL)->assertTooManyRequests();
 });
 
-test('rotating keys from the same ip is still throttled per ip', function () {
+test('rotating keys from the same ip is still throttled per ip', function (): void {
     config(['services.external_api.rate_limit' => 2]);
 
     $this->withHeaders(externalApiHeaders('chr_' . str_repeat('x', 48)))->getJson(EXTERNAL_API_PROBE_URL)->assertUnauthorized();
@@ -144,7 +144,7 @@ test('rotating keys from the same ip is still throttled per ip', function () {
     $this->withHeaders(externalApiHeaders('chr_' . str_repeat('w', 48)))->getJson(EXTERNAL_API_PROBE_URL)->assertTooManyRequests();
 });
 
-test('a valid key is throttled at the configured limit', function () {
+test('a valid key is throttled at the configured limit', function (): void {
     config(['services.external_api.rate_limit' => 2]);
 
     $organization = Organization::factory()->create();
