@@ -12,6 +12,7 @@ use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
@@ -49,7 +50,9 @@ class RestoreScreencasts
             foreach ($screenshots->groupBy('time_entry_id') as $entryScreenshots) {
                 $entry = $entryScreenshots->firstOrFail()->timeEntry;
 
-                $entry->tracked_seconds = min($entry->captured_seconds, $entry->tracked_seconds + $this->momentSeconds($entryScreenshots));
+                $restoredSeconds = (int) Cache::pull(self::removedSecondsKey($entryScreenshots), $this->momentSeconds($entryScreenshots));
+
+                $entry->tracked_seconds = min($entry->captured_seconds, $entry->tracked_seconds + $restoredSeconds);
                 $entry->save();
             }
 
@@ -60,6 +63,15 @@ class RestoreScreencasts
 
             return $screenshots->groupBy(fn(Screenshot $screenshot): string => $this->momentKey($screenshot))->count();
         });
+    }
+
+    /** @param Collection<int, Screenshot> $screenshots */
+    public static function removedSecondsKey(Collection $screenshots): string
+    {
+        $ids = $screenshots->modelKeys();
+        sort($ids);
+
+        return 'screencasts:removed-seconds:' . md5(implode(',', $ids));
     }
 
     /** @return Builder<Screenshot> */

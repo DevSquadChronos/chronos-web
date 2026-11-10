@@ -37,9 +37,10 @@ test('removing more time than the entry holds floors the hours of record at zero
 
         $screenshot = Screenshot::factory()->lasting(600)->create(['time_entry_id' => $entry->id]);
 
-        app(DeleteScreencasts::class)->handle($user, $user, [$screenshot->id]);
+        $result = app(DeleteScreencasts::class)->handle($user, $user, [$screenshot->id]);
 
-        expect($entry->fresh()->tracked_seconds)->toBe(0);
+        expect($entry->fresh()->tracked_seconds)->toBe(0)
+            ->and($result['seconds'])->toBe(300);
     });
 });
 

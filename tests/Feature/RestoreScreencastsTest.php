@@ -13,6 +13,7 @@ use App\Models\TimeEntry;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
 
 use function Pest\Laravel\actingAs;
@@ -83,6 +84,65 @@ test('restored time never exceeds the captured seconds', function () {
     $organization->run(fn() => expect($entry->fresh()->tracked_seconds)->toBe(3600));
 });
 
+test('restoring puts back only the time the delete removed from each entry', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    [$capped, $full, $ids] = $organization->run(function () use ($owner): array {
+        $capped = TimeEntry::factory()->forUser($owner->id)->lasting(3600)->onDay(Carbon::today())->create(['tracked_seconds' => 600]);
+        $full   = TimeEntry::factory()->forUser($owner->id)->lasting(3600)->onDay(Carbon::today())->create();
+
+        $ids = [
+            Screenshot::factory()->lasting(600)->create(['time_entry_id' => $capped->id, 'captured_at' => '2026-09-16T10:00:00Z'])->id,
+            Screenshot::factory()->lasting(600)->create(['time_entry_id' => $capped->id, 'captured_at' => '2026-09-16T10:10:00Z'])->id,
+            Screenshot::factory()->lasting(600)->create(['time_entry_id' => $full->id, 'captured_at' => '2026-09-16T11:00:00Z'])->id,
+        ];
+
+        $result = app(DeleteScreencasts::class)->handle($owner, $owner, $ids);
+
+        expect($result['seconds'])->toBe(1200)
+            ->and($capped->fresh()->tracked_seconds)->toBe(0)
+            ->and($full->fresh()->tracked_seconds)->toBe(3000);
+
+        return [$capped, $full, $ids];
+    });
+
+    actingAs($owner)
+        ->post(screencastsRestoreUrl($organization), ['ids' => $ids])
+        ->assertRedirect();
+
+    $organization->run(function () use ($capped, $full) {
+        expect($capped->fresh()->tracked_seconds)->toBe(600)
+            ->and($full->fresh()->tracked_seconds)->toBe(3600);
+    });
+});
+
+test('restoring without a recorded removal falls back to the capture interval once per moment', function () {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $entry = $organization->run(fn() => TimeEntry::factory()->forUser($owner->id)->lasting(3600)->onDay(Carbon::today())->create(['tracked_seconds' => 1800]));
+
+    $screenshots = $organization->run(function () use ($owner, $entry): array {
+        $screenshots = [
+            Screenshot::factory()->lasting(600)->create(['time_entry_id' => $entry->id, 'captured_at' => '2026-09-16T10:00:00Z', 'display_index' => 0]),
+            Screenshot::factory()->lasting(600)->create(['time_entry_id' => $entry->id, 'captured_at' => '2026-09-16T10:00:00Z', 'display_index' => 1]),
+        ];
+
+        app(DeleteScreencasts::class)->handle($owner, $owner, [$screenshots[0]->id]);
+
+        return $screenshots;
+    });
+
+    Cache::flush();
+
+    actingAs($owner)
+        ->post(screencastsRestoreUrl($organization), ['ids' => restoreScreencastsIds($screenshots)])
+        ->assertRedirect();
+
+    $organization->run(fn() => expect($entry->fresh()->tracked_seconds)->toBe(1800));
+});
+
 test('restoring twice adds the time back once', function () {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
@@ -126,7 +186,8 @@ test('restoring a two display capture adds its interval back once', function () 
 
     actingAs($owner)
         ->post(screencastsRestoreUrl($organization), ['ids' => [$screenshots[0]->id]])
-        ->assertRedirect();
+        ->assertRedirect()
+        ->assertInertiaFlash('toast.message', '1 screencast restored.');
 
     $organization->run(function () use ($entry, $screenshots) {
         expect($screenshots[0]->fresh()->trashed())->toBeFalse()

@@ -90,8 +90,12 @@ class ScreencastsController
                 ->where('started_at', '<', $rangeEnd)
                 ->when($subject->restrictsProjects(), fn($query) => $query->whereIn('project_id', $subject->projectIds ?? []))
                 ->sum('tracked_seconds'),
-            'activityPeaks'     => $this->activityPeaks($inRange, $timezone),
-            'captures'          => $captures->through(fn(Screenshot $screenshot): array => new CaptureResource($screenshot)->resolve()),
+            'activityPeaks' => $this->activityPeaks($inRange, $timezone),
+            'captures'      => $captures->through(fn(Screenshot $screenshot): array => [
+                ...new CaptureResource($screenshot)->resolve(),
+                'timeEntryId'             => $screenshot->time_entry_id,
+                'timeEntryTrackedSeconds' => $screenshot->timeEntry->tracked_seconds,
+            ]),
             'timezone'          => $timezone,
             'hasStoredTimezone' => $actor->timezone !== null,
         ]);

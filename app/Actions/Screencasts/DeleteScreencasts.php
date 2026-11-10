@@ -11,6 +11,7 @@ use App\Models\Screenshot;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
@@ -49,7 +50,10 @@ class DeleteScreencasts
                 $entry   = $entryScreenshots->firstOrFail()->timeEntry;
                 $seconds = $this->momentSeconds($entryScreenshots);
 
-                $removedSeconds += min($seconds, $entry->tracked_seconds);
+                $entryRemovedSeconds = min($seconds, $entry->tracked_seconds);
+                $removedSeconds += $entryRemovedSeconds;
+
+                Cache::put(RestoreScreencasts::removedSecondsKey($entryScreenshots), $entryRemovedSeconds, RestoreScreencasts::WINDOW_SECONDS * 2);
 
                 $entry->tracked_seconds = max(0, $entry->tracked_seconds - $seconds);
                 $entry->save();

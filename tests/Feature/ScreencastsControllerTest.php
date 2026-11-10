@@ -782,6 +782,23 @@ test('capture rows expose their interval and raw activity counts', function () {
             ->where('captures.data.0.mouseMovements', 450));
 });
 
+test('capture rows expose their time entry tracked seconds so the delete preview can cap removal like the delete does', function () {
+    $member       = App\Models\User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $today        = CarbonImmutable::now('UTC')->toDateString();
+
+    $capture = screencastsCaptureFor($organization, $member, $today . 'T09:00:00Z', ['duration_seconds' => 600]);
+    $organization->run(fn() => $capture->timeEntry->update(['tracked_seconds' => 300]));
+
+    actingAs($member)
+        ->get(screencastsUrl($organization))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->where('captures.data.0.durationSeconds', 600)
+            ->where('captures.data.0.timeEntryId', $capture->time_entry_id)
+            ->where('captures.data.0.timeEntryTrackedSeconds', 300));
+});
+
 test('activityPeaks holds the busiest counts per local day in the member timezone', function () {
     $member       = App\Models\User::factory()->withOrganization()->create(['timezone' => 'America/Sao_Paulo']);
     $organization = $member->currentOrganization;

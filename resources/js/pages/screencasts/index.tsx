@@ -7,6 +7,7 @@ import PaginationFooter from '@/components/pagination-footer';
 import ActivityBar from '@/components/screencasts/activity-bar';
 import DeleteCapturesDialog, {
     DANGER_TRIGGER_CLASS_NAME,
+    removedSecondsFor,
 } from '@/components/screencasts/delete-captures-dialog';
 import type { DeleteContext } from '@/components/screencasts/delete-captures-dialog';
 import HourGroup from '@/components/screencasts/hour-group';
@@ -122,13 +123,6 @@ function localDateOf(capturedAt: string, timezone: string): string {
         day: '2-digit',
         timeZone: timezone,
     }).format(new Date(capturedAt));
-}
-
-function removedSecondsFor(groups: CaptureGroup[]): number {
-    return groups.reduce(
-        (total, group) => total + group.captures[0].durationSeconds,
-        0,
-    );
 }
 
 function groupByCaptureMoment(captures: CaptureResource[]): CaptureGroup[] {

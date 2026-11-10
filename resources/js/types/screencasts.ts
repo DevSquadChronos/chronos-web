@@ -20,6 +20,8 @@ export type CaptureResource = {
     keyboardActivityPercent: number | null;
     mouseActivityPercent: number | null;
     durationSeconds: number;
+    timeEntryId: number;
+    timeEntryTrackedSeconds: number;
     keystrokes: number | null;
     mouseMovements: number | null;
 };
