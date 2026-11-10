@@ -136,7 +136,7 @@ export default function AlertRow({
                     checked={alert.active}
                     onCheckedChange={setActive}
                     aria-label={`${alert.active ? 'Pause' : 'Resume'} ${alert.name}`}
-                    className="h-4 w-7 [&>span]:size-3"
+                    className="h-4 w-7 [&>span]:size-3 [&>span[data-state=checked]]:translate-x-3.5"
                 />
             </td>
             <td className={`${ALERT_CELL_CLASSES} relative z-10`}>
