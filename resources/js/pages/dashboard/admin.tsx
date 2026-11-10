@@ -1,9 +1,17 @@
 import { Head, usePage } from '@inertiajs/react';
-import { Camera, Clock, FolderKanban, TrendingUp, Users } from 'lucide-react';
+import {
+    Camera,
+    Clock,
+    FolderKanban,
+    Hourglass,
+    TrendingUp,
+    Users,
+} from 'lucide-react';
 import ActiveProjectsValue from '@/components/dashboard/admin/active-projects-value';
 import DailyAverageValue from '@/components/dashboard/admin/daily-average-value';
 import DashboardFilterBar from '@/components/dashboard/admin/filter-bar';
 import HoursPerDayChart from '@/components/dashboard/admin/hours-per-day-chart';
+import IdleTimeValue from '@/components/dashboard/admin/idle-time-value';
 import DashboardRangeTabs from '@/components/dashboard/admin/range-tabs';
 import ScreenshotsValue from '@/components/dashboard/admin/screenshots-value';
 import DashboardStatCard from '@/components/dashboard/admin/stat-card';
@@ -97,8 +105,8 @@ export default function AdminDashboard() {
                 className={cn(
                     'grid grid-cols-1 gap-4 @min-[480px]:grid-cols-2',
                     showsOtherPeople
-                        ? '@min-[1024px]:grid-cols-5'
-                        : '@min-[1024px]:grid-cols-3',
+                        ? '@min-[1024px]:grid-cols-3 @min-[1280px]:grid-cols-6'
+                        : '@min-[1024px]:grid-cols-4',
                 )}
             >
                 <DashboardStatCard
@@ -131,6 +139,13 @@ export default function AdminDashboard() {
                     label="Screenshots"
                 >
                     <ScreenshotsValue />
+                </DashboardStatCard>
+                <DashboardStatCard
+                    slot="idleTime"
+                    icon={Hourglass}
+                    label="Idle time"
+                >
+                    <IdleTimeValue />
                 </DashboardStatCard>
                 {showsOtherPeople ? (
                     <DashboardStatCard

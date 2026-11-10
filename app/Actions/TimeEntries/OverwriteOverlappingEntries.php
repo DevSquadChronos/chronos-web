@@ -11,9 +11,9 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Clears a member's range before a manual entry takes it, the way Time Doctor
- * overwrites time: entries inside the range are removed, entries that cross one
- * edge are trimmed, and an entry that spans the whole range is split around it.
+ * Clears a member's range before a manual entry takes it: entries inside the range are removed,
+ * entries that cross one edge are trimmed,
+ * and an entry that spans the whole range is split around it.
  */
 class OverwriteOverlappingEntries
 {
@@ -72,6 +72,7 @@ class OverwriteOverlappingEntries
                 'task_id'        => $entry->task_id,
                 'new_task_title' => null,
                 'reason'         => $reason,
+                'source'         => $entry->source,
             ]);
 
             Screenshot::query()

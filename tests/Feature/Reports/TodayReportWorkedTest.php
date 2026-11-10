@@ -10,11 +10,11 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 use Tests\Support\TodayReport;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-11-04T15:00:00Z'));
 });
 
-test('PTO time and tracked time add up, and the status follows the tracking', function () {
+test('PTO time and tracked time add up, and the status follows the tracking', function (): void {
     $owner  = User::factory()->withOrganization()->create();
     $org    = $owner->currentOrganization;
     $member = TodayReport::member($org, 'Ana');
@@ -32,7 +32,7 @@ test('PTO time and tracked time add up, and the status follows the tracking', fu
         ->and($row['startedAt'])->toBe('2026-11-04T09:00:00.000Z');
 })->skip('Depends on DTT-222: needs PTO entries.');
 
-test('started shows the real first start even before the timeline window, and bands are clipped to it', function () {
+test('started shows the real first start even before the timeline window, and bands are clipped to it', function (): void {
     $owner  = User::factory()->withOrganization()->create();
     $org    = $owner->currentOrganization;
     $member = TodayReport::member($org, 'Ana');
@@ -48,7 +48,7 @@ test('started shows the real first start even before the timeline window, and ba
         ->and($row['bands'][0]['endedAt'])->toBe('2026-11-04T08:30:00.000Z');
 });
 
-test('a band never runs past the end of the window', function () {
+test('a band never runs past the end of the window', function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-11-04T22:00:00Z'));
 
     $owner  = User::factory()->withOrganization()->create();
@@ -63,7 +63,7 @@ test('a band never runs past the end of the window', function () {
         ->and($row['workedSeconds'])->toBe(7200);
 });
 
-test('time carried over from the previous day shows as a band but is not counted', function () {
+test('time carried over from the previous day shows as a band but is not counted', function (): void {
     $owner  = User::factory()->withOrganization()->create();
     $org    = $owner->currentOrganization;
     $member = TodayReport::member($org, 'Ana');
@@ -79,7 +79,7 @@ test('time carried over from the previous day shows as a band but is not counted
         ->and($row['bands'][0]['endedAt'])->toBe('2026-11-04T09:00:00.000Z');
 });
 
-test('a running entry adds the seconds the tracker has not synced yet', function () {
+test('a running entry adds the seconds the tracker has not synced yet', function (): void {
     $owner   = User::factory()->withOrganization()->create();
     $org     = $owner->currentOrganization;
     $member  = TodayReport::member($org, 'Ana');
@@ -96,7 +96,7 @@ test('a running entry adds the seconds the tracker has not synced yet', function
     expect(TodayReport::rowOf(TodayReport::rows($owner), $member)['workedSeconds'])->toBe(120);
 });
 
-test('each person uses their own time zone to decide what today is', function () {
+test('each person uses their own time zone to decide what today is', function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-11-04T15:30:00Z'));
 
     $owner    = User::factory()->withOrganization()->create();
@@ -116,7 +116,7 @@ test('each person uses their own time zone to decide what today is', function ()
         ->toMatchArray(['date' => '2026-11-04', 'status' => 'paused', 'workedSeconds' => 3600]);
 });
 
-test('today rolls over at the person local midnight', function () {
+test('today rolls over at the person local midnight', function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-11-04T23:30:00Z'));
 
     $owner  = User::factory()->withOrganization()->create();
@@ -133,7 +133,7 @@ test('today rolls over at the person local midnight', function () {
         ->toMatchArray(['date' => '2026-11-05', 'status' => 'not_started', 'workedSeconds' => 0]);
 });
 
-test('an entry that starts exactly at the next local midnight belongs to the next day', function () {
+test('an entry that starts exactly at the next local midnight belongs to the next day', function (): void {
     $owner  = User::factory()->withOrganization()->create();
     $org    = $owner->currentOrganization;
     $member = TodayReport::member($org, 'Ana', 'UTC');

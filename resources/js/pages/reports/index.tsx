@@ -1,6 +1,7 @@
 import { Head, usePage } from '@inertiajs/react';
 import { Users } from 'lucide-react';
 import SectionEmptyState from '@/components/dashboard/section-empty-state';
+import OverviewTab from '@/components/reports/overview/overview-tab';
 import ReportDateRange from '@/components/reports/report-date-range';
 import ReportFilters from '@/components/reports/report-filters';
 import ReportTabs from '@/components/reports/report-tabs';
@@ -46,6 +47,7 @@ export default function Reports() {
     useAutoSaveTimezone(organization, hasStoredTimezone);
 
     const {
+        query,
         setPreset,
         setRange,
         setTab,
@@ -107,7 +109,16 @@ export default function Reports() {
                 </div>
 
                 <ReportTabs tabs={tabs} value={tab} onChange={setTab}>
-                    {tab === TODAY_TAB ? (
+                    {hasPeople && tab === 'overview' ? (
+                        <OverviewTab
+                            organization={organization}
+                            query={query}
+                            window={window}
+                            filters={filters}
+                            teamOptions={teamOptions}
+                            projectOptions={projectOptions}
+                        />
+                    ) : tab === TODAY_TAB ? (
                         <TodayTab timezone={timezone} />
                     ) : hasPeople ? (
                         <div className="rounded-2xl border border-dashed border-border px-6 py-12 text-center text-sm font-medium text-muted-foreground">
