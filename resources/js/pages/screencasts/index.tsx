@@ -1,5 +1,6 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { useEffect, useMemo, useState } from 'react';
+import PageHeader from '@/components/page-header';
 import PaginationFooter from '@/components/pagination-footer';
 import DeleteCapturesDialog from '@/components/screencasts/delete-captures-dialog';
 import HourGroup from '@/components/screencasts/hour-group';
@@ -263,37 +264,38 @@ export default function ScreencastsIndex({
         <>
             <Head title="Screencasts" />
 
-            <div className="flex flex-col gap-3 @min-[768px]:flex-row @min-[768px]:items-center @min-[768px]:justify-between">
-                <h1 className="text-2xl font-bold">Screencasts</h1>
+            <PageHeader
+                title="Screencasts"
+                actions={
+                    <>
+                        {members !== null && (
+                            <MemberSelect
+                                members={members}
+                                selectedMemberId={selectedMemberId}
+                                viewingSelf={viewingSelf}
+                                onSelect={goToMember}
+                            />
+                        )}
 
-                <div className="flex flex-wrap items-center gap-2">
-                    {members !== null && (
-                        <MemberSelect
-                            members={members}
-                            selectedMemberId={selectedMemberId}
-                            viewingSelf={viewingSelf}
-                            onSelect={goToMember}
+                        <TimezoneSelect
+                            organization={organization.slug}
+                            timezone={timezone}
+                            readOnly={!viewingSelf}
                         />
-                    )}
 
-                    <TimezoneSelect
-                        organization={organization.slug}
-                        timezone={timezone}
-                        readOnly={!viewingSelf}
-                    />
-
-                    <RangeSwitcher
-                        view={view}
-                        rangeStart={rangeStart}
-                        rangeEnd={rangeEnd}
-                        timezone={timezone}
-                        maxRangeDays={maxRangeDays}
-                        onRangeSelect={goToRange}
-                        onShortcut={goToShortcut}
-                        onStep={step}
-                    />
-                </div>
-            </div>
+                        <RangeSwitcher
+                            view={view}
+                            rangeStart={rangeStart}
+                            rangeEnd={rangeEnd}
+                            timezone={timezone}
+                            maxRangeDays={maxRangeDays}
+                            onRangeSelect={goToRange}
+                            onShortcut={goToShortcut}
+                            onStep={step}
+                        />
+                    </>
+                }
+            />
 
             <Tabs
                 value={tab}

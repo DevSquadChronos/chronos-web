@@ -7,6 +7,7 @@ import AlertsTable from '@/components/alerts/alerts-table';
 import AlertsToolbar from '@/components/alerts/alerts-toolbar';
 import DeleteAlertDialog from '@/components/alerts/delete-alert-dialog';
 import SectionEmptyState from '@/components/dashboard/section-empty-state';
+import PageHeader from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { SHEET_VISIT } from '@/lib/alerts';
@@ -112,24 +113,18 @@ export default function Alerts({
             <Head title="Alerts" />
 
             <div className="flex flex-col gap-4">
-                <header className="flex flex-wrap items-start gap-4">
-                    <div className="flex min-w-0 flex-col gap-1">
-                        <h1 className="text-3xl/9 font-extrabold tracking-[-0.025em] text-foreground">
-                            Alerts
-                        </h1>
-                        <p className="text-sm/5 font-medium text-pretty text-muted-foreground">
-                            {`${counts.active} active · ${counts.paused} paused`}
-                        </p>
-                    </div>
-                    <div className="ms-auto flex items-center gap-2">
+                <PageHeader
+                    title="Alerts"
+                    description={`${counts.active} active · ${counts.paused} paused`}
+                    actions={
                         <Button size="sm" asChild>
                             <Link href={newAlertUrl} {...SHEET_VISIT}>
                                 <Plus aria-hidden="true" />
                                 New alert
                             </Link>
                         </Button>
-                    </div>
-                </header>
+                    }
+                />
 
                 <AlertsToolbar
                     status={status}

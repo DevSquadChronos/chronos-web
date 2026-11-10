@@ -19,8 +19,6 @@ export default function General({ organization }: Props) {
         <>
             <Head title="Organization settings" />
 
-            <h1 className="sr-only">Organization settings</h1>
-
             <Form
                 {...OrganizationController.update.form({
                     organization: organization.slug,

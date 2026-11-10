@@ -55,7 +55,7 @@ export default function Integrations({ jiraConnected }: Props) {
 
             <div className="flex flex-col gap-4">
                 <div className="space-y-0.5">
-                    <h1 className="text-base font-medium">Integrations</h1>
+                    <h2 className="text-base font-medium">Integrations</h2>
                     <p className="text-sm text-muted-foreground">
                         Connect the tools your team works in.
                     </p>
