@@ -13,6 +13,7 @@ use App\Http\Controllers\MembersController;
 use App\Http\Controllers\ProjectMembersController;
 use App\Http\Controllers\ProjectsController;
 use App\Http\Controllers\ProjectTasksController;
+use App\Http\Controllers\ReportsActivityBaselineExportController;
 use App\Http\Controllers\ReportsController;
 use App\Http\Controllers\ReportsHoursByProjectController;
 use App\Http\Controllers\ReportsManualTimeExportController;
@@ -38,6 +39,8 @@ Route::prefix('dashboard')->as('dashboard.')->group(function () {
 
 Route::prefix('reports')->as('reports.')->group(function () {
     Route::get('/', [ReportsController::class, 'index'])->name('index');
+    Route::get('/activity-baseline/export', [ReportsActivityBaselineExportController::class, 'baseline'])->middleware('throttle:10,1')->name('activity-baseline.export');
+    Route::get('/activity-baseline/flagged-periods/export', [ReportsActivityBaselineExportController::class, 'flaggedPeriods'])->middleware('throttle:10,1')->name('activity-baseline.flagged-periods.export');
     Route::get('/manual-time/summary-export', [ReportsManualTimeExportController::class, 'summary'])->middleware('throttle:10,1')->name('manual-time.summary-export');
     Route::get('/manual-time/log-export', [ReportsManualTimeExportController::class, 'log'])->middleware('throttle:10,1')->name('manual-time.log-export');
     Route::get('/export/{export}', [ReportsController::class, 'export'])->middleware('throttle:10,1')->name('export');

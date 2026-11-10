@@ -37,6 +37,36 @@ export type ReportTabOption = {
     label: string;
 };
 
+export type FlaggedPeriod = {
+    date: string;
+    start: string;
+    end: string;
+    offset: string;
+    activity: number;
+    direction: 'below' | 'above';
+};
+
+export type DailyActivity = {
+    date: string;
+    activity: number;
+    flagged: boolean;
+};
+
+export type BaselineRow = {
+    userId: number;
+    name: string;
+    avatar: string | null;
+    timezone: string;
+    activity: number | null;
+    usual: number | null;
+    low: number | null;
+    high: number | null;
+    vsUsual: number | null;
+    canViewScreencasts: boolean;
+    flaggedPeriods: FlaggedPeriod[];
+    days: DailyActivity[];
+};
+
 export type HoursByProjectSlice = {
     key: string;
     label: string;
@@ -102,6 +132,7 @@ export type ReportsPageProps = {
     projectOptions: ProjectOption[];
     personOptions: ReportPersonOptionGroups;
     hasPeople: boolean;
+    baseline?: BaselineRow[];
     hoursByProject?: HoursByProject;
     manualTimeSummary?: ManualTimeSummary;
     manualEditLog?: ManualEditLog;

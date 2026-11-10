@@ -4,11 +4,13 @@ declare(strict_types = 1);
 
 namespace App\Models;
 
+use App\Builders\ActivitiesBuilder;
 use Database\Factories\ActivityFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Carbon;
 use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
 
@@ -31,6 +33,12 @@ class Activity extends Model
     public function trackingSession(): BelongsTo
     {
         return $this->belongsTo(TrackingSession::class);
+    }
+
+    /** @param QueryBuilder $query */
+    public function newEloquentBuilder($query): ActivitiesBuilder
+    {
+        return new ActivitiesBuilder($query);
     }
 
     /** @return array<string, mixed> */

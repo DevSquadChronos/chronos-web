@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Http\Controllers;
 
+use App\Actions\Reports\ActivityBaseline\BuildActivityBaselineReport;
 use App\Actions\Reports\BuildHoursByProject;
 use App\Actions\Reports\BuildManualEditLogEntry;
 use App\Actions\Reports\BuildManualTimeSummary;
@@ -21,6 +22,7 @@ use App\Enums\OverviewExport;
 use App\Enums\ReportTab;
 use App\Http\Requests\Reports\ReportsExportRequest;
 use App\Http\Requests\Reports\ReportsRequest;
+use App\Http\Resources\Reports\BaselineRowResource;
 use App\Http\Resources\Reports\TodayRowResource;
 use App\Models\Organization;
 use App\Models\TimeEntryAdjustment;
@@ -47,6 +49,7 @@ class ReportsController
         BuildOverviewReport $buildOverviewReport,
         BuildHoursByProject $buildHoursByProject,
         BuildTodayReport $buildTodayReport,
+        BuildActivityBaselineReport $buildActivityBaselineReport,
         BuildManualTimeSummary $buildManualTimeSummary,
         QueryManualEditLog $queryManualEditLog,
         BuildManualEditLogEntry $buildManualEditLogEntry,
@@ -75,6 +78,7 @@ class ReportsController
             'hasPeople' => $query->hasPeople(),
             ...$this->overviewSections($organization, $query, $buildOverviewReport, $buildHoursByProject),
             ...$this->todayProps($organization, $query, $buildTodayReport),
+            ...$this->baselineProps($user, $query, $buildActivityBaselineReport),
             ...$this->manualTimeProps($query, $buildManualTimeSummary, $queryManualEditLog, $buildManualEditLogEntry),
         ]);
     }
@@ -154,6 +158,20 @@ class ReportsController
         return [
             'today' => Inertia::defer(fn(): array => TodayRowResource::collection(
                 $buildTodayReport->handle($organization, $todayQuery, CarbonImmutable::instance(now())),
+            )->resolve()),
+        ];
+    }
+
+    /** @return array<string, DeferProp> */
+    private function baselineProps(User $user, ReportQueryDTO $query, BuildActivityBaselineReport $buildActivityBaselineReport): array
+    {
+        if ($query->tab !== ReportTab::ActivityBaseline) {
+            return [];
+        }
+
+        return [
+            'baseline' => Inertia::defer(fn(): array => BaselineRowResource::collection(
+                $buildActivityBaselineReport->handle($user, $query),
             )->resolve()),
         ];
     }

@@ -39,8 +39,9 @@ class ScreencastsController
         /** @var Organization $organization */
         $organization = tenant();
 
-        $timezone                = $request->timezone();
-        [$rangeStart, $rangeEnd] = $request->resolvedRange($timezone);
+        $timezone                    = $request->timezone();
+        [$rangeStart, $rangeEnd]     = $request->resolvedRange($timezone);
+        [$captureStart, $captureEnd] = $request->captureRange($timezone);
 
         $tab = $request->tab();
 
@@ -53,7 +54,8 @@ class ScreencastsController
                     $subject->restrictsProjects(),
                     fn($query) => $query->whereIn('project_id', $subject->projectIds ?? []),
                 ))
-            ->whereBetween('captured_at', [$rangeStart, $rangeEnd]);
+            ->where('captured_at', '>=', $captureStart)
+            ->where('captured_at', '<', $captureEnd);
 
         $captures = $inRange->clone()
             ->with('timeEntry')
@@ -73,6 +75,7 @@ class ScreencastsController
             'view'                     => $request->view(),
             'rangeStart'               => $rangeStart->setTimezone($timezone)->toDateString(),
             'rangeEnd'                 => $rangeEnd->setTimezone($timezone)->subDay()->toDateString(),
+            'timeWindow'               => $request->timeWindow(),
             'maxRangeDays'             => 45,
             'tab'                      => $tab,
             'filterCounts'             => [

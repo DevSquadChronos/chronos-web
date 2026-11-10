@@ -775,6 +775,92 @@ function reportsCsv(TestResponse $response): array
     return $rows;
 }
 
+function baselineSession(Organization $organization, User $user, ?Project $project = null): TrackingSession
+{
+    return $organization->run(function () use ($user, $project): TrackingSession {
+        $attributes = $project instanceof Project
+            ? ['task_id' => Task::factory()->create(['project_id' => $project->id])->id]
+            : [];
+
+        return TrackingSession::factory()->startedBy($user)->create($attributes);
+    });
+}
+
+/**
+ * Inserts one activity row per minute, starting at `$from` in `$timezone`, with keyboard and mouse both at `$activity`, inside a time entry.
+ */
+function trackActivity(TrackingSession $session, string $from, int $minutes, int $activity, string $timezone = 'UTC'): void
+{
+    untrackedActivity($session, $from, $minutes, $activity, $timezone);
+    trackTimeEntry($session, $from, $minutes, $timezone);
+}
+
+/**
+ * Activity rows with no time entry around them, like minutes the member discarded at the idle prompt.
+ */
+function untrackedActivity(TrackingSession $session, string $from, int $minutes, int $activity, string $timezone = 'UTC'): void
+{
+    $start = CarbonImmutable::parse($from, $timezone)->utc();
+    $rows  = [];
+
+    for ($minute = 0; $minute < $minutes; $minute++) {
+        $rows[] = [
+            'organization_id'           => $session->organization_id,
+            'tracking_session_id'       => $session->id,
+            'keyboard_activity_percent' => $activity,
+            'mouse_activity_percent'    => $activity,
+            'captured_at'               => $start->addMinutes($minute)->format('Y-m-d H:i:s'),
+            'created_at'                => now(),
+            'updated_at'                => now(),
+        ];
+    }
+
+    foreach (array_chunk($rows, 500) as $chunk) {
+        DB::table('activities')->insert($chunk);
+    }
+}
+
+/**
+ * A finished time entry covering `$minutes` from `$from` on the session's task, with the timer period that produced it, so its activity counts as tracked time.
+ */
+function trackTimeEntry(TrackingSession $session, string $from, int $minutes, string $timezone = 'UTC'): void
+{
+    $start = CarbonImmutable::parse($from, $timezone)->utc();
+    $span  = ['started_at' => $start->format('Y-m-d H:i:s'), 'ended_at' => $start->addMinutes($minutes)->format('Y-m-d H:i:s')];
+
+    $entryId = DB::table('time_entries')->insertGetId([
+        'organization_id' => $session->organization_id,
+        'project_id'      => DB::table('tasks')->where('id', $session->task_id)->value('project_id'),
+        'task_id'         => $session->task_id,
+        'user_id'         => $session->user_id,
+        ...$span,
+        'captured_seconds' => $minutes * 60,
+        'tracked_seconds'  => $minutes * 60,
+        'created_at'       => now(),
+        'updated_at'       => now(),
+    ]);
+
+    DB::table('tracking_session_periods')->insert([
+        'tracking_session_id' => $session->id,
+        'time_entry_id'       => $entryId,
+        ...$span,
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+}
+
+/**
+ * Gives `$session`'s person a usual level: one 10-minute block at `$activity` on each of the `$days` days before `$periodStart`.
+ */
+function trackBaseline(TrackingSession $session, string $periodStart, int $activity, int $days = 10, string $timezone = 'UTC'): void
+{
+    $first = CarbonImmutable::parse($periodStart, $timezone);
+
+    for ($day = 1; $day <= $days; $day++) {
+        trackActivity($session, $first->subDays($day)->format('Y-m-d') . ' 10:00', 10, $activity, $timezone);
+    }
+}
+
 /** @return array{Organization, User, Alert, Task} */
 function hoursFixture(int $trackedSeconds, float $everyHours = 2, bool $active = true): array
 {

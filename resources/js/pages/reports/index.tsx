@@ -1,6 +1,7 @@
 import { Head, usePage } from '@inertiajs/react';
 import { Users } from 'lucide-react';
 import SectionEmptyState from '@/components/dashboard/section-empty-state';
+import ActivityBaselineTab from '@/components/reports/activity-baseline/activity-baseline-tab';
 import ManualTimeTab from '@/components/reports/manual-time/manual-time-tab';
 import OverviewTab from '@/components/reports/overview/overview-tab';
 import ReportDateRange from '@/components/reports/report-date-range';
@@ -15,6 +16,8 @@ import type { Organization } from '@/types';
 import type { ReportsPageProps } from '@/types/reports';
 
 const TODAY_TAB = 'today';
+
+const ACTIVITY_BASELINE_TAB = 'activity-baseline';
 
 type PageProps = ReportsPageProps & {
     organizations: Organization[];
@@ -121,6 +124,11 @@ export default function Reports() {
                         />
                     ) : tab === TODAY_TAB ? (
                         <TodayTab timezone={timezone} />
+                    ) : hasPeople && tab === ACTIVITY_BASELINE_TAB ? (
+                        <ActivityBaselineTab
+                            organization={organization}
+                            query={query}
+                        />
                     ) : hasPeople && tab === 'manual-time' ? (
                         <ManualTimeTab
                             organization={organization}
