@@ -30,6 +30,11 @@ const memberStatusTabs: readonly Extract<
     'all' | 'active' | 'deactivated'
 >[] = ['all', 'active', 'deactivated'];
 
+const SEGMENT_LIST_CLASSES =
+    'h-[42px]! gap-0.5 overflow-hidden rounded-2xl border border-input bg-card p-1 dark:border-input dark:bg-card';
+const SEGMENT_TRIGGER_CLASSES =
+    'h-8 flex-none rounded-lg px-3 py-0 text-[13px]/[13px] font-medium text-muted-foreground shadow-none hover:bg-transparent hover:text-foreground dark:text-muted-foreground dark:hover:text-foreground data-[state=active]:bg-segment data-[state=active]:font-semibold data-[state=active]:text-white data-[state=active]:shadow-none data-[state=active]:hover:text-white dark:data-[state=active]:bg-segment dark:data-[state=active]:text-white';
+
 type Props = {
     readonly members: Paginator<Member>;
     readonly membersFilters: MembersFilters;
@@ -153,21 +158,40 @@ export default function Members({
                 }
             />
 
-            <Tabs
-                value={tab}
-                onValueChange={handleTabChange}
-                className="gap-[18px]"
-            >
+            <Tabs value={tab} onValueChange={handleTabChange} className="gap-5">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                    <TabsList>
-                        <TabsTrigger value="all">All</TabsTrigger>
-                        <TabsTrigger value="active">Active</TabsTrigger>
-                        <TabsTrigger value="pending">Pending</TabsTrigger>
-                        <TabsTrigger value="deactivated">
+                    <TabsList className={SEGMENT_LIST_CLASSES}>
+                        <TabsTrigger
+                            value="all"
+                            className={SEGMENT_TRIGGER_CLASSES}
+                        >
+                            All
+                        </TabsTrigger>
+                        <TabsTrigger
+                            value="active"
+                            className={SEGMENT_TRIGGER_CLASSES}
+                        >
+                            Active
+                        </TabsTrigger>
+                        <TabsTrigger
+                            value="pending"
+                            className={SEGMENT_TRIGGER_CLASSES}
+                        >
+                            Pending
+                        </TabsTrigger>
+                        <TabsTrigger
+                            value="deactivated"
+                            className={SEGMENT_TRIGGER_CLASSES}
+                        >
                             Deactivated
                         </TabsTrigger>
                         {canManageAllowedDomains && (
-                            <TabsTrigger value="domains">Self-join</TabsTrigger>
+                            <TabsTrigger
+                                value="domains"
+                                className={SEGMENT_TRIGGER_CLASSES}
+                            >
+                                Self-join
+                            </TabsTrigger>
                         )}
                     </TabsList>
 

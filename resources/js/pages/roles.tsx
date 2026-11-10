@@ -223,7 +223,7 @@ export default function Roles({ permissions, roles }: Props) {
                                         className={
                                             !role.isLocked &&
                                             can.organization.manageRoles
-                                                ? 'cursor-pointer underline decoration-slate-400/50 decoration-dotted underline-offset-4'
+                                                ? 'cursor-pointer underline decoration-white/50 decoration-dotted underline-offset-4'
                                                 : undefined
                                         }
                                         onClick={() => {
@@ -246,7 +246,7 @@ export default function Roles({ permissions, roles }: Props) {
                                                 type="button"
                                                 aria-label={`Delete ${role.label}`}
                                                 data-test="delete-role-button"
-                                                className="ml-1.5 inline-flex cursor-pointer align-middle text-slate-400 hover:text-danger-500"
+                                                className="ml-1.5 inline-flex cursor-pointer align-middle text-white/60 hover:text-danger-400"
                                                 onClick={() =>
                                                     setDeletingRole(role)
                                                 }
