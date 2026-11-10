@@ -42,7 +42,7 @@ class MeasureTeamUtilization
             return [...$team, 'percent' => $percent, 'flag' => $this->flag($percent)];
         }, array_values($teams));
 
-        usort($rows, fn(array $a, array $b) => ($b['percent'] ?? -1) <=> ($a['percent'] ?? -1) ?: strcmp($a['name'], $b['name']));
+        usort($rows, fn(array $firstTeam, array $secondTeam) => ($secondTeam['percent'] ?? -1) <=> ($firstTeam['percent'] ?? -1) ?: strcmp($firstTeam['name'], $secondTeam['name']));
 
         return ['targetPercent' => self::TARGET_PERCENT, 'teams' => $rows];
     }
