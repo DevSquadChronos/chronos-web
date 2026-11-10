@@ -117,7 +117,8 @@ return [
     */
 
     'limiters' => [
-        'login' => 'login',
+        'login'      => 'login',
+        'two-factor' => 'two-factor',
     ],
 
     /*
@@ -148,6 +149,10 @@ return [
         Features::registration(),
         Features::resetPasswords(),
         Features::emailVerification(),
+        Features::twoFactorAuthentication([
+            'confirm'         => true,
+            'confirmPassword' => false,
+        ]),
     ],
 
 ];

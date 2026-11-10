@@ -1,20 +1,37 @@
-import { Form, Head } from '@inertiajs/react';
+import { Form, Head, Link } from '@inertiajs/react';
 import { useRef } from 'react';
 import SecurityController from '@/actions/App/Http/Controllers/Settings/SecurityController';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
+import TwoFactorSetupCard from '@/components/two-factor-setup-card';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
+import { home } from '@/routes';
 import { edit } from '@/routes/security';
 
 type Props = {
     readonly passwordRules: string;
     readonly hasPassword: boolean;
+    readonly twoFactorEnabled: boolean;
+    readonly twoFactorPending: boolean;
+    readonly requiredByOrganizations: readonly {
+        readonly name: string;
+        readonly slug: string;
+    }[];
 };
 
-export default function Security({ passwordRules, hasPassword }: Props) {
+export default function Security({
+    passwordRules,
+    hasPassword,
+    twoFactorEnabled,
+    twoFactorPending,
+    requiredByOrganizations,
+}: Props) {
+    const requiredNames = requiredByOrganizations
+        .map((organization) => organization.name)
+        .join(', ');
     const passwordInput = useRef<HTMLInputElement>(null);
     const currentPasswordInput = useRef<HTMLInputElement>(null);
 
@@ -23,6 +40,40 @@ export default function Security({ passwordRules, hasPassword }: Props) {
             <Head title="Security settings" />
 
             <h1 className="sr-only">Security settings</h1>
+
+            {requiredByOrganizations.length > 0 && (
+                <div
+                    role="status"
+                    className="mb-4 max-w-3xl rounded-md border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200"
+                    data-test="two-factor-required-banner"
+                >
+                    {twoFactorEnabled ? (
+                        <p>
+                            Two-factor authentication is on, so you can now
+                            access {requiredNames}.{' '}
+                            <Link
+                                href={home()}
+                                className="font-medium underline"
+                            >
+                                Continue
+                            </Link>
+                        </p>
+                    ) : (
+                        <p>
+                            {requiredNames} requires two-factor authentication.
+                            Set it up below to keep access.
+                        </p>
+                    )}
+                </div>
+            )}
+
+            <div className="mb-4 max-w-3xl">
+                <TwoFactorSetupCard
+                    enabled={twoFactorEnabled}
+                    pending={twoFactorPending}
+                    requiredByOrganization={requiredByOrganizations.length > 0}
+                />
+            </div>
 
             <Form
                 {...SecurityController.update.form()}
