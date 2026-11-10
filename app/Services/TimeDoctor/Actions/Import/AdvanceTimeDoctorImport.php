@@ -2,11 +2,10 @@
 
 declare(strict_types = 1);
 
-namespace App\Services\TimeDoctor\Actions;
+namespace App\Services\TimeDoctor\Actions\Import;
 
 use App\Enums\TimeDoctorImportPhase;
 use App\Models\TimeDoctorImport;
-use App\Services\TimeDoctor\TimeDoctorImportPhases;
 use Illuminate\Support\Facades\DB;
 
 class AdvanceTimeDoctorImport
@@ -21,7 +20,7 @@ class AdvanceTimeDoctorImport
      */
     public function handle(TimeDoctorImport $import, TimeDoctorImportPhase $from): bool
     {
-        $next = TimeDoctorImportPhases::after($from);
+        $next = $from->next();
 
         $moved = TimeDoctorImport::query()
             ->whereKey($import->id)

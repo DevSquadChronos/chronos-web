@@ -2,11 +2,12 @@
 
 declare(strict_types = 1);
 
-namespace App\Services\TimeDoctor\Actions;
+namespace App\Services\TimeDoctor\Actions\Import;
 
 use App\Enums\TimeDoctorImportStatus;
 use App\Models\Organization;
 use App\Models\TimeDoctorImport;
+use App\Services\TimeDoctor\Actions\Connection\LockTimeDoctorConnectionForImport;
 use App\Services\TimeDoctor\Exceptions\TimeDoctorImportRejected;
 use App\Services\TimeDoctor\Jobs\RunTimeDoctorImportJob;
 use Illuminate\Support\Facades\DB;

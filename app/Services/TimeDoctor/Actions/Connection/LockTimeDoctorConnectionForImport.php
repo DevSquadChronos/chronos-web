@@ -2,7 +2,7 @@
 
 declare(strict_types = 1);
 
-namespace App\Services\TimeDoctor\Actions;
+namespace App\Services\TimeDoctor\Actions\Connection;
 
 use App\Enums\TimeDoctorImportStatus;
 use App\Models\TimeDoctorConnection;

@@ -2,7 +2,7 @@
 
 declare(strict_types = 1);
 
-namespace App\Services\TimeDoctor\Actions;
+namespace App\Services\TimeDoctor\Actions\Phases;
 
 use App\Enums\TimeDoctorRecordOutcome;
 use App\Models\Organization;
@@ -10,33 +10,39 @@ use App\Models\OrganizationUser;
 use App\Models\TimeDoctorConnection;
 use App\Models\TimeDoctorImport;
 use App\Models\User;
+use App\Services\TimeDoctor\Actions\Recording\AttemptTimeDoctorRecord;
+use App\Services\TimeDoctor\Actions\Recording\SkipTimeDoctorRecord;
+use App\Services\TimeDoctor\DTO\TimeDoctorImportRecording;
 use App\Services\TimeDoctor\DTO\TimeDoctorUser;
 use App\Services\TimeDoctor\Exceptions\TimeDoctorRecordRejected;
-use App\Services\TimeDoctor\TimeDoctorImportRecorder;
-use App\Services\TimeDoctor\TimeDoctorService;
+use App\Services\TimeDoctor\Facades\TimeDoctor;
 use App\Support\DefaultOrganizationRoles;
 use Carbon\CarbonImmutable;
 
 class ImportTimeDoctorUsers implements ImportsTimeDoctorPhase
 {
-    public function __construct(private readonly TimeDoctorService $service) {}
+    public function __construct(
+        private readonly AttemptTimeDoctorRecord $attemptRecord,
+        private readonly SkipTimeDoctorRecord $skipRecord,
+    ) {}
 
-    public function handle(TimeDoctorImport $import, TimeDoctorConnection $connection, string $token, TimeDoctorImportRecorder $recorder): void
+    public function handle(TimeDoctorImport $import, TimeDoctorConnection $connection, string $token, TimeDoctorImportRecording $recording): void
     {
         /** @var Organization $organization */
         $organization = tenant();
 
-        foreach ($this->service->users($token, $connection->company_id) as $page) {
+        foreach (TimeDoctor::users()->list($token, $connection->company_id) as $page) {
             foreach ($page as $timeDoctorUser) {
                 $email = trim($timeDoctorUser->email ?? '');
 
                 if ($email === '') {
-                    $recorder->skipped($timeDoctorUser->id, __('Time Doctor user has no email.'), ['name' => $timeDoctorUser->name]);
+                    $this->skipRecord->handle($recording, $timeDoctorUser->id, __('Time Doctor user has no email.'), ['name' => $timeDoctorUser->name]);
 
                     continue;
                 }
 
-                $recorder->attempt(
+                $this->attemptRecord->handle(
+                    $recording,
                     $timeDoctorUser->id,
                     fn(): TimeDoctorRecordOutcome => $this->importOne($organization, $timeDoctorUser, $email),
                     ['name'                       => $timeDoctorUser->name, 'email' => $email],

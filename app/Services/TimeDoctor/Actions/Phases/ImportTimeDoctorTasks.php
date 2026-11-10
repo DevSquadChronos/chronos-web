@@ -2,32 +2,37 @@
 
 declare(strict_types = 1);
 
-namespace App\Services\TimeDoctor\Actions;
+namespace App\Services\TimeDoctor\Actions\Phases;
 
 use App\Enums\TimeDoctorRecordOutcome;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\TimeDoctorConnection;
 use App\Models\TimeDoctorImport;
+use App\Services\TimeDoctor\Actions\Recording\AttemptTimeDoctorRecord;
+use App\Services\TimeDoctor\Actions\Recording\SkipTimeDoctorRecord;
+use App\Services\TimeDoctor\DTO\TimeDoctorImportRecording;
 use App\Services\TimeDoctor\DTO\TimeDoctorTask;
-use App\Services\TimeDoctor\TimeDoctorImportRecorder;
-use App\Services\TimeDoctor\TimeDoctorService;
+use App\Services\TimeDoctor\Facades\TimeDoctor;
 
 class ImportTimeDoctorTasks implements ImportsTimeDoctorPhase
 {
     /** @var array<string, ?int> Time Doctor project id => imported project id */
     private array $projectIds = [];
 
-    public function __construct(private readonly TimeDoctorService $service) {}
+    public function __construct(
+        private readonly AttemptTimeDoctorRecord $attemptRecord,
+        private readonly SkipTimeDoctorRecord $skipRecord,
+    ) {}
 
-    public function handle(TimeDoctorImport $import, TimeDoctorConnection $connection, string $token, TimeDoctorImportRecorder $recorder): void
+    public function handle(TimeDoctorImport $import, TimeDoctorConnection $connection, string $token, TimeDoctorImportRecording $recording): void
     {
         $this->projectIds = [];
 
-        foreach ($this->service->tasks($token, $connection->company_id) as $page) {
+        foreach (TimeDoctor::tasks()->list($token, $connection->company_id) as $page) {
             foreach ($page as $timeDoctorTask) {
                 if ($timeDoctorTask->projectId === null) {
-                    $recorder->skipped($timeDoctorTask->id, __('Task has no project.'), ['name' => $timeDoctorTask->name]);
+                    $this->skipRecord->handle($recording, $timeDoctorTask->id, __('Task has no project.'), ['name' => $timeDoctorTask->name]);
 
                     continue;
                 }
@@ -35,7 +40,7 @@ class ImportTimeDoctorTasks implements ImportsTimeDoctorPhase
                 $projectId = $this->projectIdFor($timeDoctorTask->projectId);
 
                 if ($projectId === null) {
-                    $recorder->skipped($timeDoctorTask->id, __('Task project was not imported.'), [
+                    $this->skipRecord->handle($recording, $timeDoctorTask->id, __('Task project was not imported.'), [
                         'name'                   => $timeDoctorTask->name,
                         'time_doctor_project_id' => $timeDoctorTask->projectId,
                     ]);
@@ -43,7 +48,8 @@ class ImportTimeDoctorTasks implements ImportsTimeDoctorPhase
                     continue;
                 }
 
-                $recorder->attempt(
+                $this->attemptRecord->handle(
+                    $recording,
                     $timeDoctorTask->id,
                     fn(): TimeDoctorRecordOutcome => $this->importOne($timeDoctorTask, $projectId),
                     ['name'                       => $timeDoctorTask->name],

@@ -2,13 +2,14 @@
 
 declare(strict_types = 1);
 
-namespace App\Services\TimeDoctor\Actions;
+namespace App\Services\TimeDoctor\Actions\Phases;
 
 use App\Enums\TimeDoctorRecordOutcome;
 use App\Models\TimeDoctorConnection;
 use App\Models\TimeDoctorImport;
 use App\Models\TimeEntry;
-use App\Services\TimeDoctor\TimeDoctorImportRecorder;
+use App\Services\TimeDoctor\Actions\Recording\AttemptTimeDoctorRecord;
+use App\Services\TimeDoctor\DTO\TimeDoctorImportRecording;
 use Illuminate\Support\Facades\DB;
 
 /** Makes every user a member of the projects they have imported time on. No Time Doctor requests. */
@@ -16,7 +17,9 @@ class ImportTimeDoctorMemberships implements ImportsTimeDoctorPhase
 {
     private const int CHUNK = 500;
 
-    public function handle(TimeDoctorImport $import, TimeDoctorConnection $connection, string $token, TimeDoctorImportRecorder $recorder): void
+    public function __construct(private readonly AttemptTimeDoctorRecord $attemptRecord) {}
+
+    public function handle(TimeDoctorImport $import, TimeDoctorConnection $connection, string $token, TimeDoctorImportRecording $recording): void
     {
         TimeEntry::query()
             ->whereNotNull('time_doctor_key')
@@ -26,9 +29,10 @@ class ImportTimeDoctorMemberships implements ImportsTimeDoctorPhase
             ->orderBy('project_id')
             ->orderBy('user_id')
             ->toBase()
-            ->chunk(self::CHUNK, function ($pairs) use ($import, $recorder): void {
+            ->chunk(self::CHUNK, function ($pairs) use ($import, $recording): void {
                 foreach ($pairs as $pair) {
-                    $recorder->attempt(
+                    $this->attemptRecord->handle(
+                        $recording,
                         "{$pair->user_id}:{$pair->project_id}",
                         fn(): TimeDoctorRecordOutcome => $this->ensure($import, (int) $pair->user_id, (int) $pair->project_id),
                         ['user_id'                    => (int) $pair->user_id, 'project_id' => (int) $pair->project_id],

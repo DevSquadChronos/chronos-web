@@ -2,7 +2,7 @@
 
 declare(strict_types = 1);
 
-namespace App\Services\TimeDoctor\Actions;
+namespace App\Services\TimeDoctor\Actions\Worklogs;
 
 use App\Enums\TimeDoctorImportWindowStatus;
 use App\Models\OrganizationUser;
@@ -10,18 +10,25 @@ use App\Models\TimeDoctorConnection;
 use App\Models\TimeDoctorImport;
 use App\Models\TimeDoctorImportWindow;
 use App\Models\User;
+use App\Services\TimeDoctor\Actions\Connection\RefreshTimeDoctorToken;
+use App\Services\TimeDoctor\Actions\Connection\ResolveTimeDoctorToken;
+use App\Services\TimeDoctor\Actions\Import\FailTimeDoctorImport;
+use App\Services\TimeDoctor\Actions\Recording\AttemptTimeDoctorRecord;
+use App\Services\TimeDoctor\Actions\Recording\FlushTimeDoctorRecording;
+use App\Services\TimeDoctor\Actions\Recording\StartTimeDoctorWindowRecording;
 use App\Services\TimeDoctor\DTO\TimeDoctorWorklogEntry;
 use App\Services\TimeDoctor\Exceptions\TimeDoctorException;
 use App\Services\TimeDoctor\Exceptions\TimeDoctorRetryableException;
 use App\Services\TimeDoctor\Exceptions\TimeDoctorTokenExpiredException;
-use App\Services\TimeDoctor\TimeDoctorImportRecorder;
-use App\Services\TimeDoctor\TimeDoctorService;
+use App\Services\TimeDoctor\Facades\TimeDoctor;
 use Carbon\CarbonImmutable;
 
 class ImportTimeDoctorWorklogWindow
 {
     public function __construct(
-        private readonly TimeDoctorService $service,
+        private readonly StartTimeDoctorWindowRecording $startRecording,
+        private readonly AttemptTimeDoctorRecord $attemptRecord,
+        private readonly FlushTimeDoctorRecording $flushRecording,
         private readonly ResolveTimeDoctorToken $resolveToken,
         private readonly RefreshTimeDoctorToken $refreshToken,
         private readonly FailTimeDoctorImport $failImport,
@@ -76,7 +83,7 @@ class ImportTimeDoctorWorklogWindow
             return;
         }
 
-        $recorder = TimeDoctorImportRecorder::forWindow($import, $window);
+        $recording = $this->startRecording->handle($import, $window);
 
         try {
             foreach ($entries as $entry) {
@@ -84,14 +91,15 @@ class ImportTimeDoctorWorklogWindow
                     continue;
                 }
 
-                $recorder->attempt(
+                $this->attemptRecord->handle(
+                    $recording,
                     ImportTimeDoctorWorklogEntry::keyFor($entry),
-                    fn() => $this->writeEntry->handle($starter, (int) $userId, $entry, $recorder),
+                    fn() => $this->writeEntry->handle($starter, (int) $userId, $entry, $recording),
                     $this->writeEntry->context($entry),
                 );
             }
         } finally {
-            $recorder->flush();
+            $this->flushRecording->handle($recording);
         }
 
         $window->update(['status' => TimeDoctorImportWindowStatus::Done, 'last_error' => null]);
@@ -162,6 +170,6 @@ class ImportTimeDoctorWorklogWindow
         $from = CarbonImmutable::parse($window->starts_on->toDateString(), 'UTC')->startOfDay();
         $to   = CarbonImmutable::parse($window->ends_on->toDateString(), 'UTC')->addDay()->startOfDay();
 
-        return $this->service->worklog($token, $connection->company_id, $window->time_doctor_user_id, $from, $to->isFuture() ? now() : $to);
+        return TimeDoctor::worklogs()->list($token, $connection->company_id, $window->time_doctor_user_id, $from, $to->isFuture() ? now() : $to);
     }
 }

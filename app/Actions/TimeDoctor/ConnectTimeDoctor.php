@@ -7,20 +7,21 @@ namespace App\Actions\TimeDoctor;
 use App\Models\Organization;
 use App\Models\TimeDoctorConnection;
 use App\Models\User;
+use App\Services\TimeDoctor\Actions\Connection\ForgetPendingTimeDoctorConnection;
+use App\Services\TimeDoctor\Actions\Connection\StorePendingTimeDoctorConnection;
 use App\Services\TimeDoctor\DTO\TimeDoctorCompany;
 use App\Services\TimeDoctor\DTO\TimeDoctorPendingConnection;
 use App\Services\TimeDoctor\Exceptions\TimeDoctorConnectionFailed;
 use App\Services\TimeDoctor\Exceptions\TimeDoctorException;
-use App\Services\TimeDoctor\PendingTimeDoctorConnectionStore;
-use App\Services\TimeDoctor\TimeDoctorService;
+use App\Services\TimeDoctor\Facades\TimeDoctor;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Support\Facades\Log;
 
 class ConnectTimeDoctor
 {
     public function __construct(
-        private readonly TimeDoctorService $timeDoctor,
-        private readonly PendingTimeDoctorConnectionStore $pendingConnections,
+        private readonly StorePendingTimeDoctorConnection $storePending,
+        private readonly ForgetPendingTimeDoctorConnection $forgetPending,
         private readonly SaveTimeDoctorConnection $saveConnection,
     ) {}
 
@@ -32,11 +33,11 @@ class ConnectTimeDoctor
      */
     public function handle(Session $session, User $user, string $email, string $password): ?TimeDoctorConnection
     {
-        $this->pendingConnections->forget($session);
+        $this->forgetPending->handle($session);
 
         try {
-            $token         = $this->timeDoctor->login($email, $password);
-            $authorization = $this->timeDoctor->authorization($token->token);
+            $token         = TimeDoctor::auth()->login($email, $password);
+            $authorization = TimeDoctor::auth()->authorization($token->token);
         } catch (TimeDoctorException $exception) {
             $this->logFailure($exception);
 
@@ -55,7 +56,7 @@ class ConnectTimeDoctor
             return $this->saveConnection->handle($user, $pending, $eligible[0]);
         }
 
-        $this->pendingConnections->put($session, $user, $pending);
+        $this->storePending->handle($session, $user, $pending);
 
         return null;
     }

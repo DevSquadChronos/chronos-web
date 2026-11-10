@@ -2,12 +2,13 @@
 
 declare(strict_types = 1);
 
-namespace App\Services\TimeDoctor\Actions;
+namespace App\Services\TimeDoctor\Actions\Worklogs;
 
 use App\Enums\TimeDoctorImportPhase;
 use App\Enums\TimeDoctorImportWindowStatus;
 use App\Models\Organization;
 use App\Models\TimeDoctorImport;
+use App\Services\TimeDoctor\Actions\Import\AdvanceTimeDoctorImport;
 use App\Services\TimeDoctor\Jobs\RunTimeDoctorImportJob;
 
 class FinishTimeDoctorWorklogWindow

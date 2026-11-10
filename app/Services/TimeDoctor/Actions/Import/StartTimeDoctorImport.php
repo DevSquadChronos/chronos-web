@@ -2,15 +2,16 @@
 
 declare(strict_types = 1);
 
-namespace App\Services\TimeDoctor\Actions;
+namespace App\Services\TimeDoctor\Actions\Import;
 
+use App\Enums\TimeDoctorImportPhase;
 use App\Enums\TimeDoctorImportStatus;
 use App\Models\Organization;
 use App\Models\TimeDoctorImport;
 use App\Models\User;
+use App\Services\TimeDoctor\Actions\Connection\LockTimeDoctorConnectionForImport;
 use App\Services\TimeDoctor\Exceptions\TimeDoctorImportRejected;
 use App\Services\TimeDoctor\Jobs\RunTimeDoctorImportJob;
-use App\Services\TimeDoctor\TimeDoctorImportPhases;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 
@@ -29,8 +30,8 @@ class StartTimeDoctorImport
                 'started_by_user_id'        => $user->id,
                 'start_date'                => $startDate?->toDateString(),
                 'status'                    => TimeDoctorImportStatus::Pending,
-                'current_phase'             => TimeDoctorImportPhases::first(),
-                'total_steps'               => count(TimeDoctorImportPhases::ordered()),
+                'current_phase'             => TimeDoctorImportPhase::first(),
+                'total_steps'               => TimeDoctorImportPhase::total(),
                 'completed_steps'           => 0,
             ]);
         });

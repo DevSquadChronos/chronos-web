@@ -2,7 +2,7 @@
 
 declare(strict_types = 1);
 
-namespace App\Services\TimeDoctor\Actions;
+namespace App\Services\TimeDoctor\Actions\Connection;
 
 use App\Models\TimeDoctorConnection;
 use App\Services\TimeDoctor\Exceptions\TimeDoctorException;

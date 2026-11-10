@@ -2,7 +2,7 @@
 
 declare(strict_types = 1);
 
-namespace App\Services\TimeDoctor\Actions;
+namespace App\Services\TimeDoctor\Actions\Worklogs;
 
 use App\Actions\TimeEntries\RecordTimeEntryAdjustment;
 use App\Enums\TimeDoctorRecordOutcome;
@@ -12,8 +12,9 @@ use App\Models\Project;
 use App\Models\Task;
 use App\Models\TimeEntry;
 use App\Models\User;
+use App\Services\TimeDoctor\Actions\Recording\SkipTimeDoctorRecord;
+use App\Services\TimeDoctor\DTO\TimeDoctorImportRecording;
 use App\Services\TimeDoctor\DTO\TimeDoctorWorklogEntry;
-use App\Services\TimeDoctor\TimeDoctorImportRecorder;
 
 class ImportTimeDoctorWorklogEntry
 {
@@ -25,7 +26,10 @@ class ImportTimeDoctorWorklogEntry
     /** @var array<string, ?array{id: int, project_id: int}> Time Doctor task id => imported task */
     private array $tasks = [];
 
-    public function __construct(private readonly RecordTimeEntryAdjustment $recordAdjustment) {}
+    public function __construct(
+        private readonly RecordTimeEntryAdjustment $recordAdjustment,
+        private readonly SkipTimeDoctorRecord $skipRecord,
+    ) {}
 
     /**
      * Identity of a Time Doctor entry. Two entries with the same user, start, mode and task collapse into one
@@ -42,7 +46,7 @@ class ImportTimeDoctorWorklogEntry
     }
 
     /** Creates or updates the entry's time entry; imported time never overwrites time already in Chronos. */
-    public function handle(User $starter, int $userId, TimeDoctorWorklogEntry $entry, TimeDoctorImportRecorder $recorder): TimeDoctorRecordOutcome
+    public function handle(User $starter, int $userId, TimeDoctorWorklogEntry $entry, TimeDoctorImportRecording $recording): TimeDoctorRecordOutcome
     {
         $key       = self::keyFor($entry);
         $existing  = TimeEntry::withTrashed()->where('time_doctor_key', $key)->first();
@@ -60,7 +64,7 @@ class ImportTimeDoctorWorklogEntry
             ->exists();
 
         if ($overlaps) {
-            $recorder->skipped($key, __('overlaps an existing time entry'), $this->context($entry));
+            $this->skipRecord->handle($recording, $key, __('overlaps an existing time entry'), $this->context($entry));
 
             return TimeDoctorRecordOutcome::Skipped;
         }

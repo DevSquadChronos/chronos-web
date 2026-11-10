@@ -2,26 +2,28 @@
 
 declare(strict_types = 1);
 
-namespace App\Services\TimeDoctor\Actions;
+namespace App\Services\TimeDoctor\Actions\Phases;
 
 use App\Enums\TimeDoctorRecordOutcome;
 use App\Models\Project;
 use App\Models\TimeDoctorConnection;
 use App\Models\TimeDoctorImport;
+use App\Services\TimeDoctor\Actions\Recording\AttemptTimeDoctorRecord;
+use App\Services\TimeDoctor\DTO\TimeDoctorImportRecording;
 use App\Services\TimeDoctor\DTO\TimeDoctorProject;
 use App\Services\TimeDoctor\Exceptions\TimeDoctorRecordRejected;
-use App\Services\TimeDoctor\TimeDoctorImportRecorder;
-use App\Services\TimeDoctor\TimeDoctorService;
+use App\Services\TimeDoctor\Facades\TimeDoctor;
 
 class ImportTimeDoctorProjects implements ImportsTimeDoctorPhase
 {
-    public function __construct(private readonly TimeDoctorService $service) {}
+    public function __construct(private readonly AttemptTimeDoctorRecord $attemptRecord) {}
 
-    public function handle(TimeDoctorImport $import, TimeDoctorConnection $connection, string $token, TimeDoctorImportRecorder $recorder): void
+    public function handle(TimeDoctorImport $import, TimeDoctorConnection $connection, string $token, TimeDoctorImportRecording $recording): void
     {
-        foreach ($this->service->projects($token, $connection->company_id) as $page) {
+        foreach (TimeDoctor::projects()->list($token, $connection->company_id) as $page) {
             foreach ($page as $timeDoctorProject) {
-                $recorder->attempt(
+                $this->attemptRecord->handle(
+                    $recording,
                     $timeDoctorProject->id,
                     fn(): TimeDoctorRecordOutcome => $this->importOne($timeDoctorProject),
                     ['name'                       => $timeDoctorProject->name],

@@ -2,7 +2,7 @@
 
 declare(strict_types = 1);
 
-namespace App\Services\TimeDoctor\Actions;
+namespace App\Services\TimeDoctor\Actions\Worklogs;
 
 use App\Enums\TimeDoctorImportEntity;
 use App\Enums\TimeDoctorImportItemOutcome;

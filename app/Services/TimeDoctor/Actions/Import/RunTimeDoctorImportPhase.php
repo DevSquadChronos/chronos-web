@@ -2,22 +2,30 @@
 
 declare(strict_types = 1);
 
-namespace App\Services\TimeDoctor\Actions;
+namespace App\Services\TimeDoctor\Actions\Import;
 
 use App\Enums\TimeDoctorImportPhase;
 use App\Enums\TimeDoctorImportStatus;
 use App\Enums\TimeDoctorImportWindowStatus;
 use App\Models\TimeDoctorConnection;
 use App\Models\TimeDoctorImport;
+use App\Services\TimeDoctor\Actions\Connection\RefreshTimeDoctorToken;
+use App\Services\TimeDoctor\Actions\Connection\ResolveTimeDoctorToken;
+use App\Services\TimeDoctor\Actions\Phases\DispatchesTimeDoctorWindows;
+use App\Services\TimeDoctor\Actions\Phases\ImportsTimeDoctorPhase;
+use App\Services\TimeDoctor\Actions\Phases\ResolveTimeDoctorPhaseImporter;
+use App\Services\TimeDoctor\Actions\Recording\FlushTimeDoctorRecording;
+use App\Services\TimeDoctor\Actions\Recording\StartTimeDoctorPhaseRecording;
 use App\Services\TimeDoctor\Exceptions\TimeDoctorException;
 use App\Services\TimeDoctor\Exceptions\TimeDoctorRetryableException;
 use App\Services\TimeDoctor\Exceptions\TimeDoctorTokenExpiredException;
-use App\Services\TimeDoctor\TimeDoctorImportPhases;
-use App\Services\TimeDoctor\TimeDoctorImportRecorder;
 
 class RunTimeDoctorImportPhase
 {
     public function __construct(
+        private readonly StartTimeDoctorPhaseRecording $startRecording,
+        private readonly FlushTimeDoctorRecording $flushRecording,
+        private readonly ResolveTimeDoctorPhaseImporter $resolveImporter,
         private readonly ResolveTimeDoctorToken $resolveToken,
         private readonly RefreshTimeDoctorToken $refreshToken,
         private readonly CompleteTimeDoctorImport $completeImport,
@@ -60,7 +68,7 @@ class RunTimeDoctorImportPhase
         }
 
         try {
-            $importer = TimeDoctorImportPhases::importerFor($phase);
+            $importer = $this->resolveImporter->handle($phase);
 
             if ($importer instanceof DispatchesTimeDoctorWindows) {
                 $importer->dispatch($import);
@@ -101,12 +109,12 @@ class RunTimeDoctorImportPhase
     /** @throws TimeDoctorException */
     private function runImporter(TimeDoctorImport $import, TimeDoctorConnection $connection, TimeDoctorImportPhase $phase, ImportsTimeDoctorPhase $importer, string $token): void
     {
-        $recorder = TimeDoctorImportRecorder::begin($import, $phase);
+        $recording = $this->startRecording->handle($import, $phase);
 
         try {
-            $importer->handle($import, $connection, $token, $recorder);
+            $importer->handle($import, $connection, $token, $recording);
         } finally {
-            $recorder->flush();
+            $this->flushRecording->handle($recording);
         }
     }
 }

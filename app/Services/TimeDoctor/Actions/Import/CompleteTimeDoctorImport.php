@@ -2,7 +2,7 @@
 
 declare(strict_types = 1);
 
-namespace App\Services\TimeDoctor\Actions;
+namespace App\Services\TimeDoctor\Actions\Import;
 
 use App\Enums\TimeDoctorImportItemOutcome;
 use App\Enums\TimeDoctorImportStatus;

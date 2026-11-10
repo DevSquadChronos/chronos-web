@@ -2,20 +2,18 @@
 
 declare(strict_types = 1);
 
-namespace App\Services\TimeDoctor\Actions;
+namespace App\Services\TimeDoctor\Actions\Connection;
 
 use App\Models\TimeDoctorConnection;
 use App\Services\TimeDoctor\Exceptions\TimeDoctorException;
-use App\Services\TimeDoctor\TimeDoctorService;
+use App\Services\TimeDoctor\Facades\TimeDoctor;
 
 class RefreshTimeDoctorToken
 {
-    public function __construct(private readonly TimeDoctorService $service) {}
-
     /** @throws TimeDoctorException */
     public function handle(TimeDoctorConnection $connection): string
     {
-        $login = $this->service->login((string) $connection->email, (string) $connection->password);
+        $login = TimeDoctor::auth()->login((string) $connection->email, (string) $connection->password);
 
         $connection->forceFill([
             'token'            => $login->token,

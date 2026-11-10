@@ -2,12 +2,13 @@
 
 declare(strict_types = 1);
 
-namespace App\Services\TimeDoctor\Actions;
+namespace App\Services\TimeDoctor\Actions\Worklogs;
 
 use App\Enums\TimeDoctorImportWindowStatus;
 use App\Models\Organization;
 use App\Models\OrganizationUser;
 use App\Models\TimeDoctorImport;
+use App\Services\TimeDoctor\Actions\Phases\DispatchesTimeDoctorWindows;
 use App\Services\TimeDoctor\Jobs\ImportTimeDoctorWorklogWindowJob;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
