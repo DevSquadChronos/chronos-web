@@ -6,8 +6,8 @@ namespace App\Actions\Dashboard;
 
 use App\DTO\Dashboard\CompanyDashboardQueryDTO;
 use App\DTO\Dashboard\DashboardWindowDTO;
+use App\Models\OrganizationUser;
 use App\Support\MetricChange;
-use Illuminate\Support\Facades\DB;
 
 class MeasureCompanyKpis
 {
@@ -56,10 +56,10 @@ class MeasureCompanyKpis
 
     private function activeMembers(CompanyDashboardQueryDTO $query): int
     {
-        return DB::table('organization_user')
+        return OrganizationUser::query()
             ->where('organization_id', $query->organization->id)
             ->whereIn('user_id', $query->userIds)
-            ->whereNull('deactivated_at')
+            ->active()
             ->count();
     }
 }
