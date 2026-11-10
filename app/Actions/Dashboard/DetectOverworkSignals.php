@@ -26,7 +26,6 @@ class DetectOverworkSignals
         $entries   = $this->entries($query);
         $timezones = User::query()->whereKey($entries->keys()->all())->get(['id', 'timezone'])
             ->mapWithKeys(fn(User $user) => [$user->id => $user->resolvedTimezone()]);
-        $weeks = (int) ceil(count($query->window->days()) / 7);
 
         $over45h = $weekends = $lateNights = [];
 
@@ -34,7 +33,7 @@ class DetectOverworkSignals
             $userId   = (int) $userId;
             $timezone = $timezones->get($userId, 'UTC');
 
-            if ($personEntries->sum('seconds') / $weeks > self::WEEKLY_HOURS_LIMIT * 3600) {
+            if ($this->exceedsWeeklyHours($personEntries, $timezone)) {
                 $over45h[] = $userId;
             }
 
@@ -81,6 +80,16 @@ class DetectOverworkSignals
     private function touchesWeekend(array $entry, string $timezone): bool
     {
         return $entry['start']->setTimezone($timezone)->isWeekend() || $entry['end']->setTimezone($timezone)->isWeekend();
+    }
+
+    /**
+     * @param Collection<int, array{user_id: int, start: CarbonImmutable, end: CarbonImmutable, seconds: int}> $entries
+     */
+    private function exceedsWeeklyHours(Collection $entries, string $timezone): bool
+    {
+        return $entries
+            ->groupBy(fn(array $entry) => $entry['start']->setTimezone($timezone)->format('o-W'))
+            ->contains(fn(Collection $week) => $week->sum('seconds') > self::WEEKLY_HOURS_LIMIT * 3600);
     }
 
     /**

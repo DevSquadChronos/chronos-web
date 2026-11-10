@@ -13,7 +13,7 @@ function Signals() {
         {
             key: 'over45h',
             value: overwork.over45h,
-            label: 'people averaging over 45h a week',
+            label: 'people over 45h in a week',
         },
         {
             key: 'weekends',

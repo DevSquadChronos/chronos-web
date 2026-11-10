@@ -27,6 +27,24 @@ test('counts people averaging over 45 hours a week', function (): void {
     expect($payload['over45h'])->toBe(1);
 });
 
+test('counts people over 45 hours in one week of a month that ends in a partial week', function (): void {
+    Carbon::setTestNow(Carbon::parse('2026-11-10 23:59:00', 'UTC'));
+
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $heavy        = activeMemberOf($organization);
+    $normal       = activeMemberOf($organization);
+
+    foreach (['02', '03', '04', '05', '06', '09', '10'] as $day) {
+        userDashboardEntry($organization, $heavy, CarbonImmutable::parse("2026-11-{$day} 08:00", 'UTC'), 10 * 3600);
+        userDashboardEntry($organization, $normal, CarbonImmutable::parse("2026-11-{$day} 08:00", 'UTC'), 8 * 3600);
+    }
+
+    $payload = companyDashboardSlot($owner, 'overwork', ['period' => 'month']);
+
+    expect($payload['over45h'])->toBe(1);
+});
+
 test('counts people tracking on weekends in their own timezone', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
