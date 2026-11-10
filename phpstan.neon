@@ -12,3 +12,6 @@ parameters:
         - routes/
 
     level: 7
+
+    scanFiles:
+        - tests/Pest.php
