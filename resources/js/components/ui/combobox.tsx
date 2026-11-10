@@ -1,4 +1,4 @@
-import { CheckIcon, ChevronsUpDownIcon } from 'lucide-react';
+import { CheckIcon, ChevronDownIcon, ChevronsUpDownIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -21,6 +21,7 @@ import { cn } from '@/lib/utils';
 export type ComboboxOption = {
     value: string;
     label: string;
+    description?: string;
     icon?: ReactNode;
 };
 
@@ -40,6 +41,8 @@ export type ComboboxProps = Readonly<{
     className?: string;
     size?: 'default' | 'sm';
     disabled?: boolean;
+    triggerIcon?: ReactNode;
+    chevronDown?: boolean;
 }>;
 
 export function Combobox({
@@ -53,6 +56,8 @@ export function Combobox({
     className,
     size = 'default',
     disabled,
+    triggerIcon,
+    chevronDown = false,
 }: ComboboxProps) {
     const [open, setOpen] = useState(false);
     const portalContainer = usePortalContainer();
@@ -87,12 +92,16 @@ export function Combobox({
                     )}
                 >
                     <span className="flex min-w-0 items-center gap-2">
-                        {selectedOption?.icon}
+                        {selectedOption?.icon ?? triggerIcon}
                         <span className="truncate">
                             {selectedOption?.label ?? placeholder}
                         </span>
                     </span>
-                    <ChevronsUpDownIcon className="ml-2 size-4 shrink-0 opacity-50" />
+                    {chevronDown ? (
+                        <ChevronDownIcon className="ml-2 size-4 shrink-0 opacity-50" />
+                    ) : (
+                        <ChevronsUpDownIcon className="ml-2 size-4 shrink-0 opacity-50" />
+                    )}
                 </button>
             </PopoverTrigger>
             <PopoverContent
@@ -129,7 +138,11 @@ export function Combobox({
                                         className="flex items-center justify-between gap-2"
                                         key={option.value}
                                         value={option.value}
-                                        keywords={[option.label]}
+                                        keywords={
+                                            option.description === undefined
+                                                ? [option.label]
+                                                : [option.label, option.description]
+                                        }
                                         onSelect={() => {
                                             onChange(option.value);
                                             setOpen(false);
@@ -137,9 +150,16 @@ export function Combobox({
                                     >
                                         <div className="flex min-w-0 flex-1 items-center gap-1">
                                             {option.icon}
-                                            <p className="truncate">
-                                                {option.label}
-                                            </p>
+                                            <div className="flex min-w-0 flex-col">
+                                                <p className="truncate">
+                                                    {option.label}
+                                                </p>
+                                                {option.description === undefined ? null : (
+                                                    <p className="truncate text-xs text-muted-foreground">
+                                                        {option.description}
+                                                    </p>
+                                                )}
+                                            </div>
                                         </div>
 
                                         <CheckIcon

@@ -164,3 +164,20 @@ test('can.organization.manageIntegrations is false for managers, developers and 
             ->assertInertia(fn(Assert $page) => $page->where('can.organization.manageIntegrations', false));
     }
 });
+
+test('can.organization.viewReports is true for owners, admins and managers and false for a developer', function (string $role, bool $expected): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $user = activeMemberOf($organization, $role);
+    $user->update(['current_organization_id' => $organization->id]);
+
+    actingAs($user)
+        ->get(route('time.edit', ['organization' => $organization->slug]))
+        ->assertInertia(fn(Assert $page) => $page->where('can.organization.viewReports', $expected));
+})->with([
+    'owner'     => [DefaultOrganizationRoles::OWNER, true],
+    'admin'     => [DefaultOrganizationRoles::ADMIN, true],
+    'manager'   => [DefaultOrganizationRoles::MANAGER, true],
+    'developer' => [DefaultOrganizationRoles::MEMBER, false],
+]);

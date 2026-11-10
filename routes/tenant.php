@@ -13,6 +13,7 @@ use App\Http\Controllers\MembersController;
 use App\Http\Controllers\ProjectMembersController;
 use App\Http\Controllers\ProjectsController;
 use App\Http\Controllers\ProjectTasksController;
+use App\Http\Controllers\ReportsController;
 use App\Http\Controllers\ScreencastsController;
 use App\Http\Controllers\Settings\IntegrationsController;
 use App\Http\Controllers\Settings\JiraIntegrationController;
@@ -30,6 +31,10 @@ Route::prefix('dashboard')->as('dashboard.')->group(function () {
     Route::get('/team/export', [TeamDashboardController::class, 'export'])->middleware('throttle:10,1')->name('team.export');
     Route::get('/admin', [AdminDashboardController::class, 'index'])->name('admin');
     Route::get('/export', [UserDashboardController::class, 'export'])->middleware('throttle:10,1')->name('export');
+});
+
+Route::prefix('reports')->as('reports.')->group(function () {
+    Route::get('/', [ReportsController::class, 'index'])->name('index');
 });
 
 Route::prefix('time')->as('time.')->group(function () {

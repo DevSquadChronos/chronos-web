@@ -1,0 +1,101 @@
+<?php
+
+declare(strict_types = 1);
+
+use App\Models\Project;
+use App\Support\DefaultOrganizationRoles;
+
+/** @return array{manager: App\Models\User, organization: App\Models\Organization, shared: Project, other: Project} */
+function reportsManagerOrganization(): array
+{
+    ['owner' => $owner, 'organization' => $organization, 'project' => $shared] = reportsOrganization();
+
+    $manager = reportsMember($organization, 'Pat Manager', DefaultOrganizationRoles::MANAGER);
+    $manager->update(['current_organization_id' => $organization->id]);
+
+    $other = $organization->run(fn() => Project::factory()->create(['name' => 'Hidden']));
+
+    $alice = reportsMember($organization, 'Alice Peer');
+    $bob   = reportsMember($organization, 'Bob Stranger');
+
+    attachToProject($organization, $shared, $manager);
+    attachToProject($organization, $shared, $alice);
+    attachToProject($organization, $other, $bob);
+
+    return ['manager' => $manager, 'organization' => $organization, 'shared' => $shared, 'other' => $other];
+}
+
+test('a product manager sees only project peers and themself in the people and team counts', function (): void {
+    ['manager' => $manager] = reportsManagerOrganization();
+
+    $props = reportsProps($manager);
+    $teams = collect($props['teamOptions'])->keyBy('value');
+
+    expect($props['scope']->value)->toBe('projects')
+        ->and(reportsOfferedPeople($props))->toEqualCanonicalizing(['Pat Manager', 'Alice Peer'])
+        ->and($teams[DefaultOrganizationRoles::OWNER]['count'])->toBe(0)
+        ->and($teams[DefaultOrganizationRoles::MANAGER]['count'])->toBe(1)
+        ->and($teams[DefaultOrganizationRoles::MEMBER]['count'])->toBe(1)
+        ->and(array_column($props['projectOptions'], 'label'))->toBe(['Apollo']);
+});
+
+test('a product manager cannot widen the scope with a person or project id', function (): void {
+    ['manager' => $manager, 'organization' => $organization, 'other' => $other] = reportsManagerOrganization();
+
+    $bob = $organization->users()->where('name', 'Bob Stranger')->firstOrFail();
+
+    $props = reportsProps($manager, ['person' => [$bob->id], 'project' => [$other->id]]);
+
+    expect($props['filters']['people'])->toBe([])
+        ->and($props['filters']['projects'])->toBe([])
+        ->and(reportsOfferedPeople($props))->toEqualCanonicalizing(['Pat Manager', 'Alice Peer']);
+});
+
+test('the project filter for a product manager never lists someone outside their reach', function (): void {
+    ['manager' => $manager, 'organization' => $organization, 'shared' => $shared] = reportsManagerOrganization();
+
+    $bob   = $organization->users()->where('name', 'Bob Stranger')->firstOrFail();
+    $alice = $organization->users()->where('name', 'Alice Peer')->firstOrFail();
+
+    reportsTrack($organization, $bob, $shared);
+    reportsTrack($organization, $alice, $shared);
+
+    $props = reportsProps($manager, ['project' => [$shared->id]]);
+
+    expect(reportsOfferedPeople($props))->toBe(['Alice Peer']);
+});
+
+test('a product manager without peers sees only themself', function (): void {
+    ['owner' => $owner, 'organization' => $organization] = reportsOrganization();
+
+    $manager = reportsMember($organization, 'Lonely Manager', DefaultOrganizationRoles::MANAGER);
+    $manager->update(['current_organization_id' => $organization->id]);
+
+    $props = reportsProps($manager);
+
+    expect(reportsOfferedPeople($props))->toBe(['Lonely Manager'])
+        ->and($props['hasPeople'])->toBeTrue();
+});
+
+test('admins and owners see everyone including the owner', function (string $role): void {
+    ['organization' => $organization] = reportsOrganization();
+
+    $viewer = reportsMember($organization, 'Ada Admin', $role);
+    $viewer->update(['current_organization_id' => $organization->id]);
+    reportsMember($organization, 'Dev One');
+
+    $props = reportsProps($viewer);
+
+    expect(reportsOfferedPeople($props))->toEqualCanonicalizing(['Olivia Owner', 'Ada Admin', 'Dev One']);
+})->with([
+    DefaultOrganizationRoles::ADMIN,
+]);
+
+test('a role with nobody in the visible set is still listed with a zero count', function (): void {
+    ['manager' => $manager] = reportsManagerOrganization();
+
+    $teams = collect(reportsProps($manager)['teamOptions'])->keyBy('value');
+
+    expect($teams->has(DefaultOrganizationRoles::ADMIN))->toBeTrue()
+        ->and($teams[DefaultOrganizationRoles::ADMIN]['count'])->toBe(0);
+});
