@@ -5,11 +5,15 @@ import ActivityBaselineTab from '@/components/reports/activity-baseline/activity
 import ReportDateRange from '@/components/reports/report-date-range';
 import ReportFilters from '@/components/reports/report-filters';
 import ReportTabs from '@/components/reports/report-tabs';
+import TodayTab from '@/components/reports/today/today-tab';
 import { Button } from '@/components/ui/button';
 import { useAutoSaveTimezone } from '@/hooks/use-auto-save-timezone';
 import { useReportQuery } from '@/hooks/use-report-query';
+import { cn } from '@/lib/utils';
 import type { Organization } from '@/types';
 import type { ReportsPageProps } from '@/types/reports';
+
+const TODAY_TAB = 'today';
 
 const ACTIVITY_BASELINE_TAB = 'activity-baseline';
 
@@ -40,6 +44,7 @@ export default function Reports() {
         )?.slug ?? '';
     const activeTabLabel =
         tabs.find((option) => option.value === tab)?.label ?? '';
+    const showsDateRange = tab !== TODAY_TAB;
 
     useAutoSaveTimezone(organization, hasStoredTimezone);
 
@@ -78,16 +83,21 @@ export default function Reports() {
                 <div
                     role="toolbar"
                     aria-label="Report filters"
-                    className="flex flex-wrap items-center justify-between gap-3"
+                    className={cn(
+                        'flex flex-wrap items-center justify-between gap-3',
+                        showsDateRange ? null : 'justify-end',
+                    )}
                 >
-                    <ReportDateRange
-                        window={window}
-                        timezone={timezone}
-                        onPreset={setPreset}
-                        onRange={setRange}
-                    />
+                    {showsDateRange ? (
+                        <ReportDateRange
+                            window={window}
+                            timezone={timezone}
+                            onPreset={setPreset}
+                            onRange={setRange}
+                        />
+                    ) : null}
 
-                    <div className="flex min-w-0 flex-wrap items-center gap-3">
+                    <div className="grid min-w-0 grid-cols-2 gap-3 max-sm:w-full sm:flex sm:flex-wrap sm:items-center">
                         <ReportFilters
                             filters={filters}
                             teamOptions={teamOptions}
@@ -101,7 +111,9 @@ export default function Reports() {
                 </div>
 
                 <ReportTabs tabs={tabs} value={tab} onChange={setTab}>
-                    {hasPeople && tab === ACTIVITY_BASELINE_TAB ? (
+                    {tab === TODAY_TAB ? (
+                        <TodayTab timezone={timezone} />
+                    ) : hasPeople && tab === ACTIVITY_BASELINE_TAB ? (
                         <ActivityBaselineTab
                             organization={organization}
                             query={query}

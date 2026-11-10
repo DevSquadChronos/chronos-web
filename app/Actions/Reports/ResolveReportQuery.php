@@ -13,6 +13,7 @@ use App\Enums\ReportTab;
 use App\Models\Organization;
 use App\Models\TimeEntry;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 
 class ResolveReportQuery
 {
@@ -42,7 +43,9 @@ class ResolveReportQuery
         $roles      = $this->resolveDashboardFilters->roles($requestedTeamSlugs, canFilterByRole: true);
         $offeredIds = $this->buildDashboardFilterOptions->roleVisibleIds(
             $organization,
-            $this->peopleWhoTracked($visibility->userIds, $projects, $window),
+            $tab === ReportTab::Today
+                ? $this->projectMembers($visibility->userIds, $projects)
+                : $this->peopleWhoTracked($visibility->userIds, $projects, $window),
             $roles,
         );
 
@@ -101,6 +104,29 @@ class ResolveReportQuery
 
         return TimeEntry::query()
             ->startedBetween($window->from, $window->to)
+            ->whereIn('project_id', $projectIds)
+            ->when($visibleUserIds !== null, fn($query) => $query->whereIn('user_id', $visibleUserIds ?? []))
+            ->distinct()
+            ->pluck('user_id')
+            ->map(fn($id) => (int) $id)
+            ->all();
+    }
+
+    /**
+     * Current members of the selected projects, limited to the viewer's visible people. Today is a snapshot of the
+     * current day, so it lists who belongs to the project now rather than who tracked time in a past window.
+     *
+     * @param ?array<int, int> $visibleUserIds
+     * @param ?array<int, int> $projectIds
+     * @return ?array<int, int>
+     */
+    private function projectMembers(?array $visibleUserIds, ?array $projectIds): ?array
+    {
+        if ($projectIds === null) {
+            return $visibleUserIds;
+        }
+
+        return DB::table('project_user')
             ->whereIn('project_id', $projectIds)
             ->when($visibleUserIds !== null, fn($query) => $query->whereIn('user_id', $visibleUserIds ?? []))
             ->distinct()

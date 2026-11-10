@@ -83,6 +83,15 @@ class TimeEntry extends Model
         return $this->manually_adjusted_at !== null;
     }
 
+    /**
+     * Placeholder until DTT-222 lands: time entries have no source column yet, so none is a PTO.
+     * TODO DTT-222: return $this->source === TimeEntrySource::Pto;
+     */
+    public function isPto(): bool
+    {
+        return false;
+    }
+
     public function isRunning(): bool
     {
         return $this->ended_at === null;
