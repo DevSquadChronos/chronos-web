@@ -22,6 +22,7 @@ export type CaptureResource = {
     durationSeconds: number;
     timeEntryId: number;
     timeEntryTrackedSeconds: number;
+    timeEntryRunning: boolean;
     keystrokes: number | null;
     mouseMovements: number | null;
 };

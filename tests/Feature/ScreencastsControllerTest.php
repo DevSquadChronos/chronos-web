@@ -799,6 +799,24 @@ test('capture rows expose their time entry tracked seconds so the delete preview
             ->where('captures.data.0.timeEntryTrackedSeconds', 300));
 });
 
+test('capture rows flag the captures that belong to a running timer', function (): void {
+    $member       = App\Models\User::factory()->withOrganization()->create();
+    $organization = $member->currentOrganization;
+    $today        = CarbonImmutable::now('UTC')->toDateString();
+
+    screencastsCaptureFor($organization, $member, $today . 'T09:00:00Z');
+    $running = screencastsCaptureFor($organization, $member, $today . 'T10:00:00Z');
+    $organization->run(fn() => $running->timeEntry->forceFill(['ended_at' => null, 'captured_seconds' => 0, 'tracked_seconds' => 0])->save());
+
+    actingAs($member)
+        ->get(screencastsUrl($organization))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->where('captures.data.0.timeEntryRunning', true)
+            ->where('captures.data.0.timeEntryTrackedSeconds', 0)
+            ->where('captures.data.1.timeEntryRunning', false));
+});
+
 test('activityPeaks holds the busiest counts per local day in the member timezone', function (): void {
     $member       = App\Models\User::factory()->withOrganization()->create(['timezone' => 'America/Sao_Paulo']);
     $organization = $member->currentOrganization;

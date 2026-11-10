@@ -95,6 +95,7 @@ class ScreencastsController
                 ...new CaptureResource($screenshot)->resolve(),
                 'timeEntryId'             => $screenshot->time_entry_id,
                 'timeEntryTrackedSeconds' => $screenshot->timeEntry->tracked_seconds,
+                'timeEntryRunning'        => $screenshot->timeEntry->isRunning(),
             ]),
             'timezone'          => $timezone,
             'hasStoredTimezone' => $actor->timezone !== null,

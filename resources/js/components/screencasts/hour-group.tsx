@@ -2,7 +2,6 @@ import { Trash2 } from 'lucide-react';
 import CaptureCard from '@/components/screencasts/capture-card';
 import DeleteCapturesDialog, {
     DANGER_TRIGGER_CLASS_NAME,
-    removedSecondsFor,
 } from '@/components/screencasts/delete-captures-dialog';
 import type { DeleteContext } from '@/components/screencasts/delete-captures-dialog';
 import { Button } from '@/components/ui/button';
@@ -113,7 +112,7 @@ export default function HourGroup({
                         {...deleteContext}
                         captureIds={captureIds}
                         count={count}
-                        removedSeconds={removedSecondsFor(groups)}
+                        groups={groups}
                         trigger={
                             <Button
                                 variant="ghost"

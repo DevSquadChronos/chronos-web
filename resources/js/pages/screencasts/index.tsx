@@ -7,7 +7,6 @@ import PaginationFooter from '@/components/pagination-footer';
 import ActivityBar from '@/components/screencasts/activity-bar';
 import DeleteCapturesDialog, {
     DANGER_TRIGGER_CLASS_NAME,
-    removedSecondsFor,
 } from '@/components/screencasts/delete-captures-dialog';
 import type { DeleteContext } from '@/components/screencasts/delete-captures-dialog';
 import HourGroup from '@/components/screencasts/hour-group';
@@ -589,9 +588,7 @@ export default function ScreencastsIndex({
                                     {...deleteContext}
                                     captureIds={visibleSelectedIds}
                                     count={selectedGroups.length}
-                                    removedSeconds={removedSecondsFor(
-                                        selectedGroups,
-                                    )}
+                                    groups={selectedGroups}
                                     trigger={
                                         <Button
                                             variant="ghost"
@@ -630,7 +627,7 @@ export default function ScreencastsIndex({
                                 (capture) => capture.id,
                             )}
                             count={1}
-                            removedSeconds={removedSecondsFor([openGroup])}
+                            groups={[openGroup]}
                             trigger={
                                 <Button
                                     variant="outline-neutral"
