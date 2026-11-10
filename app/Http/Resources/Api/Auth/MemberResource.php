@@ -19,10 +19,11 @@ class MemberResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            'id'     => $this->id,
-            'email'  => $this->email,
-            'name'   => $this->name,
-            'avatar' => $this->avatar,
+            'id'       => $this->id,
+            'email'    => $this->email,
+            'name'     => $this->name,
+            'avatar'   => $this->avatar,
+            'timezone' => $this->resolvedTimezone(),
         ];
     }
 }

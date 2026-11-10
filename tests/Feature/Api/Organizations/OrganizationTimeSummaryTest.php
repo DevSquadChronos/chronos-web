@@ -2,10 +2,12 @@
 
 declare(strict_types = 1);
 
+use App\Models\Activity;
 use App\Models\Organization;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\TimeEntry;
+use App\Models\TrackingSession;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 
@@ -240,4 +242,93 @@ test('a refused request never queries the tenant time entries table', function (
     });
 
     expect(queriesTouching($queries, 'time_entries'))->toBe(0);
+});
+
+test('each window also carries the idle and manual seconds the dashboard shows', function (): void {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+
+    $organization->run(function () use ($member): void {
+        summaryTimeEntry($member, '2026-09-22T12:00:00Z', 600);
+
+        $manual = TimeEntry::query()->sole();
+        $manual->forceFill(['manually_adjusted_at' => now()])->save();
+
+        $session = TrackingSession::factory()->create([
+            'user_id' => $member->id,
+            'task_id' => $manual->task_id,
+        ]);
+
+        Activity::query()->create([
+            'tracking_session_id'       => $session->id,
+            'mouse_activity_percent'    => 25,
+            'keyboard_activity_percent' => 0,
+            'captured_at'               => Carbon::parse('2026-09-22T12:05:00Z'),
+        ]);
+    });
+
+    $response = $this->withHeaders(tokenHeaderFor($member))->getJson(timeSummaryUrl($organization, [
+        period('today', '2026-09-22T00:00:00Z', '2026-09-23T00:00:00Z'),
+        period('week', '2026-09-21T00:00:00Z', '2026-09-28T00:00:00Z'),
+        period('previous_week', '2026-09-14T00:00:00Z', '2026-09-21T00:00:00Z'),
+    ]) . '&with_activity=1');
+
+    $response->assertOk();
+    $response->assertJsonPath('summary.today', 600);
+    $response->assertJsonPath('activity.today.tracked_seconds', 600);
+    $response->assertJsonPath('activity.today.idle_seconds', 45);
+    $response->assertJsonPath('activity.today.manual_seconds', 600);
+    $response->assertJsonPath('activity.week.idle_seconds', 45);
+    $response->assertJsonMissingPath('activity.previous_week');
+});
+
+test('activity is only measured when asked for', function (): void {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+
+    $queries = capturedQueries(function () use ($member, $organization): void {
+        $this->withHeaders(tokenHeaderFor($member))->getJson(timeSummaryUrl($organization, [
+            period('today', '2026-09-22T00:00:00Z', '2026-09-23T00:00:00Z'),
+        ]))->assertOk()->assertJsonMissingPath('activity');
+    });
+
+    expect(queriesTouching($queries, 'activities'))->toBe(0);
+});
+
+test('activity is an empty object when no measured period is asked for', function (): void {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+
+    $response = $this->withHeaders(tokenHeaderFor($member))->getJson(timeSummaryUrl($organization, [
+        period('previous_week', '2026-09-14T00:00:00Z', '2026-09-21T00:00:00Z'),
+    ]) . '&with_activity=1');
+
+    $response->assertOk();
+    expect($response->getContent())->toContain('"activity":{}');
+});
+
+test('with_activity=0 measures nothing', function (): void {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+
+    $this->withHeaders(tokenHeaderFor($member))->getJson(timeSummaryUrl($organization, [
+        period('month', '2026-09-01T00:00:00Z', '2026-10-01T00:00:00Z'),
+    ]) . '&with_activity=0')
+        ->assertOk()
+        ->assertJsonMissingPath('activity');
+});
+
+test('windows sent with an offset are read as the same instants', function (): void {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+
+    $organization->run(fn() => summaryTimeEntry($member, '2026-09-22T12:00:00Z', 900));
+
+    $this->withHeaders(tokenHeaderFor($member))->getJson(timeSummaryUrl($organization) . '?' . http_build_query(['periods' => [[
+        'key'  => 'today',
+        'from' => '2026-09-22T09:00:00.000-03:00',
+        'to'   => '2026-09-22T10:00:00.000-03:00',
+    ]]]))
+        ->assertOk()
+        ->assertJsonPath('summary.today', 900);
 });

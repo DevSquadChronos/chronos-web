@@ -33,6 +33,7 @@ class TimeSummaryRequest extends FormRequest
             'periods.*.key'  => ['required', Rule::in(self::KEYS)],
             'periods.*.from' => ['required', $instant],
             'periods.*.to'   => ['required', $instant],
+            'with_activity'  => ['sometimes', 'boolean'],
         ];
     }
 
@@ -84,8 +85,8 @@ class TimeSummaryRequest extends FormRequest
         return array_map(
             fn(array $period): array => [
                 'key'  => $period['key'],
-                'from' => CarbonImmutable::parse($period['from']),
-                'to'   => CarbonImmutable::parse($period['to']),
+                'from' => CarbonImmutable::parse($period['from'])->utc(),
+                'to'   => CarbonImmutable::parse($period['to'])->utc(),
             ],
             $this->validated('periods'),
         );

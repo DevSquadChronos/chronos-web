@@ -19,6 +19,7 @@ use App\Http\Controllers\Api\StoreActivityController;
 use App\Http\Controllers\Api\StoreGitRemoteEventController;
 use App\Http\Controllers\Api\StoreTaskController;
 use App\Http\Controllers\Api\StoreTimeboxController;
+use App\Http\Controllers\Api\StoreTimeEntryController;
 use App\Http\Controllers\Api\StoreUsbDeviceEventController;
 use App\Http\Controllers\Api\StoreUsbVolumeFilesController;
 use App\Http\Controllers\Api\TasksController;
@@ -26,6 +27,7 @@ use App\Http\Controllers\Api\TimeEntriesController;
 use App\Http\Controllers\Api\TimeSummaryController;
 use App\Http\Controllers\Api\UnpinTaskController;
 use App\Http\Controllers\Api\UpdateTimeboxController;
+use App\Http\Controllers\Api\UpdateTimeEntryController;
 use App\Http\Controllers\Api\UpdateTimeReportController;
 use App\Http\Controllers\Api\UploadScreenshotController;
 use App\Http\Controllers\Api\UpsertTrackingSessionController;
@@ -111,6 +113,15 @@ Route::middleware('auth:sanctum')->group(function (): void {
                         Route::post('tasks/{taskId}/timebox/notifications', RecordTimeboxNotificationController::class)
                             ->whereNumber('taskId')
                             ->name('tasks.timebox.notifications.store');
+
+                        Route::post('time-entries', StoreTimeEntryController::class)
+                            ->middleware('throttle:time-entry-write')
+                            ->name('time-entries.store');
+
+                        Route::put('time-entries/{timeEntryId}', UpdateTimeEntryController::class)
+                            ->middleware('throttle:time-entry-write')
+                            ->whereNumber('timeEntryId')
+                            ->name('time-entries.update');
 
                         Route::prefix('tracking/sessions')
                             ->name('tracking.sessions.')
