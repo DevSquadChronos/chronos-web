@@ -184,7 +184,7 @@ export default function MemberShow({
                             fallbackClassName="text-base"
                         />
                         <div>
-                            <div className="flex items-center gap-2 flex-wrap">
+                            <div className="flex flex-wrap items-center gap-2">
                                 <PageTitle className="text-2xl font-bold tracking-normal">
                                     {member.name}
                                 </PageTitle>
