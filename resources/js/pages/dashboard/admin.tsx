@@ -76,12 +76,16 @@ export default function AdminDashboard() {
 
             <div className="flex flex-col gap-6 @min-[1024px]:flex-row @min-[1024px]:items-end @min-[1024px]:justify-between">
                 <div className="flex flex-col gap-4">
-                    <DashboardSwitcher
-                        current="admin"
-                        organization={organization}
-                    />
                     <div>
-                        <h1 className="text-2xl font-bold">Admin dashboard</h1>
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                            <h1 className="text-2xl font-bold">
+                                Admin dashboard
+                            </h1>
+                            <DashboardSwitcher
+                                current="admin"
+                                organization={organization}
+                            />
+                        </div>
                         <p className="mt-2 text-muted-foreground">
                             {SCOPE_SUBTITLES[scope]} over the last {range} days.
                         </p>

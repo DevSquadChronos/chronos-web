@@ -43,7 +43,14 @@ export default function DashboardHeader({
         <div className="flex flex-col gap-5 font-sans">
             <header className="flex flex-wrap items-start justify-between gap-4">
                 <div className="flex min-w-0 flex-col gap-1">
-                    <h1 className="text-2xl font-bold">{title}</h1>
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                        <h1 className="text-2xl font-bold">{title}</h1>
+                        <DashboardSwitcher
+                            current={current}
+                            organization={organization}
+                            query={dashboardPeriodQuery(period, window)}
+                        />
+                    </div>
                     {context === '' ? null : (
                         <p className="text-sm/5 font-medium text-muted-foreground">
                             {context}
@@ -69,12 +76,6 @@ export default function DashboardHeader({
                 className="flex flex-wrap items-start gap-3"
             >
                 <div className="flex min-w-0 flex-wrap items-center gap-3">
-                    <DashboardSwitcher
-                        current={current}
-                        organization={organization}
-                        query={dashboardPeriodQuery(period, window)}
-                    />
-
                     {children}
                 </div>
 
