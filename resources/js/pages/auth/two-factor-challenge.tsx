@@ -84,6 +84,15 @@ export default function TwoFactorChallenge() {
                                 ? 'Use an authentication code instead'
                                 : 'Use a recovery code instead'}
                         </button>
+
+                        <p
+                            className="mt-4 text-center text-[13px] text-muted-foreground"
+                            data-test="two-factor-lost-access-help"
+                        >
+                            If you no longer have access to your authenticator
+                            app or your recovery codes, please contact our
+                            support team and they will assist you.
+                        </p>
                     </>
                 )}
             </Form>
