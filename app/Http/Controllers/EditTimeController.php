@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Actions\TimeEntries\CreateTimeEntry;
 use App\Actions\TimeEntries\DeleteTimeEntry;
 use App\Actions\TimeEntries\OverwriteOverlappingEntries;
+use App\Actions\TimeEntries\ResolveUnsyncedSeconds;
 use App\Actions\TimeEntries\ResolveVisibleMembers;
 use App\Actions\TimeEntries\UpdateTimeEntry;
 use App\Builders\TimeEntriesBuilder;
@@ -23,7 +24,6 @@ use App\Models\Project;
 use App\Models\Screenshot;
 use App\Models\Task;
 use App\Models\TimeEntry;
-use App\Models\TrackingSessionPeriod;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -39,7 +39,7 @@ class EditTimeController
 {
     private const int ENTRIES_PER_PAGE = 15;
 
-    public function index(ShowDayRequest $request, ResolveVisibleMembers $resolveVisibleMembers): Response
+    public function index(ShowDayRequest $request, ResolveVisibleMembers $resolveVisibleMembers, ResolveUnsyncedSeconds $resolveUnsyncedSeconds): Response
     {
         $subject = $request->subject();
         $member  = $subject->member;
@@ -62,7 +62,7 @@ class EditTimeController
         $page       = $this->pageToOpen($request, $day, $linked?->id);
         $entries    = $this->paginateEntries($member, $window, $page, $subject);
         $notWorking = $this->notWorkingRows($day, $this->dayOpensAt($member, $window, $subject), $window, $entries);
-        $unsynced   = $this->unsyncedSecondsByRunningEntry($day);
+        $unsynced   = $resolveUnsyncedSeconds->handle($day);
 
         if ($subject->fellBack) {
             Inertia::flash('toast', [
@@ -376,37 +376,6 @@ class EditTimeController
             'startedAt'      => $day->min('started_at')?->toIso8601ZuluString('millisecond'),
             'finishedAt'     => $closed->max('ended_at')?->toIso8601ZuluString('millisecond'),
         ];
-    }
-
-    /**
-     * Time reported by the tracker for each open period but not yet folded into its entry.
-     *
-     * @param  Collection<int, TimeEntry> $day
-     * @return array<int, int>
-     */
-    private function unsyncedSecondsByRunningEntry(Collection $day): array
-    {
-        $runningIds = $day
-            ->filter(fn(TimeEntry $entry): bool => $entry->isRunning())
-            ->pluck('id')
-            ->all();
-
-        if ($runningIds === []) {
-            return [];
-        }
-
-        $seconds = [];
-
-        TrackingSessionPeriod::query()
-            ->whereNull('ended_at')
-            ->whereIn('time_entry_id', $runningIds)
-            ->with('trackingSession:id,unsynced_elapsed_ms')
-            ->get()
-            ->each(function (TrackingSessionPeriod $period) use (&$seconds): void {
-                $seconds[(int) $period->time_entry_id] = intdiv((int) $period->trackingSession->unsynced_elapsed_ms, 1000);
-            });
-
-        return $seconds;
     }
 
     /**

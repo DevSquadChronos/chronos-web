@@ -1,5 +1,6 @@
 import type { DashboardWindow } from '@/types/dashboard';
 import type { PersonOption } from '@/types/members';
+import type { Paginator } from '@/types/pagination';
 import type { ProjectOption } from '@/types/projects';
 
 export type ReportPreset =
@@ -102,6 +103,8 @@ export type ReportsPageProps = {
     personOptions: ReportPersonOptionGroups;
     hasPeople: boolean;
     hoursByProject?: HoursByProject;
+    manualTimeSummary?: ManualTimeSummary;
+    manualEditLog?: ManualEditLog;
     overview?: OverviewReport;
 };
 
@@ -161,3 +164,69 @@ export type OverviewReport = {
         flaggedCount: number;
     };
 };
+
+export type TodayStatus = 'working' | 'paused' | 'not_started' | 'time_off';
+
+export type TodayBand = {
+    startedAt: string;
+    endedAt: string;
+    label: string;
+};
+
+export type TodayRow = {
+    userId: number;
+    name: string;
+    avatar: string | null;
+    timezone: string;
+    date: string;
+    status: TodayStatus;
+    pausedSince: string | null;
+    workedSeconds: number;
+    startedAt: string | null;
+    expectedEndAt: string | null;
+    leftSeconds: number;
+    bands: TodayBand[];
+};
+
+export type ManualTimeRow = {
+    userId: number;
+    name: string;
+    manualSeconds: number;
+    trackedSeconds: number;
+    share: number;
+    isHighManual: boolean;
+    edits: number;
+};
+
+export type ManualTimeSummary = {
+    rows: ManualTimeRow[];
+    totals: {
+        manualSeconds: number;
+        trackedSeconds: number;
+        share: number | null;
+        isHighManual: boolean;
+        edits: number;
+    };
+};
+
+export type ManualEditInterval = {
+    startedAt: string;
+    endedAt: string | null;
+};
+
+export type ManualEditType = 'added' | 'edited' | 'deleted';
+
+export type ManualEditLogEntry = {
+    id: number;
+    day: string;
+    person: string;
+    changedAt: string;
+    type: ManualEditType;
+    before: ManualEditInterval | null;
+    after: ManualEditInterval | null;
+    differenceSeconds: number;
+    changedBy: string;
+    reason: string;
+};
+
+export type ManualEditLog = Paginator<ManualEditLogEntry>;

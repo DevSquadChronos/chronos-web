@@ -5,6 +5,7 @@ declare(strict_types = 1);
 use App\Actions\Alerts\EvaluateAlerts;
 use App\Enums\AlertRecipient;
 use App\Enums\OrganizationPermission;
+use App\Enums\TimeEntryAdjustmentAction;
 use App\Models\Activity;
 use App\Models\Alert;
 use App\Models\Organization;
@@ -12,6 +13,7 @@ use App\Models\Project;
 use App\Models\SigningKey;
 use App\Models\Task;
 use App\Models\TimeEntry;
+use App\Models\TimeEntryAdjustment;
 use App\Models\TrackingSession;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
@@ -555,6 +557,106 @@ function reportsManagerOrganization(): array
     attachToProject($organization, $other, $bob);
 
     return ['manager' => $manager, 'organization' => $organization, 'shared' => $shared, 'other' => $other];
+}
+
+/**
+ * Loads one deferred prop of the Reports page.
+ *
+ * @param array<string, mixed> $query
+ * @return array<string, mixed>
+ */
+function reportsSlot(User $viewer, string $slot, array $query = []): array
+{
+    $url  = reportsUrl($viewer->currentOrganization, $query);
+    $page = actingAs($viewer)->get($url)->assertOk()->viewData('page');
+
+    /** @var array<string, mixed> $payload */
+    $payload = actingAs($viewer)
+        ->get($url, [
+            'X-Inertia-Version'           => $page['version'],
+            'X-Inertia-Partial-Component' => 'reports/index',
+            'X-Inertia-Partial-Data'      => $slot,
+        ])
+        ->assertOk()
+        ->viewData('page')['props'][$slot];
+
+    return $payload;
+}
+
+/**
+ * A tracked entry of the given length, started on a day inside last week (the default report period).
+ */
+function manualTimeEntry(Organization $organization, User $user, Project $project, int $seconds, string $startedAt = '2026-10-21 09:00:00'): TimeEntry
+{
+    return userDashboardEntry($organization, $user, CarbonImmutable::parse($startedAt, 'UTC'), $seconds, ['project_id' => $project->id]);
+}
+
+/** @return array{started_at: string, ended_at: string, project_id: int, task_id: null} */
+function manualTimeSnapshot(string $startedAt, string $endedAt, int $projectId): array
+{
+    return [
+        'started_at' => CarbonImmutable::parse($startedAt, 'UTC')->toIso8601ZuluString('millisecond'),
+        'ended_at'   => CarbonImmutable::parse($endedAt, 'UTC')->toIso8601ZuluString('millisecond'),
+        'project_id' => $projectId,
+        'task_id'    => null,
+    ];
+}
+
+/** @param ?array<string, mixed> $changes */
+function manualTimeAdjustment(
+    Organization $organization,
+    TimeEntry $entry,
+    TimeEntryAdjustmentAction $action,
+    ?array $changes = null,
+    string $at = '2026-10-22 12:00:00',
+    ?User $actor = null,
+    string $reason = 'Forgot to start the tracker',
+): TimeEntryAdjustment {
+    return $organization->run(fn() => TimeEntryAdjustment::factory()->create([
+        'time_entry_id' => $entry->id,
+        'user_id'       => $actor->id ?? $entry->user_id,
+        'action'        => $action,
+        'reason'        => $reason,
+        'changes'       => $changes,
+        'created_at'    => CarbonImmutable::parse($at, 'UTC'),
+    ]));
+}
+
+/** An entry added by hand, recorded the way CreateTimeEntry records it. */
+function manualTimeAdded(Organization $organization, User $user, Project $project, int $seconds, string $startedAt = '2026-10-21 18:00:00'): TimeEntry
+{
+    $entry = manualTimeEntry($organization, $user, $project, $seconds, $startedAt);
+
+    manualTimeAdjustment($organization, $entry, TimeEntryAdjustmentAction::Created, [
+        'before' => [],
+        'after'  => manualTimeSnapshot($startedAt, CarbonImmutable::parse($startedAt, 'UTC')->addSeconds($seconds)->toDateTimeString(), $project->id),
+    ]);
+
+    return $entry;
+}
+
+/** @param array<string, mixed> $query */
+function reportsManualTimeExportUrl(Organization $organization, string $export, array $query = []): string
+{
+    return route("reports.manual-time.{$export}-export", ['organization' => $organization->slug, ...$query]);
+}
+
+/** @return array<int, array<int, string|null>> */
+function reportsCsvRows(TestResponse $response): array
+{
+    $stream = fopen('php://memory', 'r+');
+    fwrite($stream, $response->streamedContent());
+    rewind($stream);
+
+    $rows = [];
+
+    while (($row = fgetcsv($stream, null, ',', '"', '')) !== false) {
+        $rows[] = $row;
+    }
+
+    fclose($stream);
+
+    return $rows;
 }
 
 /** @param array<string, mixed> $attributes */

@@ -102,6 +102,54 @@ test('a role with nobody in the visible set is still listed with a zero count', 
         ->and($teams[DefaultOrganizationRoles::ADMIN]['count'])->toBe(0);
 });
 
+test('a product manager sees manual time only for people in their scope', function (): void {
+    ['manager' => $manager, 'organization' => $organization, 'shared' => $shared, 'other' => $other] = reportsManagerOrganization();
+
+    $bob   = $organization->users()->where('name', 'Bob Stranger')->firstOrFail();
+    $alice = $organization->users()->where('name', 'Alice Peer')->firstOrFail();
+
+    manualTimeAdded($organization, $alice, $shared, 3600);
+    manualTimeAdded($organization, $bob, $other, 3600);
+
+    $summary = reportsSlot($manager, 'manualTimeSummary', ['tab' => 'manual-time']);
+
+    expect(array_column($summary['rows'], 'name'))->toBe(['Alice Peer'])
+        ->and($summary['totals']['edits'])->toBe(1);
+});
+
+test('a product manager sees edits only for people in their scope', function (): void {
+    ['manager' => $manager, 'organization' => $organization, 'shared' => $shared, 'other' => $other] = reportsManagerOrganization();
+
+    $bob   = $organization->users()->where('name', 'Bob Stranger')->firstOrFail();
+    $alice = $organization->users()->where('name', 'Alice Peer')->firstOrFail();
+
+    manualTimeAdded($organization, $alice, $shared, 3600);
+    manualTimeAdded($organization, $bob, $other, 3600);
+
+    $log = reportsSlot($manager, 'manualEditLog', ['tab' => 'manual-time']);
+
+    expect(array_column($log['data'], 'person'))->toBe(['Alice Peer']);
+});
+
+test('a product manager sees manual time and edits only on the projects they manage', function (): void {
+    ['manager' => $manager, 'organization' => $organization, 'shared' => $shared, 'other' => $other] = reportsManagerOrganization();
+
+    $alice = $organization->users()->where('name', 'Alice Peer')->firstOrFail();
+    attachToProject($organization, $other, $alice);
+
+    manualTimeAdded($organization, $alice, $shared, 3600);
+    manualTimeAdded($organization, $alice, $other, 1800);
+
+    $summary = reportsSlot($manager, 'manualTimeSummary', ['tab' => 'manual-time']);
+    $log     = reportsSlot($manager, 'manualEditLog', ['tab' => 'manual-time']);
+
+    expect($summary['rows'])->toHaveCount(1)
+        ->and($summary['rows'][0]['manualSeconds'])->toBe(3600)
+        ->and($summary['rows'][0]['trackedSeconds'])->toBe(3600)
+        ->and($summary['totals']['edits'])->toBe(1)
+        ->and($log['data'])->toHaveCount(1);
+});
+
 test('a product manager\'s overview never counts time on projects they do not manage', function (): void {
     ['manager' => $manager, 'organization' => $organization, 'shared' => $shared, 'other' => $other] = reportsManagerOrganization();
 
