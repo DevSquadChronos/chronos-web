@@ -6,7 +6,7 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 use Tests\Support\TodayReport;
 
-test('the today report never lists people or time of another organization', function () {
+test('the today report never lists people or time of another organization', function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-11-04T15:00:00Z'));
 
     $owner      = User::factory()->withOrganization()->create();
