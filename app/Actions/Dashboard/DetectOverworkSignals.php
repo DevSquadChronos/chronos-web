@@ -16,6 +16,8 @@ class DetectOverworkSignals
 
     private const int LATE_HOUR = 21;
 
+    private const int LATE_NIGHT_END_HOUR = 5;
+
     private const int LATE_DAYS_PER_WEEK = 3;
 
     public function __construct(private readonly ResolveMemberRoles $resolveMemberRoles) {}
@@ -99,15 +101,22 @@ class DetectOverworkSignals
     {
         return $entries
             ->filter(function (array $entry) use ($timezone): bool {
-                $start    = $entry['start']->setTimezone($timezone);
-                $lateMark = $start->setTime(self::LATE_HOUR, 0);
+                $lateMark = $this->nightOf($entry['start']->setTimezone($timezone))->setTime(self::LATE_HOUR, 0);
 
                 return $entry['end']->setTimezone($timezone)->gt($lateMark);
             })
-            ->map(fn(array $entry) => $entry['start']->setTimezone($timezone))
-            ->unique(fn(CarbonImmutable $start) => $start->toDateString())
-            ->countBy(fn(CarbonImmutable $start) => $start->format('o-W'))
+            ->map(fn(array $entry) => $this->nightOf($entry['start']->setTimezone($timezone)))
+            ->unique(fn(CarbonImmutable $night) => $night->toDateString())
+            ->countBy(fn(CarbonImmutable $night) => $night->format('o-W'))
             ->contains(fn(int $days) => $days >= self::LATE_DAYS_PER_WEEK);
+    }
+
+    /**
+     * Work started before 05:00 belongs to the previous evening's night.
+     */
+    private function nightOf(CarbonImmutable $localStart): CarbonImmutable
+    {
+        return $localStart->hour < self::LATE_NIGHT_END_HOUR ? $localStart->subDay() : $localStart;
     }
 
     /**

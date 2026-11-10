@@ -80,3 +80,25 @@ test('counts people tracking after 9 pm on three days of the same week, grouped 
     expect($payload['lateNights'])->toBe(1)
         ->and($payload['byTeam'])->toBe([['slug' => DefaultOrganizationRoles::MANAGER, 'name' => 'Product Manager', 'people' => 1]]);
 });
+
+test('counts work before 5 am as part of the previous night', function (): void {
+    $owner         = User::factory()->withOrganization()->create();
+    $organization  = $owner->currentOrganization;
+    $afterMidnight = activeMemberOf($organization);
+    $splitNights   = activeMemberOf($organization);
+    $earlyBird     = activeMemberOf($organization);
+
+    foreach (['03', '04', '05'] as $day) {
+        userDashboardEntry($organization, $afterMidnight, CarbonImmutable::parse("2026-11-{$day} 00:30", 'UTC'), (int) (2.5 * 3600));
+        userDashboardEntry($organization, $earlyBird, CarbonImmutable::parse("2026-11-{$day} 05:00", 'UTC'), 3600);
+    }
+
+    // Two nights, each paused around midnight: Nov 2 and Nov 3 only.
+    foreach (['2026-11-02 22:00', '2026-11-03 00:30', '2026-11-03 22:00', '2026-11-04 00:30'] as $start) {
+        userDashboardEntry($organization, $splitNights, CarbonImmutable::parse($start, 'UTC'), 3600);
+    }
+
+    $payload = companyDashboardSlot($owner, 'overwork', ['period' => 'week']);
+
+    expect($payload['lateNights'])->toBe(1);
+});

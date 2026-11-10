@@ -23,7 +23,7 @@ function Signals() {
         {
             key: 'lateNights',
             value: overwork.lateNights,
-            label: 'regularly working after 9 pm',
+            label: 'regularly working late nights',
         },
     ];
     const max = Math.max(1, ...overwork.byTeam.map((team) => team.people));
