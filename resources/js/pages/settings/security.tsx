@@ -29,9 +29,7 @@ export default function Security({
     twoFactorPending,
     requiredByOrganizations,
 }: Props) {
-    const requiredNames = requiredByOrganizations
-        .map((organization) => organization.name)
-        .join(', ');
+    const requiredByMany = requiredByOrganizations.length > 1;
     const passwordInput = useRef<HTMLInputElement>(null);
     const currentPasswordInput = useRef<HTMLInputElement>(null);
 
@@ -47,21 +45,24 @@ export default function Security({
                     className="mb-4 max-w-3xl rounded-md border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200"
                     data-test="two-factor-required-banner"
                 >
-                    {twoFactorEnabled ? (
-                        <p>
-                            Two-factor authentication is on, so you can now
-                            access {requiredNames}.{' '}
+                    <p>
+                        {twoFactorEnabled
+                            ? `Two-factor authentication is on, so you meet the requirement of ${requiredByMany ? 'these organizations' : 'this organization'}:`
+                            : `${requiredByMany ? 'These organizations require' : 'This organization requires'} two-factor authentication. Set it up below to keep access:`}
+                    </p>
+                    <ul className="mt-2 list-disc pl-5">
+                        {requiredByOrganizations.map((organization) => (
+                            <li key={organization.slug}>{organization.name}</li>
+                        ))}
+                    </ul>
+                    {twoFactorEnabled && (
+                        <p className="mt-2">
                             <Link
                                 href={home()}
                                 className="font-medium underline"
                             >
                                 Continue
                             </Link>
-                        </p>
-                    ) : (
-                        <p>
-                            {requiredNames} requires two-factor authentication.
-                            Set it up below to keep access.
                         </p>
                     )}
                 </div>

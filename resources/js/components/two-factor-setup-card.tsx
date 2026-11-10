@@ -137,7 +137,7 @@ export default function TwoFactorSetupCard({
                         <div className="space-y-4">
                             <p className="text-sm text-muted-foreground">
                                 {requiredByOrganization
-                                    ? 'Your organization requires two-factor authentication. Set it up to keep using it.'
+                                    ? 'An organization you belong to requires two-factor authentication. Set it up to keep using it.'
                                     : 'When enabled, you will be asked for a code from your authenticator app each time you log in.'}
                             </p>
                             <Button
@@ -296,7 +296,7 @@ export default function TwoFactorSetupCard({
                                             </AlertDialogTitle>
                                             <AlertDialogDescription>
                                                 {requiredByOrganization
-                                                    ? 'Your organization requires two-factor authentication, so you will be asked to set it up again before you can use it.'
+                                                    ? 'An organization you belong to requires two-factor authentication, so you will be asked to set it up again before you can use it.'
                                                     : 'You will no longer be asked for a code when you log in.'}
                                             </AlertDialogDescription>
                                         </AlertDialogHeader>
