@@ -6,16 +6,21 @@ namespace App\Http\Controllers;
 
 use App\Actions\Reports\BuildOverviewReport;
 use App\Actions\Reports\BuildReportFilterOptions;
+use App\Actions\Reports\BuildTodayReport;
 use App\Actions\Reports\DownloadOverviewCsv;
 use App\Actions\Reports\ResolveReportQuery;
 use App\Actions\Reports\ResolveReportWindow;
 use App\DTO\Reports\ReportQueryDTO;
+use App\DTO\Reports\TodayQueryDTO;
 use App\Enums\OverviewExport;
 use App\Enums\ReportTab;
 use App\Http\Requests\Reports\ReportsExportRequest;
 use App\Http\Requests\Reports\ReportsRequest;
+use App\Http\Resources\Reports\TodayRowResource;
 use App\Models\Organization;
 use App\Models\User;
+use Carbon\CarbonImmutable;
+use Inertia\DeferProp;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -31,6 +36,7 @@ class ReportsController
         ReportsRequest $request,
         BuildReportFilterOptions $buildReportFilterOptions,
         BuildOverviewReport $buildOverviewReport,
+        BuildTodayReport $buildTodayReport,
     ): Response {
         /** @var Organization $organization */
         $organization = tenant();
@@ -57,6 +63,7 @@ class ReportsController
             ...($query->tab === ReportTab::Overview && $query->hasPeople()
                 ? ['overview' => Inertia::defer(fn() => $buildOverviewReport->handle($query)->toArray())]
                 : []),
+            ...$this->todayProps($organization, $query, $buildTodayReport),
         ]);
     }
 
@@ -94,5 +101,31 @@ class ReportsController
             $request->personIds(),
             $request->projectIds(),
         );
+    }
+
+    /**
+     * The Today tab always shows the current day: the report period does not apply, the team, person and project filters do.
+     *
+     * @return array<string, DeferProp>
+     */
+    private function todayProps(Organization $organization, ReportQueryDTO $query, BuildTodayReport $buildTodayReport): array
+    {
+        if ($query->tab !== ReportTab::Today) {
+            return [];
+        }
+
+        $todayQuery = new TodayQueryDTO(
+            visibleUserIds: $query->offeredPeopleIds ?? $query->visiblePeopleIds,
+            visibleProjectIds: $query->visibleProjectIds,
+            projectIds: $query->projectIds,
+            roleSlugs: $query->roleSlugs,
+            userIds: $query->selectedPeopleIds,
+        );
+
+        return [
+            'today' => Inertia::defer(fn(): array => TodayRowResource::collection(
+                $buildTodayReport->handle($organization, $todayQuery, CarbonImmutable::instance(now())),
+            )->resolve()),
+        ];
     }
 }

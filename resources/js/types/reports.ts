@@ -108,3 +108,26 @@ export type OverviewReport = {
         flaggedCount: number;
     };
 };
+
+export type TodayStatus = 'working' | 'paused' | 'not_started' | 'time_off';
+
+export type TodayBand = {
+    startedAt: string;
+    endedAt: string;
+    label: string;
+};
+
+export type TodayRow = {
+    userId: number;
+    name: string;
+    avatar: string | null;
+    timezone: string;
+    date: string;
+    status: TodayStatus;
+    pausedSince: string | null;
+    workedSeconds: number;
+    startedAt: string | null;
+    expectedEndAt: string | null;
+    leftSeconds: number;
+    bands: TodayBand[];
+};

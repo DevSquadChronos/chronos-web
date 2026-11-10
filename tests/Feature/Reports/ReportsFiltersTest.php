@@ -179,3 +179,22 @@ test('each person option carries the role of that person', function (): void {
     ])
         ->and(collect($props['personOptions']['deactivated'])->pluck('role', 'label')->all())->toBe(['Gone Admin' => 'Workspace Admin']);
 });
+
+test('on the Today tab a project offers only its current members, not who tracked time in the period', function () {
+    ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
+
+    $member   = reportsMember($organization, 'Member Dev');
+    $assigned = reportsMember($organization, 'Assigned Dev');
+    $outsider = reportsMember($organization, 'Outsider Dev');
+
+    attachToProject($organization, $project, $member);
+    attachToProject($organization, $project, $assigned);
+
+    reportsTrack($organization, $member, $project);
+    reportsTrack($organization, $outsider, $project);
+
+    $props = reportsProps($owner, ['tab' => 'today', 'project' => [$project->id]]);
+
+    expect(reportsOfferedPeople($props))->toEqualCanonicalizing(['Member Dev', 'Assigned Dev'])
+        ->and($props['hasPeople'])->toBeTrue();
+});
