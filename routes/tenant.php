@@ -14,6 +14,7 @@ use App\Http\Controllers\ProjectMembersController;
 use App\Http\Controllers\ProjectsController;
 use App\Http\Controllers\ProjectTasksController;
 use App\Http\Controllers\ReportsController;
+use App\Http\Controllers\ReportsHoursByProjectController;
 use App\Http\Controllers\ReportsManualTimeExportController;
 use App\Http\Controllers\ScreencastsController;
 use App\Http\Controllers\Settings\ExternalApiIntegrationController;
@@ -40,6 +41,7 @@ Route::prefix('reports')->as('reports.')->group(function () {
     Route::get('/manual-time/summary-export', [ReportsManualTimeExportController::class, 'summary'])->middleware('throttle:10,1')->name('manual-time.summary-export');
     Route::get('/manual-time/log-export', [ReportsManualTimeExportController::class, 'log'])->middleware('throttle:10,1')->name('manual-time.log-export');
     Route::get('/export/{export}', [ReportsController::class, 'export'])->middleware('throttle:10,1')->name('export');
+    Route::get('/hours-by-project/export', [ReportsHoursByProjectController::class, 'export'])->middleware('throttle:10,1')->name('hours-by-project.export');
 });
 
 Route::prefix('time')->as('time.')->group(function () {

@@ -27,9 +27,9 @@ function processDrain(Organization $organization, string $clientSessionId): void
 }
 
 /** @return array<string, mixed> */
-function processSessionPayload(int $taskId, string $clientSessionId, string $status, ?CarbonImmutable $endedAt = null): array
+function processSessionPayload(int $taskId, string $clientSessionId, string $status, ?CarbonImmutable $endedAt = null, ?CarbonImmutable $startedAt = null): array
 {
-    $startedAt = CarbonImmutable::now()->subMinutes(30)->startOfSecond();
+    $startedAt ??= CarbonImmutable::now()->subMinutes(30)->startOfSecond();
 
     return [
         'client_session_id' => $clientSessionId,
@@ -365,13 +365,14 @@ test('pausing a session notifies the member that its entry was updated', functio
     $member       = activeMemberOf($organization);
     $clientId     = Str::uuid()->toString();
     $taskId       = taskReachableBy($organization, $member);
+    $startedAt    = CarbonImmutable::now()->subMinutes(30)->startOfSecond();
 
-    processSubmit($organization, $member, 'session', $clientId, processSessionPayload($taskId, $clientId, 'running'));
+    processSubmit($organization, $member, 'session', $clientId, processSessionPayload($taskId, $clientId, 'running', startedAt: $startedAt));
     processDrain($organization, $clientId);
 
     Event::fake([TimeEntryChanged::class]);
 
-    processSubmit($organization, $member, 'session', $clientId, processSessionPayload($taskId, $clientId, 'paused', CarbonImmutable::now()->subMinutes(5)->startOfSecond()));
+    processSubmit($organization, $member, 'session', $clientId, processSessionPayload($taskId, $clientId, 'paused', CarbonImmutable::now()->subMinutes(5)->startOfSecond(), $startedAt));
     processDrain($organization, $clientId);
 
     assertTrackingChangeNotified($member, $organization, TimeEntryAdjustmentAction::Updated);
@@ -462,15 +463,16 @@ test('a session whose only entry was manually adjusted does not notify', functio
     $member       = activeMemberOf($organization);
     $clientId     = Str::uuid()->toString();
     $taskId       = taskReachableBy($organization, $member);
+    $startedAt    = CarbonImmutable::now()->subMinutes(30)->startOfSecond();
 
-    processSubmit($organization, $member, 'session', $clientId, processSessionPayload($taskId, $clientId, 'running'));
+    processSubmit($organization, $member, 'session', $clientId, processSessionPayload($taskId, $clientId, 'running', startedAt: $startedAt));
     processDrain($organization, $clientId);
 
     $organization->run(fn() => TimeEntry::query()->sole()->forceFill(['manually_adjusted_at' => now()])->save());
 
     Event::fake([TimeEntryChanged::class]);
 
-    processSubmit($organization, $member, 'session', $clientId, processSessionPayload($taskId, $clientId, 'paused', CarbonImmutable::now()->subMinutes(5)->startOfSecond()));
+    processSubmit($organization, $member, 'session', $clientId, processSessionPayload($taskId, $clientId, 'paused', CarbonImmutable::now()->subMinutes(5)->startOfSecond(), $startedAt));
     processDrain($organization, $clientId);
 
     Event::assertNotDispatched(TimeEntryChanged::class);

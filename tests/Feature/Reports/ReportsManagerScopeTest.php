@@ -2,30 +2,9 @@
 
 declare(strict_types = 1);
 
-use App\Models\Project;
 use App\Support\DefaultOrganizationRoles;
 
 use function Pest\Laravel\actingAs;
-
-/** @return array{manager: App\Models\User, organization: App\Models\Organization, shared: Project, other: Project} */
-function reportsManagerOrganization(): array
-{
-    ['owner' => $owner, 'organization' => $organization, 'project' => $shared] = reportsOrganization();
-
-    $manager = reportsMember($organization, 'Pat Manager', DefaultOrganizationRoles::MANAGER);
-    $manager->update(['current_organization_id' => $organization->id]);
-
-    $other = $organization->run(fn() => Project::factory()->create(['name' => 'Hidden']));
-
-    $alice = reportsMember($organization, 'Alice Peer');
-    $bob   = reportsMember($organization, 'Bob Stranger');
-
-    attachToProject($organization, $shared, $manager);
-    attachToProject($organization, $shared, $alice);
-    attachToProject($organization, $other, $bob);
-
-    return ['manager' => $manager, 'organization' => $organization, 'shared' => $shared, 'other' => $other];
-}
 
 test('a product manager sees only project peers and themself in the people and team counts', function (): void {
     ['manager' => $manager] = reportsManagerOrganization();
@@ -65,6 +44,27 @@ test('the project filter for a product manager never lists someone outside their
     $props = reportsProps($manager, ['project' => [$shared->id]]);
 
     expect(reportsOfferedPeople($props))->toBe(['Alice Peer']);
+});
+
+test('hours by project counts only the time of people and projects a product manager can see', function (): void {
+    ['manager' => $manager, 'organization' => $organization, 'shared' => $shared, 'other' => $other] = reportsManagerOrganization();
+
+    $alice = $organization->users()->where('name', 'Alice Peer')->firstOrFail();
+    $bob   = $organization->users()->where('name', 'Bob Stranger')->firstOrFail();
+
+    reportsTrack($organization, $manager, $shared, seconds: 3600);
+    reportsTrack($organization, $alice, $shared, '2026-10-22 10:00:00', 3600);
+    reportsTrack($organization, $alice, $other, '2026-10-22 12:00:00', 7200);
+    reportsTrack($organization, $bob, $shared, '2026-10-23 10:00:00', 7200);
+    reportsTrack($organization, $bob, $other, '2026-10-23 12:00:00', 7200);
+
+    $section = reportsHoursByProject($manager);
+
+    expect(array_column($section['projects'], 'name'))->toBe(['Apollo'])
+        ->and($section['totalSeconds'])->toBe(7200)
+        ->and($section['projects'][0]['share'])->toBe(100)
+        ->and(array_column($section['projects'][0]['people'], 'name'))->toEqualCanonicalizing(['Pat Manager', 'Alice Peer'])
+        ->and($section['peopleCount'])->toBe(2);
 });
 
 test('a product manager without peers sees only themself', function (): void {

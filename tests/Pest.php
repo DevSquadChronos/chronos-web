@@ -539,6 +539,26 @@ function reportsMember(Organization $organization, string $name, string $role = 
     return $user;
 }
 
+/** @return array{manager: User, organization: Organization, shared: Project, other: Project} */
+function reportsManagerOrganization(): array
+{
+    ['owner' => $owner, 'organization' => $organization, 'project' => $shared] = reportsOrganization();
+
+    $manager = reportsMember($organization, 'Pat Manager', DefaultOrganizationRoles::MANAGER);
+    $manager->update(['current_organization_id' => $organization->id]);
+
+    $other = $organization->run(fn() => Project::factory()->create(['name' => 'Hidden']));
+
+    $alice = reportsMember($organization, 'Alice Peer');
+    $bob   = reportsMember($organization, 'Bob Stranger');
+
+    attachToProject($organization, $shared, $manager);
+    attachToProject($organization, $shared, $alice);
+    attachToProject($organization, $other, $bob);
+
+    return ['manager' => $manager, 'organization' => $organization, 'shared' => $shared, 'other' => $other];
+}
+
 /**
  * Loads one deferred prop of the Reports page.
  *
@@ -651,6 +671,32 @@ function reportsPto(Organization $organization, User $user, string $startedAt): 
         'user_id'    => $user->id,
         'started_at' => CarbonImmutable::parse($startedAt, 'UTC'),
     ]));
+}
+
+/** @param array<string, mixed> $query */
+function reportsHoursByProjectExportUrl(Organization $organization, array $query = []): string
+{
+    return route('reports.hours-by-project.export', ['organization' => $organization->slug, ...$query]);
+}
+
+/**
+ * @param array<string, mixed> $query
+ * @return ?array<string, mixed>
+ */
+function reportsHoursByProject(User $viewer, array $query = []): ?array
+{
+    $url = reportsUrl($viewer->currentOrganization, $query);
+
+    $page = actingAs($viewer)->get($url)->assertOk()->viewData('page');
+
+    return actingAs($viewer)
+        ->get($url, [
+            'X-Inertia-Version'           => $page['version'],
+            'X-Inertia-Partial-Component' => 'reports/index',
+            'X-Inertia-Partial-Data'      => 'hoursByProject',
+        ])
+        ->assertOk()
+        ->viewData('page')['props']['hoursByProject'] ?? null;
 }
 
 /**

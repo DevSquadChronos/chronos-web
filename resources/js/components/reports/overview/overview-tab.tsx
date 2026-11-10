@@ -1,8 +1,10 @@
 import { usePage } from '@inertiajs/react';
+import HoursByProjectSection from '@/components/reports/hours-by-project/hours-by-project-section';
 import ActivitySummaryTable from '@/components/reports/overview/activity-summary-table';
 import HoursHeatmap from '@/components/reports/overview/hours-heatmap';
 import OverviewSummaryCards from '@/components/reports/overview/overview-summary-cards';
 import { formatDateRange } from '@/lib/calendar';
+import { exportMethod as hoursByProjectExport } from '@/routes/reports/hours-by-project';
 import type { DashboardWindow } from '@/types/dashboard';
 import type { ProjectOption } from '@/types/projects';
 import type {
@@ -65,6 +67,15 @@ export default function OverviewTab({
                 query={query}
                 overview={overview}
                 range={range}
+            />
+            <HoursByProjectSection
+                range={range}
+                exportHref={(group) =>
+                    hoursByProjectExport.url(
+                        { organization },
+                        { query: { ...query, group } },
+                    )
+                }
             />
         </div>
     );

@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Http\Controllers;
 
+use App\Actions\Reports\BuildHoursByProject;
 use App\Actions\Reports\BuildManualEditLogEntry;
 use App\Actions\Reports\BuildManualTimeSummary;
 use App\Actions\Reports\BuildOverviewReport;
@@ -44,6 +45,7 @@ class ReportsController
         ReportsRequest $request,
         BuildReportFilterOptions $buildReportFilterOptions,
         BuildOverviewReport $buildOverviewReport,
+        BuildHoursByProject $buildHoursByProject,
         BuildTodayReport $buildTodayReport,
         BuildManualTimeSummary $buildManualTimeSummary,
         QueryManualEditLog $queryManualEditLog,
@@ -71,12 +73,27 @@ class ReportsController
             ],
             ...$buildReportFilterOptions->handle($organization, $query),
             'hasPeople' => $query->hasPeople(),
-            ...($query->tab === ReportTab::Overview && $query->hasPeople()
-                ? ['overview' => Inertia::defer(fn() => $buildOverviewReport->handle($query)->toArray())]
-                : []),
+            ...$this->overviewSections($organization, $query, $buildOverviewReport, $buildHoursByProject),
             ...$this->todayProps($organization, $query, $buildTodayReport),
             ...$this->manualTimeProps($query, $buildManualTimeSummary, $queryManualEditLog, $buildManualEditLogEntry),
         ]);
+    }
+
+    /** @return array<string, DeferProp> */
+    private function overviewSections(
+        Organization $organization,
+        ReportQueryDTO $query,
+        BuildOverviewReport $buildOverviewReport,
+        BuildHoursByProject $buildHoursByProject,
+    ): array {
+        if ($query->tab !== ReportTab::Overview || !$query->hasPeople()) {
+            return [];
+        }
+
+        return [
+            'overview'       => Inertia::defer(fn() => $buildOverviewReport->handle($query)->toArray()),
+            'hoursByProject' => Inertia::defer(fn() => $buildHoursByProject->handle($organization, $query)->toArray(), 'hoursByProject', true),
+        ];
     }
 
     public function export(
