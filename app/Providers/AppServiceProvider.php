@@ -101,6 +101,15 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('desktop-token', function (Request $request) {
             return Limit::perMinute(10)->by($request->ip());
         });
+
+        RateLimiter::for('external-api', function (Request $request) {
+            $perMinute = config()->integer('services.external_api.rate_limit');
+
+            return [
+                Limit::perMinute($perMinute)->by('external-api-key:' . hash('sha256', (string) $request->bearerToken())),
+                Limit::perMinute($perMinute)->by('external-api-ip:' . $request->ip()),
+            ];
+        });
     }
 
     private function resetDatabaseStickyConnection(): void

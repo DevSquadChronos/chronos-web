@@ -15,7 +15,10 @@ use App\Http\Controllers\ProjectsController;
 use App\Http\Controllers\ProjectTasksController;
 use App\Http\Controllers\ReportsActivityBaselineExportController;
 use App\Http\Controllers\ReportsController;
+use App\Http\Controllers\ReportsHoursByProjectController;
+use App\Http\Controllers\ReportsManualTimeExportController;
 use App\Http\Controllers\ScreencastsController;
+use App\Http\Controllers\Settings\ExternalApiIntegrationController;
 use App\Http\Controllers\Settings\IntegrationsController;
 use App\Http\Controllers\Settings\JiraIntegrationController;
 use App\Http\Controllers\Settings\MonitoringController;
@@ -38,6 +41,10 @@ Route::prefix('reports')->as('reports.')->group(function () {
     Route::get('/', [ReportsController::class, 'index'])->name('index');
     Route::get('/activity-baseline/export', [ReportsActivityBaselineExportController::class, 'baseline'])->middleware('throttle:10,1')->name('activity-baseline.export');
     Route::get('/activity-baseline/flagged-periods/export', [ReportsActivityBaselineExportController::class, 'flaggedPeriods'])->middleware('throttle:10,1')->name('activity-baseline.flagged-periods.export');
+    Route::get('/manual-time/summary-export', [ReportsManualTimeExportController::class, 'summary'])->middleware('throttle:10,1')->name('manual-time.summary-export');
+    Route::get('/manual-time/log-export', [ReportsManualTimeExportController::class, 'log'])->middleware('throttle:10,1')->name('manual-time.log-export');
+    Route::get('/export/{export}', [ReportsController::class, 'export'])->middleware('throttle:10,1')->name('export');
+    Route::get('/hours-by-project/export', [ReportsHoursByProjectController::class, 'export'])->middleware('throttle:10,1')->name('hours-by-project.export');
 });
 
 Route::prefix('time')->as('time.')->group(function () {
@@ -79,6 +86,9 @@ Route::prefix('settings/integrations')->as('integrations.')->group(function () {
     Route::post('/jira/sync', [JiraIntegrationController::class, 'sync'])->middleware('throttle:10,1')->name('jira.sync');
     Route::put('/jira/projects/{jiraProject}', [JiraIntegrationController::class, 'link'])->middleware('throttle:60,1')->name('jira.projects.link');
     Route::put('/jira/projects/{jiraProject}/rate', [JiraIntegrationController::class, 'updateRate'])->middleware('throttle:60,1')->name('jira.projects.rate');
+    Route::post('/external-api', [ExternalApiIntegrationController::class, 'store'])->middleware('throttle:10,1')->name('external-api.store');
+    Route::put('/external-api', [ExternalApiIntegrationController::class, 'update'])->middleware('throttle:10,1')->name('external-api.update');
+    Route::delete('/external-api', [ExternalApiIntegrationController::class, 'destroy'])->name('external-api.destroy');
 });
 
 Route::prefix('roles')->as('roles.')->group(function () {

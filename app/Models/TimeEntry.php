@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace App\Models;
 
 use App\Builders\TimeEntriesBuilder;
+use App\Enums\TimeEntrySource;
 use Carbon\CarbonInterface;
 use Database\Factories\TimeEntryFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -22,8 +23,9 @@ use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
 /**
  * @property int $id
  * @property int $organization_id
- * @property int $project_id
+ * @property ?int $project_id
  * @property ?int $task_id
+ * @property TimeEntrySource $source
  * @property int $user_id
  * @property Carbon $started_at
  * @property ?Carbon $ended_at
@@ -37,6 +39,7 @@ use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
 #[Fillable([
     'project_id',
     'task_id',
+    'source',
     'user_id',
     'started_at',
     'ended_at',
@@ -53,6 +56,12 @@ class TimeEntry extends Model
 
     #[\Override]
     protected $dateFormat = 'Y-m-d H:i:s.v';
+
+    /** @var array<string, mixed> */
+    #[\Override]
+    protected $attributes = [
+        'source' => 'tracked',
+    ];
 
     /** @return BelongsTo<Project, $this> */
     public function project(): BelongsTo
@@ -115,6 +124,7 @@ class TimeEntry extends Model
             'started_at'           => 'datetime',
             'ended_at'             => 'datetime',
             'manually_adjusted_at' => 'datetime',
+            'source'               => TimeEntrySource::class,
         ];
     }
 

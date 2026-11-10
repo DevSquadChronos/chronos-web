@@ -1,5 +1,6 @@
 import type { DashboardWindow } from '@/types/dashboard';
 import type { PersonOption } from '@/types/members';
+import type { Paginator } from '@/types/pagination';
 import type { ProjectOption } from '@/types/projects';
 
 export type ReportPreset =
@@ -66,6 +67,58 @@ export type BaselineRow = {
     days: DailyActivity[];
 };
 
+export type HoursByProjectSlice = {
+    key: string;
+    label: string;
+    seconds: number;
+    percentage: number;
+};
+
+export type HoursByProjectPerson = {
+    id: number;
+    name: string;
+    avatar: string | null;
+    role: string | null;
+    seconds: number;
+    share: number;
+};
+
+export type HoursByProjectProject = {
+    id: number;
+    name: string;
+    seconds: number;
+    share: number;
+    peopleCount: number;
+    people: HoursByProjectPerson[];
+};
+
+export type HoursByProjectPersonProject = {
+    id: number;
+    name: string;
+    seconds: number;
+    share: number;
+};
+
+export type HoursByProjectPersonRow = {
+    id: number;
+    name: string;
+    avatar: string | null;
+    role: string | null;
+    seconds: number;
+    projectCount: number;
+    mainProject: { id: number; name: string };
+    projects: HoursByProjectPersonProject[];
+};
+
+export type HoursByProject = {
+    totalSeconds: number;
+    projectCount: number;
+    peopleCount: number;
+    slices: HoursByProjectSlice[];
+    projects: HoursByProjectProject[];
+    people: HoursByProjectPersonRow[];
+};
+
 export type ReportsPageProps = {
     period: ReportPeriod;
     tab: string;
@@ -80,6 +133,67 @@ export type ReportsPageProps = {
     personOptions: ReportPersonOptionGroups;
     hasPeople: boolean;
     baseline?: BaselineRow[];
+    hoursByProject?: HoursByProject;
+    manualTimeSummary?: ManualTimeSummary;
+    manualEditLog?: ManualEditLog;
+    overview?: OverviewReport;
+};
+
+export type ReportFlag =
+    | 'below-expected'
+    | 'above-expected'
+    | 'low-activity'
+    | 'high-manual';
+
+export type OverviewDayState =
+    | 'expected'
+    | 'over'
+    | 'short'
+    | 'missing'
+    | 'weekend-off'
+    | 'pto'
+    | 'in-progress';
+
+export type OverviewDay = {
+    date: string;
+    isWeekend: boolean;
+};
+
+export type OverviewPersonDay = {
+    seconds: number;
+    state: OverviewDayState;
+};
+
+export type OverviewPerson = {
+    id: number;
+    name: string;
+    avatar: string | null;
+    role: string | null;
+    trackedSeconds: number;
+    idleSeconds: number;
+    manualSeconds: number;
+    idlePercent: number;
+    manualPercent: number;
+    activityPercent: number | null;
+    expectedSeconds: number;
+    flags: ReportFlag[];
+    days: OverviewPersonDay[];
+};
+
+export type OverviewReport = {
+    days: OverviewDay[];
+    people: OverviewPerson[];
+    totals: {
+        trackedSeconds: number;
+        idleSeconds: number;
+        manualSeconds: number;
+        idlePercent: number;
+        manualPercent: number;
+        activityPercent: number | null;
+        belowCount: number;
+        aboveCount: number;
+        flaggedCount: number;
+    };
 };
 
 export type TodayStatus = 'working' | 'paused' | 'not_started' | 'time_off';
@@ -104,3 +218,46 @@ export type TodayRow = {
     leftSeconds: number;
     bands: TodayBand[];
 };
+
+export type ManualTimeRow = {
+    userId: number;
+    name: string;
+    manualSeconds: number;
+    trackedSeconds: number;
+    share: number;
+    isHighManual: boolean;
+    edits: number;
+};
+
+export type ManualTimeSummary = {
+    rows: ManualTimeRow[];
+    totals: {
+        manualSeconds: number;
+        trackedSeconds: number;
+        share: number | null;
+        isHighManual: boolean;
+        edits: number;
+    };
+};
+
+export type ManualEditInterval = {
+    startedAt: string;
+    endedAt: string | null;
+};
+
+export type ManualEditType = 'added' | 'edited' | 'deleted';
+
+export type ManualEditLogEntry = {
+    id: number;
+    day: string;
+    person: string;
+    changedAt: string;
+    type: ManualEditType;
+    before: ManualEditInterval | null;
+    after: ManualEditInterval | null;
+    differenceSeconds: number;
+    changedBy: string;
+    reason: string;
+};
+
+export type ManualEditLog = Paginator<ManualEditLogEntry>;
