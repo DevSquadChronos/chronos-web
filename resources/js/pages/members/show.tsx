@@ -184,8 +184,10 @@ export default function MemberShow({
                             fallbackClassName="text-base"
                         />
                         <div>
-                            <div className="flex items-center gap-2">
-                                <PageTitle>{member.name}</PageTitle>
+                            <div className="flex items-center gap-2 flex-wrap">
+                                <PageTitle className="text-2xl font-bold tracking-normal">
+                                    {member.name}
+                                </PageTitle>
                                 <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
                                     {roleLabel}
                                 </span>

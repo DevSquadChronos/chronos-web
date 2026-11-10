@@ -45,6 +45,7 @@ export default function TaskTemplateShow({ taskTemplate, tasks }: Props) {
 
             <PageHeader
                 title={taskTemplate.name}
+                titleClassName="text-2xl font-bold tracking-normal"
                 description={
                     <>
                         {taskTemplate.description ?? 'No description.'}
