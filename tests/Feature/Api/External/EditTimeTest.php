@@ -117,13 +117,22 @@ test('the pto splits an entry that spans it', function (): void {
     ]);
 });
 
-test('a running entry is never touched', function (): void {
+test('a pto overlapping a running entry is refused and stores nothing', function (): void {
     $running = ptoEntry($this->member, '2026-11-04T10:00:00Z', null);
 
-    addPto()->assertCreated();
+    addPto()
+        ->assertConflict()
+        ->assertJsonPath('message', "{$this->member->name} has a timer running since 2026-11-04T10:00:00Z that overlaps the PTO.");
 
-    $this->organization->run(fn() => expect($running->fresh()->ended_at)->toBeNull()
+    $this->organization->run(fn() => expect(TimeEntry::query()->count())->toBe(1)
+        ->and($running->fresh()->ended_at)->toBeNull()
         ->and($running->fresh()->started_at->toIso8601ZuluString())->toBe('2026-11-04T10:00:00Z'));
+});
+
+test('a running entry that starts after the pto ends does not block it', function (): void {
+    ptoEntry($this->member, '2026-11-04T14:00:00Z', null);
+
+    addPto()->assertCreated();
 });
 
 test('a second pto on the same local day is refused and stores nothing', function (): void {

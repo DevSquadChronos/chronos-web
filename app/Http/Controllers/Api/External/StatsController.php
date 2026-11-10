@@ -25,7 +25,7 @@ class StatsController
             to: $request->to(),
         );
 
-        $measured = $measureTrackedTime->perPerson([$memberId], $window)[$memberId];
+        $measured = $measureTrackedTime->perPerson([$memberId], $window, includeRunning: false)[$memberId];
 
         return new StatsResource([
             'userId'         => $memberId,
