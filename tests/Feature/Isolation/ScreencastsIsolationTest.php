@@ -29,7 +29,7 @@ function screencastsIsolationCapture(Organization $organization, User $member, i
     });
 }
 
-test('the screencasts page lists and totals only the current organization data', function () {
+test('the screencasts page lists and totals only the current organization data', function (): void {
     $member = User::factory()->withOrganization()->create(['timezone' => 'UTC']);
     $home   = $member->currentOrganization;
     $away   = Organization::factory()->create();
@@ -48,7 +48,7 @@ test('the screencasts page lists and totals only the current organization data',
             ->where('trackedSeconds', 1800));
 });
 
-test('deleting another organization screenshots is rejected and leaves them untouched', function () {
+test('deleting another organization screenshots is rejected and leaves them untouched', function (): void {
     $member   = User::factory()->withOrganization()->create();
     $outsider = User::factory()->withOrganization()->create();
     $away     = $outsider->currentOrganization;
@@ -59,13 +59,13 @@ test('deleting another organization screenshots is rejected and leaves them unto
         ->delete(screencastsDestroyUrl($member->currentOrganization), ['ids' => [$foreign->id]])
         ->assertSessionHasErrors('ids.0');
 
-    $away->run(function () use ($entry, $foreign) {
+    $away->run(function () use ($entry, $foreign): void {
         expect($foreign->fresh()->trashed())->toBeFalse()
             ->and($entry->fresh()->tracked_seconds)->toBe(3600);
     });
 });
 
-test('restoring another organization trashed screenshots does nothing there', function () {
+test('restoring another organization trashed screenshots does nothing there', function (): void {
     $member   = User::factory()->withOrganization()->create();
     $outsider = User::factory()->withOrganization()->create();
     $away     = $outsider->currentOrganization;
@@ -76,7 +76,7 @@ test('restoring another organization trashed screenshots does nothing there', fu
         ->post(route('screencasts.restore', ['organization' => $member->currentOrganization->slug]), ['ids' => [$foreign->id]])
         ->assertRedirect();
 
-    $away->run(function () use ($entry, $foreign) {
+    $away->run(function () use ($entry, $foreign): void {
         expect(Screenshot::onlyTrashed()->whereKey($foreign->id)->exists())->toBeTrue()
             ->and($entry->fresh()->tracked_seconds)->toBe(3000);
     });

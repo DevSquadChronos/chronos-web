@@ -51,7 +51,7 @@ function restoreScreencastsIds(array $screenshots): array
     return array_map(fn(Screenshot $screenshot): int => $screenshot->id, $screenshots);
 }
 
-test('restoring just deleted screencasts brings them back with their time', function () {
+test('restoring just deleted screencasts brings them back with their time', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -63,13 +63,13 @@ test('restoring just deleted screencasts brings them back with their time', func
         ->assertInertiaFlash('toast.type', 'success')
         ->assertInertiaFlash('toast.message', '1 screencast restored.');
 
-    $organization->run(function () use ($entry, $screenshots) {
+    $organization->run(function () use ($entry, $screenshots): void {
         expect($screenshots[0]->fresh()->trashed())->toBeFalse()
             ->and($entry->fresh()->tracked_seconds)->toBe(3600);
     });
 });
 
-test('restored time never exceeds the captured seconds', function () {
+test('restored time never exceeds the captured seconds', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -84,7 +84,7 @@ test('restored time never exceeds the captured seconds', function () {
     $organization->run(fn() => expect($entry->fresh()->tracked_seconds)->toBe(3600));
 });
 
-test('restoring puts back only the time the delete removed from each entry', function () {
+test('restoring puts back only the time the delete removed from each entry', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -111,13 +111,13 @@ test('restoring puts back only the time the delete removed from each entry', fun
         ->post(screencastsRestoreUrl($organization), ['ids' => $ids])
         ->assertRedirect();
 
-    $organization->run(function () use ($capped, $full) {
+    $organization->run(function () use ($capped, $full): void {
         expect($capped->fresh()->tracked_seconds)->toBe(600)
             ->and($full->fresh()->tracked_seconds)->toBe(3600);
     });
 });
 
-test('restoring without a recorded removal falls back to the capture interval once per moment', function () {
+test('restoring without a recorded removal falls back to the capture interval once per moment', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -143,7 +143,7 @@ test('restoring without a recorded removal falls back to the capture interval on
     $organization->run(fn() => expect($entry->fresh()->tracked_seconds)->toBe(1800));
 });
 
-test('restoring twice adds the time back once', function () {
+test('restoring twice adds the time back once', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -157,7 +157,7 @@ test('restoring twice adds the time back once', function () {
     $organization->run(fn() => expect($entry->fresh()->tracked_seconds)->toBe(1600));
 });
 
-test('screencasts deleted more than a minute ago are not restored', function () {
+test('screencasts deleted more than a minute ago are not restored', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -170,13 +170,13 @@ test('screencasts deleted more than a minute ago are not restored', function () 
         ->assertRedirect()
         ->assertInertiaFlashMissing('toast');
 
-    $organization->run(function () use ($entry, $screenshots) {
+    $organization->run(function () use ($entry, $screenshots): void {
         expect($screenshots[0]->fresh()->trashed())->toBeTrue()
             ->and($entry->fresh()->tracked_seconds)->toBe(3000);
     });
 });
 
-test('restoring a two display capture adds its interval back once', function () {
+test('restoring a two display capture adds its interval back once', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -189,14 +189,14 @@ test('restoring a two display capture adds its interval back once', function () 
         ->assertRedirect()
         ->assertInertiaFlash('toast.message', '1 screencast restored.');
 
-    $organization->run(function () use ($entry, $screenshots) {
+    $organization->run(function () use ($entry, $screenshots): void {
         expect($screenshots[0]->fresh()->trashed())->toBeFalse()
             ->and($screenshots[1]->fresh()->trashed())->toBeFalse()
             ->and($entry->fresh()->tracked_seconds)->toBe(3600);
     });
 });
 
-test('a member cannot restore when members may not delete screencasts', function () {
+test('a member cannot restore when members may not delete screencasts', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $member       = activeMemberOf($organization, DefaultOrganizationRoles::MEMBER);
@@ -218,7 +218,7 @@ test('a member cannot restore when members may not delete screencasts', function
     $organization->run(fn() => expect($screenshots[0]->fresh()->trashed())->toBeTrue());
 });
 
-test('restoring screencasts of another member than the managed one is forbidden', function () {
+test('restoring screencasts of another member than the managed one is forbidden', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $colleague    = activeMemberOf($organization, DefaultOrganizationRoles::MEMBER);
@@ -233,7 +233,7 @@ test('restoring screencasts of another member than the managed one is forbidden'
     $organization->run(fn() => expect($screenshots[0]->fresh()->trashed())->toBeTrue());
 });
 
-test('restoring screencasts notifies the entry owner', function () {
+test('restoring screencasts notifies the entry owner', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -254,7 +254,7 @@ test('restoring screencasts notifies the entry owner', function () {
     );
 });
 
-test('restore requires ids and caps them at 500', function (array $payload) {
+test('restore requires ids and caps them at 500', function (array $payload): void {
     $owner = User::factory()->withOrganization()->create();
 
     actingAs($owner)

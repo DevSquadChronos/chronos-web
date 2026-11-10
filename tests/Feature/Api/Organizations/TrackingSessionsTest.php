@@ -92,7 +92,7 @@ function recordedTrackingSession(Organization $organization, string $clientSessi
     );
 }
 
-test('a repeated upsert of the same client session converges on one row', function () {
+test('a repeated upsert of the same client session converges on one row', function (): void {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
     $taskId       = trackingTaskFor($organization, $member);
@@ -113,18 +113,16 @@ test('a repeated upsert of the same client session converges on one row', functi
 
     $updated = $this->withHeaders(tokenHeaderFor($member))->postJson(trackingSessionsUrl($organization), $paused);
     $updated->assertAccepted();
+    expect(recordedTrackingSession($organization, $clientId))->toMatchArray(['id' => $createdSessionId, 'status' => 'paused']);
 
-    expect(recordedTrackingSession($organization, $clientId)['id'])->toBe($createdSessionId);
-    expect(recordedTrackingSession($organization, $clientId)['status'])->toBe('paused');
-
-    $organization->run(function () use ($clientId) {
-        expect(TrackingSession::query()->count())->toBe(1);
-        expect(TrackingSessionPeriod::query()->count())->toBe(1);
-        expect(TrackingSession::query()->forClientSession($clientId)->exists())->toBeTrue();
+    $organization->run(function () use ($clientId): void {
+        expect(TrackingSession::query()->count())->toBe(1)
+            ->and(TrackingSessionPeriod::query()->count())->toBe(1)
+            ->and(TrackingSession::query()->forClientSession($clientId)->exists())->toBeTrue();
     });
 });
 
-test('the duration excludes the pauses across several cycles', function () {
+test('the duration excludes the pauses across several cycles', function (): void {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
     $taskId       = trackingTaskFor($organization, $member);
@@ -141,7 +139,7 @@ test('the duration excludes the pauses across several cycles', function () {
     expect(recordedTrackingSession($organization, $payload['client_session_id'])['duration_seconds'])->toBe((25 + 25 + 10) * 60);
 });
 
-test('the open period of a running session does not count towards the duration', function () {
+test('the open period of a running session does not count towards the duration', function (): void {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
     $taskId       = trackingTaskFor($organization, $member);
@@ -157,7 +155,7 @@ test('the open period of a running session does not count towards the duration',
     expect(recordedTrackingSession($organization, $payload['client_session_id'])['duration_seconds'])->toBe(25 * 60);
 });
 
-test('an upsert resets the unsynced elapsed time accumulated by time reports', function () {
+test('an upsert resets the unsynced elapsed time accumulated by time reports', function (): void {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
     $taskId       = trackingTaskFor($organization, $member);
@@ -175,7 +173,7 @@ test('an upsert resets the unsynced elapsed time accumulated by time reports', f
         ['elapsed_ms' => 60000, 'captured_at' => now()->toIso8601String()],
     )->assertAccepted();
 
-    $organization->run(function () use ($clientId) {
+    $organization->run(function () use ($clientId): void {
         expect(TrackingSession::query()->forClientSession($clientId)->first()->unsynced_elapsed_ms)->toBe(60000);
     });
 
@@ -186,15 +184,15 @@ test('an upsert resets the unsynced elapsed time accumulated by time reports', f
     $updated = $this->withHeaders(tokenHeaderFor($member))->postJson(trackingSessionsUrl($organization), $paused);
     $updated->assertAccepted();
 
-    $organization->run(function () use ($clientId) {
+    $organization->run(function () use ($clientId): void {
         $session = TrackingSession::query()->forClientSession($clientId)->first();
 
-        expect($session->unsynced_elapsed_ms)->toBe(0);
-        expect($session->duration_seconds)->toBe(25 * 60);
+        expect($session->unsynced_elapsed_ms)->toBe(0)
+            ->and($session->duration_seconds)->toBe(25 * 60);
     });
 });
 
-test('a task that belongs to another tenant is rejected', function () {
+test('a task that belongs to another tenant is rejected', function (): void {
     $organization = Organization::factory()->create();
     $other        = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
@@ -202,7 +200,7 @@ test('a task that belongs to another tenant is rejected', function () {
 
     $foreignTaskId = trackingTaskFor($other, $member);
 
-    $organization->run(function () {
+    $organization->run(function (): void {
         Project::factory()->create();
     });
 
@@ -214,7 +212,7 @@ test('a task that belongs to another tenant is rejected', function () {
     $response->assertJsonValidationErrors('task_id');
 });
 
-test('a task in a project the caller does not belong to is rejected', function () {
+test('a task in a project the caller does not belong to is rejected', function (): void {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
 
@@ -228,7 +226,7 @@ test('a task in a project the caller does not belong to is rejected', function (
     $response->assertJsonValidationErrors('task_id');
 });
 
-test('a session on a task whose project was archived can still be updated', function () {
+test('a session on a task whose project was archived can still be updated', function (): void {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
     $taskId       = trackingTaskFor($organization, $member);
@@ -240,7 +238,7 @@ test('a session on a task whose project was archived can still be updated', func
         ->postJson(trackingSessionsUrl($organization), $running)
         ->assertAccepted();
 
-    $organization->run(function () use ($taskId) {
+    $organization->run(function () use ($taskId): void {
         Project::query()->whereKey(Task::query()->whereKey($taskId)->value('project_id'))->first()?->archive();
     });
 
@@ -254,7 +252,7 @@ test('a session on a task whose project was archived can still be updated', func
     expect(recordedTrackingSession($organization, $clientId)['duration_seconds'])->toBe(25 * 60);
 });
 
-test('a non-member is forbidden', function () {
+test('a non-member is forbidden', function (): void {
     $organization = Organization::factory()->create();
     $outsider     = trackingMemberOf(Organization::factory()->create());
 
@@ -269,7 +267,7 @@ test('a non-member is forbidden', function () {
         ->assertStatus(403);
 });
 
-test('a deactivated member is forbidden', function () {
+test('a deactivated member is forbidden', function (): void {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
     $taskId       = trackingTaskFor($organization, $member);
@@ -283,7 +281,7 @@ test('a deactivated member is forbidden', function () {
         ->assertStatus(403);
 });
 
-test('an unknown organization slug is refused', function () {
+test('an unknown organization slug is refused', function (): void {
     $member = trackingMemberOf(Organization::factory()->create());
 
     $payload = trackingPayload(1, 'running', [['2026-09-04T13:00:00Z', null]]);
@@ -297,7 +295,7 @@ test('an unknown organization slug is refused', function () {
         ->assertStatus(404);
 });
 
-test('an unauthenticated request is refused', function () {
+test('an unauthenticated request is refused', function (): void {
     $organization = Organization::factory()->create();
 
     $payload = trackingPayload(1, 'running', [['2026-09-04T13:00:00Z', null]]);
@@ -306,7 +304,7 @@ test('an unauthenticated request is refused', function () {
     $this->getJson(activeTrackingSessionUrl($organization))->assertStatus(401);
 });
 
-test('a session belonging to another member is refused with a not found', function () {
+test('a session belonging to another member is refused with a not found', function (): void {
     $organization = Organization::factory()->create();
     $owner        = trackingMemberOf($organization);
     $intruder     = trackingMemberOf($organization);
@@ -334,12 +332,12 @@ test('a session belonging to another member is refused with a not found', functi
 
     $response->assertStatus(403);
 
-    $organization->run(function () use ($clientId, $owner) {
+    $organization->run(function () use ($clientId, $owner): void {
         expect(TrackingSession::query()->forClientSession($clientId)->firstOrFail()->user_id)->toBe($owner->id);
     });
 });
 
-test('a user id sent in the payload is ignored in favour of the token', function () {
+test('a user id sent in the payload is ignored in favour of the token', function (): void {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
     $colleague    = trackingMemberOf($organization);
@@ -352,12 +350,12 @@ test('a user id sent in the payload is ignored in favour of the token', function
 
     $response->assertAccepted();
 
-    $organization->run(function () use ($member) {
+    $organization->run(function () use ($member): void {
         expect(TrackingSession::query()->firstOrFail()->user_id)->toBe($member->id);
     });
 });
 
-test('each period is projected into its own time entry', function () {
+test('each period is projected into its own time entry', function (): void {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
     $taskId       = trackingTaskFor($organization, $member);
@@ -375,17 +373,17 @@ test('each period is projected into its own time entry', function () {
     $periods = recordedTrackingSession($organization, $payload['client_session_id'])['periods'];
     $entries = $organization->run(fn() => TimeEntry::query()->orderBy('started_at')->get());
 
-    expect($periods)->toHaveCount(3);
-    expect(array_column($periods, 'started_at'))->toBe([
-        '2026-09-04T13:00:00.000Z',
-        '2026-09-04T13:40:00.000Z',
-        '2026-09-04T15:00:00.000Z',
-    ]);
-    expect(array_column($periods, 'time_entry_id'))->toBe($entries->pluck('id')->all());
-    expect(array_keys($periods[0]))->toBe(['started_at', 'time_entry_id']);
+    expect($periods)->toHaveCount(3)
+        ->and(array_column($periods, 'started_at'))->toBe([
+            '2026-09-04T13:00:00.000Z',
+            '2026-09-04T13:40:00.000Z',
+            '2026-09-04T15:00:00.000Z',
+        ])
+        ->and(array_column($periods, 'time_entry_id'))->toBe($entries->pluck('id')->all())
+        ->and(array_keys($periods[0]))->toBe(['started_at', 'time_entry_id']);
 });
 
-test('projecting a period into a new time entry raises no deprecation', function () {
+test('projecting a period into a new time entry raises no deprecation', function (): void {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
     $taskId       = trackingTaskFor($organization, $member);
@@ -410,10 +408,10 @@ test('projecting a period into a new time entry raises no deprecation', function
         restore_error_handler();
     }
 
-    expect($deprecations)->toBe([]);
+    expect($deprecations)->toBeEmpty();
 });
 
-test('the period reports the new entry when its previous one was deleted and the session is sent again', function () {
+test('the period reports the new entry when its previous one was deleted and the session is sent again', function (): void {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
     $taskId       = trackingTaskFor($organization, $member);
@@ -429,11 +427,10 @@ test('the period reports the new entry when its previous one was deleted and the
 
     $this->withHeaders(tokenHeaderFor($member))->postJson(trackingSessionsUrl($organization), $payload)->assertAccepted();
 
-    expect(recordedTrackingSession($organization, $payload['client_session_id'])['periods'][0]['time_entry_id'])
-        ->not->toBe($firstId)->not->toBeNull();
+    expect(recordedTrackingSession($organization, $payload['client_session_id'])['periods'][0]['time_entry_id'])->not->toBeNull()->not->toBe($firstId);
 });
 
-test('overlapping periods are rejected', function () {
+test('overlapping periods are rejected', function (): void {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
     $taskId       = trackingTaskFor($organization, $member);
@@ -449,7 +446,7 @@ test('overlapping periods are rejected', function () {
     $response->assertJsonValidationErrors('periods.1.started_at');
 });
 
-test('periods out of chronological order are rejected', function () {
+test('periods out of chronological order are rejected', function (): void {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
     $taskId       = trackingTaskFor($organization, $member);
@@ -468,7 +465,7 @@ test('periods out of chronological order are rejected', function () {
     $response->assertJsonValidationErrors('periods.1.started_at');
 });
 
-test('a period that starts before the session is rejected', function () {
+test('a period that starts before the session is rejected', function (): void {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
     $taskId       = trackingTaskFor($organization, $member);
@@ -486,7 +483,7 @@ test('a period that starts before the session is rejected', function () {
     $response->assertJsonValidationErrors('periods.0.started_at');
 });
 
-test('a period that runs past the present is rejected', function () {
+test('a period that runs past the present is rejected', function (): void {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
     $taskId       = trackingTaskFor($organization, $member);
@@ -502,7 +499,7 @@ test('a period that runs past the present is rejected', function () {
     $response->assertJsonValidationErrors('periods.0.started_at');
 });
 
-test('a period that ends before it starts is rejected', function () {
+test('a period that ends before it starts is rejected', function (): void {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
     $taskId       = trackingTaskFor($organization, $member);
@@ -517,7 +514,7 @@ test('a period that ends before it starts is rejected', function () {
     $response->assertJsonValidationErrors('periods.0.ended_at');
 });
 
-test('an open period that is not the last one is rejected', function () {
+test('an open period that is not the last one is rejected', function (): void {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
     $taskId       = trackingTaskFor($organization, $member);
@@ -533,7 +530,7 @@ test('an open period that is not the last one is rejected', function () {
     $response->assertJsonValidationErrors('periods.0.ended_at');
 });
 
-test('a running session without an open period is rejected', function () {
+test('a running session without an open period is rejected', function (): void {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
     $taskId       = trackingTaskFor($organization, $member);
@@ -548,7 +545,7 @@ test('a running session without an open period is rejected', function () {
     $response->assertJsonValidationErrors('periods');
 });
 
-test('a paused session with an open period is rejected', function () {
+test('a paused session with an open period is rejected', function (): void {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
     $taskId       = trackingTaskFor($organization, $member);
@@ -563,7 +560,7 @@ test('a paused session with an open period is rejected', function () {
     $response->assertJsonValidationErrors('periods');
 });
 
-test('a session longer than twenty four hours is rejected', function () {
+test('a session longer than twenty four hours is rejected', function (): void {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
     $taskId       = trackingTaskFor($organization, $member);
@@ -578,7 +575,7 @@ test('a session longer than twenty four hours is rejected', function () {
     $response->assertJsonValidationErrors('periods');
 });
 
-test('a malformed timestamp is rejected', function () {
+test('a malformed timestamp is rejected', function (): void {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
     $taskId       = trackingTaskFor($organization, $member);
@@ -591,7 +588,7 @@ test('a malformed timestamp is rejected', function () {
     $response->assertJsonValidationErrors('periods.0.started_at');
 });
 
-test('a client session id that is not a uuid is rejected', function () {
+test('a client session id that is not a uuid is rejected', function (): void {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
     $taskId       = trackingTaskFor($organization, $member);
@@ -604,7 +601,7 @@ test('a client session id that is not a uuid is rejected', function () {
     $response->assertJsonValidationErrors('client_session_id');
 });
 
-test('an unknown status is rejected', function () {
+test('an unknown status is rejected', function (): void {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
     $taskId       = trackingTaskFor($organization, $member);
@@ -617,7 +614,7 @@ test('an unknown status is rejected', function () {
     $response->assertJsonValidationErrors('status');
 });
 
-test('the active endpoint returns null when the caller has no session', function () {
+test('the active endpoint returns null when the caller has no session', function (): void {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
 
@@ -627,7 +624,7 @@ test('the active endpoint returns null when the caller has no session', function
     $response->assertExactJson(['session' => null]);
 });
 
-test('the active endpoint returns the running session of the caller', function () {
+test('the active endpoint returns the running session of the caller', function (): void {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
     $taskId       = trackingTaskFor($organization, $member);
@@ -648,12 +645,12 @@ test('the active endpoint returns the running session of the caller', function (
     $response->assertJsonPath('session.client_session_id', $clientId);
     $response->assertJsonPath('session.status', 'running');
 
-    $organization->run(function () use ($response) {
+    $organization->run(function () use ($response): void {
         expect($response->json('session.time_entry_id'))->toBe(TimeEntry::query()->sole()->id);
     });
 });
 
-test('the active endpoint never returns another member session', function () {
+test('the active endpoint never returns another member session', function (): void {
     $organization    = Organization::factory()->create();
     $member          = trackingMemberOf($organization);
     $colleague       = trackingMemberOf($organization);
@@ -673,7 +670,7 @@ test('the active endpoint never returns another member session', function () {
     $response->assertExactJson(['session' => null]);
 });
 
-test('a closed period is mirrored into a time entry the dashboard can aggregate', function () {
+test('a closed period is mirrored into a time entry the dashboard can aggregate', function (): void {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
 
@@ -697,22 +694,21 @@ test('a closed period is mirrored into a time entry the dashboard can aggregate'
         ]))
         ->assertAccepted();
 
-    $organization->run(function () use ($member, $taskId, $projectId) {
+    $organization->run(function () use ($member, $taskId, $projectId): void {
         $entry = TimeEntry::query()->sole();
 
-        expect($entry->project_id)->toBe($projectId);
-        expect($entry->task_id)->toBe($taskId);
-        expect($entry->user_id)->toBe($member->id);
-        expect($entry->tracked_seconds)->toBe(25 * 60);
-        expect($entry->captured_seconds)->toBe(25 * 60);
-        expect($entry->started_at->toIso8601String())->toBe('2026-09-04T13:00:00+00:00');
-        expect($entry->ended_at->toIso8601String())->toBe('2026-09-04T13:25:00+00:00');
-
-        expect(TrackingSessionPeriod::query()->sole()->time_entry_id)->toBe($entry->id);
+        expect($entry->project_id)->toBe($projectId)
+            ->and($entry->task_id)->toBe($taskId)
+            ->and($entry->user_id)->toBe($member->id)
+            ->and($entry->tracked_seconds)->toBe(25 * 60)
+            ->and($entry->captured_seconds)->toBe(25 * 60)
+            ->and($entry->started_at->toIso8601String())->toBe('2026-09-04T13:00:00+00:00')
+            ->and($entry->ended_at->toIso8601String())->toBe('2026-09-04T13:25:00+00:00')
+            ->and(TrackingSessionPeriod::query()->sole()->time_entry_id)->toBe($entry->id);
     });
 });
 
-test('an open period projects a time entry that stays open until the period closes', function () {
+test('an open period projects a time entry that stays open until the period closes', function (): void {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
     $taskId       = trackingTaskFor($organization, $member);
@@ -731,11 +727,11 @@ test('an open period projects a time entry that stays open until the period clos
     $entryId = $organization->run(function (): int {
         $entry = TimeEntry::query()->sole();
 
-        expect($entry->ended_at)->toBeNull();
-        expect($entry->tracked_seconds)->toBe(0);
-        expect($entry->captured_seconds)->toBe(0);
-        expect($entry->started_at->toIso8601String())->toBe('2026-09-04T13:00:00+00:00');
-        expect(TrackingSessionPeriod::query()->sole()->time_entry_id)->toBe($entry->id);
+        expect($entry->ended_at)->toBeNull()
+            ->and($entry->tracked_seconds)->toBe(0)
+            ->and($entry->captured_seconds)->toBe(0)
+            ->and($entry->started_at->toIso8601String())->toBe('2026-09-04T13:00:00+00:00')
+            ->and(TrackingSessionPeriod::query()->sole()->time_entry_id)->toBe($entry->id);
 
         return $entry->id;
     });
@@ -753,16 +749,16 @@ test('an open period projects a time entry that stays open until the period clos
     $closed->assertAccepted();
     expect(recordedTrackingSession($organization, $clientId)['time_entry_id'])->toBeNull();
 
-    $organization->run(function () use ($entryId) {
+    $organization->run(function () use ($entryId): void {
         $entry = TimeEntry::query()->sole();
 
-        expect($entry->id)->toBe($entryId);
-        expect($entry->tracked_seconds)->toBe(25 * 60);
-        expect($entry->ended_at?->toIso8601String())->toBe('2026-09-04T13:25:00+00:00');
+        expect($entry->id)->toBe($entryId)
+            ->and($entry->tracked_seconds)->toBe(25 * 60)
+            ->and($entry->ended_at?->toIso8601String())->toBe('2026-09-04T13:25:00+00:00');
     });
 });
 
-test('a screenshot captured during an open period keeps its entry once the period closes', function () {
+test('a screenshot captured during an open period keeps its entry once the period closes', function (): void {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
     $taskId       = trackingTaskFor($organization, $member);
@@ -794,13 +790,13 @@ test('a screenshot captured during an open period keeps its entry once the perio
         ))
         ->assertAccepted();
 
-    $organization->run(function () use ($entryId, $screenshotId) {
-        expect(Screenshot::query()->whereKey($screenshotId)->value('time_entry_id'))->toBe($entryId);
-        expect(TimeEntry::query()->sole()->id)->toBe($entryId);
+    $organization->run(function () use ($entryId, $screenshotId): void {
+        expect(Screenshot::query()->whereKey($screenshotId)->value('time_entry_id'))->toBe($entryId)
+            ->and(TimeEntry::query()->sole()->id)->toBe($entryId);
     });
 });
 
-test('a later upsert does not restore the seconds a discarded screenshot took away', function () {
+test('a later upsert does not restore the seconds a discarded screenshot took away', function (): void {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
     $taskId       = trackingTaskFor($organization, $member);
@@ -812,7 +808,7 @@ test('a later upsert does not restore the seconds a discarded screenshot took aw
         ], clientSessionId: $clientId))
         ->assertAccepted();
 
-    $organization->run(function () use ($member) {
+    $organization->run(function () use ($member): void {
         new MonitoringSetting()
             ->forceFill([
                 'scope_type'                     => MonitoringScope::Organization,
@@ -836,15 +832,15 @@ test('a later upsert does not restore the seconds a discarded screenshot took aw
         ], clientSessionId: $clientId))
         ->assertAccepted();
 
-    $organization->run(function () {
+    $organization->run(function (): void {
         $entry = TimeEntry::query()->orderBy('id')->firstOrFail();
 
-        expect($entry->captured_seconds)->toBe(25 * 60);
-        expect($entry->tracked_seconds)->toBe(15 * 60);
+        expect($entry->captured_seconds)->toBe(25 * 60)
+            ->and($entry->tracked_seconds)->toBe(15 * 60);
     });
 });
 
-test('a later upsert counts a discarded multi-display capture once', function () {
+test('a later upsert counts a discarded multi-display capture once', function (): void {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
     $taskId       = trackingTaskFor($organization, $member);
@@ -856,7 +852,7 @@ test('a later upsert counts a discarded multi-display capture once', function ()
         ], clientSessionId: $clientId))
         ->assertAccepted();
 
-    $organization->run(function () {
+    $organization->run(function (): void {
         $entryId = TimeEntry::query()->sole()->id;
 
         foreach ([0, 1] as $displayIndex) {
@@ -874,14 +870,14 @@ test('a later upsert counts a discarded multi-display capture once', function ()
         ], clientSessionId: $clientId))
         ->assertAccepted();
 
-    $organization->run(function () {
+    $organization->run(function (): void {
         $entry = TimeEntry::query()->sole();
 
         expect($entry->captured_seconds)->toBe(25 * 60)
             ->and($entry->tracked_seconds)->toBe(15 * 60);
     });
 });
-test('the tracked total on the time entries matches the session duration', function () {
+test('the tracked total on the time entries matches the session duration', function (): void {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
     $taskId       = trackingTaskFor($organization, $member);
@@ -897,13 +893,13 @@ test('the tracked total on the time entries matches the session duration', funct
 
     $duration = recordedTrackingSession($organization, $payload['client_session_id'])['duration_seconds'];
 
-    $organization->run(function () use ($duration) {
-        expect(TimeEntry::query()->count())->toBe(2);
-        expect((int) TimeEntry::query()->sum('tracked_seconds'))->toBe($duration);
+    $organization->run(function () use ($duration): void {
+        expect(TimeEntry::query()->count())->toBe(2)
+            ->and((int) TimeEntry::query()->sum('tracked_seconds'))->toBe($duration);
     });
 });
 
-test('a repeated upsert reuses the same time entries instead of duplicating them', function () {
+test('a repeated upsert reuses the same time entries instead of duplicating them', function (): void {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
     $taskId       = trackingTaskFor($organization, $member);
@@ -923,13 +919,13 @@ test('a repeated upsert reuses the same time entries instead of duplicating them
         ->postJson(trackingSessionsUrl($organization), $payload)
         ->assertAccepted();
 
-    $organization->run(function () use ($firstIds) {
-        expect(TimeEntry::query()->count())->toBe(1);
-        expect(TimeEntry::query()->pluck('id')->all())->toBe($firstIds);
+    $organization->run(function () use ($firstIds): void {
+        expect(TimeEntry::query()->count())->toBe(1)
+            ->and(TimeEntry::query()->pluck('id')->all())->toBe($firstIds);
     });
 });
 
-test('screenshots attached to a projected entry survive the next upsert', function () {
+test('screenshots attached to a projected entry survive the next upsert', function (): void {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
     $taskId       = trackingTaskFor($organization, $member);
@@ -952,14 +948,14 @@ test('screenshots attached to a projected entry survive the next upsert', functi
         ], clientSessionId: $clientId))
         ->assertAccepted();
 
-    $organization->run(function () use ($screenshotId) {
-        expect(Screenshot::query()->whereKey($screenshotId)->exists())->toBeTrue();
-        expect(TimeEntry::query()->count())->toBe(2);
-        expect(TimeEntry::query()->whereNull('ended_at')->count())->toBe(1);
+    $organization->run(function () use ($screenshotId): void {
+        expect(Screenshot::query()->whereKey($screenshotId)->exists())->toBeTrue()
+            ->and(TimeEntry::query()->count())->toBe(2)
+            ->and(TimeEntry::query()->whereNull('ended_at')->count())->toBe(1);
     });
 });
 
-test('a period dropped from the payload takes its time entry with it', function () {
+test('a period dropped from the payload takes its time entry with it', function (): void {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
     $taskId       = trackingTaskFor($organization, $member);
@@ -978,10 +974,10 @@ test('a period dropped from the payload takes its time entry with it', function 
         ], clientSessionId: $clientId))
         ->assertAccepted();
 
-    $organization->run(function () {
-        expect(TrackingSessionPeriod::query()->count())->toBe(1);
-        expect(TimeEntry::query()->count())->toBe(1);
-        expect(TimeEntry::query()->sole()->tracked_seconds)->toBe(25 * 60);
+    $organization->run(function (): void {
+        expect(TrackingSessionPeriod::query()->count())->toBe(1)
+            ->and(TimeEntry::query()->count())->toBe(1)
+            ->and(TimeEntry::query()->sole()->tracked_seconds)->toBe(25 * 60);
     });
 });
 
@@ -1020,8 +1016,8 @@ function expectTrackedTotalsToAgree(Organization $organization, string $clientSe
             ->whereIn('id', $session->periods()->whereNotNull('time_entry_id')->pluck('time_entry_id'))
             ->sum('tracked_seconds');
 
-        expect($session->duration_seconds)->toBe($expectedSeconds);
-        expect($trackedSeconds)->toBe($expectedSeconds);
+        expect($session->duration_seconds)->toBe($expectedSeconds)
+            ->and($trackedSeconds)->toBe($expectedSeconds);
     });
 }
 
@@ -1034,7 +1030,7 @@ function trackedSecondsInOrder(Organization $organization): array
     ));
 }
 
-test('the duration rounds the summed milliseconds instead of rounding each period on its own', function () {
+test('the duration rounds the summed milliseconds instead of rounding each period on its own', function (): void {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
     $taskId       = trackingTaskFor($organization, $member);
@@ -1055,7 +1051,7 @@ test('the duration rounds the summed milliseconds instead of rounding each perio
     expect(trackedSecondsInOrder($organization))->toBe([1, 2]);
 });
 
-test('a session with many short pauses does not accumulate drift', function () {
+test('a session with many short pauses does not accumulate drift', function (): void {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
     $taskId       = trackingTaskFor($organization, $member);
@@ -1075,7 +1071,7 @@ test('a session with many short pauses does not accumulate drift', function () {
     expectTrackedTotalsToAgree($organization, $clientId, 11);
 });
 
-test('repeated upserts across a start, pause and resume do not inflate the time entries', function () {
+test('repeated upserts across a start, pause and resume do not inflate the time entries', function (): void {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
     $taskId       = trackingTaskFor($organization, $member);
@@ -1109,13 +1105,13 @@ test('repeated upserts across a start, pause and resume do not inflate the time 
 
     expect(trackedSecondsInOrder($organization))->toBe([1, 2]);
 
-    $organization->run(function () use ($entryIds) {
-        expect(TimeEntry::query()->count())->toBe(2);
-        expect(TimeEntry::query()->orderBy('id')->limit(1)->pluck('id')->all())->toBe($entryIds);
+    $organization->run(function () use ($entryIds): void {
+        expect(TimeEntry::query()->count())->toBe(2)
+            ->and(TimeEntry::query()->orderBy('id')->limit(1)->pluck('id')->all())->toBe($entryIds);
     });
 });
 
-test('the session duration always equals the tracked seconds of its own time entries', function () {
+test('the session duration always equals the tracked seconds of its own time entries', function (): void {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
     $taskId       = trackingTaskFor($organization, $member);
@@ -1140,20 +1136,20 @@ test('the session duration always equals the tracked seconds of its own time ent
     expectTrackedTotalsToAgree($organization, $clientId, 18);
     expect(trackedSecondsInOrder($organization))->toBe([1, 3, 5, 1, 3, 5]);
 
-    $organization->run(function () {
+    $organization->run(function (): void {
         $entry = TimeEntry::query()->orderBy('id')->firstOrFail();
 
-        expect($entry->started_at->format('H:i:s.v'))->toBe('13:00:00.250');
-        expect($entry->ended_at->format('H:i:s.v'))->toBe('13:00:01.450');
+        expect($entry->started_at->format('H:i:s.v'))->toBe('13:00:00.250')
+            ->and($entry->ended_at->format('H:i:s.v'))->toBe('13:00:01.450');
 
         $period = TrackingSessionPeriod::query()->orderBy('id')->firstOrFail();
 
-        expect($period->started_at->format('H:i:s.v'))->toBe('13:00:00.250');
-        expect($period->ended_at?->format('H:i:s.v'))->toBe('13:00:01.450');
+        expect($period->started_at->format('H:i:s.v'))->toBe('13:00:00.250')
+            ->and($period->ended_at?->format('H:i:s.v'))->toBe('13:00:01.450');
     });
 });
 
-test('switching task closes the entry left behind and opens one for the session taking over', function () {
+test('switching task closes the entry left behind and opens one for the session taking over', function (): void {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
     $leftTaskId   = trackingTaskFor($organization, $member);
@@ -1194,22 +1190,21 @@ test('switching task closes the entry left behind and opens one for the session 
 
     $openEntryId = recordedTrackingSession($organization, $takenId)['time_entry_id'];
 
-    $organization->run(function () use ($member, $leftTaskId, $takenTaskId, $openEntryId) {
+    $organization->run(function () use ($member, $leftTaskId, $takenTaskId, $openEntryId): void {
         $left = TimeEntry::query()->where('task_id', $leftTaskId)->sole();
 
-        expect($left->ended_at?->toIso8601String())->toBe('2026-09-04T13:25:00+00:00');
-        expect($left->captured_seconds)->toBe(25 * 60);
-        expect($left->tracked_seconds)->toBe(25 * 60);
+        expect($left->ended_at?->toIso8601String())->toBe('2026-09-04T13:25:00+00:00')
+            ->and($left->captured_seconds)->toBe(25 * 60)
+            ->and($left->tracked_seconds)->toBe(25 * 60);
 
         $taken = TimeEntry::query()->where('task_id', $takenTaskId)->sole();
 
-        expect($taken->id)->toBe($openEntryId);
-        expect($taken->ended_at)->toBeNull();
-        expect($taken->captured_seconds)->toBe(0);
-        expect($taken->tracked_seconds)->toBe(0);
-        expect($taken->started_at->toIso8601String())->toBe($left->ended_at->toIso8601String());
-
-        expect(TimeEntry::query()->where('user_id', $member->id)->whereNull('ended_at')->count())->toBe(1);
+        expect($taken->id)->toBe($openEntryId)
+            ->and($taken->ended_at)->toBeNull()
+            ->and($taken->captured_seconds)->toBe(0)
+            ->and($taken->tracked_seconds)->toBe(0)
+            ->and($taken->started_at->toIso8601String())->toBe($left->ended_at->toIso8601String())
+            ->and(TimeEntry::query()->where('user_id', $member->id)->whereNull('ended_at')->count())->toBe(1);
     });
 
     $active = $this->withHeaders($headers)->getJson(activeTrackingSessionUrl($organization));
@@ -1220,7 +1215,7 @@ test('switching task closes the entry left behind and opens one for the session 
     $active->assertJsonPath('session.time_entry_id', $openEntryId);
 });
 
-test('a period that opens a moment ahead of the server clock is accepted', function () {
+test('a period that opens a moment ahead of the server clock is accepted', function (): void {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
     $taskId       = trackingTaskFor($organization, $member);
@@ -1233,7 +1228,7 @@ test('a period that opens a moment ahead of the server clock is accepted', funct
     $response->assertAccepted();
 });
 
-test('a period that closes a moment ahead of the server clock is accepted', function () {
+test('a period that closes a moment ahead of the server clock is accepted', function (): void {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
     $taskId       = trackingTaskFor($organization, $member);
@@ -1247,7 +1242,7 @@ test('a period that closes a moment ahead of the server clock is accepted', func
     $response->assertAccepted();
 });
 
-test('a period that opens further ahead than the clock skew allowance is rejected', function () {
+test('a period that opens further ahead than the clock skew allowance is rejected', function (): void {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
     $taskId       = trackingTaskFor($organization, $member);
@@ -1261,7 +1256,7 @@ test('a period that opens further ahead than the clock skew allowance is rejecte
     $response->assertJsonValidationErrors('periods.0.started_at');
 });
 
-test('a period that closes further ahead than the clock skew allowance is rejected', function () {
+test('a period that closes further ahead than the clock skew allowance is rejected', function (): void {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
     $taskId       = trackingTaskFor($organization, $member);
@@ -1295,7 +1290,7 @@ function writesTouching(array $queries, string $table): int
     ));
 }
 
-test('re-syncing a session reads the time entries in one query however many periods it carries', function (int $periodCount) {
+test('re-syncing a session reads the time entries in one query however many periods it carries', function (int $periodCount): void {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
     $taskId       = trackingTaskFor($organization, $member);
@@ -1315,18 +1310,18 @@ test('re-syncing a session reads the time entries in one query however many peri
 
     $this->withHeaders($headers)->postJson(trackingSessionsUrl($organization), $payload)->assertAccepted();
 
-    $queries = capturedQueries(function () use ($headers, $organization, $payload) {
+    $queries = capturedQueries(function () use ($headers, $organization, $payload): void {
         $this->withHeaders($headers)->postJson(trackingSessionsUrl($organization), $payload)->assertAccepted();
     });
 
-    expect(selectsTouching($queries, 'time_entries'))->toBe(1);
-    expect(selectsTouching($queries, 'screenshots'))->toBe(1);
+    expect(selectsTouching($queries, 'time_entries'))->toBe(1)
+        ->and(selectsTouching($queries, 'screenshots'))->toBe(1);
 })->with([
     'two periods'   => 2,
     'eight periods' => 8,
 ]);
 
-test('re-syncing a session that has not changed writes nothing to the time entries', function () {
+test('re-syncing a session that has not changed writes nothing to the time entries', function (): void {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
     $taskId       = trackingTaskFor($organization, $member);
@@ -1340,15 +1335,15 @@ test('re-syncing a session that has not changed writes nothing to the time entri
 
     $this->withHeaders($headers)->postJson(trackingSessionsUrl($organization), $payload)->assertAccepted();
 
-    $queries = capturedQueries(function () use ($headers, $organization, $payload) {
+    $queries = capturedQueries(function () use ($headers, $organization, $payload): void {
         $this->withHeaders($headers)->postJson(trackingSessionsUrl($organization), $payload)->assertAccepted();
     });
 
-    expect(writesTouching($queries, 'time_entries'))->toBe(0);
-    expect(writesTouching($queries, 'tracking_session_periods'))->toBe(0);
+    expect(writesTouching($queries, 'time_entries'))->toBe(0)
+        ->and(writesTouching($queries, 'tracking_session_periods'))->toBe(0);
 });
 
-test('the action never rewrites a session that belongs to another member', function () {
+test('the action never rewrites a session that belongs to another member', function (): void {
     $organization = Organization::factory()->create();
     $owner        = trackingMemberOf($organization);
     $intruder     = trackingMemberOf($organization);
@@ -1375,15 +1370,15 @@ test('the action never rewrites a session that belongs to another member', funct
         ))
         ->assertForbidden();
 
-    $organization->run(function () use ($owner, $ownerTaskId, $clientId) {
+    $organization->run(function () use ($owner, $ownerTaskId, $clientId): void {
         $session = TrackingSession::query()->forClientSession($clientId)->sole();
 
-        expect($session->user_id)->toBe($owner->id);
-        expect($session->task_id)->toBe($ownerTaskId);
+        expect($session->user_id)->toBe($owner->id)
+            ->and($session->task_id)->toBe($ownerTaskId);
     });
 });
 
-test('a timestamp without a time zone is rejected', function (string $instant) {
+test('a timestamp without a time zone is rejected', function (string $instant): void {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
     $taskId       = trackingTaskFor($organization, $member);
@@ -1401,7 +1396,7 @@ test('a timestamp without a time zone is rejected', function (string $instant) {
     'an out of range hour' => '2026-09-04T25:00:00Z',
 ]);
 
-test('a resync does not overwrite an entry the member adjusted by hand', function () {
+test('a resync does not overwrite an entry the member adjusted by hand', function (): void {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
     $taskId       = trackingTaskFor($organization, $member);
@@ -1415,7 +1410,7 @@ test('a resync does not overwrite an entry the member adjusted by hand', functio
 
     $adjustedEndedAt = CarbonImmutable::parse('2026-09-04T14:00:00Z');
 
-    $organization->run(function () use ($adjustedEndedAt) {
+    $organization->run(function () use ($adjustedEndedAt): void {
         $entry = TimeEntry::query()->sole();
 
         $entry->forceFill([
@@ -1432,15 +1427,15 @@ test('a resync does not overwrite an entry the member adjusted by hand', functio
         ], clientSessionId: $clientId))
         ->assertAccepted();
 
-    $organization->run(function () use ($adjustedEndedAt) {
+    $organization->run(function () use ($adjustedEndedAt): void {
         $entry = TimeEntry::query()->sole();
 
-        expect($entry->ended_at->equalTo($adjustedEndedAt))->toBeTrue();
-        expect($entry->tracked_seconds)->toBe(3600);
+        expect($entry->ended_at->equalTo($adjustedEndedAt))->toBeTrue()
+            ->and($entry->tracked_seconds)->toBe(3600);
     });
 });
 
-test('a resync does not delete an adjusted entry whose period is no longer submitted', function () {
+test('a resync does not delete an adjusted entry whose period is no longer submitted', function (): void {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
     $taskId       = trackingTaskFor($organization, $member);
@@ -1453,7 +1448,7 @@ test('a resync does not delete an adjusted entry whose period is no longer submi
         ], clientSessionId: $clientId))
         ->assertAccepted();
 
-    $organization->run(function () {
+    $organization->run(function (): void {
         TimeEntry::query()
             ->where('started_at', '2026-09-04 14:00:00.000')
             ->sole()
@@ -1467,13 +1462,13 @@ test('a resync does not delete an adjusted entry whose period is no longer submi
         ], clientSessionId: $clientId))
         ->assertAccepted();
 
-    $organization->run(function () {
-        expect(TimeEntry::query()->count())->toBe(2);
-        expect(TimeEntry::query()->whereNotNull('manually_adjusted_at')->exists())->toBeTrue();
+    $organization->run(function (): void {
+        expect(TimeEntry::query()->count())->toBe(2)
+            ->and(TimeEntry::query()->whereNotNull('manually_adjusted_at')->exists())->toBeTrue();
     });
 });
 
-test('a session on a jira task that a sync retired is still accepted', function () {
+test('a session on a jira task that a sync retired is still accepted', function (): void {
     $organization = Organization::factory()->create();
     $member       = trackingMemberOf($organization);
     $taskId       = trackingTaskFor($organization, $member);

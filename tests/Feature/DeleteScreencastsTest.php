@@ -13,10 +13,10 @@ use Illuminate\Support\Facades\Event;
 
 use function Pest\Laravel\actingAs;
 
-test('deleting a screenshot removes its time from the entry hours of record', function () {
+test('deleting a screenshot removes its time from the entry hours of record', function (): void {
     $user = User::factory()->withOrganization()->create();
 
-    $user->currentOrganization->run(function () use ($user) {
+    $user->currentOrganization->run(function () use ($user): void {
         $entry = TimeEntry::factory()->forUser($user->id)->lasting(3600)->onDay(Carbon::today())->create();
 
         $screenshot = Screenshot::factory()->lasting(600)->create(['time_entry_id' => $entry->id]);
@@ -29,10 +29,10 @@ test('deleting a screenshot removes its time from the entry hours of record', fu
     });
 });
 
-test('removing more time than the entry holds floors the hours of record at zero', function () {
+test('removing more time than the entry holds floors the hours of record at zero', function (): void {
     $user = User::factory()->withOrganization()->create();
 
-    $user->currentOrganization->run(function () use ($user) {
+    $user->currentOrganization->run(function () use ($user): void {
         $entry = TimeEntry::factory()->forUser($user->id)->lasting(300)->onDay(Carbon::today())->create();
 
         $screenshot = Screenshot::factory()->lasting(600)->create(['time_entry_id' => $entry->id]);
@@ -44,10 +44,10 @@ test('removing more time than the entry holds floors the hours of record at zero
     });
 });
 
-test('deleting an already deleted screenshot does not remove its time twice', function () {
+test('deleting an already deleted screenshot does not remove its time twice', function (): void {
     $user = User::factory()->withOrganization()->create();
 
-    $user->currentOrganization->run(function () use ($user) {
+    $user->currentOrganization->run(function () use ($user): void {
         $entry = TimeEntry::factory()->forUser($user->id)->lasting(3600)->onDay(Carbon::today())->create();
 
         $screenshot = Screenshot::factory()->lasting(600)->create(['time_entry_id' => $entry->id]);
@@ -59,12 +59,12 @@ test('deleting an already deleted screenshot does not remove its time twice', fu
     });
 });
 
-test('deleting a screenshot notifies the entry owner', function () {
+test('deleting a screenshot notifies the entry owner', function (): void {
     $user = User::factory()->withOrganization()->create();
 
     Event::fake([TimeEntryChanged::class]);
 
-    $user->currentOrganization->run(function () use ($user) {
+    $user->currentOrganization->run(function () use ($user): void {
         $entry      = TimeEntry::factory()->forUser($user->id)->lasting(3600)->onDay(Carbon::today())->create();
         $screenshot = Screenshot::factory()->lasting(600)->create(['time_entry_id' => $entry->id]);
 
@@ -80,10 +80,10 @@ test('deleting a screenshot notifies the entry owner', function () {
     });
 });
 
-test('deleting an already deleted screenshot notifies nobody', function () {
+test('deleting an already deleted screenshot notifies nobody', function (): void {
     $user = User::factory()->withOrganization()->create();
 
-    $user->currentOrganization->run(function () use ($user) {
+    $user->currentOrganization->run(function () use ($user): void {
         $entry      = TimeEntry::factory()->forUser($user->id)->lasting(3600)->onDay(Carbon::today())->create();
         $screenshot = Screenshot::factory()->lasting(600)->create(['time_entry_id' => $entry->id, 'deleted_at' => now()]);
 
@@ -95,12 +95,12 @@ test('deleting an already deleted screenshot notifies nobody', function () {
     });
 });
 
-test('deleting many screenshots updates each entry once and notifies the owner once', function () {
+test('deleting many screenshots updates each entry once and notifies the owner once', function (): void {
     $owner = User::factory()->withOrganization()->create();
 
     Event::fake([TimeEntryChanged::class]);
 
-    $owner->currentOrganization->run(function () use ($owner) {
+    $owner->currentOrganization->run(function () use ($owner): void {
         $first  = TimeEntry::factory()->forUser($owner->id)->lasting(3600)->onDay(Carbon::today())->create();
         $second = TimeEntry::factory()->forUser($owner->id)->lasting(3600)->onDay(Carbon::today())->create();
 
@@ -130,10 +130,10 @@ function deleteScreencastsTwoDisplayMoment(TimeEntry $entry, string $capturedAt 
     ];
 }
 
-test('deleting a two display capture removes its interval once', function () {
+test('deleting a two display capture removes its interval once', function (): void {
     $user = User::factory()->withOrganization()->create();
 
-    $user->currentOrganization->run(function () use ($user) {
+    $user->currentOrganization->run(function () use ($user): void {
         $entry = TimeEntry::factory()->forUser($user->id)->lasting(3600)->onDay(Carbon::today())->create();
 
         [$first, $second] = deleteScreencastsTwoDisplayMoment($entry);
@@ -145,10 +145,10 @@ test('deleting a two display capture removes its interval once', function () {
     });
 });
 
-test('deleting one display of a capture deletes the whole capture moment', function () {
+test('deleting one display of a capture deletes the whole capture moment', function (): void {
     $user = User::factory()->withOrganization()->create();
 
-    $user->currentOrganization->run(function () use ($user) {
+    $user->currentOrganization->run(function () use ($user): void {
         $entry = TimeEntry::factory()->forUser($user->id)->lasting(3600)->onDay(Carbon::today())->create();
 
         [$first, $second] = deleteScreencastsTwoDisplayMoment($entry);
@@ -161,7 +161,7 @@ test('deleting one display of a capture deletes the whole capture moment', funct
     });
 });
 
-test('the delete response flashes the deleted ids, capture count and removed seconds', function () {
+test('the delete response flashes the deleted ids, capture count and removed seconds', function (): void {
     $user         = User::factory()->withOrganization()->create();
     $organization = $user->currentOrganization;
 
@@ -179,10 +179,10 @@ test('the delete response flashes the deleted ids, capture count and removed sec
         ->assertInertiaFlash('screencastsDeleted.seconds', 600);
 });
 
-test('already deleted screenshots are skipped and not counted', function () {
+test('already deleted screenshots are skipped and not counted', function (): void {
     $user = User::factory()->withOrganization()->create();
 
-    $user->currentOrganization->run(function () use ($user) {
+    $user->currentOrganization->run(function () use ($user): void {
         $entry   = TimeEntry::factory()->forUser($user->id)->lasting(3600)->onDay(Carbon::today())->create();
         $trashed = Screenshot::factory()->lasting(600)->deleted()->create(['time_entry_id' => $entry->id, 'captured_at' => '2026-09-16T09:00:00Z']);
         $active  = Screenshot::factory()->lasting(600)->create(['time_entry_id' => $entry->id, 'captured_at' => '2026-09-16T10:00:00Z']);
@@ -194,7 +194,7 @@ test('already deleted screenshots are skipped and not counted', function () {
     });
 });
 
-test('deleting more than 500 ids is rejected', function () {
+test('deleting more than 500 ids is rejected', function (): void {
     $user = User::factory()->withOrganization()->create();
 
     actingAs($user)
@@ -202,7 +202,7 @@ test('deleting more than 500 ids is rejected', function () {
         ->assertSessionHasErrors('ids');
 });
 
-test('deleting a screenshot id from another organization is rejected', function () {
+test('deleting a screenshot id from another organization is rejected', function (): void {
     $user  = User::factory()->withOrganization()->create();
     $other = User::factory()->withOrganization()->create();
 

@@ -24,7 +24,7 @@ use Database\Seeders\TimeEntrySeeder;
 use Database\Seeders\UserDashboardSeeder;
 use Illuminate\Support\Facades\Storage;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Storage::fake();
 
     $this->organization = Organization::factory()->create();
@@ -34,10 +34,10 @@ beforeEach(function () {
     );
 });
 
-test('the project seeder creates a small set of named projects with named tasks', function () {
+test('the project seeder creates a small set of named projects with named tasks', function (): void {
     $this->seed(ProjectSeeder::class);
 
-    $this->organization->run(function () {
+    $this->organization->run(function (): void {
         expect(Project::query()->active()->count())->toBe(8)
             ->and(Project::query()->count())->toBe(11)
             ->and(Project::query()->pluck('name'))->toContain('Orbit CRM', 'Internal Ops')
@@ -48,14 +48,14 @@ test('the project seeder creates a small set of named projects with named tasks'
     });
 });
 
-test('the time entry seeder reuses the seeded projects instead of creating new ones', function () {
+test('the time entry seeder reuses the seeded projects instead of creating new ones', function (): void {
     $this->seed(ProjectSeeder::class);
 
     $taskCount = $this->organization->run(fn() => Task::query()->count());
 
     $this->seed(TimeEntrySeeder::class);
 
-    $this->organization->run(function () use ($taskCount) {
+    $this->organization->run(function () use ($taskCount): void {
         expect(Project::query()->count())->toBe(11)
             ->and(Task::query()->count())->toBe($taskCount)
             ->and(Screenshot::withTrashed()->count())->toBeGreaterThan(0)
@@ -66,19 +66,19 @@ test('the time entry seeder reuses the seeded projects instead of creating new o
     });
 });
 
-test('the task template seeder creates named templates with named tasks', function () {
+test('the task template seeder creates named templates with named tasks', function (): void {
     $this->seed(TaskTemplateSeeder::class);
 
-    $this->organization->run(function () {
+    $this->organization->run(function (): void {
         expect(TaskTemplate::query()->pluck('name')->all())
             ->toEqualCanonicalizing(['Standard Squad', 'Discovery Phase', 'Maintenance & Support', 'Design Team', 'Internal']);
     });
 });
 
-test('the alert seeder creates the four prototype alerts, newest first', function () {
+test('the alert seeder creates the four prototype alerts, newest first', function (): void {
     $this->seed([ProjectSeeder::class, AlertSeeder::class]);
 
-    $this->organization->run(function () {
+    $this->organization->run(function (): void {
         expect(Alert::query()->latest()->pluck('name')->all())
             ->toBe(['Hourly check-in', 'Estimate warning', 'Idle time today', 'Marketing over estimate'])
             ->and(Alert::query()->active()->count())->toBe(3)
@@ -87,7 +87,7 @@ test('the alert seeder creates the four prototype alerts, newest first', functio
     });
 });
 
-test('the user dashboard seeder fills the dev account with tracked time, screencasts and idle samples', function () {
+test('the user dashboard seeder fills the dev account with tracked time, screencasts and idle samples', function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-10-07 22:00:00', 'UTC'));
     $this->seed(ProjectSeeder::class);
 
@@ -122,7 +122,7 @@ test('the user dashboard seeder fills the dev account with tracked time, screenc
     expect($totals())->toBe($first);
 });
 
-test('the user dashboard seeder does nothing without the dev account', function () {
+test('the user dashboard seeder does nothing without the dev account', function (): void {
     $this->seed(ProjectSeeder::class);
     $this->seed(UserDashboardSeeder::class);
 

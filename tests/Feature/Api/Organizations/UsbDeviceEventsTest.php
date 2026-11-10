@@ -42,7 +42,7 @@ function usbDeviceEventPayload(array $overrides = []): array
     ];
 }
 
-test('a connected event is stored for the member and organization', function () {
+test('a connected event is stored for the member and organization', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $payload      = usbDeviceEventPayload();
@@ -58,7 +58,7 @@ test('a connected event is stored for the member and organization', function () 
         ],
     ]);
 
-    $organization->run(function () use ($member, $organization, $payload) {
+    $organization->run(function () use ($member, $organization, $payload): void {
         $event = UsbDeviceEvent::query()->sole();
 
         expect($event->organization_id)->toBe($organization->id)
@@ -80,7 +80,7 @@ test('a connected event is stored for the member and organization', function () 
     });
 });
 
-test('a removed event is stored', function () {
+test('a removed event is stored', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
 
@@ -94,7 +94,7 @@ test('a removed event is stored', function () {
     $organization->run(fn() => expect(UsbDeviceEvent::query()->sole()->action)->toBe(UsbDeviceAction::Removed));
 });
 
-test('a removed event cannot carry a file snapshot', function (array $snapshot) {
+test('a removed event cannot carry a file snapshot', function (array $snapshot): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
 
@@ -109,7 +109,7 @@ test('a removed event cannot carry a file snapshot', function (array $snapshot) 
     'truncated' => [['file_snapshot_truncated' => true]],
 ]);
 
-test('a replayed event is accepted once and keeps the stored values', function () {
+test('a replayed event is accepted once and keeps the stored values', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
     $payload      = usbDeviceEventPayload();
@@ -127,7 +127,7 @@ test('a replayed event is accepted once and keeps the stored values', function (
     $organization->run(fn() => expect(UsbDeviceEvent::query()->sole()->volume_name)->toBe('KINGSTON'));
 });
 
-test('two members may report the same client event id', function () {
+test('two members may report the same client event id', function (): void {
     $organization = Organization::factory()->create();
     $first        = activeMemberOf($organization);
     $second       = activeMemberOf($organization);
@@ -139,7 +139,7 @@ test('two members may report the same client event id', function () {
     $organization->run(fn() => expect(UsbDeviceEvent::query()->count())->toBe(2));
 });
 
-test('optional device details may be omitted', function () {
+test('optional device details may be omitted', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
 
@@ -152,7 +152,7 @@ test('optional device details may be omitted', function () {
 
     $response->assertCreated();
 
-    $organization->run(function () {
+    $organization->run(function (): void {
         $event = UsbDeviceEvent::query()->sole();
 
         expect($event->volume_name)->toBeNull()
@@ -163,7 +163,7 @@ test('optional device details may be omitted', function () {
     });
 });
 
-test('an event delivered late keeps the time it happened', function () {
+test('an event delivered late keeps the time it happened', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
 
@@ -175,7 +175,7 @@ test('an event delivered late keeps the time it happened', function () {
     $organization->run(fn() => expect(UsbDeviceEvent::query()->sole()->occurred_at->utc()->toIso8601String())->toBe('2026-09-01T06:00:00+00:00'));
 });
 
-test('an invalid event is rejected', function (array $overrides) {
+test('an invalid event is rejected', function (array $overrides): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
 
@@ -206,7 +206,7 @@ test('an invalid event is rejected', function (array $overrides) {
     'malformed occurred at'       => [['occurred_at' => '05/10/2026 14:03']],
 ]);
 
-test('organization and user ids in the body are ignored', function () {
+test('organization and user ids in the body are ignored', function (): void {
     $organization = Organization::factory()->create();
     $other        = Organization::factory()->create();
     $member       = activeMemberOf($organization);
@@ -217,7 +217,7 @@ test('organization and user ids in the body are ignored', function () {
         usbDeviceEventPayload(['organization_id' => $other->id, 'user_id' => $someoneElse->id]),
     )->assertCreated();
 
-    $organization->run(function () use ($organization, $member) {
+    $organization->run(function () use ($organization, $member): void {
         $event = UsbDeviceEvent::query()->sole();
 
         expect($event->organization_id)->toBe($organization->id)
@@ -225,7 +225,7 @@ test('organization and user ids in the body are ignored', function () {
     });
 });
 
-test('an event is refused when the organization disabled usb monitoring', function () {
+test('an event is refused when the organization disabled usb monitoring', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
 
@@ -237,11 +237,11 @@ test('an event is refused when the organization disabled usb monitoring', functi
     $organization->run(fn() => expect(UsbDeviceEvent::query()->count())->toBe(0));
 });
 
-test('an event is refused when the member override disables usb monitoring', function () {
+test('an event is refused when the member override disables usb monitoring', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
 
-    $organization->run(function () use ($member) {
+    $organization->run(function () use ($member): void {
         MonitoringSetting::storeForOrganization(['usb_monitoring' => true]);
         MonitoringSetting::storeForUser($member, ['usb_monitoring' => false]);
     });
@@ -250,11 +250,11 @@ test('an event is refused when the member override disables usb monitoring', fun
         ->assertForbidden();
 });
 
-test('a member override enabling usb monitoring wins over a disabled role', function () {
+test('a member override enabling usb monitoring wins over a disabled role', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization, DefaultOrganizationRoles::MEMBER);
 
-    $organization->run(function () use ($member) {
+    $organization->run(function () use ($member): void {
         $role = Role::query()->where('slug', DefaultOrganizationRoles::MEMBER)->firstOrFail();
 
         MonitoringSetting::storeForRole($role, ['usb_monitoring' => false]);
@@ -265,7 +265,7 @@ test('a member override enabling usb monitoring wins over a disabled role', func
         ->assertCreated();
 });
 
-test('a member of another organization is refused', function () {
+test('a member of another organization is refused', function (): void {
     $organization = Organization::factory()->create();
     $outsider     = activeMemberOf(Organization::factory()->create());
 
@@ -275,7 +275,7 @@ test('a member of another organization is refused', function () {
     $organization->run(fn() => expect(UsbDeviceEvent::query()->count())->toBe(0));
 });
 
-test('a deactivated member is refused', function () {
+test('a deactivated member is refused', function (): void {
     $organization = Organization::factory()->create();
     $member       = activeMemberOf($organization);
 
@@ -285,13 +285,13 @@ test('a deactivated member is refused', function () {
         ->assertForbidden();
 });
 
-test('an unauthenticated request is refused', function () {
+test('an unauthenticated request is refused', function (): void {
     $organization = Organization::factory()->create();
 
     $this->postJson(usbDeviceEventsUrl($organization), usbDeviceEventPayload())->assertUnauthorized();
 });
 
-test('an unknown organization slug is refused', function () {
+test('an unknown organization slug is refused', function (): void {
     $member = activeMemberOf(Organization::factory()->create());
 
     $this->withHeaders(tokenHeaderFor($member))->postJson(usbDeviceEventsUrl('not-a-real-slug'), usbDeviceEventPayload())

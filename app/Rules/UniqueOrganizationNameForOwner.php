@@ -21,7 +21,7 @@ class UniqueOrganizationNameForOwner implements ValidationRule
         $query = $this->user->ownedOrganizations()
             ->where('organizations.name', $value);
 
-        if ($this->ignoring) {
+        if ($this->ignoring instanceof Organization) {
             $query->where('organizations.id', '!=', $this->ignoring->id);
         }
 

@@ -27,13 +27,13 @@ function screencastsCaptureFor(Organization $organization, App\Models\User $memb
     });
 }
 
-test('guests are redirected to the login page', function () {
+test('guests are redirected to the login page', function (): void {
     $organization = Organization::factory()->create();
 
     get(screencastsUrl($organization))->assertRedirect(route('login'));
 });
 
-test('the page defaults to the actor own captures for today', function () {
+test('the page defaults to the actor own captures for today', function (): void {
     $member       = App\Models\User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
 
@@ -53,7 +53,7 @@ test('the page defaults to the actor own captures for today', function () {
             ->has('captures.data', 1));
 });
 
-test('captures are ordered by captured_at descending', function () {
+test('captures are ordered by captured_at descending', function (): void {
     $member       = App\Models\User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $today        = CarbonImmutable::now('UTC')->toDateString();
@@ -69,7 +69,7 @@ test('captures are ordered by captured_at descending', function () {
             ->where('captures.data.1.id', $earlier->id));
 });
 
-test('captures taken at the same moment on two displays are returned together ordered by display', function () {
+test('captures taken at the same moment on two displays are returned together ordered by display', function (): void {
     $member       = App\Models\User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $today        = CarbonImmutable::now('UTC')->toDateString();
@@ -89,7 +89,7 @@ test('captures taken at the same moment on two displays are returned together or
             ->where('captures.data.1.capturedAt', fn(string $capturedAt) => str_starts_with($capturedAt, $today . 'T09:00:00')));
 });
 
-test('only the signed in member captures are listed by default', function () {
+test('only the signed in member captures are listed by default', function (): void {
     $member       = App\Models\User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $colleague    = activeMemberOf($organization);
@@ -104,7 +104,7 @@ test('only the signed in member captures are listed by default', function () {
         ->assertInertia(fn(Assert $page) => $page->has('captures.data', 1));
 });
 
-test('view=week resolves a 7 day range', function () {
+test('view=week resolves a 7 day range', function (): void {
     $member       = App\Models\User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
 
@@ -117,7 +117,7 @@ test('view=week resolves a 7 day range', function () {
             ->where('rangeEnd', '2026-09-20'));
 });
 
-test('view=month resolves the full calendar month', function () {
+test('view=month resolves the full calendar month', function (): void {
     $member       = App\Models\User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
 
@@ -130,7 +130,7 @@ test('view=month resolves the full calendar month', function () {
             ->where('rangeEnd', '2026-09-30'));
 });
 
-test('a custom range spanning more than 45 days is rejected', function () {
+test('a custom range spanning more than 45 days is rejected', function (): void {
     $member = App\Models\User::factory()->withOrganization()->create();
 
     actingAs($member)
@@ -142,7 +142,7 @@ test('a custom range spanning more than 45 days is rejected', function () {
         ->assertSessionHasErrors('range_end');
 });
 
-test('a custom range within 45 days is accepted', function () {
+test('a custom range within 45 days is accepted', function (): void {
     $member = App\Models\User::factory()->withOrganization()->create();
 
     actingAs($member)
@@ -157,7 +157,7 @@ test('a custom range within 45 days is accepted', function () {
             ->where('rangeEnd', '2026-01-20'));
 });
 
-test('the returned period keeps the calendar days in the member timezone', function (string $timezone) {
+test('the returned period keeps the calendar days in the member timezone', function (string $timezone): void {
     $member       = App\Models\User::factory()->withOrganization()->create(['timezone' => $timezone]);
     $organization = $member->currentOrganization;
 
@@ -180,12 +180,12 @@ test('the returned period keeps the calendar days in the member timezone', funct
             ->where('rangeEnd', '2026-10-01'));
 })->with(['Asia/Tokyo', 'Europe/Lisbon', 'America/Sao_Paulo']);
 
-test('the captures of a busy day are split into pages', function () {
+test('the captures of a busy day are split into pages', function (): void {
     $member       = App\Models\User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $today        = CarbonImmutable::now('UTC')->toDateString();
 
-    $organization->run(function () use ($member, $today) {
+    $organization->run(function () use ($member, $today): void {
         $entry = TimeEntry::factory()->forUser($member->id)->lasting(3600 * 12)->onDay(CarbonImmutable::parse($today))->create();
 
         foreach (range(0, 60) as $index) {
@@ -212,7 +212,7 @@ test('the captures of a busy day are split into pages', function () {
             ->where('captures.current_page', 2));
 });
 
-test('a member of another organization is refused with a not found response', function () {
+test('a member of another organization is refused with a not found response', function (): void {
     $member   = App\Models\User::factory()->withOrganization()->create();
     $outsider = App\Models\User::factory()->withOrganization()->create();
 
@@ -221,7 +221,7 @@ test('a member of another organization is refused with a not found response', fu
         ->assertNotFound();
 });
 
-test('tab=low_activity narrows to captures below the fixed activity threshold', function () {
+test('tab=low_activity narrows to captures below the fixed activity threshold', function (): void {
     $member       = App\Models\User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $today        = CarbonImmutable::now('UTC')->toDateString();
@@ -243,7 +243,7 @@ test('tab=low_activity narrows to captures below the fixed activity threshold', 
             ->where('captures.data.0.id', $low->id));
 });
 
-test('filterCounts always reports both counts regardless of the active tab', function () {
+test('filterCounts always reports both counts regardless of the active tab', function (): void {
     $member       = App\Models\User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $today        = CarbonImmutable::now('UTC')->toDateString();
@@ -265,7 +265,7 @@ test('filterCounts always reports both counts regardless of the active tab', fun
             ->where('filterCounts.lowActivity', 1));
 });
 
-test('deleting own captures soft deletes them and removes them from the list', function () {
+test('deleting own captures soft deletes them and removes them from the list', function (): void {
     $member       = App\Models\User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $today        = CarbonImmutable::now('UTC')->toDateString();
@@ -284,7 +284,7 @@ test('deleting own captures soft deletes them and removes them from the list', f
         ->assertInertia(fn(Assert $page) => $page->has('captures.data', 0));
 });
 
-test('deleting with missing ids is rejected', function () {
+test('deleting with missing ids is rejected', function (): void {
     $member = App\Models\User::factory()->withOrganization()->create();
 
     actingAs($member)
@@ -292,7 +292,7 @@ test('deleting with missing ids is rejected', function () {
         ->assertSessionHasErrors('ids');
 });
 
-test('members prop is null for an actor without the view-others permission', function () {
+test('members prop is null for an actor without the view-others permission', function (): void {
     $member = App\Models\User::factory()->withOrganization(role: App\Support\DefaultOrganizationRoles::MEMBER)->create();
 
     actingAs($member)
@@ -301,7 +301,7 @@ test('members prop is null for an actor without the view-others permission', fun
         ->assertInertia(fn(Assert $page) => $page->where('members', null));
 });
 
-test('requesting another member without the permission is refused with a forbidden response', function () {
+test('requesting another member without the permission is refused with a forbidden response', function (): void {
     $owner        = App\Models\User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $member       = activeMemberOf($organization, App\Support\DefaultOrganizationRoles::MEMBER);
@@ -312,7 +312,7 @@ test('requesting another member without the permission is refused with a forbidd
         ->assertForbidden();
 });
 
-test('an owner gets a non-null members list and can view a teammate captures', function () {
+test('an owner gets a non-null members list and can view a teammate captures', function (): void {
     $owner        = App\Models\User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $colleague    = activeMemberOf($organization, App\Support\DefaultOrganizationRoles::MEMBER);
@@ -331,7 +331,7 @@ test('an owner gets a non-null members list and can view a teammate captures', f
             ->where('captures.data.0.id', $theirs->id));
 });
 
-test('deleting a teammate captures is forbidden without permission and allowed with it', function () {
+test('deleting a teammate captures is forbidden without permission and allowed with it', function (): void {
     $owner        = App\Models\User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $member       = activeMemberOf($organization, App\Support\DefaultOrganizationRoles::MEMBER);
@@ -351,7 +351,7 @@ test('deleting a teammate captures is forbidden without permission and allowed w
     $organization->run(fn() => expect($capture->fresh()->trashed())->toBeTrue());
 });
 
-test('a mixed authorized and unauthorized delete request leaves the authorized capture untouched', function () {
+test('a mixed authorized and unauthorized delete request leaves the authorized capture untouched', function (): void {
     $owner        = App\Models\User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $member       = activeMemberOf($organization, App\Support\DefaultOrganizationRoles::MEMBER);
@@ -365,13 +365,13 @@ test('a mixed authorized and unauthorized delete request leaves the authorized c
         ->delete(screencastsDestroyUrl($organization), ['ids' => [$own->id, $theirs->id]])
         ->assertForbidden();
 
-    $organization->run(function () use ($own, $theirs) {
-        expect($own->fresh()->trashed())->toBeFalse();
-        expect($theirs->fresh()->trashed())->toBeFalse();
+    $organization->run(function () use ($own, $theirs): void {
+        expect($own->fresh()->trashed())->toBeFalse()
+            ->and($theirs->fresh()->trashed())->toBeFalse();
     });
 });
 
-test('a capture with a stored file gets a temporary preview url', function () {
+test('a capture with a stored file gets a temporary preview url', function (): void {
     Illuminate\Support\Facades\Storage::fake('local');
     Illuminate\Support\Facades\Storage::disk('local')->put('screenshots/example.png', 'fake-bytes');
 
@@ -393,7 +393,7 @@ test('a capture with a stored file gets a temporary preview url', function () {
             ->where('captures.data.0.thumbnailUrl', null));
 });
 
-test('a member cannot delete another member capture without permission', function () {
+test('a member cannot delete another member capture without permission', function (): void {
     $owner        = App\Models\User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $member       = activeMemberOf($organization, App\Support\DefaultOrganizationRoles::MEMBER);
@@ -409,7 +409,7 @@ test('a member cannot delete another member capture without permission', functio
     $organization->run(fn() => expect($capture->fresh()->trashed())->toBeFalse());
 });
 
-test('deleting captures that belong to another member than the managed one is forbidden', function () {
+test('deleting captures that belong to another member than the managed one is forbidden', function (): void {
     $owner        = App\Models\User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $member       = activeMemberOf($organization, App\Support\DefaultOrganizationRoles::MEMBER);
@@ -437,7 +437,7 @@ function screencastsAdminWithout(Organization $organization, App\Models\User $us
     $user->refresh()->refreshOrganizationPermissions($organization);
 }
 
-test('an admin with view team screencasts sees the teammate list and can delete their captures', function () {
+test('an admin with view team screencasts sees the teammate list and can delete their captures', function (): void {
     $owner        = App\Models\User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $admin        = activeMemberOf($organization, App\Support\DefaultOrganizationRoles::ADMIN);
@@ -461,7 +461,7 @@ test('an admin with view team screencasts sees the teammate list and can delete 
     $organization->run(fn() => expect($capture->fresh()->trashed())->toBeTrue());
 });
 
-test('without view team screencasts the teammate list is hidden and a teammate page is forbidden', function () {
+test('without view team screencasts the teammate list is hidden and a teammate page is forbidden', function (): void {
     $owner        = App\Models\User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $admin        = activeMemberOf($organization, App\Support\DefaultOrganizationRoles::ADMIN);
@@ -481,7 +481,7 @@ test('without view team screencasts the teammate list is hidden and a teammate p
         ->assertForbidden();
 });
 
-test('without view team screencasts a teammate captures cannot be deleted even with manage team time', function () {
+test('without view team screencasts a teammate captures cannot be deleted even with manage team time', function (): void {
     $owner        = App\Models\User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $admin        = activeMemberOf($organization, App\Support\DefaultOrganizationRoles::ADMIN);
@@ -499,7 +499,7 @@ test('without view team screencasts a teammate captures cannot be deleted even w
     $organization->run(fn() => expect($capture->fresh()->trashed())->toBeFalse());
 });
 
-test('without view team screencasts the actor can still view and delete their own captures', function () {
+test('without view team screencasts the actor can still view and delete their own captures', function (): void {
     $owner        = App\Models\User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $admin        = activeMemberOf($organization, App\Support\DefaultOrganizationRoles::ADMIN);
@@ -523,7 +523,7 @@ test('without view team screencasts the actor can still view and delete their ow
     $organization->run(fn() => expect($own->fresh()->trashed())->toBeTrue());
 });
 
-test('view team screencasts alone shows the teammate list and their captures but not delete', function () {
+test('view team screencasts alone shows the teammate list and their captures but not delete', function (): void {
     $owner        = App\Models\User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $admin        = activeMemberOf($organization, App\Support\DefaultOrganizationRoles::ADMIN);
@@ -555,7 +555,7 @@ test('view team screencasts alone shows the teammate list and their captures but
     $organization->run(fn() => expect($capture->fresh()->trashed())->toBeFalse());
 });
 
-test('manage team time alone does not reveal the teammate list', function () {
+test('manage team time alone does not reveal the teammate list', function (): void {
     $owner        = App\Models\User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $admin        = activeMemberOf($organization, App\Support\DefaultOrganizationRoles::ADMIN);
@@ -584,7 +584,7 @@ function screencastsMembersCanDelete(Organization $organization, bool $allowed):
         ->save());
 }
 
-test('a member cannot delete their own captures unless the organization allows it', function () {
+test('a member cannot delete their own captures unless the organization allows it', function (): void {
     $owner        = App\Models\User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $member       = activeMemberOf($organization, App\Support\DefaultOrganizationRoles::MEMBER);
@@ -617,7 +617,7 @@ test('a member cannot delete their own captures unless the organization allows i
     $organization->run(fn() => expect($own->fresh()->trashed())->toBeTrue());
 });
 
-test('the members can delete setting never lets a member delete a teammate capture', function () {
+test('the members can delete setting never lets a member delete a teammate capture', function (): void {
     $owner        = App\Models\User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $member       = activeMemberOf($organization, App\Support\DefaultOrganizationRoles::MEMBER);
@@ -635,7 +635,7 @@ test('the members can delete setting never lets a member delete a teammate captu
     $organization->run(fn() => expect($theirs->fresh()->trashed())->toBeFalse());
 });
 
-test('an admin can delete their own captures even when members are not allowed to', function () {
+test('an admin can delete their own captures even when members are not allowed to', function (): void {
     $owner        = App\Models\User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $admin        = activeMemberOf($organization, App\Support\DefaultOrganizationRoles::ADMIN);
@@ -652,7 +652,7 @@ test('an admin can delete their own captures even when members are not allowed t
     $organization->run(fn() => expect($own->fresh()->trashed())->toBeTrue());
 });
 
-test('a manager only sees the teammate captures of projects they are assigned to', function () {
+test('a manager only sees the teammate captures of projects they are assigned to', function (): void {
     $owner        = App\Models\User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $manager      = activeMemberOf($organization, App\Support\DefaultOrganizationRoles::MANAGER);
@@ -704,7 +704,7 @@ function screencastsTrackedEntry(Organization $organization, App\Models\User $me
         ]));
 }
 
-test('trackedSeconds sums the viewed member tracked time inside the selected day', function () {
+test('trackedSeconds sums the viewed member tracked time inside the selected day', function (): void {
     $member       = App\Models\User::factory()->withOrganization()->create(['timezone' => 'UTC']);
     $organization = $member->currentOrganization;
     $colleague    = activeMemberOf($organization, App\Support\DefaultOrganizationRoles::MEMBER);
@@ -723,7 +723,7 @@ test('trackedSeconds sums the viewed member tracked time inside the selected day
             ->where('memberName', $member->name));
 });
 
-test('trackedSeconds sums the whole week in week view', function () {
+test('trackedSeconds sums the whole week in week view', function (): void {
     $member       = App\Models\User::factory()->withOrganization()->create(['timezone' => 'UTC']);
     $organization = $member->currentOrganization;
 
@@ -739,7 +739,7 @@ test('trackedSeconds sums the whole week in week view', function () {
             ->where('trackedSeconds', 3000));
 });
 
-test('trackedSeconds for a manager ignores projects they are not assigned to', function () {
+test('trackedSeconds for a manager ignores projects they are not assigned to', function (): void {
     $owner        = App\Models\User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $manager      = activeMemberOf($organization, App\Support\DefaultOrganizationRoles::MANAGER);
@@ -762,7 +762,7 @@ test('trackedSeconds for a manager ignores projects they are not assigned to', f
             ->where('memberName', $developer->name));
 });
 
-test('capture rows expose their interval and raw activity counts', function () {
+test('capture rows expose their interval and raw activity counts', function (): void {
     $member       = App\Models\User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $today        = CarbonImmutable::now('UTC')->toDateString();
@@ -782,7 +782,7 @@ test('capture rows expose their interval and raw activity counts', function () {
             ->where('captures.data.0.mouseMovements', 450));
 });
 
-test('capture rows expose their time entry tracked seconds so the delete preview can cap removal like the delete does', function () {
+test('capture rows expose their time entry tracked seconds so the delete preview can cap removal like the delete does', function (): void {
     $member       = App\Models\User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $today        = CarbonImmutable::now('UTC')->toDateString();
@@ -799,7 +799,7 @@ test('capture rows expose their time entry tracked seconds so the delete preview
             ->where('captures.data.0.timeEntryTrackedSeconds', 300));
 });
 
-test('activityPeaks holds the busiest counts per local day in the member timezone', function () {
+test('activityPeaks holds the busiest counts per local day in the member timezone', function (): void {
     $member       = App\Models\User::factory()->withOrganization()->create(['timezone' => 'America/Sao_Paulo']);
     $organization = $member->currentOrganization;
 
@@ -818,11 +818,11 @@ test('activityPeaks holds the busiest counts per local day in the member timezon
             ]));
 });
 
-test('activityPeaks ignore the active tab and the page', function () {
+test('activityPeaks ignore the active tab and the page', function (): void {
     $member       = App\Models\User::factory()->withOrganization()->create(['timezone' => 'UTC']);
     $organization = $member->currentOrganization;
 
-    $organization->run(function () use ($member) {
+    $organization->run(function () use ($member): void {
         $entry = TimeEntry::factory()->forUser($member->id)->lasting(600)->onDay(CarbonImmutable::parse('2026-09-16'))->create();
 
         Screenshot::factory()
@@ -850,7 +850,7 @@ test('activityPeaks ignore the active tab and the page', function () {
     }
 });
 
-test('a day whose screencasts carry no counts has no activity peak', function () {
+test('a day whose screencasts carry no counts has no activity peak', function (): void {
     $member       = App\Models\User::factory()->withOrganization()->create(['timezone' => 'UTC']);
     $organization = $member->currentOrganization;
 

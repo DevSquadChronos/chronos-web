@@ -20,11 +20,11 @@ function dashboardCapture(Organization $organization, TimeEntry $entry, string $
     ]));
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-10-07 20:00:00', 'UTC'));
 });
 
-test('the six newest screencasts of the window come first', function () {
+test('the six newest screencasts of the window come first', function (): void {
     $user         = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create(['timezone' => 'UTC']);
     $organization = $user->currentOrganization;
     $entry        = userDashboardEntry($organization, $user, CarbonImmutable::parse('2026-10-07 08:00:00', 'UTC'), 8 * 3600);
@@ -39,7 +39,7 @@ test('the six newest screencasts of the window come first', function () {
         ->and(array_column($items, 'id'))->toBe($captures->reverse()->take(6)->pluck('id')->values()->all());
 });
 
-test('only the user own screencasts inside the window are listed', function () {
+test('only the user own screencasts inside the window are listed', function (): void {
     $user         = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create(['timezone' => 'UTC']);
     $organization = $user->currentOrganization;
     $teammate     = activeMemberOf($organization);
@@ -55,7 +55,7 @@ test('only the user own screencasts inside the window are listed', function () {
     expect(array_column(userDashboardSlot($user, 'recentScreencasts')['data'], 'id'))->toBe([$kept->id]);
 });
 
-test('deleted screencasts and screencasts of deleted entries are excluded', function () {
+test('deleted screencasts and screencasts of deleted entries are excluded', function (): void {
     $user         = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create(['timezone' => 'UTC']);
     $organization = $user->currentOrganization;
 
@@ -71,7 +71,7 @@ test('deleted screencasts and screencasts of deleted entries are excluded', func
     expect(array_column(userDashboardSlot($user, 'recentScreencasts')['data'], 'id'))->toBe([$kept->id]);
 });
 
-test('each screencast has the capture resource shape', function () {
+test('each screencast has the capture resource shape', function (): void {
     Storage::fake('local');
     Storage::disk('local')->put('screenshots/example.png', 'fake-bytes');
 
