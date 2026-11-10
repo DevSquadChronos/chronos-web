@@ -5,6 +5,8 @@ declare(strict_types = 1);
 use App\Actions\Alerts\EvaluateAlerts;
 use App\Enums\AlertRecipient;
 use App\Enums\OrganizationPermission;
+use App\Enums\TimeEntryAdjustmentAction;
+use App\Models\Activity;
 use App\Models\Alert;
 use App\Models\JiraConnection;
 use App\Models\JiraProject;
@@ -14,10 +16,13 @@ use App\Models\Project;
 use App\Models\SigningKey;
 use App\Models\Task;
 use App\Models\TimeEntry;
+use App\Models\TimeEntryAdjustment;
+use App\Models\TrackingSession;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Factories\Sequence;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -537,9 +542,326 @@ function reportsMember(Organization $organization, string $name, string $role = 
     return $user;
 }
 
-function reportsTrack(Organization $organization, User $user, Project $project, string $startedAt = '2026-10-21 10:00:00'): void
+/** @return array{manager: User, organization: Organization, shared: Project, other: Project} */
+function reportsManagerOrganization(): array
 {
-    userDashboardEntry($organization, $user, CarbonImmutable::parse($startedAt, 'UTC'), 600, ['project_id' => $project->id]);
+    ['owner' => $owner, 'organization' => $organization, 'project' => $shared] = reportsOrganization();
+
+    $manager = reportsMember($organization, 'Pat Manager', DefaultOrganizationRoles::MANAGER);
+    $manager->update(['current_organization_id' => $organization->id]);
+
+    $other = $organization->run(fn() => Project::factory()->create(['name' => 'Hidden']));
+
+    $alice = reportsMember($organization, 'Alice Peer');
+    $bob   = reportsMember($organization, 'Bob Stranger');
+
+    attachToProject($organization, $shared, $manager);
+    attachToProject($organization, $shared, $alice);
+    attachToProject($organization, $other, $bob);
+
+    return ['manager' => $manager, 'organization' => $organization, 'shared' => $shared, 'other' => $other];
+}
+
+/**
+ * Loads one deferred prop of the Reports page.
+ *
+ * @param array<string, mixed> $query
+ * @return array<string, mixed>
+ */
+function reportsSlot(User $viewer, string $slot, array $query = []): array
+{
+    $url  = reportsUrl($viewer->currentOrganization, $query);
+    $page = actingAs($viewer)->get($url)->assertOk()->viewData('page');
+
+    /** @var array<string, mixed> $payload */
+    $payload = actingAs($viewer)
+        ->get($url, [
+            'X-Inertia-Version'           => $page['version'],
+            'X-Inertia-Partial-Component' => 'reports/index',
+            'X-Inertia-Partial-Data'      => $slot,
+        ])
+        ->assertOk()
+        ->viewData('page')['props'][$slot];
+
+    return $payload;
+}
+
+/**
+ * A tracked entry of the given length, started on a day inside last week (the default report period).
+ */
+function manualTimeEntry(Organization $organization, User $user, Project $project, int $seconds, string $startedAt = '2026-10-21 09:00:00'): TimeEntry
+{
+    return userDashboardEntry($organization, $user, CarbonImmutable::parse($startedAt, 'UTC'), $seconds, ['project_id' => $project->id]);
+}
+
+/** @return array{started_at: string, ended_at: string, project_id: int, task_id: null} */
+function manualTimeSnapshot(string $startedAt, string $endedAt, int $projectId): array
+{
+    return [
+        'started_at' => CarbonImmutable::parse($startedAt, 'UTC')->toIso8601ZuluString('millisecond'),
+        'ended_at'   => CarbonImmutable::parse($endedAt, 'UTC')->toIso8601ZuluString('millisecond'),
+        'project_id' => $projectId,
+        'task_id'    => null,
+    ];
+}
+
+/** @param ?array<string, mixed> $changes */
+function manualTimeAdjustment(
+    Organization $organization,
+    TimeEntry $entry,
+    TimeEntryAdjustmentAction $action,
+    ?array $changes = null,
+    string $at = '2026-10-22 12:00:00',
+    ?User $actor = null,
+    string $reason = 'Forgot to start the tracker',
+): TimeEntryAdjustment {
+    return $organization->run(fn() => TimeEntryAdjustment::factory()->create([
+        'time_entry_id' => $entry->id,
+        'user_id'       => $actor->id ?? $entry->user_id,
+        'action'        => $action,
+        'reason'        => $reason,
+        'changes'       => $changes,
+        'created_at'    => CarbonImmutable::parse($at, 'UTC'),
+    ]));
+}
+
+/** An entry added by hand, recorded the way CreateTimeEntry records it. */
+function manualTimeAdded(Organization $organization, User $user, Project $project, int $seconds, string $startedAt = '2026-10-21 18:00:00'): TimeEntry
+{
+    $entry = manualTimeEntry($organization, $user, $project, $seconds, $startedAt);
+
+    manualTimeAdjustment($organization, $entry, TimeEntryAdjustmentAction::Created, [
+        'before' => [],
+        'after'  => manualTimeSnapshot($startedAt, CarbonImmutable::parse($startedAt, 'UTC')->addSeconds($seconds)->toDateTimeString(), $project->id),
+    ]);
+
+    return $entry;
+}
+
+/** @param array<string, mixed> $query */
+function reportsManualTimeExportUrl(Organization $organization, string $export, array $query = []): string
+{
+    return route("reports.manual-time.{$export}-export", ['organization' => $organization->slug, ...$query]);
+}
+
+/** @return array<int, array<int, string|null>> */
+function reportsCsvRows(TestResponse $response): array
+{
+    $stream = fopen('php://memory', 'r+');
+    fwrite($stream, $response->streamedContent());
+    rewind($stream);
+
+    $rows = [];
+
+    while (($row = fgetcsv($stream, null, ',', '"', '')) !== false) {
+        $rows[] = $row;
+    }
+
+    fclose($stream);
+
+    return $rows;
+}
+
+/** @param array<string, mixed> $attributes */
+function reportsTrack(Organization $organization, User $user, Project $project, string $startedAt = '2026-10-21 10:00:00', int $seconds = 600, array $attributes = []): void
+{
+    userDashboardEntry($organization, $user, CarbonImmutable::parse($startedAt, 'UTC'), $seconds, ['project_id' => $project->id, ...$attributes]);
+}
+
+function reportsPto(Organization $organization, User $user, string $startedAt): void
+{
+    $organization->run(fn() => TimeEntry::factory()->pto()->create([
+        'user_id'    => $user->id,
+        'started_at' => CarbonImmutable::parse($startedAt, 'UTC'),
+    ]));
+}
+
+/** @param array<string, mixed> $query */
+function reportsHoursByProjectExportUrl(Organization $organization, array $query = []): string
+{
+    return route('reports.hours-by-project.export', ['organization' => $organization->slug, ...$query]);
+}
+
+/**
+ * @param array<string, mixed> $query
+ * @return ?array<string, mixed>
+ */
+function reportsHoursByProject(User $viewer, array $query = []): ?array
+{
+    $url = reportsUrl($viewer->currentOrganization, $query);
+
+    $page = actingAs($viewer)->get($url)->assertOk()->viewData('page');
+
+    return actingAs($viewer)
+        ->get($url, [
+            'X-Inertia-Version'           => $page['version'],
+            'X-Inertia-Partial-Component' => 'reports/index',
+            'X-Inertia-Partial-Data'      => 'hoursByProject',
+        ])
+        ->assertOk()
+        ->viewData('page')['props']['hoursByProject'] ?? null;
+}
+
+/**
+ * @param array<string, mixed> $query
+ * @return array<string, mixed>
+ */
+function reportsOverview(User $viewer, array $query = []): array
+{
+    $url  = reportsUrl($viewer->currentOrganization, $query);
+    $page = actingAs($viewer)->get($url)->assertOk()->viewData('page');
+
+    /** @var array<string, mixed> $overview */
+    $overview = actingAs($viewer)
+        ->get($url, [
+            'X-Inertia-Version'           => $page['version'],
+            'X-Inertia-Partial-Component' => 'reports/index',
+            'X-Inertia-Partial-Data'      => 'overview',
+        ])
+        ->assertOk()
+        ->viewData('page')['props']['overview'];
+
+    return $overview;
+}
+
+/**
+ * @param array<string, mixed> $overview
+ * @return array<string, array<string, mixed>>
+ */
+function reportsOverviewPeople(array $overview): array
+{
+    return collect($overview['people'])->keyBy('name')->all();
+}
+
+function reportsSession(Organization $organization, User $user, Project $project): TrackingSession
+{
+    return $organization->run(fn() => TrackingSession::factory()->startedBy($user)->create([
+        'task_id' => Task::factory()->create(['project_id' => $project->id])->id,
+    ]));
+}
+
+function reportsSamples(Organization $organization, TrackingSession $session, string $capturedAt, int $mouse, int $keyboard = 0, int $count = 1): void
+{
+    $start = CarbonImmutable::parse($capturedAt, 'UTC');
+
+    $organization->run(fn() => Activity::factory()
+        ->count($count)
+        ->forSession($session)
+        ->sequence(fn(Sequence $sequence) => ['captured_at' => $start->addMinutes($sequence->index)])
+        ->create(['mouse_activity_percent' => $mouse, 'keyboard_activity_percent' => $keyboard]));
+}
+
+/** @param array<string, mixed> $query */
+function reportsExportUrl(Organization $organization, string $export, array $query = []): string
+{
+    return route('reports.export', ['organization' => $organization->slug, 'export' => $export, ...$query]);
+}
+
+/**
+ * @param TestResponse<Symfony\Component\HttpFoundation\Response> $response
+ * @return array<int, array<int, string|null>>
+ */
+function reportsCsv(TestResponse $response): array
+{
+    $stream = fopen('php://memory', 'r+');
+    fwrite($stream, $response->assertOk()->streamedContent());
+    rewind($stream);
+
+    $rows = [];
+
+    while (($row = fgetcsv($stream, null, ',', '"', '')) !== false) {
+        $rows[] = $row;
+    }
+
+    fclose($stream);
+
+    return $rows;
+}
+
+function baselineSession(Organization $organization, User $user, ?Project $project = null): TrackingSession
+{
+    return $organization->run(function () use ($user, $project): TrackingSession {
+        $attributes = $project instanceof Project
+            ? ['task_id' => Task::factory()->create(['project_id' => $project->id])->id]
+            : [];
+
+        return TrackingSession::factory()->startedBy($user)->create($attributes);
+    });
+}
+
+/**
+ * Inserts one activity row per minute, starting at `$from` in `$timezone`, with keyboard and mouse both at `$activity`, inside a time entry.
+ */
+function trackActivity(TrackingSession $session, string $from, int $minutes, int $activity, string $timezone = 'UTC'): void
+{
+    untrackedActivity($session, $from, $minutes, $activity, $timezone);
+    trackTimeEntry($session, $from, $minutes, $timezone);
+}
+
+/**
+ * Activity rows with no time entry around them, like minutes the member discarded at the idle prompt.
+ */
+function untrackedActivity(TrackingSession $session, string $from, int $minutes, int $activity, string $timezone = 'UTC'): void
+{
+    $start = CarbonImmutable::parse($from, $timezone)->utc();
+    $rows  = [];
+
+    for ($minute = 0; $minute < $minutes; $minute++) {
+        $rows[] = [
+            'organization_id'           => $session->organization_id,
+            'tracking_session_id'       => $session->id,
+            'keyboard_activity_percent' => $activity,
+            'mouse_activity_percent'    => $activity,
+            'captured_at'               => $start->addMinutes($minute)->format('Y-m-d H:i:s'),
+            'created_at'                => now(),
+            'updated_at'                => now(),
+        ];
+    }
+
+    foreach (array_chunk($rows, 500) as $chunk) {
+        DB::table('activities')->insert($chunk);
+    }
+}
+
+/**
+ * A finished time entry covering `$minutes` from `$from` on the session's task, with the timer period that produced it, so its activity counts as tracked time.
+ */
+function trackTimeEntry(TrackingSession $session, string $from, int $minutes, string $timezone = 'UTC'): void
+{
+    $start = CarbonImmutable::parse($from, $timezone)->utc();
+    $span  = ['started_at' => $start->format('Y-m-d H:i:s'), 'ended_at' => $start->addMinutes($minutes)->format('Y-m-d H:i:s')];
+
+    $entryId = DB::table('time_entries')->insertGetId([
+        'organization_id' => $session->organization_id,
+        'project_id'      => DB::table('tasks')->where('id', $session->task_id)->value('project_id'),
+        'task_id'         => $session->task_id,
+        'user_id'         => $session->user_id,
+        ...$span,
+        'captured_seconds' => $minutes * 60,
+        'tracked_seconds'  => $minutes * 60,
+        'created_at'       => now(),
+        'updated_at'       => now(),
+    ]);
+
+    DB::table('tracking_session_periods')->insert([
+        'tracking_session_id' => $session->id,
+        'time_entry_id'       => $entryId,
+        ...$span,
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+}
+
+/**
+ * Gives `$session`'s person a usual level: one 10-minute block at `$activity` on each of the `$days` days before `$periodStart`.
+ */
+function trackBaseline(TrackingSession $session, string $periodStart, int $activity, int $days = 10, string $timezone = 'UTC'): void
+{
+    $first = CarbonImmutable::parse($periodStart, $timezone);
+
+    for ($day = 1; $day <= $days; $day++) {
+        trackActivity($session, $first->subDays($day)->format('Y-m-d') . ' 10:00', 10, $activity, $timezone);
+    }
 }
 
 const ESTIMATE_HOUR = 3600;

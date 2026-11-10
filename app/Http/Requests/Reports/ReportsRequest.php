@@ -52,6 +52,7 @@ class ReportsRequest extends FormRequest
             'person.*'       => ['integer', 'min:1'],
             'project'        => ['array', 'max:' . self::MAX_FILTER_VALUES],
             'project.*'      => ['integer', 'min:1'],
+            'log_page'       => ['nullable', 'integer', 'min:1'],
         ];
     }
 

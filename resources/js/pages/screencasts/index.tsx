@@ -95,6 +95,7 @@ export default function ScreencastsIndex({
     view,
     rangeStart,
     rangeEnd,
+    timeWindow,
     maxRangeDays,
     tab,
     filterCounts,
@@ -161,6 +162,7 @@ export default function ScreencastsIndex({
                     'view',
                     'rangeStart',
                     'rangeEnd',
+                    'timeWindow',
                 ],
                 preserveState: true,
                 preserveScroll: true,
@@ -215,6 +217,7 @@ export default function ScreencastsIndex({
             ...(view === 'range'
                 ? { range_start: rangeStart, range_end: rangeEnd }
                 : { date: rangeStart }),
+            ...timeWindow,
             tab: nextTab,
         });
     };
@@ -292,6 +295,23 @@ export default function ScreencastsIndex({
                         onShortcut={goToShortcut}
                         onStep={step}
                     />
+
+                    {timeWindow !== null && (
+                        <span className="inline-flex h-9 items-center gap-2 rounded-lg border border-slate-200 bg-white pr-1 pl-3 text-sm font-medium dark:border-slate-700 dark:bg-slate-900">
+                            <span className="font-mono tabular-nums">
+                                {timeWindow.from} – {timeWindow.to}
+                            </span>
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    goTo({ view: 'day', date: rangeStart })
+                                }
+                                className="rounded-md px-2 py-1 text-xs font-bold text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
+                            >
+                                Whole day
+                            </button>
+                        </span>
+                    )}
                 </div>
             </div>
 

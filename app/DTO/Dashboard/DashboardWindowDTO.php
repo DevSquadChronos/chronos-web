@@ -43,6 +43,16 @@ class DashboardWindowDTO
         return $days;
     }
 
+    /** @return list<array{date: string, isWeekend: bool, from: CarbonImmutable, to: CarbonImmutable}> */
+    public function daySpans(): array
+    {
+        return array_map(function (string $date) {
+            $day = CarbonImmutable::parse($date, $this->timezone)->startOfDay();
+
+            return ['date' => $date, 'isWeekend' => $day->isWeekend(), 'from' => $day->utc(), 'to' => $day->addDay()->utc()];
+        }, array_reverse($this->days()));
+    }
+
     /** @return array<int, array{date: string, from: CarbonImmutable, to: CarbonImmutable}> */
     public function endedWorkdays(): array
     {
@@ -60,6 +70,24 @@ class DashboardWindowDTO
         }
 
         return $workdays;
+    }
+
+    /**
+     * @param array<int, array{date: string, from: CarbonImmutable, to: CarbonImmutable}> $spans
+     * @param literal-string $column
+     * @return array{literal-string, list<string>}
+     */
+    public static function dayCase(array $spans, string $column, string $format): array
+    {
+        $bindings = [];
+
+        foreach ($spans as $span) {
+            $bindings[] = $span['from']->format($format);
+            $bindings[] = $span['to']->format($format);
+            $bindings[] = $span['date'];
+        }
+
+        return ['CASE' . str_repeat(" WHEN {$column} >= ? AND {$column} < ? THEN ?", count($spans)) . ' END', $bindings];
     }
 
     public function isSingleDay(): bool

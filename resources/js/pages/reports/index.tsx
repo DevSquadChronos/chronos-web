@@ -1,18 +1,27 @@
 import { Head, usePage } from '@inertiajs/react';
 import { Users } from 'lucide-react';
 import SectionEmptyState from '@/components/dashboard/section-empty-state';
+import ActivityBaselineTab from '@/components/reports/activity-baseline/activity-baseline-tab';
 import EstimatesTab from '@/components/reports/estimates-tab';
+import ManualTimeTab from '@/components/reports/manual-time/manual-time-tab';
+import OverviewTab from '@/components/reports/overview/overview-tab';
 import ReportDateRange from '@/components/reports/report-date-range';
 import ReportFilters from '@/components/reports/report-filters';
 import ReportTabs from '@/components/reports/report-tabs';
+import TodayTab from '@/components/reports/today/today-tab';
 import { Button } from '@/components/ui/button';
 import { useAutoSaveTimezone } from '@/hooks/use-auto-save-timezone';
 import { useReportQuery } from '@/hooks/use-report-query';
 import { formatDateRange } from '@/lib/calendar';
 import { exportMethod as estimatesExport } from '@/routes/reports/estimates';
 import { queue as queueEstimatesExport } from '@/routes/reports/estimates/export';
+import { cn } from '@/lib/utils';
 import type { Organization } from '@/types';
 import type { ReportsPageProps } from '@/types/reports';
+
+const TODAY_TAB = 'today';
+
+const ACTIVITY_BASELINE_TAB = 'activity-baseline';
 
 type PageProps = ReportsPageProps & {
     organizations: Organization[];
@@ -44,6 +53,7 @@ export default function Reports() {
         )?.slug ?? '';
     const activeTabLabel =
         tabs.find((option) => option.value === tab)?.label ?? '';
+    const showsDateRange = tab !== TODAY_TAB;
 
     useAutoSaveTimezone(organization, hasStoredTimezone);
 
@@ -84,16 +94,21 @@ export default function Reports() {
                 <div
                     role="toolbar"
                     aria-label="Report filters"
-                    className="flex flex-wrap items-center justify-between gap-3"
+                    className={cn(
+                        'flex flex-wrap items-center justify-between gap-3',
+                        showsDateRange ? null : 'justify-end',
+                    )}
                 >
-                    <ReportDateRange
-                        window={window}
-                        timezone={timezone}
-                        onPreset={setPreset}
-                        onRange={setRange}
-                    />
+                    {showsDateRange ? (
+                        <ReportDateRange
+                            window={window}
+                            timezone={timezone}
+                            onPreset={setPreset}
+                            onRange={setRange}
+                        />
+                    ) : null}
 
-                    <div className="flex min-w-0 flex-wrap items-center gap-3">
+                    <div className="grid min-w-0 grid-cols-2 gap-3 max-sm:w-full sm:flex sm:flex-wrap sm:items-center">
                         <ReportFilters
                             filters={filters}
                             teamOptions={teamOptions}
@@ -107,7 +122,28 @@ export default function Reports() {
                 </div>
 
                 <ReportTabs tabs={tabs} value={tab} onChange={setTab}>
-                    {hasPeople && tab === 'estimates' ? (
+                    {hasPeople && tab === 'overview' ? (
+                        <OverviewTab
+                            organization={organization}
+                            query={query}
+                            window={window}
+                            filters={filters}
+                            teamOptions={teamOptions}
+                            projectOptions={projectOptions}
+                        />
+                    ) : tab === TODAY_TAB ? (
+                        <TodayTab timezone={timezone} />
+                    ) : hasPeople && tab === ACTIVITY_BASELINE_TAB ? (
+                        <ActivityBaselineTab
+                            organization={organization}
+                            query={query}
+                        />
+                    ) : hasPeople && tab === 'manual-time' ? (
+                        <ManualTimeTab
+                            organization={organization}
+                            query={query}
+                        />
+                    ) : hasPeople && tab === 'estimates' ? (
                         <EstimatesTab
                             estimates={estimates}
                             periodLabel={formatDateRange(
