@@ -7,11 +7,11 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 use Tests\Support\TodayReport;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-11-04T15:00:00Z'));
 });
 
-test('a person with a running entry is working now', function () {
+test('a person with a running entry is working now', function (): void {
     $owner  = User::factory()->withOrganization()->create();
     $member = TodayReport::member($owner->currentOrganization, 'Bruno');
 
@@ -24,7 +24,7 @@ test('a person with a running entry is working now', function () {
         ->and($row['pausedSince'])->toBeNull();
 });
 
-test('a person who paused shows the time the pause began', function () {
+test('a person who paused shows the time the pause began', function (): void {
     $owner  = User::factory()->withOrganization()->create();
     $member = TodayReport::member($owner->currentOrganization, 'Ana');
 
@@ -36,7 +36,7 @@ test('a person who paused shows the time the pause began', function () {
         ->and($row['pausedSince'])->toBe('2026-11-04T11:30:00.000Z');
 });
 
-test('a person who worked and stopped for the day is shown as paused since their last end', function () {
+test('a person who worked and stopped for the day is shown as paused since their last end', function (): void {
     $owner   = User::factory()->withOrganization()->create();
     $member  = TodayReport::member($owner->currentOrganization, 'Ana');
     $project = editTimeProjectFor($owner->currentOrganization, $member);
@@ -50,7 +50,7 @@ test('a person who worked and stopped for the day is shown as paused since their
         ->and($row['pausedSince'])->toBe('2026-11-04T12:00:00.000Z');
 });
 
-test('a person with no time today has not started', function () {
+test('a person with no time today has not started', function (): void {
     $owner  = User::factory()->withOrganization()->create();
     $member = TodayReport::member($owner->currentOrganization, 'Caio');
 
@@ -64,7 +64,7 @@ test('a person with no time today has not started', function () {
         ->and($row['bands'])->toBe([]);
 });
 
-test('a person with a PTO and no tracked time is on time off', function () {
+test('a person with a PTO and no tracked time is on time off', function (): void {
     $owner  = User::factory()->withOrganization()->create();
     $member = TodayReport::member($owner->currentOrganization, 'Dora');
 
@@ -82,7 +82,7 @@ test('a person with a PTO and no tracked time is on time off', function () {
         ->and($row['bands'][0]['label'])->toBe('PTO');
 })->skip('Depends on DTT-222: needs PTO entries.');
 
-test('working and paused people come first, then not started, then time off', function () {
+test('working and paused people come first, then not started, then time off', function (): void {
     $owner   = User::factory()->withOrganization()->create(['name' => 'Zelda']);
     $org     = $owner->currentOrganization;
     $ana     = TodayReport::member($org, 'Ana');
@@ -102,7 +102,7 @@ test('working and paused people come first, then not started, then time off', fu
         ->toBe([$ana->id, $bruno->id, $caio->id, $owner->id, $dora->id]);
 })->skip('Depends on DTT-222: needs PTO entries.');
 
-test('a deactivated member is not listed', function () {
+test('a deactivated member is not listed', function (): void {
     $owner  = User::factory()->withOrganization()->create();
     $member = TodayReport::member($owner->currentOrganization, 'Ana');
 
@@ -111,7 +111,7 @@ test('a deactivated member is not listed', function () {
     expect(collect(TodayReport::rows($owner))->pluck('userId')->all())->not->toContain($member->id);
 });
 
-test('a PTO that ended exactly at local midnight is not time off today', function () {
+test('a PTO that ended exactly at local midnight is not time off today', function (): void {
     $owner  = User::factory()->withOrganization()->create();
     $member = TodayReport::member($owner->currentOrganization, 'Dora');
 

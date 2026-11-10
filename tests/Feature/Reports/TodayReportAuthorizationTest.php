@@ -11,7 +11,7 @@ use function Pest\Laravel\get;
 
 use Tests\Support\TodayReport;
 
-test('the owner opens the today tab', function () {
+test('the owner opens the today tab', function (): void {
     $owner = User::factory()->withOrganization()->create();
 
     actingAs($owner)
@@ -20,7 +20,7 @@ test('the owner opens the today tab', function () {
         ->assertInertia(fn($page) => $page->component('reports/index')->where('tab', 'today'));
 });
 
-test('admins and managers open the today tab', function (string $role) {
+test('admins and managers open the today tab', function (string $role): void {
     $owner  = User::factory()->withOrganization()->create();
     $viewer = activeMemberOf($owner->currentOrganization, $role);
 
@@ -32,7 +32,7 @@ test('admins and managers open the today tab', function (string $role) {
     'manager' => DefaultOrganizationRoles::MANAGER,
 ]);
 
-test('a member is forbidden', function () {
+test('a member is forbidden', function (): void {
     $owner  = User::factory()->withOrganization()->create();
     $viewer = activeMemberOf($owner->currentOrganization, DefaultOrganizationRoles::MEMBER);
 
@@ -41,7 +41,7 @@ test('a member is forbidden', function () {
         ->assertForbidden();
 });
 
-test('a user outside the organization gets a 404', function () {
+test('a user outside the organization gets a 404', function (): void {
     $owner   = User::factory()->withOrganization()->create();
     $outside = User::factory()->withOrganization()->create();
 
@@ -50,13 +50,13 @@ test('a user outside the organization gets a 404', function () {
         ->assertNotFound();
 });
 
-test('a guest is sent to the login page', function () {
+test('a guest is sent to the login page', function (): void {
     $owner = User::factory()->withOrganization()->create();
 
     get(TodayReport::url($owner->currentOrganization))->assertRedirect();
 });
 
-test('the today rows are only loaded on the today tab', function () {
+test('the today rows are only loaded on the today tab', function (): void {
     $owner = User::factory()->withOrganization()->create();
 
     actingAs($owner)

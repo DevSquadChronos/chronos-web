@@ -7,11 +7,11 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 use Tests\Support\TodayReport;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-11-04T15:00:00Z'));
 });
 
-test('the expected end adds the breaks taken so far to the start plus eight hours', function () {
+test('the expected end adds the breaks taken so far to the start plus eight hours', function (): void {
     $owner   = User::factory()->withOrganization()->create();
     $org     = $owner->currentOrganization;
     $member  = TodayReport::member($org, 'Ana');
@@ -26,7 +26,7 @@ test('the expected end adds the breaks taken so far to the start plus eight hour
         ->and($row['expectedEndAt'])->toBe('2026-11-04T17:00:00.000Z');
 });
 
-test('the expected end moves later while the person is paused', function () {
+test('the expected end moves later while the person is paused', function (): void {
     $owner  = User::factory()->withOrganization()->create();
     $org    = $owner->currentOrganization;
     $member = TodayReport::member($org, 'Ana');
@@ -39,7 +39,7 @@ test('the expected end moves later while the person is paused', function () {
         ->and($row['expectedEndAt'])->toBe('2026-11-04T21:00:00.000Z');
 });
 
-test('left today is the rest of an eight hour day', function () {
+test('left today is the rest of an eight hour day', function (): void {
     $owner  = User::factory()->withOrganization()->create();
     $org    = $owner->currentOrganization;
     $member = TodayReport::member($org, 'Ana');
@@ -49,7 +49,7 @@ test('left today is the rest of an eight hour day', function () {
     expect(TodayReport::rowOf(TodayReport::rows($owner), $member)['leftSeconds'])->toBe(9000);
 });
 
-test('left today never goes below zero', function () {
+test('left today never goes below zero', function (): void {
     $owner  = User::factory()->withOrganization()->create();
     $org    = $owner->currentOrganization;
     $member = TodayReport::member($org, 'Ana');
@@ -59,7 +59,7 @@ test('left today never goes below zero', function () {
     expect(TodayReport::rowOf(TodayReport::rows($owner), $member)['leftSeconds'])->toBe(0);
 });
 
-test('a PTO counts toward left today but not toward the start or the breaks', function () {
+test('a PTO counts toward left today but not toward the start or the breaks', function (): void {
     $owner  = User::factory()->withOrganization()->create();
     $org    = $owner->currentOrganization;
     $member = TodayReport::member($org, 'Ana');

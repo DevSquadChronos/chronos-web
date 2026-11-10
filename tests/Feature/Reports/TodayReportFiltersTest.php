@@ -10,7 +10,7 @@ use App\Support\DefaultOrganizationRoles;
 use Carbon\CarbonImmutable;
 use Tests\Support\TodayReport;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-11-04T15:00:00Z'));
 });
 
@@ -23,7 +23,7 @@ function todayIds(array $rows): array
     return collect($rows)->pluck('userId')->map(fn($id) => (int) $id)->all();
 }
 
-test('the report period never changes the day shown', function (array $period) {
+test('the report period never changes the day shown', function (array $period): void {
     $owner  = User::factory()->withOrganization()->create();
     $org    = $owner->currentOrganization;
     $member = TodayReport::member($org, 'Ana');
@@ -36,7 +36,7 @@ test('the report period never changes the day shown', function (array $period) {
     'a range'   => [['period' => 'range', 'start' => '2026-10-01', 'end' => '2026-10-10']],
 ]);
 
-test('the person filter shows only that person', function () {
+test('the person filter shows only that person', function (): void {
     $owner = User::factory()->withOrganization()->create();
     $ana   = TodayReport::member($owner->currentOrganization, 'Ana');
     TodayReport::member($owner->currentOrganization, 'Bruno');
@@ -44,7 +44,7 @@ test('the person filter shows only that person', function () {
     expect(todayIds(TodayReport::rows($owner, ['person' => [$ana->id]])))->toBe([$ana->id]);
 });
 
-test('the project filter lists only that project members, and counts only that project', function () {
+test('the project filter lists only that project members, and counts only that project', function (): void {
     $owner  = User::factory()->withOrganization()->create();
     $org    = $owner->currentOrganization;
     $ana    = TodayReport::member($org, 'Ana');
@@ -64,16 +64,16 @@ test('the project filter lists only that project members, and counts only that p
         ->and(TodayReport::rowOf($rows, $ana)['workedSeconds'])->toBe(3600);
 });
 
-test('a project with no members lists no one', function () {
+test('a project with no members lists no one', function (): void {
     $owner   = User::factory()->withOrganization()->create();
     $org     = $owner->currentOrganization;
     $ana     = TodayReport::member($org, 'Ana');
     $project = $org->run(fn() => App\Models\Project::factory()->create(['name' => 'Empty']));
 
-    expect(todayIds(TodayReport::rows($owner, ['project' => [$project->id]])))->toBe([]);
+    expect(todayIds(TodayReport::rows($owner, ['project' => [$project->id]])))->toBeEmpty();
 });
 
-test('the team filter shows only people holding that role', function () {
+test('the team filter shows only people holding that role', function (): void {
     $owner = User::factory()->withOrganization()->create();
     $org   = $owner->currentOrganization;
     $admin = TodayReport::member($org, 'Ana', role: DefaultOrganizationRoles::ADMIN);
@@ -83,7 +83,7 @@ test('the team filter shows only people holding that role', function () {
         ->and(todayIds(TodayReport::rows($owner, ['team' => [DefaultOrganizationRoles::ADMIN]])))->toBe([$admin->id]);
 });
 
-test('a person or project from another organization is dropped instead of filtering', function () {
+test('a person or project from another organization is dropped instead of filtering', function (): void {
     $owner      = User::factory()->withOrganization()->create();
     $ana        = TodayReport::member($owner->currentOrganization, 'Ana');
     $otherOwner = User::factory()->withOrganization()->create();
@@ -95,7 +95,7 @@ test('a person or project from another organization is dropped instead of filter
     expect(todayIds($rows))->toContain($owner->id, $ana->id)->not->toContain($stranger->id);
 });
 
-test('the report only lists the people the viewer is allowed to see', function () {
+test('the report only lists the people the viewer is allowed to see', function (): void {
     $owner   = User::factory()->withOrganization()->create();
     $org     = $owner->currentOrganization;
     $allowed = TodayReport::member($org, 'Ana');
@@ -110,7 +110,7 @@ test('the report only lists the people the viewer is allowed to see', function (
     expect(collect($rows)->pluck('userId')->all())->toBe([$allowed->id]);
 });
 
-test('a manager sees only themselves and the people who share a project with them', function () {
+test('a manager sees only themselves and the people who share a project with them', function (): void {
     $owner   = User::factory()->withOrganization()->create();
     $org     = $owner->currentOrganization;
     $manager = TodayReport::member($org, 'Mia', role: DefaultOrganizationRoles::MANAGER);
@@ -127,7 +127,7 @@ test('a manager sees only themselves and the people who share a project with the
         ->and(TodayReport::rowOf($rows, $peer)['workedSeconds'])->toBe(3600);
 });
 
-test('a manager does not see a colleague time on projects outside theirs', function () {
+test('a manager does not see a colleague time on projects outside theirs', function (): void {
     $owner   = User::factory()->withOrganization()->create();
     $org     = $owner->currentOrganization;
     $manager = TodayReport::member($org, 'Mia', role: DefaultOrganizationRoles::MANAGER);
@@ -142,7 +142,7 @@ test('a manager does not see a colleague time on projects outside theirs', funct
         ->toMatchArray(['workedSeconds' => 0, 'status' => 'not_started', 'bands' => []]);
 });
 
-test('a manager still sees the PTO of the people they can see', function () {
+test('a manager still sees the PTO of the people they can see', function (): void {
     $owner   = User::factory()->withOrganization()->create();
     $org     = $owner->currentOrganization;
     $manager = TodayReport::member($org, 'Mia', role: DefaultOrganizationRoles::MANAGER);
@@ -159,7 +159,7 @@ test('a manager still sees the PTO of the people they can see', function () {
         ->toMatchArray(['status' => 'time_off', 'workedSeconds' => 28800]);
 })->skip('Depends on DTT-222: needs PTO entries.');
 
-test('a project filter leaves out people who only have a PTO', function () {
+test('a project filter leaves out people who only have a PTO', function (): void {
     $owner   = User::factory()->withOrganization()->create();
     $org     = $owner->currentOrganization;
     $ana     = TodayReport::member($org, 'Ana');
@@ -170,5 +170,5 @@ test('a project filter leaves out people who only have a PTO', function () {
         'ended_at'   => '2026-11-04 08:00:00',
     ]));
 
-    expect(todayIds(TodayReport::rows($owner, ['project' => [$project->id]])))->toBe([]);
+    expect(todayIds(TodayReport::rows($owner, ['project' => [$project->id]])))->toBeEmpty();
 })->skip('Depends on DTT-222: needs PTO entries.');

@@ -8,7 +8,7 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 use Tests\Support\TodayReport;
 
-test('the report reads time entries once per time zone, not once per person', function () {
+test('the report reads time entries once per time zone, not once per person', function (): void {
     $now    = CarbonImmutable::parse('2026-11-04T15:00:00Z');
     $owner  = User::factory()->withOrganization()->create();
     $org    = $owner->currentOrganization;
