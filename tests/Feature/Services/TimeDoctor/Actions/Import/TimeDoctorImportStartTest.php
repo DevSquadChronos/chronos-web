@@ -7,9 +7,11 @@ use App\Enums\TimeDoctorImportStatus;
 use App\Models\TimeDoctorConnection;
 use App\Models\TimeDoctorImport;
 use App\Models\User;
-use App\Services\TimeDoctor\Jobs\RunTimeDoctorImportJob;
+use App\Services\TimeDoctor\Jobs\ImportTimeDoctorTasks;
+use App\Services\TimeDoctor\Jobs\ImportTimeDoctorUsers;
 use App\Support\DefaultOrganizationRoles;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
@@ -22,6 +24,9 @@ beforeEach(function (): void {
     Notification::fake();
     Mail::fake();
     Queue::fake();
+    Http::fake([
+        'td.test/api/1.0/login' => Http::response(['data' => ['token' => 'login-token', 'expiresAt' => now()->addDay()->toIso8601String()]]),
+    ]);
 });
 
 function importStoreRoute(object $organization): string
@@ -52,7 +57,7 @@ test('an owner starts an import', function (): void {
         ->and($import->completed_steps)->toBe(0)
         ->and($import->time_doctor_connection_id)->toBe($connection->id);
 
-    Queue::assertPushed(RunTimeDoctorImportJob::class, 1);
+    Queue::assertPushed(ImportTimeDoctorUsers::class, 1);
 });
 
 test('start date is optional and means full history', function (): void {
@@ -74,7 +79,7 @@ test('members without owner or admin role are forbidden', function (): void {
         actingAs($member)->post(importResumeRoute($organization, $import))->assertForbidden();
     }
 
-    Queue::assertNotPushed(RunTimeDoctorImportJob::class);
+    Queue::assertNotPushed(ImportTimeDoctorUsers::class);
 });
 
 test('a second import is rejected while one is pending or running', function (TimeDoctorImportStatus $status): void {
@@ -88,7 +93,7 @@ test('a second import is rejected while one is pending or running', function (Ti
     actingAs($owner)->post(importStoreRoute($organization))->assertSessionHasErrors('import');
 
     expect($organization->run(fn() => TimeDoctorImport::query()->count()))->toBe(1);
-    Queue::assertNotPushed(RunTimeDoctorImportJob::class);
+    Queue::assertNotPushed(ImportTimeDoctorUsers::class);
 })->with([TimeDoctorImportStatus::Pending, TimeDoctorImportStatus::Running]);
 
 test('an import is rejected without a connection or credentials', function (): void {
@@ -100,7 +105,7 @@ test('an import is rejected without a connection or credentials', function (): v
 
     actingAs($owner)->post(importStoreRoute($owner->currentOrganization))->assertSessionHasErrors('import');
 
-    Queue::assertNotPushed(RunTimeDoctorImportJob::class);
+    Queue::assertNotPushed(ImportTimeDoctorUsers::class);
 });
 
 test('start date must be a past or present date', function (string $value): void {
@@ -108,7 +113,7 @@ test('start date must be a past or present date', function (string $value): void
 
     actingAs($owner)->post(importStoreRoute($organization), ['start_date' => $value])->assertSessionHasErrors('start_date');
 
-    Queue::assertNotPushed(RunTimeDoctorImportJob::class);
+    Queue::assertNotPushed(ImportTimeDoctorUsers::class);
 })->with(['not a date' => 'nope', 'future' => '2999-01-01']);
 
 test('a failed import resumes at its phase', function (): void {
@@ -133,7 +138,8 @@ test('a failed import resumes at its phase', function (): void {
         ->and($import->current_phase)->toBe(TimeDoctorImportPhase::Tasks)
         ->and($import->completed_steps)->toBe(2);
 
-    Queue::assertPushed(RunTimeDoctorImportJob::class, 1);
+    Queue::assertPushed(ImportTimeDoctorTasks::class, 1);
+    Queue::assertNotPushed(ImportTimeDoctorUsers::class);
 });
 
 test('only a failed import can be resumed', function (): void {
@@ -145,7 +151,7 @@ test('only a failed import can be resumed', function (): void {
 
     actingAs($owner)->post(importResumeRoute($organization, $import))->assertSessionHasErrors('import');
 
-    Queue::assertNotPushed(RunTimeDoctorImportJob::class);
+    Queue::assertNotPushed(ImportTimeDoctorUsers::class);
 });
 
 test('resume is rejected when credentials are gone', function (): void {
@@ -159,7 +165,7 @@ test('resume is rejected when credentials are gone', function (): void {
 
     actingAs($owner)->post(importResumeRoute($organization, $import))->assertSessionHasErrors('import');
 
-    Queue::assertNotPushed(RunTimeDoctorImportJob::class);
+    Queue::assertNotPushed(ImportTimeDoctorUsers::class);
 });
 
 test('resuming another organizations import is a 404', function (): void {

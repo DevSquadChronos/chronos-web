@@ -100,8 +100,8 @@ describe('DTT-246 acceptance criteria', function (): void {
             [TD_AC_USERS, 'one failing user is listed and the import continues'],
         ]],
         '20 rate limit 429 retry' => [[
-            [TD_AC_RUN, 'a long rate limit releases the job with the retry delay'],
-            [TD_AC_WINDOWS, 'a rate limit releases the window job and a later run imports it'],
+            [TD_AC_RUN, 'a rate limit fails the import with its message so it can be resumed'],
+            [TD_AC_WINDOWS, 'a rate limit fails only that window and a later run imports it'],
         ]],
         '21 read through the External API' => [[
             [TD_AC_API, 'imported users are readable with deactivated ones flagged'],

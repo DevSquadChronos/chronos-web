@@ -14,10 +14,9 @@ use App\Models\TimeDoctorImportWindow;
 use App\Models\TimeEntry;
 use App\Models\User;
 use App\Services\TimeDoctor\Actions\Import\ResumeTimeDoctorImport;
-use App\Services\TimeDoctor\Jobs\ImportTimeDoctorWorklogWindowJob;
+use App\Services\TimeDoctor\Jobs\ImportTimeDoctorWorklogWindow;
 use App\Support\DefaultOrganizationRoles;
 use Carbon\CarbonImmutable;
-use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
@@ -95,7 +94,10 @@ function fakeWorklogEndpoint(Closure $worklog): void
 {
     Http::swap(new Illuminate\Http\Client\Factory());
     Http::preventStrayRequests();
-    Http::fake(['td.test/api/1.0/activity/worklog*' => fn(Request $request) => $worklog(tdQuery($request))]);
+    Http::fake([
+        'td.test/api/1.0/activity/worklog*' => fn(Request $request) => $worklog(tdQuery($request)),
+        'td.test/api/1.0/login'             => Http::response(['data' => ['token' => 'login-token', 'expiresAt' => now()->addDay()->toIso8601String()]]),
+    ]);
 }
 
 /** @param list<array<string, mixed>> $rows */
@@ -203,62 +205,50 @@ test('one user failing does not stop the others and is listed', function (): voi
         ->and($connection->credentialsAreStored())->toBeTrue();
 });
 
-test('a rate limit releases the window job and a later run imports it', function (): void {
+test('a rate limit fails only that window and a later run imports it', function (): void {
     [$organization, $owner, $import] = importAtWorklogPhase();
     $window                          = $organization->run(fn() => TimeDoctorImportWindow::factory()->create(['time_doctor_import_id' => $import->id, 'time_doctor_user_id' => 'u1', 'starts_on' => '2026-11-02', 'ends_on' => '2026-11-08']));
 
     fakeWorklogEndpoint(fn() => Http::response([], 429, ['Retry-After' => '45']));
 
-    $job = (new ImportTimeDoctorWorklogWindowJob($organization, $import->id, $window->id))->withFakeQueueInteractions();
-    $organization->run(fn() => resolve(Dispatcher::class)->dispatchNow($job));
+    rescue(fn() => $organization->run(fn() => ImportTimeDoctorWorklogWindow::dispatchSync($organization, $import->id, $window->id)), report: false);
 
-    $job->assertReleased(delay: 45);
-
-    expect($organization->run(fn() => $window->fresh()->status))->toBe(TimeDoctorImportWindowStatus::Pending);
+    expect($organization->run(fn() => $window->fresh()->status))->toBe(TimeDoctorImportWindowStatus::Failed)
+        ->and($organization->run(fn() => $import->fresh()->status))->toBe(TimeDoctorImportStatus::Running);
 
     fakeWorklogEndpoint(fn() => tdWorklogResponse([['userId' => 'u1', 'start' => '2026-11-03T09:00:00Z', 'time' => 3600, 'mode' => 'computer']]));
-    $organization->run(fn() => resolve(Dispatcher::class)->dispatchNow(new ImportTimeDoctorWorklogWindowJob($organization, $import->id, $window->id)));
+    $this->runTimeDoctorJob($organization, new ImportTimeDoctorWorklogWindow($organization, $import->id, $window->id));
 
-    $import = $organization->run(fn() => $import->fresh());
-
-    expect($import->status)->toBe(TimeDoctorImportStatus::Completed)
+    expect($organization->run(fn() => $window->fresh()->status))->toBe(TimeDoctorImportWindowStatus::Done)
         ->and($organization->run(fn() => TimeEntry::query()->count()))->toBe(1)
         ->and($organization->run(fn() => $window->fresh()->attempts))->toBe(2);
 });
 
-test('a 401 inside a window logs in again once', function (): void {
+test('a 401 inside a window fails that window only', function (): void {
     [$organization, , $connection] = $this->connectedTimeDoctorOrganization();
-    $served                        = 0;
 
     linkTimeDoctorUsers($organization, ['u1']);
-    fakeWorklogEndpoint(function () use (&$served) {
-        return $served++ === 0
-            ? Http::response(['message' => 'expired'], 401)
-            : tdWorklogResponse([['userId' => 'u1', 'start' => '2026-11-03T09:00:00Z', 'time' => 3600, 'mode' => 'computer']]);
-    });
-    Http::fake(['td.test/api/1.0/login' => Http::response(['data' => ['token' => 'fresh-token', 'expiresAt' => now()->addDay()->toIso8601String()]])]);
+    fakeWorklogEndpoint(fn() => Http::response(['message' => 'expired'], 401));
 
     $import = $this->runTimeDoctorPhase($organization, $connection, TimeDoctorImportPhase::Worklogs, '2026-11-02');
 
     $logins = Http::recorded(fn(Request $request) => parse_url($request->url(), PHP_URL_PATH) === '/api/1.0/login')->count();
 
-    expect($import->status)->toBe(TimeDoctorImportStatus::Completed)
-        ->and($logins)->toBe(1)
-        ->and($organization->run(fn() => TimeEntry::query()->count()))->toBe(1);
+    expect($import->status)->toBe(TimeDoctorImportStatus::CompletedWithFailures)
+        ->and($logins)->toBe(0)
+        ->and($organization->run(fn() => TimeDoctorImportWindow::query()->first()->last_error))->toBe('The Time Doctor token is invalid or expired. Log in again.');
 });
 
-test('failing credentials on re-login fail the whole import', function (): void {
+test('failing credentials on login fail the whole import', function (): void {
     [$organization, $owner, $import] = importAtWorklogPhase();
     $organization->run(fn() => TimeDoctorImportWindow::factory()->create(['time_doctor_import_id' => $import->id, 'time_doctor_user_id' => 'u1', 'starts_on' => '2026-11-02', 'ends_on' => '2026-11-08']));
 
     Http::swap(new Illuminate\Http\Client\Factory());
     Http::preventStrayRequests();
-    Http::fake([
-        'td.test/api/1.0/activity/worklog*' => Http::response(['message' => 'expired'], 401),
-        'td.test/api/1.0/login'             => Http::response(['message' => 'invalid'], 401),
-    ]);
+    Http::fake(['td.test/api/1.0/login' => Http::response(['message' => 'invalid'], 401)]);
+    $organization->run(fn() => TimeDoctorConnection::query()->update(['token' => null]));
 
-    $organization->run(fn() => resolve(Dispatcher::class)->dispatchNow(new ImportTimeDoctorWorklogWindowJob($organization, $import->id, $organization->run(fn() => TimeDoctorImportWindow::query()->value('id')))));
+    rescue(fn() => $organization->run(fn() => ImportTimeDoctorWorklogWindow::dispatchSync($organization, $import->id, TimeDoctorImportWindow::query()->value('id'))), report: false);
 
     $import = $organization->run(fn() => $import->fresh());
 
@@ -267,16 +257,17 @@ test('failing credentials on re-login fail the whole import', function (): void 
         ->and($import->last_error)->toBe('The Time Doctor email or password is incorrect.');
 });
 
-test('a window job that exhausts its attempts fails only its window and the import finishes', function (): void {
+test('a window job that exhausts its attempts fails only its window', function (): void {
     [$organization, $owner, $import] = importAtWorklogPhase();
     $window                          = $organization->run(fn() => TimeDoctorImportWindow::factory()->create(['time_doctor_import_id' => $import->id, 'time_doctor_user_id' => 'u1', 'starts_on' => '2026-11-02', 'ends_on' => '2026-11-08']));
 
-    (new ImportTimeDoctorWorklogWindowJob($organization, $import->id, $window->id))->failed(null);
+    (new ImportTimeDoctorWorklogWindow($organization, $import->id, $window->id))->failed(null);
 
     $import = $organization->run(fn() => $import->fresh());
 
     expect($organization->run(fn() => $window->fresh()->status))->toBe(TimeDoctorImportWindowStatus::Failed)
-        ->and($import->status)->toBe(TimeDoctorImportStatus::CompletedWithFailures);
+        ->and($import->summary['worklogs']['failed'])->toBe(1)
+        ->and($import->status)->toBe(TimeDoctorImportStatus::Running);
 });
 
 test('a window of an unlinked time doctor user fails that window only', function (): void {
@@ -284,23 +275,21 @@ test('a window of an unlinked time doctor user fails that window only', function
     $window                          = $organization->run(fn() => TimeDoctorImportWindow::factory()->create(['time_doctor_import_id' => $import->id, 'time_doctor_user_id' => 'ghost', 'starts_on' => '2026-11-02', 'ends_on' => '2026-11-08']));
 
     fakeWorklogEndpoint(fn() => tdWorklogResponse([]));
-    $organization->run(fn() => resolve(Dispatcher::class)->dispatchNow(new ImportTimeDoctorWorklogWindowJob($organization, $import->id, $window->id)));
+    rescue(fn() => $organization->run(fn() => ImportTimeDoctorWorklogWindow::dispatchSync($organization, $import->id, $window->id)), report: false);
 
     expect($organization->run(fn() => $window->fresh()->last_error))->toBe('The Time Doctor user is no longer linked to a member.')
         ->and(tdWorklogRequests())->toBeEmpty();
 });
 
-test('a retried job of an already written window still moves the import on', function (): void {
+test('a retried job of an already written window does not import it again', function (): void {
     [$organization, $owner, $import] = importAtWorklogPhase();
     $window                          = $organization->run(fn() => TimeDoctorImportWindow::factory()->done()->create(['time_doctor_import_id' => $import->id, 'time_doctor_user_id' => 'u1', 'starts_on' => '2026-11-02', 'ends_on' => '2026-11-08', 'created' => 2]));
 
     fakeWorklogEndpoint(fn() => tdWorklogResponse([]));
-    $organization->run(fn() => resolve(Dispatcher::class)->dispatchNow(new ImportTimeDoctorWorklogWindowJob($organization, $import->id, $window->id)));
+    $organization->run(fn() => ImportTimeDoctorWorklogWindow::dispatchSync($organization, $import->id, $window->id));
 
-    $import = $organization->run(fn() => $import->fresh());
-
-    expect($import->status)->toBe(TimeDoctorImportStatus::Completed)
-        ->and($import->summary['worklogs'])->toEqual(['created' => 2, 'updated' => 0, 'skipped' => 0, 'failed' => 0])
+    expect($organization->run(fn() => $window->fresh()->created))->toBe(2)
+        ->and($organization->run(fn() => $window->fresh()->attempts))->toBe($window->attempts)
         ->and(tdWorklogRequests())->toBeEmpty();
 });
 
@@ -310,11 +299,11 @@ test('a second job for a window that is being imported is dropped', function ():
 
     fakeWorklogEndpoint(fn() => tdWorklogResponse([['userId' => 'u1', 'start' => '2026-11-03T09:00:00Z', 'time' => 3600, 'mode' => 'computer']]));
 
-    $job  = new ImportTimeDoctorWorklogWindowJob($organization, $import->id, $window->id);
+    $job  = new ImportTimeDoctorWorklogWindow($organization, $import->id, $window->id);
     $lock = Illuminate\Support\Facades\Cache::lock($job->middleware()[0]->getLockKey($job), 60);
     $lock->get();
 
-    $organization->run(fn() => ImportTimeDoctorWorklogWindowJob::dispatchSync($organization, $import->id, $window->id));
+    $organization->run(fn() => ImportTimeDoctorWorklogWindow::dispatchSync($organization, $import->id, $window->id));
 
     expect(tdWorklogRequests())->toBeEmpty()
         ->and($organization->run(fn() => $window->fresh()->status))->toBe(TimeDoctorImportWindowStatus::Pending);
@@ -326,7 +315,7 @@ test('a failed window drops its skipped count together with its skipped items', 
     [$organization, $owner, $import] = importAtWorklogPhase();
     $window                          = $organization->run(fn() => TimeDoctorImportWindow::factory()->create(['time_doctor_import_id' => $import->id, 'time_doctor_user_id' => 'u1', 'starts_on' => '2026-11-02', 'ends_on' => '2026-11-08', 'skipped' => 3]));
 
-    (new ImportTimeDoctorWorklogWindowJob($organization, $import->id, $window->id))->failed(null);
+    (new ImportTimeDoctorWorklogWindow($organization, $import->id, $window->id))->failed(null);
 
     expect($organization->run(fn() => $import->fresh()->summary['worklogs']))->toEqual(['created' => 0, 'updated' => 0, 'skipped' => 0, 'failed' => 1]);
 });
