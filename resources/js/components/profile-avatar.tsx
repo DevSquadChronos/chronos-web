@@ -126,7 +126,11 @@ export default function ProfileAvatar({ user, hasUploadedAvatar }: Props) {
     function handleRemove() {
         removal.delete(destroy.url(), {
             preserveScroll: true,
-            onSuccess: () => setConfirmOpen(false),
+            onSuccess: () => {
+                setConfirmOpen(false);
+                setPickError(null);
+                upload.clearErrors();
+            },
         });
     }
 
