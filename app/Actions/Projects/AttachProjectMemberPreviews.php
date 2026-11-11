@@ -33,7 +33,7 @@ class AttachProjectMemberPreviews
 
         if ($membersByProject->isNotEmpty()) {
             $users = User::query()
-                ->select(['id', 'name', 'avatar'])
+                ->select(['id', 'name', 'avatar', 'avatar_path'])
                 ->whereIn('id', $membersByProject->flatMap(fn(Collection $rows) => $rows->pluck('user_id')))
                 ->get()
                 ->keyBy('id');

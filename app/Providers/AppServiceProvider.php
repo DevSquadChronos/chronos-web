@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Providers;
 
+use App\Actions\Users\GenerateAvatarUrl;
 use App\Concerns\PasswordPolicy;
 use App\Enums\Can;
 use App\Models\OrganizationAllowedDomain;
@@ -31,6 +32,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        $this->app->singleton(GenerateAvatarUrl::class);
+
         $this->configureTelescope();
         $this->configureLogViewer();
     }

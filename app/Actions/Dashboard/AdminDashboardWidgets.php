@@ -291,7 +291,7 @@ class AdminDashboardWidgets
                 $query->userId,
                 fn(Builder $users, int $userId) => $users->where('users.id', $userId)
             )
-            ->get(['users.id', 'users.name', 'users.avatar']);
+            ->get(['users.id', 'users.name', 'users.avatar', 'users.avatar_path']);
 
         $secondsByUser = $this->entriesInRange($query)
             ->toBase()

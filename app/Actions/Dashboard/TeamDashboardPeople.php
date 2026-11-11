@@ -104,7 +104,7 @@ class TeamDashboardPeople
         return $organization->users()
             ->whereIn('users.id', $query->peopleIds)
             ->orderBy('name')
-            ->get(['users.id', 'users.name', 'users.avatar'])
+            ->get(['users.id', 'users.name', 'users.avatar', 'users.avatar_path'])
             ->map(function (User $person) use ($measured, $workingNow, $workdays, $workedDays, $query) {
                 /** @var OrganizationUser $membership */
                 $membership = $person->pivot;

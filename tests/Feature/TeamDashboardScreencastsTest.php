@@ -190,3 +190,18 @@ test('a screencast from another organization never appears, even for a shared us
 
     expect(teamScreencastIds($lead))->toBe([$kept->id]);
 });
+
+test('a screencast person carries the uploaded icon instead of the google photo', function (): void {
+    $lead         = teamScreencastsLead();
+    $organization = $lead->currentOrganization;
+    $person       = activeMemberOf($organization);
+    giveUploadedIcon($person);
+
+    teamCapture($organization, $person, '2026-10-07 08:10:00');
+
+    leadEveryProject($lead);
+
+    $item = teamDashboardSlot($lead, 'recentScreencasts')['data'][0];
+
+    expectUploadedIcon($item['person']['avatar']);
+});

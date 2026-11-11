@@ -31,3 +31,23 @@ test('an unrecognized token fails authentication', function (): void {
 
     $response->assertStatus(401);
 });
+
+test('the member identity carries the uploaded icon instead of the google photo', function (): void {
+    $user = User::factory()->create();
+    giveUploadedIcon($user);
+    $token = $user->createToken('test')->plainTextToken;
+
+    $response = $this->withHeader('Authorization', "Bearer {$token}")->getJson('/api/auth/me');
+
+    $response->assertOk();
+    expectUploadedIcon($response->json('member.avatar'));
+});
+
+test('the member identity carries the google photo when nothing was uploaded', function (): void {
+    $user  = User::factory()->create(['avatar' => 'https://lh3.googleusercontent.com/a/google-photo']);
+    $token = $user->createToken('test')->plainTextToken;
+
+    $response = $this->withHeader('Authorization', "Bearer {$token}")->getJson('/api/auth/me');
+
+    $response->assertJsonPath('member.avatar', 'https://lh3.googleusercontent.com/a/google-photo');
+});
