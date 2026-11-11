@@ -5,13 +5,11 @@ import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
 import { cn } from '@/lib/utils';
 
 type Props = PropsWithChildren<{
-    fullWidth?: boolean;
     scene?: boolean;
 }>;
 
 export default function AppSidebarLayout({
     children,
-    fullWidth = false,
     scene = false,
 }: Readonly<Props>) {
     return (
@@ -20,12 +18,7 @@ export default function AppSidebarLayout({
             <SidebarInset className={cn(scene && 'bg-transparent')}>
                 <Navbar />
                 <div className="min-h-0 flex-1 overflow-y-auto">
-                    <div
-                        className={cn(
-                            '@container flex w-full flex-col',
-                            !fullWidth && 'mx-auto max-w-7xl gap-4 p-4',
-                        )}
-                    >
+                    <div className="@container mx-auto flex w-full max-w-[100rem] flex-col gap-4 p-4">
                         {children}
                     </div>
                 </div>

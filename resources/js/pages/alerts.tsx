@@ -115,7 +115,7 @@ export default function Alerts({
         <>
             <Head title="Alerts" />
 
-            <div className="flex flex-col gap-5 pt-7 pr-8 pb-7 pl-5 font-sans">
+            <div className="flex flex-col gap-4">
                 <header className="flex flex-wrap items-start gap-4">
                     <div className="flex min-w-0 flex-col gap-1">
                         <h1 className="text-3xl/9 font-extrabold tracking-[-0.025em] text-foreground">
@@ -226,4 +226,4 @@ export default function Alerts({
     );
 }
 
-Alerts.layout = { fullWidth: true, scene: true };
+Alerts.layout = { scene: true };
