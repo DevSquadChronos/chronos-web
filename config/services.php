@@ -31,10 +31,11 @@ return [
     ],
 
     'google' => [
-        'client_id'     => env('GOOGLE_CLIENT_ID'),
-        'client_secret' => env('GOOGLE_CLIENT_SECRET'),
-        'redirect'      => env('GOOGLE_REDIRECT_URI'),
-        'app_redirect'  => env('GOOGLE_APP_REDIRECT_URI'),
+        'client_id'         => env('GOOGLE_CLIENT_ID'),
+        'client_secret'     => env('GOOGLE_CLIENT_SECRET'),
+        'redirect'          => env('GOOGLE_REDIRECT_URI'),
+        'app_redirect'      => env('GOOGLE_APP_REDIRECT_URI'),
+        'calendar_redirect' => env('GOOGLE_CALENDAR_REDIRECT_URI'),
     ],
 
     'atlassian' => [
@@ -51,6 +52,10 @@ return [
             'read' => (int) (env('DTT_APP_READ_RATE_LIMIT') ?: 120),
             'sync' => (int) (env('DTT_APP_SYNC_RATE_LIMIT') ?: 300),
         ],
+    ],
+
+    'external_api' => [
+        'rate_limit' => (int) (env('EXTERNAL_API_RATE_LIMIT') ?: 600),
     ],
 
     'slack' => [

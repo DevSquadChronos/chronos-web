@@ -71,7 +71,7 @@ export default function UserDashboard() {
         <>
             <Head title="Dashboard" />
 
-            <div className="flex flex-col gap-5 pt-7 pr-8 pb-7 pl-5 font-sans">
+            <div className="flex flex-col gap-4">
                 <DashboardHeader
                     current="user"
                     organization={organization}
@@ -215,4 +215,4 @@ export default function UserDashboard() {
     );
 }
 
-UserDashboard.layout = { fullWidth: true, scene: true };
+UserDashboard.layout = { scene: true };

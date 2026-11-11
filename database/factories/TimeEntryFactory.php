@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace Database\Factories;
 
+use App\Enums\TimeEntrySource;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\TimeEntry;
@@ -74,6 +75,27 @@ class TimeEntryFactory extends Factory
     public function manuallyAdjusted(): static
     {
         return $this->state(fn() => ['manually_adjusted_at' => Carbon::now()]);
+    }
+
+    public function manual(): static
+    {
+        return $this->state(fn() => [
+            'source'               => TimeEntrySource::Manual,
+            'manually_adjusted_at' => Carbon::now(),
+        ]);
+    }
+
+    public function pto(): static
+    {
+        return $this->state(fn(array $attributes) => [
+            'project_id'           => null,
+            'task_id'              => null,
+            'source'               => TimeEntrySource::Pto,
+            'captured_seconds'     => 8 * 3600,
+            'tracked_seconds'      => 8 * 3600,
+            'manually_adjusted_at' => Carbon::now(),
+            ...$this->withinDay(Carbon::parse($attributes['started_at']), 8 * 3600),
+        ]);
     }
 
     public function open(): static

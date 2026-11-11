@@ -78,9 +78,12 @@ export default function AlertRow({
     const setActive = (next: boolean) =>
         router
             .optimistic<AlertsPageProps>((props) => ({
-                alerts: props.alerts.map((row) =>
-                    row.id === alert.id ? { ...row, active: next } : row,
-                ),
+                alerts: {
+                    ...props.alerts,
+                    data: props.alerts.data.map((row) =>
+                        row.id === alert.id ? { ...row, active: next } : row,
+                    ),
+                },
                 counts: {
                     ...props.counts,
                     active: props.counts.active + (next ? 1 : -1),
@@ -112,26 +115,28 @@ export default function AlertRow({
                 </Link>
             </td>
             <td className={ALERT_CELL_CLASSES}>
-                <Badge variant="tint">
+                <Badge variant="tint" className="max-w-full">
                     <TypeIcon aria-hidden="true" />
-                    {alert.typeLabel}
+                    <span className="truncate">{alert.typeLabel}</span>
                 </Badge>
             </td>
             <td className={ALERT_CELL_CLASSES}>
                 <TwoLine
                     title={alert.projectsLabel}
-                    meta={`${alert.peopleLabel} · ${alert.reachLabel}`}
+                    meta={`${alert.peopleLabel} · reaches ${alert.reachLabel}`}
                 />
             </td>
             <td className={ALERT_CELL_CLASSES}>
-                <span className="block truncate">{alert.notifiesLabel}</span>
+                <span className="block truncate" title={alert.notifiesLabel}>
+                    {alert.notifiesLabel}
+                </span>
             </td>
             <td className={`${ALERT_CELL_CLASSES} relative z-10`}>
                 <Switch
                     checked={alert.active}
                     onCheckedChange={setActive}
                     aria-label={`${alert.active ? 'Pause' : 'Resume'} ${alert.name}`}
-                    className="h-4 w-7 [&>span]:size-3"
+                    className="h-4 w-7 [&>span]:size-3 [&>span[data-state=checked]]:translate-x-3.5"
                 />
             </td>
             <td className={`${ALERT_CELL_CLASSES} relative z-10`}>

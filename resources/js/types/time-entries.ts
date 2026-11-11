@@ -12,12 +12,15 @@ export type TimeEntryProject = {
     name: string;
 };
 
+export type TimeEntrySource = 'tracked' | 'manual' | 'pto';
+
 export type TimeEntryRow = {
     id: number;
     startedAt: string;
     endedAt: string | null;
     trackedSeconds: number;
-    project: TimeEntryProject;
+    source: TimeEntrySource;
+    project: TimeEntryProject | null;
     task: TimeEntryTask | null;
     reason: string | null;
     changedBy: { id: number; name: string } | null;
@@ -52,6 +55,14 @@ export type TimelineBand = {
     label: string;
 };
 
+export type CarriedOverRow = {
+    id: number;
+    startedAt: string;
+    endedAt: string;
+    label: string;
+    previousDate: string;
+};
+
 export type EditTimeSummary = {
     trackedSeconds: number;
     startedAt: string | null;
@@ -77,6 +88,7 @@ export type EditTimePageProps = {
     summary: EditTimeSummary;
     entries: Paginator<TimeEntryRow>;
     notWorking: NotWorkingRow[];
+    carriedOver: CarriedOverRow | null;
     timeline: TimelineBand[];
     projects: EditTimeProjectOption[];
     hasStoredTimezone: boolean;
