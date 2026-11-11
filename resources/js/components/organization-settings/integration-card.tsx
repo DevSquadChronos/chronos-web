@@ -7,6 +7,7 @@ type Props = {
     readonly connected: boolean;
     readonly account?: string;
     readonly action?: ReactNode;
+    readonly meta?: ReactNode;
 };
 
 export default function IntegrationCard({
@@ -14,6 +15,7 @@ export default function IntegrationCard({
     connected,
     account,
     action,
+    meta,
 }: Props) {
     const Icon = integration.icon;
 
@@ -27,6 +29,9 @@ export default function IntegrationCard({
                     <p className="text-sm text-pretty text-muted-foreground">
                         {integration.description}
                     </p>
+                    {meta && (
+                        <p className="text-xs text-muted-foreground">{meta}</p>
+                    )}
                 </div>
 
                 <div className="flex min-h-8 items-center justify-between gap-2 text-sm text-muted-foreground">

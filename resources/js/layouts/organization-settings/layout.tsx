@@ -63,7 +63,7 @@ export default function OrganizationSettingsLayout({
         .url;
 
     return (
-        <div className="px-4 py-6">
+        <div>
             <Heading
                 title="Settings"
                 description={`How ${currentOrganization.name} behaves for everyone in it`}

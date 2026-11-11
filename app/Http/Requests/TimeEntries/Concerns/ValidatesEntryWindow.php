@@ -202,6 +202,6 @@ trait ValidatesEntryWindow
             return __('Overlaps :start – :end', $replace);
         }
 
-        return __('Overlaps :start – :end (:project)', [...$replace, 'project' => $conflict->project->name]);
+        return __('Overlaps :start – :end (:project)', [...$replace, 'project' => $conflict->project->name ?? __('PTO')]);
     }
 }
