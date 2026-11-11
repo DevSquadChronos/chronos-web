@@ -30,7 +30,7 @@ function alertRow(User $viewer, Organization $organization, Alert $alert): array
         ->get(alertsUrl($organization))
         ->assertOk()
         ->assertInertia(function (Assert $page) use (&$rows) {
-            $rows = $page->toArray()['props']['alerts'];
+            $rows = $page->toArray()['props']['alerts']['data'];
 
             return $page;
         });
@@ -51,7 +51,7 @@ test('an owner sees every alert with the active and paused counts', function ():
         ->assertOk()
         ->assertInertia(fn(Assert $page) => $page
             ->component('alerts')
-            ->has('alerts', 4)
+            ->has('alerts.data', 4)
             ->where('counts', ['all' => 4, 'active' => 3, 'paused' => 1])
             ->where('filters', ['status' => 'all', 'type' => null, 'search' => null]));
 });
@@ -68,9 +68,57 @@ test('alerts are listed newest first', function (): void {
     actingAs($owner)
         ->get(alertsUrl($organization))
         ->assertInertia(fn(Assert $page) => $page
-            ->where('alerts.0.name', 'Newest')
-            ->where('alerts.1.name', 'Middle')
-            ->where('alerts.2.name', 'Oldest'));
+            ->where('alerts.data.0.name', 'Newest')
+            ->where('alerts.data.1.name', 'Middle')
+            ->where('alerts.data.2.name', 'Oldest'));
+});
+
+test('the list shows fifteen alerts per page', function (): void {
+    [$owner, $organization] = alertsOwner();
+
+    $organization->run(fn() => Alert::factory()->count(20)->create());
+
+    actingAs($owner)
+        ->get(alertsUrl($organization))
+        ->assertInertia(fn(Assert $page) => $page
+            ->has('alerts.data', 15)
+            ->where('alerts.current_page', 1)
+            ->where('alerts.last_page', 2)
+            ->where('alerts.total', 20)
+            ->where('counts.all', 20));
+
+    actingAs($owner)
+        ->get(alertsUrl($organization, ['page' => 2]))
+        ->assertInertia(fn(Assert $page) => $page
+            ->has('alerts.data', 5)
+            ->where('alerts.current_page', 2));
+});
+
+test('a page past the last page shows the last page', function (): void {
+    [$owner, $organization] = alertsOwner();
+
+    $organization->run(fn() => Alert::factory()->count(16)->create());
+
+    actingAs($owner)
+        ->get(alertsUrl($organization, ['page' => 9]))
+        ->assertInertia(fn(Assert $page) => $page
+            ->has('alerts.data', 1)
+            ->where('alerts.current_page', 2));
+});
+
+test('the page links keep the active filters', function (): void {
+    [$owner, $organization] = alertsOwner();
+
+    $organization->run(function (): void {
+        Alert::factory()->paused()->count(16)->create();
+        Alert::factory()->create();
+    });
+
+    actingAs($owner)
+        ->get(alertsUrl($organization, ['status' => 'paused']))
+        ->assertInertia(fn(Assert $page) => $page
+            ->where('alerts.total', 16)
+            ->where('alerts.links.2.url', fn(string $url) => str_contains($url, 'status=paused') && str_contains($url, 'page=2')));
 });
 
 test('a member without the manage alerts permission is forbidden', function (): void {
@@ -307,8 +355,8 @@ test('status, type and search combine to narrow the list', function (): void {
         ->get(alertsUrl($organization, ['status' => 'active', 'type' => 'estimate', 'search' => 'estimate']))
         ->assertOk()
         ->assertInertia(fn(Assert $page) => $page
-            ->has('alerts', 1)
-            ->where('alerts.0.name', 'Estimate warning')
+            ->has('alerts.data', 1)
+            ->where('alerts.data.0.name', 'Estimate warning')
             ->where('filters', ['status' => 'active', 'type' => 'estimate', 'search' => 'estimate'])
             ->where('counts', ['all' => 4, 'active' => 3, 'paused' => 1]));
 });
@@ -323,7 +371,7 @@ test('the paused tab only lists paused alerts', function (): void {
 
     actingAs($owner)
         ->get(alertsUrl($organization, ['status' => 'paused']))
-        ->assertInertia(fn(Assert $page) => $page->has('alerts', 1)->where('alerts.0.name', 'On hold'));
+        ->assertInertia(fn(Assert $page) => $page->has('alerts.data', 1)->where('alerts.data.0.name', 'On hold'));
 });
 
 test('the search matches the message and ignores case', function (): void {
@@ -336,7 +384,7 @@ test('the search matches the message and ignores case', function (): void {
 
     actingAs($owner)
         ->get(alertsUrl($organization, ['search' => 'IDLE']))
-        ->assertInertia(fn(Assert $page) => $page->has('alerts', 1)->where('alerts.0.name', 'Away check'));
+        ->assertInertia(fn(Assert $page) => $page->has('alerts.data', 1)->where('alerts.data.0.name', 'Away check'));
 });
 
 test('unknown status and type values fall back to the defaults', function (): void {
@@ -348,7 +396,7 @@ test('unknown status and type values fall back to the defaults', function (): vo
         ->get(alertsUrl($organization, ['status' => 'archived', 'type' => 'weekly']))
         ->assertOk()
         ->assertInertia(fn(Assert $page) => $page
-            ->has('alerts', 2)
+            ->has('alerts.data', 2)
             ->where('filters', ['status' => 'all', 'type' => null, 'search' => null]));
 });
 
@@ -368,7 +416,7 @@ test('an organization with no alerts gets an empty list and zero counts', functi
         ->assertOk()
         ->assertInertia(fn(Assert $page) => $page
             ->component('alerts')
-            ->has('alerts', 0)
+            ->has('alerts.data', 0)
             ->where('counts', ['all' => 0, 'active' => 0, 'paused' => 0]));
 });
 
@@ -394,7 +442,7 @@ test('new alert opens the alert sheet over the list with the defaults', function
         ->assertOk()
         ->assertInertia(fn(Assert $page) => $page
             ->component('alerts')
-            ->has('alerts', 0)
+            ->has('alerts.data', 0)
             ->where('counts.all', 1)
             ->where('filters.status', 'paused')
             ->where('editor.mode', 'create')
@@ -451,7 +499,7 @@ test('edit alert opens the alert sheet with the stored values', function (): voi
         ->assertOk()
         ->assertInertia(fn(Assert $page) => $page
             ->component('alerts')
-            ->has('alerts', 1)
+            ->has('alerts.data', 1)
             ->where('editor.mode', 'edit')
             ->where('editor.alert', [
                 'id'               => $alert->id,
@@ -684,7 +732,7 @@ test('a new alert is trimmed, always active and listed first', function (): void
 
     actingAs($owner)
         ->get(alertsUrl($organization))
-        ->assertInertia(fn(Assert $page) => $page->where('alerts.0.name', 'Estimate warning'));
+        ->assertInertia(fn(Assert $page) => $page->where('alerts.data.0.name', 'Estimate warning'));
 });
 
 test('creating an alert is forbidden without the manage alerts permission', function (): void {
@@ -762,6 +810,21 @@ test('saving an alert returns to the list with its filters', function (): void {
         ->put(updateAlertUrl($organization, $alert, ['status' => 'all', 'type' => 'weekly', 'search' => '  ']), alertPayload())
         ->assertRedirect(alertsUrl($organization));
 });
+
+test('saving an alert returns to the page of the list it was opened from', function (mixed $page, array $expected): void {
+    [$owner, $organization] = alertsOwner();
+
+    $alert = $organization->run(fn() => Alert::factory()->create());
+
+    actingAs($owner)
+        ->put(updateAlertUrl($organization, $alert, ['status' => 'paused', 'page' => $page]), alertPayload())
+        ->assertRedirect(alertsUrl($organization, ['status' => 'paused', ...$expected]));
+})->with([
+    'a later page'   => [3, ['page' => 3]],
+    'the first page' => [1, []],
+    'a made up page' => ['abc', []],
+    'a zero page'    => [0, []],
+]);
 
 test('saving an alert never changes whether it is active', function (): void {
     [$owner, $organization] = alertsOwner();
@@ -1024,7 +1087,7 @@ test('deleting the only alert leaves an empty list', function (): void {
     actingAs($owner)
         ->get(alertsUrl($organization))
         ->assertInertia(fn(Assert $page) => $page
-            ->has('alerts', 0)
+            ->has('alerts.data', 0)
             ->where('counts', ['all' => 0, 'active' => 0, 'paused' => 0]));
 });
 
@@ -1098,7 +1161,7 @@ test('duplicating an alert creates a paused copy with every setting, listed firs
 
     actingAs($owner)
         ->get(alertsUrl($organization))
-        ->assertInertia(fn(Assert $page) => $page->where('alerts.0.id', $copy->id));
+        ->assertInertia(fn(Assert $page) => $page->where('alerts.data.0.id', $copy->id));
 });
 
 test('a duplicated alert name stays within one hundred twenty characters', function (string $name, string $expected): void {
