@@ -51,6 +51,10 @@ test('an owner starts an import as one batch', function (): void {
         ->and($connection->import_summary)->toBeNull()
         ->and($connection->token)->toBe('login-token')
         ->and(queuedImportJobs())->toBe(1);
+
+    $queuedJob = unserialize(json_decode((string) DB::table('jobs')->value('payload'), true)['data']['command']);
+
+    expect($queuedJob->afterCommit)->toBeTrue();
 });
 
 test('start date is optional and means full history', function (): void {

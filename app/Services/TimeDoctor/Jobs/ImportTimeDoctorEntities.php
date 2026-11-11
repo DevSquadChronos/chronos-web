@@ -57,9 +57,11 @@ class ImportTimeDoctorEntities implements ShouldQueue
     /** @var array<string, ?int> Time Doctor project id => imported project id */
     private array $projectIds = [];
 
+    /** Queued after commit: the batch is created inside the start transaction, and a worker must see its row. */
     public function __construct(private readonly Organization $organization)
     {
         $this->onQueue(QueuePriority::LongTimeout->value);
+        $this->afterCommit();
     }
 
     /** @return list<int> */

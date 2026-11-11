@@ -41,7 +41,7 @@ class TimeDoctorIntegrationController
                 'connectedBy'       => $connection->connectedBy?->name,
                 'credentialsStored' => $connection->credentialsAreStored(),
             ],
-            'timeDoctorImport' => $connection?->import_batch_id === null ? null : new TimeDoctorImportResource($connection)->resolve(),
+            'timeDoctorImport' => $connection === null || TimeDoctorImportResource::stateFor($connection) === null ? null : new TimeDoctorImportResource($connection)->resolve(),
         ]);
     }
 

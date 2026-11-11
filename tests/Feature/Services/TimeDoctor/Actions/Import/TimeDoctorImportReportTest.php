@@ -42,3 +42,21 @@ test('the report remembers which entity the batch is working on and keeps batche
     expect($report->currentEntity())->toBe(TimeDoctorImportEntity::Task)
         ->and(new TimeDoctorImportReport('other-batch')->currentEntity())->toBeNull();
 });
+
+test('a retried job that skips or fails the same record again does not count it twice', function (): void {
+    $report = new TimeDoctorImportReport('batch-retry');
+
+    foreach (range(1, 2) as $attempt) {
+        $report->skip(TimeDoctorImportEntity::User, 'u1', 'Time Doctor user has no email.', ['name' => 'Ana']);
+        $report->fail(TimeDoctorImportEntity::Project, 'p1', 'Name already used by another project.');
+    }
+
+    $report->skip(TimeDoctorImportEntity::User, 'u2', 'Time Doctor user has no email.', ['name' => 'Bia']);
+
+    $snapshot = $report->snapshot();
+
+    expect($snapshot['counts']['user']['skipped'])->toBe(2)
+        ->and($snapshot['skipped']['items'])->toHaveCount(2)
+        ->and($snapshot['counts']['project']['failed'])->toBe(1)
+        ->and($snapshot['failed']['items'])->toHaveCount(1);
+});

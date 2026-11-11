@@ -19,12 +19,18 @@ use Illuminate\Http\Resources\Json\JsonResource;
  */
 class TimeDoctorImportResource extends JsonResource
 {
-    /** @return 'running'|'finished'|'finished_with_failures'|null */
+    /**
+     * Running while the batch has jobs left; once over, the saved summary decides, so the state survives the batch
+     * row being pruned.
+     *
+     * @return 'running'|'finished'|'finished_with_failures'|null
+     */
     public static function stateFor(TimeDoctorConnection $connection): ?string
     {
-        $batch = $connection->importBatch();
+        $batch   = $connection->importBatch();
+        $summary = $connection->import_summary;
 
-        if (!$batch instanceof Batch) {
+        if (!$batch instanceof Batch && $summary === null) {
             return null;
         }
 
@@ -32,9 +38,9 @@ class TimeDoctorImportResource extends JsonResource
             return 'running';
         }
 
-        $summary = $connection->import_summary ?? [];
+        $failedJobs = $batch->failedJobs ?? $summary['failedJobs'] ?? 0;
 
-        return $batch->failedJobs > 0 || ($summary['failed']['total'] ?? 0) > 0 ? 'finished_with_failures' : 'finished';
+        return $failedJobs > 0 || ($summary['failed']['total'] ?? 0) > 0 ? 'finished_with_failures' : 'finished';
     }
 
     /** @return array<string, mixed> */
@@ -50,10 +56,10 @@ class TimeDoctorImportResource extends JsonResource
         return [
             'state'         => $state,
             'phase'         => $state === 'running' ? $report->currentEntity()?->value : null,
-            'progress'      => $totalJobs === 0 ? 0 : (int) round($processedJobs / $totalJobs * 100),
+            'progress'      => $state !== 'running' ? 100 : ($totalJobs === 0 ? 0 : (int) round($processedJobs / $totalJobs * 100)),
             'processedJobs' => $processedJobs,
             'totalJobs'     => $totalJobs,
-            'failedJobs'    => $batch->failedJobs ?? 0,
+            'failedJobs'    => $batch->failedJobs ?? $summary['failedJobs'] ?? 0,
             'startDate'     => $this->import_start_date?->toDateString(),
             'startedBy'     => $this->importStartedBy?->name,
             'startedAt'     => $batch?->createdAt->toIso8601ZuluString('millisecond'),

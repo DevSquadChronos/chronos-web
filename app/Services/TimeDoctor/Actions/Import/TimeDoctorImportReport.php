@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Cache;
 /**
  * What an import batch did, kept in the cache while it runs and saved on the connection when it ends.
  * Counts are atomic increments; the skipped and failed item lists keep the first {@see self::ITEM_LIMIT} rows.
+ * A skipped or failed item is counted once, so a retried job that meets the same record again does not inflate the report.
  */
 final readonly class TimeDoctorImportReport
 {
@@ -45,6 +46,10 @@ final readonly class TimeDoctorImportReport
     /** @param array<string, mixed> $context */
     public function skip(TimeDoctorImportEntity $entity, string $externalId, string $reason, array $context = []): void
     {
+        if (!$this->isFirstSighting('skipped', $entity, $externalId, $reason, $context)) {
+            return;
+        }
+
         $this->increment($entity, 'skipped');
         $this->addItem('skipped', $entity, $externalId, $reason, $context);
     }
@@ -52,6 +57,10 @@ final readonly class TimeDoctorImportReport
     /** @param array<string, mixed> $context */
     public function fail(TimeDoctorImportEntity $entity, string $externalId, string $reason, array $context = []): void
     {
+        if (!$this->isFirstSighting('failed', $entity, $externalId, $reason, $context)) {
+            return;
+        }
+
         $this->increment($entity, 'failed');
         $this->addItem('failed', $entity, $externalId, $reason, $context);
     }
@@ -81,6 +90,14 @@ final readonly class TimeDoctorImportReport
             'skipped' => $this->list('skipped', $counts),
             'failed'  => $this->list('failed', $counts),
         ];
+    }
+
+    /** @param array<string, mixed> $context */
+    private function isFirstSighting(string $outcome, TimeDoctorImportEntity $entity, string $externalId, string $reason, array $context): bool
+    {
+        $fingerprint = hash('xxh128', serialize([$entity->value, $externalId, $reason, $context]));
+
+        return Cache::add("time-doctor-import:{$this->batchId}:{$outcome}:seen:{$fingerprint}", true, self::TTL_SECONDS);
     }
 
     private function count(TimeDoctorImportEntity $entity, string $outcome): int
