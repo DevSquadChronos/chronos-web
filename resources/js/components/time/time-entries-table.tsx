@@ -394,7 +394,8 @@ export default function TimeEntriesTable({
             setDraft({
                 startedClock: formatClock(entry.startedAt, timezone),
                 endedClock: formatClock(entry.endedAt, timezone),
-                projectId: String(entry.project.id),
+                projectId:
+                    entry.project === null ? null : String(entry.project.id),
                 taskId: entry.task === null ? null : String(entry.task.id),
                 newTaskTitle: null,
                 reason: entry.reason ?? '',
