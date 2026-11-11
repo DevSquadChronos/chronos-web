@@ -158,7 +158,7 @@ export default function AdminDashboard() {
                 ) : null}
             </div>
 
-            <div className="grid gap-4 @min-[1024px]:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 @min-[1024px]:grid-cols-2">
                 <HoursPerDayChart title="Hours per day" />
                 <TimeByProjectChart title="By project" />
             </div>

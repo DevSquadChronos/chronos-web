@@ -8,6 +8,7 @@ import EditTaskSheet from '@/components/projects/edit-task-sheet';
 import ProjectMembersList from '@/components/projects/project-members-list';
 import ProjectTasksList from '@/components/projects/project-tasks-list';
 import RemoveProjectMemberDialog from '@/components/projects/remove-project-member-dialog';
+import TruncatedText from '@/components/truncated-text';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -72,22 +73,28 @@ export default function ProjectShow({
 
             <div className="flex items-start justify-between gap-4">
                 <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                        <h1 className="text-2xl font-bold break-words">
-                            {project.name}
+                    <div className="flex items-center gap-2">
+                        <h1 className="min-w-0 text-2xl font-bold">
+                            <TruncatedText text={project.name} />
                         </h1>
                         {project.isArchived ? (
-                            <Badge className="text-sm" variant="neutral">
+                            <Badge
+                                className="shrink-0 text-sm"
+                                variant="neutral"
+                            >
                                 Archived
                             </Badge>
                         ) : (
-                            <Badge className="text-sm" variant="green">
+                            <Badge className="shrink-0 text-sm" variant="green">
                                 Active
                             </Badge>
                         )}
                     </div>
                     <p className="mt-0.5 text-muted-foreground">
-                        {project.description ?? 'No description.'}
+                        <TruncatedText
+                            text={project.description ?? 'No description.'}
+                            className="line-clamp-2 wrap-anywhere"
+                        />
                     </p>
                 </div>
             </div>

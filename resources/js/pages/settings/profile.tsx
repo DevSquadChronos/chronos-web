@@ -52,6 +52,7 @@ export default function Profile({
 
                                         <Input
                                             id="name"
+                                            maxLength={255}
                                             className="mt-1 block w-full"
                                             defaultValue={auth.user.name}
                                             name="name"

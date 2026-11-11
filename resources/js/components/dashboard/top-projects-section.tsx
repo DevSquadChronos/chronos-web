@@ -8,6 +8,7 @@ import SectionCard, {
     TableSkeleton,
 } from '@/components/dashboard/section-card';
 import { NothingToShowYet } from '@/components/dashboard/section-empty-state';
+import TruncatedText from '@/components/truncated-text';
 import {
     TABLE_HEAD_BAND_CLASSES,
     formatDashboardDuration,
@@ -66,9 +67,7 @@ function ProjectsTable({
                                             ),
                                         )}
                                     />
-                                    <span className="truncate">
-                                        {slice.label}
-                                    </span>
+                                    <TruncatedText text={slice.label} />
                                 </span>
                             </td>
                             <td className="px-4 text-right font-semibold whitespace-nowrap text-foreground tabular-nums">

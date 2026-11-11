@@ -1,5 +1,6 @@
 import { usePage } from '@inertiajs/react';
 import { Clock, ExternalLink } from 'lucide-react';
+import TruncatedText from '@/components/truncated-text';
 import { Button } from '@/components/ui/button';
 import { colorForProjectRank } from '@/lib/project-colors';
 import { formatHours } from '@/lib/time-by-project';
@@ -64,9 +65,10 @@ export default function TimeByProjectBars() {
             {timeByProject.map((slice, index) => (
                 <div key={slice.key} className="flex flex-col gap-1">
                     <div className="flex items-start justify-between gap-4">
-                        <p className="truncate text-sm font-medium">
-                            {slice.label}
-                        </p>
+                        <TruncatedText
+                            text={slice.label}
+                            className="truncate text-sm font-medium"
+                        />
                         <p className="shrink-0 text-sm font-light text-slate-400">
                             {formatHours(slice.hours)}
                         </p>

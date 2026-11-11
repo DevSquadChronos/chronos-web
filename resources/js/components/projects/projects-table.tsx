@@ -8,6 +8,7 @@ import {
     SearchX,
 } from 'lucide-react';
 import PaginationFooter from '@/components/pagination-footer';
+import TruncatedText from '@/components/truncated-text';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -295,22 +296,17 @@ export default function ProjectsTable({
                                 >
                                     <td className={CELL_CLASSES}>
                                         <span className="flex min-w-0 flex-col gap-0.5">
-                                            <span
+                                            <TruncatedText
+                                                text={project.name}
                                                 className="truncate text-sm/5 font-semibold text-foreground"
-                                                title={project.name}
-                                            >
-                                                {project.name}
-                                            </span>
-                                            <span
-                                                className="truncate text-muted-foreground"
-                                                title={
+                                            />
+                                            <TruncatedText
+                                                text={
                                                     project.description ??
-                                                    undefined
+                                                    'No description'
                                                 }
-                                            >
-                                                {project.description ??
-                                                    'No description'}
-                                            </span>
+                                                className="truncate text-muted-foreground"
+                                            />
                                         </span>
                                     </td>
                                     <td className={CELL_CLASSES}>

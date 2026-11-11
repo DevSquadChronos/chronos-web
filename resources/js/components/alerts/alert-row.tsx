@@ -11,6 +11,7 @@ import {
     Trash2,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import TruncatedText from '@/components/truncated-text';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -46,9 +47,10 @@ function TwoLine({
 }) {
     return (
         <div className="flex min-w-0 flex-col gap-0.5">
-            <span className="truncate text-sm/5 font-semibold text-foreground">
-                {title}
-            </span>
+            <TruncatedText
+                text={title}
+                className="truncate text-sm/5 font-semibold text-foreground"
+            />
             <span className="truncate text-[13px]/[18px] font-medium text-muted-foreground">
                 {meta}
             </span>
@@ -127,9 +129,7 @@ export default function AlertRow({
                 />
             </td>
             <td className={ALERT_CELL_CLASSES}>
-                <span className="block truncate" title={alert.notifiesLabel}>
-                    {alert.notifiesLabel}
-                </span>
+                <TruncatedText text={alert.notifiesLabel} />
             </td>
             <td className={`${ALERT_CELL_CLASSES} relative z-10`}>
                 <Switch

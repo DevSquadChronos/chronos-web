@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import TruncatedText from '@/components/truncated-text';
 import { formatDashboardDuration, formatPercent } from '@/lib/dashboard';
 import {
     colorForProjectRank,
@@ -179,7 +180,7 @@ export default function ProjectDonut({
                                     colorForProjectRank(slice.key, rank),
                                 )}
                             />
-                            <span className="truncate">{slice.label}</span>
+                            <TruncatedText text={slice.label} />
                             <span className="font-semibold text-foreground tabular-nums">
                                 {formatDashboardDuration(slice.seconds)}
                             </span>

@@ -14,6 +14,7 @@ import {
     PopoverContent,
     PopoverTrigger,
 } from '@/components/ui/popover';
+import TruncatedText from '@/components/truncated-text';
 import { usePortalContainer } from '@/hooks/use-portal-container';
 import { cn } from '@/lib/utils';
 
@@ -91,7 +92,7 @@ export function MultiCombobox({
                         className,
                     )}
                 >
-                    <span className="truncate">{triggerLabel}</span>
+                    <TruncatedText text={triggerLabel} />
                     <ChevronsUpDownIcon className="ml-2 size-4 shrink-0 opacity-50" />
                 </button>
             </PopoverTrigger>
@@ -140,9 +141,7 @@ export function MultiCombobox({
                                     >
                                         <div className="flex min-w-0 flex-1 items-center gap-1">
                                             {option.icon}
-                                            <p className="truncate">
-                                                {option.label}
-                                            </p>
+                                            <TruncatedText text={option.label} />
                                         </div>
 
                                         <CheckIcon

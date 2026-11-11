@@ -3,6 +3,7 @@ import { ArrowLeft, Pencil } from 'lucide-react';
 import { useState } from 'react';
 import EditTaskTemplateSheet from '@/components/task-templates/edit-task-template-sheet';
 import TaskTemplateTasksList from '@/components/task-templates/task-template-tasks-list';
+import TruncatedText from '@/components/truncated-text';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { index as taskTemplatesIndex } from '@/routes/task-templates';
@@ -44,11 +45,14 @@ export default function TaskTemplateShow({ taskTemplate, tasks }: Props) {
 
             <div className="flex items-start justify-between gap-4">
                 <div className="min-w-0">
-                    <h1 className="text-2xl font-bold break-words">
-                        {taskTemplate.name}
+                    <h1 className="text-2xl font-bold">
+                        <TruncatedText text={taskTemplate.name} />
                     </h1>
                     <p className="mt-0.5 text-muted-foreground">
-                        {taskTemplate.description ?? 'No description.'}
+                        <TruncatedText
+                            text={taskTemplate.description ?? 'No description.'}
+                            className="line-clamp-2 wrap-anywhere"
+                        />
                     </p>
                     <p className="mt-2 text-sm text-muted-foreground">
                         {taskTemplate.createdAt}
