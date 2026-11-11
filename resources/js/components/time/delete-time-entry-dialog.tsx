@@ -53,7 +53,8 @@ export default function DeleteTimeEntryDialog({
                             <>
                                 The {formatClock(entry.startedAt, timezone)}–
                                 {formatClock(entry.endedAt, timezone)} entry on{' '}
-                                {entry.project.name} stops counting towards{' '}
+                                {entry.project?.name ?? 'PTO'} stops counting
+                                towards{' '}
                                 {forOtherMember ? "this member's" : 'your'}{' '}
                                 tracked time. Its screenshots are kept.
                             </>

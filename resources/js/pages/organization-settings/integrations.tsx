@@ -1,15 +1,29 @@
-import { Head, Link, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { ChevronRight } from 'lucide-react';
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 import ConnectJiraSheet from '@/components/organization-settings/connect-jira-sheet';
+import ExternalApiKeyDialog from '@/components/organization-settings/external-api-key-dialog';
 import IntegrationCard from '@/components/organization-settings/integration-card';
+import InvalidateExternalApiKeyDialog from '@/components/organization-settings/invalidate-external-api-key-dialog';
+import RegenerateExternalApiKeyDialog from '@/components/organization-settings/regenerate-external-api-key-dialog';
 import { Button } from '@/components/ui/button';
+import { Spinner } from '@/components/ui/spinner';
 import { integrations } from '@/lib/integrations';
+import type { IntegrationId } from '@/lib/integrations';
+import { store as storeExternalApiKey } from '@/routes/integrations/external-api';
 import { show as jiraIntegration } from '@/routes/integrations/jira';
 import type { Organization } from '@/types';
 
+type OrganizationApiKey = {
+    readonly connectedAt: string;
+    readonly connectedBy: string | null;
+    readonly lastUsedAt: string | null;
+};
+
 type Props = {
     readonly jiraConnected: boolean;
+    readonly externalApi: OrganizationApiKey | null;
 };
 
 type PageProps = {
@@ -17,9 +31,59 @@ type PageProps = {
     currentOrganizationId: number | null;
 };
 
-export default function Integrations({ jiraConnected }: Props) {
-    const { organizations, currentOrganizationId } = usePage<PageProps>().props;
+const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
+
+function formatLastUsed(lastUsedAt: string | null): string {
+    if (lastUsedAt === null) {
+        return 'never';
+    }
+
+    const minutes = Math.round(
+        (new Date(lastUsedAt).getTime() - Date.now()) / 60_000,
+    );
+    const relative = new Intl.RelativeTimeFormat(undefined, {
+        numeric: 'auto',
+    });
+
+    if (Math.abs(minutes) < 60) {
+        return relative.format(minutes, 'minute');
+    }
+
+    if (Math.abs(minutes) < 60 * 24) {
+        return relative.format(Math.round(minutes / 60), 'hour');
+    }
+
+    return relative.format(Math.round(minutes / (60 * 24)), 'day');
+}
+
+function externalApiMeta(externalApi: OrganizationApiKey): string {
+    const connectedOn = dateFormat.format(new Date(externalApi.connectedAt));
+    const connectedBy = externalApi.connectedBy ?? 'a former member';
+
+    return `Connected by ${connectedBy} on ${connectedOn} · Last used ${formatLastUsed(externalApi.lastUsedAt)}`;
+}
+
+export default function Integrations({ jiraConnected, externalApi }: Props) {
+    const page = usePage<PageProps>();
+    const { organizations, currentOrganizationId } = page.props;
     const [connectJiraOpen, setConnectJiraOpen] = useState(false);
+    const [dismissedExternalApiKey, setDismissedExternalApiKey] = useState<
+        string | null
+    >(null);
+    const [regenerateExternalApiKeyOpen, setRegenerateExternalApiKeyOpen] =
+        useState(false);
+    const [invalidateExternalApiKeyOpen, setInvalidateExternalApiKeyOpen] =
+        useState(false);
+    const [generatingExternalApiKey, setGeneratingExternalApiKey] =
+        useState(false);
+    const flashedExternalApiKey =
+        typeof page.flash.externalApiKey === 'string'
+            ? page.flash.externalApiKey
+            : null;
+    const externalApiKey =
+        flashedExternalApiKey === dismissedExternalApiKey
+            ? null
+            : flashedExternalApiKey;
     const currentOrganization = organizations.find(
         (organization) => organization.id === currentOrganizationId,
     );
@@ -49,6 +113,56 @@ export default function Integrations({ jiraConnected }: Props) {
         </Button>
     );
 
+    const generateExternalApiKey = () =>
+        router.visit(
+            storeExternalApiKey({ organization: currentOrganization.slug }),
+            {
+                preserveScroll: true,
+                onStart: () => setGeneratingExternalApiKey(true),
+                onFinish: () => setGeneratingExternalApiKey(false),
+            },
+        );
+
+    const externalApiAction =
+        externalApi === null ? (
+            <Button
+                size="sm"
+                variant="outline-neutral"
+                disabled={generatingExternalApiKey}
+                onClick={generateExternalApiKey}
+            >
+                {generatingExternalApiKey && <Spinner />}
+                Generate key
+            </Button>
+        ) : (
+            <div className="flex gap-1">
+                <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => setRegenerateExternalApiKeyOpen(true)}
+                >
+                    Regenerate key
+                </Button>
+                <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => setInvalidateExternalApiKeyOpen(true)}
+                >
+                    Invalidate
+                </Button>
+            </div>
+        );
+
+    const connectedById: Partial<Record<IntegrationId, boolean>> = {
+        jira: jiraConnected,
+        'external-api': externalApi !== null,
+    };
+
+    const actionById: Partial<Record<IntegrationId, ReactNode>> = {
+        jira: jiraAction,
+        'external-api': externalApiAction,
+    };
+
     return (
         <>
             <Head title="Integrations" />
@@ -66,11 +180,13 @@ export default function Integrations({ jiraConnected }: Props) {
                         <IntegrationCard
                             key={integration.id}
                             integration={integration}
-                            connected={
-                                integration.id === 'jira' && jiraConnected
-                            }
-                            action={
-                                integration.id === 'jira' ? jiraAction : null
+                            connected={connectedById[integration.id] ?? false}
+                            action={actionById[integration.id] ?? null}
+                            meta={
+                                integration.id === 'external-api' &&
+                                externalApi !== null
+                                    ? externalApiMeta(externalApi)
+                                    : null
                             }
                         />
                     ))}
@@ -80,6 +196,23 @@ export default function Integrations({ jiraConnected }: Props) {
             <ConnectJiraSheet
                 open={connectJiraOpen}
                 onOpenChange={setConnectJiraOpen}
+                organization={currentOrganization}
+            />
+
+            <ExternalApiKeyDialog
+                apiKey={externalApiKey}
+                onClose={() => setDismissedExternalApiKey(externalApiKey)}
+            />
+
+            <RegenerateExternalApiKeyDialog
+                open={regenerateExternalApiKeyOpen}
+                onOpenChange={setRegenerateExternalApiKeyOpen}
+                organization={currentOrganization}
+            />
+
+            <InvalidateExternalApiKeyDialog
+                open={invalidateExternalApiKeyOpen}
+                onOpenChange={setInvalidateExternalApiKeyOpen}
                 organization={currentOrganization}
             />
         </>
