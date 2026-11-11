@@ -8,14 +8,7 @@ import MembersFilterBar from '@/components/members/members-filter-bar';
 import PendingInvitationsTable from '@/components/members/pending-invitations-table';
 import PageHeader from '@/components/page-header';
 import { Button } from '@/components/ui/button';
-import {
-    Tabs,
-    TabsContent,
-    TabsList,
-    TabsTrigger,
-    segmentTabsListClasses,
-    segmentTabsTriggerClasses,
-} from '@/components/ui/tabs';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { updateQuery } from '@/lib/query-string';
 import type { Organization } from '@/types';
@@ -162,38 +155,15 @@ export default function Members({
 
             <Tabs value={tab} onValueChange={handleTabChange} className="gap-5">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                    <TabsList className={segmentTabsListClasses}>
-                        <TabsTrigger
-                            value="all"
-                            className={segmentTabsTriggerClasses}
-                        >
-                            All
-                        </TabsTrigger>
-                        <TabsTrigger
-                            value="active"
-                            className={segmentTabsTriggerClasses}
-                        >
-                            Active
-                        </TabsTrigger>
-                        <TabsTrigger
-                            value="pending"
-                            className={segmentTabsTriggerClasses}
-                        >
-                            Pending
-                        </TabsTrigger>
-                        <TabsTrigger
-                            value="deactivated"
-                            className={segmentTabsTriggerClasses}
-                        >
+                    <TabsList variant="segment">
+                        <TabsTrigger value="all">All</TabsTrigger>
+                        <TabsTrigger value="active">Active</TabsTrigger>
+                        <TabsTrigger value="pending">Pending</TabsTrigger>
+                        <TabsTrigger value="deactivated">
                             Deactivated
                         </TabsTrigger>
                         {canManageAllowedDomains && (
-                            <TabsTrigger
-                                value="domains"
-                                className={segmentTabsTriggerClasses}
-                            >
-                                Self-join
-                            </TabsTrigger>
+                            <TabsTrigger value="domains">Self-join</TabsTrigger>
                         )}
                     </TabsList>
 

@@ -1,13 +1,7 @@
 import { Link } from '@inertiajs/react';
 import type { PropsWithChildren } from 'react';
 import PageHeader from '@/components/page-header';
-import {
-    Tabs,
-    TabsList,
-    TabsTrigger,
-    segmentTabsListClasses,
-    segmentTabsTriggerClasses,
-} from '@/components/ui/tabs';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { edit as editAppearance } from '@/routes/appearance';
 import { dangerZone, edit } from '@/routes/profile';
@@ -50,14 +44,14 @@ export default function SettingsLayout({
             <Tabs value={activeTab ?? ''}>
                 <TabsList
                     aria-label="Settings"
-                    className={`${segmentTabsListClasses} max-w-full flex-wrap`}
+                    variant="segment"
+                    className="max-w-full flex-wrap"
                 >
                     {tabs.map((tab) => (
                         <TabsTrigger
                             key={tab.title}
                             value={tab.href.url}
                             asChild
-                            className={segmentTabsTriggerClasses}
                         >
                             <Link href={tab.href}>{tab.title}</Link>
                         </TabsTrigger>
