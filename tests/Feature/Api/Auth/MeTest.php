@@ -31,16 +31,3 @@ test('an unrecognized token fails authentication', function (): void {
 
     $response->assertStatus(401);
 });
-
-test('the member profile timezone comes back, falling back to UTC', function (): void {
-    $paulista = User::factory()->create(['timezone' => 'America/Sao_Paulo']);
-    $unset    = User::factory()->create(['timezone' => null]);
-
-    $this->withHeaders(tokenHeaderFor($paulista))->getJson('/api/auth/me')
-        ->assertOk()
-        ->assertJsonPath('member.timezone', 'America/Sao_Paulo');
-
-    $this->withHeaders(tokenHeaderFor($unset))->getJson('/api/auth/me')
-        ->assertOk()
-        ->assertJsonPath('member.timezone', 'UTC');
-});

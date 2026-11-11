@@ -4,7 +4,6 @@ declare(strict_types = 1);
 
 namespace App\Http\Controllers;
 
-use App\Actions\TimeEntries\CountScreenshotsOutsideEntry;
 use App\Actions\TimeEntries\CreateTimeEntry;
 use App\Actions\TimeEntries\DeleteTimeEntry;
 use App\Actions\TimeEntries\OverwriteOverlappingEntries;
@@ -21,6 +20,7 @@ use App\Http\Requests\TimeEntries\UpdateTimezoneRequest;
 use App\Http\Resources\TimeEntryRowResource;
 use App\Models\Organization;
 use App\Models\Project;
+use App\Models\Screenshot;
 use App\Models\Task;
 use App\Models\TimeEntry;
 use App\Models\TrackingSessionPeriod;
@@ -117,7 +117,7 @@ class EditTimeController
         return back();
     }
 
-    public function update(UpdateRequest $request, TimeEntry $timeEntry, UpdateTimeEntry $updateTimeEntry, OverwriteOverlappingEntries $overwrite, CountScreenshotsOutsideEntry $countScreenshotsOutside): RedirectResponse
+    public function update(UpdateRequest $request, TimeEntry $timeEntry, UpdateTimeEntry $updateTimeEntry, OverwriteOverlappingEntries $overwrite): RedirectResponse
     {
         /** @var User $actor */
         $actor = $request->user();
@@ -137,7 +137,7 @@ class EditTimeController
             ]);
         });
 
-        $uncovered = $countScreenshotsOutside->handle($timeEntry);
+        $uncovered = $this->screenshotsOutsideRange($timeEntry);
 
         Inertia::flash('toast', $uncovered === 0
             ? ['type' => 'success', 'message' => __('Time entry updated.')]
@@ -279,6 +279,22 @@ class EditTimeController
             ])
             ->values()
             ->all();
+    }
+
+    private function screenshotsOutsideRange(TimeEntry $entry): int
+    {
+        if ($entry->ended_at === null) {
+            return 0;
+        }
+
+        return Screenshot::query()
+            ->where('time_entry_id', $entry->id)
+            ->where(function ($query) use ($entry): void {
+                $query
+                    ->where('captured_at', '<', $entry->started_at)
+                    ->orWhere('captured_at', '>', $entry->ended_at);
+            })
+            ->count();
     }
 
     private function visibleTo(TimeEntriesBuilder $query, TimeSubjectDTO $subject): TimeEntriesBuilder

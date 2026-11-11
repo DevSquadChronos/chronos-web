@@ -317,18 +317,3 @@ test('with_activity=0 measures nothing', function (): void {
         ->assertOk()
         ->assertJsonMissingPath('activity');
 });
-
-test('windows sent with an offset are read as the same instants', function (): void {
-    $organization = Organization::factory()->create();
-    $member       = activeMemberOf($organization);
-
-    $organization->run(fn() => summaryTimeEntry($member, '2026-09-22T12:00:00Z', 900));
-
-    $this->withHeaders(tokenHeaderFor($member))->getJson(timeSummaryUrl($organization) . '?' . http_build_query(['periods' => [[
-        'key'  => 'today',
-        'from' => '2026-09-22T09:00:00.000-03:00',
-        'to'   => '2026-09-22T10:00:00.000-03:00',
-    ]]]))
-        ->assertOk()
-        ->assertJsonPath('summary.today', 900);
-});

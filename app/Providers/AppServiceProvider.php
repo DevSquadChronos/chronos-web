@@ -90,10 +90,6 @@ class AppServiceProvider extends ServiceProvider
                 ->by($request->user()?->id ?: $request->ip());
         });
 
-        RateLimiter::for('time-entry-write', function (Request $request) {
-            return Limit::perMinute(30)->by($request->user()?->id ?: $request->ip());
-        });
-
         RateLimiter::for('api-login', function (Request $request) {
             return Limit::perMinute(6)->by($request->string('email') . '|' . $request->ip());
         });

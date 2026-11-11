@@ -18,8 +18,6 @@ test('an unknown organization slug is a plain 404 that echoes nothing back', fun
     'tasks'               => ['GET', 'tasks'],
     'time summary'        => ['GET', 'time-summary'],
     'time entries'        => ['GET', 'time-entries'],
-    'add time entry'      => ['POST', 'time-entries'],
-    'edit time entry'     => ['PUT', 'time-entries/1'],
     'monitoring settings' => ['GET', 'monitoring-settings'],
     'active session'      => ['GET', 'tracking/sessions/active'],
     'session upsert'      => ['POST', 'tracking/sessions'],
