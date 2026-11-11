@@ -59,7 +59,7 @@ function tdConnections(Organization $organization): int
     return DB::table('time_doctor_connections')->where('organization_id', $organization->id)->count();
 }
 
-test('an owner connects with a single eligible company and credentials are stored encrypted', function () {
+test('an owner connects with a single eligible company and credentials are stored encrypted', function (): void {
     [$owner, $organization] = tdOwner();
     fakeTimeDoctor([tdCompany('c1', 'Acme'), tdCompany('c2', 'Other', 'user')]);
 
@@ -87,7 +87,7 @@ test('an owner connects with a single eligible company and credentials are store
         ->and($connection->token_expires_at)->not->toBeNull();
 });
 
-test('an organization admin may connect', function () {
+test('an organization admin may connect', function (): void {
     [, $organization] = tdOwner();
     fakeTimeDoctor([tdCompany('c1', 'Acme', 'admin')]);
 
@@ -98,7 +98,7 @@ test('an organization admin may connect', function () {
     expect(tdConnections($organization))->toBe(1);
 });
 
-test('reconnecting updates the single connection', function () {
+test('reconnecting updates the single connection', function (): void {
     [$owner, $organization] = tdOwner();
 
     $organization->run(fn() => TimeDoctorConnection::factory()->withoutCredentials()->create(['company_id' => 'old', 'company_name' => 'Old Co']));
@@ -115,7 +115,7 @@ test('reconnecting updates the single connection', function () {
         ->and($connection->connected_by_user_id)->toBe($owner->id);
 });
 
-test('connect failures show a clear error and save nothing', function (array $companies, ?int $status, ?string $error, string $message) {
+test('connect failures show a clear error and save nothing', function (array $companies, ?int $status, ?string $error, string $message): void {
     [$owner, $organization] = tdOwner();
     fakeTimeDoctor($companies, $status, $error);
 
@@ -135,7 +135,7 @@ test('connect failures show a clear error and save nothing', function (array $co
     'server error'      => [[], 500, null, 'Time Doctor could not be reached. Try again in a few minutes.'],
 ]);
 
-test('a failed attempt drops a pending company pick', function () {
+test('a failed attempt drops a pending company pick', function (): void {
     [$owner, $organization] = tdOwner();
     fakeTimeDoctor([tdCompany('c1', 'Acme'), tdCompany('c2', 'Beta')]);
 
@@ -150,7 +150,7 @@ test('a failed attempt drops a pending company pick', function () {
     expect(session()->has('time_doctor_pending_connect'))->toBeFalse();
 });
 
-test('credentials are validated', function () {
+test('credentials are validated', function (): void {
     [$owner, $organization] = tdOwner();
 
     actingAs($owner)
@@ -158,7 +158,7 @@ test('credentials are validated', function () {
         ->assertSessionHasErrors(['email' => 'Enter a valid email address.', 'password' => 'Enter the Time Doctor password.']);
 });
 
-test('several eligible companies ask for a pick and save only after the choice', function () {
+test('several eligible companies ask for a pick and save only after the choice', function (): void {
     [$owner, $organization] = tdOwner();
     fakeTimeDoctor([tdCompany('c1', 'Acme'), tdCompany('c2', 'Beta', 'admin'), tdCompany('c3', 'Gamma', 'user')]);
 
@@ -191,7 +191,7 @@ test('several eligible companies ask for a pick and save only after the choice',
         ->assertInertia(fn(Assert $page) => $page->where('timeDoctorCompanies', null));
 });
 
-test('a company the account does not administer is refused', function (string $companyId) {
+test('a company the account does not administer is refused', function (string $companyId): void {
     [$owner, $organization] = tdOwner();
     fakeTimeDoctor([tdCompany('c1', 'Acme'), tdCompany('c2', 'Beta'), tdCompany('c3', 'Gamma', 'user')]);
 
@@ -203,7 +203,7 @@ test('a company the account does not administer is refused', function (string $c
     expect(tdConnections($organization))->toBe(0);
 })->with(['non-admin company' => 'c3', 'unknown company' => 'zzz']);
 
-test('a company pick fails when the account lost admin rights meanwhile', function () {
+test('a company pick fails when the account lost admin rights meanwhile', function (): void {
     [$owner, $organization] = tdOwner();
     fakeTimeDoctor([tdCompany('c1', 'Acme'), tdCompany('c2', 'Beta')]);
 
@@ -217,7 +217,7 @@ test('a company pick fails when the account lost admin rights meanwhile', functi
     expect(tdConnections($organization))->toBe(0);
 });
 
-test('a stale or missing pending sign-in asks to sign in again', function () {
+test('a stale or missing pending sign-in asks to sign in again', function (): void {
     [$owner, $organization] = tdOwner();
     fakeTimeDoctor([tdCompany('c1', 'Acme'), tdCompany('c2', 'Beta')]);
 
@@ -235,7 +235,7 @@ test('a stale or missing pending sign-in asks to sign in again', function () {
     expect(tdConnections($organization))->toBe(0);
 });
 
-test('a pending sign-in whose token expired asks to sign in again', function () {
+test('a pending sign-in whose token expired asks to sign in again', function (): void {
     [$owner, $organization] = tdOwner();
     fakeTimeDoctor([tdCompany('c1', 'Acme'), tdCompany('c2', 'Beta')]);
 
@@ -251,7 +251,7 @@ test('a pending sign-in whose token expired asks to sign in again', function () 
         ->and(session()->has('time_doctor_pending_connect'))->toBeFalse();
 });
 
-test('a pending sign-in does not carry over to another user', function () {
+test('a pending sign-in does not carry over to another user', function (): void {
     [$owner, $organization] = tdOwner();
     fakeTimeDoctor([tdCompany('c1', 'Acme'), tdCompany('c2', 'Beta')]);
 
@@ -266,7 +266,7 @@ test('a pending sign-in does not carry over to another user', function () {
     expect(tdConnections($organization))->toBe(0);
 });
 
-test('members without owner or admin role are forbidden', function (string $route) {
+test('members without owner or admin role are forbidden', function (string $route): void {
     [, $organization] = tdOwner();
     fakeTimeDoctor([tdCompany('c1', 'Acme')]);
 

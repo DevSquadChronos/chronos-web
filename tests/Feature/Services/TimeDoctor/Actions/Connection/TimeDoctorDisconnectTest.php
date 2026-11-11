@@ -18,7 +18,7 @@ function disconnectRoute(object $organization): string
     return route('integrations.time-doctor.destroy', ['organization' => $organization->slug]);
 }
 
-test('an owner disconnects and imported data stays', function () {
+test('an owner disconnects and imported data stays', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -48,7 +48,7 @@ test('an owner disconnects and imported data stays', function () {
         ->and(DB::table('time_doctor_imports')->where('id', $import->id)->value('time_doctor_connection_id'))->toBeNull();
 });
 
-test('disconnecting drops a pending company pick', function () {
+test('disconnecting drops a pending company pick', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $organization->run(fn() => TimeDoctorConnection::factory()->create());
@@ -58,13 +58,13 @@ test('disconnecting drops a pending company pick', function () {
     expect(session()->has('time_doctor_pending_connect'))->toBeFalse();
 });
 
-test('disconnecting when not connected is a 404', function () {
+test('disconnecting when not connected is a 404', function (): void {
     $owner = User::factory()->withOrganization()->create();
 
     actingAs($owner)->delete(disconnectRoute($owner->currentOrganization))->assertNotFound();
 });
 
-test('members without owner or admin role are forbidden', function () {
+test('members without owner or admin role are forbidden', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $organization->run(fn() => TimeDoctorConnection::factory()->create());
@@ -76,7 +76,7 @@ test('members without owner or admin role are forbidden', function () {
     expect(DB::table('time_doctor_connections')->count())->toBe(1);
 });
 
-test('another organization cannot disconnect this connection', function () {
+test('another organization cannot disconnect this connection', function (): void {
     $ownerA = User::factory()->withOrganization()->create();
     $ownerB = User::factory()->withOrganization()->create();
 
