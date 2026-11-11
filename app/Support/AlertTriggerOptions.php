@@ -28,4 +28,16 @@ final class AlertTriggerOptions
     public const array IDLE_AFTER_HOURS = ['0.5', '1', '2', '3', '4', '6'];
 
     public const string DEFAULT_IDLE_AFTER_HOURS = '2';
+
+    /** QA-only extra "Repeat every" windows below the normal minimum, in hours: 6 and 12 minutes. */
+    public const array EVERY_HOURS_QA = ['0.1', '0.2'];
+
+    /** QA-only extra estimate thresholds below the normal minimum, as percentages of the estimate. */
+    public const array THRESHOLDS_QA = [1, 2, 5];
+
+    /** QA-only extra idle percentages below the normal minimum. */
+    public const array IDLE_PERCENTS_QA = [1, 5, 10];
+
+    /** QA-only extra "Start checking after" windows below the normal minimum, in hours: 6 and 12 minutes. */
+    public const array IDLE_AFTER_HOURS_QA = ['0.1', '0.2'];
 }

@@ -54,11 +54,15 @@ export function fillExampleValues(message: string): string {
 }
 
 export function hoursLabel(hours: string): string {
-    if (hours === '0.5') {
-        return '30 minutes';
+    const value = Number(hours);
+
+    if (value < 1) {
+        const minutes = Math.round(value * 60);
+
+        return `${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`;
     }
 
-    return hours === '1' ? '1 hour' : `${hours} hours`;
+    return value === 1 ? '1 hour' : `${hours} hours`;
 }
 
 /** Adds a variable at the end of the message, separated by a space, without going over the limit. */

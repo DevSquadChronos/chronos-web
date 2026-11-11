@@ -49,7 +49,7 @@ export const integrations: readonly Integration[] = [
         description:
             'Show meetings next to tracked time and turn events into entries.',
         icon: CalendarDays,
-        comingSoon: true,
+        comingSoon: false,
     },
     {
         id: 'slack',

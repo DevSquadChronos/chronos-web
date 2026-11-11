@@ -1,59 +1,38 @@
-import { ImageOffIcon, KeyboardIcon, MouseIcon } from 'lucide-react';
-import CapturePreviewDialog from '@/components/screencasts/capture-preview-dialog';
+import { ImageOffIcon } from 'lucide-react';
+import ActivityBar from '@/components/screencasts/activity-bar';
 import { Checkbox } from '@/components/ui/checkbox';
 import { cn } from '@/lib/utils';
-import type { CaptureGroup } from '@/types/screencasts';
+import type { ActivityPeak, CaptureGroup } from '@/types/screencasts';
 
 function formatTime(capturedAt: string, timezone: string): string {
-    return new Intl.DateTimeFormat('en-GB', {
-        hour: '2-digit',
+    return new Intl.DateTimeFormat('en-US', {
+        hour: 'numeric',
         minute: '2-digit',
-        hour12: false,
+        hour12: true,
         timeZone: timezone,
     }).format(new Date(capturedAt));
-}
-
-function ActivityBar({
-    icon: Icon,
-    percent,
-    label,
-}: Readonly<{
-    icon: typeof KeyboardIcon;
-    percent: number | null;
-    label: string;
-}>) {
-    return (
-        <div
-            className="flex items-center gap-1"
-            aria-label={`${label} activity${percent === null ? ': no data' : `: ${percent}%`}`}
-        >
-            <Icon className="size-3.5 shrink-0 text-slate-400 dark:text-slate-500" />
-            <div className="h-1.5 w-10 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
-                <div
-                    className="h-full rounded-full bg-indigo-500 dark:bg-indigo-400"
-                    style={{ width: `${percent ?? 0}%` }}
-                />
-            </div>
-        </div>
-    );
 }
 
 type Props = Readonly<{
     group: CaptureGroup;
     timezone: string;
     multiDisplaySpan: string;
+    peak: ActivityPeak | undefined;
     selectedIds: ReadonlySet<number>;
     selectable: boolean;
     onSelectChange: (captureIds: number[], selected: boolean) => void;
+    onOpen: () => void;
 }>;
 
 export default function CaptureCard({
     group,
     timezone,
     multiDisplaySpan,
+    peak,
     selectedIds,
     selectable,
     onSelectChange,
+    onOpen,
 }: Props) {
     const { captures } = group;
     const multiDisplay = captures.length > 1;
@@ -66,88 +45,92 @@ export default function CaptureCard({
               ? true
               : 'indeterminate';
     const time = formatTime(group.capturedAt, timezone);
+    const [primary] = captures;
 
     return (
         <div
             className={cn(
-                'group relative overflow-hidden rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900',
+                'group relative overflow-hidden rounded-2xl border border-border bg-card transition-[border-color,box-shadow] hover:border-input',
                 multiDisplay && multiDisplaySpan,
+                checked === true &&
+                    'border-ring ring-[3px] ring-ring/25 hover:border-ring',
             )}
         >
             {selectable && (
-                <div className="absolute top-2 right-2 z-10">
+                <div className="absolute top-3 right-3 z-10 flex rounded-[6px] bg-card p-1">
                     <Checkbox
+                        className="size-5 rounded-[6px] border-input [&_svg]:size-3.5"
                         checked={checked}
                         onCheckedChange={(next) =>
                             onSelectChange(captureIds, next === true)
                         }
-                        aria-label="Select capture"
+                        aria-label={`Select screencast from ${time}`}
                     />
                 </div>
             )}
 
             <div
                 className={cn(
-                    'flex w-full items-center justify-center bg-slate-100 dark:bg-slate-800',
-                    multiDisplay ? 'gap-0.5' : 'aspect-video',
+                    'flex w-full items-center justify-center border-b border-border bg-muted',
+                    multiDisplay ? 'gap-0.5' : 'aspect-[16/10]',
                 )}
                 style={
                     multiDisplay
-                        ? { aspectRatio: `${16 * captures.length} / 9` }
+                        ? { aspectRatio: `${16 * captures.length} / 10` }
                         : undefined
                 }
             >
                 {captures.map((capture, position) =>
                     capture.thumbnailUrl ? (
-                        <CapturePreviewDialog
+                        <button
                             key={capture.id}
-                            imageUrl={capture.thumbnailUrl}
-                            capturedAt={capture.capturedAt}
-                            timezone={timezone}
+                            type="button"
+                            onClick={onOpen}
+                            aria-label={
+                                multiDisplay
+                                    ? `Preview screen ${position + 1} of the capture from ${time}`
+                                    : `Preview capture from ${time}`
+                            }
+                            className="relative min-w-0 flex-1 cursor-zoom-in self-stretch focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none focus-visible:ring-inset"
                         >
-                            <button
-                                type="button"
-                                aria-label={
-                                    multiDisplay
-                                        ? `Preview screen ${position + 1} of the capture from ${time}`
-                                        : `Preview capture from ${time}`
-                                }
-                                className="relative min-w-0 flex-1 cursor-zoom-in self-stretch focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none focus-visible:ring-inset"
-                            >
-                                <img
-                                    src={capture.thumbnailUrl}
-                                    alt=""
-                                    className={cn(
-                                        'absolute inset-0 size-full object-cover',
-                                    )}
-                                    loading="lazy"
-                                />
-                            </button>
-                        </CapturePreviewDialog>
+                            <img
+                                src={capture.thumbnailUrl}
+                                alt=""
+                                className="absolute inset-0 size-full object-cover"
+                                loading="lazy"
+                            />
+                        </button>
                     ) : (
-                        <ImageOffIcon
+                        <button
                             key={capture.id}
-                            className="size-8 text-slate-300 dark:text-slate-600"
-                        />
+                            type="button"
+                            onClick={onOpen}
+                            aria-label={`Preview capture from ${time}`}
+                            className="flex min-w-0 flex-1 cursor-zoom-in items-center justify-center self-stretch focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none focus-visible:ring-inset"
+                        >
+                            <ImageOffIcon className="size-8 text-muted-foreground" />
+                        </button>
                     ),
                 )}
             </div>
 
-            <div className="flex items-center justify-between gap-4 p-2">
-                <span className="font-mono text-xs whitespace-nowrap text-slate-500 dark:text-slate-400">
+            <div className="mt-4 flex flex-col gap-2 px-4 pt-3 pb-4">
+                <span className="text-sm/5 font-semibold text-foreground tabular-nums">
                     {time}
                 </span>
 
-                <div className="flex items-center gap-2">
+                <div className="grid grid-cols-2 gap-4">
                     <ActivityBar
-                        icon={KeyboardIcon}
-                        percent={captures[0].keyboardActivityPercent}
-                        label="Keyboard"
+                        kind="keyboard"
+                        count={primary.keystrokes}
+                        peak={peak?.keystrokes ?? null}
+                        durationSeconds={primary.durationSeconds}
                     />
                     <ActivityBar
-                        icon={MouseIcon}
-                        percent={captures[0].mouseActivityPercent}
-                        label="Mouse"
+                        kind="mouse"
+                        count={primary.mouseMovements}
+                        peak={peak?.mouseMovements ?? null}
+                        durationSeconds={primary.durationSeconds}
                     />
                 </div>
             </div>

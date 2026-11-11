@@ -7,24 +7,28 @@ namespace App\Http\Controllers\Settings;
 use App\Models\JiraConnection;
 use App\Models\Organization;
 use App\Models\OrganizationApiKey;
-use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
+use App\Models\User;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class IntegrationsController
 {
-    use AuthorizesRequests;
-
-    public function index(): Response
+    public function index(Request $request): Response
     {
         /** @var Organization $organization */
         $organization = tenant();
 
-        $this->authorize('manageIntegrations', $organization);
+        /** @var User $user */
+        $user       = $request->user();
+        $connection = $user->googleCalendarConnection;
+
+        $canManageIntegrations = $user->can('manageIntegrations', $organization);
 
         return Inertia::render('organization-settings/integrations', [
-            'jiraConnected' => JiraConnection::query()->exists(),
-            'externalApi'   => $this->externalApi(),
+            'jiraConnected'  => $canManageIntegrations && JiraConnection::query()->exists(),
+            'googleCalendar' => $connection === null ? null : ['email' => $connection->google_email],
+            'externalApi'    => $canManageIntegrations ? $this->externalApi() : null,
         ]);
     }
 
