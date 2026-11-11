@@ -187,6 +187,8 @@ class ProcessTrackingSubmissions implements ShouldQueue
             [
                 'mouse_activity_percent'    => (int) $submission->payload['mouse_activity_percent'],
                 'keyboard_activity_percent' => (int) $submission->payload['keyboard_activity_percent'],
+                'keystrokes'                => $submission->payload['keystrokes'] ?? null,
+                'mouse_movements'           => $submission->payload['mouse_movements'] ?? null,
             ],
         );
     }

@@ -65,7 +65,7 @@ class UpsertTrackingSession
             ->keyBy(fn(TrackingSessionPeriod $period): string => $this->instantKey($period->started_at));
 
         $entries   = $this->entriesOf($existing);
-        $discarded = $this->discardedSecondsByEntry($entries->keys()->all());
+        $discarded = Screenshot::discardedSecondsByEntry($entries->keys()->all());
 
         $submitted = [];
         $changes   = [];
@@ -189,29 +189,6 @@ class UpsertTrackingSession
         $entries = TimeEntry::query()->whereKey($entryIds)->get()->keyBy('id');
 
         return $entries;
-    }
-
-    /**
-     * @param  array<int, int>   $entryIds
-     * @return array<int, int>
-     */
-    private function discardedSecondsByEntry(array $entryIds): array
-    {
-        if ($entryIds === []) {
-            return [];
-        }
-
-        /** @var array<int, int> $totals */
-        $totals = Screenshot::query()
-            ->onlyTrashed()
-            ->whereIn('time_entry_id', $entryIds)
-            ->groupBy('time_entry_id')
-            ->selectRaw('time_entry_id, sum(duration_seconds) as discarded_seconds')
-            ->pluck('discarded_seconds', 'time_entry_id')
-            ->map(fn(mixed $seconds): int => (int) $seconds)
-            ->all();
-
-        return $totals;
     }
 
     private function projectIdFor(TrackingSession $session): int
