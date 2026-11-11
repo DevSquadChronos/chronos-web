@@ -100,7 +100,9 @@ export function TimeEntryReadRow({
                 {formatDashboardDuration(entry.trackedSeconds)}
             </Cell>
             <Cell className={cn('max-w-56 truncate', muted)}>
-                <span title={entry.project.name}>{entry.project.name}</span>
+                <span title={entry.project?.name ?? 'PTO'}>
+                    {entry.project?.name ?? 'PTO'}
+                </span>
             </Cell>
             <Cell className={cn('max-w-56 truncate', muted)}>
                 <span title={entry.task?.title}>
@@ -248,9 +250,12 @@ export function TimeEntryEditRow({
     onConfirm,
 }: EditProps) {
     const copyFrom = (neighbor: EntryRow | null): (() => void) | undefined => {
+        const neighborProjectId = neighbor?.project?.id;
+
         if (
             neighbor === null ||
-            !projects.some((option) => option.id === neighbor.project.id)
+            neighborProjectId === undefined ||
+            !projects.some((option) => option.id === neighborProjectId)
         ) {
             return undefined;
         }
@@ -258,7 +263,7 @@ export function TimeEntryEditRow({
         return () =>
             onChange({
                 ...draft,
-                projectId: String(neighbor.project.id),
+                projectId: String(neighborProjectId),
                 taskId:
                     neighbor.task === null || neighbor.task.isAdHoc
                         ? null
