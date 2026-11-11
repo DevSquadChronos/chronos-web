@@ -4,6 +4,13 @@ declare(strict_types = 1);
 
 namespace App\Enums;
 
+use App\Services\TimeDoctor\Jobs\ImportTimeDoctorMemberships;
+use App\Services\TimeDoctor\Jobs\ImportTimeDoctorProjects;
+use App\Services\TimeDoctor\Jobs\ImportTimeDoctorTasks;
+use App\Services\TimeDoctor\Jobs\ImportTimeDoctorUsers;
+use App\Services\TimeDoctor\Jobs\ImportTimeDoctorWorklogs;
+use Illuminate\Contracts\Queue\ShouldQueue;
+
 enum TimeDoctorImportPhase: string
 {
     case Users       = 'users';
@@ -23,9 +30,16 @@ enum TimeDoctorImportPhase: string
         return count(self::cases());
     }
 
-    public function next(): ?self
+    /** How many phases come before this one. */
+    public function position(): int
     {
-        return self::cases()[array_search($this, self::cases(), true) + 1] ?? null;
+        return (int) array_search($this, self::cases(), true);
+    }
+
+    /** @return list<self> this phase and every later one, in run order */
+    public function remaining(): array
+    {
+        return array_slice(self::cases(), $this->position());
     }
 
     public function entity(): TimeDoctorImportEntity
@@ -36,6 +50,22 @@ enum TimeDoctorImportPhase: string
             self::Tasks       => TimeDoctorImportEntity::Task,
             self::Worklogs    => TimeDoctorImportEntity::TimeEntry,
             self::Memberships => TimeDoctorImportEntity::ProjectMember,
+        };
+    }
+
+    /**
+     * The job that imports this phase. The match is exhaustive, so a new phase without a job fails static analysis.
+     *
+     * @return class-string<ShouldQueue>
+     */
+    public function job(): string
+    {
+        return match ($this) {
+            self::Users       => ImportTimeDoctorUsers::class,
+            self::Projects    => ImportTimeDoctorProjects::class,
+            self::Tasks       => ImportTimeDoctorTasks::class,
+            self::Worklogs    => ImportTimeDoctorWorklogs::class,
+            self::Memberships => ImportTimeDoctorMemberships::class,
         };
     }
 }

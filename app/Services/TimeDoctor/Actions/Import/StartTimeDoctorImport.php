@@ -6,18 +6,19 @@ namespace App\Services\TimeDoctor\Actions\Import;
 
 use App\Enums\TimeDoctorImportPhase;
 use App\Enums\TimeDoctorImportStatus;
-use App\Models\Organization;
 use App\Models\TimeDoctorImport;
 use App\Models\User;
 use App\Services\TimeDoctor\Actions\Connection\LockTimeDoctorConnectionForImport;
 use App\Services\TimeDoctor\Exceptions\TimeDoctorImportRejected;
-use App\Services\TimeDoctor\Jobs\RunTimeDoctorImportJob;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 
 class StartTimeDoctorImport
 {
-    public function __construct(private readonly LockTimeDoctorConnectionForImport $lockConnection) {}
+    public function __construct(
+        private readonly LockTimeDoctorConnectionForImport $lockConnection,
+        private readonly QueueTimeDoctorImport $queueImport,
+    ) {}
 
     /** @throws TimeDoctorImportRejected */
     public function handle(User $user, ?CarbonInterface $startDate): TimeDoctorImport
@@ -36,10 +37,7 @@ class StartTimeDoctorImport
             ]);
         });
 
-        /** @var Organization $organization */
-        $organization = tenant();
-
-        RunTimeDoctorImportJob::dispatch($organization, $import->id);
+        $this->queueImport->handle($import);
 
         return $import;
     }
