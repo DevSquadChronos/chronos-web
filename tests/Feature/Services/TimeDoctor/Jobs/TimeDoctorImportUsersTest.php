@@ -62,7 +62,7 @@ test('a user without email is skipped and listed', function (): void {
     ]])]);
 
     $summary = $this->runTimeDoctorEntities($organization, $connection)->import_summary;
-    $items  = $summary['skipped']['items'];
+    $items   = $summary['skipped']['items'];
 
     expect($summary['counts']['user']['skipped'])->toBe(2)
         ->and($summary['counts']['user']['failed'])->toBe(0)

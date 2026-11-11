@@ -76,11 +76,14 @@ trait InteractsWithTimeDoctor
         return $organization->run(fn(): TimeDoctorConnection => TimeDoctorConnection::query()->firstOrFail());
     }
 
-    /** Works the long-timeout queue until it is empty, moving the clock past each retry backoff. */
+    /**
+     * Works the long-timeout queue until it is empty, moving the clock past each retry backoff. The worker runs inside the
+     * test process, whose memory is the whole loaded suite, so the default 128 MB limit would stop it after every job.
+     */
     protected function drainTimeDoctorQueue(): void
     {
         for ($round = 0; $round < 5; $round++) {
-            Artisan::call('queue:work', ['connection' => 'database', '--queue' => 'long-timeout', '--stop-when-empty' => true, '--sleep' => 0]);
+            Artisan::call('queue:work', ['connection' => 'database', '--queue' => 'long-timeout', '--stop-when-empty' => true, '--sleep' => 0, '--memory' => PHP_INT_MAX]);
 
             if (!DB::table('jobs')->exists()) {
                 return;
@@ -88,5 +91,7 @@ trait InteractsWithTimeDoctor
 
             $this->travel(10)->minutes();
         }
+
+        $this->assertFalse(DB::table('jobs')->exists(), 'The Time Doctor import queue was not drained: ' . DB::table('jobs')->count() . ' jobs left.');
     }
 }

@@ -183,7 +183,7 @@ test('re-running creates nothing new and updates changed values', function (): v
         ->and($second['counts']['time_entry'])->toEqual(['created' => 0, 'updated' => 0, 'skipped' => 0, 'failed' => 0]);
 
     $rows[0]['time'] = 7200;
-    $third = $this->runTimeDoctorEntities($organization, $connection, TD_FIRST_WEEK)->import_summary;
+    $third           = $this->runTimeDoctorEntities($organization, $connection, TD_FIRST_WEEK)->import_summary;
 
     expect(importedEntries($organization))->toHaveCount(1)
         ->and(importedEntries($organization)[0]->tracked_seconds)->toBe(7200)

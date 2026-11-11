@@ -78,7 +78,7 @@ test('a rename colliding with another project is listed and the import continues
         ]])]);
 
     $summary = $this->runTimeDoctorEntities($organization, $connection)->import_summary;
-    $item   = $summary['failed']['items'][0];
+    $item    = $summary['failed']['items'][0];
 
     expect($summary['failed']['items'])->toHaveCount(1)
         ->and($item['externalId'])->toBe('p1')

@@ -22,7 +22,7 @@ test('tasks are created in their imported project with exact titles', function (
     ]])]);
 
     $summary = $this->runTimeDoctorEntities($organization, $connection)->import_summary;
-    $tasks  = $organization->run(fn() => Task::query()->orderBy('time_doctor_id')->get());
+    $tasks   = $organization->run(fn() => Task::query()->orderBy('time_doctor_id')->get());
 
     expect($tasks)->toHaveCount(2)
         ->and($tasks[0]->title)->toBe('[Dev] Login page')
@@ -44,7 +44,7 @@ test('tasks without a project or with an unknown project are skipped and listed'
     ]])]);
 
     $summary = $this->runTimeDoctorEntities($organization, $connection)->import_summary;
-    $items  = $summary['skipped']['items'];
+    $items   = $summary['skipped']['items'];
 
     expect($summary['counts']['task'])->toEqual(['created' => 1, 'updated' => 0, 'skipped' => 2, 'failed' => 0])
         ->and(array_column($items, 'externalId'))->toBe(['t1', 't2'])
