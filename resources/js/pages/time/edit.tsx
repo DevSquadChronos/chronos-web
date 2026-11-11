@@ -1,6 +1,7 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
 import TimelineBar from '@/components/dashboard/user/timeline-bar';
+import PageHeader from '@/components/page-header';
 import DatePicker from '@/components/time/date-picker';
 import MemberSelect from '@/components/time/member-select';
 import TimeEntriesTable from '@/components/time/time-entries-table';
@@ -97,17 +98,15 @@ export default function EditTime({
         <>
             <Head title="Edit time" />
 
-            <div className="flex flex-col gap-5 pt-7 pr-8 pb-7 pl-5 font-sans">
-                <header className="flex min-w-0 flex-col gap-1">
-                    <h1 className="text-3xl/9 font-extrabold tracking-[-0.025em] text-foreground">
-                        Edit time
-                    </h1>
-                    <p className="text-sm/5 font-medium text-pretty text-muted-foreground">
-                        {!viewingSelf && selectedMember !== undefined
+            <div className="flex flex-col gap-4">
+                <PageHeader
+                    title="Edit time"
+                    description={
+                        !viewingSelf && selectedMember !== undefined
                             ? `Viewing ${selectedMember.name}'s day. Edited rows are marked as adjusted.`
-                            : 'Review the day, then fix or add intervals. Edited rows are marked as adjusted.'}
-                    </p>
-                </header>
+                            : 'Review the day, then fix or add intervals. Edited rows are marked as adjusted.'
+                    }
+                />
 
                 <div
                     role="toolbar"
@@ -211,7 +210,7 @@ export default function EditTime({
     );
 }
 
-EditTime.layout = { fullWidth: true, scene: true };
+EditTime.layout = { scene: true };
 
 const SHORTCUTS = [
     { keys: '↑ ↓', action: 'Move between entries' },

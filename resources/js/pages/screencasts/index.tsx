@@ -1,5 +1,6 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { useEffect, useMemo, useState } from 'react';
+import PageHeader from '@/components/page-header';
 import PaginationFooter from '@/components/pagination-footer';
 import DeleteCapturesDialog from '@/components/screencasts/delete-captures-dialog';
 import HourGroup from '@/components/screencasts/hour-group';
@@ -266,54 +267,55 @@ export default function ScreencastsIndex({
         <>
             <Head title="Screencasts" />
 
-            <div className="flex flex-col gap-3 @min-[768px]:flex-row @min-[768px]:items-center @min-[768px]:justify-between">
-                <h1 className="text-2xl font-bold">Screencasts</h1>
+            <PageHeader
+                title="Screencasts"
+                actions={
+                    <>
+                        {members !== null && (
+                            <MemberSelect
+                                members={members}
+                                selectedMemberId={selectedMemberId}
+                                viewingSelf={viewingSelf}
+                                onSelect={goToMember}
+                            />
+                        )}
 
-                <div className="flex flex-wrap items-center gap-2">
-                    {members !== null && (
-                        <MemberSelect
-                            members={members}
-                            selectedMemberId={selectedMemberId}
-                            viewingSelf={viewingSelf}
-                            onSelect={goToMember}
+                        <TimezoneSelect
+                            organization={organization.slug}
+                            timezone={timezone}
+                            readOnly={!viewingSelf}
                         />
-                    )}
 
-                    <TimezoneSelect
-                        organization={organization.slug}
-                        timezone={timezone}
-                        readOnly={!viewingSelf}
-                    />
+                        <RangeSwitcher
+                            view={view}
+                            rangeStart={rangeStart}
+                            rangeEnd={rangeEnd}
+                            timezone={timezone}
+                            maxRangeDays={maxRangeDays}
+                            onRangeSelect={goToRange}
+                            onShortcut={goToShortcut}
+                            onStep={step}
+                        />
 
-                    <RangeSwitcher
-                        view={view}
-                        rangeStart={rangeStart}
-                        rangeEnd={rangeEnd}
-                        timezone={timezone}
-                        maxRangeDays={maxRangeDays}
-                        onRangeSelect={goToRange}
-                        onShortcut={goToShortcut}
-                        onStep={step}
-                    />
-
-                    {timeWindow !== null && (
-                        <span className="inline-flex h-9 items-center gap-2 rounded-lg border border-slate-200 bg-white pr-1 pl-3 text-sm font-medium dark:border-slate-700 dark:bg-slate-900">
-                            <span className="font-mono tabular-nums">
-                                {timeWindow.from} – {timeWindow.to}
+                        {timeWindow !== null && (
+                            <span className="inline-flex h-9 items-center gap-2 rounded-lg border border-slate-200 bg-white pr-1 pl-3 text-sm font-medium dark:border-slate-700 dark:bg-slate-900">
+                                <span className="font-mono tabular-nums">
+                                    {timeWindow.from} – {timeWindow.to}
+                                </span>
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        goTo({ view: 'day', date: rangeStart })
+                                    }
+                                    className="rounded-md px-2 py-1 text-xs font-bold text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
+                                >
+                                    Whole day
+                                </button>
                             </span>
-                            <button
-                                type="button"
-                                onClick={() =>
-                                    goTo({ view: 'day', date: rangeStart })
-                                }
-                                className="rounded-md px-2 py-1 text-xs font-bold text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
-                            >
-                                Whole day
-                            </button>
-                        </span>
-                    )}
-                </div>
-            </div>
+                        )}
+                    </>
+                }
+            />
 
             <Tabs
                 value={tab}

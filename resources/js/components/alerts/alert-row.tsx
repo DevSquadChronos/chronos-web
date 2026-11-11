@@ -112,9 +112,9 @@ export default function AlertRow({
                 </Link>
             </td>
             <td className={ALERT_CELL_CLASSES}>
-                <Badge variant="tint">
+                <Badge variant="tint" className="max-w-full">
                     <TypeIcon aria-hidden="true" />
-                    {alert.typeLabel}
+                    <span className="truncate">{alert.typeLabel}</span>
                 </Badge>
             </td>
             <td className={ALERT_CELL_CLASSES}>

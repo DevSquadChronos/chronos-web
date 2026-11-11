@@ -6,6 +6,7 @@ import ActiveMembersTable from '@/components/members/active-members-table';
 import AllowedDomainsTab from '@/components/members/allowed-domains-tab';
 import MembersFilterBar from '@/components/members/members-filter-bar';
 import PendingInvitationsTable from '@/components/members/pending-invitations-table';
+import PageHeader from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
@@ -141,23 +142,16 @@ export default function Members({
         <>
             <Head title="Members" />
 
-            <div className="flex flex-col gap-3 @min-[1024px]:flex-row @min-[1024px]:items-center @min-[1024px]:justify-between">
-                <div>
-                    <h1 className="text-2xl font-bold">Members</h1>
-                    <p className="mt-2 text-muted-foreground">
-                        People in your organization, and invitations waiting to
-                        be accepted.
-                    </p>
-                </div>
-
-                <Button
-                    onClick={() => setInviteOpen(true)}
-                    className="w-full @min-[1024px]:w-fit"
-                >
-                    <UserRoundPlus />
-                    Invite Members
-                </Button>
-            </div>
+            <PageHeader
+                title="Members"
+                description="People in your organization, and invitations waiting to be accepted."
+                actions={
+                    <Button size="sm" onClick={() => setInviteOpen(true)}>
+                        <UserRoundPlus />
+                        Invite Members
+                    </Button>
+                }
+            />
 
             <Tabs
                 value={tab}
