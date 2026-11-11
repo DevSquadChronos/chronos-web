@@ -96,7 +96,7 @@ export default function CompanyDashboard() {
                     <SectionTitle>Where time went</SectionTitle>
                     <KpiCards />
                     <div className="grid grid-cols-1 gap-4 @min-[1100px]:grid-cols-2">
-                        <TimeByProjectTable organization={organization} />
+                        <TimeByProjectTable />
                         <TimeAllocationCard />
                     </div>
                 </section>

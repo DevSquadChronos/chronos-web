@@ -60,3 +60,26 @@ test('the team filter only counts that role', function (): void {
     expect($payload['totalProjects'])->toBe(1)
         ->and($payload['rows'][0]['people'])->toBe(1);
 });
+
+test('lists every project for the selected period and team when asked for all of them', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $developer    = activeMemberOf($organization);
+    $manager      = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
+    $day          = CarbonImmutable::parse('2026-11-03 09:00', 'UTC');
+
+    $projects = $organization->run(fn() => collect(range(1, 8))
+        ->map(fn(int $rank) => Project::factory()->create(['name' => "Project {$rank}"])));
+
+    foreach ($projects->take(7) as $index => $project) {
+        userDashboardEntry($organization, $developer, $day, (7 - $index) * 3600, ['project_id' => $project->id]);
+    }
+
+    userDashboardEntry($organization, $manager, $day, 3600, ['project_id' => $projects[7]->id]);
+    userDashboardEntry($organization, $developer, CarbonImmutable::parse('2026-10-20 09:00', 'UTC'), 3600, ['project_id' => $projects[7]->id]);
+
+    $payload = companyDashboardSlot($owner, 'timeByProjectAll', ['role' => DefaultOrganizationRoles::MEMBER, 'period' => 'week']);
+
+    expect($payload['totalProjects'])->toBe(7)
+        ->and(collect($payload['rows'])->pluck('name')->all())->toBe(['Project 1', 'Project 2', 'Project 3', 'Project 4', 'Project 5', 'Project 6', 'Project 7']);
+});

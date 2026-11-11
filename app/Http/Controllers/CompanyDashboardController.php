@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Http\Controllers;
 
+use App\Actions\Dashboard\RankCompanyProjects;
 use App\Actions\Dashboard\ResolveCompanyDashboardQuery;
 use App\DTO\Dashboard\CompanyDashboardQueryDTO;
 use App\Enums\CompanyDashboardWidget;
@@ -24,13 +25,14 @@ class CompanyDashboardController
         $query = $resolveQuery->handle($organization, $request);
 
         return Inertia::render('dashboard/company', [
-            'period'      => $query->window->period,
-            'window'      => [...$query->window->toArray(), 'days' => count($query->window->days())],
-            'timezone'    => $query->window->timezone,
-            'previous'    => ['startDate' => $query->previous->startDate, 'endDate' => $query->previous->endDate],
-            'filters'     => ['role' => $query->roleSlug],
-            'roles'       => fn() => $this->rolesWithMembers($organization),
-            'companyName' => $organization->name,
+            'period'           => $query->window->period,
+            'window'           => [...$query->window->toArray(), 'days' => count($query->window->days())],
+            'timezone'         => $query->window->timezone,
+            'previous'         => ['startDate' => $query->previous->startDate, 'endDate' => $query->previous->endDate],
+            'filters'          => ['role' => $query->roleSlug],
+            'roles'            => fn() => $this->rolesWithMembers($organization),
+            'companyName'      => $organization->name,
+            'timeByProjectAll' => Inertia::optional(fn() => app(RankCompanyProjects::class)->handle($query, null)),
             ...$this->deferredWidgets($query),
         ]);
     }

@@ -80,6 +80,7 @@ export type CompanyDashboardPageProps = {
     companyName: string;
     kpis?: CompanyKpis;
     timeByProject?: CompanyTimeByProject;
+    timeByProjectAll?: CompanyTimeByProject;
     timeAllocation?: CompanyTimeAllocation;
     utilization?: CompanyUtilization;
     overwork?: CompanyOverwork;

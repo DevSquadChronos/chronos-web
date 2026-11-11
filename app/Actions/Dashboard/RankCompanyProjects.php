@@ -18,8 +18,10 @@ class RankCompanyProjects
 
     public function __construct(private readonly ResolveMemberRoles $resolveMemberRoles) {}
 
-    /** @return array<string, mixed> */
-    public function handle(CompanyDashboardQueryDTO $query): array
+    /**
+     * @return array<string, mixed>
+     */
+    public function handle(CompanyDashboardQueryDTO $query, ?int $limit = self::TOP): array
     {
         $current  = $this->secondsByProjectAndPerson($query->userIds, $query->window);
         $previous = $this->secondsByProjectAndPerson($query->userIds, $query->previous)
@@ -33,7 +35,7 @@ class RankCompanyProjects
         $top = $byProject
             ->map(fn(Collection $rows, int $projectId) => ['projectId' => $projectId, 'seconds' => (int) $rows->sum('seconds'), 'rows' => $rows])
             ->sortByDesc('seconds')
-            ->take(self::TOP);
+            ->when($limit !== null, fn(Collection $projects) => $projects->take($limit));
 
         $names = Project::query()->whereKey($top->keys()->all())->pluck('name', 'id');
 

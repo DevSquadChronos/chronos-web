@@ -1,18 +1,25 @@
-import { usePage } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
+import { ArrowRight } from 'lucide-react';
+import { useState } from 'react';
 import {
     SectionCardHeader,
-    SectionLink,
     TableSkeleton,
 } from '@/components/dashboard/section-card';
 import DashboardWidget from '@/components/dashboard-widget';
-import { index as projectsIndex } from '@/routes/projects';
-import type { CompanyDashboardPageProps } from '@/types/company-dashboard';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogHeader,
+    DialogTitle,
+    DialogTrigger,
+} from '@/components/ui/dialog';
+import type {
+    CompanyDashboardPageProps,
+    CompanyTimeByProject,
+} from '@/types/company-dashboard';
 import ChangeBadge from './change-badge';
 import { formatHours, formatPercentValue } from './format';
-
-type Props = {
-    readonly organization: string;
-};
 
 const TOP = 6;
 
@@ -24,11 +31,17 @@ const CELL_CLASSES = 'px-3 py-3.5 first:pl-6 last:pr-6';
 function ProjectRows() {
     const { timeByProject } = usePage<CompanyDashboardPageProps>().props;
 
-    if (timeByProject === undefined) {
-        return null;
-    }
+    return timeByProject === undefined ? null : (
+        <ProjectsTable rows={timeByProject.rows} />
+    );
+}
 
-    if (timeByProject.rows.length === 0) {
+function ProjectsTable({
+    rows,
+}: {
+    readonly rows: CompanyTimeByProject['rows'];
+}) {
+    if (rows.length === 0) {
         return (
             <p className="rounded-2xl border border-border bg-card py-8 text-center text-sm font-medium text-muted-foreground">
                 No time tracked in this period.
@@ -67,7 +80,7 @@ function ProjectRows() {
                         </tr>
                     </thead>
                     <tbody className="[&>tr:nth-child(even)]:bg-muted/45 dark:[&>tr:nth-child(even)]:bg-white/[0.025]">
-                        {timeByProject.rows.map((row) => (
+                        {rows.map((row) => (
                             <tr
                                 key={row.projectId}
                                 className="border-b border-divider last:border-0"
@@ -124,21 +137,54 @@ function ProjectRows() {
     );
 }
 
-function ViewAllLink({ organization }: Props) {
-    const { timeByProject } = usePage<CompanyDashboardPageProps>().props;
+function ViewAllDialog() {
+    const [loading, setLoading] = useState(false);
+    const { timeByProject, timeByProjectAll } =
+        usePage<CompanyDashboardPageProps>().props;
 
     if (timeByProject === undefined || timeByProject.totalProjects <= TOP) {
         return undefined;
     }
 
+    const handleOpenChange = (open: boolean) => {
+        if (open) {
+            setLoading(true);
+            router.reload({
+                only: ['timeByProjectAll'],
+                onFinish: () => setLoading(false),
+            });
+        }
+    };
+
     return (
-        <SectionLink href={projectsIndex.url({ organization })}>
-            View all {timeByProject.totalProjects} projects
-        </SectionLink>
+        <Dialog onOpenChange={handleOpenChange}>
+            <DialogTrigger className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-1.5 text-[13px]/[18px] font-semibold text-brand transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+                View all {timeByProject.totalProjects} projects
+                <ArrowRight className="size-4" aria-hidden="true" />
+            </DialogTrigger>
+
+            <DialogContent className="sm:max-w-4xl">
+                <DialogHeader>
+                    <DialogTitle>All projects</DialogTitle>
+                    <DialogDescription>
+                        Every project with time tracked in this period and team,
+                        sorted by hours.
+                    </DialogDescription>
+                </DialogHeader>
+
+                {loading || timeByProjectAll === undefined ? (
+                    <TableSkeleton />
+                ) : (
+                    <div className="max-h-[60vh] overflow-y-auto">
+                        <ProjectsTable rows={timeByProjectAll.rows} />
+                    </div>
+                )}
+            </DialogContent>
+        </Dialog>
     );
 }
 
-export default function TimeByProjectTable({ organization }: Props) {
+export default function TimeByProjectTable() {
     const { timeByProject } = usePage<CompanyDashboardPageProps>().props;
     const subtitle =
         timeByProject === undefined
@@ -150,7 +196,7 @@ export default function TimeByProjectTable({ organization }: Props) {
             <SectionCardHeader
                 title="Time by project"
                 subtitle={subtitle}
-                action={<ViewAllLink organization={organization} />}
+                action={<ViewAllDialog />}
             />
             <DashboardWidget slot="timeByProject" fallback={<TableSkeleton />}>
                 <ProjectRows />
