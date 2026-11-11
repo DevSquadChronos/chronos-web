@@ -122,3 +122,14 @@ test('giving a pto entry a project on the edit time page makes it manual', funct
             ->and($fresh->project_id)->toBe($project->id);
     });
 });
+
+test('the user dashboard ranks a pto entry under pto in projects and top tasks', function (): void {
+    $this->travelTo(CarbonImmutable::parse('2026-09-15 18:00:00', 'UTC'));
+
+    $member = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->create(['timezone' => 'UTC']);
+
+    ptoEntryFor($member->currentOrganization, $member);
+
+    expect(userDashboardSlot($member, 'topProjects')['slices'][0]['label'])->toBe('PTO')
+        ->and(userDashboardSlot($member, 'topTasks')['tasks'][0]['projectName'])->toBe('PTO');
+});

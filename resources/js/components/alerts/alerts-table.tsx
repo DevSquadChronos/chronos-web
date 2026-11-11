@@ -13,6 +13,7 @@ type Props = {
     readonly onDelete: (alert: Alert) => void;
     readonly empty?: ReactNode;
     readonly body?: ReactNode;
+    readonly footer?: ReactNode;
 };
 
 export default function AlertsTable({
@@ -22,6 +23,7 @@ export default function AlertsTable({
     onDelete,
     empty,
     body,
+    footer,
 }: Props) {
     const showEmpty = body === undefined && alerts.length === 0;
 
@@ -29,15 +31,15 @@ export default function AlertsTable({
         <div className="overflow-hidden rounded-2xl border border-border bg-card">
             <div className="overflow-x-auto">
                 <table
-                    className="w-full min-w-[880px] table-fixed"
+                    className="w-full min-w-[950px] table-fixed"
                     aria-busy={body === undefined ? undefined : true}
                 >
                     <caption className="sr-only">Alerts</caption>
                     <colgroup>
+                        <col className="w-[31%]" />
+                        <col className="w-[190px]" />
                         <col className="w-[28%]" />
-                        <col className="w-[26%]" />
-                        <col className="w-[24%]" />
-                        <col className="w-[22%]" />
+                        <col className="w-[20%]" />
                         <col className="w-[88px]" />
                         <col className="w-[68px]" />
                     </colgroup>
@@ -90,6 +92,7 @@ export default function AlertsTable({
                     </tbody>
                 </table>
             </div>
+            {body === undefined && footer}
         </div>
     );
 }

@@ -1,8 +1,8 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { ChevronRight } from 'lucide-react';
 import { useState } from 'react';
-import type { ReactNode } from 'react';
 import ConnectJiraSheet from '@/components/organization-settings/connect-jira-sheet';
+import DisconnectGoogleCalendarDialog from '@/components/organization-settings/disconnect-google-calendar-dialog';
 import ExternalApiKeyDialog from '@/components/organization-settings/external-api-key-dialog';
 import IntegrationCard from '@/components/organization-settings/integration-card';
 import InvalidateExternalApiKeyDialog from '@/components/organization-settings/invalidate-external-api-key-dialog';
@@ -10,8 +10,9 @@ import RegenerateExternalApiKeyDialog from '@/components/organization-settings/r
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { integrations } from '@/lib/integrations';
-import type { IntegrationId } from '@/lib/integrations';
+import type { Integration } from '@/lib/integrations';
 import { store as storeExternalApiKey } from '@/routes/integrations/external-api';
+import { connect as connectGoogleCalendar } from '@/routes/integrations/google-calendar';
 import { show as jiraIntegration } from '@/routes/integrations/jira';
 import type { Organization } from '@/types';
 
@@ -23,12 +24,18 @@ type OrganizationApiKey = {
 
 type Props = {
     readonly jiraConnected: boolean;
+    readonly googleCalendar: { email: string } | null;
     readonly externalApi: OrganizationApiKey | null;
 };
 
 type PageProps = {
     organizations: Organization[];
     currentOrganizationId: number | null;
+    can: {
+        organization: {
+            manageIntegrations: boolean;
+        };
+    };
 };
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
@@ -63,10 +70,16 @@ function externalApiMeta(externalApi: OrganizationApiKey): string {
     return `Connected by ${connectedBy} on ${connectedOn} · Last used ${formatLastUsed(externalApi.lastUsedAt)}`;
 }
 
-export default function Integrations({ jiraConnected, externalApi }: Props) {
+export default function Integrations({
+    jiraConnected,
+    googleCalendar,
+    externalApi,
+}: Props) {
     const page = usePage<PageProps>();
-    const { organizations, currentOrganizationId } = page.props;
+    const { organizations, currentOrganizationId, can } = page.props;
     const [connectJiraOpen, setConnectJiraOpen] = useState(false);
+    const [disconnectGoogleCalendarOpen, setDisconnectGoogleCalendarOpen] =
+        useState(false);
     const [dismissedExternalApiKey, setDismissedExternalApiKey] = useState<
         string | null
     >(null);
@@ -113,6 +126,36 @@ export default function Integrations({ jiraConnected, externalApi }: Props) {
         </Button>
     );
 
+    const googleCalendarAction = googleCalendar ? (
+        <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => setDisconnectGoogleCalendarOpen(true)}
+        >
+            Disconnect
+        </Button>
+    ) : (
+        <Button
+            size="sm"
+            variant="outline-neutral"
+            onClick={() =>
+                router.post(
+                    connectGoogleCalendar.url({
+                        organization: currentOrganization.slug,
+                    }),
+                )
+            }
+        >
+            Connect
+        </Button>
+    );
+
+    const visibleIntegrations = can.organization.manageIntegrations
+        ? integrations
+        : integrations.filter(
+              (integration) => integration.id === 'google-calendar',
+          );
+
     const generateExternalApiKey = () =>
         router.visit(
             storeExternalApiKey({ organization: currentOrganization.slug }),
@@ -153,15 +196,29 @@ export default function Integrations({ jiraConnected, externalApi }: Props) {
             </div>
         );
 
-    const connectedById: Partial<Record<IntegrationId, boolean>> = {
-        jira: jiraConnected,
-        'external-api': externalApi !== null,
-    };
-
-    const actionById: Partial<Record<IntegrationId, ReactNode>> = {
-        jira: jiraAction,
-        'external-api': externalApiAction,
-    };
+    function cardState(integration: Integration) {
+        switch (integration.id) {
+            case 'jira':
+                return { connected: jiraConnected, action: jiraAction };
+            case 'google-calendar':
+                return {
+                    connected: googleCalendar !== null,
+                    account: googleCalendar?.email,
+                    action: googleCalendarAction,
+                };
+            case 'external-api':
+                return {
+                    connected: externalApi !== null,
+                    action: externalApiAction,
+                    meta:
+                        externalApi === null
+                            ? null
+                            : externalApiMeta(externalApi),
+                };
+            default:
+                return { connected: false, action: null };
+        }
+    }
 
     return (
         <>
@@ -176,18 +233,11 @@ export default function Integrations({ jiraConnected, externalApi }: Props) {
                 </div>
 
                 <div className="grid gap-4 @min-[640px]:grid-cols-2 @min-[1024px]:grid-cols-3">
-                    {integrations.map((integration) => (
+                    {visibleIntegrations.map((integration) => (
                         <IntegrationCard
                             key={integration.id}
                             integration={integration}
-                            connected={connectedById[integration.id] ?? false}
-                            action={actionById[integration.id] ?? null}
-                            meta={
-                                integration.id === 'external-api' &&
-                                externalApi !== null
-                                    ? externalApiMeta(externalApi)
-                                    : null
-                            }
+                            {...cardState(integration)}
                         />
                     ))}
                 </div>
@@ -196,6 +246,12 @@ export default function Integrations({ jiraConnected, externalApi }: Props) {
             <ConnectJiraSheet
                 open={connectJiraOpen}
                 onOpenChange={setConnectJiraOpen}
+                organization={currentOrganization}
+            />
+
+            <DisconnectGoogleCalendarDialog
+                open={disconnectGoogleCalendarOpen}
+                onOpenChange={setDisconnectGoogleCalendarOpen}
                 organization={currentOrganization}
             />
 

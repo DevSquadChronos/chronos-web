@@ -127,6 +127,7 @@
     --destructive-foreground: var(--text-white);
     --input: var(--border-strong);
     --series-1: #5f2087;
+    --series-2: #01676e;
     --timeline-worked: #4fb3b8;
     --timeline-adjusted: #e8b04a;
     --segment: #0e172a;
@@ -226,6 +227,7 @@
     --destructive-foreground: var(--text-white);
     --input: var(--border-strong);
     --series-1: #a77be0;
+    --series-2: #3fb8bf;
     --timeline-worked: #5ccfd4;
     --timeline-adjusted: #f5cf85;
     --segment: #5f2087;
@@ -324,6 +326,7 @@
     --color-success: var(--success);
     --color-warning: var(--warning);
     --color-series-1: var(--series-1);
+    --color-series-2: var(--series-2);
     --color-timeline-worked: var(--timeline-worked);
     --color-timeline-adjusted: var(--timeline-adjusted);
     --color-segment: var(--segment);

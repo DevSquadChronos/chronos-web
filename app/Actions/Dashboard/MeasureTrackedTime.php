@@ -19,17 +19,18 @@ class MeasureTrackedTime
     /**
      * @param array<int, int> $userIds
      * @param ?array<int, int> $projectIds
+     * @param bool $includeRunning Counts a running entry's elapsed time and its activity; the External API only reports finished entries.
      *
      * @return array<int, array{trackedSeconds: int, manualSeconds: int, idleSeconds: int}>
      */
-    public function perPerson(array $userIds, DashboardWindowDTO $window, ?array $projectIds = null, bool $withPto = true): array
+    public function perPerson(array $userIds, DashboardWindowDTO $window, ?array $projectIds = null, bool $includeRunning = true, bool $withPto = true): array
     {
         if ($userIds === []) {
             return [];
         }
 
-        $totals      = $this->totals($userIds, $window, $projectIds, $withPto);
-        $idleSeconds = $this->idleSeconds($userIds, $window, $projectIds);
+        $totals      = $this->totals($userIds, $window, $projectIds, $includeRunning, $withPto);
+        $idleSeconds = $this->idleSeconds($userIds, $window, $projectIds, $includeRunning);
 
         $measured = [];
 
@@ -52,7 +53,7 @@ class MeasureTrackedTime
      *
      * @return Collection<int, object{user_id: int, tracked_seconds: int|string, manual_seconds: int|string}>
      */
-    private function totals(array $userIds, DashboardWindowDTO $window, ?array $projectIds, bool $withPto): Collection
+    private function totals(array $userIds, DashboardWindowDTO $window, ?array $projectIds, bool $includeRunning, bool $withPto): Collection
     {
         $format = new TimeEntry()->getDateFormat();
         $now    = CarbonImmutable::now()->lessThan($window->to) ? CarbonImmutable::now() : $window->to;
@@ -61,6 +62,7 @@ class MeasureTrackedTime
         $totals = TimeEntry::query()
             ->forPeopleBetween($userIds, $window->from, $window->to, $projectIds)
             ->when(!$withPto, fn(TimeEntriesBuilder $query) => $query->withoutPto())
+            ->unless($includeRunning, fn(TimeEntriesBuilder $query) => $query->whereNotNull('ended_at'))
             ->toBase()
             ->select('user_id')
             ->selectRaw('COALESCE(SUM(CASE WHEN ended_at IS NULL THEN GREATEST(TIMESTAMPDIFF(SECOND, started_at, ?), 0) ELSE tracked_seconds END), 0) as tracked_seconds', [$now->format($format)])
@@ -78,7 +80,7 @@ class MeasureTrackedTime
      *
      * @return array<int, float>
      */
-    private function idleSeconds(array $userIds, DashboardWindowDTO $window, ?array $projectIds): array
+    private function idleSeconds(array $userIds, DashboardWindowDTO $window, ?array $projectIds, bool $includeRunning): array
     {
         $format = new Activity()->getDateFormat();
 
@@ -90,7 +92,7 @@ class MeasureTrackedTime
             ->whereColumn('time_entries.user_id', 'sessions.user_id')
             ->whereColumn('time_entries.started_at', '<=', 'activities.captured_at')
             ->where(fn(TimeEntriesBuilder $query) => $query
-                ->whereNull('time_entries.ended_at')
+                ->when($includeRunning, fn(TimeEntriesBuilder $query) => $query->whereNull('time_entries.ended_at'))
                 ->orWhereColumn('time_entries.ended_at', '>', 'activities.captured_at'))
             ->when($projectIds !== null, fn(TimeEntriesBuilder $query) => $query->whereIn('time_entries.project_id', $projectIds ?? []));
 

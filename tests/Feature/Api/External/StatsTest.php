@@ -107,6 +107,28 @@ test('the ratio is rounded to four decimals', function (): void {
     externalApiStats(statsDay($this->member))->assertJsonPath('data.idle_mins_ratio', 0.0056);
 });
 
+test('a running entry and its idle time are left out', function (): void {
+    statsEntry($this->member, '2026-11-03T08:00:00Z', 2 * 3600);
+    $this->organization->run(fn() => TimeEntry::factory()->forUser($this->member->id)->create([
+        'started_at'       => CarbonImmutable::parse('2026-11-03T12:00:00Z'),
+        'ended_at'         => null,
+        'captured_seconds' => 0,
+        'tracked_seconds'  => 0,
+    ]));
+    idleMinutes($this->member, '2026-11-03T13:00:00Z', 30);
+
+    $this->travelTo(CarbonImmutable::parse('2026-11-03T16:00:00Z'));
+
+    externalApiStats(statsDay($this->member))
+        ->assertOk()
+        ->assertExactJson(['data' => [
+            'user_id'         => $this->member->id,
+            'total_mins'      => 120,
+            'idle_mins'       => 0,
+            'idle_mins_ratio' => 0,
+        ]]);
+});
+
 test('an invalid query is refused', function (array $query, string $field): void {
     $outsider = activeMemberOf(Organization::factory()->create());
 

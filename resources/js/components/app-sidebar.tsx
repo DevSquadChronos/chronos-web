@@ -163,20 +163,14 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                         },
                     ]
                   : []),
-              ...(can.organization.manageOrganization ||
-              can.organization.deleteOrganization ||
-              can.organization.manageIntegrations
-                  ? [
-                        {
-                            title: 'Settings',
-                            url: settingsHome({
-                                organization: currentOrganization.slug,
-                            }).url,
-                            activeUrl: `/${currentOrganization.slug}/settings`,
-                            icon: Settings,
-                        },
-                    ]
-                  : []),
+              {
+                  title: 'Settings',
+                  url: settingsHome({
+                      organization: currentOrganization.slug,
+                  }).url,
+                  activeUrl: `/${currentOrganization.slug}/settings`,
+                  icon: Settings,
+              },
           ]
         : [];
 
