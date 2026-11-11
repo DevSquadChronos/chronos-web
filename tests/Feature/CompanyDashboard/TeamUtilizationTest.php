@@ -8,8 +8,8 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Carbon;
 
 beforeEach(function (): void {
-    // Week of 2–6 Nov 2026; "this week" on Friday = 5 weekdays, 40h default -> 40h expected per person.
-    Carbon::setTestNow(Carbon::parse('2026-11-06 20:00:00', 'UTC'));
+    // Week of 2–6 Nov 2026; "this week" on Saturday = 5 ended weekdays, 40h default -> 40h expected per person.
+    Carbon::setTestNow(Carbon::parse('2026-11-07 20:00:00', 'UTC'));
 });
 
 function utilizationFor(User $owner, array $query = ['period' => 'week']): array
@@ -75,4 +75,21 @@ test('the team filter shows one row and deactivated members are left out', funct
 
     expect($teams)->toHaveCount(1)
         ->and($teams[DefaultOrganizationRoles::MEMBER]['expectedSeconds'])->toBe(40 * 3600);
+});
+
+test('today is left out of utilization while it is in progress', function (): void {
+    Carbon::setTestNow(Carbon::parse('2026-11-06 20:00:00', 'UTC'));
+
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $member       = activeMemberOf($organization);
+
+    userDashboardEntry($organization, $member, CarbonImmutable::parse('2026-11-02 09:00', 'UTC'), 16 * 3600);
+    userDashboardEntry($organization, $member, CarbonImmutable::parse('2026-11-06 09:00', 'UTC'), 8 * 3600);
+
+    $team = utilizationFor($owner)[DefaultOrganizationRoles::MEMBER];
+
+    expect($team['expectedSeconds'])->toBe(32 * 3600)
+        ->and($team['trackedSeconds'])->toBe(16 * 3600)
+        ->and($team['percent'])->toBe(50);
 });

@@ -23,7 +23,7 @@ function Signals() {
         {
             key: 'lateNights',
             value: overwork.lateNights,
-            label: 'regularly working late nights',
+            label: 'regularly working after 9 pm',
         },
     ];
     const max = Math.max(1, ...overwork.byTeam.map((team) => team.people));
@@ -89,7 +89,7 @@ export default function OverworkCard() {
     return (
         <SectionCard
             title="Overwork signals"
-            subtitle="Weekly averages for the selected period"
+            subtitle="Checked week by week in the selected period"
             slot="overwork"
             fallback={<TextSkeleton />}
         >

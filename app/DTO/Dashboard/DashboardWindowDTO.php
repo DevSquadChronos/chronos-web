@@ -64,10 +64,27 @@ class DashboardWindowDTO
 
     public function previous(): self
     {
-        $length = count($this->days());
-        $end    = CarbonImmutable::parse($this->startDate)->subDay();
+        $start = CarbonImmutable::parse($this->startDate);
+        $end   = CarbonImmutable::parse($this->endDate);
 
-        return self::forDates(DashboardPeriod::Range, $end->subDays($length - 1)->toDateString(), $end->toDateString(), $this->timezone);
+        [$previousStart, $previousEnd] = match ($this->period) {
+            DashboardPeriod::ThisWeek  => [$start->subWeek(), $end->subWeek()],
+            DashboardPeriod::ThisMonth => [$start->subMonthNoOverflow(), $end->subMonthNoOverflow()],
+            default                    => [$start->subDays(count($this->days())), $start->subDay()],
+        };
+
+        return self::forDates(DashboardPeriod::Range, $previousStart->toDateString(), $previousEnd->toDateString(), $this->timezone);
+    }
+
+    public function endedSoFar(): ?self
+    {
+        $yesterday = CarbonImmutable::now($this->timezone)->subDay()->toDateString();
+
+        if ($this->startDate > $yesterday) {
+            return null;
+        }
+
+        return self::forDates($this->period, $this->startDate, min($this->endDate, $yesterday), $this->timezone);
     }
 
     public function weekdays(): int

@@ -27,7 +27,7 @@ test('lists the top six projects by hours with share, change, people and the tea
     }
 
     userDashboardEntry($organization, $manager, $day, 9 * 3600, ['project_id' => $projects[6]->id]);
-    userDashboardEntry($organization, $developer, CarbonImmutable::parse('2026-10-28 09:00', 'UTC'), 3600, ['project_id' => $projects[0]->id]);
+    userDashboardEntry($organization, $developer, CarbonImmutable::parse('2026-10-02 09:00', 'UTC'), 3600, ['project_id' => $projects[0]->id]);
 
     $payload = companyDashboardSlot($owner, 'timeByProject');
     $first   = $payload['rows'][0];

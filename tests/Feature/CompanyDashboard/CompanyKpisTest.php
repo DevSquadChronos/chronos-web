@@ -21,15 +21,15 @@ test('tracked hours and average per person per working day are compared with the
     // This month: 1–5 Nov, 4 weekdays. Ana 8h, Bruno 4h -> 12h / (2 people * 4 days) = 1h30m.
     userDashboardEntry($organization, $ana, CarbonImmutable::parse('2026-11-03 09:00', 'UTC'), 8 * 3600);
     userDashboardEntry($organization, $bruno, CarbonImmutable::parse('2026-11-04 09:00', 'UTC'), 4 * 3600);
-    // Previous: 27–31 Oct, 4 weekdays (Tue–Fri). Ana 10h -> 10h / (1 * 4) = 2h30m.
-    userDashboardEntry($organization, $ana, CarbonImmutable::parse('2026-10-28 09:00', 'UTC'), 10 * 3600);
+    // Previous: same span of last month, 1–5 Oct, 3 weekdays (Thu, Fri, Mon). Ana 10h -> 10h / (1 * 3) = 3h20m.
+    userDashboardEntry($organization, $ana, CarbonImmutable::parse('2026-10-02 09:00', 'UTC'), 10 * 3600);
 
     $kpis = companyDashboardSlot($owner, 'kpis');
 
     expect($kpis['trackedSeconds'])->toBe(12 * 3600)
         ->and($kpis['trackedChange'])->toBe(['value' => 20, 'direction' => 'up'])
         ->and($kpis['avgPerPersonDaySeconds'])->toBe(5400)
-        ->and($kpis['avgPerPersonChange'])->toBe(['value' => 60, 'direction' => 'down']);
+        ->and($kpis['avgPerPersonChange'])->toBe(['value' => 110, 'direction' => 'down']);
 });
 
 test('idle time is a share of tracked time and its change is in percentage points', function (): void {

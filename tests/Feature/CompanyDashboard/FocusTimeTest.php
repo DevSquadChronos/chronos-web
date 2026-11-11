@@ -43,7 +43,7 @@ test('focus is compared with the previous period in minutes', function (): void 
     $member       = activeMemberOf($organization);
 
     activitySamples($organization, $member, CarbonImmutable::parse('2026-11-03 09:00', 'UTC'), 40);
-    activitySamples($organization, $member, CarbonImmutable::parse('2026-10-28 09:00', 'UTC'), 30);
+    activitySamples($organization, $member, CarbonImmutable::parse('2026-10-02 09:00', 'UTC'), 30);
 
     expect(companyDashboardSlot($owner, 'focus')['change'])->toBe(['value' => 10, 'direction' => 'up']);
 });

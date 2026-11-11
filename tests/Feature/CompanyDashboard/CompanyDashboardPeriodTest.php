@@ -14,7 +14,7 @@ beforeEach(function (): void {
     Carbon::setTestNow(Carbon::parse('2026-11-05 12:00:00', 'UTC'));
 });
 
-test('each preset resolves its window and the previous window of the same length', function (?string $period, string $start, string $end, string $previousStart, string $previousEnd): void {
+test('each preset resolves its window and the window it is compared with', function (?string $period, string $start, string $end, string $previousStart, string $previousEnd): void {
     $owner = User::factory()->withOrganization()->create(['timezone' => 'UTC']);
 
     actingAs($owner)
@@ -27,13 +27,25 @@ test('each preset resolves its window and the previous window of the same length
             ->where('previous.startDate', $previousStart)
             ->where('previous.endDate', $previousEnd));
 })->with([
-    'default is this month' => [null, '2026-11-01', '2026-11-05', '2026-10-27', '2026-10-31'],
+    'default is this month' => [null, '2026-11-01', '2026-11-05', '2026-10-01', '2026-10-05'],
     'today'                 => ['today', '2026-11-05', '2026-11-05', '2026-11-04', '2026-11-04'],
-    'this week (Monday)'    => ['week', '2026-11-02', '2026-11-05', '2026-10-29', '2026-11-01'],
-    'this month'            => ['month', '2026-11-01', '2026-11-05', '2026-10-27', '2026-10-31'],
+    'this week (Monday)'    => ['week', '2026-11-02', '2026-11-05', '2026-10-26', '2026-10-29'],
+    'this month'            => ['month', '2026-11-01', '2026-11-05', '2026-10-01', '2026-10-05'],
     'last 30 days'          => ['30d', '2026-10-07', '2026-11-05', '2026-09-07', '2026-10-06'],
-    'unsupported preset'    => ['yesterday', '2026-11-01', '2026-11-05', '2026-10-27', '2026-10-31'],
+    'unsupported preset'    => ['yesterday', '2026-11-01', '2026-11-05', '2026-10-01', '2026-10-05'],
 ]);
+
+test('this month on the 31st is compared with the whole previous month when it is shorter', function (): void {
+    Carbon::setTestNow(Carbon::parse('2026-03-31 12:00:00', 'UTC'));
+    $owner = User::factory()->withOrganization()->create(['timezone' => 'UTC']);
+
+    actingAs($owner)
+        ->get(companyDashboardUrl($owner->currentOrganization, ['period' => 'month']))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->where('previous.startDate', '2026-02-01')
+            ->where('previous.endDate', '2026-02-28'));
+});
 
 test('a custom range is compared with the same number of days right before it', function (): void {
     $owner = User::factory()->withOrganization()->create(['timezone' => 'UTC']);
