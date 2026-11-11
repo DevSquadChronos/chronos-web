@@ -2,11 +2,11 @@
 
 declare(strict_types = 1);
 
-namespace App\Http\Controllers\Api\External;
+namespace App\Http\Controllers\Api\External\Activity;
 
 use App\Actions\ExternalApi\AddPto;
 use App\Http\Middleware\AuthenticateExternalApiKey;
-use App\Http\Requests\Api\External\AddPtoRequest;
+use App\Http\Requests\Api\External\Activity\AddPtoRequest;
 use App\Http\Resources\Api\External\TimeEntryResource;
 use App\Models\OrganizationApiKey;
 use App\Models\TimeEntry;

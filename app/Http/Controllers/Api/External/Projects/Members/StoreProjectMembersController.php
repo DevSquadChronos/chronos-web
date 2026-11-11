@@ -2,10 +2,10 @@
 
 declare(strict_types = 1);
 
-namespace App\Http\Controllers\Api\External;
+namespace App\Http\Controllers\Api\External\Projects\Members;
 
 use App\Actions\Projects\AddProjectMembers;
-use App\Http\Requests\Api\External\StoreProjectMembersRequest;
+use App\Http\Requests\Api\External\Projects\StoreProjectMembersRequest;
 use App\Models\Project;
 use Illuminate\Http\Response;
 

@@ -2,9 +2,9 @@
 
 declare(strict_types = 1);
 
-namespace App\Http\Controllers\Api\External;
+namespace App\Http\Controllers\Api\External\Projects;
 
-use App\Http\Requests\Api\External\ListProjectsRequest;
+use App\Http\Requests\Api\External\Projects\ListProjectsRequest;
 use App\Http\Resources\Api\External\ProjectResource;
 use App\Models\Project;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;

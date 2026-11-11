@@ -2,7 +2,7 @@
 
 declare(strict_types = 1);
 
-namespace App\Http\Requests\Api\External;
+namespace App\Http\Requests\Api\External\Activity;
 
 use App\Http\Requests\Api\External\Concerns\ValidatesTimeWindow;
 use App\Models\User;
