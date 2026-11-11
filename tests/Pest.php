@@ -21,6 +21,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Laravel\Socialite\Contracts\User as SocialiteUserContract;
 use Laravel\Socialite\Facades\Socialite;
+use Laravel\Socialite\Two\User as SocialiteTwoUser;
 use Mockery\MockInterface;
 
 use function Pest\Laravel\actingAs;
@@ -103,6 +104,27 @@ function mockGoogleUser(
             }
         })
     );
+}
+
+/** @param list<string> $approvedScopes */
+function mockGoogleCalendarConsent(
+    string $email,
+    array $approvedScopes,
+    ?string $refreshToken = 'refresh-token',
+    string $token = 'access-token',
+    int $expiresIn = 3599,
+): void {
+    Socialite::shouldReceive('driver')->with('google')->andReturnSelf();
+    Socialite::shouldReceive('redirectUrl')->andReturnSelf();
+    Socialite::shouldReceive('scopes')->andReturnSelf();
+    Socialite::shouldReceive('with')->andReturnSelf();
+    Socialite::shouldReceive('user')->andReturn(SocialiteTwoUser::fake([
+        'email'          => $email,
+        'token'          => $token,
+        'refreshToken'   => $refreshToken,
+        'expiresIn'      => $expiresIn,
+        'approvedScopes' => $approvedScopes,
+    ]));
 }
 
 /** @return array<string, string> */

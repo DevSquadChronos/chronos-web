@@ -5,6 +5,7 @@ import type { Integration } from '@/lib/integrations';
 type Props = {
     readonly integration: Integration;
     readonly connected: boolean;
+    readonly account?: string;
     readonly action?: ReactNode;
     readonly meta?: ReactNode;
 };
@@ -12,6 +13,7 @@ type Props = {
 export default function IntegrationCard({
     integration,
     connected,
+    account,
     action,
     meta,
 }: Props) {
@@ -34,9 +36,14 @@ export default function IntegrationCard({
 
                 <div className="flex min-h-8 items-center justify-between gap-2 text-sm text-muted-foreground">
                     {connected ? (
-                        <span className="flex items-center gap-1.5">
-                            <span className="size-1.5 rounded-full bg-emerald-400" />
-                            Connected
+                        <span className="flex min-w-0 items-center gap-1.5">
+                            <span className="size-1.5 shrink-0 rounded-full bg-emerald-400" />
+                            <span className="shrink-0">Connected</span>
+                            {account && (
+                                <span className="truncate text-muted-foreground">
+                                    · {account}
+                                </span>
+                            )}
                         </span>
                     ) : (
                         <span>{integration.comingSoon && 'Coming soon'}</span>
