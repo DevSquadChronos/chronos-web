@@ -24,6 +24,18 @@ class TimeEntriesBuilder extends Builder
             ->orderBy('id');
     }
 
+    public function carriedInto(int $userId, CarbonInterface $from, CarbonInterface $to): self
+    {
+        $format = $this->getModel()->getDateFormat();
+
+        return $this
+            ->where('user_id', $userId)
+            ->where('started_at', '<', $from->format($format))
+            ->where('ended_at', '>', $from->format($format))
+            ->where('ended_at', '<=', $to->format($format))
+            ->orderByDesc('ended_at');
+    }
+
     /**
      * @param array<int, int> $userIds
      * @param ?array<int, int> $projectIds

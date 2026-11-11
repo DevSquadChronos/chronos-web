@@ -3,6 +3,7 @@
 declare(strict_types = 1);
 
 use App\Enums\OrganizationPermission;
+use App\Models\GoogleCalendarConnection;
 use App\Models\JiraConnection;
 use App\Models\JiraProject;
 use App\Models\Project;
@@ -137,7 +138,7 @@ test('the jira page lists unlinked projects first and every chronos project as a
             ]));
 });
 
-test('managers, developers and custom roles holding ManageOrganization are forbidden', function (string $routeName): void {
+test('managers, developers and custom roles holding ManageOrganization are forbidden from the jira page', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -150,10 +151,10 @@ test('managers, developers and custom roles holding ManageOrganization are forbi
 
     foreach ([DefaultOrganizationRoles::MANAGER, DefaultOrganizationRoles::MEMBER, $role->slug] as $slug) {
         actingAs(activeMemberOf($organization, $slug))
-            ->get(route($routeName, ['organization' => $organization->slug]))
+            ->get(route('integrations.jira.show', ['organization' => $organization->slug]))
             ->assertForbidden();
     }
-})->with('integration pages');
+});
 
 test('guests are redirected to login', function (string $routeName): void {
     $organization = User::factory()->withOrganization()->create()->currentOrganization;
@@ -161,3 +162,50 @@ test('guests are redirected to login', function (string $routeName): void {
     get(route($routeName, ['organization' => $organization->slug]))
         ->assertRedirect(route('login'));
 })->with('integration pages');
+
+test('a member sees the catalog without the organization jira state', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $organization->run(fn() => JiraConnection::factory()->create(['connected_by_user_id' => $owner->id]));
+
+    actingAs(activeMemberOf($organization))
+        ->get(route('integrations.index', ['organization' => $organization->slug]))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page->component('organization-settings/integrations')
+            ->where('jiraConnected', false)
+            ->where('googleCalendar', null));
+});
+
+test('a member is still forbidden from every jira route', function (string $method, string $routeName): void {
+    $organization = User::factory()->withOrganization()->create()->currentOrganization;
+
+    actingAs(activeMemberOf($organization))
+        ->{$method}(route($routeName, ['organization' => $organization->slug]), ['site' => 'devsquad.atlassian.net'])
+        ->assertForbidden();
+})->with([
+    ['get', 'integrations.jira.show'],
+    ['post', 'integrations.jira.connect'],
+    ['delete', 'integrations.jira.destroy'],
+]);
+
+test('the catalog shows the signed in user their own google calendar account without tokens', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $url          = route('integrations.index', ['organization' => $organization->slug]);
+
+    actingAs($owner)->get($url)->assertInertia(fn(Assert $page) => $page->where('googleCalendar', null));
+
+    GoogleCalendarConnection::factory()->for($owner)->create([
+        'google_email'  => 'ana@example.com',
+        'access_token'  => 'secret-access',
+        'refresh_token' => 'secret-refresh',
+    ]);
+
+    $response = actingAs($owner->fresh())
+        ->get($url)
+        ->assertInertia(fn(Assert $page) => $page->where('googleCalendar', ['email' => 'ana@example.com']));
+
+    expect(json_encode($response->viewData('page')))->not->toContain('secret-access')
+        ->not->toContain('secret-refresh');
+});

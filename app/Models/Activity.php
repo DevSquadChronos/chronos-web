@@ -18,9 +18,11 @@ use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
  * @property int $tracking_session_id
  * @property int $mouse_activity_percent
  * @property int $keyboard_activity_percent
+ * @property ?int $keystrokes
+ * @property ?int $mouse_movements
  * @property Carbon $captured_at
  */
-#[Fillable(['tracking_session_id', 'mouse_activity_percent', 'keyboard_activity_percent', 'captured_at'])]
+#[Fillable(['tracking_session_id', 'mouse_activity_percent', 'keyboard_activity_percent', 'keystrokes', 'mouse_movements', 'captured_at'])]
 class Activity extends Model
 {
     use BelongsToTenant;

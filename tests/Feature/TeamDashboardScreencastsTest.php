@@ -83,7 +83,7 @@ test('a screencast carries the capture fields and the person', function (): void
 
     $item = teamDashboardSlot($lead, 'recentScreencasts')['data'][0];
 
-    expect(array_keys($item))->toBe(['id', 'displayIndex', 'capturedAt', 'thumbnailUrl', 'keyboardActivityPercent', 'mouseActivityPercent', 'person'])
+    expect(array_keys($item))->toBe(['id', 'displayIndex', 'capturedAt', 'thumbnailUrl', 'keyboardActivityPercent', 'mouseActivityPercent', 'durationSeconds', 'keystrokes', 'mouseMovements', 'person'])
         ->and($item['id'])->toBe($capture->id)
         ->and($item['capturedAt'])->toBe('2026-10-07T08:10:00.000Z')
         ->and($item['thumbnailUrl'])->toContain('screenshots/example.png?expiration=')
