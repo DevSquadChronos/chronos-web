@@ -174,7 +174,7 @@ test('the catalog shows the time doctor connection without credentials', functio
         ->not->toContain('secret-password')
         ->not->toContain('secret-token');
 
-    $organization->run(function () use ($connection) {
+    $organization->run(function () use ($connection): void {
         TimeDoctorImport::factory()->completed()->create(['time_doctor_connection_id' => $connection->id]);
         $connection->clearCredentials();
     });

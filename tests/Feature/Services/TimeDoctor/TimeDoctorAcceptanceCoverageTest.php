@@ -17,8 +17,8 @@ const TD_AC_ISOLATION  = 'tests/Feature/Services/TimeDoctor/Actions/Import/TimeD
 const TD_AC_DISCONNECT = 'tests/Feature/Services/TimeDoctor/Actions/Connection/TimeDoctorDisconnectTest.php';
 const TD_AC_API        = 'tests/Feature/Services/TimeDoctor/TimeDoctorExternalApiTest.php';
 
-describe('DTT-246 acceptance criteria', function () {
-    it('is covered by a named test', function (array $tests) {
+describe('DTT-246 acceptance criteria', function (): void {
+    it('is covered by a named test', function (array $tests): void {
         foreach ($tests as [$file, $name]) {
             $source = (string) file_get_contents(base_path($file));
 
@@ -121,7 +121,7 @@ describe('DTT-246 acceptance criteria', function () {
         ]],
     ]);
 
-    it('lists exactly 22 criteria', function () {
+    it('lists exactly 22 criteria', function (): void {
         $source = (string) file_get_contents(__FILE__);
 
         expect(preg_match_all("/^        '\d\d /m", $source))->toBe(22);

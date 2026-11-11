@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Notification;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['queue.connections.redis-long-timeout' => ['driver' => 'sync']]);
 
     Notification::fake();
@@ -109,7 +109,7 @@ function apiGet(string $key, string $route, array $query = []): Illuminate\Testi
     return test()->withToken($key)->getJson(route($route, $query));
 }
 
-test('imported users are readable with deactivated ones flagged', function () {
+test('imported users are readable with deactivated ones flagged', function (): void {
     [, $owner, , $key] = importForApi();
 
     $users = collect(apiGet($key, 'api.external.users.index')->assertOk()->json('data'))->keyBy('email');
@@ -126,7 +126,7 @@ test('imported users are readable with deactivated ones flagged', function () {
         ->and($users[$owner->email]['active'])->toBeTrue();
 });
 
-test('imported projects are readable with archived ones and exact names', function () {
+test('imported projects are readable with archived ones and exact names', function (): void {
     [, , , $key] = importForApi();
 
     $all = apiGet($key, 'api.external.projects.index', ['include_archived' => 'true'])->assertOk()->json('data');
@@ -137,7 +137,7 @@ test('imported projects are readable with archived ones and exact names', functi
         ->and(array_column(apiGet($key, 'api.external.projects.index', ['include_archived' => 'false'])->json('data'), 'name'))->toBe([' Marketing Site ']);
 });
 
-test('imported tasks are readable with project, exact title and a real updated_at', function () {
+test('imported tasks are readable with project, exact title and a real updated_at', function (): void {
     [$organization, , , $key] = importForApi();
 
     $tasks   = collect(apiGet($key, 'api.external.tasks.index')->assertOk()->json('data'))->keyBy('name');
@@ -155,7 +155,7 @@ test('imported tasks are readable with project, exact title and a real updated_a
     apiGet($key, 'api.external.tasks.index', ['modified_since' => '2026-11-10T13:00:00Z'])->assertOk()->assertJsonCount(0, 'data');
 });
 
-test('project members are derived from imported logged time', function () {
+test('project members are derived from imported logged time', function (): void {
     [$organization, , , $key] = importForApi();
 
     $ids = $organization->run(fn() => App\Models\Project::query()->pluck('id', 'time_doctor_id'));
@@ -166,7 +166,7 @@ test('project members are derived from imported logged time', function () {
         ->and($names($ids['p2']))->toBe(['bob@example.com']);
 });
 
-test('imported time entries are readable with user, project, task, UTC times and manual note', function () {
+test('imported time entries are readable with user, project, task, UTC times and manual note', function (): void {
     [$organization, , , $key] = importForApi();
 
     $entries = apiGet($key, 'api.external.time-entries.index', API_WINDOW)->assertOk()->json('data');
@@ -204,7 +204,7 @@ test('imported time entries are readable with user, project, task, UTC times and
     }
 });
 
-test('history older than 45 days is read in sliced windows and a wider window is rejected', function () {
+test('history older than 45 days is read in sliced windows and a wider window is rejected', function (): void {
     [, , , $key] = importForApi();
 
     $early = apiGet($key, 'api.external.time-entries.index', ['from' => '2026-08-01T00:00:00Z', 'to' => '2026-09-15T00:00:00Z'])->assertOk()->json('data');
@@ -213,14 +213,14 @@ test('history older than 45 days is read in sliced windows and a wider window is
     expect($early)->toHaveCount(1)
         ->and($early[0]['started_at'])->toBe('2026-08-20T09:00:00.000Z')
         ->and($late)->toHaveCount(4)
-        ->and(array_intersect(array_column($early, 'id'), array_column($late, 'id')))->toBe([])
+        ->and(array_intersect(array_column($early, 'id'), array_column($late, 'id')))->toBeEmpty()
         ->and(count($early) + count($late))->toBe(5);
 
     apiGet($key, 'api.external.time-entries.index', ['from' => '2026-08-01T00:00:00Z', 'to' => '2026-11-11T00:00:00Z'])
         ->assertUnprocessable()->assertJsonValidationErrors('to');
 });
 
-test('importing twice leaves the API output identical and creates no duplicates', function () {
+test('importing twice leaves the API output identical and creates no duplicates', function (): void {
     [$organization, $owner, $connection, $key] = importForApi();
 
     $before = apiSnapshot($key);
@@ -235,7 +235,7 @@ test('importing twice leaves the API output identical and creates no duplicates'
         ->and($count)->toBe(5);
 });
 
-test('finishing keeps stored credentials and disconnecting keeps all data readable', function () {
+test('finishing keeps stored credentials and disconnecting keeps all data readable', function (): void {
     [$organization, $owner, $connection, $key] = importForApi();
 
     $connection = $organization->run(fn() => $connection->fresh());
@@ -250,7 +250,7 @@ test('finishing keeps stored credentials and disconnecting keeps all data readab
         ->and($before['entries'])->toHaveCount(4);
 });
 
-describe('organization scope', function () {
+describe('organization scope', function (): void {
     /**
      * Stubs for one company: its shared user (always u1), its own user (u2), one project with a task, and u2's single
      * worklog row in the 7-day window starting 2026-11-02 (the import starts on 2026-10-26).
@@ -276,7 +276,7 @@ describe('organization scope', function () {
         ];
     }
 
-    test('each organization key sees only its own imported data', function () {
+    test('each organization key sees only its own imported data', function (): void {
         [$orgA, $ownerA] = $this->connectedTimeDoctorOrganization('coA');
         [$orgB, $ownerB] = $this->connectedTimeDoctorOrganization('coB');
 
@@ -316,9 +316,8 @@ describe('organization scope', function () {
         $projectA = $a['projects'][0]['id'];
 
         expect(array_column($a['members'][$projectA], 'email'))->toBe(['alice@example.com'])
-            ->and(array_column($b['members'][$projectB], 'email'))->toBe(['bruno@example.com']);
-
-        expect($projectA)->not->toBe($projectB);
+            ->and(array_column($b['members'][$projectB], 'email'))->toBe(['bruno@example.com'])
+            ->and($projectA)->not->toBe($projectB);
 
         apiGet($keyA, 'api.external.projects.members.index', ['projectId' => $projectB])->assertNotFound();
         apiGet($keyB, 'api.external.projects.members.index', ['projectId' => $projectA])->assertNotFound();
