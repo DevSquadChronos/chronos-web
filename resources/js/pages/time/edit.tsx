@@ -33,6 +33,7 @@ export default function EditTime({
     summary,
     entries,
     notWorking,
+    carriedOver,
     timeline,
     projects,
     hasStoredTimezone,
@@ -170,6 +171,7 @@ export default function EditTime({
                         }}
                         timezone={timezone}
                         timeFormat={EDIT_TIME_FORMAT}
+                        carriedOver={carriedOver}
                         fullDay
                     />
                 </Card>
@@ -191,6 +193,7 @@ export default function EditTime({
                     <TimeEntriesTable
                         entries={entries}
                         notWorking={notWorking}
+                        carriedOver={carriedOver}
                         timeline={timeline}
                         summary={summary}
                         projects={projects}

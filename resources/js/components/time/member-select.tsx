@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import type { ReactNode } from 'react';
 import type { ComboboxGroup, ComboboxOption } from '@/components/ui/combobox';
 import { Combobox } from '@/components/ui/combobox';
 import UserAvatar from '@/components/user-avatar';
@@ -12,6 +13,8 @@ type Props = Readonly<{
     selectedMemberId: number;
     viewingSelf: boolean;
     onSelect: (memberId: number | null) => void;
+    className?: string;
+    triggerIcon?: ReactNode;
 }>;
 
 function toComboboxOption(member: EditTimeMember): ComboboxOption {
@@ -32,6 +35,8 @@ export default function MemberSelect({
     selectedMemberId,
     viewingSelf,
     onSelect,
+    className,
+    triggerIcon,
 }: Props) {
     const groups: ComboboxGroup[] = useMemo(
         () =>
@@ -53,6 +58,8 @@ export default function MemberSelect({
             label="Member"
             allLabel="My own time"
             size="sm"
+            className={className}
+            triggerIcon={triggerIcon}
             value={viewingSelf ? null : String(selectedMemberId)}
             groups={groups}
             onChange={(value) =>

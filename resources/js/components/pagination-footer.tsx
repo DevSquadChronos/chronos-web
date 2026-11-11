@@ -78,7 +78,14 @@ export default function PaginationFooter({
                         </PaginationItem>
                     )}
 
-                    <PaginationItem>
+                    <PaginationItem className="@min-[640px]:hidden">
+                        <span className="px-1 text-sm whitespace-nowrap text-muted-foreground">
+                            Page {paginator.current_page} of{' '}
+                            {paginator.last_page}
+                        </span>
+                    </PaginationItem>
+
+                    <PaginationItem className="hidden @min-[640px]:block">
                         <PaginationContent>
                             {numberLinks.map((link, index) => {
                                 if (link.label === '...') {

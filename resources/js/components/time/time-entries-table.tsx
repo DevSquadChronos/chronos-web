@@ -6,6 +6,7 @@ import PaginationFooter from '@/components/pagination-footer';
 import DeleteTimeEntryDialog from '@/components/time/delete-time-entry-dialog';
 import OverwriteTimeDialog from '@/components/time/overwrite-time-dialog';
 import {
+    CarriedOverReadRow,
     Cell,
     INTERVAL_ERRORS_ID,
     NotWorkingReadRow,
@@ -25,6 +26,7 @@ import { cn } from '@/lib/utils';
 import entryRoutes from '@/routes/time/entries';
 import type { Paginator } from '@/types/pagination';
 import type {
+    CarriedOverRow,
     EditTimeProjectOption,
     NotWorkingRow as GapRow,
     EditTimeSummary,
@@ -265,6 +267,7 @@ function freshAddDraft(): EntryDraft {
 type Props = {
     readonly entries: Paginator<EntryRow>;
     readonly notWorking: readonly GapRow[];
+    readonly carriedOver: CarriedOverRow | null;
     readonly timeline: readonly TimelineBand[];
     readonly summary: Readonly<EditTimeSummary>;
     readonly projects: readonly EditTimeProjectOption[];
@@ -280,6 +283,7 @@ type Props = {
 export default function TimeEntriesTable({
     entries,
     notWorking,
+    carriedOver,
     timeline,
     summary,
     projects,
@@ -394,7 +398,8 @@ export default function TimeEntriesTable({
             setDraft({
                 startedClock: formatClock(entry.startedAt, timezone),
                 endedClock: formatClock(entry.endedAt, timezone),
-                projectId: String(entry.project.id),
+                projectId:
+                    entry.project === null ? null : String(entry.project.id),
                 taskId: entry.task === null ? null : String(entry.task.id),
                 newTaskTitle: null,
                 reason: entry.reason ?? '',
@@ -728,16 +733,28 @@ export default function TimeEntriesTable({
                                     />
                                 )}
 
-                            {!canEdit && rows.length === 0 && (
-                                <tr>
-                                    <td
-                                        colSpan={7}
-                                        className="h-24 text-center text-sm text-muted-foreground"
-                                    >
-                                        Nothing was tracked on this day.
-                                    </td>
-                                </tr>
+                            {carriedOver !== null && (
+                                <CarriedOverReadRow
+                                    row={carriedOver}
+                                    date={date}
+                                    timezone={timezone}
+                                    organization={organization}
+                                    memberId={memberId}
+                                />
                             )}
+
+                            {!canEdit &&
+                                rows.length === 0 &&
+                                carriedOver === null && (
+                                    <tr>
+                                        <td
+                                            colSpan={7}
+                                            className="h-24 text-center text-sm text-muted-foreground"
+                                        >
+                                            Nothing was tracked on this day.
+                                        </td>
+                                    </tr>
+                                )}
 
                             {rows.map((row, index) => {
                                 if (row.kind === 'notWorking') {

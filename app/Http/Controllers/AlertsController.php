@@ -20,16 +20,20 @@ use App\Models\Organization;
 use App\Models\Project;
 use App\Models\Role;
 use App\Models\User;
+use App\Support\AlertQaMode;
 use App\Support\AlertTriggerOptions;
 use Closure;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class AlertsController
 {
     use AuthorizesRequests;
+
+    private const int PER_PAGE = 15;
 
     public function index(IndexRequest $request, ResolveAlertAudiences $resolveAlertAudiences): Response
     {
@@ -144,26 +148,44 @@ class AlertsController
     }
 
     /**
+     * One page of the filtered alerts. A page past the end, such as after deleting the last alert of the last page, falls back to the last page.
+     *
      * @param array{status: 'all'|'active'|'paused', type: ?AlertType, search: ?string} $filters
-     * @return array<int, array<string, mixed>>
+     * @return LengthAwarePaginator<int, array<string, mixed>>
      */
-    private function alertRows(array $filters, ResolveAlertAudiences $resolveAlertAudiences): array
+    private function alertRows(array $filters, ResolveAlertAudiences $resolveAlertAudiences): LengthAwarePaginator
     {
-        $alerts = Alert::query()
-            ->forAlertsListing(
-                match ($filters['status']) {
-                    'active' => true,
-                    'paused' => false,
-                    default  => null,
-                },
-                $filters['type'],
-                $filters['search'],
-            )
-            ->get();
+        $query = Alert::query()->forAlertsListing(
+            match ($filters['status']) {
+                'active' => true,
+                'paused' => false,
+                default  => null,
+            },
+            $filters['type'],
+            $filters['search'],
+        );
 
-        $audiences = $resolveAlertAudiences->handle($alerts);
+        $alerts = $query->clone()->paginate(self::PER_PAGE, ['*'], 'page');
 
-        return $alerts->map(fn(Alert $alert) => [...new AlertResource($alert)->resolve(), ...$audiences[$alert->id]])->all();
+        if ($alerts->isEmpty() && $alerts->currentPage() > 1) {
+            $alerts = $query->paginate(self::PER_PAGE, ['*'], 'page', $alerts->lastPage());
+        }
+
+        $audiences = $resolveAlertAudiences->handle($alerts->getCollection());
+
+        return $alerts
+            ->onEachSide(1)
+            ->withQueryString()
+            ->through(fn(Alert $alert) => $this->alertRow($alert, $audiences[$alert->id]));
+    }
+
+    /**
+     * @param array<string, mixed> $audience
+     * @return array<string, mixed>
+     */
+    private function alertRow(Alert $alert, array $audience): array
+    {
+        return [...new AlertResource($alert)->resolve(), ...$audience];
     }
 
     /**
@@ -239,10 +261,16 @@ class AlertsController
                 'variables'      => $type->variables(),
             ], AlertType::cases()),
             'triggers' => [
-                'everyHours'     => AlertTriggerOptions::EVERY_HOURS,
-                'thresholds'     => AlertTriggerOptions::THRESHOLDS,
-                'idlePercents'   => AlertTriggerOptions::IDLE_PERCENTS,
-                'idleAfterHours' => AlertTriggerOptions::IDLE_AFTER_HOURS,
+                'everyHours'     => AlertQaMode::enabled() ? AlertQaMode::everyHours() : AlertTriggerOptions::EVERY_HOURS,
+                'thresholds'     => AlertQaMode::enabled() ? AlertQaMode::thresholds() : AlertTriggerOptions::THRESHOLDS,
+                'idlePercents'   => AlertQaMode::enabled() ? AlertQaMode::idlePercents() : AlertTriggerOptions::IDLE_PERCENTS,
+                'idleAfterHours' => AlertQaMode::enabled() ? AlertQaMode::idleAfterHours() : AlertTriggerOptions::IDLE_AFTER_HOURS,
+                'qa'             => [
+                    'everyHours'     => AlertQaMode::enabled() ? AlertTriggerOptions::EVERY_HOURS_QA : [],
+                    'thresholds'     => AlertQaMode::enabled() ? AlertTriggerOptions::THRESHOLDS_QA : [],
+                    'idlePercents'   => AlertQaMode::enabled() ? AlertTriggerOptions::IDLE_PERCENTS_QA : [],
+                    'idleAfterHours' => AlertQaMode::enabled() ? AlertTriggerOptions::IDLE_AFTER_HOURS_QA : [],
+                ],
             ],
             'projects' => Project::query()->active()->orderBy('name')->get(['id', 'name'])
                 ->map(fn(Project $project) => ['value' => (string) $project->id, 'label' => $project->name])

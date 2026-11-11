@@ -73,6 +73,7 @@ export default function ProjectShow({
 
             <PageHeader
                 title={project.name}
+                titleClassName="text-2xl font-bold tracking-normal"
                 description={project.description ?? 'No description.'}
                 badges={
                     project.isArchived ? (

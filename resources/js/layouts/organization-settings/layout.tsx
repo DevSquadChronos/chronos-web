@@ -22,7 +22,6 @@ type PageProps = {
             manageOrganization: boolean;
             deleteOrganization: boolean;
             updateMonitoring: boolean;
-            manageIntegrations: boolean;
         };
     };
 };
@@ -57,7 +56,7 @@ export default function OrganizationSettingsLayout({
         {
             title: 'Integrations',
             href: integrationsIndex(args),
-            visible: can.organization.manageIntegrations,
+            visible: true,
         },
         {
             title: 'Danger zone',
