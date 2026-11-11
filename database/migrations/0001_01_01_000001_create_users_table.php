@@ -16,6 +16,7 @@ return new class extends Migration {
             $table->string('email')->unique();
             $table->string('google_id')->nullable()->unique();
             $table->text('avatar')->nullable();
+            $table->string('avatar_path')->nullable();
             $table->timestamp('email_verified_at')->nullable();
             $table->string('timezone')->nullable();
             $table->string('password')->nullable();

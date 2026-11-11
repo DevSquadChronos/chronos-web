@@ -6,23 +6,17 @@ namespace App\Actions\Users;
 
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
-use Throwable;
 
 class DeleteAvatarFile
 {
     /**
      * A file that cannot be deleted is logged and left behind, never shown to the user.
+     * The disks are configured with 'throw' => false, so a failure returns false.
      */
     public function handle(int $userId, string $path): void
     {
-        try {
-            Storage::disk(config('filesystems.default'))->delete($path);
-        } catch (Throwable $exception) {
-            Log::error('Could not delete a profile icon file.', [
-                'user_id'   => $userId,
-                'path'      => $path,
-                'exception' => $exception->getMessage(),
-            ]);
+        if (!Storage::disk(config('filesystems.default'))->delete($path)) {
+            Log::error('Could not delete a profile icon file.', ['user_id' => $userId, 'path' => $path]);
         }
     }
 }

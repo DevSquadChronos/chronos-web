@@ -15,7 +15,7 @@ class AvatarUpdateRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'avatar' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'avatar' => ['required', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ];
     }
 
@@ -26,7 +26,6 @@ class AvatarUpdateRequest extends FormRequest
     {
         return [
             'avatar.required' => __('Choose an image to upload.'),
-            'avatar.image'    => __('The profile icon must be a JPG, PNG or WEBP image.'),
             'avatar.mimes'    => __('The profile icon must be a JPG, PNG or WEBP image.'),
             'avatar.max'      => __('The profile icon must be 5 MB or smaller.'),
             'avatar.uploaded' => __('The profile icon could not be uploaded. Try a smaller image.'),

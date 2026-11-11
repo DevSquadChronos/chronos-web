@@ -24,11 +24,6 @@ import { destroy, update } from '@/routes/profile/avatar';
 const MAX_BYTES = 5 * 1024 * 1024;
 const OUTPUT_SIDE = 512;
 const ACCEPTED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
-const EXTENSIONS: Readonly<Record<string, string>> = {
-    'image/webp': 'webp',
-    'image/png': 'png',
-    'image/jpeg': 'jpg',
-};
 
 type Props = {
     readonly user: { readonly name: string; readonly avatar?: string | null };
@@ -78,9 +73,9 @@ async function cropToCenteredSquare(file: File): Promise<File> {
     }
 
     // Some browsers cannot encode WEBP and return a PNG, so name the file by its real type.
-    const extension = EXTENSIONS[blob.type] ?? 'png';
-
-    return new File([blob], `avatar.${extension}`, { type: blob.type });
+    return new File([blob], `avatar.${blob.type.split('/')[1]}`, {
+        type: blob.type,
+    });
 }
 
 export default function ProfileAvatar({ user, hasUploadedAvatar }: Props) {

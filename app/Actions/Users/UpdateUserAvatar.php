@@ -8,7 +8,6 @@ use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
-use Throwable;
 
 class UpdateUserAvatar
 {
@@ -29,13 +28,7 @@ class UpdateUserAvatar
 
         $previousPath = $user->avatar_path;
 
-        try {
-            $user->forceFill(['avatar_path' => $newPath])->save();
-        } catch (Throwable $exception) {
-            $this->deleteAvatarFile->handle($user->id, $newPath);
-
-            throw $exception;
-        }
+        $user->forceFill(['avatar_path' => $newPath])->save();
 
         if ($previousPath !== null) {
             $this->deleteAvatarFile->handle($user->id, $previousPath);

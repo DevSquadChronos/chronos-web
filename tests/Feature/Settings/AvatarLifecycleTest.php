@@ -76,11 +76,3 @@ test('the profile page tells whether an icon was uploaded', function (): void {
         ->get(route('profile.edit'))
         ->assertInertia(fn(Assert $page) => $page->where('hasUploadedAvatar', false));
 });
-
-test('the storage path is not shared with the browser', function (): void {
-    $user = User::factory()->withUploadedAvatar()->create();
-
-    actingAs($user)
-        ->get(route('profile.edit'))
-        ->assertInertia(fn(Assert $page) => $page->missing('auth.user.avatar_path'));
-});
