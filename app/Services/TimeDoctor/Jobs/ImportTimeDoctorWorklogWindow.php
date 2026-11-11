@@ -9,7 +9,6 @@ use App\Enums\QueuePriority;
 use App\Enums\TimeDoctorImportEntity;
 use App\Enums\TimeDoctorImportItemOutcome;
 use App\Enums\TimeDoctorImportPhase;
-use App\Enums\TimeDoctorImportStatus;
 use App\Enums\TimeDoctorImportWindowStatus;
 use App\Enums\TimeDoctorRecordOutcome;
 use App\Enums\TimeEntryAdjustmentAction;
@@ -22,20 +21,14 @@ use App\Models\TimeDoctorImport;
 use App\Models\TimeDoctorImportWindow;
 use App\Models\TimeEntry;
 use App\Models\User;
-use App\Services\TimeDoctor\Actions\Connection\ResolveTimeDoctorConnection;
-use App\Services\TimeDoctor\Actions\Connection\ResolveTimeDoctorToken;
 use App\Services\TimeDoctor\Actions\Recording\AttemptTimeDoctorRecord;
 use App\Services\TimeDoctor\Actions\Recording\FlushTimeDoctorRecording;
 use App\Services\TimeDoctor\Actions\Recording\SkipTimeDoctorRecord;
 use App\Services\TimeDoctor\Actions\Worklogs\RefreshTimeDoctorWorklogSummary;
 use App\Services\TimeDoctor\DTO\TimeDoctorImportRecording;
 use App\Services\TimeDoctor\DTO\TimeDoctorWorklogEntry;
-use App\Services\TimeDoctor\Exceptions\TimeDoctorCredentialsMissingException;
 use App\Services\TimeDoctor\Exceptions\TimeDoctorException;
-use App\Services\TimeDoctor\Exceptions\TimeDoctorInvalidCredentialsException;
-use App\Services\TimeDoctor\Exceptions\TimeDoctorLoginLockedException;
 use App\Services\TimeDoctor\Exceptions\TimeDoctorRecordRejected;
-use App\Services\TimeDoctor\Exceptions\TimeDoctorTwoFactorRequiredException;
 use App\Services\TimeDoctor\Facades\TimeDoctor;
 use Carbon\CarbonImmutable;
 use Illuminate\Bus\Batchable;
@@ -88,8 +81,6 @@ class ImportTimeDoctorWorklogWindow implements ShouldQueue
     }
 
     public function handle(
-        ResolveTimeDoctorConnection $resolveConnection,
-        ResolveTimeDoctorToken $resolveToken,
         AttemptTimeDoctorRecord $attemptRecord,
         FlushTimeDoctorRecording $flushRecording,
         SkipTimeDoctorRecord $skipRecord,
@@ -105,8 +96,8 @@ class ImportTimeDoctorWorklogWindow implements ShouldQueue
 
         $window->increment('attempts');
 
-        $connection = $resolveConnection->handle($import);
-        $token      = $resolveToken->handle($connection);
+        $connection = $import->connection;
+        $token      = (string) $connection->token;
         $userId     = OrganizationUser::query()
             ->where('organization_id', $import->organization_id)
             ->where('time_doctor_id', $window->time_doctor_user_id)
@@ -156,7 +147,7 @@ class ImportTimeDoctorWorklogWindow implements ShouldQueue
     }
 
     /**
-     * A login that fails fails the whole import; anything else fails only this window and the others carry on.
+     * Fails only this window; the others carry on.
      * Runs in the job's organization explicitly: a job that exceeds its attempts is failed before
      * QueueTenancyBootstrapper initializes tenancy for it.
      */
@@ -167,16 +158,6 @@ class ImportTimeDoctorWorklogWindow implements ShouldQueue
             $window = $import?->windows()->find($this->windowId);
 
             if (!$import instanceof TimeDoctorImport || $import->isFinished()) {
-                return;
-            }
-
-            if ($this->abortsImport($exception)) {
-                $import->update([
-                    'status'      => TimeDoctorImportStatus::Failed,
-                    'last_error'  => $exception?->getMessage(),
-                    'finished_at' => now(),
-                ]);
-
                 return;
             }
 
@@ -192,14 +173,6 @@ class ImportTimeDoctorWorklogWindow implements ShouldQueue
 
             resolve(RefreshTimeDoctorWorklogSummary::class)->handle($import);
         });
-    }
-
-    private function abortsImport(?Throwable $exception): bool
-    {
-        return $exception instanceof TimeDoctorCredentialsMissingException
-            || $exception instanceof TimeDoctorInvalidCredentialsException
-            || $exception instanceof TimeDoctorLoginLockedException
-            || $exception instanceof TimeDoctorTwoFactorRequiredException;
     }
 
     /** Marks only this window failed and lists it (user, week, reason); other windows carry on. */

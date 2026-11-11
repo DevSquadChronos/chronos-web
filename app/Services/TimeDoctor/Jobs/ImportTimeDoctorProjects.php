@@ -11,8 +11,6 @@ use App\Enums\TimeDoctorRecordOutcome;
 use App\Models\Organization;
 use App\Models\Project;
 use App\Models\TimeDoctorImport;
-use App\Services\TimeDoctor\Actions\Connection\ResolveTimeDoctorConnection;
-use App\Services\TimeDoctor\Actions\Connection\ResolveTimeDoctorToken;
 use App\Services\TimeDoctor\Actions\Import\StartTimeDoctorImportPhase;
 use App\Services\TimeDoctor\Actions\Recording\AttemptTimeDoctorRecord;
 use App\Services\TimeDoctor\Actions\Recording\FlushTimeDoctorRecording;
@@ -64,8 +62,6 @@ class ImportTimeDoctorProjects implements ShouldQueue
 
     public function handle(
         StartTimeDoctorImportPhase $startPhase,
-        ResolveTimeDoctorConnection $resolveConnection,
-        ResolveTimeDoctorToken $resolveToken,
         StartTimeDoctorPhaseRecording $startRecording,
         FlushTimeDoctorRecording $flushRecording,
         AttemptTimeDoctorRecord $attemptRecord,
@@ -76,8 +72,8 @@ class ImportTimeDoctorProjects implements ShouldQueue
             return;
         }
 
-        $connection = $resolveConnection->handle($import);
-        $token      = $resolveToken->handle($connection);
+        $connection = $import->connection;
+        $token      = (string) $connection->token;
         $recording  = $startRecording->handle($import, TimeDoctorImportPhase::Projects);
 
         try {

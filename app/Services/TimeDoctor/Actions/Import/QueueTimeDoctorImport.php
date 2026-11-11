@@ -7,28 +7,36 @@ namespace App\Services\TimeDoctor\Actions\Import;
 use App\Enums\TimeDoctorImportPhase;
 use App\Enums\TimeDoctorImportStatus;
 use App\Models\Organization;
+use App\Models\TimeDoctorConnection;
 use App\Models\TimeDoctorImport;
-use App\Services\TimeDoctor\Actions\Connection\ResolveTimeDoctorConnection;
-use App\Services\TimeDoctor\Actions\Connection\ResolveTimeDoctorToken;
+use App\Services\TimeDoctor\Exceptions\TimeDoctorCredentialsMissingException;
 use App\Services\TimeDoctor\Exceptions\TimeDoctorException;
+use App\Services\TimeDoctor\Facades\TimeDoctor;
 use Illuminate\Support\Facades\Bus;
 
 class QueueTimeDoctorImport
 {
-    public function __construct(
-        private readonly ResolveTimeDoctorConnection $resolveConnection,
-        private readonly ResolveTimeDoctorToken $resolveToken,
-    ) {}
-
     /**
-     * Logs in once, so no job has to deal with an expired token, then queues one job per phase, from the
-     * import's current phase to the last. A job runs only when the one before it succeeded, so a failed phase
-     * stops the import where a resume can pick it up. A login that fails fails the import without queueing it.
+     * Checks the connection and logs in once, so no job has to deal with authentication and just reads the
+     * stored token, then queues one job per phase, from the import's current phase to the last. A job runs only
+     * when the one before it succeeded, so a failed phase stops the import where a resume can pick it up.
+     * A connection that is not usable fails the import without queueing it.
      */
     public function handle(TimeDoctorImport $import): void
     {
         try {
-            $this->resolveToken->handle($this->resolveConnection->handle($import), forceLogin: true);
+            $connection = $import->connection;
+
+            if (!$connection instanceof TimeDoctorConnection || !$connection->credentialsAreStored()) {
+                throw TimeDoctorCredentialsMissingException::make();
+            }
+
+            $login = TimeDoctor::auth()->login((string) $connection->email, (string) $connection->password);
+
+            $connection->forceFill([
+                'token'            => $login->token,
+                'token_expires_at' => $login->expiresAt,
+            ])->save();
         } catch (TimeDoctorException $exception) {
             $import->update([
                 'status'      => TimeDoctorImportStatus::Failed,
