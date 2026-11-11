@@ -1,6 +1,7 @@
 import { Head, usePage } from '@inertiajs/react';
 import { Users } from 'lucide-react';
 import SectionEmptyState from '@/components/dashboard/section-empty-state';
+import PageHeader from '@/components/page-header';
 import ActivityBaselineTab from '@/components/reports/activity-baseline/activity-baseline-tab';
 import EstimatesTab from '@/components/reports/estimates-tab';
 import ManualTimeTab from '@/components/reports/manual-time/manual-time-tab';
@@ -80,16 +81,11 @@ export default function Reports() {
         <>
             <Head title="Reports" />
 
-            <div className="flex flex-col gap-5 pt-7 pr-8 pb-7 pl-5 font-sans">
-                <header className="flex flex-col gap-1">
-                    <h1 className="text-3xl/9 font-extrabold tracking-[-0.025em] text-foreground">
-                        Reports
-                    </h1>
-                    <p className="text-sm/5 font-medium text-muted-foreground">
-                        Hours, activity and corrections for the people you
-                        manage
-                    </p>
-                </header>
+            <div className="flex flex-col gap-4">
+                <PageHeader
+                    title="Reports"
+                    description="Hours, activity and corrections for the people you manage"
+                />
 
                 <div
                     role="toolbar"
@@ -188,4 +184,4 @@ export default function Reports() {
     );
 }
 
-Reports.layout = { fullWidth: true, scene: true };
+Reports.layout = { scene: true };
