@@ -8,13 +8,11 @@ use App\DTO\Reports\MeetingTimeRowDTO;
 use App\DTO\Reports\ReportQueryDTO;
 use App\Http\Resources\Reports\MeetingTimeRowResource;
 
-class BuildAppsMeetingsReport
+readonly class BuildAppsMeetingsReport
 {
-    private const int TOP_USAGE_LIMIT = 5;
-
     public function __construct(
-        private readonly RankUnproductiveUsage $rankUnproductiveUsage,
-        private readonly BuildMeetingTimeReport $buildMeetingTimeReport,
+        private RankUnproductiveUsage  $rankUnproductiveUsage,
+        private BuildMeetingTimeReport $buildMeetingTimeReport,
     ) {}
 
     /**
@@ -33,7 +31,7 @@ class BuildAppsMeetingsReport
             'peopleCount' => count($query->peopleIds),
             'usage'       => [
                 'available' => !is_null($usage),
-                'items'     => $this->topUsage($usage ?? []),
+                'items'     => $this->rankedUsage($usage ?? []),
             ],
             'meetings' => [
                 'available' => !is_null($meeting),
@@ -51,10 +49,10 @@ class BuildAppsMeetingsReport
      * @param array<int, array{key: string, kind: 'website'|'application', name: string, seconds: int}> $usage
      * @return list<array{key: string, kind: 'website'|'application', name: string, seconds: int}>
      */
-    private function topUsage(array $usage): array
+    private function rankedUsage(array $usage): array
     {
         usort($usage, fn(array $firstUsage, array $secondUsage) => $secondUsage['seconds'] <=> $firstUsage['seconds'] ?: strcmp($firstUsage['name'], $secondUsage['name']));
 
-        return array_slice($usage, 0, self::TOP_USAGE_LIMIT);
+        return $usage;
     }
 }

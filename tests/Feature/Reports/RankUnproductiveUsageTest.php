@@ -58,7 +58,7 @@ test('spellings of the same app or site are merged', function (): void {
         ->and(array_column($items, 'seconds', 'key'))->toBe(['website:youtube.com' => 300, 'application:spotify' => 75]);
 });
 
-test('only the five biggest entries are returned', function (): void {
+test('every unproductive entry is returned, biggest first', function (): void {
     ['owner' => $owner, 'organization' => $organization] = reportsOrganization();
 
     foreach (['facebook', 'instagram', 'tiktok', 'snapchat', 'whatsapp', 'telegram'] as $index => $app) {
@@ -67,9 +67,7 @@ test('only the five biggest entries are returned', function (): void {
 
     $items = rankUnproductive($owner, [$owner->id]);
 
-    expect($items)->toHaveCount(5)
-        ->and($items[0]['name'])->toBe('telegram')
-        ->and(array_column($items, 'name'))->not->toContain('facebook');
+    expect(array_column($items, 'name'))->toBe(['telegram', 'whatsapp', 'snapchat', 'tiktok', 'instagram', 'facebook']);
 });
 
 test('usage outside the window or from other people is left out', function (): void {

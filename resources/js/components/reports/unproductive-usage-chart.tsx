@@ -1,8 +1,19 @@
-import { AppWindow, Globe, MonitorSmartphone, Unplug } from 'lucide-react';
+import {
+    AppWindow,
+    ChevronDown,
+    ChevronUp,
+    Globe,
+    MonitorSmartphone,
+    Unplug,
+} from 'lucide-react';
+import { useState } from 'react';
 import { METRIC_FILL_COLORS } from '@/components/dashboard/metric-bar';
 import SectionEmptyState from '@/components/dashboard/section-empty-state';
+import { Button } from '@/components/ui/button';
 import { formatDashboardDuration } from '@/lib/dashboard';
 import type { AppsMeetingsReport } from '@/types/reports';
+
+const COLLAPSED_COUNT = 5;
 
 type Props = {
     readonly usage: Readonly<AppsMeetingsReport['usage']>;
@@ -15,7 +26,12 @@ export default function UnproductiveUsageChart({
     peopleCount,
     rangeLabel,
 }: Props) {
+    const [expanded, setExpanded] = useState(false);
     const topSeconds = usage.items[0]?.seconds ?? 0;
+    const hasMore = usage.items.length > COLLAPSED_COUNT;
+    const visibleItems = expanded
+        ? usage.items
+        : usage.items.slice(0, COLLAPSED_COUNT);
 
     return (
         <section className="flex flex-col gap-3">
@@ -24,7 +40,10 @@ export default function UnproductiveUsageChart({
                     Unproductive apps & sites
                 </h2>
                 <p className="text-[13px]/[18px] font-medium text-muted-foreground">
-                    Top 5 across {peopleCount}{' '}
+                    {expanded
+                        ? `All ${usage.items.length}`
+                        : `Top ${COLLAPSED_COUNT}`}{' '}
+                    across {peopleCount}{' '}
                     {peopleCount === 1 ? 'person' : 'people'} · {rangeLabel}
                 </p>
             </div>
@@ -52,7 +71,7 @@ export default function UnproductiveUsageChart({
 
                 {usage.items.length > 0 ? (
                     <ul className="flex flex-col">
-                        {usage.items.map((item) => {
+                        {visibleItems.map((item) => {
                             const Icon =
                                 item.kind === 'website' ? Globe : AppWindow;
 
@@ -86,6 +105,26 @@ export default function UnproductiveUsageChart({
                             );
                         })}
                     </ul>
+                ) : null}
+
+                {hasMore ? (
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="mt-2 self-center"
+                        aria-expanded={expanded}
+                        onClick={() => setExpanded((current) => !current)}
+                    >
+                        {expanded
+                            ? 'View less'
+                            : `View more (${usage.items.length - COLLAPSED_COUNT})`}
+                        {expanded ? (
+                            <ChevronUp aria-hidden="true" />
+                        ) : (
+                            <ChevronDown aria-hidden="true" />
+                        )}
+                    </Button>
                 ) : null}
             </div>
         </section>

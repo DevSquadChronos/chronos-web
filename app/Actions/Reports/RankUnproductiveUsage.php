@@ -17,15 +17,13 @@ use Illuminate\Support\Facades\DB;
  *
  * - only apps and sites classified as unproductive;
  * - one entry per app or site, merged across spellings (case, scheme, "www.");
- * - at most five entries, ordered by seconds descending then name;
+ * - every entry found, ordered by seconds descending then name (the chart decides how many to show);
  * - samples captured inside the window, for the given people only, scoped to the current organization;
  * - `[]` means available with nothing found.
  */
-class RankUnproductiveUsage
+readonly class RankUnproductiveUsage
 {
-    private const int LIMIT = 5;
-
-    public function __construct(private readonly ClassifyUsage $classifyUsage) {}
+    public function __construct(private ClassifyUsage $classifyUsage) {}
 
     /**
      * @param array<int, int> $userIds
@@ -62,7 +60,7 @@ class RankUnproductiveUsage
 
         usort($merged, fn(array $left, array $right): int => [$right['seconds'], $left['name']] <=> [$left['seconds'], $right['name']]);
 
-        return array_slice($merged, 0, self::LIMIT);
+        return $merged;
     }
 
     private function normalizedName(UsageKind $kind, string $identifier): string

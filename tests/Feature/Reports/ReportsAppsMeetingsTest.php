@@ -63,7 +63,7 @@ test('the unproductive usage lists apps and sites with their time', function ():
         ->and($usage['items'][0]['seconds'])->toBe(22800);
 });
 
-test('only the top five items are returned, largest first', function (): void {
+test('every item is returned, largest first, so the chart can expand past five', function (): void {
     ['owner' => $owner] = reportsOrganization();
 
     AppsMeetings::fakeUnproductiveUsage(collect(range(1, 7))->map(fn(int $n) => [
@@ -75,7 +75,7 @@ test('only the top five items are returned, largest first', function (): void {
 
     $items = AppsMeetings::payload($owner)['usage']['items'];
 
-    expect(array_column($items, 'name'))->toBe(['App 7', 'App 6', 'App 5', 'App 4', 'App 3']);
+    expect(array_column($items, 'name'))->toBe(['App 7', 'App 6', 'App 5', 'App 4', 'App 3', 'App 2', 'App 1']);
 });
 
 test('an available source with nothing found is an empty list, not unavailable', function (): void {
