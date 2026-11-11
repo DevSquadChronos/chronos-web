@@ -2,10 +2,6 @@
 
 declare(strict_types = 1);
 
-use App\Enums\TimeDoctorImportEntity;
-use App\Enums\TimeDoctorImportItemOutcome;
-use App\Enums\TimeDoctorImportPhase;
-use App\Enums\TimeDoctorImportStatus;
 use App\Models\Organization;
 use App\Models\OrganizationUser;
 use App\Models\Project;
@@ -18,8 +14,6 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 
 beforeEach(function (): void {
-    config(['queue.connections.redis-long-timeout' => ['driver' => 'sync']]);
-
     Notification::fake();
     Mail::fake();
 });
@@ -42,7 +36,7 @@ test('active users are created as members and inactive or deleted ones are deact
         ['id' => 'u3', 'email' => 'gone@example.com', 'name' => 'Gone', 'active' => true, 'deletedAt' => '2025-01-01T00:00:00Z'],
     ]])]);
 
-    $import = $this->runTimeDoctorPhase($organization, $connection, TimeDoctorImportPhase::Users);
+    $summary = $this->runTimeDoctorEntities($organization, $connection)->import_summary;
 
     $bruno = membershipOf($organization, 'bruno@example.com');
 
@@ -53,7 +47,7 @@ test('active users are created as members and inactive or deleted ones are deact
         ->and($bruno->role_id)->toBe($organization->roleIdFor(DefaultOrganizationRoles::MEMBER))
         ->and(membershipOf($organization, 'off@example.com')->deactivated_at)->not->toBeNull()
         ->and(membershipOf($organization, 'gone@example.com')->deactivated_at)->not->toBeNull()
-        ->and($import->summary['users']['created'])->toBe(3);
+        ->and($summary['counts']['user']['created'])->toBe(3);
 
     Notification::assertNothingSent();
     Mail::assertNothingSent();
@@ -67,16 +61,15 @@ test('a user without email is skipped and listed', function (): void {
         ['id' => 'u2', 'email' => '  ', 'name' => 'Blank', 'active' => true, 'deletedAt' => null],
     ]])]);
 
-    $import = $this->runTimeDoctorPhase($organization, $connection, TimeDoctorImportPhase::Users);
-    $items  = $organization->run(fn() => $import->items()->orderBy('external_id')->get());
+    $summary = $this->runTimeDoctorEntities($organization, $connection)->import_summary;
+    $items  = $summary['skipped']['items'];
 
-    expect($import->summary['users']['skipped'])->toBe(2)
-        ->and($import->summary['users']['failed'])->toBe(0)
+    expect($summary['counts']['user']['skipped'])->toBe(2)
+        ->and($summary['counts']['user']['failed'])->toBe(0)
         ->and($items)->toHaveCount(2)
-        ->and($items[0]->entity)->toBe(TimeDoctorImportEntity::User)
-        ->and($items[0]->outcome)->toBe(TimeDoctorImportItemOutcome::Skipped)
-        ->and($items[0]->external_id)->toBe('u1')
-        ->and($items[0]->reason)->not->toBe('')
+        ->and($items[0]['entity'])->toBe('user')
+        ->and($items[0]['externalId'])->toBe('u1')
+        ->and($items[0]['reason'])->not->toBe('')
         ->and(DB::table('organization_user')->where('organization_id', $organization->id)->count())->toBe(1);
 });
 
@@ -90,7 +83,7 @@ test('an existing member is matched by email ignoring case and a new user is cre
         ['id' => 'u2', 'email' => 'bruno@example.com', 'name' => 'Bruno', 'active' => true, 'deletedAt' => null],
     ]])]);
 
-    $import = $this->runTimeDoctorPhase($organization, $connection, TimeDoctorImportPhase::Users);
+    $summary = $this->runTimeDoctorEntities($organization, $connection)->import_summary;
 
     $anaMembership = OrganizationUser::query()->forMember($organization, $ana)->sole();
 
@@ -99,8 +92,8 @@ test('an existing member is matched by email ignoring case and a new user is cre
         ->and($ana->fresh()->name)->toBe('Ana Chronos')
         ->and(User::query()->whereRaw('lower(email) = ?', ['ana@example.com'])->count())->toBe(1)
         ->and(User::query()->where('email', 'bruno@example.com')->count())->toBe(1)
-        ->and($import->summary['users']['updated'])->toBe(1)
-        ->and($import->summary['users']['created'])->toBe(1)
+        ->and($summary['counts']['user']['updated'])->toBe(1)
+        ->and($summary['counts']['user']['created'])->toBe(1)
         ->and(membershipOf($organization, 'bruno@example.com')->role_id)->toBe($organization->roleIdFor(DefaultOrganizationRoles::MEMBER));
 
     Notification::assertNothingSent();
@@ -115,11 +108,11 @@ test('a global user from another organization is attached, not duplicated', func
         ['id' => 'u1', 'email' => 'out@example.com', 'name' => 'Out', 'active' => true, 'deletedAt' => null],
     ]])]);
 
-    $import = $this->runTimeDoctorPhase($organization, $connection, TimeDoctorImportPhase::Users);
+    $summary = $this->runTimeDoctorEntities($organization, $connection)->import_summary;
 
     expect(User::query()->where('email', 'out@example.com')->count())->toBe(1)
         ->and(OrganizationUser::query()->forMember($organization, $outsider)->exists())->toBeTrue()
-        ->and($import->summary['users']['created'])->toBe(1);
+        ->and($summary['counts']['user']['created'])->toBe(1);
 });
 
 test('one failing user is listed and the import continues', function (): void {
@@ -138,13 +131,12 @@ test('one failing user is listed and the import continues', function (): void {
         'td.test/api/1.0/activity/worklog*' => Http::response(['data' => [[]]]),
     ]);
 
-    $import = $this->runTimeDoctorImport($organization, $owner);
-    $failed = $organization->run(fn() => $import->items()->where('outcome', 'failed')->sole());
+    $summary = $this->runTimeDoctorImport($organization, $owner)->import_summary;
 
-    expect($import->status)->toBe(TimeDoctorImportStatus::CompletedWithFailures)
-        ->and($import->summary['users'])->toEqual(['created' => 2, 'updated' => 0, 'skipped' => 0, 'failed' => 1])
-        ->and($failed->external_id)->toBe('u2')
-        ->and($failed->reason)->toContain('already linked')
+    expect($summary['counts']['user'])->toEqual(['created' => 2, 'updated' => 0, 'skipped' => 0, 'failed' => 1])
+        ->and($summary['failed']['items'])->toHaveCount(1)
+        ->and($summary['failed']['items'][0]['externalId'])->toBe('u2')
+        ->and($summary['failed']['items'][0]['reason'])->toContain('already linked')
         ->and(membershipOf($organization, 'ok@example.com'))->not->toBeNull()
         ->and($organization->run(fn() => Project::query()->count()))->toBe(1);
 });

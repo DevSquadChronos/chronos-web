@@ -5,7 +5,6 @@ declare(strict_types = 1);
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\TimeDoctorConnection;
-use App\Models\TimeDoctorImport;
 use App\Models\TimeEntry;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
@@ -22,14 +21,13 @@ test('an owner disconnects and imported data stays', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
-    [$project, $task, $entry, $import] = $organization->run(function () {
-        $connection = TimeDoctorConnection::factory()->create();
+    [$project, $task, $entry] = $organization->run(function () {
+        TimeDoctorConnection::factory()->create(['import_batch_id' => fake()->uuid(), 'import_summary' => ['counts' => []]]);
 
         return [
             Project::factory()->create(['time_doctor_id' => 'p1']),
             Task::factory()->create(['time_doctor_id' => 't1']),
             TimeEntry::factory()->create(['time_doctor_key' => 'k1']),
-            TimeDoctorImport::factory()->completed()->create(['time_doctor_connection_id' => $connection->id]),
         ];
     });
 
@@ -44,8 +42,7 @@ test('an owner disconnects and imported data stays', function (): void {
         ->and(DB::table('projects')->where('id', $project->id)->exists())->toBeTrue()
         ->and(DB::table('tasks')->where('id', $task->id)->exists())->toBeTrue()
         ->and(DB::table('time_entries')->where('id', $entry->id)->exists())->toBeTrue()
-        ->and(DB::table('organization_user')->where('user_id', $owner->id)->value('time_doctor_id'))->toBe('u1')
-        ->and(DB::table('time_doctor_imports')->where('id', $import->id)->value('time_doctor_connection_id'))->toBeNull();
+        ->and(DB::table('organization_user')->where('user_id', $owner->id)->value('time_doctor_id'))->toBe('u1');
 });
 
 test('disconnecting drops a pending company pick', function (): void {

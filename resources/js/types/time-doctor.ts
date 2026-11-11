@@ -1,16 +1,7 @@
-export type TimeDoctorImportStatus =
-    | 'pending'
+export type TimeDoctorImportState =
     | 'running'
-    | 'completed'
-    | 'completed_with_failures'
-    | 'failed';
-
-export type TimeDoctorImportPhase =
-    | 'users'
-    | 'projects'
-    | 'tasks'
-    | 'worklogs'
-    | 'memberships';
+    | 'finished'
+    | 'finished_with_failures';
 
 export type TimeDoctorImportEntity =
     | 'user'
@@ -27,56 +18,49 @@ export type TimeDoctorConnectionProps = {
 };
 
 export type TimeDoctorImportSummaryRow = {
-    readonly phase: TimeDoctorImportPhase;
+    readonly entity: TimeDoctorImportEntity;
     readonly created: number;
     readonly updated: number;
     readonly skipped: number;
     readonly failed: number;
 };
 
-export type TimeDoctorImportProps = {
-    readonly id: number;
-    readonly status: TimeDoctorImportStatus;
-    readonly currentPhase: TimeDoctorImportPhase | null;
-    readonly completedSteps: number;
-    readonly totalSteps: number;
-    readonly startDate: string | null;
-    readonly startedAt: string | null;
-    readonly finishedAt: string | null;
-    readonly createdAt: string | null;
-    readonly startedBy: string | null;
-    readonly lastError: string | null;
-    readonly summary: readonly TimeDoctorImportSummaryRow[];
-    readonly notes: readonly string[];
-};
-
-export type TimeDoctorImportItemRow = {
-    readonly id: number;
+export type TimeDoctorImportRecord = {
     readonly entity: TimeDoctorImportEntity;
-    readonly outcome: 'skipped' | 'failed';
-    readonly externalId: string | null;
+    readonly externalId: string;
     readonly reason: string;
-    readonly name: string | null;
-    readonly email: string | null;
-    readonly startedAt: string | null;
-    readonly projectName: string | null;
-    readonly taskName: string | null;
-    readonly startsOn: string | null;
-    readonly endsOn: string | null;
+    readonly name?: string;
+    readonly email?: string;
+    readonly startedAt?: string;
+    readonly projectName?: string | null;
+    readonly taskName?: string | null;
+    readonly startsOn?: string;
+    readonly endsOn?: string;
 };
 
-export type TimeDoctorImportItemList = {
-    readonly items: readonly TimeDoctorImportItemRow[];
+export type TimeDoctorImportRecordList = {
+    readonly items: readonly TimeDoctorImportRecord[];
     readonly total: number;
 };
 
-export type TimeDoctorImportItems = {
-    readonly skipped: TimeDoctorImportItemList;
-    readonly failed: TimeDoctorImportItemList;
+export type TimeDoctorImportProps = {
+    readonly state: TimeDoctorImportState;
+    readonly phase: TimeDoctorImportEntity | null;
+    readonly progress: number;
+    readonly processedJobs: number;
+    readonly totalJobs: number;
+    readonly failedJobs: number;
+    readonly startDate: string | null;
+    readonly startedBy: string | null;
+    readonly startedAt: string | null;
+    readonly finishedAt: string | null;
+    readonly summary: readonly TimeDoctorImportSummaryRow[];
+    readonly skipped: TimeDoctorImportRecordList;
+    readonly failed: TimeDoctorImportRecordList;
+    readonly notes: readonly string[];
 };
 
 export type TimeDoctorIntegrationPageProps = {
     readonly timeDoctor: TimeDoctorConnectionProps | null;
     readonly timeDoctorImport: TimeDoctorImportProps | null;
-    readonly timeDoctorImportItems: TimeDoctorImportItems | null;
 };

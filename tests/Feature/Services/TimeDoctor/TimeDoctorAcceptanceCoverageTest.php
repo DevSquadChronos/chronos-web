@@ -5,11 +5,11 @@ declare(strict_types = 1);
 const TD_AC_CONNECT    = 'tests/Feature/Services/TimeDoctor/Actions/Connection/TimeDoctorConnectTest.php';
 const TD_AC_WORKLOG_EP = 'tests/Feature/Services/TimeDoctor/Endpoints/TimeDoctorWorklogsEndpointTest.php';
 const TD_AC_START      = 'tests/Feature/Services/TimeDoctor/Actions/Import/TimeDoctorImportStartTest.php';
-const TD_AC_USERS      = 'tests/Feature/Services/TimeDoctor/Actions/Phases/TimeDoctorImportUsersTest.php';
-const TD_AC_PROJECTS   = 'tests/Feature/Services/TimeDoctor/Actions/Phases/TimeDoctorImportProjectsTest.php';
-const TD_AC_TASKS      = 'tests/Feature/Services/TimeDoctor/Actions/Phases/TimeDoctorImportTasksTest.php';
-const TD_AC_MEMBERS    = 'tests/Feature/Services/TimeDoctor/Actions/Phases/TimeDoctorImportMembershipsTest.php';
-const TD_AC_WORKLOGS   = 'tests/Feature/Services/TimeDoctor/Actions/Worklogs/TimeDoctorImportWorklogsTest.php';
+const TD_AC_USERS      = 'tests/Feature/Services/TimeDoctor/Jobs/TimeDoctorImportUsersTest.php';
+const TD_AC_PROJECTS   = 'tests/Feature/Services/TimeDoctor/Jobs/TimeDoctorImportProjectsTest.php';
+const TD_AC_TASKS      = 'tests/Feature/Services/TimeDoctor/Jobs/TimeDoctorImportTasksTest.php';
+const TD_AC_PROGRESS   = 'tests/Feature/Services/TimeDoctor/TimeDoctorImportProgressTest.php';
+const TD_AC_WORKLOGS   = 'tests/Feature/Services/TimeDoctor/Jobs/TimeDoctorImportWorklogsTest.php';
 const TD_AC_WINDOWS    = 'tests/Feature/Services/TimeDoctor/Jobs/TimeDoctorImportWorklogWindowsTest.php';
 const TD_AC_RUN        = 'tests/Feature/Services/TimeDoctor/Jobs/TimeDoctorImportRunTest.php';
 const TD_AC_IDEMPOTENT = 'tests/Feature/Services/TimeDoctor/Actions/Import/TimeDoctorImportIdempotencyTest.php';
@@ -65,7 +65,7 @@ describe('DTT-246 acceptance criteria', function (): void {
             [TD_AC_API, 'imported projects are readable with archived ones and exact names'],
         ]],
         '10 membership from logged time' => [[
-            [TD_AC_MEMBERS, 'users become members of the projects they have imported time on'],
+            [TD_AC_WORKLOGS, 'users become members of the projects they have imported time on and a re-run adds nothing'],
             [TD_AC_API, 'project members are derived from imported logged time'],
         ]],
         '11 time entries in UTC, running not imported' => [[
@@ -90,18 +90,21 @@ describe('DTT-246 acceptance criteria', function (): void {
             [TD_AC_WINDOWS, 'windows begin at the chosen start date'],
             [TD_AC_START, 'start date is optional and means full history'],
         ]],
-        '17 large history: per-user 7-day windows, resumable' => [[
-            [TD_AC_WINDOWS, 'a multi-week history fans out into one request per user and week'],
-            [TD_AC_WINDOWS, 'a resumed import fetches only windows that are not done'],
+        '17 large history: per-user 7-day windows, re-runnable, progress from the batch' => [[
+            [TD_AC_WINDOWS, 'a multi-week history fans out into one request per user and week and the batch total grows'],
+            [TD_AC_WINDOWS, 'a rate limit is retried with a backoff and listed, and a later run imports that window'],
+            [TD_AC_PROGRESS, 'a running import shows the batch progress'],
+            [TD_AC_PROGRESS, 'a finished import shows the saved summary with skipped items capped and counted'],
             [TD_AC_API, 'history older than 45 days is read in sliced windows and a wider window is rejected'],
         ]],
         '19 partial failure' => [[
             [TD_AC_WINDOWS, 'one user failing does not stop the others and is listed'],
             [TD_AC_USERS, 'one failing user is listed and the import continues'],
+            [TD_AC_PROGRESS, 'a partial failure shows finished with failures and lists the failed items'],
         ]],
-        '20 rate limit 429 retry' => [[
-            [TD_AC_RUN, 'a rate limit fails the import with its message so it can be resumed'],
-            [TD_AC_WINDOWS, 'a rate limit fails only that window and a later run imports it'],
+        '20 rate limit 429 retried with backoff, then listed' => [[
+            [TD_AC_RUN, 'a rate limit is retried with a backoff and then listed as failed while the batch still finishes'],
+            [TD_AC_WINDOWS, 'a rate limit is retried with a backoff and listed, and a later run imports that window'],
         ]],
         '21 read through the External API' => [[
             [TD_AC_API, 'imported users are readable with deactivated ones flagged'],
@@ -110,7 +113,7 @@ describe('DTT-246 acceptance criteria', function (): void {
             [TD_AC_API, 'imported time entries are readable with user, project, task, UTC times and manual note'],
         ]],
         '22 disconnect or finish keeps data' => [[
-            [TD_AC_RUN, 'an import with an empty company completes and keeps credentials'],
+            [TD_AC_RUN, 'an import with an empty company finishes with a summary and keeps credentials'],
             [TD_AC_DISCONNECT, 'an owner disconnects and imported data stays'],
             [TD_AC_API, 'finishing keeps stored credentials and disconnecting keeps all data readable'],
         ]],

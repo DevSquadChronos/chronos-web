@@ -6,7 +6,7 @@ import {
     BAND_TBODY,
     BAND_THEAD,
 } from '@/lib/band-table';
-import { phaseLabels } from '@/lib/time-doctor';
+import { entityLabels } from '@/lib/time-doctor';
 import { cn } from '@/lib/utils';
 import type { TimeDoctorImportSummaryRow } from '@/types/time-doctor';
 
@@ -55,9 +55,9 @@ export default function TimeDoctorImportCounts({ rows }: Props) {
                     </thead>
                     <tbody className={BAND_TBODY}>
                         {rows.map((row) => (
-                            <tr key={row.phase} className={BAND_ROW}>
+                            <tr key={row.entity} className={BAND_ROW}>
                                 <td className={BAND_CELL}>
-                                    {phaseLabels[row.phase]}
+                                    {entityLabels[row.entity]}
                                 </td>
                                 <td className={NUMBER_CELL}>
                                     {row.created.toLocaleString()}

@@ -2,29 +2,22 @@
 
 declare(strict_types = 1);
 
-use App\Enums\TimeDoctorImportItemOutcome;
-use App\Enums\TimeDoctorImportPhase;
-use App\Enums\TimeDoctorImportStatus;
-use App\Enums\TimeDoctorImportWindowStatus;
 use App\Models\Organization;
 use App\Models\TimeDoctorConnection;
-use App\Models\TimeDoctorImport;
-use App\Models\TimeDoctorImportItem;
-use App\Models\TimeDoctorImportWindow;
 use App\Models\TimeEntry;
 use App\Models\User;
-use App\Services\TimeDoctor\Actions\Import\ResumeTimeDoctorImport;
+use App\Services\TimeDoctor\Actions\Import\TimeDoctorImportReport;
+use App\Services\TimeDoctor\Jobs\ImportTimeDoctorEntities;
 use App\Services\TimeDoctor\Jobs\ImportTimeDoctorWorklogWindow;
 use App\Support\DefaultOrganizationRoles;
 use Carbon\CarbonImmutable;
+use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 
 beforeEach(function (): void {
-    config(['queue.connections.redis-long-timeout' => ['driver' => 'sync']]);
-
     Notification::fake();
     Mail::fake();
     $this->travelTo('2026-11-10 12:00:00');
@@ -48,7 +41,7 @@ function tdWorklogRequests(): array
 }
 
 /**
- * Links a member to each given Time Doctor user id, as the users phase would have.
+ * Links a member to each given Time Doctor user id, as the entities job would have.
  *
  * @param list<string> $userIds
  */
@@ -62,31 +55,6 @@ function linkTimeDoctorUsers(Organization $organization, array $userIds): void
             'time_doctor_id' => $id,
         ]));
     }
-}
-
-/**
- * Leaves an import running at the worklog phase, with the given users already linked and no windows yet.
- *
- * @param list<string> $userIds
- *
- * @return array{0: Organization, 1: User, 2: TimeDoctorImport}
- */
-function importAtWorklogPhase(array $userIds = ['u1'], string $startDate = '2026-11-02'): array
-{
-    [$organization, $owner, $connection] = test()->connectedTimeDoctorOrganization();
-
-    linkTimeDoctorUsers($organization, $userIds);
-
-    $import = $organization->run(fn() => TimeDoctorImport::factory()->running()->create([
-        'time_doctor_connection_id' => $connection->id,
-        'started_by_user_id'        => $owner->id,
-        'start_date'                => $startDate,
-        'current_phase'             => TimeDoctorImportPhase::Worklogs,
-        'completed_steps'           => 3,
-        'total_steps'               => 5,
-    ]));
-
-    return [$organization, $owner, $import];
 }
 
 /** Fakes only the worklog endpoint; the closure receives the request's query and returns the response. */
@@ -106,36 +74,50 @@ function tdWorklogResponse(array $rows): Illuminate\Http\Client\Response | Guzzl
     return Http::response(['data' => [$rows]]);
 }
 
+/** @return list<array{string, string}> the [from, to] dates the entities job adds as window jobs */
+function plannedWindows(Organization $organization, TimeDoctorConnection $connection, ?string $startDate): array
+{
+    Http::fake([
+        'td.test/api/1.0/users*'    => Http::response(['data' => []]),
+        'td.test/api/1.0/projects*' => Http::response(['data' => []]),
+        'td.test/api/1.0/tasks*'    => Http::response(['data' => []]),
+    ]);
+
+    $organization->run(fn() => $connection->update(['import_start_date' => $startDate]));
+
+    [$job, $batch] = new ImportTimeDoctorEntities($organization)->withFakeBatch();
+
+    $organization->run(fn() => resolve(Dispatcher::class)->dispatchNow($job));
+
+    return array_map(
+        fn(ImportTimeDoctorWorklogWindow $window): array => [$window->startsOn(), $window->endsOn()],
+        $batch->added,
+    );
+}
+
 test('windows begin at the chosen start date', function (): void {
     [$organization, , $connection] = $this->connectedTimeDoctorOrganization();
     linkTimeDoctorUsers($organization, ['u1']);
-    fakeWorklogEndpoint(fn() => tdWorklogResponse([]));
 
-    $this->runTimeDoctorPhase($organization, $connection, TimeDoctorImportPhase::Worklogs, '2026-10-20');
+    $windows = plannedWindows($organization, $connection, '2026-10-20');
 
-    $windows = $organization->run(fn() => TimeDoctorImportWindow::query()->orderBy('starts_on')->get());
-
-    expect($windows->first()?->starts_on->toDateString())->toBe('2026-10-20')
-        ->and($windows->first()?->ends_on->toDateString())->toBe('2026-10-26')
-        ->and($windows->last()?->ends_on->toDateString())->toBe('2026-11-10')
-        ->and($windows)->toHaveCount(4);
+    expect($windows)->toHaveCount(4)
+        ->and($windows[0])->toBe(['2026-10-20', '2026-10-26'])
+        ->and($windows[3][1])->toBe('2026-11-10');
 });
 
 test('without a start date windows begin at the configured history start or the previous year', function (?string $configured, string $expected): void {
     config(['services.time_doctor.history_start' => $configured]);
     [$organization, , $connection] = $this->connectedTimeDoctorOrganization();
     linkTimeDoctorUsers($organization, ['u1']);
-    fakeWorklogEndpoint(fn() => tdWorklogResponse([]));
 
-    $this->runTimeDoctorPhase($organization, $connection, TimeDoctorImportPhase::Worklogs);
-
-    expect($organization->run(fn() => TimeDoctorImportWindow::query()->min('starts_on')))->toBe($expected);
+    expect(plannedWindows($organization, $connection, null)[0][0])->toBe($expected);
 })->with([
     'configured' => ['2026-09-01', '2026-09-01'],
     'default'    => [null, '2025-01-01'],
 ]);
 
-test('a multi-week history fans out into one request per user and week', function (): void {
+test('a multi-week history fans out into one request per user and week and the batch total grows', function (): void {
     $users     = 3;
     $startDate = '2026-09-14';
 
@@ -144,42 +126,20 @@ test('a multi-week history fans out into one request per user and week', functio
     linkTimeDoctorUsers($organization, array_map(fn(int $i) => "u{$i}", range(1, $users)));
     fakeWorklogEndpoint(fn() => tdWorklogResponse([]));
 
-    $import = $this->runTimeDoctorPhase($organization, $connection, TimeDoctorImportPhase::Worklogs, $startDate);
+    $connection = $this->runTimeDoctorEntities($organization, $connection, $startDate);
 
     $expectedPerUser = (int) ceil((CarbonImmutable::parse('2026-11-10')->diffInDays($startDate, true) + 1) / 7);
     $requests        = tdWorklogRequests();
     $perUser         = collect($requests)->groupBy(fn(Request $request) => tdQuery($request)['user'])->map->count();
+    $batch           = $connection->importBatch();
 
-    expect($import->status)->toBe(TimeDoctorImportStatus::Completed)
-        ->and($organization->run(fn() => TimeDoctorImportWindow::query()->count()))->toBe($users * $expectedPerUser)
-        ->and($organization->run(fn() => TimeDoctorImportWindow::query()->where('status', TimeDoctorImportWindowStatus::Done)->count()))->toBe($users * $expectedPerUser)
-        ->and($requests)->toHaveCount($users * $expectedPerUser)
+    expect($requests)->toHaveCount($users * $expectedPerUser)
         ->and($perUser)->toHaveCount($users)
         ->and($perUser->unique()->values()->all())->toBe([$expectedPerUser])
-        ->and(collect($requests)->map(fn(Request $r) => tdQuery($r)['user'] . tdQuery($r)['from'])->unique())->toHaveCount($users * $expectedPerUser);
-});
-
-test('a resumed import fetches only windows that are not done', function (): void {
-    [$organization, $owner, $import] = importAtWorklogPhase();
-
-    $organization->run(function () use ($import): void {
-        TimeDoctorImportWindow::factory()->done()->create(['time_doctor_import_id' => $import->id, 'time_doctor_user_id' => 'u1', 'starts_on' => '2026-11-02', 'ends_on' => '2026-11-08', 'created' => 4]);
-        TimeDoctorImportWindow::factory()->failed('boom')->create(['time_doctor_import_id' => $import->id, 'time_doctor_user_id' => 'u1', 'starts_on' => '2026-11-09', 'ends_on' => '2026-11-10', 'failed' => 1]);
-        $import->update(['status' => TimeDoctorImportStatus::Failed, 'last_error' => 'boom']);
-    });
-
-    fakeWorklogEndpoint(fn() => tdWorklogResponse([['userId' => 'u1', 'start' => '2026-11-09T09:00:00Z', 'time' => 3600, 'mode' => 'computer']]));
-
-    $organization->run(fn() => resolve(ResumeTimeDoctorImport::class)->handle($import));
-
-    $requests = tdWorklogRequests();
-    $import   = $organization->run(fn() => $import->fresh());
-
-    expect($requests)->toHaveCount(1)
-        ->and(tdQuery($requests[0])['from'])->toBe('2026-11-09T00:00:00Z')
-        ->and($import->status)->toBe(TimeDoctorImportStatus::Completed)
-        ->and($import->summary['worklogs'])->toEqual(['created' => 5, 'updated' => 0, 'skipped' => 0, 'failed' => 0])
-        ->and($organization->run(fn() => TimeDoctorImportWindow::query()->count()))->toBe(2);
+        ->and(collect($requests)->map(fn(Request $r) => tdQuery($r)['user'] . tdQuery($r)['from'])->unique())->toHaveCount($users * $expectedPerUser)
+        ->and($batch->totalJobs)->toBe(1 + $users * $expectedPerUser)
+        ->and($batch->failedJobs)->toBe(0)
+        ->and($connection->importIsRunning())->toBeFalse();
 });
 
 test('one user failing does not stop the others and is listed', function (): void {
@@ -189,115 +149,76 @@ test('one user failing does not stop the others and is listed', function (): voi
         ? Http::response(['message' => 'forbidden'], 403)
         : tdWorklogResponse([['userId' => 'u1', 'start' => '2026-11-03T09:00:00Z', 'time' => 3600, 'mode' => 'computer']]));
 
-    $import = $this->runTimeDoctorPhase($organization, $connection, TimeDoctorImportPhase::Worklogs, '2026-11-02');
+    $connection = $this->runTimeDoctorEntities($organization, $connection, '2026-11-02');
+    $summary    = $connection->import_summary;
 
-    $failed     = $organization->run(fn() => TimeDoctorImportItem::query()->where('outcome', TimeDoctorImportItemOutcome::Failed)->orderBy('id')->get());
-    $connection = $organization->run(fn() => TimeDoctorConnection::query()->first());
-
-    expect($import->status)->toBe(TimeDoctorImportStatus::CompletedWithFailures)
-        ->and($organization->run(fn() => TimeEntry::query()->count()))->toBe(1)
-        ->and($failed)->toHaveCount(2)
-        ->and($failed[0]->external_id)->toBe('u2')
-        ->and($failed[0]->context)->toMatchArray(['time_doctor_user_id' => 'u2', 'starts_on' => '2026-11-02', 'ends_on' => '2026-11-08'])
-        ->and($failed[0]->reason)->not->toBe('')
-        ->and($failed[0]->time_doctor_import_window_id)->not->toBeNull()
-        ->and($import->summary['worklogs'])->toEqual(['created' => 1, 'updated' => 0, 'skipped' => 0, 'failed' => 2])
+    expect($organization->run(fn() => TimeEntry::query()->count()))->toBe(1)
+        ->and($summary['failed']['items'])->toHaveCount(2)
+        ->and($summary['failed']['items'][0])->toMatchArray(['entity' => 'time_entry', 'externalId' => 'u2', 'timeDoctorUserId' => 'u2', 'startsOn' => '2026-11-02', 'endsOn' => '2026-11-08'])
+        ->and($summary['failed']['items'][0]['reason'])->not->toBe('')
+        ->and($summary['counts']['time_entry'])->toEqual(['created' => 1, 'updated' => 0, 'skipped' => 0, 'failed' => 2])
+        ->and($connection->importBatch()->failedJobs)->toBe(2)
         ->and($connection->credentialsAreStored())->toBeTrue();
 });
 
-test('a rate limit fails only that window and a later run imports it', function (): void {
-    [$organization, $owner, $import] = importAtWorklogPhase();
-    $window                          = $organization->run(fn() => TimeDoctorImportWindow::factory()->create(['time_doctor_import_id' => $import->id, 'time_doctor_user_id' => 'u1', 'starts_on' => '2026-11-02', 'ends_on' => '2026-11-08']));
-
+test('a rate limit is retried with a backoff and listed, and a later run imports that window', function (): void {
+    [$organization, , $connection] = $this->connectedTimeDoctorOrganization();
+    linkTimeDoctorUsers($organization, ['u1']);
     fakeWorklogEndpoint(fn() => Http::response([], 429, ['Retry-After' => '45']));
 
-    rescue(fn() => $organization->run(fn() => ImportTimeDoctorWorklogWindow::dispatchSync($organization, $import->id, $window->id)), report: false);
+    $failedRun = $this->runTimeDoctorEntities($organization, $connection, '2026-11-09')->import_summary;
 
-    expect($organization->run(fn() => $window->fresh()->status))->toBe(TimeDoctorImportWindowStatus::Failed)
-        ->and($organization->run(fn() => $import->fresh()->status))->toBe(TimeDoctorImportStatus::Running);
+    expect(tdWorklogRequests())->toHaveCount(3)
+        ->and($failedRun['failed']['items'][0]['reason'])->toContain('Time Doctor is unavailable (status 429)')
+        ->and($organization->run(fn() => TimeEntry::query()->count()))->toBe(0);
 
-    fakeWorklogEndpoint(fn() => tdWorklogResponse([['userId' => 'u1', 'start' => '2026-11-03T09:00:00Z', 'time' => 3600, 'mode' => 'computer']]));
-    $this->runTimeDoctorJob($organization, new ImportTimeDoctorWorklogWindow($organization, $import->id, $window->id));
+    fakeWorklogEndpoint(fn() => tdWorklogResponse([['userId' => 'u1', 'start' => '2026-11-09T09:00:00Z', 'time' => 3600, 'mode' => 'computer']]));
 
-    expect($organization->run(fn() => $window->fresh()->status))->toBe(TimeDoctorImportWindowStatus::Done)
-        ->and($organization->run(fn() => TimeEntry::query()->count()))->toBe(1)
-        ->and($organization->run(fn() => $window->fresh()->attempts))->toBe(2);
+    $rerun = $this->runTimeDoctorEntities($organization, $connection, '2026-11-09')->import_summary;
+
+    expect($rerun['counts']['time_entry'])->toEqual(['created' => 1, 'updated' => 0, 'skipped' => 0, 'failed' => 0])
+        ->and($organization->run(fn() => TimeEntry::query()->count()))->toBe(1);
 });
 
-test('a 401 inside a window fails that window only', function (): void {
+test('a 401 inside a window logs in again on each retry and then lists that window only', function (): void {
     [$organization, , $connection] = $this->connectedTimeDoctorOrganization();
-
     linkTimeDoctorUsers($organization, ['u1']);
     fakeWorklogEndpoint(fn() => Http::response(['message' => 'expired'], 401));
 
-    $import = $this->runTimeDoctorPhase($organization, $connection, TimeDoctorImportPhase::Worklogs, '2026-11-02');
+    $summary = $this->runTimeDoctorEntities($organization, $connection, '2026-11-09')->import_summary;
+    $logins  = Http::recorded(fn(Request $request) => parse_url($request->url(), PHP_URL_PATH) === '/api/1.0/login')->count();
 
-    $logins = Http::recorded(fn(Request $request) => parse_url($request->url(), PHP_URL_PATH) === '/api/1.0/login')->count();
-
-    expect($import->status)->toBe(TimeDoctorImportStatus::CompletedWithFailures)
-        ->and($logins)->toBe(0)
-        ->and($organization->run(fn() => TimeDoctorImportWindow::query()->first()->last_error))->toBe('The Time Doctor token is invalid or expired. Log in again.');
+    expect($logins)->toBe(2)
+        ->and($summary['failed']['items'])->toHaveCount(1)
+        ->and($summary['failed']['items'][0]['reason'])->toBe('The Time Doctor token is invalid or expired. Log in again.');
 });
 
-test('a window job that exhausts its attempts fails only its window', function (): void {
-    [$organization, $owner, $import] = importAtWorklogPhase();
-    $window                          = $organization->run(fn() => TimeDoctorImportWindow::factory()->create(['time_doctor_import_id' => $import->id, 'time_doctor_user_id' => 'u1', 'starts_on' => '2026-11-02', 'ends_on' => '2026-11-08']));
-
-    (new ImportTimeDoctorWorklogWindow($organization, $import->id, $window->id))->failed(null);
-
-    $import = $organization->run(fn() => $import->fresh());
-
-    expect($organization->run(fn() => $window->fresh()->status))->toBe(TimeDoctorImportWindowStatus::Failed)
-        ->and($import->summary['worklogs']['failed'])->toBe(1)
-        ->and($import->status)->toBe(TimeDoctorImportStatus::Running);
-});
-
-test('a window of an unlinked time doctor user fails that window only', function (): void {
-    [$organization, $owner, $import] = importAtWorklogPhase();
-    $window                          = $organization->run(fn() => TimeDoctorImportWindow::factory()->create(['time_doctor_import_id' => $import->id, 'time_doctor_user_id' => 'ghost', 'starts_on' => '2026-11-02', 'ends_on' => '2026-11-08']));
-
+test('a window of an unlinked time doctor user is listed and asks Time Doctor nothing', function (): void {
+    [$organization, , $connection] = $this->connectedTimeDoctorOrganization();
+    $organization->run(fn() => $connection->update(['import_started_by_user_id' => $connection->connected_by_user_id]));
     fakeWorklogEndpoint(fn() => tdWorklogResponse([]));
-    rescue(fn() => $organization->run(fn() => ImportTimeDoctorWorklogWindow::dispatchSync($organization, $import->id, $window->id)), report: false);
 
-    expect($organization->run(fn() => $window->fresh()->last_error))->toBe('The Time Doctor user is no longer linked to a member.')
+    [$job]        = new ImportTimeDoctorWorklogWindow($organization, 'ghost', CarbonImmutable::parse('2026-11-02'), CarbonImmutable::parse('2026-11-08'))->withFakeBatch();
+    $job->batchId = 'unlinked-batch';
+    $organization->run(fn() => resolve(Dispatcher::class)->dispatchNow($job));
+
+    $failed = new TimeDoctorImportReport('unlinked-batch')->snapshot()['failed'];
+
+    expect($failed['items'][0]['reason'])->toBe('The Time Doctor user is no longer linked to a member.')
+        ->and($failed['items'][0]['externalId'])->toBe('ghost')
         ->and(tdWorklogRequests())->toBeEmpty();
 });
 
-test('a retried job of an already written window does not import it again', function (): void {
-    [$organization, $owner, $import] = importAtWorklogPhase();
-    $window                          = $organization->run(fn() => TimeDoctorImportWindow::factory()->done()->create(['time_doctor_import_id' => $import->id, 'time_doctor_user_id' => 'u1', 'starts_on' => '2026-11-02', 'ends_on' => '2026-11-08', 'created' => 2]));
+test('a window job that exhausts its attempts lists only its window', function (): void {
+    [$organization, , $connection] = $this->connectedTimeDoctorOrganization();
 
-    fakeWorklogEndpoint(fn() => tdWorklogResponse([]));
-    $organization->run(fn() => ImportTimeDoctorWorklogWindow::dispatchSync($organization, $import->id, $window->id));
+    [$job]        = new ImportTimeDoctorWorklogWindow($organization, 'u1', CarbonImmutable::parse('2026-11-02'), CarbonImmutable::parse('2026-11-08'))->withFakeBatch();
+    $job->batchId = 'exhausted-batch';
+    $organization->run(fn() => $job->failed(null));
 
-    expect($organization->run(fn() => $window->fresh()->created))->toBe(2)
-        ->and($organization->run(fn() => $window->fresh()->attempts))->toBe($window->attempts)
-        ->and(tdWorklogRequests())->toBeEmpty();
-});
+    $failed = new TimeDoctorImportReport('exhausted-batch')->snapshot();
 
-test('a second job for a window that is being imported is dropped', function (): void {
-    [$organization, $owner, $import] = importAtWorklogPhase();
-    $window                          = $organization->run(fn() => TimeDoctorImportWindow::factory()->create(['time_doctor_import_id' => $import->id, 'time_doctor_user_id' => 'u1', 'starts_on' => '2026-11-02', 'ends_on' => '2026-11-08']));
-
-    fakeWorklogEndpoint(fn() => tdWorklogResponse([['userId' => 'u1', 'start' => '2026-11-03T09:00:00Z', 'time' => 3600, 'mode' => 'computer']]));
-
-    $job  = new ImportTimeDoctorWorklogWindow($organization, $import->id, $window->id);
-    $lock = Illuminate\Support\Facades\Cache::lock($job->middleware()[0]->getLockKey($job), 60);
-    $lock->get();
-
-    $organization->run(fn() => ImportTimeDoctorWorklogWindow::dispatchSync($organization, $import->id, $window->id));
-
-    expect(tdWorklogRequests())->toBeEmpty()
-        ->and($organization->run(fn() => $window->fresh()->status))->toBe(TimeDoctorImportWindowStatus::Pending);
-
-    $lock->release();
-});
-
-test('a failed window drops its skipped count together with its skipped items', function (): void {
-    [$organization, $owner, $import] = importAtWorklogPhase();
-    $window                          = $organization->run(fn() => TimeDoctorImportWindow::factory()->create(['time_doctor_import_id' => $import->id, 'time_doctor_user_id' => 'u1', 'starts_on' => '2026-11-02', 'ends_on' => '2026-11-08', 'skipped' => 3]));
-
-    (new ImportTimeDoctorWorklogWindow($organization, $import->id, $window->id))->failed(null);
-
-    expect($organization->run(fn() => $import->fresh()->summary['worklogs']))->toEqual(['created' => 0, 'updated' => 0, 'skipped' => 0, 'failed' => 1]);
+    expect($failed['counts']['time_entry']['failed'])->toBe(1)
+        ->and($failed['failed']['items'][0]['reason'])->toBe('The worklog for this week could not be imported.')
+        ->and($failed['failed']['items'][0]['startsOn'])->toBe('2026-11-02');
 });

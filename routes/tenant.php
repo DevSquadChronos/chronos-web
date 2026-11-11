@@ -84,7 +84,6 @@ Route::prefix('settings/integrations')->as('integrations.')->group(function () {
         Route::post('/company', [TimeDoctorIntegrationController::class, 'selectCompany'])->name('company');
         Route::delete('/', [TimeDoctorIntegrationController::class, 'destroy'])->name('destroy');
         Route::post('/imports', [TimeDoctorImportController::class, 'store'])->name('imports.store');
-        Route::post('/imports/{timeDoctorImport}/resume', [TimeDoctorImportController::class, 'resume'])->name('imports.resume');
     });
 });
 

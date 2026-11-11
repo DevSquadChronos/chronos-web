@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Http\Controllers\Settings;
 
+use App\Http\Resources\TimeDoctorImportResource;
 use App\Models\JiraConnection;
 use App\Models\Organization;
 use App\Models\OrganizationApiKey;
@@ -67,7 +68,7 @@ class IntegrationsController
             'connectedAt'        => $connection->created_at?->toIso8601ZuluString('millisecond'),
             'connectedBy'        => $connection->connectedBy?->name,
             'credentialsStored'  => $connection->credentialsAreStored(),
-            'latestImportStatus' => $connection->imports()->latest('id')->first()?->status->value,
+            'latestImportStatus' => TimeDoctorImportResource::stateFor($connection),
         ];
     }
 }

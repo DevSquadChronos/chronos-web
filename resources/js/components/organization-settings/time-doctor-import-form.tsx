@@ -12,6 +12,7 @@ type Props = {
     readonly organization: { readonly slug: string };
     readonly credentialsStored: boolean;
     readonly importActive: boolean;
+    readonly hasPreviousImport: boolean;
 };
 
 function todayLocal(): string {
@@ -37,6 +38,7 @@ export default function TimeDoctorImportForm({
     organization,
     credentialsStored,
     importActive,
+    hasPreviousImport,
 }: Props) {
     const form = useForm({ start_date: '' });
     const reason = disabledReason(credentialsStored, importActive);
@@ -85,7 +87,7 @@ export default function TimeDoctorImportForm({
 
                         <Button type="submit" disabled={disabled}>
                             {form.processing && <Spinner />}
-                            Start import
+                            {hasPreviousImport ? 'Run again' : 'Start import'}
                         </Button>
                     </div>
 

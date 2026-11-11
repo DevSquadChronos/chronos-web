@@ -16,7 +16,7 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { timeDoctor as timeDoctorIntegration } from '@/lib/integrations';
-import { isImportActive, statusLabels } from '@/lib/time-doctor';
+import { stateLabels } from '@/lib/time-doctor';
 import { index as integrationsIndex } from '@/routes/integrations';
 import type { Organization } from '@/types';
 import type { TimeDoctorIntegrationPageProps } from '@/types/time-doctor';
@@ -31,7 +31,6 @@ const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
 export default function TimeDoctorIntegration({
     timeDoctor,
     timeDoctorImport,
-    timeDoctorImportItems,
 }: Readonly<TimeDoctorIntegrationPageProps>) {
     const { organizations, currentOrganizationId } = usePage<PageProps>().props;
     const currentOrganization = organizations.find(
@@ -40,11 +39,11 @@ export default function TimeDoctorIntegration({
     const [connectOpen, setConnectOpen] = useState(false);
     const [disconnectOpen, setDisconnectOpen] = useState(false);
     const importActive =
-        timeDoctorImport !== null && isImportActive(timeDoctorImport.status);
+        timeDoctorImport !== null && timeDoctorImport.state === 'running';
 
     const { start, stop } = usePoll(
         3000,
-        { only: ['timeDoctor', 'timeDoctorImport', 'timeDoctorImportItems'] },
+        { only: ['timeDoctor', 'timeDoctorImport'] },
         { autoStart: false },
     );
 
@@ -186,8 +185,8 @@ export default function TimeDoctorIntegration({
                                     <dd className="font-medium">
                                         {timeDoctorImport === null
                                             ? '—'
-                                            : statusLabels[
-                                                  timeDoctorImport.status
+                                            : stateLabels[
+                                                  timeDoctorImport.state
                                               ]}
                                     </dd>
                                 </div>
@@ -201,6 +200,7 @@ export default function TimeDoctorIntegration({
                         organization={currentOrganization}
                         credentialsStored={timeDoctor.credentialsStored}
                         importActive={importActive}
+                        hasPreviousImport={timeDoctorImport !== null}
                     />
                 )}
 
@@ -212,12 +212,7 @@ export default function TimeDoctorIntegration({
 
                 {timeDoctorImport !== null && !importActive && (
                     <TimeDoctorImportSummary
-                        organization={currentOrganization}
                         timeDoctorImport={timeDoctorImport}
-                        items={timeDoctorImportItems}
-                        credentialsStored={
-                            timeDoctor?.credentialsStored ?? false
-                        }
                     />
                 )}
             </div>

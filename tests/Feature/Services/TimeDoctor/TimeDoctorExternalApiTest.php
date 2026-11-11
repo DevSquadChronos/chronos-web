@@ -16,8 +16,6 @@ use Illuminate\Support\Facades\Notification;
 use function Pest\Laravel\actingAs;
 
 beforeEach(function (): void {
-    config(['queue.connections.redis-long-timeout' => ['driver' => 'sync']]);
-
     Notification::fake();
     Mail::fake();
     $this->travelTo('2026-11-10 12:00:00');

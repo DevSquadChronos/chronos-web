@@ -1,44 +1,27 @@
 import type {
     TimeDoctorImportEntity,
-    TimeDoctorImportPhase,
-    TimeDoctorImportStatus,
+    TimeDoctorImportState,
 } from '@/types/time-doctor';
 
-export const phaseLabels: Record<TimeDoctorImportPhase, string> = {
-    users: 'Users',
-    projects: 'Projects',
-    tasks: 'Tasks',
-    worklogs: 'Time entries',
-    memberships: 'Project memberships',
-};
-
 export const entityLabels: Record<TimeDoctorImportEntity, string> = {
-    user: 'User',
-    project: 'Project',
-    task: 'Task',
-    time_entry: 'Time entry',
-    project_member: 'Project membership',
+    user: 'Users',
+    project: 'Projects',
+    task: 'Tasks',
+    time_entry: 'Time entries',
+    project_member: 'Project memberships',
 };
 
-export const statusLabels: Record<TimeDoctorImportStatus, string> = {
-    pending: 'Pending',
+export const stateLabels: Record<TimeDoctorImportState, string> = {
     running: 'Running',
-    completed: 'Completed',
-    completed_with_failures: 'Completed with failures',
-    failed: 'Failed',
+    finished: 'Finished',
+    finished_with_failures: 'Finished with failures',
 };
 
-export const statusVariants: Record<
-    TimeDoctorImportStatus,
-    'neutral' | 'primary' | 'green' | 'amber' | 'red'
+export const stateVariants: Record<
+    TimeDoctorImportState,
+    'primary' | 'green' | 'amber'
 > = {
-    pending: 'neutral',
     running: 'primary',
-    completed: 'green',
-    completed_with_failures: 'amber',
-    failed: 'red',
+    finished: 'green',
+    finished_with_failures: 'amber',
 };
-
-export function isImportActive(status: TimeDoctorImportStatus): boolean {
-    return status === 'pending' || status === 'running';
-}

@@ -1,6 +1,6 @@
 import { Card, CardContent } from '@/components/ui/card';
 import { Spinner } from '@/components/ui/spinner';
-import { phaseLabels } from '@/lib/time-doctor';
+import { entityLabels } from '@/lib/time-doctor';
 import type { TimeDoctorImportProps } from '@/types/time-doctor';
 import TimeDoctorImportCounts from './time-doctor-import-counts';
 
@@ -9,16 +9,11 @@ type Props = {
 };
 
 export default function TimeDoctorImportProgress({ timeDoctorImport }: Props) {
-    const { completedSteps, totalSteps, currentPhase, status } =
-        timeDoctorImport;
-    const percent =
-        totalSteps === 0
-            ? 0
-            : Math.min(100, Math.round((completedSteps / totalSteps) * 100));
+    const { phase, progress, processedJobs, totalJobs } = timeDoctorImport;
     const label =
-        status === 'pending'
+        phase === null
             ? 'Waiting to start…'
-            : `Importing ${currentPhase === null ? '' : phaseLabels[currentPhase].toLowerCase()}…`;
+            : `Importing ${entityLabels[phase].toLowerCase()}…`;
 
     return (
         <Card>
@@ -29,17 +24,17 @@ export default function TimeDoctorImportProgress({ timeDoctorImport }: Props) {
                         {label}
                     </h2>
                     <span className="text-sm text-muted-foreground tabular-nums">
-                        {completedSteps} of {totalSteps} steps
+                        {processedJobs} of {totalJobs} steps
                     </span>
                 </div>
 
                 <progress
-                    value={completedSteps}
-                    max={Math.max(totalSteps, 1)}
+                    value={progress}
+                    max={100}
                     aria-label="Import progress"
                     className="h-2 w-full overflow-hidden rounded-full [&::-moz-progress-bar]:bg-primary [&::-webkit-progress-bar]:bg-muted [&::-webkit-progress-value]:bg-primary"
                 >
-                    {percent}%
+                    {progress}%
                 </progress>
 
                 <TimeDoctorImportCounts rows={timeDoctorImport.summary} />

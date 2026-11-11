@@ -8,6 +8,6 @@ class TimeDoctorCredentialsMissingException extends TimeDoctorException
 {
     public static function make(): self
     {
-        return new self(__('The Time Doctor credentials are no longer stored. Reconnect Time Doctor and resume the import.'));
+        return new self(__('The Time Doctor credentials are no longer stored. Reconnect Time Doctor to import.'));
     }
 }

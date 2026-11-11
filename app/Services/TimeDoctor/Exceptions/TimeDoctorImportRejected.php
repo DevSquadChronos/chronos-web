@@ -22,9 +22,4 @@ class TimeDoctorImportRejected extends RuntimeException
     {
         return new self(__('A Time Doctor import is already running.'));
     }
-
-    public static function notResumable(): self
-    {
-        return new self(__('Only a failed import can be resumed.'));
-    }
 }

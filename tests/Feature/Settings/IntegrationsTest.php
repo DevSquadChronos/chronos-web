@@ -8,13 +8,15 @@ use App\Models\JiraProject;
 use App\Models\Project;
 use App\Models\Role;
 use App\Models\TimeDoctorConnection;
-use App\Models\TimeDoctorImport;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
+use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
+
+uses(Tests\Concerns\InteractsWithTimeDoctor::class);
 
 dataset('integration pages', [
     'catalog'   => ['integrations.index', 'organization-settings/integrations'],
@@ -174,14 +176,18 @@ test('the catalog shows the time doctor connection without credentials', functio
         ->not->toContain('secret-password')
         ->not->toContain('secret-token');
 
-    $organization->run(function () use ($connection): void {
-        TimeDoctorImport::factory()->completed()->create(['time_doctor_connection_id' => $connection->id]);
-        $connection->clearCredentials();
-    });
+    Http::fake([
+        'td.test/api/1.0/login'     => Http::response(['data' => ['token' => 'login-token', 'expiresAt' => now()->addDay()->toIso8601String()]]),
+        'td.test/api/1.0/users*'    => Http::response(['data' => []]),
+        'td.test/api/1.0/projects*' => Http::response(['data' => []]),
+        'td.test/api/1.0/tasks*'    => Http::response(['data' => []]),
+    ]);
+    $this->runTimeDoctorImport($organization, $owner);
+    $organization->run(fn() => $connection->fresh()->clearCredentials());
 
     actingAs($owner)->get($url)->assertInertia(fn(Assert $page) => $page
         ->where('timeDoctor.credentialsStored', false)
-        ->where('timeDoctor.latestImportStatus', 'completed'));
+        ->where('timeDoctor.latestImportStatus', 'finished'));
 });
 
 test('time doctor is only visible to the connected organization', function (): void {

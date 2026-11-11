@@ -21,6 +21,10 @@ return new class extends Migration {
             $table->text('token')->nullable();
             $table->timestamp('token_expires_at')->nullable();
             $table->string('status')->default('connected');
+            $table->uuid('import_batch_id')->nullable();
+            $table->unsignedBigInteger('import_started_by_user_id')->nullable();
+            $table->date('import_start_date')->nullable();
+            $table->json('import_summary')->nullable();
             $table->timestamps();
 
             $table->index('connected_by_user_id');

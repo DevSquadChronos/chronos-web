@@ -7,9 +7,6 @@ namespace App\Services\TimeDoctor\Jobs;
 use App\Actions\TimeEntries\RecordTimeEntryAdjustment;
 use App\Enums\QueuePriority;
 use App\Enums\TimeDoctorImportEntity;
-use App\Enums\TimeDoctorImportItemOutcome;
-use App\Enums\TimeDoctorImportPhase;
-use App\Enums\TimeDoctorImportWindowStatus;
 use App\Enums\TimeDoctorRecordOutcome;
 use App\Enums\TimeEntryAdjustmentAction;
 use App\Enums\TimeEntrySource;
@@ -17,18 +14,14 @@ use App\Models\Organization;
 use App\Models\OrganizationUser;
 use App\Models\Project;
 use App\Models\Task;
-use App\Models\TimeDoctorImport;
-use App\Models\TimeDoctorImportWindow;
+use App\Models\TimeDoctorConnection;
 use App\Models\TimeEntry;
 use App\Models\User;
-use App\Services\TimeDoctor\Actions\Recording\AttemptTimeDoctorRecord;
-use App\Services\TimeDoctor\Actions\Recording\FlushTimeDoctorRecording;
-use App\Services\TimeDoctor\Actions\Recording\SkipTimeDoctorRecord;
-use App\Services\TimeDoctor\Actions\Worklogs\RefreshTimeDoctorWorklogSummary;
-use App\Services\TimeDoctor\DTO\TimeDoctorImportRecording;
+use App\Services\TimeDoctor\Actions\Connection\EnsureFreshTimeDoctorToken;
+use App\Services\TimeDoctor\Actions\Import\FinishTimeDoctorImport;
+use App\Services\TimeDoctor\Actions\Import\TimeDoctorImportReport;
 use App\Services\TimeDoctor\DTO\TimeDoctorWorklogEntry;
 use App\Services\TimeDoctor\Exceptions\TimeDoctorException;
-use App\Services\TimeDoctor\Exceptions\TimeDoctorRecordRejected;
 use App\Services\TimeDoctor\Facades\TimeDoctor;
 use Carbon\CarbonImmutable;
 use Illuminate\Bus\Batchable;
@@ -36,11 +29,11 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
-use Illuminate\Queue\Middleware\WithoutOverlapping;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\DB;
 use Throwable;
 
-/** Imports one Time Doctor user's worklog for one 7-day window. */
+/** Imports one Time Doctor user's worklog for one 7-day window, then makes the user a member of the projects they logged time on. */
 class ImportTimeDoctorWorklogWindow implements ShouldQueue
 {
     use Batchable;
@@ -48,6 +41,8 @@ class ImportTimeDoctorWorklogWindow implements ShouldQueue
     use InteractsWithQueue;
     use Queueable;
     use SerializesModels;
+
+    public int $tries = 3;
 
     private const int REASON_LIMIT = 500;
 
@@ -59,152 +54,111 @@ class ImportTimeDoctorWorklogWindow implements ShouldQueue
 
     public function __construct(
         private readonly Organization $organization,
-        private readonly int $importId,
-        private readonly int $windowId,
+        private readonly string $timeDoctorUserId,
+        private readonly CarbonImmutable $startsOn,
+        private readonly CarbonImmutable $endsOn,
     ) {
         $this->onQueue(QueuePriority::LongTimeout->value);
     }
 
-    /**
-     * A resume re-queues every pending window while an older, retried job for the same window may still
-     * come back; only one of them may write the window at a time, the other is dropped.
-     *
-     * @return list<object>
-     */
-    public function middleware(): array
+    public function startsOn(): string
     {
-        return [
-            new WithoutOverlapping("time-doctor-worklog-window:{$this->windowId}")
-                ->dontRelease()
-                ->expireAfter((int) config('queue.connections.redis-long-timeout.retry_after')),
-        ];
+        return $this->startsOn->toDateString();
     }
 
-    public function handle(
-        AttemptTimeDoctorRecord $attemptRecord,
-        FlushTimeDoctorRecording $flushRecording,
-        SkipTimeDoctorRecord $skipRecord,
-        RecordTimeEntryAdjustment $recordAdjustment,
-        RefreshTimeDoctorWorklogSummary $refreshSummary,
-    ): void {
-        $import = TimeDoctorImport::query()->find($this->importId);
-        $window = $import?->windows()->find($this->windowId);
+    public function endsOn(): string
+    {
+        return $this->endsOn->toDateString();
+    }
 
-        if (!$import instanceof TimeDoctorImport || $import->isFinished() || !$window instanceof TimeDoctorImportWindow || $window->status === TimeDoctorImportWindowStatus::Done) {
+    /** @return list<int> */
+    public function backoff(): array
+    {
+        return [60, 300];
+    }
+
+    public function failed(?Throwable $exception): void
+    {
+        $this->report()->fail(
+            TimeDoctorImportEntity::TimeEntry,
+            $this->timeDoctorUserId,
+            $exception instanceof TimeDoctorException ? $exception->getMessage() : __('The worklog for this week could not be imported.'),
+            $this->windowContext(),
+        );
+
+        FinishTimeDoctorImport::whenOver($this->batch(), $this->organization->id);
+    }
+
+    public function handle(RecordTimeEntryAdjustment $recordAdjustment, EnsureFreshTimeDoctorToken $ensureToken): void
+    {
+        $connection = TimeDoctorConnection::query()->firstOrFail();
+        $author     = $connection->importStartedBy;
+        $userId     = OrganizationUser::query()
+            ->where('organization_id', $this->organization->id)
+            ->where('time_doctor_id', $this->timeDoctorUserId)
+            ->value('user_id');
+
+        if (!is_numeric($userId) || !$author instanceof User) {
+            $this->report()->fail(TimeDoctorImportEntity::TimeEntry, $this->timeDoctorUserId, __('The Time Doctor user is no longer linked to a member.'), $this->windowContext());
+
             return;
         }
 
-        $window->increment('attempts');
+        $from    = $this->startsOn->startOfDay();
+        $to      = $this->endsOn->addDay()->startOfDay();
+        $entries = TimeDoctor::worklogs()->list($ensureToken->handle($connection, forceLogin: $this->attempts() > 1), $connection->company_id, $this->timeDoctorUserId, $from, $to->isFuture() ? now() : $to);
 
-        $connection = $import->connection;
-        $token      = (string) $connection->token;
-        $userId     = OrganizationUser::query()
-            ->where('organization_id', $import->organization_id)
-            ->where('time_doctor_id', $window->time_doctor_user_id)
-            ->value('user_id');
-        $starter = $import->startedBy;
+        foreach ($entries as $entry) {
+            if ($entry->isRunning()) {
+                continue;
+            }
 
-        if (!is_numeric($userId) || !$starter instanceof User) {
-            throw new TimeDoctorRecordRejected(__('The Time Doctor user is no longer linked to a member.'));
+            $this->report()->record(TimeDoctorImportEntity::TimeEntry, DB::transaction(fn(): TimeDoctorRecordOutcome => $this->importEntry($author, (int) $userId, $entry, $recordAdjustment)));
         }
 
-        $from    = CarbonImmutable::parse($window->starts_on->toDateString(), 'UTC')->startOfDay();
-        $to      = CarbonImmutable::parse($window->ends_on->toDateString(), 'UTC')->addDay()->startOfDay();
-        $entries = TimeDoctor::worklogs()->list($token, $connection->company_id, $window->time_doctor_user_id, $from, $to->isFuture() ? now() : $to);
+        $this->ensureMemberships((int) $userId, $from, $to);
+    }
 
-        // Counts live on the window row. Created and updated carry over from earlier attempts (a record written
-        // by an earlier attempt reads as unchanged on the re-run); only this window's items are dropped and re-recorded.
-        $import->items()->where('time_doctor_import_window_id', $window->id)->delete();
+    private function report(): TimeDoctorImportReport
+    {
+        return new TimeDoctorImportReport((string) $this->batchId);
+    }
 
-        $recording = new TimeDoctorImportRecording(
-            $import,
-            TimeDoctorImportPhase::Worklogs,
-            created: $window->created,
-            updated: $window->updated,
-            window: $window,
-        );
+    /** @return array<string, mixed> */
+    private function windowContext(): array
+    {
+        return [
+            'timeDoctorUserId' => $this->timeDoctorUserId,
+            'startsOn'         => $this->startsOn->toDateString(),
+            'endsOn'           => $this->endsOn->toDateString(),
+        ];
+    }
 
-        try {
-            foreach ($entries as $entry) {
-                if ($entry->isRunning()) {
-                    continue;
-                }
+    /** Makes the user a member of every project they have imported time on in this window. */
+    private function ensureMemberships(int $userId, CarbonImmutable $from, CarbonImmutable $to): void
+    {
+        $projectIds = TimeEntry::query()
+            ->where('user_id', $userId)
+            ->whereNotNull('time_doctor_key')
+            ->whereNotNull('project_id')
+            ->where('started_at', '>=', $from)
+            ->where('started_at', '<', $to)
+            ->distinct()
+            ->pluck('project_id');
 
-                $attemptRecord->handle(
-                    $recording,
-                    $this->keyFor($entry),
-                    fn(): TimeDoctorRecordOutcome => $this->importEntry($starter, (int) $userId, $entry, $recording, $skipRecord, $recordAdjustment),
-                    $this->contextFor($entry),
-                );
+        foreach ($projectIds as $projectId) {
+            $inserted = DB::table('project_user')->insertOrIgnore([
+                'organization_id' => $this->organization->id,
+                'project_id'      => $projectId,
+                'user_id'         => $userId,
+                'created_at'      => now(),
+                'updated_at'      => now(),
+            ]);
+
+            if ($inserted === 1) {
+                $this->report()->record(TimeDoctorImportEntity::ProjectMember, TimeDoctorRecordOutcome::Created);
             }
-        } finally {
-            $flushRecording->handle($recording);
         }
-
-        $window->update(['status' => TimeDoctorImportWindowStatus::Done, 'last_error' => null]);
-
-        $refreshSummary->handle($import);
-    }
-
-    /**
-     * Fails only this window; the others carry on.
-     * Runs in the job's organization explicitly: a job that exceeds its attempts is failed before
-     * QueueTenancyBootstrapper initializes tenancy for it.
-     */
-    public function failed(?Throwable $exception): void
-    {
-        $this->organization->run(function () use ($exception): void {
-            $import = TimeDoctorImport::query()->find($this->importId);
-            $window = $import?->windows()->find($this->windowId);
-
-            if (!$import instanceof TimeDoctorImport || $import->isFinished()) {
-                return;
-            }
-
-            if (!$window instanceof TimeDoctorImportWindow || $window->status !== TimeDoctorImportWindowStatus::Pending) {
-                return;
-            }
-
-            $reason = $exception instanceof TimeDoctorException || $exception instanceof TimeDoctorRecordRejected
-                ? $exception->getMessage()
-                : __('The worklog for this week could not be imported.');
-
-            $this->failWindow($import, $window, $reason);
-
-            resolve(RefreshTimeDoctorWorklogSummary::class)->handle($import);
-        });
-    }
-
-    /** Marks only this window failed and lists it (user, week, reason); other windows carry on. */
-    private function failWindow(TimeDoctorImport $import, TimeDoctorImportWindow $window, string $reason): void
-    {
-        $window->items()->delete();
-
-        $userId = OrganizationUser::query()
-            ->where('organization_id', $import->organization_id)
-            ->where('time_doctor_id', $window->time_doctor_user_id)
-            ->value('user_id');
-
-        $import->items()->create([
-            'time_doctor_import_window_id' => $window->id,
-            'entity'                       => TimeDoctorImportEntity::TimeEntry,
-            'outcome'                      => TimeDoctorImportItemOutcome::Failed,
-            'external_id'                  => $window->time_doctor_user_id,
-            'reason'                       => $reason,
-            'context'                      => [
-                'time_doctor_user_id' => $window->time_doctor_user_id,
-                'user_id'             => is_numeric($userId) ? (int) $userId : null,
-                'starts_on'           => $window->starts_on->toDateString(),
-                'ends_on'             => $window->ends_on->toDateString(),
-            ],
-        ]);
-
-        $window->update([
-            'status'     => TimeDoctorImportWindowStatus::Failed,
-            'last_error' => $reason,
-            'skipped'    => 0,
-            'failed'     => 1,
-        ]);
     }
 
     /**
@@ -225,22 +179,17 @@ class ImportTimeDoctorWorklogWindow implements ShouldQueue
     private function contextFor(TimeDoctorWorklogEntry $entry): array
     {
         return [
-            'time_doctor_user_id' => $entry->userId,
-            'started_at'          => $entry->start->utc()->format('Y-m-d\TH:i:s.v\Z'),
-            'seconds'             => $entry->time,
-            'mode'                => $entry->mode,
-            'project_name'        => $entry->projectName,
-            'task_name'           => $entry->taskName,
+            'startedAt'   => $entry->start->utc()->format('Y-m-d\TH:i:s.v\Z'),
+            'projectName' => $entry->projectName,
+            'taskName'    => $entry->taskName,
         ];
     }
 
     /** Creates or updates the entry's time entry; imported time never overwrites time already in Chronos. */
     private function importEntry(
-        User $starter,
+        User $author,
         int $userId,
         TimeDoctorWorklogEntry $entry,
-        TimeDoctorImportRecording $recording,
-        SkipTimeDoctorRecord $skipRecord,
         RecordTimeEntryAdjustment $recordAdjustment,
     ): TimeDoctorRecordOutcome {
         $key       = $this->keyFor($entry);
@@ -260,9 +209,9 @@ class ImportTimeDoctorWorklogWindow implements ShouldQueue
             ->exists();
 
         if ($overlaps) {
-            $skipRecord->handle($recording, $key, __('overlaps an existing time entry'), $this->contextFor($entry));
+            $this->report()->skip(TimeDoctorImportEntity::TimeEntry, $key, __('overlaps an existing time entry'), $this->contextFor($entry));
 
-            return TimeDoctorRecordOutcome::Skipped;
+            return TimeDoctorRecordOutcome::Unchanged;
         }
 
         [$projectId, $taskId] = $this->links($entry);
@@ -303,7 +252,7 @@ class ImportTimeDoctorWorklogWindow implements ShouldQueue
         if ($needsAdjustment) {
             $recordAdjustment->handle(
                 $timeEntry,
-                $starter,
+                $author,
                 $created ? TimeEntryAdjustmentAction::Created : TimeEntryAdjustmentAction::Updated,
                 $reason,
             );

@@ -6,7 +6,7 @@ namespace App\Services\TimeDoctor\DTO;
 
 use App\Services\TimeDoctor\Exceptions\TimeDoctorException;
 use Carbon\CarbonImmutable;
-use Throwable;
+use Carbon\Exceptions\InvalidFormatException;
 
 /** Shared, lossless coercions for Time Doctor payloads. Strings are never altered. */
 final class TimeDoctorValue
@@ -50,7 +50,7 @@ final class TimeDoctorValue
 
         try {
             return CarbonImmutable::parse($value, 'UTC')->utc();
-        } catch (Throwable $e) {
+        } catch (InvalidFormatException $e) {
             throw new TimeDoctorException('Time Doctor returned an unreadable date.', null, $e);
         }
     }

@@ -13,8 +13,6 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 
 beforeEach(function (): void {
-    config(['queue.connections.redis-long-timeout' => ['driver' => 'sync']]);
-
     Notification::fake();
     Mail::fake();
 });
@@ -53,15 +51,13 @@ test('a second import over the same data creates nothing', function (): void {
     ];
     $before = $counts();
 
-    $organization->run(fn() => $connection->update(['email' => 'a@b.com', 'password' => 'secret', 'status' => 'connected']));
-
-    $second = $this->runTimeDoctorImport($organization, $owner);
+    $second = $this->runTimeDoctorImport($organization, $owner)->import_summary;
 
     expect($counts())->toBe($before);
 
-    foreach (['users', 'projects', 'tasks'] as $entity) {
-        expect($second->summary[$entity]['created'])->toBe(0)
-            ->and($second->summary[$entity]['updated'])->toBe(0);
+    foreach (['user', 'project', 'task'] as $entity) {
+        expect($second['counts'][$entity]['created'])->toBe(0)
+            ->and($second['counts'][$entity]['updated'])->toBe(0);
     }
 });
 
@@ -73,14 +69,13 @@ test('renamed projects and tasks are updated in place', function (): void {
     $projectId = $organization->run(fn() => Project::query()->value('id'));
     $taskId    = $organization->run(fn() => Task::query()->value('id'));
 
-    $organization->run(fn() => $connection->update(['email' => 'a@b.com', 'password' => 'secret', 'status' => 'connected']));
     fakeIdempotencyCompany('Site v2', 'Login v2');
 
-    $second = $this->runTimeDoctorImport($organization, $owner);
+    $second = $this->runTimeDoctorImport($organization, $owner)->import_summary;
 
     expect($organization->run(fn() => Project::query()->sole()->only(['id', 'name'])))->toBe(['id' => $projectId, 'name' => 'Site v2'])
         ->and($organization->run(fn() => Task::query()->sole()->only(['id', 'title'])))->toBe(['id' => $taskId, 'title' => 'Login v2'])
-        ->and($second->summary['projects'])->toEqual(['created' => 0, 'updated' => 1, 'skipped' => 0, 'failed' => 0])
-        ->and($second->summary['tasks'])->toEqual(['created' => 0, 'updated' => 1, 'skipped' => 0, 'failed' => 0])
-        ->and($second->summary['users']['created'])->toBe(0);
+        ->and($second['counts']['project'])->toEqual(['created' => 0, 'updated' => 1, 'skipped' => 0, 'failed' => 0])
+        ->and($second['counts']['task'])->toEqual(['created' => 0, 'updated' => 1, 'skipped' => 0, 'failed' => 0])
+        ->and($second['counts']['user']['created'])->toBe(0);
 });

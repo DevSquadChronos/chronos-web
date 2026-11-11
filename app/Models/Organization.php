@@ -111,12 +111,6 @@ class Organization extends Tenant
         return $this->hasOne(TimeDoctorConnection::class)->withoutGlobalScope(TenantScope::class);
     }
 
-    /** @return HasMany<TimeDoctorImport, $this> */
-    public function timeDoctorImports(): HasMany
-    {
-        return $this->hasMany(TimeDoctorImport::class)->withoutGlobalScope(TenantScope::class);
-    }
-
     /** @return HasMany<Role, $this> */
     public function roles(): HasMany
     {

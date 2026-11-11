@@ -4,41 +4,67 @@ declare(strict_types = 1);
 
 namespace App\Services\TimeDoctor\Actions\Import;
 
-use App\Enums\TimeDoctorImportPhase;
-use App\Enums\TimeDoctorImportStatus;
-use App\Models\TimeDoctorImport;
+use App\Enums\QueuePriority;
+use App\Models\Organization;
+use App\Models\TimeDoctorConnection;
 use App\Models\User;
-use App\Services\TimeDoctor\Actions\Connection\LockTimeDoctorConnectionForImport;
+use App\Services\TimeDoctor\Actions\Connection\EnsureFreshTimeDoctorToken;
+use App\Services\TimeDoctor\Exceptions\TimeDoctorException;
 use App\Services\TimeDoctor\Exceptions\TimeDoctorImportRejected;
+use App\Services\TimeDoctor\Jobs\ImportTimeDoctorEntities;
 use Carbon\CarbonInterface;
+use Illuminate\Bus\Batch;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 
 class StartTimeDoctorImport
 {
-    public function __construct(
-        private readonly LockTimeDoctorConnectionForImport $lockConnection,
-        private readonly QueueTimeDoctorImport $queueImport,
-    ) {}
+    public function __construct(private readonly EnsureFreshTimeDoctorToken $ensureToken) {}
 
-    /** @throws TimeDoctorImportRejected */
-    public function handle(User $user, ?CarbonInterface $startDate): TimeDoctorImport
+    /**
+     * Logs in once, so the jobs only read the stored token, and queues the import as one batch whose worklog windows are added once the entities are in. The
+     * connection row is unique per organization, so locking it serializes concurrent starts.
+     *
+     * @throws TimeDoctorImportRejected|TimeDoctorException
+     */
+    public function handle(User $user, ?CarbonInterface $startDate): Batch
     {
-        $import = DB::transaction(function () use ($user, $startDate): TimeDoctorImport {
-            $connection = $this->lockConnection->handle();
+        /** @var Organization $organization */
+        $organization = tenant();
 
-            return TimeDoctorImport::query()->create([
-                'time_doctor_connection_id' => $connection->id,
-                'started_by_user_id'        => $user->id,
-                'start_date'                => $startDate?->toDateString(),
-                'status'                    => TimeDoctorImportStatus::Pending,
-                'current_phase'             => TimeDoctorImportPhase::first(),
-                'total_steps'               => TimeDoctorImportPhase::total(),
-                'completed_steps'           => 0,
+        return DB::transaction(function () use ($organization, $user, $startDate): Batch {
+            $connection = TimeDoctorConnection::query()->lockForUpdate()->first();
+
+            if (!$connection instanceof TimeDoctorConnection) {
+                throw TimeDoctorImportRejected::notConnected();
+            }
+
+            if (!$connection->credentialsAreStored()) {
+                throw TimeDoctorImportRejected::credentialsMissing();
+            }
+
+            if ($connection->importIsRunning()) {
+                throw TimeDoctorImportRejected::alreadyRunning();
+            }
+
+            $this->ensureToken->handle($connection, forceLogin: true);
+
+            $connection->update([
+                'import_started_by_user_id' => $user->id,
+                'import_start_date'         => $startDate?->toDateString(),
+                'import_summary'            => null,
             ]);
+
+            $batch = Bus::batch([new ImportTimeDoctorEntities($organization)])
+                ->name('Time Doctor import')
+                ->allowFailures()
+                ->onQueue(QueuePriority::LongTimeout->value)
+                ->finally(new FinishTimeDoctorImport($organization->id))
+                ->dispatch();
+
+            $connection->update(['import_batch_id' => $batch->id]);
+
+            return $batch;
         });
-
-        $this->queueImport->handle($import);
-
-        return $import;
     }
 }

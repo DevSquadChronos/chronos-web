@@ -4,17 +4,17 @@ declare(strict_types = 1);
 
 namespace Tests\Concerns;
 
-use App\Enums\TimeDoctorImportPhase;
 use App\Models\Organization;
 use App\Models\TimeDoctorConnection;
-use App\Models\TimeDoctorImport;
 use App\Models\User;
+use App\Services\TimeDoctor\Actions\Import\FinishTimeDoctorImport;
 use App\Services\TimeDoctor\Actions\Import\StartTimeDoctorImport;
-use App\Services\TimeDoctor\Jobs\ImportTimeDoctorMemberships;
-use App\Services\TimeDoctor\Jobs\ImportTimeDoctorWorklogs;
-use App\Services\TimeDoctor\Jobs\ImportTimeDoctorWorklogWindow;
+use App\Services\TimeDoctor\Jobs\ImportTimeDoctorEntities;
 use Carbon\CarbonImmutable;
-use Illuminate\Contracts\Bus\Dispatcher;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 
 /**
  * Database setup for the Time Doctor tests. It never touches HTTP: each test fakes only the endpoints it needs.
@@ -35,56 +35,65 @@ trait InteractsWithTimeDoctor
     }
 
     /**
-     * Runs a single phase of a fresh import, so only that phase's endpoint has to be faked. Each job runs on its own,
-     * outside any chain, and a job that throws is left to its own `failed()` hook as on a worker, so one failing window
-     * does not stop the others. Memberships follows the worklogs because it needs no requests and completes the import.
+     * Runs the entities job (users, projects, tasks, then the worklog windows) in a batch of its own; every endpoint
+     * the test did not fake answers with an empty company. The batch runs on the database queue with a real worker, so retries,
+     * `failed()` hooks and failure isolation behave as in production. Returns the connection, whose `import_summary`
+     * holds what the batch reported.
      */
-    protected function runTimeDoctorPhase(Organization $organization, TimeDoctorConnection $connection, TimeDoctorImportPhase $phase, ?string $startDate = null): TimeDoctorImport
+    protected function runTimeDoctorEntities(Organization $organization, TimeDoctorConnection $connection, ?string $startDate = '2026-11-10'): TimeDoctorConnection
     {
-        return $organization->run(function () use ($organization, $connection, $phase, $startDate): TimeDoctorImport {
-            $import = TimeDoctorImport::factory()->running()->create([
-                'time_doctor_connection_id' => $connection->id,
-                'start_date'                => $startDate,
-                'current_phase'             => $phase,
-                'total_steps'               => TimeDoctorImportPhase::total(),
-            ]);
+        config(['queue.default' => 'database']);
 
-            if ($phase !== TimeDoctorImportPhase::Worklogs) {
-                rescue(fn() => ($phase->job())::dispatchSync($organization, $import->id), report: false);
-            }
+        Http::fake([
+            'td.test/api/1.0/users*'            => Http::response(['data' => []]),
+            'td.test/api/1.0/projects*'         => Http::response(['data' => []]),
+            'td.test/api/1.0/tasks*'            => Http::response(['data' => []]),
+            'td.test/api/1.0/activity/worklog*' => Http::response(['data' => [[]]]),
+        ]);
 
-            if ($phase === TimeDoctorImportPhase::Worklogs) {
-                // Planning only: dispatching it would also run its window batch inline, as part of the chain.
-                $this->runTimeDoctorJob($organization, new ImportTimeDoctorWorklogs($organization, $import->id));
+        $organization->run(function () use ($organization, $connection, $startDate): void {
+            $connection->update(['import_started_by_user_id' => $connection->connected_by_user_id, 'import_start_date' => $startDate]);
 
-                foreach ($import->windows()->pluck('id') as $windowId) {
-                    rescue(fn() => ImportTimeDoctorWorklogWindow::dispatchSync($organization, $import->id, (int) $windowId), report: false);
-                }
+            $batch = Bus::batch([new ImportTimeDoctorEntities($organization)])
+                ->allowFailures()
+                ->onQueue('long-timeout')
+                ->finally(new FinishTimeDoctorImport($organization->id))
+                ->dispatch();
 
-                rescue(fn() => ImportTimeDoctorMemberships::dispatchSync($organization, $import->id), report: false);
-            }
-
-            return $import->refresh();
+            $connection->update(['import_batch_id' => $batch->id]);
         });
-    }
 
-    /** Runs a job in-process, outside any chain, so its queue interactions can be asserted. */
-    protected function runTimeDoctorJob(Organization $organization, object $job): void
-    {
-        $organization->run(fn() => resolve(Dispatcher::class)->dispatchNow($job));
+        $this->drainTimeDoctorQueue();
+
+        return $organization->run(fn(): TimeDoctorConnection => TimeDoctorConnection::query()->firstOrFail());
     }
 
     /**
-     * Runs every phase; the sync queue executes the whole import inline, so all four endpoints must be faked.
-     * Defaults to a recent start date: a null one means a year of history, i.e. ~100 windows per user to run inline.
+     * Starts a whole import and works the queue off, so all four endpoints must be faked.
+     * Defaults to a recent start date: a null one means a year of history, i.e. ~100 windows per user.
      */
-    protected function runTimeDoctorImport(Organization $organization, User $starter, ?string $startDate = '2026-11-01'): TimeDoctorImport
+    protected function runTimeDoctorImport(Organization $organization, User $starter, ?string $startDate = '2026-11-01'): TimeDoctorConnection
     {
-        return $organization->run(function () use ($starter, $startDate): TimeDoctorImport {
-            // The sync queue rethrows what a worker would have recorded as a failed job.
-            rescue(fn() => resolve(StartTimeDoctorImport::class)->handle($starter, $startDate === null ? null : CarbonImmutable::parse($startDate)), report: false);
+        config(['queue.default' => 'database']);
 
-            return TimeDoctorImport::query()->latest('id')->firstOrFail();
-        });
+        $organization->run(fn() => resolve(StartTimeDoctorImport::class)->handle($starter, $startDate === null ? null : CarbonImmutable::parse($startDate)));
+
+        $this->drainTimeDoctorQueue();
+
+        return $organization->run(fn(): TimeDoctorConnection => TimeDoctorConnection::query()->firstOrFail());
+    }
+
+    /** Works the long-timeout queue until it is empty, moving the clock past each retry backoff. */
+    protected function drainTimeDoctorQueue(): void
+    {
+        for ($round = 0; $round < 5; $round++) {
+            Artisan::call('queue:work', ['connection' => 'database', '--queue' => 'long-timeout', '--stop-when-empty' => true, '--sleep' => 0]);
+
+            if (!DB::table('jobs')->exists()) {
+                return;
+            }
+
+            $this->travel(10)->minutes();
+        }
     }
 }

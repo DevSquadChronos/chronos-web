@@ -2,27 +2,22 @@
 
 declare(strict_types = 1);
 
-use App\Enums\TimeDoctorImportItemOutcome;
-use App\Enums\TimeDoctorImportPhase;
-use App\Enums\TimeDoctorImportStatus;
 use App\Enums\TimeEntryAdjustmentAction;
 use App\Enums\TimeEntrySource;
 use App\Models\Organization;
 use App\Models\OrganizationUser;
 use App\Models\Project;
 use App\Models\Task;
-use App\Models\TimeDoctorImportItem;
 use App\Models\TimeEntry;
 use App\Models\TimeEntryAdjustment;
 use App\Models\User;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 
 beforeEach(function (): void {
-    config(['queue.connections.redis-long-timeout' => ['driver' => 'sync']]);
-
     Notification::fake();
     Mail::fake();
     $this->travelTo('2026-11-10 12:00:00');
@@ -84,11 +79,10 @@ test('finished entries are imported in UTC linked to project and task and a runn
     ];
     fakeWindowedWorklogs($rows);
 
-    $import  = $this->runTimeDoctorPhase($organization, $connection, TimeDoctorImportPhase::Worklogs, TD_FIRST_WEEK);
+    $summary = $this->runTimeDoctorEntities($organization, $connection, TD_FIRST_WEEK)->import_summary;
     $entries = importedEntries($organization);
 
-    expect($import->status)->toBe(TimeDoctorImportStatus::Completed)
-        ->and($entries)->toHaveCount(2)
+    expect($entries)->toHaveCount(2)
         ->and(array_sum(array_map(fn(TimeEntry $entry) => $entry->tracked_seconds, $entries)))->toBe(6 * 3600)
         ->and($entries[0]->started_at->utc()->toIso8601String())->toBe('2026-11-03T09:00:00+00:00')
         ->and($entries[0]->ended_at?->utc()->toIso8601String())->toBe('2026-11-03T12:00:00+00:00')
@@ -98,7 +92,7 @@ test('finished entries are imported in UTC linked to project and task and a runn
         ->and($entries[0]->source)->toBe(TimeEntrySource::Tracked)
         ->and($entries[0]->created_at)->not->toBeNull()
         ->and($entries[0]->updated_at)->not->toBeNull()
-        ->and($import->summary['worklogs'])->toEqual(['created' => 2, 'updated' => 0, 'skipped' => 0, 'failed' => 0]);
+        ->and($summary['counts']['time_entry'])->toEqual(['created' => 2, 'updated' => 0, 'skipped' => 0, 'failed' => 0]);
 });
 
 test('entries without a task or project are imported unlinked and a project without task keeps the project', function (): void {
@@ -112,7 +106,7 @@ test('entries without a task or project are imported unlinked and a project with
     ];
     fakeWindowedWorklogs($rows);
 
-    $this->runTimeDoctorPhase($organization, $connection, TimeDoctorImportPhase::Worklogs, TD_FIRST_WEEK);
+    $this->runTimeDoctorEntities($organization, $connection, TD_FIRST_WEEK);
     $entries = importedEntries($organization);
 
     expect($entries)->toHaveCount(3)
@@ -127,7 +121,7 @@ test('the time doctor mode maps to the source', function (?string $mode, TimeEnt
     $rows = [['userId' => 'u1', 'start' => '2026-11-03T09:00:00Z', 'time' => 3600, 'mode' => $mode]];
     fakeWindowedWorklogs($rows);
 
-    $this->runTimeDoctorPhase($organization, $connection, TimeDoctorImportPhase::Worklogs, TD_FIRST_WEEK);
+    $this->runTimeDoctorEntities($organization, $connection, TD_FIRST_WEEK);
 
     expect(importedEntries($organization)[0]->source)->toBe($source);
 })->with([
@@ -143,7 +137,7 @@ test('a manual reason becomes an adjustment authored by the importing admin', fu
     $rows = [['userId' => 'u1', 'start' => '2026-11-03T09:00:00Z', 'time' => 3600, 'mode' => 'manual', 'reason' => 'Forgot to start the timer']];
     fakeWindowedWorklogs($rows);
 
-    $import = $this->runTimeDoctorPhase($organization, $connection, TimeDoctorImportPhase::Worklogs, TD_FIRST_WEEK);
+    $summary = $this->runTimeDoctorEntities($organization, $connection, TD_FIRST_WEEK)->import_summary;
 
     $entry      = importedEntries($organization)[0];
     $adjustment = $organization->run(fn() => TimeEntryAdjustment::query()->sole());
@@ -152,7 +146,7 @@ test('a manual reason becomes an adjustment authored by the importing admin', fu
     expect($entry->source)->toBe(TimeEntrySource::Manual)
         ->and($entry->manually_adjusted_at)->not->toBeNull()
         ->and($adjustment->time_entry_id)->toBe($entry->id)
-        ->and($adjustment->user_id)->toBe($import->started_by_user_id)
+        ->and($adjustment->user_id)->toBe($connection->connected_by_user_id)
         ->and($adjustment->action)->toBe(TimeEntryAdjustmentAction::Created)
         ->and($adjustment->reason)->toBe('Forgot to start the timer')
         ->and($note)->toBe('Forgot to start the timer');
@@ -167,7 +161,7 @@ test('a reason is capped at 500 characters and ignored for tracked entries', fun
     ];
     fakeWindowedWorklogs($rows);
 
-    $this->runTimeDoctorPhase($organization, $connection, TimeDoctorImportPhase::Worklogs, TD_FIRST_WEEK);
+    $this->runTimeDoctorEntities($organization, $connection, TD_FIRST_WEEK);
 
     $reasons = $organization->run(fn() => TimeEntryAdjustment::query()->pluck('reason')->all());
 
@@ -180,22 +174,22 @@ test('re-running creates nothing new and updates changed values', function (): v
     $organization->run(fn() => Project::factory()->create(['name' => 'Site', 'time_doctor_id' => 'p1']));
     $rows = [['userId' => 'u1', 'start' => '2026-11-03T09:00:00Z', 'time' => 3600, 'mode' => 'manual', 'reason' => 'Late', 'projectId' => 'p1']];
     fakeWindowedWorklogs($rows);
-    $this->runTimeDoctorPhase($organization, $connection, TimeDoctorImportPhase::Worklogs, TD_FIRST_WEEK);
+    $this->runTimeDoctorEntities($organization, $connection, TD_FIRST_WEEK);
 
-    $second = $this->runTimeDoctorPhase($organization, $connection, TimeDoctorImportPhase::Worklogs, TD_FIRST_WEEK);
+    $second = $this->runTimeDoctorEntities($organization, $connection, TD_FIRST_WEEK)->import_summary;
 
     expect(importedEntries($organization))->toHaveCount(1)
         ->and($organization->run(fn() => TimeEntryAdjustment::query()->count()))->toBe(1)
-        ->and($second->summary['worklogs'])->toEqual(['created' => 0, 'updated' => 0, 'skipped' => 0, 'failed' => 0]);
+        ->and($second['counts']['time_entry'])->toEqual(['created' => 0, 'updated' => 0, 'skipped' => 0, 'failed' => 0]);
 
     $rows[0]['time'] = 7200;
-    $third           = $this->runTimeDoctorPhase($organization, $connection, TimeDoctorImportPhase::Worklogs, TD_FIRST_WEEK);
+    $third = $this->runTimeDoctorEntities($organization, $connection, TD_FIRST_WEEK)->import_summary;
 
     expect(importedEntries($organization))->toHaveCount(1)
         ->and(importedEntries($organization)[0]->tracked_seconds)->toBe(7200)
         ->and($organization->run(fn() => TimeEntryAdjustment::query()->count()))->toBe(1)
-        ->and($third->summary['worklogs']['updated'])->toBe(1)
-        ->and($third->summary['worklogs']['created'])->toBe(0);
+        ->and($third['counts']['time_entry']['updated'])->toBe(1)
+        ->and($third['counts']['time_entry']['created'])->toBe(0);
 });
 
 test('a new reason on an existing entry adds one adjustment and never repeats', function (): void {
@@ -203,12 +197,12 @@ test('a new reason on an existing entry adds one adjustment and never repeats', 
     linkedTimeDoctorMember($organization);
     $rows = [['userId' => 'u1', 'start' => '2026-11-03T09:00:00Z', 'time' => 3600, 'mode' => 'manual', 'reason' => 'First']];
     fakeWindowedWorklogs($rows);
-    $this->runTimeDoctorPhase($organization, $connection, TimeDoctorImportPhase::Worklogs, TD_FIRST_WEEK);
+    $this->runTimeDoctorEntities($organization, $connection, TD_FIRST_WEEK);
 
     $rows[0]['reason'] = 'Second';
 
     foreach ([1, 2] as $_) {
-        $this->runTimeDoctorPhase($organization, $connection, TimeDoctorImportPhase::Worklogs, TD_FIRST_WEEK);
+        $this->runTimeDoctorEntities($organization, $connection, TD_FIRST_WEEK);
     }
 
     $adjustments = $organization->run(fn() => TimeEntryAdjustment::query()->orderBy('id')->get());
@@ -226,7 +220,7 @@ test('two time doctor entries with the same key collapse into one time entry', f
     ];
     fakeWindowedWorklogs($rows);
 
-    $this->runTimeDoctorPhase($organization, $connection, TimeDoctorImportPhase::Worklogs, TD_FIRST_WEEK);
+    $this->runTimeDoctorEntities($organization, $connection, TD_FIRST_WEEK);
 
     expect(importedEntries($organization))->toHaveCount(1)
         ->and(importedEntries($organization)[0]->tracked_seconds)->toBe(5400);
@@ -248,16 +242,15 @@ test('an overlap keeps the Chronos entry and lists the time doctor entry as skip
     ];
     fakeWindowedWorklogs($rows);
 
-    $import = $this->runTimeDoctorPhase($organization, $connection, TimeDoctorImportPhase::Worklogs, TD_FIRST_WEEK);
+    $summary = $this->runTimeDoctorEntities($organization, $connection, TD_FIRST_WEEK)->import_summary;
 
-    $item = $organization->run(fn() => TimeDoctorImportItem::query()->where('outcome', TimeDoctorImportItemOutcome::Skipped)->sole());
+    $item = $summary['skipped']['items'][0];
 
     expect(importedEntries($organization))->toHaveCount(2)
         ->and($organization->run(fn() => $existing->fresh()->tracked_seconds))->toBe(3600)
-        ->and($item->reason)->toBe('overlaps an existing time entry')
-        ->and($item->context['started_at'])->toBe('2026-11-03T09:00:00.000Z')
-        ->and($import->summary['worklogs'])->toMatchArray(['created' => 1, 'skipped' => 1])
-        ->and($import->status)->toBe(TimeDoctorImportStatus::Completed);
+        ->and($item['reason'])->toBe('overlaps an existing time entry')
+        ->and($item['startedAt'])->toBe('2026-11-03T09:00:00.000Z')
+        ->and($summary['counts']['time_entry'])->toMatchArray(['created' => 1, 'skipped' => 1]);
 });
 
 test('a soft deleted Chronos entry does not block an import', function (): void {
@@ -274,7 +267,7 @@ test('a soft deleted Chronos entry does not block an import', function (): void 
     $rows = [['userId' => 'u1', 'start' => '2026-11-03T09:00:00Z', 'time' => 3600, 'mode' => 'computer']];
     fakeWindowedWorklogs($rows);
 
-    $this->runTimeDoctorPhase($organization, $connection, TimeDoctorImportPhase::Worklogs, TD_FIRST_WEEK);
+    $this->runTimeDoctorEntities($organization, $connection, TD_FIRST_WEEK);
 
     expect($organization->run(fn() => TimeEntry::query()->whereNotNull('time_doctor_key')->count()))->toBe(1);
 });
@@ -287,9 +280,32 @@ test('deactivated members are imported too', function (): void {
     $rows = [['userId' => 'u1', 'start' => '2026-11-03T09:00:00Z', 'time' => 3600, 'mode' => 'computer']];
     fakeWindowedWorklogs($rows);
 
-    $this->runTimeDoctorPhase($organization, $connection, TimeDoctorImportPhase::Users, TD_FIRST_WEEK);
-    $this->runTimeDoctorPhase($organization, $connection, TimeDoctorImportPhase::Worklogs, TD_FIRST_WEEK);
+    $this->runTimeDoctorEntities($organization, $connection, TD_FIRST_WEEK);
 
     expect(importedEntries($organization))->toHaveCount(1)
         ->and(OrganizationUser::query()->where('time_doctor_id', 'u1')->whereNotNull('deactivated_at')->exists())->toBeTrue();
+});
+
+test('users become members of the projects they have imported time on and a re-run adds nothing', function (): void {
+    [$organization, , $connection] = $this->connectedTimeDoctorOrganization();
+    $member                        = linkedTimeDoctorMember($organization);
+    $organization->run(function (): void {
+        Project::factory()->create(['name' => 'Alpha', 'time_doctor_id' => 'p1']);
+        Project::factory()->create(['name' => 'Beta', 'time_doctor_id' => 'p2']);
+    });
+    $rows = [
+        ['userId' => 'u1', 'start' => '2026-11-03T09:00:00Z', 'time' => 3600, 'mode' => 'computer', 'projectId' => 'p1'],
+        ['userId' => 'u1', 'start' => '2026-11-03T11:00:00Z', 'time' => 3600, 'mode' => 'computer', 'projectId' => 'p1'],
+        ['userId' => 'u1', 'start' => '2026-11-04T09:00:00Z', 'time' => 3600, 'mode' => 'computer'],
+    ];
+    fakeWindowedWorklogs($rows);
+
+    $first  = $this->runTimeDoctorEntities($organization, $connection, TD_FIRST_WEEK)->import_summary;
+    $second = $this->runTimeDoctorEntities($organization, $connection, TD_FIRST_WEEK)->import_summary;
+
+    expect(DB::table('project_user')->where('organization_id', $organization->id)->get(['user_id', 'project_id'])->all())
+        ->toHaveCount(1)
+        ->and(DB::table('project_user')->where('user_id', $member->id)->exists())->toBeTrue()
+        ->and($first['counts']['project_member']['created'])->toBe(1)
+        ->and($second['counts']['project_member']['created'])->toBe(0);
 });

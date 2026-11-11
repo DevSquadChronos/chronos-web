@@ -4,7 +4,6 @@ declare(strict_types = 1);
 
 use App\Models\Project;
 use App\Models\Task;
-use App\Models\TimeDoctorImportItem;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -12,8 +11,6 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 
 beforeEach(function (): void {
-    config(['queue.connections.redis-long-timeout' => ['driver' => 'sync']]);
-
     Notification::fake();
     Mail::fake();
 });
@@ -46,13 +43,15 @@ test('two organizations import only their own company', function (): void {
         'td.test/api/1.0/activity/worklog*' => Http::response(['data' => [[]]]),
     ]);
 
-    $this->runTimeDoctorImport($organizationA, $ownerA);
-    $this->runTimeDoctorImport($organizationB, $ownerB);
+    $summaries = [
+        $this->runTimeDoctorImport($organizationA, $ownerA)->import_summary,
+        $this->runTimeDoctorImport($organizationB, $ownerB)->import_summary,
+    ];
 
-    foreach ([[$organizationA, 'Alpha', 'Alpha task', 'a@example.com', 1], [$organizationB, 'Beta', 'Beta task', 'b@example.com', 0]] as [$organization, $project, $task, $email, $itemCount]) {
+    foreach ([[$organizationA, 'Alpha', 'Alpha task', 'a@example.com', 1], [$organizationB, 'Beta', 'Beta task', 'b@example.com', 0]] as $index => [$organization, $project, $task, $email, $skippedCount]) {
         expect($organization->run(fn() => Project::query()->pluck('name')->all()))->toBe([$project])
             ->and($organization->run(fn() => Task::query()->pluck('title')->all()))->toBe([$task])
-            ->and($organization->run(fn() => TimeDoctorImportItem::query()->count()))->toBe($itemCount)
+            ->and($summaries[$index]['skipped']['total'])->toBe($skippedCount)
             ->and(DB::table('organization_user')
                 ->join('users', 'users.id', '=', 'organization_user.user_id')
                 ->where('organization_id', $organization->id)
@@ -97,7 +96,6 @@ test('two organizations import only their own worklogs, adjustments and membersh
     foreach ([[$organizationA, 3600, ['Alpha reason']], [$organizationB, 7200, []]] as [$organization, $seconds, $reasons]) {
         expect($organization->run(fn() => App\Models\TimeEntry::query()->pluck('tracked_seconds')->all()))->toBe([$seconds])
             ->and($organization->run(fn() => App\Models\TimeEntryAdjustment::query()->pluck('reason')->all()))->toBe($reasons)
-            ->and($organization->run(fn() => App\Models\TimeDoctorImportWindow::query()->pluck('organization_id')->unique()->all()))->toBe([$organization->id])
             ->and(DB::table('project_user')->where('organization_id', $organization->id)->count())->toBe(1);
     }
 });

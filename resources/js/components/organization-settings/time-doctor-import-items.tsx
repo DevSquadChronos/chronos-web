@@ -9,13 +9,13 @@ import {
 import { entityLabels } from '@/lib/time-doctor';
 import { cn } from '@/lib/utils';
 import type {
-    TimeDoctorImportItemList,
-    TimeDoctorImportItemRow,
+    TimeDoctorImportRecordList,
+    TimeDoctorImportRecord,
 } from '@/types/time-doctor';
 
 type Props = {
     readonly title: string;
-    readonly list: TimeDoctorImportItemList;
+    readonly list: TimeDoctorImportRecordList;
 };
 
 const dateTimeFormat = new Intl.DateTimeFormat(undefined, {
@@ -23,30 +23,32 @@ const dateTimeFormat = new Intl.DateTimeFormat(undefined, {
     timeStyle: 'short',
 });
 
-function recordLabel(item: TimeDoctorImportItemRow): string {
+function recordLabel(item: TimeDoctorImportRecord): string {
     const parts: string[] = [];
 
-    if (item.name !== null) {
+    if (item.name !== undefined) {
         parts.push(
-            item.email === null ? item.name : `${item.name} <${item.email}>`,
+            item.email === undefined
+                ? item.name
+                : `${item.name} <${item.email}>`,
         );
-    } else if (item.email !== null) {
+    } else if (item.email !== undefined) {
         parts.push(item.email);
     }
 
-    if (item.startedAt !== null) {
+    if (item.startedAt !== undefined) {
         parts.push(dateTimeFormat.format(new Date(item.startedAt)));
     }
 
-    if (item.projectName !== null) {
+    if (item.projectName != null) {
         parts.push(
-            item.taskName === null
+            item.taskName == null
                 ? item.projectName
                 : `${item.projectName} / ${item.taskName}`,
         );
     }
 
-    if (item.startsOn !== null && item.endsOn !== null) {
+    if (item.startsOn !== undefined && item.endsOn !== undefined) {
         parts.push(`${item.startsOn} – ${item.endsOn}`);
     }
 
@@ -84,8 +86,11 @@ export default function TimeDoctorImportItems({ title, list }: Props) {
                             </tr>
                         </thead>
                         <tbody className={BAND_TBODY}>
-                            {list.items.map((item) => (
-                                <tr key={item.id} className={BAND_ROW}>
+                            {list.items.map((item, index) => (
+                                <tr
+                                    key={`${item.externalId}-${index}`}
+                                    className={BAND_ROW}
+                                >
                                     <td className={BAND_CELL}>
                                         {entityLabels[item.entity]}
                                     </td>
@@ -98,7 +103,7 @@ export default function TimeDoctorImportItems({ title, list }: Props) {
                                         <div className="break-words">
                                             {recordLabel(item) || '—'}
                                         </div>
-                                        {item.externalId !== null && (
+                                        {item.externalId !== '' && (
                                             <div className="text-xs break-all text-muted-foreground">
                                                 {item.externalId}
                                             </div>
