@@ -2,9 +2,9 @@
 
 declare(strict_types = 1);
 
-namespace App\Http\Controllers\Api\External;
+namespace App\Http\Controllers\Api\External\Projects;
 
-use App\Http\Requests\Api\External\StoreProjectRequest;
+use App\Http\Requests\Api\External\Projects\StoreProjectRequest;
 use App\Http\Resources\Api\External\ProjectResource;
 use App\Models\Project;
 use Illuminate\Http\JsonResponse;

@@ -2,7 +2,7 @@
 
 declare(strict_types = 1);
 
-namespace App\Http\Controllers\Api\External;
+namespace App\Http\Controllers\Api\External\Projects\Members;
 
 use App\Actions\Projects\RemoveProjectMember;
 use App\Models\Project;

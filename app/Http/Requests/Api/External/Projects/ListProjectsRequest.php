@@ -2,7 +2,7 @@
 
 declare(strict_types = 1);
 
-namespace App\Http\Requests\Api\External;
+namespace App\Http\Requests\Api\External\Projects;
 
 use Illuminate\Foundation\Http\FormRequest;
 
