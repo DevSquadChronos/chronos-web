@@ -26,7 +26,7 @@ function projectMemberIds(Organization $organization, Project $project): array
     return $organization->run(fn() => DB::table('project_user')->where('project_id', $project->id)->orderBy('user_id')->pluck('user_id')->all());
 }
 
-test('active members are added to the project', function () {
+test('active members are added to the project', function (): void {
     [$organization, $key, $project] = organizationWithApiKeyAndProject();
     $first                          = activeMemberOf($organization);
     $second                         = activeMemberOf($organization);
@@ -38,7 +38,7 @@ test('active members are added to the project', function () {
     expect(projectMemberIds($organization, $project))->toBe([$first->id, $second->id]);
 });
 
-test('adding a member twice keeps a single membership', function () {
+test('adding a member twice keeps a single membership', function (): void {
     [$organization, $key, $project] = organizationWithApiKeyAndProject();
     $member                         = activeMemberOf($organization);
 
@@ -51,7 +51,7 @@ test('adding a member twice keeps a single membership', function () {
     expect(projectMemberIds($organization, $project))->toBe([$member->id]);
 });
 
-test('users outside the organization or deactivated are rejected and nobody is added', function (string $kind) {
+test('users outside the organization or deactivated are rejected and nobody is added', function (string $kind): void {
     [$organization, $key, $project] = organizationWithApiKeyAndProject();
     $valid                          = activeMemberOf($organization);
     $invalid                        = match ($kind) {
@@ -64,10 +64,10 @@ test('users outside the organization or deactivated are rejected and nobody is a
         ->assertUnprocessable()
         ->assertJsonValidationErrors('user_ids');
 
-    expect(projectMemberIds($organization, $project))->toBe([]);
+    expect(projectMemberIds($organization, $project))->toBeEmpty();
 })->with(['foreign', 'deactivated']);
 
-test('invalid member payloads are rejected', function (array $payload, string $field) {
+test('invalid member payloads are rejected', function (array $payload, string $field): void {
     [, $key, $project] = organizationWithApiKeyAndProject();
 
     $this->withToken($key)
@@ -81,7 +81,7 @@ test('invalid member payloads are rejected', function (array $payload, string $f
     'duplicated'  => [['user_ids' => [1, 1]], 'user_ids.0'],
 ]);
 
-test('a member is removed from the project and the others stay', function () {
+test('a member is removed from the project and the others stay', function (): void {
     [$organization, $key, $project] = organizationWithApiKeyAndProject();
     $leaving                        = activeMemberOf($organization);
     $staying                        = activeMemberOf($organization);
@@ -96,7 +96,7 @@ test('a member is removed from the project and the others stay', function () {
     expect(projectMemberIds($organization, $project))->toBe([$staying->id]);
 });
 
-test('removing a user who is not a member is a no-op', function () {
+test('removing a user who is not a member is a no-op', function (): void {
     [$organization, $key, $project] = organizationWithApiKeyAndProject();
 
     $this->withToken($key)
@@ -104,7 +104,7 @@ test('removing a user who is not a member is a no-op', function () {
         ->assertNoContent();
 });
 
-test('a project of another organization is not found', function () {
+test('a project of another organization is not found', function (): void {
     [$organization, $key]                 = organizationWithApiKeyAndProject();
     [$otherOrganization, , $otherProject] = organizationWithApiKeyAndProject();
     $member                               = activeMemberOf($organization);
@@ -117,15 +117,15 @@ test('a project of another organization is not found', function () {
         ->deleteJson(route('api.external.projects.members.destroy', [$otherProject->id, $member->id]))
         ->assertNotFound();
 
-    expect(projectMemberIds($otherOrganization, $otherProject))->toBe([]);
+    expect(projectMemberIds($otherOrganization, $otherProject))->toBeEmpty();
 });
 
-test('member requests without a valid key are unauthenticated', function () {
+test('member requests without a valid key are unauthenticated', function (): void {
     $this->postJson(route('api.external.projects.members.store', 1), ['user_ids' => [1]])->assertUnauthorized();
     $this->deleteJson(route('api.external.projects.members.destroy', [1, 1]))->assertUnauthorized();
 });
 
-test('the project members are listed ordered by id, deactivated ones flagged', function () {
+test('the project members are listed ordered by id, deactivated ones flagged', function (): void {
     [$organization, $key, $project] = organizationWithApiKeyAndProject();
     $first                          = activeMemberOf($organization);
     $second                         = activeMemberOf($organization);
@@ -147,7 +147,7 @@ test('the project members are listed ordered by id, deactivated ones flagged', f
         ->and(collect($response->json('data'))->pluck('id'))->not->toContain($outsider->id);
 });
 
-test('a project without members lists nothing', function () {
+test('a project without members lists nothing', function (): void {
     [, $key, $project] = organizationWithApiKeyAndProject();
 
     $this->withToken($key)->getJson(route('api.external.projects.members.index', $project->id))
@@ -155,13 +155,13 @@ test('a project without members lists nothing', function () {
         ->assertExactJson(['data' => []]);
 });
 
-test('listing the members of another organization project is not found', function () {
+test('listing the members of another organization project is not found', function (): void {
     [, $key]            = organizationWithApiKeyAndProject();
     [, , $otherProject] = organizationWithApiKeyAndProject();
 
     $this->withToken($key)->getJson(route('api.external.projects.members.index', $otherProject->id))->assertNotFound();
 });
 
-test('listing members without a valid key is unauthenticated', function () {
+test('listing members without a valid key is unauthenticated', function (): void {
     $this->getJson(route('api.external.projects.members.index', 1))->assertUnauthorized();
 });

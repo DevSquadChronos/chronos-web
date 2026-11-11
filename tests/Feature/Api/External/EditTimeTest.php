@@ -14,7 +14,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Testing\TestResponse;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->organization = Organization::factory()->create();
     $this->admin        = activeMemberOf($this->organization);
     $this->member       = activeMemberOf($this->organization);
@@ -67,7 +67,7 @@ function memberIntervals(User $member): array
         ->all());
 }
 
-test('a pto is created without a project and returned', function () {
+test('a pto is created without a project and returned', function (): void {
     $response = addPto()->assertCreated();
 
     $entry = $this->organization->run(fn() => TimeEntry::query()->sole());
@@ -89,7 +89,7 @@ test('a pto is created without a project and returned', function () {
         ->and($entry->manually_adjusted_at)->not->toBeNull();
 });
 
-test('the pto overwrites the finished time it overlaps and leaves the rest alone', function () {
+test('the pto overwrites the finished time it overlaps and leaves the rest alone', function (): void {
     ptoEntry($this->member, '2026-11-04T04:00:00Z', '2026-11-04T07:00:00Z');
     ptoEntry($this->member, '2026-11-04T09:00:00Z', '2026-11-04T11:00:00Z');
     ptoEntry($this->member, '2026-11-04T13:00:00Z', '2026-11-04T15:00:00Z');
@@ -105,7 +105,7 @@ test('the pto overwrites the finished time it overlaps and leaves the rest alone
     ]);
 });
 
-test('the pto splits an entry that spans it', function () {
+test('the pto splits an entry that spans it', function (): void {
     ptoEntry($this->member, '2026-11-04T05:00:00Z', '2026-11-04T15:00:00Z');
 
     addPto()->assertCreated();
@@ -117,32 +117,54 @@ test('the pto splits an entry that spans it', function () {
     ]);
 });
 
-test('a running entry is never touched', function () {
+test('a pto overlapping a running entry is refused and stores nothing', function (): void {
     $running = ptoEntry($this->member, '2026-11-04T10:00:00Z', null);
 
-    addPto()->assertCreated();
+    addPto()
+        ->assertConflict()
+        ->assertExactJson([
+            'message' => "{$this->member->name} has a timer running since 2026-11-04T10:00:00Z that overlaps the PTO.",
+            'code'    => 'running_entry_overlaps',
+        ]);
 
-    $this->organization->run(fn() => expect($running->fresh()->ended_at)->toBeNull()
+    $this->organization->run(fn() => expect(TimeEntry::query()->count())->toBe(1)
+        ->and($running->fresh()->ended_at)->toBeNull()
         ->and($running->fresh()->started_at->toIso8601ZuluString())->toBe('2026-11-04T10:00:00Z'));
 });
 
-test('a second pto on the same local day is refused and stores nothing', function () {
+test('a running entry does not block a pto that starts later', function (): void {
+    $this->travelTo(CarbonImmutable::parse('2026-11-04T12:00:00Z'));
+    ptoEntry($this->member, '2026-11-04T10:00:00Z', null);
+
+    addPto(['start' => '2026-12-24T11:00:00.000Z', 'end' => '2026-12-24T19:00:00.000Z'])->assertCreated();
+});
+
+test('a running entry that starts after the pto ends does not block it', function (): void {
+    ptoEntry($this->member, '2026-11-04T14:00:00Z', null);
+
+    addPto()->assertCreated();
+});
+
+test('a second pto on the same local day is refused and stores nothing', function (): void {
     addPto()->assertCreated();
 
     addPto(['start' => '2026-11-04T15:00:00.000Z', 'end' => '2026-11-04T16:00:00.000Z', 'reason' => 'Again'])
         ->assertConflict()
-        ->assertJsonPath('message', "{$this->member->name} already has a PTO on 2026-11-04.");
+        ->assertExactJson([
+            'message' => "{$this->member->name} already has a PTO on 2026-11-04.",
+            'code'    => 'pto_already_exists',
+        ]);
 
     $this->organization->run(fn() => expect(TimeEntry::query()->count())->toBe(1));
 });
 
-test('a pto on another day is accepted', function () {
+test('a pto on another day is accepted', function (): void {
     addPto()->assertCreated();
 
     addPto(['start' => '2026-11-05T06:00:00.000Z', 'end' => '2026-11-05T14:00:00.000Z'])->assertCreated();
 });
 
-test('the duplicate check uses the member local day', function () {
+test('the duplicate check uses the member local day', function (): void {
     $this->member->update(['timezone' => 'America/Denver']);
 
     addPto(['start' => '2026-11-04T07:00:00.000Z', 'end' => '2026-11-04T15:00:00.000Z'])->assertCreated();
@@ -154,7 +176,7 @@ test('the duplicate check uses the member local day', function () {
         ->assertJsonPath('message', "{$this->member->name} already has a PTO on 2026-11-03.");
 });
 
-test('the adjustment records the connecting admin and the reason', function () {
+test('the adjustment records the connecting admin and the reason', function (): void {
     addPto()->assertCreated();
 
     $adjustment = $this->organization->run(fn() => TimeEntryAdjustment::query()->sole());
@@ -164,7 +186,7 @@ test('the adjustment records the connecting admin and the reason', function () {
         ->and($adjustment->reason)->toBe('PTO - Christmas');
 });
 
-test('the member is told the entries changed', function () {
+test('the member is told the entries changed', function (): void {
     Event::fake([TimeEntryChanged::class]);
 
     addPto()->assertCreated();
@@ -174,13 +196,13 @@ test('the member is told the entries changed', function () {
         && $event->action === TimeEntryAdjustmentAction::Created);
 });
 
-test('a deactivated member can get a pto', function () {
+test('a deactivated member can get a pto', function (): void {
     $this->organization->users()->updateExistingPivot($this->member->id, ['deactivated_at' => now()]);
 
     addPto()->assertCreated();
 });
 
-test('an invalid pto is refused', function (array $overrides, string $field) {
+test('an invalid pto is refused', function (array $overrides, string $field): void {
     $outsider = activeMemberOf(Organization::factory()->create());
 
     $overrides = array_map(fn($value) => $value === 'outsider' ? $outsider->id : $value, $overrides);

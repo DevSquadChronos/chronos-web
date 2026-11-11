@@ -7,7 +7,7 @@ use App\Models\Organization;
 use App\Models\Role;
 use App\Support\DefaultOrganizationRoles;
 
-test('a newly created organization has the default roles seeded for it', function () {
+test('a newly created organization has the default roles seeded for it', function (): void {
     $organization = Organization::factory()->create();
 
     $roles = $organization->run(fn() => Role::with('rolePermissions')->get()->keyBy('slug'));
@@ -24,6 +24,9 @@ test('a newly created organization has the default roles seeded for it', functio
         ->and($roles[DefaultOrganizationRoles::ADMIN]->hasPermission(OrganizationPermission::ManageMembers))->toBeTrue()
         ->and($roles[DefaultOrganizationRoles::ADMIN]->hasPermission(OrganizationPermission::ManageRoles))->toBeTrue()
         ->and($roles[DefaultOrganizationRoles::ADMIN]->hasPermission(OrganizationPermission::ManageTeamTime))->toBeTrue()
+        ->and($roles[DefaultOrganizationRoles::OWNER]->hasPermission(OrganizationPermission::ManageAlerts))->toBeTrue()
+        ->and($roles[DefaultOrganizationRoles::ADMIN]->hasPermission(OrganizationPermission::ManageAlerts))->toBeTrue()
+        ->and($roles[DefaultOrganizationRoles::MANAGER]->hasPermission(OrganizationPermission::ManageAlerts))->toBeFalse()
         ->and($roles[DefaultOrganizationRoles::OWNER]->hasPermission(OrganizationPermission::ViewTeamScreencasts))->toBeTrue()
         ->and($roles[DefaultOrganizationRoles::ADMIN]->hasPermission(OrganizationPermission::ViewTeamScreencasts))->toBeTrue()
         ->and($roles[DefaultOrganizationRoles::MANAGER]->hasPermission(OrganizationPermission::ViewTeamScreencasts))->toBeTrue()
@@ -37,7 +40,7 @@ test('a newly created organization has the default roles seeded for it', functio
     }
 });
 
-test('each default role is granted the dashboards it can view', function (string $slug, bool $admin, bool $team, bool $user) {
+test('each default role is granted the dashboards it can view', function (string $slug, bool $admin, bool $team, bool $user): void {
     $organization = Organization::factory()->create();
 
     $role = $organization->run(fn() => Role::with('rolePermissions')->where('slug', $slug)->firstOrFail());
@@ -52,7 +55,7 @@ test('each default role is granted the dashboards it can view', function (string
     'member'  => [DefaultOrganizationRoles::MEMBER, false, false, true],
 ]);
 
-test('every organization gets its own copy of the default roles', function () {
+test('every organization gets its own copy of the default roles', function (): void {
     $first  = Organization::factory()->create();
     $second = Organization::factory()->create();
 

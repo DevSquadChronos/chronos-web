@@ -6,10 +6,13 @@ namespace App\Exceptions\ExternalApi;
 
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Response;
 use RuntimeException;
 
 class PtoAlreadyExists extends RuntimeException
 {
+    public const string CODE = 'pto_already_exists';
+
     public static function on(User $member, string $localDate): self
     {
         return new self(__(':name already has a PTO on :date.', ['name' => $member->name, 'date' => $localDate]));
@@ -17,6 +20,6 @@ class PtoAlreadyExists extends RuntimeException
 
     public function render(): JsonResponse
     {
-        return response()->json(['message' => $this->getMessage()], 409);
+        return response()->json(['message' => $this->getMessage(), 'code' => self::CODE], Response::HTTP_CONFLICT);
     }
 }

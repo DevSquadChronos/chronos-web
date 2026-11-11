@@ -9,7 +9,7 @@ use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Carbon\CarbonImmutable;
 
-test('the users endpoint keeps its legacy fields and adds active and deleted_at', function () {
+test('the users endpoint keeps its legacy fields and adds active and deleted_at', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $key          = OrganizationApiKey::generateKey();
@@ -29,7 +29,7 @@ test('the users endpoint keeps its legacy fields and adds active and deleted_at'
         ]]]);
 });
 
-test('the legacy worklog keeps cursor paging and its 31 day window', function () {
+test('the legacy worklog keeps cursor paging and its 31 day window', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $key          = OrganizationApiKey::generateKey();
@@ -38,7 +38,7 @@ test('the legacy worklog keeps cursor paging and its 31 day window', function ()
 
     $developer = activeMemberOf($organization, DefaultOrganizationRoles::MEMBER);
 
-    $organization->run(function () use ($developer) {
+    $organization->run(function () use ($developer): void {
         $project = Project::factory()->create();
 
         foreach (['2026-11-03 09:00:00', '2026-11-03 10:00:00', '2026-11-03 11:00:00'] as $startedAt) {
@@ -69,7 +69,7 @@ test('the legacy worklog keeps cursor paging and its 31 day window', function ()
         ->assertJsonValidationErrors('to');
 });
 
-test('the legacy stats endpoint keeps its payload', function () {
+test('the legacy stats endpoint keeps its payload', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $key          = OrganizationApiKey::generateKey();

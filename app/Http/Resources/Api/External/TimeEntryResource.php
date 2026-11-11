@@ -25,15 +25,9 @@ class TimeEntryResource extends JsonResource
             'end'     => $this->ended_at?->toIso8601ZuluString('millisecond'),
             'seconds' => $this->tracked_seconds,
             'source'  => $this->source,
-            'project' => $this->project === null ? null : [
-                'id'   => $this->project->id,
-                'name' => $this->project->name,
-            ],
-            'task' => $this->task === null ? null : [
-                'id'   => $this->task->id,
-                'name' => $this->task->title,
-            ],
-            'reason' => $this->getAttribute('latest_adjustment_reason'),
+            'project' => TimeEntryProjectResource::make($this->whenLoaded('project', default: null)),
+            'task'    => TimeEntryTaskResource::make($this->whenLoaded('task', default: null)),
+            'reason'  => $this->getAttribute('latest_adjustment_reason'),
         ];
     }
 }

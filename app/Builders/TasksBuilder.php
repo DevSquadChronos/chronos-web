@@ -10,6 +10,7 @@ use App\Models\TaskPin;
 use App\Models\TimeEntry;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\Relation;
 
 /**
  * @extends Builder<Task>
@@ -62,6 +63,27 @@ class TasksBuilder extends Builder
                 ->where('time_entries.user_id', $userId)
                 ->startedBetween($from, $to),
         ]);
+    }
+
+    /**
+     * The member's own tracked seconds on each task, across every day.
+     */
+    public function withAllTimeTrackedSecondsForMember(int $userId): self
+    {
+        return $this->addSelect([
+            'tracked_seconds_all_time' => TimeEntry::query()
+                ->selectRaw('coalesce(sum(time_entries.tracked_seconds), 0)')
+                ->whereColumn('time_entries.task_id', 'tasks.id')
+                ->where('time_entries.user_id', $userId),
+        ]);
+    }
+
+    /**
+     * Loads the member's own timebox on each task. A colleague's is never loaded.
+     */
+    public function withTimeboxForMember(int $userId): self
+    {
+        return $this->with(['timeboxes' => fn(Relation $query) => $query->where('user_id', $userId)]);
     }
 
     public function withPinnedForMemberOn(int $userId, string $date): self

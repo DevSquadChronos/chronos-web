@@ -10,7 +10,7 @@ use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
 
-test('tasks are listed in the envelope ordered by id', function () {
+test('tasks are listed in the envelope ordered by id', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $key          = OrganizationApiKey::generateKey();
@@ -42,14 +42,14 @@ test('tasks are listed in the envelope ordered by id', function () {
     expect(array_keys($response->json('data.0')))->toBe(['id', 'project_id', 'name', 'jira_key', 'status', 'active', 'is_ad_hoc', 'updated_at']);
 });
 
-test('a task is active while its project is not archived', function () {
+test('a task is active while its project is not archived', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $key          = OrganizationApiKey::generateKey();
 
     $organization->run(fn() => OrganizationApiKey::factory()->withKey($key)->create(['connected_by_user_id' => $owner->id]));
 
-    $organization->run(function () {
+    $organization->run(function (): void {
         Task::factory()->create(['project_id' => Project::factory()->create()->id, 'title' => 'Live']);
         Task::factory()->create(['project_id' => Project::factory()->archived()->create()->id, 'title' => 'Parked']);
     });
@@ -57,14 +57,14 @@ test('a task is active while its project is not archived', function () {
     expect($this->withToken($key)->getJson(route('api.external.tasks.index'))->json('data.*.active'))->toBe([true, false]);
 });
 
-test('ad hoc and Jira tasks are flagged and only Jira tasks carry a key', function () {
+test('ad hoc and Jira tasks are flagged and only Jira tasks carry a key', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $key          = OrganizationApiKey::generateKey();
 
     $organization->run(fn() => OrganizationApiKey::factory()->withKey($key)->create(['connected_by_user_id' => $owner->id]));
 
-    $organization->run(function () {
+    $organization->run(function (): void {
         $project  = Project::factory()->create();
         $jira     = JiraProject::factory()->for(JiraConnection::factory()->create())->create(['key' => 'CHR']);
         $jiraTask = JiraTask::factory()->for($jira)->create(['key' => 'CHR-14']);
@@ -79,7 +79,7 @@ test('ad hoc and Jira tasks are flagged and only Jira tasks carry a key', functi
         ->and($data[1]['jira_key'])->toBe('CHR-14');
 });
 
-test('tasks filter by project and by modification time', function () {
+test('tasks filter by project and by modification time', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $key          = OrganizationApiKey::generateKey();
@@ -104,7 +104,7 @@ test('tasks filter by project and by modification time', function () {
         ->and($this->withToken($key)->getJson(route('api.external.tasks.index', ['modified_since' => '2026-09-01T00:00:00Z']))->json('meta.total'))->toBe(3);
 });
 
-test('a project of another organization or a malformed instant is refused', function () {
+test('a project of another organization or a malformed instant is refused', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $key          = OrganizationApiKey::generateKey();
@@ -120,7 +120,7 @@ test('a project of another organization or a malformed instant is refused', func
     $this->withToken($key)->getJson(route('api.external.tasks.index', ['modified_since' => 'yesterday']))->assertUnprocessable()->assertJsonValidationErrors('modified_since');
 });
 
-test('another organization tasks never appear', function () {
+test('another organization tasks never appear', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $key          = OrganizationApiKey::generateKey();

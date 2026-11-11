@@ -68,30 +68,30 @@ function idleWork(User $member, Project $project, int $idleSamples, int $activeS
     }
 }
 
-test('the card sums idle minutes and reads them against tracked time', function () {
+test('the card sums idle minutes and reads them against tracked time', function (): void {
     $user = User::factory()->withOrganization()->create();
 
-    $user->currentOrganization->run(function () use ($user) {
+    $user->currentOrganization->run(function () use ($user): void {
         idleWork($user, Project::factory()->create(), idleSamples: 15, activeSamples: 20);
     });
 
     expect(idleTimePayload($user))->toBe(['hours' => 0.3, 'percentage' => 25]);
 });
 
-test('a sample with any keyboard or mouse activity is not idle', function () {
+test('a sample with any keyboard or mouse activity is not idle', function (): void {
     $user = User::factory()->withOrganization()->create();
 
-    $user->currentOrganization->run(function () use ($user) {
+    $user->currentOrganization->run(function () use ($user): void {
         idleWork($user, Project::factory()->create(), idleSamples: 0, activeSamples: 30);
     });
 
     expect(idleTimePayload($user))->toBe(['hours' => 0.0, 'percentage' => 0]);
 });
 
-test('idle samples outside the range are not counted', function () {
+test('idle samples outside the range are not counted', function (): void {
     $user = User::factory()->withOrganization()->create();
 
-    $user->currentOrganization->run(function () use ($user) {
+    $user->currentOrganization->run(function () use ($user): void {
         $project = Project::factory()->create();
 
         idleWork($user, $project, idleSamples: 6);
@@ -102,17 +102,17 @@ test('idle samples outside the range are not counted', function () {
         ->and(idleTimePayload($user, ['range' => 30])['percentage'])->toBe(30);
 });
 
-test('idle never exceeds what the person tracked', function () {
+test('idle never exceeds what the person tracked', function (): void {
     $user = User::factory()->withOrganization()->create();
 
-    $user->currentOrganization->run(function () use ($user) {
+    $user->currentOrganization->run(function () use ($user): void {
         idleWork($user, Project::factory()->create(), idleSamples: 90);
     });
 
     expect(idleTimePayload($user))->toBe(['hours' => 1.0, 'percentage' => 100]);
 });
 
-test('the project filter narrows idle to sessions on that project', function () {
+test('the project filter narrows idle to sessions on that project', function (): void {
     $user = User::factory()->withOrganization()->create();
 
     $projectId = $user->currentOrganization->run(function () use ($user) {
@@ -128,12 +128,12 @@ test('the project filter narrows idle to sessions on that project', function () 
         ->and(idleTimePayload($user, ['project' => $projectId])['percentage'])->toBe(50);
 });
 
-test('the person filter narrows idle to that person', function () {
+test('the person filter narrows idle to that person', function (): void {
     $user      = User::factory()->withOrganization()->create();
     $colleague = User::factory()->create();
     $user->currentOrganization->users()->attach($colleague, ['role_id' => $user->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
-    $user->currentOrganization->run(function () use ($user, $colleague) {
+    $user->currentOrganization->run(function () use ($user, $colleague): void {
         $project = Project::factory()->create();
 
         idleWork($user, $project, idleSamples: 0);
@@ -143,12 +143,12 @@ test('the person filter narrows idle to that person', function () {
     expect(idleTimePayload($user, ['person' => $colleague->id]))->toBe(['hours' => 0.2, 'percentage' => 20]);
 });
 
-test('the role filter narrows idle to members holding that role', function () {
+test('the role filter narrows idle to members holding that role', function (): void {
     $user      = User::factory()->withOrganization()->create();
     $developer = User::factory()->create();
     $user->currentOrganization->users()->attach($developer, ['role_id' => $user->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
-    $user->currentOrganization->run(function () use ($user, $developer) {
+    $user->currentOrganization->run(function () use ($user, $developer): void {
         $project = Project::factory()->create();
 
         idleWork($user, $project, idleSamples: 6);
@@ -159,12 +159,12 @@ test('the role filter narrows idle to members holding that role', function () {
         ->and(idleTimePayload($user, ['role' => [DefaultOrganizationRoles::OWNER]])['percentage'])->toBe(10);
 });
 
-test('a developer sees only their own idle time', function () {
+test('a developer sees only their own idle time', function (): void {
     $developer = User::factory()->withOrganization(role: DefaultOrganizationRoles::MEMBER)->withOrganizationPermission(OrganizationPermission::ViewAdminDashboard)->create();
     $teammate  = User::factory()->create();
     $developer->currentOrganization->users()->attach($teammate, ['role_id' => $developer->currentOrganization->roleIdFor(DefaultOrganizationRoles::MEMBER)]);
 
-    $developer->currentOrganization->run(function () use ($developer, $teammate) {
+    $developer->currentOrganization->run(function () use ($developer, $teammate): void {
         $project = Project::factory()->create();
 
         DB::table('project_user')->insert([
@@ -179,15 +179,15 @@ test('a developer sees only their own idle time', function () {
     expect(idleTimePayload($developer)['percentage'])->toBe(10);
 });
 
-test('another organization idle samples never reach the card', function () {
+test('another organization idle samples never reach the card', function (): void {
     $user  = User::factory()->withOrganization()->create();
     $other = Organization::factory()->create();
 
-    $other->run(function () use ($user) {
+    $other->run(function () use ($user): void {
         idleWork($user, Project::factory()->create(), idleSamples: 60);
     });
 
-    $user->currentOrganization->run(function () use ($user) {
+    $user->currentOrganization->run(function () use ($user): void {
         idleWork($user, Project::factory()->create(), idleSamples: 6);
     });
 

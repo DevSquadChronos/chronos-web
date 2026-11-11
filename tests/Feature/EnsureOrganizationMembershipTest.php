@@ -8,7 +8,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
 
-test('a member can visit an organization they belong to', function () {
+test('a member can visit an organization they belong to', function (): void {
     $user = User::factory()->withOrganization()->create();
 
     actingAs($user)
@@ -16,7 +16,7 @@ test('a member can visit an organization they belong to', function () {
         ->assertOk();
 });
 
-test('a non-member gets a not found response, not a forbidden one', function () {
+test('a non-member gets a not found response, not a forbidden one', function (): void {
     // 404 instead of 403 so a non-member can't distinguish "this organization
     // doesn't exist" from "it exists but you don't have access" — the latter
     // would leak the existence of the organization's slug.
@@ -28,7 +28,7 @@ test('a non-member gets a not found response, not a forbidden one', function () 
         ->assertNotFound();
 });
 
-test('visiting a different organization updates current_organization_id', function () {
+test('visiting a different organization updates current_organization_id', function (): void {
     $user              = User::factory()->withOrganization()->create();
     $otherOrganization = Organization::factory()->create();
     $otherOrganization->addOwner($user);
@@ -38,7 +38,7 @@ test('visiting a different organization updates current_organization_id', functi
     expect($user->refresh()->current_organization_id)->toBe($otherOrganization->id);
 });
 
-test('the response for the switched-to organization already reports it as current', function () {
+test('the response for the switched-to organization already reports it as current', function (): void {
     // Regression test: EnsureOrganizationMembership must run before
     // HandleInertiaRequests so the current_organization_id DB write lands
     // before Inertia's shared props are computed on the *same* request.

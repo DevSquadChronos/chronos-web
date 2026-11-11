@@ -19,7 +19,7 @@ function entriesFor(string $key, array $query = []): Illuminate\Testing\TestResp
     return test()->withToken($key)->getJson(route('api.external.time-entries.index', [...WINDOW, ...$query]));
 }
 
-test('the window is required and bounded', function (array $query, string $field) {
+test('the window is required and bounded', function (array $query, string $field): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $key          = OrganizationApiKey::generateKey();
@@ -36,7 +36,7 @@ test('the window is required and bounded', function (array $query, string $field
     'not an instant' => [['from' => 'last week', 'to' => '2026-11-09T00:00:00Z'], 'from'],
 ]);
 
-test('exactly 45 days is accepted', function () {
+test('exactly 45 days is accepted', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $key          = OrganizationApiKey::generateKey();
@@ -46,7 +46,7 @@ test('exactly 45 days is accepted', function () {
     $this->withToken($key)->getJson(route('api.external.time-entries.index', ['from' => '2026-10-01T00:00:00Z', 'to' => '2026-11-15T00:00:00Z']))->assertOk();
 });
 
-test('every user is returned without user_id, in started_at then id order across pages', function () {
+test('every user is returned without user_id, in started_at then id order across pages', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $key          = OrganizationApiKey::generateKey();
@@ -84,7 +84,7 @@ test('every user is returned without user_id, in started_at then id order across
         ->and(entriesFor($key)->json('data.*.id'))->toBe($expected);
 });
 
-test('an entry is shaped as the contract says', function () {
+test('an entry is shaped as the contract says', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $key          = OrganizationApiKey::generateKey();
@@ -134,7 +134,7 @@ test('an entry is shaped as the contract says', function () {
     expect(array_keys($response->json('data.0')))->not->toContain('deleted_at');
 });
 
-test('PTO has no project or task and a running entry has no end', function () {
+test('PTO has no project or task and a running entry has no end', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $key          = OrganizationApiKey::generateKey();
@@ -143,7 +143,7 @@ test('PTO has no project or task and a running entry has no end', function () {
 
     $developer = activeMemberOf($organization, DefaultOrganizationRoles::MEMBER);
 
-    $organization->run(function () use ($developer) {
+    $organization->run(function () use ($developer): void {
         TimeEntry::factory()->forProject(Project::factory()->create())->forUser($developer->id)->create([
             'started_at'       => '2026-11-03 00:00:00',
             'ended_at'         => '2026-11-03 08:00:00',
@@ -167,7 +167,7 @@ test('PTO has no project or task and a running entry has no end', function () {
         ->and($data[1]['ended_at'])->toBeNull();
 });
 
-test('the window filters on started_at by default and on updated_at on request', function () {
+test('the window filters on started_at by default and on updated_at on request', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $key          = OrganizationApiKey::generateKey();
@@ -205,7 +205,7 @@ test('the window filters on started_at by default and on updated_at on request',
     entriesFor($key, ['time_basis' => 'created_at'])->assertUnprocessable()->assertJsonValidationErrors('time_basis');
 });
 
-test('deleted entries only appear when asked for, with their deletion time', function () {
+test('deleted entries only appear when asked for, with their deletion time', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $key          = OrganizationApiKey::generateKey();
@@ -246,7 +246,7 @@ test('deleted entries only appear when asked for, with their deletion time', fun
         ->and($response->json('data.1.deleted_at'))->not->toBeNull();
 });
 
-test('a user and a project filter narrow the list and are validated against the organization', function () {
+test('a user and a project filter narrow the list and are validated against the organization', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $key          = OrganizationApiKey::generateKey();
@@ -285,7 +285,7 @@ test('a user and a project filter narrow the list and are validated against the 
     entriesFor($key, ['project_id' => $foreignProject->id])->assertUnprocessable()->assertJsonValidationErrors('project_id');
 });
 
-test('another organization entries never appear', function () {
+test('another organization entries never appear', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $key          = OrganizationApiKey::generateKey();

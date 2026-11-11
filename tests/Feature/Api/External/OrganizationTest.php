@@ -5,7 +5,7 @@ declare(strict_types = 1);
 use App\Models\OrganizationApiKey;
 use App\Models\User;
 
-test('the key identifies its organization', function () {
+test('the key identifies its organization', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $key          = OrganizationApiKey::generateKey();
@@ -22,7 +22,7 @@ test('the key identifies its organization', function () {
         ]]);
 });
 
-test('each key sees only its own organization', function () {
+test('each key sees only its own organization', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $key          = OrganizationApiKey::generateKey();
@@ -39,7 +39,7 @@ test('each key sees only its own organization', function () {
     $this->withToken($otherKey)->getJson(route('api.external.organization.show'))->assertJsonPath('data.id', $other->id);
 });
 
-test('a bad, missing or rotated key is unauthorized', function () {
+test('a bad, missing or rotated key is unauthorized', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $key          = OrganizationApiKey::generateKey();

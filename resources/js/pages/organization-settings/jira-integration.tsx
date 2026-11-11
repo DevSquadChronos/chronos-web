@@ -25,7 +25,7 @@ import {
 import { formatOccurredAt } from '@/lib/usb-devices';
 import { index as integrationsIndex } from '@/routes/integrations';
 import { sync } from '@/routes/integrations/jira';
-import { link } from '@/routes/integrations/jira/projects';
+import { link, rate } from '@/routes/integrations/jira/projects';
 import type { Organization } from '@/types';
 import type {
     JiraConnectionProps,
@@ -102,6 +102,7 @@ export default function JiraIntegration({
     const [disconnectOpen, setDisconnectOpen] = useState(false);
     const [syncPosting, setSyncPosting] = useState(false);
     const [linkingId, setLinkingId] = useState<number | null>(null);
+    const [ratingId, setRatingId] = useState<number | null>(null);
     const isRunning = jira?.syncStatus === 'running';
     const previousSync = useRef<{
         syncStatus: JiraSyncStatus | undefined;
@@ -207,6 +208,27 @@ export default function JiraIntegration({
                 only: ['jiraProjects'],
                 onStart: () => setLinkingId(project.id),
                 onFinish: () => setLinkingId(null),
+            },
+        );
+    }
+
+    function updateRate(project: JiraProjectRow, hoursPerPoint: number | null) {
+        if (!currentOrganization) {
+            return;
+        }
+
+        router.put(
+            rate.url({
+                organization: currentOrganization.slug,
+                jiraProject: project.id,
+            }),
+            { hours_per_point: hoursPerPoint },
+            {
+                preserveScroll: true,
+                preserveState: true,
+                only: ['jiraProjects'],
+                onStart: () => setRatingId(project.id),
+                onFinish: () => setRatingId(null),
             },
         );
     }
@@ -361,8 +383,10 @@ export default function JiraIntegration({
                         chronosProjects={chronosProjects}
                         syncing={syncing}
                         linkingId={linkingId}
+                        ratingId={ratingId}
                         onSync={syncNow}
                         onLink={linkProject}
+                        onUpdateRate={updateRate}
                     />
                 )}
             </div>

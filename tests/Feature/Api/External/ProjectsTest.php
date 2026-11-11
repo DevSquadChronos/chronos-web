@@ -8,7 +8,7 @@ use App\Models\OrganizationApiKey;
 use App\Models\Project;
 use App\Models\User;
 
-test('every project is listed regardless of membership, ordered by id', function () {
+test('every project is listed regardless of membership, ordered by id', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $key          = OrganizationApiKey::generateKey();
@@ -30,7 +30,7 @@ test('every project is listed regardless of membership, ordered by id', function
     expect(array_keys($response->json('data.0')))->toBe(['id', 'name', 'slug', 'archived', 'jira_keys']);
 });
 
-test('jira keys of every linked Jira project are listed sorted', function () {
+test('jira keys of every linked Jira project are listed sorted', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $key          = OrganizationApiKey::generateKey();
@@ -51,14 +51,14 @@ test('jira keys of every linked Jira project are listed sorted', function () {
     $this->withToken($key)->getJson(route('api.external.projects.index'))->assertJsonPath('data.0.id', $project->id)->assertJsonPath('data.0.jira_keys', ['CHR', 'CHRX']);
 });
 
-test('search matches the name and archived projects can be left out', function () {
+test('search matches the name and archived projects can be left out', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $key          = OrganizationApiKey::generateKey();
 
     $organization->run(fn() => OrganizationApiKey::factory()->withKey($key)->create(['connected_by_user_id' => $owner->id]));
 
-    $organization->run(function () {
+    $organization->run(function (): void {
         Project::factory()->create(['name' => 'Chronos Redesign', 'description' => 'unrelated']);
         Project::factory()->create(['name' => 'Billing', 'description' => 'chronos in the description']);
         Project::factory()->archived()->create(['name' => 'Old Chronos']);
@@ -68,7 +68,7 @@ test('search matches the name and archived projects can be left out', function (
         ->and($this->withToken($key)->getJson(route('api.external.projects.index', ['search' => 'chronos', 'include_archived' => 'false']))->json('data.*.name'))->toBe(['Chronos Redesign']);
 });
 
-test('another organization projects never appear', function () {
+test('another organization projects never appear', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $key          = OrganizationApiKey::generateKey();

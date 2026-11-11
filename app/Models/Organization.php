@@ -57,7 +57,7 @@ class Organization extends Tenant
 
     protected static function booted(): void
     {
-        static::creating(function (Organization $organization) {
+        static::creating(function (Organization $organization): void {
             $organization->slug ??= static::generateUniqueSlug($organization->name);
         });
     }

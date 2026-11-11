@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Schema;
 
 use function Pest\Laravel\actingAs;
 
-test('users without an organization can view the onboarding page', function () {
+test('users without an organization can view the onboarding page', function (): void {
     $user = User::factory()->create();
 
     actingAs($user)
@@ -17,7 +17,7 @@ test('users without an organization can view the onboarding page', function () {
         ->assertOk();
 });
 
-test('users with an organization are redirected away from onboarding', function () {
+test('users with an organization are redirected away from onboarding', function (): void {
     $user = User::factory()->withOrganization()->create();
 
     actingAs($user)
@@ -25,7 +25,7 @@ test('users with an organization are redirected away from onboarding', function 
         ->assertRedirect(route('dashboard.index', ['organization' => $user->currentOrganization->slug]));
 });
 
-test('submitting the onboarding form creates an organization owned by the user', function () {
+test('submitting the onboarding form creates an organization owned by the user', function (): void {
     $user = User::factory()->create();
 
     actingAs($user)
@@ -38,7 +38,7 @@ test('submitting the onboarding form creates an organization owned by the user',
         ->and($user->ownedOrganizations()->exists())->toBeTrue();
 });
 
-test('submitting the onboarding form seeds the default roles for the new organization', function () {
+test('submitting the onboarding form seeds the default roles for the new organization', function (): void {
     $user = User::factory()->create();
 
     actingAs($user)
@@ -55,7 +55,7 @@ test('submitting the onboarding form seeds the default roles for the new organiz
     ])->and($user->isOwnerOf($organization))->toBeTrue();
 });
 
-test('organization name is required', function () {
+test('organization name is required', function (): void {
     $user = User::factory()->create();
 
     actingAs($user)
@@ -65,6 +65,6 @@ test('organization name is required', function () {
     expect($user->refresh()->current_organization_id)->toBeNull();
 });
 
-test('organizations table has slug and data columns', function () {
+test('organizations table has slug and data columns', function (): void {
     expect(Schema::hasColumns('organizations', ['slug', 'data']))->toBeTrue();
 });

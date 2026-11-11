@@ -8,6 +8,7 @@ use App\Actions\TimeEntries\CreateTimeEntry;
 use App\Actions\TimeEntries\OverwriteOverlappingEntries;
 use App\Enums\TimeEntrySource;
 use App\Exceptions\ExternalApi\PtoAlreadyExists;
+use App\Exceptions\ExternalApi\PtoOverlapsRunningEntry;
 use App\Models\OrganizationApiKey;
 use App\Models\TimeEntry;
 use App\Models\User;
@@ -17,9 +18,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Adds a PTO the way Time Doctor's edit-time does: it always takes
- * the member's finished time in its range, and a member gets at most one PTO
- * per local day. The lock closes the race between two requests for that day.
+ * Adds a PTO: it always takes the member's finished time in its range,
+ * is refused while a running timer overlaps it (the desktop app owns that entry),
+ * and a member gets at most one PTO per local day.
+ * The lock closes the race between two requests for that day.
  */
 class AddPto
 {
@@ -32,7 +34,10 @@ class AddPto
         private readonly CreateTimeEntry $createTimeEntry,
     ) {}
 
-    /** @throws PtoAlreadyExists */
+    /**
+     * @throws PtoAlreadyExists
+     * @throws PtoOverlapsRunningEntry
+     */
     public function handle(OrganizationApiKey $connection, User $member, CarbonImmutable $start, CarbonImmutable $end, string $reason): TimeEntry
     {
         $timezone  = $member->resolvedTimezone();
@@ -46,6 +51,14 @@ class AddPto
                     Log::info('External API PTO refused as a duplicate', $context);
 
                     throw PtoAlreadyExists::on($member, $localDate);
+                }
+
+                $running = $this->runningEntryOverlapping($member, $start, $end);
+
+                if ($running instanceof TimeEntry) {
+                    Log::info('External API PTO refused over a running entry', [...$context, 'time_entry_id' => $running->id]);
+
+                    throw PtoOverlapsRunningEntry::on($member, $running);
                 }
 
                 $actor = $connection->connectedBy ?? $member;
@@ -80,5 +93,19 @@ class AddPto
             ->where('started_at', '>=', $localDay->utc()->format($format))
             ->where('started_at', '<', $localDay->addDay()->utc()->format($format))
             ->exists();
+    }
+
+    /** A running entry covers only started_at to now, so a PTO that starts later never overlaps it. */
+    private function runningEntryOverlapping(User $member, CarbonImmutable $start, CarbonImmutable $end): ?TimeEntry
+    {
+        if ($start->greaterThanOrEqualTo(CarbonImmutable::now())) {
+            return null;
+        }
+
+        return TimeEntry::query()
+            ->where('user_id', $member->id)
+            ->whereNull('ended_at')
+            ->where('started_at', '<', $end->format(new TimeEntry()->getDateFormat()))
+            ->first();
     }
 }

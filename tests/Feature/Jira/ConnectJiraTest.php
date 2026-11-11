@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Queue;
 
 use function Pest\Laravel\actingAs;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Http::preventStrayRequests();
 
     config()->set('services.atlassian', [
@@ -45,7 +45,7 @@ function fakeAtlassianConnect(string $matchingSite = 'https://devsquad.atlassian
     ]);
 }
 
-test('the site is required and must be a full jira address', function (string $site, string $message) {
+test('the site is required and must be a full jira address', function (string $site, string $message): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -58,7 +58,7 @@ test('the site is required and must be a full jira address', function (string $s
     'partial name' => ['devsquad', 'Use the full address, like yourcompany.atlassian.net.'],
 ]);
 
-test('a valid site starts the atlassian sign in', function () {
+test('a valid site starts the atlassian sign in', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -87,7 +87,7 @@ test('a valid site starts the atlassian sign in', function () {
         ]);
 });
 
-test('connect is refused when jira is already connected', function () {
+test('connect is refused when jira is already connected', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -98,7 +98,7 @@ test('connect is refused when jira is already connected', function () {
         ->assertSessionHasErrors(['site' => 'Jira is already connected.']);
 });
 
-test('managers and developers cannot connect jira', function (string $role) {
+test('managers and developers cannot connect jira', function (string $role): void {
     $organization = User::factory()->withOrganization()->create()->currentOrganization;
 
     actingAs(activeMemberOf($organization, $role))
@@ -106,7 +106,7 @@ test('managers and developers cannot connect jira', function (string $role) {
         ->assertForbidden();
 })->with([DefaultOrganizationRoles::MANAGER, DefaultOrganizationRoles::MEMBER]);
 
-test('the central callback forwards only the oauth params to the organization callback', function () {
+test('the central callback forwards only the oauth params to the organization callback', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -120,7 +120,7 @@ test('the central callback forwards only the oauth params to the organization ca
         ]));
 });
 
-test('the central callback without a pending connect goes home with an error', function () {
+test('the central callback without a pending connect goes home with an error', function (): void {
     $owner = User::factory()->withOrganization()->create();
 
     actingAs($owner)
@@ -129,7 +129,7 @@ test('the central callback without a pending connect goes home with an error', f
         ->assertInertiaFlash('toast', ['type' => 'error', 'message' => 'Jira was not connected. Please try again.']);
 });
 
-test('the callback saves the connection and starts the first sync', function () {
+test('the callback saves the connection and starts the first sync', function (): void {
     Queue::fake();
     fakeAtlassianConnect();
 
@@ -142,7 +142,7 @@ test('the callback saves the connection and starts the first sync', function () 
         ->assertRedirect(route('integrations.jira.show', ['organization' => $organization->slug]))
         ->assertSessionMissing('jira_oauth');
 
-    $organization->run(function () use ($owner) {
+    $organization->run(function () use ($owner): void {
         $connection = JiraConnection::query()->sole();
 
         expect($connection->site)->toBe('devsquad.atlassian.net')
@@ -163,7 +163,7 @@ test('the callback saves the connection and starts the first sync', function () 
         && $request['redirect_uri'] === 'https://chronos.test/integrations/jira/callback');
 });
 
-test('a declined consent leaves jira not connected', function () {
+test('a declined consent leaves jira not connected', function (): void {
     Queue::fake();
 
     $owner        = User::factory()->withOrganization()->create();
@@ -179,7 +179,7 @@ test('a declined consent leaves jira not connected', function () {
     Queue::assertNotPushed(SyncJiraProjectsJob::class);
 });
 
-test('a callback that does not match the pending connect is refused', function (Closure $session) {
+test('a callback that does not match the pending connect is refused', function (Closure $session): void {
     Queue::fake();
 
     $owner        = User::factory()->withOrganization()->create();
@@ -200,7 +200,7 @@ test('a callback that does not match the pending connect is refused', function (
     'other user'         => fn() => fn(Organization $organization, User $owner) => ['user_id' => $owner->id + 1000] + jiraOAuthSession($organization, $owner),
 ]);
 
-test('an account that cannot open the site leaves jira not connected', function () {
+test('an account that cannot open the site leaves jira not connected', function (): void {
     Queue::fake();
     fakeAtlassianConnect('https://elsewhere.atlassian.net');
 
@@ -215,7 +215,7 @@ test('an account that cannot open the site leaves jira not connected', function 
     expect($organization->run(fn() => JiraConnection::query()->exists()))->toBeFalse();
 });
 
-test('a rejected code exchange leaves jira not connected', function () {
+test('a rejected code exchange leaves jira not connected', function (): void {
     Queue::fake();
     Http::fake(['auth.atlassian.com/oauth/token' => Http::response(['error' => 'invalid_grant'], 400)]);
 
@@ -230,7 +230,7 @@ test('a rejected code exchange leaves jira not connected', function () {
     expect($organization->run(fn() => JiraConnection::query()->exists()))->toBeFalse();
 });
 
-test('a connection made meanwhile keeps the workspace at one connection', function () {
+test('a connection made meanwhile keeps the workspace at one connection', function (): void {
     Queue::fake();
     fakeAtlassianConnect();
 
@@ -248,7 +248,7 @@ test('a connection made meanwhile keeps the workspace at one connection', functi
     Queue::assertNotPushed(SyncJiraProjectsJob::class);
 });
 
-test('a manager cannot complete the callback', function () {
+test('a manager cannot complete the callback', function (): void {
     $organization = User::factory()->withOrganization()->create()->currentOrganization;
     $manager      = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
 

@@ -21,7 +21,7 @@ dataset('integration pages', [
     'jira page' => ['integrations.jira.show', 'organization-settings/jira-integration'],
 ]);
 
-test('the owner sees the catalog with jira not connected', function () {
+test('the owner sees the catalog with jira not connected', function (): void {
     $owner = User::factory()->withOrganization()->create();
 
     actingAs($owner)
@@ -30,7 +30,7 @@ test('the owner sees the catalog with jira not connected', function () {
         ->assertInertia(fn(Assert $page) => $page->component('organization-settings/integrations')->where('jiraConnected', false));
 });
 
-test('the owner sees the jira page with jira not connected', function () {
+test('the owner sees the jira page with jira not connected', function (): void {
     $owner = User::factory()->withOrganization()->create();
 
     actingAs($owner)
@@ -42,7 +42,7 @@ test('the owner sees the jira page with jira not connected', function () {
             ->where('chronosProjects', []));
 });
 
-test('a workspace admin sees the page', function (string $routeName, string $component) {
+test('a workspace admin sees the page', function (string $routeName, string $component): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -52,7 +52,7 @@ test('a workspace admin sees the page', function (string $routeName, string $com
         ->assertInertia(fn(Assert $page) => $page->component($component));
 })->with('integration pages');
 
-test('the catalog shows jira as connected once the organization has a jira connection', function () {
+test('the catalog shows jira as connected once the organization has a jira connection', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -63,7 +63,7 @@ test('the catalog shows jira as connected once the organization has a jira conne
         ->assertInertia(fn(Assert $page) => $page->where('jiraConnected', true));
 });
 
-test('the jira page shows the connection and its projects without credentials', function () {
+test('the jira page shows the connection and its projects without credentials', function (): void {
     $owner        = User::factory()->withOrganization()->create(['name' => 'Tracy Nice']);
     $organization = $owner->currentOrganization;
 
@@ -93,8 +93,8 @@ test('the jira page shows the connection and its projects without credentials', 
             ->whereType('jira.connectedAt', 'string')
             ->whereType('jira.lastSyncedAt', 'string')
             ->where('jiraProjects', [
-                ['id' => $projects[1]->id, 'key' => 'API', 'name' => 'Api platform', 'isNew' => true, 'chronosProjectId' => null],
-                ['id' => $projects[0]->id, 'key' => 'WEB', 'name' => 'Website', 'isNew' => false, 'chronosProjectId' => null],
+                ['id' => $projects[1]->id, 'key' => 'API', 'name' => 'Api platform', 'isNew' => true, 'chronosProjectId' => null, 'hoursPerPoint' => null],
+                ['id' => $projects[0]->id, 'key' => 'WEB', 'name' => 'Website', 'isNew' => false, 'chronosProjectId' => null, 'hoursPerPoint' => null],
             ]));
 
     $props = $response->viewData('page')['props'];
@@ -105,7 +105,7 @@ test('the jira page shows the connection and its projects without credentials', 
         ->not->toContain('organization_id');
 });
 
-test('the jira page lists unlinked projects first and every chronos project as a link option', function () {
+test('the jira page lists unlinked projects first and every chronos project as a link option', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -139,7 +139,7 @@ test('the jira page lists unlinked projects first and every chronos project as a
             ]));
 });
 
-test('the catalog shows time doctor as not connected', function () {
+test('the catalog shows time doctor as not connected', function (): void {
     $owner = User::factory()->withOrganization()->create();
 
     actingAs($owner)
@@ -147,7 +147,7 @@ test('the catalog shows time doctor as not connected', function () {
         ->assertInertia(fn(Assert $page) => $page->where('timeDoctor', null)->where('timeDoctorCompanies', null));
 });
 
-test('the catalog shows the time doctor connection without credentials', function () {
+test('the catalog shows the time doctor connection without credentials', function (): void {
     $owner        = User::factory()->withOrganization()->create(['name' => 'Tracy Nice']);
     $organization = $owner->currentOrganization;
 
@@ -184,7 +184,7 @@ test('the catalog shows the time doctor connection without credentials', functio
         ->where('timeDoctor.latestImportStatus', 'completed'));
 });
 
-test('time doctor is only visible to the connected organization', function () {
+test('time doctor is only visible to the connected organization', function (): void {
     $ownerA = User::factory()->withOrganization()->create();
     $ownerB = User::factory()->withOrganization()->create();
 
@@ -195,7 +195,7 @@ test('time doctor is only visible to the connected organization', function () {
         ->assertInertia(fn(Assert $page) => $page->where('timeDoctor', null));
 });
 
-test('managers, developers and custom roles holding ManageOrganization are forbidden', function (string $routeName) {
+test('managers, developers and custom roles holding ManageOrganization are forbidden', function (string $routeName): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 
@@ -213,7 +213,7 @@ test('managers, developers and custom roles holding ManageOrganization are forbi
     }
 })->with('integration pages');
 
-test('guests are redirected to login', function (string $routeName) {
+test('guests are redirected to login', function (string $routeName): void {
     $organization = User::factory()->withOrganization()->create()->currentOrganization;
 
     get(route($routeName, ['organization' => $organization->slug]))

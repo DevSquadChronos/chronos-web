@@ -22,10 +22,11 @@ use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
  * @property string $key
  * @property string $name
  * @property bool $is_new
+ * @property ?float $hours_per_point
  * @property ?Carbon $created_at
  * @property ?Carbon $updated_at
  */
-#[Fillable(['jira_connection_id', 'project_id', 'jira_id', 'key', 'name', 'is_new'])]
+#[Fillable(['jira_connection_id', 'project_id', 'jira_id', 'key', 'name', 'is_new', 'hours_per_point'])]
 class JiraProject extends Model
 {
     use BelongsToTenant;
@@ -53,6 +54,6 @@ class JiraProject extends Model
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['is_new' => 'boolean'];
+        return ['is_new' => 'boolean', 'hours_per_point' => 'float'];
     }
 }

@@ -12,8 +12,7 @@ use Illuminate\Validation\Rules\Exists;
 use Illuminate\Validation\Validator;
 
 /**
- * The `[from, to)` window and member rules shared by the External API read endpoints,
- * mirroring the Time Doctor 2 worklog and stats queries.
+ * The `[from, to)` window and member rules shared by the External API read endpoints.
  */
 trait ValidatesTimeWindow
 {

@@ -9,6 +9,7 @@ use App\Models\Activity;
 use App\Models\Task;
 use App\Models\TimeEntry;
 use App\Models\TrackingSession;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
@@ -19,17 +20,18 @@ class MeasureTrackedTime
     /**
      * @param array<int, int> $userIds
      * @param ?array<int, int> $projectIds
+     * @param bool $includeRunning Counts a running entry's elapsed time and its activity; the External API only reports finished entries.
      *
      * @return array<int, array{trackedSeconds: int, manualSeconds: int, idleSeconds: int}>
      */
-    public function perPerson(array $userIds, DashboardWindowDTO $window, ?array $projectIds = null): array
+    public function perPerson(array $userIds, DashboardWindowDTO $window, ?array $projectIds = null, bool $includeRunning = true): array
     {
         if ($userIds === []) {
             return [];
         }
 
-        $totals      = $this->totals($userIds, $window, $projectIds);
-        $idleSamples = $this->idleSamples($userIds, $window, $projectIds);
+        $totals      = $this->totals($userIds, $window, $projectIds, $includeRunning);
+        $idleSeconds = $this->idleSeconds($userIds, $window, $projectIds, $includeRunning);
 
         $measured = [];
 
@@ -39,7 +41,7 @@ class MeasureTrackedTime
             $measured[$userId] = [
                 'trackedSeconds' => $trackedSeconds,
                 'manualSeconds'  => (int) ($totals->get($userId)->manual_seconds ?? 0),
-                'idleSeconds'    => min(($idleSamples[$userId] ?? 0) * self::ACTIVITY_SAMPLE_SECONDS, $trackedSeconds),
+                'idleSeconds'    => max(0, min((int) round($idleSeconds[$userId] ?? 0.0), $trackedSeconds)),
             ];
         }
 
@@ -52,14 +54,18 @@ class MeasureTrackedTime
      *
      * @return Collection<int, object{user_id: int, tracked_seconds: int|string, manual_seconds: int|string}>
      */
-    private function totals(array $userIds, DashboardWindowDTO $window, ?array $projectIds): Collection
+    private function totals(array $userIds, DashboardWindowDTO $window, ?array $projectIds, bool $includeRunning): Collection
     {
+        $format = new TimeEntry()->getDateFormat();
+        $now    = CarbonImmutable::now()->lessThan($window->to) ? CarbonImmutable::now() : $window->to;
+
         /** @var Collection<int, object{user_id: int, tracked_seconds: int|string, manual_seconds: int|string}> $totals */
         $totals = TimeEntry::query()
             ->forPeopleBetween($userIds, $window->from, $window->to, $projectIds)
+            ->unless($includeRunning, fn(Builder $query) => $query->whereNotNull('ended_at'))
             ->toBase()
             ->select('user_id')
-            ->selectRaw('COALESCE(SUM(tracked_seconds), 0) as tracked_seconds')
+            ->selectRaw('COALESCE(SUM(CASE WHEN ended_at IS NULL THEN GREATEST(TIMESTAMPDIFF(SECOND, started_at, ?), 0) ELSE tracked_seconds END), 0) as tracked_seconds', [$now->format($format)])
             ->selectRaw('COALESCE(SUM(CASE WHEN manually_adjusted_at IS NOT NULL THEN tracked_seconds ELSE 0 END), 0) as manual_seconds')
             ->groupBy('user_id')
             ->get()
@@ -72,9 +78,9 @@ class MeasureTrackedTime
      * @param array<int, int> $userIds
      * @param ?array<int, int> $projectIds
      *
-     * @return array<int, int>
+     * @return array<int, float>
      */
-    private function idleSamples(array $userIds, DashboardWindowDTO $window, ?array $projectIds): array
+    private function idleSeconds(array $userIds, DashboardWindowDTO $window, ?array $projectIds, bool $includeRunning): array
     {
         $format = new Activity()->getDateFormat();
 
@@ -83,17 +89,24 @@ class MeasureTrackedTime
             ->whereIn('user_id', $userIds)
             ->when($projectIds !== null, fn(Builder $query) => $query->whereIn('task_id', Task::query()->whereIn('project_id', $projectIds ?? [])->select('id')));
 
+        $withinTrackedTime = TimeEntry::query()
+            ->whereColumn('time_entries.user_id', 'sessions.user_id')
+            ->whereColumn('time_entries.started_at', '<=', 'activities.captured_at')
+            ->where(fn(Builder $query) => $query
+                ->when($includeRunning, fn(Builder $query) => $query->whereNull('time_entries.ended_at'))
+                ->orWhereColumn('time_entries.ended_at', '>', 'activities.captured_at'))
+            ->when($projectIds !== null, fn(Builder $query) => $query->whereIn('time_entries.project_id', $projectIds ?? []));
+
         return Activity::query()
             ->joinSub($sessions, 'sessions', 'sessions.id', '=', 'activities.tracking_session_id')
-            ->where('activities.mouse_activity_percent', 0)
-            ->where('activities.keyboard_activity_percent', 0)
+            ->whereExists($withinTrackedTime)
             ->where('activities.captured_at', '>=', $window->from->format($format))
             ->where('activities.captured_at', '<', $window->to->format($format))
             ->toBase()
-            ->selectRaw('sessions.user_id as user_id, COUNT(*) as samples')
+            ->selectRaw('sessions.user_id as user_id, COALESCE(SUM((100 - GREATEST(activities.mouse_activity_percent, activities.keyboard_activity_percent)) / 100 * ?), 0) as idle_seconds', [self::ACTIVITY_SAMPLE_SECONDS])
             ->groupBy('sessions.user_id')
             ->get()
-            ->mapWithKeys(fn(object $row) => [(int) $row->user_id => (int) $row->samples])
+            ->mapWithKeys(fn(object $row) => [(int) $row->user_id => (float) $row->idle_seconds])
             ->all();
     }
 }

@@ -448,7 +448,7 @@ class AdminDashboardWidgets
     /** @return Collection<int, array{projectId: int, label: string, seconds: int}> */
     private function rankedProjectTotals(AdminDashboardQueryDTO $query): Collection
     {
-        /** @var array<int, object{project_id: int|string, total_seconds: int|string}> $totals */
+        /** @var array<int, object{project_id: int|string|null, total_seconds: int|string}> $totals */
         $totals = $this->entriesInRange($query)
             ->toBase()
             ->selectRaw('project_id')
@@ -470,7 +470,7 @@ class AdminDashboardWidgets
         return collect($totals)
             ->map(fn($row) => [
                 'projectId' => (int) $row->project_id,
-                'label'     => $labels[(int) $row->project_id] ?? 'Unknown',
+                'label'     => $row->project_id === null ? 'PTO' : ($labels[(int) $row->project_id] ?? 'Unknown'),
                 'seconds'   => (int) $row->total_seconds,
             ])
             ->sort(fn($a, $b) => $b['seconds'] <=> $a['seconds'] ?: $a['label'] <=> $b['label'])

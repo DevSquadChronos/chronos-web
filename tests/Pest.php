@@ -2,7 +2,10 @@
 
 declare(strict_types = 1);
 
+use App\Actions\Alerts\EvaluateAlerts;
+use App\Enums\AlertRecipient;
 use App\Enums\OrganizationPermission;
+use App\Models\Alert;
 use App\Models\Organization;
 use App\Models\Project;
 use App\Models\SigningKey;
@@ -41,7 +44,7 @@ use Tests\TestCase;
 pest()->extend(TestCase::class)
     ->use(RefreshDatabase::class)
     ->beforeEach(fn() => Http::preventStrayRequests())
-    ->afterEach(function () {
+    ->afterEach(function (): void {
         if (tenancy()->initialized) {
             tenancy()->end();
         }
@@ -95,7 +98,7 @@ function mockGoogleUser(
     Socialite::shouldReceive('redirectUrl')->andReturnSelf();
 
     Socialite::shouldReceive('user')->andReturn(
-        Mockery::mock(SocialiteUserContract::class, function (MockInterface $mock) use ($id, $email, $name, $emailVerified, $avatar) {
+        Mockery::mock(SocialiteUserContract::class, function (MockInterface $mock) use ($id, $email, $name, $emailVerified, $avatar): void {
             $mock->shouldReceive('getId')->andReturn($id);
             $mock->shouldReceive('getEmail')->andReturn($email);
             $mock->shouldReceive('getName')->andReturn($name);
@@ -309,6 +312,14 @@ function screencastsUrl(Organization | string $organization, array $query = []):
 }
 
 /** @param array<string, mixed> $query */
+function alertsUrl(Organization | string $organization, array $query = []): string
+{
+    $slug = $organization instanceof Organization ? $organization->slug : $organization;
+
+    return route('alerts.index', ['organization' => $slug, ...$query]);
+}
+
+/** @param array<string, mixed> $query */
 function userDashboardUrl(Organization $organization, array $query = []): string
 {
     return route('dashboard.index', ['organization' => $organization->slug, ...$query]);
@@ -483,4 +494,49 @@ function sendRawJson(string $method, string $uri, string $rawBody, array $header
     }
 
     return test()->call($method, $uri, [], [], [], $server, $rawBody);
+}
+
+/** @return array{Organization, User, Alert, Task} */
+function hoursFixture(int $trackedSeconds, float $everyHours = 2, bool $active = true): array
+{
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $member       = activeMemberOf($organization, DefaultOrganizationRoles::MEMBER);
+
+    [$alert, $task] = $organization->run(function () use ($organization, $member, $trackedSeconds, $everyHours, $active) {
+        $project = Project::factory()->create(['name' => 'Design']);
+
+        DB::table('project_user')->insert([
+            'organization_id' => $organization->id,
+            'project_id'      => $project->id,
+            'user_id'         => $member->id,
+            'created_at'      => now(),
+            'updated_at'      => now(),
+        ]);
+
+        $task = Task::factory()->create(['project_id' => $project->id, 'title' => 'Design system audit']);
+
+        $factory = Alert::factory()->hourly($everyHours)->notifying(AlertRecipient::Member);
+        $alert   = ($active ? $factory : $factory->paused())->create([
+            'name'    => 'Hourly check-in',
+            'message' => 'You have added {hours} to {task}. Keep the description up to date.',
+        ]);
+
+        TimeEntry::factory()->create([
+            'project_id'       => $project->id,
+            'task_id'          => $task->id,
+            'user_id'          => $member->id,
+            'tracked_seconds'  => $trackedSeconds,
+            'captured_seconds' => $trackedSeconds,
+        ]);
+
+        return [$alert, $task];
+    });
+
+    return [$organization, $member, $alert, $task];
+}
+
+function runEvaluate(Organization $organization): int
+{
+    return $organization->run(fn(): int => app(EvaluateAlerts::class)->handle());
 }
