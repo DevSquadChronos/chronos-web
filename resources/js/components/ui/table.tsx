@@ -37,7 +37,11 @@ function TableHeader({ className, ...props }: React.ComponentProps<"thead">) {
   return (
     <thead
       data-slot="table-header"
-      className={cn(TABLE_BAND_CLASSES, "[&_tr]:h-11", className)}
+      className={cn(
+        TABLE_BAND_CLASSES,
+        "[&_tr]:h-11 [&_tr]:hover:bg-transparent [&_tr]:has-aria-expanded:bg-transparent",
+        className
+      )}
       {...props}
     />
   )
