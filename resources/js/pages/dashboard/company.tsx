@@ -9,6 +9,7 @@ import TimeAllocationCard from '@/components/dashboard/company/time-allocation-c
 import TimeByProjectTable from '@/components/dashboard/company/time-by-project-table';
 import UtilizationCard from '@/components/dashboard/company/utilization-card';
 import DashboardHeader from '@/components/dashboard/dashboard-header';
+import GetStartedCard from '@/components/get-started-card';
 import { COMPANY_PERIOD_OPTIONS, dashboardPeriodQuery } from '@/lib/dashboard';
 import { company as companyDashboard } from '@/routes/dashboard';
 import type { Organization } from '@/types';
@@ -54,6 +55,7 @@ export default function CompanyDashboard() {
         companyName,
         period,
         window,
+        previous,
         timezone,
         filters,
         roles,
@@ -65,7 +67,6 @@ export default function CompanyDashboard() {
     const periodQuery = dashboardPeriodQuery(period, window);
     const filterQuery: Record<string, string> =
         filters.role === null ? {} : { role: filters.role };
-    const days = window.days === 1 ? 'day' : `${window.days} days`;
 
     return (
         <>
@@ -76,7 +77,7 @@ export default function CompanyDashboard() {
                     current="company"
                     organization={organization}
                     title="Company overview"
-                    context={`${companyName} · ${formatRange(window.startDate, window.endDate)} · compared with the previous ${days}`}
+                    context={`${companyName} · ${formatRange(window.startDate, window.endDate)} · compared with ${formatRange(previous.startDate, previous.endDate)}`}
                     href={companyDashboard.url({ organization })}
                     query={filterQuery}
                     period={period}
@@ -91,6 +92,8 @@ export default function CompanyDashboard() {
                         value={filters.role}
                     />
                 </DashboardHeader>
+
+                <GetStartedCard />
 
                 <section className="flex flex-col gap-4">
                     <SectionTitle>Where time went</SectionTitle>

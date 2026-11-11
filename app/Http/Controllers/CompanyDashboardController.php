@@ -6,21 +6,26 @@ namespace App\Http\Controllers;
 
 use App\Actions\Dashboard\RankCompanyProjects;
 use App\Actions\Dashboard\ResolveCompanyDashboardQuery;
+use App\Actions\Dashboard\ResolveGetStartedChecklist;
 use App\DTO\Dashboard\CompanyDashboardQueryDTO;
 use App\Enums\CompanyDashboardWidget;
 use App\Http\Requests\Dashboard\CompanyDashboardRequest;
 use App\Models\Organization;
 use App\Models\Role;
+use App\Models\User;
 use Inertia\DeferProp;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class CompanyDashboardController
 {
-    public function index(CompanyDashboardRequest $request, ResolveCompanyDashboardQuery $resolveQuery): Response
+    public function index(CompanyDashboardRequest $request, ResolveCompanyDashboardQuery $resolveQuery, ResolveGetStartedChecklist $checklist): Response
     {
         /** @var Organization $organization */
         $organization = tenant();
+
+        /** @var User $user */
+        $user = $request->user();
 
         $query = $resolveQuery->handle($organization, $request);
 
@@ -32,6 +37,7 @@ class CompanyDashboardController
             'filters'          => ['role' => $query->roleSlug],
             'roles'            => fn() => $this->rolesWithMembers($organization),
             'companyName'      => $organization->name,
+            'getStarted'       => fn() => $checklist->handle($user, $organization),
             'timeByProjectAll' => Inertia::optional(fn() => app(RankCompanyProjects::class)->handle($query, null)),
             ...$this->deferredWidgets($query),
         ]);
