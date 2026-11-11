@@ -68,7 +68,7 @@ function importedEntries(Organization $organization): array
     return $organization->run(fn() => TimeEntry::query()->orderBy('started_at')->get()->all());
 }
 
-test('finished entries are imported in UTC linked to project and task and a running one is not', function () {
+test('finished entries are imported in UTC linked to project and task and a running one is not', function (): void {
     [$organization, , $connection] = $this->connectedTimeDoctorOrganization();
     linkedTimeDoctorMember($organization);
     [$project, $task] = $organization->run(function () {
@@ -101,7 +101,7 @@ test('finished entries are imported in UTC linked to project and task and a runn
         ->and($import->summary['worklogs'])->toEqual(['created' => 2, 'updated' => 0, 'skipped' => 0, 'failed' => 0]);
 });
 
-test('entries without a task or project are imported unlinked and a project without task keeps the project', function () {
+test('entries without a task or project are imported unlinked and a project without task keeps the project', function (): void {
     [$organization, , $connection] = $this->connectedTimeDoctorOrganization();
     linkedTimeDoctorMember($organization);
     $project = $organization->run(fn() => Project::factory()->create(['name' => 'Site', 'time_doctor_id' => 'p1']));
@@ -121,7 +121,7 @@ test('entries without a task or project are imported unlinked and a project with
         ->and([$entries[2]->project_id, $entries[2]->task_id])->toBe([null, null]);
 });
 
-test('the time doctor mode maps to the source', function (?string $mode, TimeEntrySource $source) {
+test('the time doctor mode maps to the source', function (?string $mode, TimeEntrySource $source): void {
     [$organization, , $connection] = $this->connectedTimeDoctorOrganization();
     linkedTimeDoctorMember($organization);
     $rows = [['userId' => 'u1', 'start' => '2026-11-03T09:00:00Z', 'time' => 3600, 'mode' => $mode]];
@@ -137,7 +137,7 @@ test('the time doctor mode maps to the source', function (?string $mode, TimeEnt
     'none'     => [null, TimeEntrySource::Tracked],
 ]);
 
-test('a manual reason becomes an adjustment authored by the importing admin', function () {
+test('a manual reason becomes an adjustment authored by the importing admin', function (): void {
     [$organization, , $connection] = $this->connectedTimeDoctorOrganization();
     linkedTimeDoctorMember($organization);
     $rows = [['userId' => 'u1', 'start' => '2026-11-03T09:00:00Z', 'time' => 3600, 'mode' => 'manual', 'reason' => 'Forgot to start the timer']];
@@ -158,7 +158,7 @@ test('a manual reason becomes an adjustment authored by the importing admin', fu
         ->and($note)->toBe('Forgot to start the timer');
 });
 
-test('a reason is capped at 500 characters and ignored for tracked entries', function () {
+test('a reason is capped at 500 characters and ignored for tracked entries', function (): void {
     [$organization, , $connection] = $this->connectedTimeDoctorOrganization();
     linkedTimeDoctorMember($organization);
     $rows = [
@@ -174,7 +174,7 @@ test('a reason is capped at 500 characters and ignored for tracked entries', fun
     expect($reasons)->toBe([str_repeat('é', 500)]);
 });
 
-test('re-running creates nothing new and updates changed values', function () {
+test('re-running creates nothing new and updates changed values', function (): void {
     [$organization, , $connection] = $this->connectedTimeDoctorOrganization();
     linkedTimeDoctorMember($organization);
     $organization->run(fn() => Project::factory()->create(['name' => 'Site', 'time_doctor_id' => 'p1']));
@@ -198,7 +198,7 @@ test('re-running creates nothing new and updates changed values', function () {
         ->and($third->summary['worklogs']['created'])->toBe(0);
 });
 
-test('a new reason on an existing entry adds one adjustment and never repeats', function () {
+test('a new reason on an existing entry adds one adjustment and never repeats', function (): void {
     [$organization, , $connection] = $this->connectedTimeDoctorOrganization();
     linkedTimeDoctorMember($organization);
     $rows = [['userId' => 'u1', 'start' => '2026-11-03T09:00:00Z', 'time' => 3600, 'mode' => 'manual', 'reason' => 'First']];
@@ -217,7 +217,7 @@ test('a new reason on an existing entry adds one adjustment and never repeats', 
         ->and($adjustments->last()?->action)->toBe(TimeEntryAdjustmentAction::Updated);
 });
 
-test('two time doctor entries with the same key collapse into one time entry', function () {
+test('two time doctor entries with the same key collapse into one time entry', function (): void {
     [$organization, , $connection] = $this->connectedTimeDoctorOrganization();
     linkedTimeDoctorMember($organization);
     $rows = [
@@ -232,7 +232,7 @@ test('two time doctor entries with the same key collapse into one time entry', f
         ->and(importedEntries($organization)[0]->tracked_seconds)->toBe(5400);
 });
 
-test('an overlap keeps the Chronos entry and lists the time doctor entry as skipped', function () {
+test('an overlap keeps the Chronos entry and lists the time doctor entry as skipped', function (): void {
     [$organization, , $connection] = $this->connectedTimeDoctorOrganization();
     $member                        = linkedTimeDoctorMember($organization);
     $existing                      = $organization->run(fn() => TimeEntry::factory()->forUser($member->id)->create([
@@ -260,7 +260,7 @@ test('an overlap keeps the Chronos entry and lists the time doctor entry as skip
         ->and($import->status)->toBe(TimeDoctorImportStatus::Completed);
 });
 
-test('a soft deleted Chronos entry does not block an import', function () {
+test('a soft deleted Chronos entry does not block an import', function (): void {
     [$organization, , $connection] = $this->connectedTimeDoctorOrganization();
     $member                        = linkedTimeDoctorMember($organization);
     $organization->run(fn() => TimeEntry::factory()->forUser($member->id)->create([
@@ -279,7 +279,7 @@ test('a soft deleted Chronos entry does not block an import', function () {
     expect($organization->run(fn() => TimeEntry::query()->whereNotNull('time_doctor_key')->count()))->toBe(1);
 });
 
-test('deactivated members are imported too', function () {
+test('deactivated members are imported too', function (): void {
     [$organization, , $connection] = $this->connectedTimeDoctorOrganization();
     Http::fake(['td.test/api/1.0/users*' => Http::response(['data' => [
         ['id' => 'u1', 'email' => 'ana@example.com', 'name' => 'Ana', 'active' => false, 'deletedAt' => null],

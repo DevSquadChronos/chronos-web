@@ -26,7 +26,7 @@ function tdRequestsTo(string $path): int
     return Http::recorded(fn(Request $request) => parse_url($request->url(), PHP_URL_PATH) === $path)->count();
 }
 
-test('an import with an empty company completes and keeps credentials', function () {
+test('an import with an empty company completes and keeps credentials', function (): void {
     [$organization, $owner, $connection] = $this->connectedTimeDoctorOrganization();
     Http::fake([
         'td.test/api/1.0/users*'    => Http::response(['data' => []]),
@@ -50,7 +50,7 @@ test('an import with an empty company completes and keeps credentials', function
         ->and($connection->status)->toBe(TimeDoctorConnectionStatus::Connected);
 });
 
-test('an expired stored token logs in again once', function () {
+test('an expired stored token logs in again once', function (): void {
     [$organization, , $connection] = $this->connectedTimeDoctorOrganization();
     $organization->run(fn() => $connection->update(['token_expires_at' => now()->subMinute()]));
     Http::fake([
@@ -64,7 +64,7 @@ test('an expired stored token logs in again once', function () {
     Http::assertSent(fn(Request $request) => str_contains($request->url(), 'token=fresh-token'));
 });
 
-test('a 401 mid phase logs in again and re-runs the phase without double counting', function () {
+test('a 401 mid phase logs in again and re-runs the phase without double counting', function (): void {
     [$organization, $owner] = $this->connectedTimeDoctorOrganization();
 
     Http::fake([
@@ -87,7 +87,7 @@ test('a 401 mid phase logs in again and re-runs the phase without double countin
         ->and(tdRequestsTo('/api/1.0/login'))->toBe(1);
 });
 
-test('invalid credentials on re-login fail the import and keep credentials', function () {
+test('invalid credentials on re-login fail the import and keep credentials', function (): void {
     [$organization, $owner, $connection] = $this->connectedTimeDoctorOrganization();
     $organization->run(fn() => $connection->update(['token' => null]));
 
@@ -101,7 +101,7 @@ test('invalid credentials on re-login fail the import and keep credentials', fun
         ->and($connection->refresh()->credentialsAreStored())->toBeTrue();
 });
 
-test('a long rate limit releases the job with the retry delay', function () {
+test('a long rate limit releases the job with the retry delay', function (): void {
     [$organization, $owner] = $this->connectedTimeDoctorOrganization();
 
     Http::fake(['td.test/api/1.0/users*' => Http::response([], 429, ['Retry-After' => '120'])]);
@@ -122,7 +122,7 @@ test('a long rate limit releases the job with the retry delay', function () {
     expect($organization->run(fn() => $import->fresh()->status))->toBe(TimeDoctorImportStatus::Running);
 });
 
-test('a resumed import skips completed phases', function () {
+test('a resumed import skips completed phases', function (): void {
     [$organization, $owner, $connection] = $this->connectedTimeDoctorOrganization();
     Http::fake(['td.test/api/1.0/tasks*' => Http::response(['data' => []])]);
 
@@ -145,7 +145,7 @@ test('a resumed import skips completed phases', function () {
         ->and(tdRequestsTo('/api/1.0/tasks'))->toBe(1);
 });
 
-test('the failed hook marks the import failed and keeps credentials', function () {
+test('the failed hook marks the import failed and keeps credentials', function (): void {
     [$organization, $owner, $connection] = $this->connectedTimeDoctorOrganization();
     $import                              = $organization->run(fn() => TimeDoctorImport::factory()->running()->create([
         'time_doctor_connection_id' => $connection->id,
@@ -161,7 +161,7 @@ test('the failed hook marks the import failed and keeps credentials', function (
         ->and($connection->refresh()->credentialsAreStored())->toBeTrue();
 });
 
-test('a re-run of a partially imported phase keeps the counts of records written by the earlier attempt', function () {
+test('a re-run of a partially imported phase keeps the counts of records written by the earlier attempt', function (): void {
     [$organization, $owner, $connection] = $this->connectedTimeDoctorOrganization();
     $ana                                 = User::factory()->create(['email' => 'ana@example.com']);
 

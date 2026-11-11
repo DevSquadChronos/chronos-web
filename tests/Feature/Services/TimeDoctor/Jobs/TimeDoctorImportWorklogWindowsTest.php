@@ -23,7 +23,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['queue.connections.redis-long-timeout' => ['driver' => 'sync']]);
 
     Notification::fake();
@@ -104,7 +104,7 @@ function tdWorklogResponse(array $rows): Illuminate\Http\Client\Response | Guzzl
     return Http::response(['data' => [$rows]]);
 }
 
-test('windows begin at the chosen start date', function () {
+test('windows begin at the chosen start date', function (): void {
     [$organization, , $connection] = $this->connectedTimeDoctorOrganization();
     linkTimeDoctorUsers($organization, ['u1']);
     fakeWorklogEndpoint(fn() => tdWorklogResponse([]));
@@ -119,7 +119,7 @@ test('windows begin at the chosen start date', function () {
         ->and($windows)->toHaveCount(4);
 });
 
-test('without a start date windows begin at the configured history start or the previous year', function (?string $configured, string $expected) {
+test('without a start date windows begin at the configured history start or the previous year', function (?string $configured, string $expected): void {
     config(['services.time_doctor.history_start' => $configured]);
     [$organization, , $connection] = $this->connectedTimeDoctorOrganization();
     linkTimeDoctorUsers($organization, ['u1']);
@@ -133,7 +133,7 @@ test('without a start date windows begin at the configured history start or the 
     'default'    => [null, '2025-01-01'],
 ]);
 
-test('a multi-week history fans out into one request per user and week', function () {
+test('a multi-week history fans out into one request per user and week', function (): void {
     $users     = 3;
     $startDate = '2026-09-14';
 
@@ -157,7 +157,7 @@ test('a multi-week history fans out into one request per user and week', functio
         ->and(collect($requests)->map(fn(Request $r) => tdQuery($r)['user'] . tdQuery($r)['from'])->unique())->toHaveCount($users * $expectedPerUser);
 });
 
-test('a resumed import fetches only windows that are not done', function () {
+test('a resumed import fetches only windows that are not done', function (): void {
     [$organization, $owner, $import] = importAtWorklogPhase();
 
     $organization->run(function () use ($import): void {
@@ -180,7 +180,7 @@ test('a resumed import fetches only windows that are not done', function () {
         ->and($organization->run(fn() => TimeDoctorImportWindow::query()->count()))->toBe(2);
 });
 
-test('one user failing does not stop the others and is listed', function () {
+test('one user failing does not stop the others and is listed', function (): void {
     [$organization, , $connection] = $this->connectedTimeDoctorOrganization();
     linkTimeDoctorUsers($organization, ['u1', 'u2']);
     fakeWorklogEndpoint(fn(array $query) => $query['user'] === 'u2'
@@ -203,7 +203,7 @@ test('one user failing does not stop the others and is listed', function () {
         ->and($connection->credentialsAreStored())->toBeTrue();
 });
 
-test('a rate limit releases the window job and a later run imports it', function () {
+test('a rate limit releases the window job and a later run imports it', function (): void {
     [$organization, $owner, $import] = importAtWorklogPhase();
     $window                          = $organization->run(fn() => TimeDoctorImportWindow::factory()->create(['time_doctor_import_id' => $import->id, 'time_doctor_user_id' => 'u1', 'starts_on' => '2026-11-02', 'ends_on' => '2026-11-08']));
 
@@ -226,7 +226,7 @@ test('a rate limit releases the window job and a later run imports it', function
         ->and($organization->run(fn() => $window->fresh()->attempts))->toBe(2);
 });
 
-test('a 401 inside a window logs in again once', function () {
+test('a 401 inside a window logs in again once', function (): void {
     [$organization, , $connection] = $this->connectedTimeDoctorOrganization();
     $served                        = 0;
 
@@ -247,7 +247,7 @@ test('a 401 inside a window logs in again once', function () {
         ->and($organization->run(fn() => TimeEntry::query()->count()))->toBe(1);
 });
 
-test('failing credentials on re-login fail the whole import', function () {
+test('failing credentials on re-login fail the whole import', function (): void {
     [$organization, $owner, $import] = importAtWorklogPhase();
     $organization->run(fn() => TimeDoctorImportWindow::factory()->create(['time_doctor_import_id' => $import->id, 'time_doctor_user_id' => 'u1', 'starts_on' => '2026-11-02', 'ends_on' => '2026-11-08']));
 
@@ -267,7 +267,7 @@ test('failing credentials on re-login fail the whole import', function () {
         ->and($import->last_error)->toBe('The Time Doctor email or password is incorrect.');
 });
 
-test('a window job that exhausts its attempts fails only its window and the import finishes', function () {
+test('a window job that exhausts its attempts fails only its window and the import finishes', function (): void {
     [$organization, $owner, $import] = importAtWorklogPhase();
     $window                          = $organization->run(fn() => TimeDoctorImportWindow::factory()->create(['time_doctor_import_id' => $import->id, 'time_doctor_user_id' => 'u1', 'starts_on' => '2026-11-02', 'ends_on' => '2026-11-08']));
 
@@ -279,7 +279,7 @@ test('a window job that exhausts its attempts fails only its window and the impo
         ->and($import->status)->toBe(TimeDoctorImportStatus::CompletedWithFailures);
 });
 
-test('a window of an unlinked time doctor user fails that window only', function () {
+test('a window of an unlinked time doctor user fails that window only', function (): void {
     [$organization, $owner, $import] = importAtWorklogPhase();
     $window                          = $organization->run(fn() => TimeDoctorImportWindow::factory()->create(['time_doctor_import_id' => $import->id, 'time_doctor_user_id' => 'ghost', 'starts_on' => '2026-11-02', 'ends_on' => '2026-11-08']));
 
@@ -290,7 +290,7 @@ test('a window of an unlinked time doctor user fails that window only', function
         ->and(tdWorklogRequests())->toBeEmpty();
 });
 
-test('a retried job of an already written window still moves the import on', function () {
+test('a retried job of an already written window still moves the import on', function (): void {
     [$organization, $owner, $import] = importAtWorklogPhase();
     $window                          = $organization->run(fn() => TimeDoctorImportWindow::factory()->done()->create(['time_doctor_import_id' => $import->id, 'time_doctor_user_id' => 'u1', 'starts_on' => '2026-11-02', 'ends_on' => '2026-11-08', 'created' => 2]));
 
@@ -304,7 +304,7 @@ test('a retried job of an already written window still moves the import on', fun
         ->and(tdWorklogRequests())->toBeEmpty();
 });
 
-test('a second job for a window that is being imported is dropped', function () {
+test('a second job for a window that is being imported is dropped', function (): void {
     [$organization, $owner, $import] = importAtWorklogPhase();
     $window                          = $organization->run(fn() => TimeDoctorImportWindow::factory()->create(['time_doctor_import_id' => $import->id, 'time_doctor_user_id' => 'u1', 'starts_on' => '2026-11-02', 'ends_on' => '2026-11-08']));
 
@@ -322,7 +322,7 @@ test('a second job for a window that is being imported is dropped', function () 
     $lock->release();
 });
 
-test('a failed window drops its skipped count together with its skipped items', function () {
+test('a failed window drops its skipped count together with its skipped items', function (): void {
     [$organization, $owner, $import] = importAtWorklogPhase();
     $window                          = $organization->run(fn() => TimeDoctorImportWindow::factory()->create(['time_doctor_import_id' => $import->id, 'time_doctor_user_id' => 'u1', 'starts_on' => '2026-11-02', 'ends_on' => '2026-11-08', 'skipped' => 3]));
 

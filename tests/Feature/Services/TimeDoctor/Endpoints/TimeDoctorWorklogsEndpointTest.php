@@ -43,5 +43,5 @@ it('treats zero time as running and an empty worklog as empty', function (): voi
     $from = CarbonImmutable::parse('2026-03-04');
 
     expect(TimeDoctor::worklogs()->list('tok', 'c1', 'u1', $from, $from)[0]->isRunning())->toBeTrue()
-        ->and(TimeDoctor::worklogs()->list('tok', 'c1', 'u1', $from, $from))->toBe([]);
+        ->and(TimeDoctor::worklogs()->list('tok', 'c1', 'u1', $from, $from))->toBeEmpty();
 });
