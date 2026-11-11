@@ -8,8 +8,10 @@ use App\Enums\TimeDoctorImportStatus;
 use App\Models\TimeDoctorConnection;
 use App\Models\TimeDoctorImport;
 use App\Models\User;
+use App\Services\TimeDoctor\Actions\Import\QueueTimeDoctorImport;
 use App\Services\TimeDoctor\Jobs\ImportTimeDoctorUsers;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
@@ -51,18 +53,42 @@ test('an import with an empty company completes and keeps credentials', function
         ->and($connection->status)->toBe(TimeDoctorConnectionStatus::Connected);
 });
 
-test('an expired stored token logs in again once', function (): void {
-    [$organization, , $connection] = $this->connectedTimeDoctorOrganization();
+test('an import logs in once before its jobs run and the jobs use that token', function (): void {
+    [$organization, $owner, $connection] = $this->connectedTimeDoctorOrganization();
     $organization->run(fn() => $connection->update(['token_expires_at' => now()->subMinute()]));
     Http::fake([
-        'td.test/api/1.0/login'  => Http::response(['data' => ['token' => 'fresh-token', 'expiresAt' => now()->addDay()->toIso8601String()]]),
-        'td.test/api/1.0/users*' => Http::response(['data' => []]),
+        'td.test/api/1.0/login'     => Http::response(['data' => ['token' => 'fresh-token', 'expiresAt' => now()->addDay()->toIso8601String()]]),
+        'td.test/api/1.0/users*'    => Http::response(['data' => []]),
+        'td.test/api/1.0/projects*' => Http::response(['data' => []]),
+        'td.test/api/1.0/tasks*'    => Http::response(['data' => []]),
     ]);
 
-    $this->runTimeDoctorPhase($organization, $connection, TimeDoctorImportPhase::Users);
+    $this->runTimeDoctorImport($organization, $owner);
 
     expect(tdRequestsTo('/api/1.0/login'))->toBe(1);
-    Http::assertSent(fn(Request $request) => str_contains($request->url(), 'token=fresh-token'));
+    Http::assertSent(fn(Request $request) => str_contains($request->url(), '/users') && str_contains($request->url(), 'token=fresh-token'));
+});
+
+test('a login that fails before the import is queued fails the import and queues no job', function (): void {
+    [$organization, $owner, $connection] = $this->connectedTimeDoctorOrganization();
+    Http::fake(['td.test/api/1.0/login' => Http::response(['message' => 'invalid'], 401)]);
+    Bus::fake();
+
+    $import = $organization->run(fn() => TimeDoctorImport::factory()->create([
+        'time_doctor_connection_id' => $connection->id,
+        'started_by_user_id'        => $owner->id,
+        'current_phase'             => TimeDoctorImportPhase::Users,
+        'total_steps'               => 5,
+    ]));
+
+    $organization->run(fn() => resolve(QueueTimeDoctorImport::class)->handle($import));
+
+    $import = $organization->run(fn() => $import->fresh());
+
+    expect($import->status)->toBe(TimeDoctorImportStatus::Failed)
+        ->and($import->last_error)->toBe('The Time Doctor email or password is incorrect.')
+        ->and($import->finished_at)->not->toBeNull();
+    Bus::assertNothingDispatched();
 });
 
 test('a 401 mid phase fails the import and a resume logs in again without double counting', function (): void {

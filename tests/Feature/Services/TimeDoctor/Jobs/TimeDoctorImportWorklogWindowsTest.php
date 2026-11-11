@@ -239,24 +239,6 @@ test('a 401 inside a window fails that window only', function (): void {
         ->and($organization->run(fn() => TimeDoctorImportWindow::query()->first()->last_error))->toBe('The Time Doctor token is invalid or expired. Log in again.');
 });
 
-test('failing credentials on login fail the whole import', function (): void {
-    [$organization, $owner, $import] = importAtWorklogPhase();
-    $organization->run(fn() => TimeDoctorImportWindow::factory()->create(['time_doctor_import_id' => $import->id, 'time_doctor_user_id' => 'u1', 'starts_on' => '2026-11-02', 'ends_on' => '2026-11-08']));
-
-    Http::swap(new Illuminate\Http\Client\Factory());
-    Http::preventStrayRequests();
-    Http::fake(['td.test/api/1.0/login' => Http::response(['message' => 'invalid'], 401)]);
-    $organization->run(fn() => TimeDoctorConnection::query()->update(['token' => null]));
-
-    rescue(fn() => $organization->run(fn() => ImportTimeDoctorWorklogWindow::dispatchSync($organization, $import->id, TimeDoctorImportWindow::query()->value('id'))), report: false);
-
-    $import = $organization->run(fn() => $import->fresh());
-
-    expect($import->status)->toBe(TimeDoctorImportStatus::Failed)
-        ->and($import->current_phase)->toBe(TimeDoctorImportPhase::Worklogs)
-        ->and($import->last_error)->toBe('The Time Doctor email or password is incorrect.');
-});
-
 test('a window job that exhausts its attempts fails only its window', function (): void {
     [$organization, $owner, $import] = importAtWorklogPhase();
     $window                          = $organization->run(fn() => TimeDoctorImportWindow::factory()->create(['time_doctor_import_id' => $import->id, 'time_doctor_user_id' => 'u1', 'starts_on' => '2026-11-02', 'ends_on' => '2026-11-08']));
