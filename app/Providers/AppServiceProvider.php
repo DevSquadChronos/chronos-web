@@ -92,14 +92,6 @@ class AppServiceProvider extends ServiceProvider
                 ->by($request->user()?->id ?: $request->ip());
         });
 
-        RateLimiter::for('api-login', function (Request $request) {
-            return Limit::perMinute(6)->by($request->string('email') . '|' . $request->ip());
-        });
-
-        RateLimiter::for('google-exchange', function (Request $request) {
-            return Limit::perMinute(10)->by($request->ip());
-        });
-
         RateLimiter::for('desktop-token', function (Request $request) {
             return Limit::perMinute(10)->by($request->ip());
         });
