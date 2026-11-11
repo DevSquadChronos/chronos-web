@@ -2,7 +2,7 @@ import { router, usePage } from '@inertiajs/react';
 import InputError from '@/components/input-error';
 import DateRangePicker from '@/components/screencasts/date-range-picker';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { formatDateRange } from '@/lib/calendar';
+import { formatDateRange, startOfMonth, startOfWeek } from '@/lib/calendar';
 import {
     PERIOD_OPTIONS,
     SEGMENTED_LIST_CLASSES,
@@ -30,41 +30,32 @@ type PeriodQuery =
     | { period: Exclude<DashboardPeriod, 'range'> }
     | { period: 'range'; start: string; end: string };
 
-function presetFor(
-    start: string,
-    end: string,
-    today: string,
-): Exclude<DashboardPeriod, 'range'> | null {
-    if (start === end && end === today) {
-        return 'today';
-    }
-
-    if (start === end && end === shiftDate(today, -1)) {
-        return 'yesterday';
-    }
-
-    if (end === today && start === shiftDate(today, -6)) {
-        return '7d';
-    }
-
-    if (end === today && start === shiftDate(today, -29)) {
-        return '30d';
-    }
-
-    return null;
-}
-
 function periodFor(
     start: string,
     end: string,
     today: string,
     allowed: readonly DashboardPeriod[],
 ): PeriodQuery {
-    const preset = presetFor(start, end, today);
+    const presets: readonly [
+        Exclude<DashboardPeriod, 'range'>,
+        string,
+        string,
+    ][] = [
+        ['today', today, today],
+        ['yesterday', shiftDate(today, -1), shiftDate(today, -1)],
+        ['7d', shiftDate(today, -6), today],
+        ['30d', shiftDate(today, -29), today],
+        ['week', startOfWeek(today), today],
+        ['month', startOfMonth(today), today],
+    ];
+    const preset = presets.find(
+        ([period, presetStart, presetEnd]) =>
+            allowed.includes(period) &&
+            presetStart === start &&
+            presetEnd === end,
+    );
 
-    return preset !== null && allowed.includes(preset)
-        ? { period: preset }
-        : { period: 'range', start, end };
+    return preset ? { period: preset[0] } : { period: 'range', start, end };
 }
 
 export default function PeriodTabs({
