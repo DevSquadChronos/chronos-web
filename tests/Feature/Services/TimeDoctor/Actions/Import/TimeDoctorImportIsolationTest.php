@@ -18,7 +18,7 @@ beforeEach(function (): void {
     Mail::fake();
 });
 
-test('two organizations import only their own company', function () {
+test('two organizations import only their own company', function (): void {
     [$organizationA, $ownerA] = $this->connectedTimeDoctorOrganization('coA');
     [$organizationB, $ownerB] = $this->connectedTimeDoctorOrganization('coB');
 
@@ -61,7 +61,7 @@ test('two organizations import only their own company', function () {
     }
 });
 
-test('two organizations import only their own worklogs, adjustments and memberships', function () {
+test('two organizations import only their own worklogs, adjustments and memberships', function (): void {
     $this->travelTo('2026-11-10 12:00:00');
 
     [$organizationA, $ownerA] = $this->connectedTimeDoctorOrganization('coA');

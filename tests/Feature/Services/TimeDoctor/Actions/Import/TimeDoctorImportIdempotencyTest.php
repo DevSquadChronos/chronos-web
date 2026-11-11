@@ -39,7 +39,7 @@ function fakeIdempotencyCompany(string $projectName = 'Site', string $taskName =
     ]);
 }
 
-test('a second import over the same data creates nothing', function () {
+test('a second import over the same data creates nothing', function (): void {
     [$organization, $owner, $connection] = $this->connectedTimeDoctorOrganization();
     fakeIdempotencyCompany();
 
@@ -65,7 +65,7 @@ test('a second import over the same data creates nothing', function () {
     }
 });
 
-test('renamed projects and tasks are updated in place', function () {
+test('renamed projects and tasks are updated in place', function (): void {
     [$organization, $owner, $connection] = $this->connectedTimeDoctorOrganization();
     fakeIdempotencyCompany();
 
