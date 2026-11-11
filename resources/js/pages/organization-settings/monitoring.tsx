@@ -125,12 +125,12 @@ export default function Monitoring({
                 value={section}
                 onValueChange={setSection}
                 orientation="vertical"
-                className="items-start gap-6"
+                className="flex-col items-stretch gap-6 md:flex-row md:items-start"
             >
                 <TabsList
                     aria-label="Monitoring sections"
                     variant="line"
-                    className="w-48 shrink-0"
+                    className="w-full shrink-0 md:w-48"
                 >
                     {SECTIONS.map((entry) => (
                         <TabsTrigger key={entry.value} value={entry.value}>

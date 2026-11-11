@@ -1,9 +1,9 @@
 import {
     CalendarDays,
     GitBranch,
+    KeyRound,
     MessageSquare,
     SquareKanban,
-    Wallet,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -12,7 +12,7 @@ export type IntegrationId =
     | 'google-calendar'
     | 'slack'
     | 'github'
-    | 'payroll-export';
+    | 'external-api';
 
 export type Integration = {
     id: IntegrationId;
@@ -31,8 +31,18 @@ export const jira: Integration = {
     comingSoon: false,
 };
 
+export const externalApi: Integration = {
+    id: 'external-api',
+    name: 'API access',
+    description:
+        'Generate an API key so external systems can read worked hours and idle time, and add PTOs.',
+    icon: KeyRound,
+    comingSoon: false,
+};
+
 export const integrations: readonly Integration[] = [
     jira,
+    externalApi,
     {
         id: 'google-calendar',
         name: 'Google Calendar',
@@ -55,14 +65,6 @@ export const integrations: readonly Integration[] = [
         description:
             'Suggest tasks from pull requests and issues assigned to you.',
         icon: GitBranch,
-        comingSoon: true,
-    },
-    {
-        id: 'payroll-export',
-        name: 'Payroll export',
-        description:
-            'Send approved hours to your payroll provider each period.',
-        icon: Wallet,
         comingSoon: true,
     },
 ];

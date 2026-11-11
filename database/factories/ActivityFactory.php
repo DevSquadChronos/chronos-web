@@ -22,6 +22,8 @@ class ActivityFactory extends Factory
             'tracking_session_id'       => fn(array $attributes) => TrackingSession::factory()->state(['organization_id' => $attributes['organization_id']]),
             'mouse_activity_percent'    => fake()->numberBetween(0, 100),
             'keyboard_activity_percent' => fake()->numberBetween(0, 100),
+            'keystrokes'                => fake()->numberBetween(0, 400),
+            'mouse_movements'           => fake()->numberBetween(0, 800),
             'captured_at'               => now(),
         ];
     }
@@ -39,6 +41,14 @@ class ActivityFactory extends Factory
         return $this->state(fn() => [
             'mouse_activity_percent'    => 60,
             'keyboard_activity_percent' => 40,
+        ]);
+    }
+
+    public function withoutCounts(): static
+    {
+        return $this->state(fn() => [
+            'keystrokes'      => null,
+            'mouse_movements' => null,
         ]);
     }
 

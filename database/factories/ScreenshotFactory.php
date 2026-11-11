@@ -27,6 +27,8 @@ class ScreenshotFactory extends Factory
             'duration_seconds'           => 600,
             'keyboard_activity_percent'  => fake()->numberBetween(0, 100),
             'mouse_activity_percent'     => fake()->numberBetween(0, 100),
+            'keystrokes'                 => fake()->numberBetween(0, 6000),
+            'mouse_movements'            => fake()->numberBetween(0, 9000),
         ];
     }
 
@@ -48,6 +50,14 @@ class ScreenshotFactory extends Factory
     public function deleted(): static
     {
         return $this->state(fn() => ['deleted_at' => now()]);
+    }
+
+    public function withoutCounts(): static
+    {
+        return $this->state(fn() => [
+            'keystrokes'      => null,
+            'mouse_movements' => null,
+        ]);
     }
 
     public function lasting(int $seconds): static

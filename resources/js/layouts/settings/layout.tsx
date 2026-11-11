@@ -35,7 +35,7 @@ export default function SettingsLayout({
         .url;
 
     return (
-        <div className="px-4 py-6">
+        <div>
             <Heading
                 title="Account settings"
                 description="Manage your profile and account settings"

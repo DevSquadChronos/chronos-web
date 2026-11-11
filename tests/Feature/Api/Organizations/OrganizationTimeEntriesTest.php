@@ -46,7 +46,7 @@ test('the caller gets their own entries for the window', function (): void {
     $member       = activeMemberOf($organization);
 
     $organization->run(function () use ($member): void {
-        $project = Project::factory()->create(['name' => '[sparta] Claude Design']);
+        $project = Project::factory()->create(['name' => '[acme] Claude Design']);
         $task    = Task::factory()->create(['project_id' => $project->id, 'title' => 'New hours section']);
 
         timelineEntry($member, '2026-09-22T10:54:00Z', 180, $project, $task);
@@ -60,7 +60,7 @@ test('the caller gets their own entries for the window', function (): void {
     $response->assertJsonPath('entries.0.started_at', '2026-09-22T10:54:00.000Z');
     $response->assertJsonPath('entries.0.ended_at', '2026-09-22T10:57:00.000Z');
     $response->assertJsonPath('entries.0.tracked_seconds', 180);
-    $response->assertJsonPath('entries.0.project.name', '[sparta] Claude Design');
+    $response->assertJsonPath('entries.0.project.name', '[acme] Claude Design');
     $response->assertJsonPath('entries.0.task.title', 'New hours section');
 });
 

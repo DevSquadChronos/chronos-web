@@ -57,17 +57,20 @@ export default function AlertsToolbar({
                 onValueChange={(value) =>
                     onStatusChange(value as AlertStatusFilter)
                 }
-                className="max-w-full"
+                className="w-full max-w-full sm:w-auto"
             >
                 <TabsList
                     aria-label="Alert status"
-                    className={SEGMENTED_LIST_CLASSES}
+                    className={cn(SEGMENTED_LIST_CLASSES, 'w-full sm:w-fit')}
                 >
                     {STATUS_OPTIONS.map((option) => (
                         <TabsTrigger
                             key={option.value}
                             value={option.value}
-                            className={SEGMENTED_TRIGGER_CLASSES}
+                            className={cn(
+                                SEGMENTED_TRIGGER_CLASSES,
+                                'flex-1 sm:flex-none',
+                            )}
                         >
                             {option.label}
                         </TabsTrigger>
@@ -75,7 +78,7 @@ export default function AlertsToolbar({
                 </TabsList>
             </Tabs>
 
-            <div className="ms-auto flex flex-wrap items-center gap-3">
+            <div className="flex w-full flex-col gap-3 sm:ms-auto sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
                 <Select
                     value={type ?? ANY_TYPE}
                     onValueChange={(value) =>
@@ -90,7 +93,7 @@ export default function AlertsToolbar({
                         size="sm"
                         aria-label="Alert type"
                         className={cn(
-                            'w-[168px] shrink-0',
+                            'h-[42px] w-full shrink-0 sm:w-[168px]',
                             type === null && 'text-muted-foreground',
                         )}
                     >
@@ -113,7 +116,7 @@ export default function AlertsToolbar({
                     aria-label="Search alerts"
                     value={search}
                     onChange={(event) => onSearchChange(event.target.value)}
-                    className="w-[260px] max-w-full shrink-0"
+                    className="w-full max-w-full shrink-0 sm:w-[260px] [&>input]:h-[42px]"
                 />
             </div>
         </div>
