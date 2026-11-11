@@ -26,6 +26,9 @@ class CaptureResource extends JsonResource
                 : null,
             'keyboardActivityPercent' => $this->keyboard_activity_percent,
             'mouseActivityPercent'    => $this->mouse_activity_percent,
+            'durationSeconds'         => $this->duration_seconds,
+            'keystrokes'              => $this->keystrokes,
+            'mouseMovements'          => $this->mouse_movements,
         ];
     }
 }

@@ -54,7 +54,7 @@ class RecordScreenshot
         $activityAverages = Activity::query()
             ->where('tracking_session_id', $trackingSession->id)
             ->whereBetween('captured_at', [$capturedAt->subSeconds($durationSeconds), $capturedAt])
-            ->selectRaw('AVG(mouse_activity_percent) as mouse_avg, AVG(keyboard_activity_percent) as keyboard_avg')
+            ->selectRaw('AVG(mouse_activity_percent) as mouse_avg, AVG(keyboard_activity_percent) as keyboard_avg, SUM(keystrokes) as keystrokes_sum, SUM(mouse_movements) as mouse_movements_sum')
             ->first();
 
         $mouseAverage = $activityAverages?->getAttribute('mouse_avg');
@@ -63,6 +63,12 @@ class RecordScreenshot
             $values['mouse_activity_percent']    = (int) round((float) $mouseAverage);
             $values['keyboard_activity_percent'] = (int) round((float) $activityAverages->getAttribute('keyboard_avg'));
         }
+
+        $keystrokesSum     = $activityAverages?->getAttribute('keystrokes_sum');
+        $mouseMovementsSum = $activityAverages?->getAttribute('mouse_movements_sum');
+
+        $values['keystrokes']      = $keystrokesSum === null ? null : (int) $keystrokesSum;
+        $values['mouse_movements'] = $mouseMovementsSum === null ? null : (int) $mouseMovementsSum;
 
         return Screenshot::query()->updateOrCreate(['client_id' => $clientId], $values);
     }

@@ -7,6 +7,7 @@ import AlertsTable from '@/components/alerts/alerts-table';
 import AlertsToolbar from '@/components/alerts/alerts-toolbar';
 import DeleteAlertDialog from '@/components/alerts/delete-alert-dialog';
 import SectionEmptyState from '@/components/dashboard/section-empty-state';
+import PaginationFooter from '@/components/pagination-footer';
 import { Button } from '@/components/ui/button';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { SHEET_VISIT } from '@/lib/alerts';
@@ -42,7 +43,7 @@ export default function Alerts({
     const committedSearch = useRef(filters.search ?? '');
 
     const applyFilters = (updates: Record<string, QueryValue>) =>
-        updateQuery(updates, null, ONLY, {
+        updateQuery(updates, 'page', ONLY, {
             onStart: () => setIsFiltering(true),
             onFinish: () => setIsFiltering(false),
         });
@@ -91,6 +92,9 @@ export default function Alerts({
         ...(filters.status === 'all' ? {} : { status: filters.status }),
         ...(filters.type === null ? {} : { type: filters.type }),
         ...(filters.search ? { search: filters.search } : {}),
+        ...(alerts.current_page > 1
+            ? { page: String(alerts.current_page) }
+            : {}),
     };
 
     const newAlertUrl = alertsCreate(
@@ -111,7 +115,7 @@ export default function Alerts({
         <>
             <Head title="Alerts" />
 
-            <div className="flex flex-col gap-5 pt-7 pr-8 pb-7 pl-5 font-sans">
+            <div className="flex flex-col gap-4">
                 <header className="flex flex-wrap items-start gap-4">
                     <div className="flex min-w-0 flex-col gap-1">
                         <h1 className="text-3xl/9 font-extrabold tracking-[-0.025em] text-foreground">
@@ -141,11 +145,12 @@ export default function Alerts({
                 />
 
                 <AlertsTable
-                    alerts={alerts}
+                    alerts={alerts.data}
                     organization={organization.slug}
                     query={listQuery}
                     onDelete={setAlertToDelete}
                     body={isFiltering ? <AlertsSkeletonRows /> : undefined}
+                    footer={<PaginationFooter paginator={alerts} only={ONLY} />}
                     empty={
                         counts.all === 0 ? (
                             <SectionEmptyState
@@ -221,4 +226,4 @@ export default function Alerts({
     );
 }
 
-Alerts.layout = { fullWidth: true, scene: true };
+Alerts.layout = { scene: true };

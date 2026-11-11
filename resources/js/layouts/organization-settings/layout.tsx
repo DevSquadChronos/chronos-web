@@ -16,7 +16,6 @@ type PageProps = {
             manageOrganization: boolean;
             deleteOrganization: boolean;
             updateMonitoring: boolean;
-            manageIntegrations: boolean;
         };
     };
 };
@@ -51,7 +50,7 @@ export default function OrganizationSettingsLayout({
         {
             title: 'Integrations',
             href: integrationsIndex(args),
-            visible: can.organization.manageIntegrations,
+            visible: true,
         },
         {
             title: 'Danger zone',
@@ -64,7 +63,7 @@ export default function OrganizationSettingsLayout({
         .url;
 
     return (
-        <div className="px-4 py-6">
+        <div>
             <Heading
                 title="Settings"
                 description={`How ${currentOrganization.name} behaves for everyone in it`}
