@@ -7,8 +7,8 @@ use App\Models\TimeDoctorConnection;
 use App\Models\TimeEntry;
 use App\Models\User;
 use App\Services\TimeDoctor\Actions\Import\TimeDoctorImportReport;
-use App\Services\TimeDoctor\Jobs\ImportTimeDoctorEntities;
 use App\Services\TimeDoctor\Jobs\ImportTimeDoctorWorklogWindow;
+use App\Services\TimeDoctor\Jobs\PlanTimeDoctorWorklogWindows;
 use App\Support\DefaultOrganizationRoles;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Bus\Dispatcher;
@@ -41,7 +41,7 @@ function tdWorklogRequests(): array
 }
 
 /**
- * Links a member to each given Time Doctor user id, as the entities job would have.
+ * Links a member to each given Time Doctor user id, as the users step would have.
  *
  * @param list<string> $userIds
  */
@@ -74,18 +74,12 @@ function tdWorklogResponse(array $rows): Illuminate\Http\Client\Response | Guzzl
     return Http::response(['data' => [$rows]]);
 }
 
-/** @return list<array{string, string}> the [from, to] dates the entities job adds as window jobs */
+/** @return list<array{string, string}> the [from, to] dates the planning step adds as window jobs */
 function plannedWindows(Organization $organization, TimeDoctorConnection $connection, ?string $startDate): array
 {
-    Http::fake([
-        'td.test/api/1.0/users*'    => Http::response(['data' => []]),
-        'td.test/api/1.0/projects*' => Http::response(['data' => []]),
-        'td.test/api/1.0/tasks*'    => Http::response(['data' => []]),
-    ]);
-
     $organization->run(fn() => $connection->update(['import_start_date' => $startDate]));
 
-    [$job, $batch] = new ImportTimeDoctorEntities($organization)->withFakeBatch();
+    [$job, $batch] = new PlanTimeDoctorWorklogWindows($organization)->withFakeBatch();
 
     $organization->run(fn() => resolve(Dispatcher::class)->dispatchNow($job));
 
@@ -137,7 +131,7 @@ test('a multi-week history fans out into one request per user and week and the b
         ->and($perUser)->toHaveCount($users)
         ->and($perUser->unique()->values()->all())->toBe([$expectedPerUser])
         ->and(collect($requests)->map(fn(Request $r) => tdQuery($r)['user'] . tdQuery($r)['from'])->unique())->toHaveCount($users * $expectedPerUser)
-        ->and($batch->totalJobs)->toBe(1 + $users * $expectedPerUser)
+        ->and($batch->totalJobs)->toBe(4 + $users * $expectedPerUser)
         ->and($batch->failedJobs)->toBe(0)
         ->and($connection->importIsRunning())->toBeFalse();
 });

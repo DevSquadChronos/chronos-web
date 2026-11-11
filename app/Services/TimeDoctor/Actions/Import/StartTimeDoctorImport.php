@@ -11,7 +11,7 @@ use App\Models\User;
 use App\Services\TimeDoctor\Actions\Connection\EnsureFreshTimeDoctorToken;
 use App\Services\TimeDoctor\Exceptions\TimeDoctorException;
 use App\Services\TimeDoctor\Exceptions\TimeDoctorImportRejected;
-use App\Services\TimeDoctor\Jobs\ImportTimeDoctorEntities;
+use App\Services\TimeDoctor\Jobs\ImportTimeDoctorUsers;
 use Carbon\CarbonInterface;
 use Illuminate\Bus\Batch;
 use Illuminate\Support\Facades\Bus;
@@ -22,8 +22,8 @@ class StartTimeDoctorImport
     public function __construct(private readonly EnsureFreshTimeDoctorToken $ensureToken) {}
 
     /**
-     * Logs in once, so the jobs only read the stored token, and queues the import as one batch whose worklog windows are added once the entities are in. The
-     * connection row is unique per organization, so locking it serializes concurrent starts.
+     * Logs in once, so the steps only read the stored token, and queues the import as one batch. The connection row is
+     * unique per organization, so locking it serializes concurrent starts.
      *
      * @throws TimeDoctorImportRejected|TimeDoctorException
      */
@@ -55,16 +55,22 @@ class StartTimeDoctorImport
                 'import_summary'            => null,
             ]);
 
-            $batch = Bus::batch([new ImportTimeDoctorEntities($organization)])
-                ->name('Time Doctor import')
-                ->allowFailures()
-                ->onQueue(QueuePriority::LongTimeout->value)
-                ->finally(new FinishTimeDoctorImport($organization->id))
-                ->dispatch();
+            $batch = $this->queueBatch($organization);
 
             $connection->update(['import_batch_id' => $batch->id]);
 
             return $batch;
         });
+    }
+
+    /** One batch per import: its first step adds the rest, and the batch `finally` saves the summary. */
+    public function queueBatch(Organization $organization): Batch
+    {
+        return Bus::batch([new ImportTimeDoctorUsers($organization)])
+            ->name('Time Doctor import')
+            ->allowFailures()
+            ->onQueue(QueuePriority::LongTimeout->value)
+            ->finally(new FinishTimeDoctorImport($organization->id))
+            ->dispatch();
     }
 }

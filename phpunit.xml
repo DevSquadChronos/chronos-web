@@ -30,6 +30,7 @@
         <env name="SESSION_DRIVER" value="array"/>
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
+        <env name="TIME_DOCTOR_BASE_URL" value="https://td.test"/>
         <env name="DS_SIDECAR_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
         <env name="AUDIT_CONSOLE_ENABLED" value="true"/>

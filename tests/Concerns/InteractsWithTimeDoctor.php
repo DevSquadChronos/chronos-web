@@ -7,12 +7,9 @@ namespace Tests\Concerns;
 use App\Models\Organization;
 use App\Models\TimeDoctorConnection;
 use App\Models\User;
-use App\Services\TimeDoctor\Actions\Import\FinishTimeDoctorImport;
 use App\Services\TimeDoctor\Actions\Import\StartTimeDoctorImport;
-use App\Services\TimeDoctor\Jobs\ImportTimeDoctorEntities;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Artisan;
-use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 
@@ -35,10 +32,10 @@ trait InteractsWithTimeDoctor
     }
 
     /**
-     * Runs the entities job (users, projects, tasks, then the worklog windows) in a batch of its own; every endpoint
-     * the test did not fake answers with an empty company. The batch runs on the database queue with a real worker, so retries,
-     * `failed()` hooks and failure isolation behave as in production. Returns the connection, whose `import_summary`
-     * holds what the batch reported.
+     * Queues the import batch (users, projects, tasks, then the worklog windows) without logging in, as the start action does
+     * after its login; every endpoint the test did not fake answers with an empty company. The batch runs on the database
+     * queue with a real worker, so retries, `failed()` hooks and failure isolation behave as in production. Returns the
+     * connection, whose `import_summary` holds what the batch reported.
      */
     protected function runTimeDoctorEntities(Organization $organization, TimeDoctorConnection $connection, ?string $startDate = '2026-11-10'): TimeDoctorConnection
     {
@@ -54,11 +51,7 @@ trait InteractsWithTimeDoctor
         $organization->run(function () use ($organization, $connection, $startDate): void {
             $connection->update(['import_started_by_user_id' => $connection->connected_by_user_id, 'import_start_date' => $startDate]);
 
-            $batch = Bus::batch([new ImportTimeDoctorEntities($organization)])
-                ->allowFailures()
-                ->onQueue('long-timeout')
-                ->finally(new FinishTimeDoctorImport($organization->id))
-                ->dispatch();
+            $batch = resolve(StartTimeDoctorImport::class)->queueBatch($organization);
 
             $connection->update(['import_batch_id' => $batch->id]);
         });

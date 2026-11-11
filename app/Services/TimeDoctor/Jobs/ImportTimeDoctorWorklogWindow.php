@@ -5,7 +5,6 @@ declare(strict_types = 1);
 namespace App\Services\TimeDoctor\Jobs;
 
 use App\Actions\TimeEntries\RecordTimeEntryAdjustment;
-use App\Enums\QueuePriority;
 use App\Enums\TimeDoctorImportEntity;
 use App\Enums\TimeDoctorRecordOutcome;
 use App\Enums\TimeEntryAdjustmentAction;
@@ -18,32 +17,14 @@ use App\Models\TimeDoctorConnection;
 use App\Models\TimeEntry;
 use App\Models\User;
 use App\Services\TimeDoctor\Actions\Connection\EnsureFreshTimeDoctorToken;
-use App\Services\TimeDoctor\Actions\Import\FinishTimeDoctorImport;
-use App\Services\TimeDoctor\Actions\Import\TimeDoctorImportReport;
 use App\Services\TimeDoctor\DTO\TimeDoctorWorklogEntry;
-use App\Services\TimeDoctor\Exceptions\TimeDoctorException;
 use App\Services\TimeDoctor\Facades\TimeDoctor;
 use Carbon\CarbonImmutable;
-use Illuminate\Bus\Batchable;
-use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Foundation\Bus\Dispatchable;
-use Illuminate\Queue\InteractsWithQueue;
-use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\DB;
-use Throwable;
 
 /** Imports one Time Doctor user's worklog for one 7-day window, then makes the user a member of the projects they logged time on. */
-class ImportTimeDoctorWorklogWindow implements ShouldQueue
+class ImportTimeDoctorWorklogWindow extends ImportTimeDoctorStep
 {
-    use Batchable;
-    use Dispatchable;
-    use InteractsWithQueue;
-    use Queueable;
-    use SerializesModels;
-
-    public int $tries = 3;
-
     private const int REASON_LIMIT = 500;
 
     /** @var array<string, ?int> Time Doctor project id => imported project id */
@@ -53,12 +34,12 @@ class ImportTimeDoctorWorklogWindow implements ShouldQueue
     private array $tasks = [];
 
     public function __construct(
-        private readonly Organization $organization,
+        Organization $organization,
         private readonly string $timeDoctorUserId,
         private readonly CarbonImmutable $startsOn,
         private readonly CarbonImmutable $endsOn,
     ) {
-        $this->onQueue(QueuePriority::LongTimeout->value);
+        parent::__construct($organization);
     }
 
     public function startsOn(): string
@@ -71,22 +52,25 @@ class ImportTimeDoctorWorklogWindow implements ShouldQueue
         return $this->endsOn->toDateString();
     }
 
-    /** @return list<int> */
-    public function backoff(): array
+    protected function failedEntity(): TimeDoctorImportEntity
     {
-        return [60, 300];
+        return TimeDoctorImportEntity::TimeEntry;
     }
 
-    public function failed(?Throwable $exception): void
+    protected function failedExternalId(): string
     {
-        $this->report()->fail(
-            TimeDoctorImportEntity::TimeEntry,
-            $this->timeDoctorUserId,
-            $exception instanceof TimeDoctorException ? $exception->getMessage() : __('The worklog for this week could not be imported.'),
-            $this->windowContext(),
-        );
+        return $this->timeDoctorUserId;
+    }
 
-        FinishTimeDoctorImport::whenOver($this->batch(), $this->organization->id);
+    /** @return array<string, mixed> */
+    protected function failureContext(): array
+    {
+        return $this->windowContext();
+    }
+
+    protected function unexpectedFailureReason(): string
+    {
+        return __('The worklog for this week could not be imported.');
     }
 
     public function handle(RecordTimeEntryAdjustment $recordAdjustment, EnsureFreshTimeDoctorToken $ensureToken): void
@@ -106,7 +90,7 @@ class ImportTimeDoctorWorklogWindow implements ShouldQueue
 
         $from    = $this->startsOn->startOfDay();
         $to      = $this->endsOn->addDay()->startOfDay();
-        $entries = TimeDoctor::worklogs()->list($ensureToken->handle($connection, forceLogin: $this->attempts() > 1), $connection->company_id, $this->timeDoctorUserId, $from, $to->isFuture() ? now() : $to);
+        $entries = TimeDoctor::worklogs()->list($this->tokenFor($connection, $ensureToken), $connection->company_id, $this->timeDoctorUserId, $from, $to->isFuture() ? now() : $to);
 
         foreach ($entries as $entry) {
             if ($entry->isRunning()) {
@@ -117,11 +101,6 @@ class ImportTimeDoctorWorklogWindow implements ShouldQueue
         }
 
         $this->ensureMemberships((int) $userId, $from, $to);
-    }
-
-    private function report(): TimeDoctorImportReport
-    {
-        return new TimeDoctorImportReport((string) $this->batchId);
     }
 
     /** @return array<string, mixed> */
