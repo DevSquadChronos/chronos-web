@@ -34,7 +34,7 @@ function membershipOf(Organization $organization, string $email): ?object
         ->first();
 }
 
-test('active users are created as members and inactive or deleted ones are deactivated', function () {
+test('active users are created as members and inactive or deleted ones are deactivated', function (): void {
     [$organization, , $connection] = $this->connectedTimeDoctorOrganization();
     Http::fake(['td.test/api/1.0/users*' => Http::response(['data' => [
         ['id' => 'u1', 'email' => 'bruno@example.com', 'name' => ' Bruno  Batista ', 'active' => true, 'deletedAt' => null],
@@ -60,7 +60,7 @@ test('active users are created as members and inactive or deleted ones are deact
     Mail::assertNothingQueued();
 });
 
-test('a user without email is skipped and listed', function () {
+test('a user without email is skipped and listed', function (): void {
     [$organization, , $connection] = $this->connectedTimeDoctorOrganization();
     Http::fake(['td.test/api/1.0/users*' => Http::response(['data' => [
         ['id' => 'u1', 'email' => null, 'name' => 'No Mail', 'active' => true, 'deletedAt' => null],
@@ -76,11 +76,11 @@ test('a user without email is skipped and listed', function () {
         ->and($items[0]->entity)->toBe(TimeDoctorImportEntity::User)
         ->and($items[0]->outcome)->toBe(TimeDoctorImportItemOutcome::Skipped)
         ->and($items[0]->external_id)->toBe('u1')
-        ->and($items[0]->reason)->not->toBe('');
-    expect(DB::table('organization_user')->where('organization_id', $organization->id)->count())->toBe(1);
+        ->and($items[0]->reason)->not->toBe('')
+        ->and(DB::table('organization_user')->where('organization_id', $organization->id)->count())->toBe(1);
 });
 
-test('an existing member is matched by email ignoring case and a new user is created beside them', function () {
+test('an existing member is matched by email ignoring case and a new user is created beside them', function (): void {
     [$organization, , $connection] = $this->connectedTimeDoctorOrganization();
     $ana                           = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
     $ana->update(['email' => 'Ana@Example.com', 'name' => 'Ana Chronos']);
@@ -107,7 +107,7 @@ test('an existing member is matched by email ignoring case and a new user is cre
     Mail::assertNothingSent();
 });
 
-test('a global user from another organization is attached, not duplicated', function () {
+test('a global user from another organization is attached, not duplicated', function (): void {
     [$organization, , $connection] = $this->connectedTimeDoctorOrganization();
     $outsider                      = User::factory()->withOrganization()->create(['email' => 'out@example.com']);
 
@@ -122,7 +122,7 @@ test('a global user from another organization is attached, not duplicated', func
         ->and($import->summary['users']['created'])->toBe(1);
 });
 
-test('one failing user is listed and the import continues', function () {
+test('one failing user is listed and the import continues', function (): void {
     [$organization, $owner] = $this->connectedTimeDoctorOrganization();
     Http::fake([
         'td.test/api/1.0/login*' => Http::response(['data' => ['token' => 'fresh-token', 'expiresAt' => now()->addDay()->toIso8601String()]]),

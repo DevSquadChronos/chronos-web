@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['queue.connections.redis-long-timeout' => ['driver' => 'sync']]);
 
     Notification::fake();
@@ -30,13 +30,13 @@ function projectMembers(int $organizationId): array
         ->all();
 }
 
-test('users become members of the projects they have imported time on', function () {
+test('users become members of the projects they have imported time on', function (): void {
     [$organization, , $connection] = $this->connectedTimeDoctorOrganization();
     $ana                           = activeMemberOf($organization);
     $bia                           = activeMemberOf($organization);
     $ana->update(['name' => 'Ana']);
     $bia->update(['name' => 'Bia']);
-    $organization->run(function () use ($ana, $bia) {
+    $organization->run(function () use ($ana, $bia): void {
         $alpha = Project::factory()->create(['name' => 'Alpha']);
         $beta  = Project::factory()->create(['name' => 'Beta']);
 
@@ -52,7 +52,7 @@ test('users become members of the projects they have imported time on', function
         ->and($import->summary['memberships'])->toEqual(['created' => 2, 'updated' => 0, 'skipped' => 0, 'failed' => 0]);
 });
 
-test('an existing membership is not duplicated and a re-run adds nothing', function () {
+test('an existing membership is not duplicated and a re-run adds nothing', function (): void {
     [$organization, , $connection] = $this->connectedTimeDoctorOrganization();
     $ana                           = activeMemberOf($organization);
     $organization->run(fn() => TimeEntry::factory()

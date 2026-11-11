@@ -16,7 +16,7 @@ beforeEach(function (): void {
     Mail::fake();
 });
 
-test('active and archived projects are created with exact names', function () {
+test('active and archived projects are created with exact names', function (): void {
     [$organization, , $connection] = $this->connectedTimeDoctorOrganization();
     Http::fake(['td.test/api/1.0/projects*' => fn(Request $request) => Http::response(['data' => str_contains($request->url(), 'deleted=true')
         ? [['id' => 'p2', 'name' => 'Old Thing', 'slug' => 'old-thing', 'archived' => true]]
@@ -34,7 +34,7 @@ test('active and archived projects are created with exact names', function () {
         ->and($import->summary['projects']['created'])->toBe(2);
 });
 
-test('an existing project with the same name is reused and linked', function () {
+test('an existing project with the same name is reused and linked', function (): void {
     [$organization, , $connection] = $this->connectedTimeDoctorOrganization();
     $existing                      = $organization->run(fn() => Project::factory()->create(['name' => 'Billing']));
     Http::fake(['td.test/api/1.0/projects*' => fn(Request $request) => Http::response(['data' => str_contains($request->url(), 'deleted=true')
@@ -52,7 +52,7 @@ test('an existing project with the same name is reused and linked', function () 
         ->and($import->summary['projects'])->toEqual(['created' => 0, 'updated' => 1, 'skipped' => 0, 'failed' => 0]);
 });
 
-test('a linked project is renamed and keeps its archived state', function () {
+test('a linked project is renamed and keeps its archived state', function (): void {
     [$organization, , $connection] = $this->connectedTimeDoctorOrganization();
     $project                       = $organization->run(fn() => Project::factory()->create(['name' => 'Old', 'time_doctor_id' => 'p1']));
     Http::fake(['td.test/api/1.0/projects*' => fn(Request $request) => Http::response(['data' => str_contains($request->url(), 'deleted=true')
@@ -67,9 +67,9 @@ test('a linked project is renamed and keeps its archived state', function () {
         ->and($project->archived_at)->toBeNull();
 });
 
-test('a rename colliding with another project is listed and the import continues', function () {
+test('a rename colliding with another project is listed and the import continues', function (): void {
     [$organization, , $connection] = $this->connectedTimeDoctorOrganization();
-    $organization->run(function () {
+    $organization->run(function (): void {
         Project::factory()->create(['name' => 'Old', 'time_doctor_id' => 'p1']);
         Project::factory()->create(['name' => 'Taken']);
     });

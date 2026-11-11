@@ -16,7 +16,7 @@ beforeEach(function (): void {
     Mail::fake();
 });
 
-test('tasks are created in their imported project with exact titles', function () {
+test('tasks are created in their imported project with exact titles', function (): void {
     [$organization, , $connection] = $this->connectedTimeDoctorOrganization();
     $project                       = $organization->run(fn() => Project::factory()->create(['name' => 'Site', 'time_doctor_id' => 'p1']));
     Http::fake(['td.test/api/1.0/tasks*' => Http::response(['data' => [
@@ -37,7 +37,7 @@ test('tasks are created in their imported project with exact titles', function (
         ->and($import->summary['tasks']['created'])->toBe(2);
 });
 
-test('tasks without a project or with an unknown project are skipped and listed', function () {
+test('tasks without a project or with an unknown project are skipped and listed', function (): void {
     [$organization, , $connection] = $this->connectedTimeDoctorOrganization();
     $organization->run(fn() => Project::factory()->create(['name' => 'Site', 'time_doctor_id' => 'p1']));
     Http::fake(['td.test/api/1.0/tasks*' => Http::response(['data' => [
@@ -56,7 +56,7 @@ test('tasks without a project or with an unknown project are skipped and listed'
         ->and($organization->run(fn() => Task::query()->count()))->toBe(1);
 });
 
-test('an existing task with the same title in the project is reused and linked', function () {
+test('an existing task with the same title in the project is reused and linked', function (): void {
     [$organization, , $connection] = $this->connectedTimeDoctorOrganization();
     $task                          = $organization->run(function () {
         $project = Project::factory()->create(['name' => 'Site', 'time_doctor_id' => 'p1']);
