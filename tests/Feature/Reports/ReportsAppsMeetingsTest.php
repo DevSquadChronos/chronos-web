@@ -9,7 +9,7 @@ use function Pest\Laravel\actingAs;
 
 use Tests\Support\AppsMeetings;
 
-test('the apps and meetings prop is deferred and only offered on that tab', function () {
+test('the apps and meetings prop is deferred and only offered on that tab', function (): void {
     ['owner' => $owner] = reportsOrganization();
 
     actingAs($owner)
@@ -19,7 +19,7 @@ test('the apps and meetings prop is deferred and only offered on that tab', func
     expect(AppsMeetings::payload($owner))->toHaveKeys(['peopleCount', 'usage', 'meetings']);
 });
 
-test('the prop is not offered on another tab', function (string $tab) {
+test('the prop is not offered on another tab', function (string $tab): void {
     ['owner' => $owner] = reportsOrganization();
 
     $response = actingAs($owner)->get(reportsUrl($owner->currentOrganization, ['tab' => $tab]));
@@ -27,7 +27,7 @@ test('the prop is not offered on another tab', function (string $tab) {
     expect($response->viewData('page')['deferredProps'] ?? [])->toBe([]);
 })->with(['overview', 'today', 'manual-time']);
 
-test('a viewer without the reports permission gets 403', function () {
+test('a viewer without the reports permission gets 403', function (): void {
     ['organization' => $organization] = reportsOrganization();
 
     $member = reportsMember($organization, 'Plain Member', DefaultOrganizationRoles::MEMBER);
@@ -38,17 +38,17 @@ test('a viewer without the reports permission gets 403', function () {
         ->assertForbidden();
 });
 
-test('both blocks are unavailable until a data source exists', function () {
+test('the meetings block is unavailable until a calendar source exists and usage is empty but available', function (): void {
     ['owner' => $owner] = reportsOrganization();
 
     $payload = AppsMeetings::payload($owner);
 
-    expect($payload['usage'])->toBe(['available' => false, 'items' => []])
+    expect($payload['usage'])->toBe(['available' => true, 'items' => []])
         ->and($payload['meetings']['available'])->toBeFalse()
         ->and($payload['meetings']['rows'])->toBe([]);
 });
 
-test('the unproductive usage lists apps and sites with their time', function () {
+test('the unproductive usage lists apps and sites with their time', function (): void {
     ['owner' => $owner] = reportsOrganization();
 
     AppsMeetings::fakeUnproductiveUsage([
@@ -63,7 +63,7 @@ test('the unproductive usage lists apps and sites with their time', function () 
         ->and($usage['items'][0]['seconds'])->toBe(22800);
 });
 
-test('only the top five items are returned, largest first', function () {
+test('only the top five items are returned, largest first', function (): void {
     ['owner' => $owner] = reportsOrganization();
 
     AppsMeetings::fakeUnproductiveUsage(collect(range(1, 7))->map(fn(int $n) => [
@@ -78,7 +78,7 @@ test('only the top five items are returned, largest first', function () {
     expect(array_column($items, 'name'))->toBe(['App 7', 'App 6', 'App 5', 'App 4', 'App 3']);
 });
 
-test('an available source with nothing found is an empty list, not unavailable', function () {
+test('an available source with nothing found is an empty list, not unavailable', function (): void {
     ['owner' => $owner] = reportsOrganization();
 
     AppsMeetings::fakeUnproductiveUsage([]);
@@ -86,7 +86,7 @@ test('an available source with nothing found is an empty list, not unavailable',
     expect(AppsMeetings::payload($owner)['usage'])->toBe(['available' => true, 'items' => []]);
 });
 
-test('the people count follows the filters', function () {
+test('the people count follows the filters', function (): void {
     ['owner' => $owner, 'organization' => $organization] = reportsOrganization();
 
     $dev = reportsMember($organization, 'Dev One');
