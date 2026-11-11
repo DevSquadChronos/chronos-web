@@ -73,6 +73,7 @@ export default function Security({
                     enabled={twoFactorEnabled}
                     pending={twoFactorPending}
                     requiredByOrganization={requiredByOrganizations.length > 0}
+                    passwordConfirmationRequired={hasPassword}
                 />
             </div>
 

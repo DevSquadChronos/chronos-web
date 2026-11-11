@@ -85,7 +85,13 @@ class FortifyServiceProvider extends ServiceProvider
             'email'          => $this->pendingInvitationEmail($request),
         ]));
 
-        Fortify::confirmPasswordView(fn() => Inertia::render('auth/confirm-password'));
+        Fortify::confirmPasswordView(function (Request $request) {
+            if (!$request->session()->has('url.intended')) {
+                $request->session()->put('url.intended', route('security.edit'));
+            }
+
+            return Inertia::render('auth/confirm-password');
+        });
 
         Fortify::twoFactorChallengeView(fn() => Inertia::render('auth/two-factor-challenge'));
     }

@@ -18,6 +18,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
+import { confirm as confirmPassword, confirmation } from '@/routes/password';
 import {
     confirm,
     disable,
@@ -32,6 +33,7 @@ type Props = {
     readonly enabled: boolean;
     readonly pending: boolean;
     readonly requiredByOrganization: boolean;
+    readonly passwordConfirmationRequired: boolean;
 };
 
 type SetupData = {
@@ -59,6 +61,7 @@ export default function TwoFactorSetupCard({
     enabled,
     pending,
     requiredByOrganization,
+    passwordConfirmationRequired,
 }: Props) {
     const [setupData, setSetupData] = useState<SetupData | null>(null);
     const [codes, setCodes] = useState<readonly string[] | null>(null);
@@ -67,7 +70,33 @@ export default function TwoFactorSetupCard({
     const [copied, setCopied] = useState(false);
     const codeInput = useRef<HTMLInputElement>(null);
 
+    const ensurePasswordConfirmed = useCallback(async () => {
+        if (!passwordConfirmationRequired) {
+            return true;
+        }
+
+        try {
+            const { confirmed } = await getJson<{ confirmed: boolean }>(
+                confirmation.url(),
+            );
+
+            if (!confirmed) {
+                router.visit(confirmPassword.url());
+            }
+
+            return confirmed;
+        } catch {
+            setLoadFailed(true);
+
+            return false;
+        }
+    }, [passwordConfirmationRequired]);
+
     const loadSetupData = useCallback(async () => {
+        if (!(await ensurePasswordConfirmed())) {
+            return;
+        }
+
         try {
             const [qr, key] = await Promise.all([
                 getJson<{ svg: string }>(qrCode.url()),
@@ -79,16 +108,20 @@ export default function TwoFactorSetupCard({
         } catch {
             setLoadFailed(true);
         }
-    }, []);
+    }, [ensurePasswordConfirmed]);
 
     const loadRecoveryCodes = useCallback(async () => {
+        if (!(await ensurePasswordConfirmed())) {
+            return;
+        }
+
         try {
             setCodes(await getJson<string[]>(recoveryCodes.url()));
             setLoadFailed(false);
         } catch {
             setLoadFailed(true);
         }
-    }, []);
+    }, [ensurePasswordConfirmed]);
 
     useEffect(() => {
         if (pending) {
@@ -99,8 +132,14 @@ export default function TwoFactorSetupCard({
         }
     }, [pending, loadSetupData]);
 
-    function post(url: string, onSuccess?: () => void) {
+    async function post(url: string, onSuccess?: () => void) {
         setWorking(true);
+
+        if (!(await ensurePasswordConfirmed())) {
+            setWorking(false);
+
+            return;
+        }
 
         router.post(
             url,
@@ -111,6 +150,15 @@ export default function TwoFactorSetupCard({
                 onFinish: () => setWorking(false),
             },
         );
+    }
+
+    async function disableTwoFactor() {
+        if (!(await ensurePasswordConfirmed())) {
+            return;
+        }
+
+        setCodes(null);
+        router.delete(disable.url(), { preserveScroll: true });
     }
 
     function copyCodes() {
@@ -169,7 +217,9 @@ export default function TwoFactorSetupCard({
                                 type="button"
                                 disabled={working}
                                 data-test="enable-two-factor-button"
-                                onClick={() => post(enable.url())}
+                                onClick={() => {
+                                    void post(enable.url());
+                                }}
                             >
                                 {working && <Spinner />}
                                 Enable two-factor authentication
@@ -302,7 +352,7 @@ export default function TwoFactorSetupCard({
                                     data-test="regenerate-recovery-codes-button"
                                     onClick={() => {
                                         setCopied(false);
-                                        post(
+                                        void post(
                                             regenerateRecoveryCodes.url(),
                                             () => {
                                                 void loadRecoveryCodes();
@@ -343,13 +393,7 @@ export default function TwoFactorSetupCard({
                                                 variant="danger"
                                                 data-test="confirm-disable-two-factor-button"
                                                 onClick={() => {
-                                                    setCodes(null);
-                                                    router.delete(
-                                                        disable.url(),
-                                                        {
-                                                            preserveScroll: true,
-                                                        },
-                                                    );
+                                                    void disableTwoFactor();
                                                 }}
                                             >
                                                 Disable
