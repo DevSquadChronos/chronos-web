@@ -38,6 +38,12 @@ type SummaryItem = {
     readonly value: string;
 };
 
+type CarriedOver = {
+    readonly endedAt: string;
+    readonly label: string;
+    readonly previousDate: string;
+};
+
 type Props = {
     readonly day: Readonly<UserDashboardTimelineDay>;
     readonly timezone: string;
@@ -47,6 +53,7 @@ type Props = {
     readonly summary?: readonly SummaryItem[];
     readonly showLegend?: boolean;
     readonly compact?: boolean;
+    readonly carriedOver?: CarriedOver | null;
 };
 
 function hourLabel(seconds: number, timeFormat: TimeFormat): string {
@@ -68,8 +75,14 @@ export default function TimelineBar({
     summary: summaryOverride,
     showLegend = true,
     compact = false,
+    carriedOver = null,
 }: Props) {
     const [hovered, setHovered] = useState<number | null>(null);
+
+    const carriedTo =
+        carriedOver === null
+            ? null
+            : secondsIntoDay(carriedOver.endedAt, day.date, timezone);
 
     const segments = useMemo<Segment[]>(
         () =>
@@ -229,6 +242,33 @@ export default function TimelineBar({
                             style={{ left: `${percent(hour)}%` }}
                         />
                     ))}
+
+                    {carriedOver !== null && carriedTo !== null && (
+                        <Tooltip>
+                            <TooltipTrigger asChild>
+                                <button
+                                    type="button"
+                                    aria-label={`${carriedOver.label} · continues from the previous day until ${formatTime(carriedOver.endedAt, timezone, timeFormat)}`}
+                                    className="absolute inset-y-0 origin-left cursor-default rounded-[6px] bg-timeline-worked/35 [background-image:repeating-linear-gradient(135deg,transparent,transparent_5px,var(--color-card)_5px,var(--color-card)_6px)] ring-1 ring-card ring-inset focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                    style={{
+                                        left: `${percent(0)}%`,
+                                        width: `${Math.max(0.4, percent(carriedTo) - percent(0))}%`,
+                                    }}
+                                />
+                            </TooltipTrigger>
+                            <TooltipContent>
+                                {carriedOver.label} · continues from the
+                                previous day ·{' '}
+                                <span className="font-mono">
+                                    {formatTime(
+                                        carriedOver.endedAt,
+                                        timezone,
+                                        timeFormat,
+                                    )}
+                                </span>
+                            </TooltipContent>
+                        </Tooltip>
+                    )}
 
                     {segments.map((segment, index) => {
                         const tooltip = `${segment.label} · ${segment.clockRange} · ${segment.duration}${segment.kind === 'adjusted' ? ' · manual time' : ''}`;
