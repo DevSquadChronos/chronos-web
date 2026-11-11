@@ -35,12 +35,24 @@ function Teams() {
                                 {formatHours(team.expectedSeconds)}
                             </span>
                         </p>
-                        {team.flag === 'over' ? (
-                            <Badge variant="amber">Over capacity</Badge>
-                        ) : null}
-                        {team.flag === 'under' ? (
-                            <Badge variant="cyan">Under capacity</Badge>
-                        ) : null}
+                        {team.flag === null ? null : (
+                            <Badge
+                                variant="tint"
+                                className={
+                                    team.flag === 'over'
+                                        ? 'bg-warning/10 text-warning dark:bg-warning/14 dark:text-warning'
+                                        : undefined
+                                }
+                            >
+                                <span
+                                    aria-hidden="true"
+                                    className="size-1.5 rounded-full bg-current"
+                                />
+                                {team.flag === 'over'
+                                    ? 'Over capacity'
+                                    : 'Under capacity'}
+                            </Badge>
+                        )}
                     </div>
                     <div className="flex items-center gap-3">
                         <div
