@@ -1,9 +1,17 @@
 import { Head, usePage } from '@inertiajs/react';
-import { Camera, Clock, FolderKanban, TrendingUp, Users } from 'lucide-react';
+import {
+    Camera,
+    Clock,
+    FolderKanban,
+    Hourglass,
+    TrendingUp,
+    Users,
+} from 'lucide-react';
 import ActiveProjectsValue from '@/components/dashboard/admin/active-projects-value';
 import DailyAverageValue from '@/components/dashboard/admin/daily-average-value';
 import DashboardFilterBar from '@/components/dashboard/admin/filter-bar';
 import HoursPerDayChart from '@/components/dashboard/admin/hours-per-day-chart';
+import IdleTimeValue from '@/components/dashboard/admin/idle-time-value';
 import DashboardRangeTabs from '@/components/dashboard/admin/range-tabs';
 import ScreenshotsValue from '@/components/dashboard/admin/screenshots-value';
 import DashboardStatCard from '@/components/dashboard/admin/stat-card';
@@ -12,6 +20,7 @@ import TeamMembersValue from '@/components/dashboard/admin/team-members-value';
 import TimeByProjectChart from '@/components/dashboard/admin/time-by-project-chart';
 import TotalTrackedValue from '@/components/dashboard/admin/total-tracked-value';
 import GetStartedCard from '@/components/get-started-card';
+import PageHeader from '@/components/page-header';
 import { useAdminDashboardView } from '@/hooks/use-admin-dashboard-view';
 import { resolveDateRange } from '@/lib/resolve-date-range';
 import { cn } from '@/lib/utils';
@@ -64,20 +73,16 @@ export default function AdminDashboard() {
         <>
             <Head title="Dashboard" />
 
-            <div className="flex flex-col gap-6 @min-[1024px]:flex-row @min-[1024px]:items-end @min-[1024px]:justify-between">
-                <div>
-                    <h1 className="text-2xl font-bold">Admin dashboard</h1>
-                    <p className="mt-2 text-muted-foreground">
-                        {SCOPE_SUBTITLES[scope]} over the last {range} days.
-                    </p>
-                </div>
-
-                <DashboardRangeTabs
-                    range={range}
-                    onRangeChange={selectRange}
-                    className="w-full @min-[1024px]:w-fit"
-                />
-            </div>
+            <PageHeader
+                title="Admin dashboard"
+                description={`${SCOPE_SUBTITLES[scope]} over the last ${range} days.`}
+                actions={
+                    <DashboardRangeTabs
+                        range={range}
+                        onRangeChange={selectRange}
+                    />
+                }
+            />
 
             <GetStartedCard />
 
@@ -97,8 +102,8 @@ export default function AdminDashboard() {
                 className={cn(
                     'grid grid-cols-1 gap-4 @min-[480px]:grid-cols-2',
                     showsOtherPeople
-                        ? '@min-[1024px]:grid-cols-5'
-                        : '@min-[1024px]:grid-cols-3',
+                        ? '@min-[1024px]:grid-cols-3 @min-[1280px]:grid-cols-6'
+                        : '@min-[1024px]:grid-cols-4',
                 )}
             >
                 <DashboardStatCard
@@ -132,6 +137,13 @@ export default function AdminDashboard() {
                 >
                     <ScreenshotsValue />
                 </DashboardStatCard>
+                <DashboardStatCard
+                    slot="idleTime"
+                    icon={Hourglass}
+                    label="Idle time"
+                >
+                    <IdleTimeValue />
+                </DashboardStatCard>
                 {showsOtherPeople ? (
                     <DashboardStatCard
                         slot="teamMembers"
@@ -143,7 +155,7 @@ export default function AdminDashboard() {
                 ) : null}
             </div>
 
-            <div className="grid gap-4 @min-[1024px]:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 @min-[1024px]:grid-cols-2">
                 <HoursPerDayChart title="Hours per day" />
                 <TimeByProjectChart title="By project" />
             </div>

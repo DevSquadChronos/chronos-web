@@ -1,3 +1,4 @@
+import TruncatedText from '@/components/truncated-text';
 import type { TaskTemplateTask } from '@/types/task-templates';
 
 type Props = {
@@ -17,18 +18,14 @@ export default function TaskTemplateTasksList({ tasks }: Props) {
                     className="flex items-center gap-2 px-2 py-2.5"
                 >
                     <div className="min-w-0 flex-1">
-                        <p
+                        <TruncatedText
+                            text={task.title}
                             className="truncate text-sm font-medium"
-                            title={task.title}
-                        >
-                            {task.title}
-                        </p>
-                        <p
+                        />
+                        <TruncatedText
+                            text={task.description ?? 'No description.'}
                             className="truncate text-sm text-muted-foreground"
-                            title={task.description ?? undefined}
-                        >
-                            {task.description ?? 'No description.'}
-                        </p>
+                        />
                     </div>
                 </li>
             ))}

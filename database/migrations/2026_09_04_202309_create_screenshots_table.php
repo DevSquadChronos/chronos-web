@@ -19,6 +19,8 @@ return new class extends Migration {
             $table->unsignedInteger('duration_seconds');
             $table->unsignedTinyInteger('keyboard_activity_percent')->nullable();
             $table->unsignedTinyInteger('mouse_activity_percent')->nullable();
+            $table->unsignedInteger('keystrokes')->nullable();
+            $table->unsignedInteger('mouse_movements')->nullable();
             $table->string('disk')->nullable();
             $table->string('path')->nullable();
             $table->unsignedTinyInteger('display_index')->nullable();

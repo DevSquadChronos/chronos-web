@@ -8,12 +8,15 @@ use App\Builders\ProjectsBuilder;
 use App\DTO\Dashboard\AdminDashboardQueryDTO;
 use App\Enums\AdminDashboardWidget;
 use App\Enums\DashboardScope;
+use App\Models\Activity;
 use App\Models\Organization;
 use App\Models\OrganizationUser;
 use App\Models\Project;
 use App\Models\Role;
 use App\Models\Screenshot;
+use App\Models\Task;
 use App\Models\TimeEntry;
+use App\Models\TrackingSession;
 use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator as LengthAwarePaginatorContract;
 use Illuminate\Database\Eloquent\Builder;
@@ -37,6 +40,7 @@ class AdminDashboardWidgets
             AdminDashboardWidget::DailyAverage   => $this->dailyAverage($query),
             AdminDashboardWidget::ActiveProjects => $this->activeProjects($query),
             AdminDashboardWidget::Screenshots    => $this->screenshots($query),
+            AdminDashboardWidget::IdleTime       => $this->idleTime($query),
             AdminDashboardWidget::TeamMembers    => $this->teamMembers($query),
             AdminDashboardWidget::HoursPerDay    => $this->hoursPerDay($query),
             AdminDashboardWidget::TimeByProject  => $this->timeByProject($query),
@@ -128,6 +132,83 @@ class AdminDashboardWidgets
                 ->whereIn('time_entry_id', $this->entriesInRange($query)->select('time_entries.id'))
                 ->count(),
         ];
+    }
+
+    /**
+     * Idle is capped per person at what they tracked, matching the team dashboard and the External API stats.
+     *
+     * @return array{hours: float, percentage: int}
+     */
+    public function idleTime(AdminDashboardQueryDTO $query): array
+    {
+        /** @var Collection<int, int> $trackedByUser */
+        $trackedByUser = $this->entriesInRange($query)
+            ->toBase()
+            ->selectRaw('user_id, COALESCE(SUM(tracked_seconds), 0) as total_seconds')
+            ->groupBy('user_id')
+            ->pluck('total_seconds', 'user_id')
+            ->map(fn(int | string $seconds) => (int) $seconds);
+
+        $idleSamplesByUser = $this->idleSamplesByUser($query);
+
+        $idleSeconds = (int) $trackedByUser
+            ->map(fn(int $trackedSeconds, int $userId) => min(
+                ($idleSamplesByUser[$userId] ?? 0) * MeasureTrackedTime::ACTIVITY_SAMPLE_SECONDS,
+                $trackedSeconds,
+            ))
+            ->sum();
+
+        $trackedSeconds = (int) $trackedByUser->sum();
+
+        return [
+            'hours'      => round($idleSeconds / 3600, 1),
+            'percentage' => $trackedSeconds === 0 ? 0 : (int) round($idleSeconds / $trackedSeconds * 100),
+        ];
+    }
+
+    /** @return array<int, int> */
+    private function idleSamplesByUser(AdminDashboardQueryDTO $query): array
+    {
+        $from   = Carbon::today()->subDays($query->range - 1)->startOfDay();
+        $to     = Carbon::today()->endOfDay();
+        $format = new Activity()->getDateFormat();
+
+        $tasksIn = fn(array $projectIds) => Task::query()->whereIn('project_id', $projectIds)->select('id');
+
+        $sessions = TrackingSession::query()
+            ->select('id', 'user_id')
+            ->when(
+                $query->visibleUserIds !== null,
+                fn(Builder $sessions) => $sessions->whereIn('user_id', $query->visibleUserIds ?? [])
+            )
+            ->when(
+                $query->visibleProjectIds !== null,
+                fn(Builder $sessions) => $sessions->whereIn('task_id', $tasksIn($query->visibleProjectIds ?? []))
+            )
+            ->when(
+                $query->projectIds,
+                fn(Builder $sessions, array $projectIds) => $sessions->whereIn('task_id', $tasksIn($projectIds))
+            )
+            ->when(
+                $query->userId,
+                fn(Builder $sessions, int $userId) => $sessions->where('user_id', $userId)
+            )
+            ->when(
+                $query->roleSlugs,
+                fn(Builder $sessions, array $roleSlugs) => $sessions->whereIn('user_id', $this->memberIdsForRoles($roleSlugs))
+            );
+
+        return Activity::query()
+            ->joinSub($sessions, 'sessions', 'sessions.id', '=', 'activities.tracking_session_id')
+            ->where('activities.mouse_activity_percent', 0)
+            ->where('activities.keyboard_activity_percent', 0)
+            ->whereBetween('activities.captured_at', [$from->format($format), $to->format($format)])
+            ->toBase()
+            ->selectRaw('sessions.user_id as user_id, COUNT(*) as samples')
+            ->groupBy('sessions.user_id')
+            ->get()
+            ->mapWithKeys(fn(object $row) => [(int) $row->user_id => (int) $row->samples])
+            ->all();
     }
 
     /** @return array{count: int, online: int} */
@@ -291,7 +372,7 @@ class AdminDashboardWidgets
                 $query->userId,
                 fn(Builder $users, int $userId) => $users->where('users.id', $userId)
             )
-            ->get(['users.id', 'users.name', 'users.avatar']);
+            ->get(['users.id', 'users.name', 'users.avatar', 'users.avatar_path']);
 
         $secondsByUser = $this->entriesInRange($query)
             ->toBase()
@@ -367,7 +448,7 @@ class AdminDashboardWidgets
     /** @return Collection<int, array{projectId: int, label: string, seconds: int}> */
     private function rankedProjectTotals(AdminDashboardQueryDTO $query): Collection
     {
-        /** @var array<int, object{project_id: int|string, total_seconds: int|string}> $totals */
+        /** @var array<int, object{project_id: int|string|null, total_seconds: int|string}> $totals */
         $totals = $this->entriesInRange($query)
             ->toBase()
             ->selectRaw('project_id')
@@ -389,7 +470,7 @@ class AdminDashboardWidgets
         return collect($totals)
             ->map(fn($row) => [
                 'projectId' => (int) $row->project_id,
-                'label'     => $labels[(int) $row->project_id] ?? 'Unknown',
+                'label'     => $row->project_id === null ? 'PTO' : ($labels[(int) $row->project_id] ?? 'Unknown'),
                 'seconds'   => (int) $row->total_seconds,
             ])
             ->sort(fn($a, $b) => $b['seconds'] <=> $a['seconds'] ?: $a['label'] <=> $b['label'])

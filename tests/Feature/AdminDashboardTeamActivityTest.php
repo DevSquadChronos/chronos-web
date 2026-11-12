@@ -335,3 +335,15 @@ test('a second page returns the remaining members without repeating the first pa
         ->and($second['current_page'])->toBe(2)
         ->and(array_intersect($firstIds, $secondIds))->toBeEmpty();
 });
+
+test('a member row carries the uploaded icon instead of the google photo', function (): void {
+    $owner     = User::factory()->withOrganization()->create();
+    $developer = memberHoldingRole($owner, DefaultOrganizationRoles::MEMBER);
+    giveUploadedIcon($developer);
+
+    $owner->currentOrganization->run(function () use ($developer): void {
+        TimeEntry::factory()->forUser($developer->id)->lasting(3600)->onDay(Carbon::today())->create();
+    });
+
+    expectUploadedIcon(memberRow(teamActivityPayload($owner), $developer)['avatar']);
+});

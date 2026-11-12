@@ -1698,3 +1698,17 @@ test('a member who is not the owner cannot change git remote monitoring', functi
 
     expect($organization->run(fn() => new ResolveMonitoringSettings()->handle())['gitRemoteMonitoring'])->toBeTrue();
 });
+
+test('a monitoring member row carries the uploaded icon instead of the google photo', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $member       = memberOf($organization);
+    giveUploadedIcon($member);
+
+    $row = memberMonitoringRow(
+        actingAs($owner)->get(route('monitoring.edit', ['organization' => $organization->slug]))->assertOk(),
+        $member,
+    );
+
+    expectUploadedIcon($row['avatar']);
+});

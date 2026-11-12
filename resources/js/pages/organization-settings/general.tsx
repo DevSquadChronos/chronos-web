@@ -1,4 +1,4 @@
-import { Form, Head } from '@inertiajs/react';
+import { Form, Head, useForm } from '@inertiajs/react';
 import OrganizationController from '@/actions/App/Http/Controllers/Settings/OrganizationController';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
@@ -6,20 +6,25 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
+import { update as updateTwoFactor } from '@/routes/organization/twoFactor';
 
 type Props = {
     readonly organization: {
         name: string;
         slug: string;
+        requireTwoFactor: boolean;
     };
 };
 
 export default function General({ organization }: Props) {
+    const twoFactorForm = useForm({
+        require_two_factor: organization.requireTwoFactor,
+    });
+
     return (
         <>
             <Head title="Organization settings" />
-
-            <h1 className="sr-only">Organization settings</h1>
 
             <Form
                 {...OrganizationController.update.form({
@@ -62,6 +67,75 @@ export default function General({ organization }: Props) {
                     </>
                 )}
             </Form>
+
+            <form
+                className="mt-4 max-w-3xl space-y-4"
+                onSubmit={(event) => {
+                    event.preventDefault();
+
+                    twoFactorForm.put(
+                        updateTwoFactor.url({
+                            organization: organization.slug,
+                        }),
+                        { preserveScroll: true },
+                    );
+                }}
+            >
+                <Card>
+                    <CardContent>
+                        <div className="space-y-6">
+                            <Heading
+                                variant="small"
+                                title="Security"
+                                description="Control how members sign in to this organization"
+                            />
+
+                            <div className="flex items-start justify-between gap-4">
+                                <div className="space-y-0.5">
+                                    <Label htmlFor="require_two_factor">
+                                        Require two-factor authentication
+                                    </Label>
+                                    <p className="text-sm text-muted-foreground">
+                                        Members without two-factor
+                                        authentication are asked to set it up at
+                                        their next login before they can access
+                                        the organization. Turning this off does
+                                        not remove two-factor authentication
+                                        from accounts that already use it.
+                                    </p>
+                                </div>
+                                <Switch
+                                    id="require_two_factor"
+                                    checked={
+                                        twoFactorForm.data.require_two_factor
+                                    }
+                                    onCheckedChange={(checked) =>
+                                        twoFactorForm.setData(
+                                            'require_two_factor',
+                                            checked,
+                                        )
+                                    }
+                                />
+                            </div>
+
+                            <InputError
+                                message={
+                                    twoFactorForm.errors.require_two_factor
+                                }
+                            />
+                        </div>
+                    </CardContent>
+                </Card>
+
+                <div className="flex justify-end">
+                    <Button
+                        disabled={twoFactorForm.processing}
+                        data-test="update-two-factor-requirement-button"
+                    >
+                        Save
+                    </Button>
+                </div>
+            </form>
         </>
     );
 }

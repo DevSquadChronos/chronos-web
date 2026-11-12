@@ -53,7 +53,8 @@ export default function DeleteTimeEntryDialog({
                             <>
                                 The {formatClock(entry.startedAt, timezone)}–
                                 {formatClock(entry.endedAt, timezone)} entry on{' '}
-                                {entry.project.name} stops counting towards{' '}
+                                {entry.project?.name ?? 'PTO'} stops counting
+                                towards{' '}
                                 {forOtherMember ? "this member's" : 'your'}{' '}
                                 tracked time. Its screenshots are kept.
                             </>
@@ -67,6 +68,7 @@ export default function DeleteTimeEntryDialog({
                     </Label>
                     <Input
                         id="delete-entry-reason"
+                        maxLength={500}
                         value={reason}
                         onChange={(event) => setReason(event.target.value)}
                         placeholder="Why is this entry wrong?"

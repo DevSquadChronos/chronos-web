@@ -1,6 +1,8 @@
+import { Link } from '@inertiajs/react';
 import {
     ArrowDownIcon,
     ArrowUpIcon,
+    ArrowUpRightIcon,
     CheckIcon,
     PencilIcon,
     Trash2Icon,
@@ -9,6 +11,7 @@ import {
 import type { ComponentProps } from 'react';
 import ClockInput from '@/components/time/clock-input';
 import EntryCombobox from '@/components/time/entry-combobox';
+import TruncatedText from '@/components/truncated-text';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -17,10 +20,13 @@ import {
     EDIT_TIME_FORMAT,
     addMinutesToClock,
     clockMinutes,
+    clockToInstant,
     formatTime,
 } from '@/lib/time-entries';
 import { cn } from '@/lib/utils';
+import { edit as editRoute } from '@/routes/time';
 import type {
+    CarriedOverRow,
     EditTimeProjectOption,
     EditTimeTaskOption,
     NotWorkingRow as GapRow,
@@ -100,12 +106,10 @@ export function TimeEntryReadRow({
                 {formatDashboardDuration(entry.trackedSeconds)}
             </Cell>
             <Cell className={cn('max-w-56 truncate', muted)}>
-                <span title={entry.project.name}>{entry.project.name}</span>
+                <TruncatedText text={entry.project?.name ?? 'PTO'} />
             </Cell>
             <Cell className={cn('max-w-56 truncate', muted)}>
-                <span title={entry.task?.title}>
-                    {entry.task?.title ?? '—'}
-                </span>
+                <TruncatedText text={entry.task?.title ?? '—'} />
             </Cell>
             <Cell className={cn(muted)}>
                 {entry.reason ?? '—'}
@@ -195,6 +199,75 @@ export function NotWorkingReadRow({
     );
 }
 
+export function CarriedOverReadRow({
+    row,
+    date,
+    timezone,
+    organization,
+    memberId,
+}: {
+    readonly row: CarriedOverRow;
+    readonly date: string;
+    readonly timezone: string;
+    readonly organization: string;
+    readonly memberId: number | null;
+}) {
+    const dayStart = clockToInstant('00:00', date, timezone) ?? row.endedAt;
+    const seconds = Math.max(
+        0,
+        (Date.parse(row.endedAt) - Date.parse(dayStart)) / 1000,
+    );
+    const previousLabel = new Date(
+        `${row.previousDate}T00:00:00`,
+    ).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    const href = editRoute.url(
+        { organization },
+        {
+            query:
+                memberId === null
+                    ? { entry: row.id }
+                    : { entry: row.id, member: memberId },
+        },
+    );
+
+    return (
+        <Row
+            data-carried-over={row.id}
+            className="text-muted-foreground italic"
+        >
+            <Cell className="text-right tabular-nums">
+                {formatTime(dayStart, timezone, EDIT_TIME_FORMAT)}
+            </Cell>
+            <Cell className="text-right tabular-nums">
+                {formatTime(row.endedAt, timezone, EDIT_TIME_FORMAT)}
+            </Cell>
+            <Cell className="text-right tabular-nums">
+                {formatDashboardDuration(seconds)}
+            </Cell>
+            <Cell className="max-w-56 truncate">
+                <TruncatedText text={row.label} />
+            </Cell>
+            <Cell className="not-italic">
+                <Badge variant="neutral">Continues from {previousLabel}</Badge>
+            </Cell>
+            <Cell>—</Cell>
+            <Cell>
+                <div className="flex items-center justify-end gap-1">
+                    <Link
+                        href={href}
+                        preserveScroll
+                        aria-label={`Open ${previousLabel} where this interval started`}
+                        title={`Open ${previousLabel}`}
+                        className="inline-flex size-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                    >
+                        <ArrowUpRightIcon className="size-4" />
+                    </Link>
+                </div>
+            </Cell>
+        </Row>
+    );
+}
+
 function draftDuration(draft: EntryDraft): string {
     const started = clockMinutes(draft.startedClock);
     const ended = clockMinutes(draft.endedClock);
@@ -248,9 +321,12 @@ export function TimeEntryEditRow({
     onConfirm,
 }: EditProps) {
     const copyFrom = (neighbor: EntryRow | null): (() => void) | undefined => {
+        const neighborProjectId = neighbor?.project?.id;
+
         if (
             neighbor === null ||
-            !projects.some((option) => option.id === neighbor.project.id)
+            neighborProjectId === undefined ||
+            !projects.some((option) => option.id === neighborProjectId)
         ) {
             return undefined;
         }
@@ -258,7 +334,7 @@ export function TimeEntryEditRow({
         return () =>
             onChange({
                 ...draft,
-                projectId: String(neighbor.project.id),
+                projectId: String(neighborProjectId),
                 taskId:
                     neighbor.task === null || neighbor.task.isAdHoc
                         ? null
@@ -402,6 +478,7 @@ export function TimeEntryEditRow({
             <Cell>
                 <Input
                     value={draft.reason}
+                    maxLength={500}
                     onChange={(event) =>
                         onChange({ ...draft, reason: event.target.value })
                     }

@@ -5,6 +5,7 @@ import Heading from '@/components/heading';
 import GitRemotesTab from '@/components/members/git-remotes-tab';
 import UsbDevicesTab from '@/components/members/usb-devices-tab';
 import UsbVolumeFilesSheet from '@/components/members/usb-volume-files-sheet';
+import { PageTitle } from '@/components/page-header';
 import { Card, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import {
@@ -183,10 +184,10 @@ export default function MemberShow({
                             fallbackClassName="text-base"
                         />
                         <div>
-                            <div className="flex items-center gap-2">
-                                <h1 className="text-2xl font-bold">
+                            <div className="flex flex-wrap items-center gap-2">
+                                <PageTitle className="text-2xl font-bold tracking-normal">
                                     {member.name}
-                                </h1>
+                                </PageTitle>
                                 <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
                                     {roleLabel}
                                 </span>
