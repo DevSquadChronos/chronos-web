@@ -23,7 +23,7 @@ class StartTimeDoctorImportRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'start_date' => ['nullable', 'date', 'before_or_equal:today'],
+            'start_date' => ['nullable', 'date', 'before_or_equal:today', 'after_or_equal:' . now()->subYear()->toDateString()],
         ];
     }
 }

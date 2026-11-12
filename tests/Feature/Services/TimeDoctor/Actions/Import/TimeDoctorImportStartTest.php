@@ -57,7 +57,7 @@ test('an owner starts an import as one batch', function (): void {
     expect($queuedJob->afterCommit)->toBeTrue();
 });
 
-test('start date is optional and means full history', function (): void {
+test('start date is optional and means the last year', function (): void {
     [$organization, $owner, $connection] = $this->connectedTimeDoctorOrganization();
 
     actingAs($owner)->post(importStoreRoute($organization))->assertRedirect();
@@ -99,13 +99,13 @@ test('an import is rejected without a connection or credentials', function (): v
     expect(queuedImportJobs())->toBe(0);
 });
 
-test('start date must be a past or present date', function (string $value): void {
+test('start date must be a valid date within the last year', function (string $value): void {
     [$organization, $owner] = $this->connectedTimeDoctorOrganization();
 
     actingAs($owner)->post(importStoreRoute($organization), ['start_date' => $value])->assertSessionHasErrors('start_date');
 
     expect(queuedImportJobs())->toBe(0);
-})->with(['not a date' => 'nope', 'future' => '2999-01-01']);
+})->with(['not a date' => 'nope', 'future' => '2999-01-01', 'older than a year' => '2000-01-01']);
 
 test('a login that fails at start shows the error and queues nothing', function (): void {
     [$organization, $owner, $connection] = $this->connectedTimeDoctorOrganization();

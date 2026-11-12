@@ -58,8 +58,7 @@ return [
     ],
 
     'time_doctor' => [
-        'base_url'      => env('TIME_DOCTOR_BASE_URL', 'https://api2.timedoctor.com'),
-        'history_start' => env('TIME_DOCTOR_HISTORY_START'),
+        'base_url' => env('TIME_DOCTOR_BASE_URL', 'https://api2.timedoctor.com'),
     ],
 
     'slack' => [

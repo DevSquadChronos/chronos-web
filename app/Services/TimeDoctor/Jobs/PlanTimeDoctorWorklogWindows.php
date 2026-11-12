@@ -11,7 +11,7 @@ use Carbon\CarbonImmutable;
 
 /**
  * Last step: adds one worklog job per linked user and 7-day window to the batch, so the batch total (and the progress)
- * grows as the windows are planned. The range starts at the chosen date, or a year back when there is none.
+ * grows as the windows are planned. The range starts at the chosen date, never earlier than a year back, which is also the start when there is none.
  */
 class PlanTimeDoctorWorklogWindows extends ImportTimeDoctorStep
 {
@@ -25,9 +25,9 @@ class PlanTimeDoctorWorklogWindows extends ImportTimeDoctorStep
 
         $connection    = TimeDoctorConnection::query()->firstOrFail();
         $end           = CarbonImmutable::now('UTC')->startOfDay();
-        $configured    = config('services.time_doctor.history_start');
-        $date          = $connection->import_start_date?->toDateString() ?? (is_string($configured) && $configured !== '' ? $configured : null);
-        $start         = $date === null ? $end->subYear()->startOfYear() : CarbonImmutable::parse($date, 'UTC')->startOfDay();
+        $oldest        = $end->subYear();
+        $chosen        = $connection->import_start_date?->toDateString();
+        $start         = $chosen === null ? $oldest : max($oldest, CarbonImmutable::parse($chosen, 'UTC')->startOfDay());
         $timeDoctorIds = OrganizationUser::query()
             ->where('organization_id', $this->organization->id)
             ->whereNotNull('time_doctor_id')

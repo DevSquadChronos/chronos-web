@@ -100,16 +100,19 @@ test('windows begin at the chosen start date', function (): void {
         ->and($windows[3][1])->toBe('2026-11-10');
 });
 
-test('without a start date windows begin at the configured history start or the previous year', function (?string $configured, string $expected): void {
-    config(['services.time_doctor.history_start' => $configured]);
+test('without a start date windows begin a year back', function (): void {
     [$organization, , $connection] = $this->connectedTimeDoctorOrganization();
     linkTimeDoctorUsers($organization, ['u1']);
 
-    expect(plannedWindows($organization, $connection, null)[0][0])->toBe($expected);
-})->with([
-    'configured' => ['2026-09-01', '2026-09-01'],
-    'default'    => [null, '2025-01-01'],
-]);
+    expect(plannedWindows($organization, $connection, null)[0][0])->toBe('2025-11-10');
+});
+
+test('a start date older than a year is clamped to a year back', function (): void {
+    [$organization, , $connection] = $this->connectedTimeDoctorOrganization();
+    linkTimeDoctorUsers($organization, ['u1']);
+
+    expect(plannedWindows($organization, $connection, '2024-01-01')[0][0])->toBe('2025-11-10');
+});
 
 test('a multi-week history fans out into one request per user and week and the batch total grows', function (): void {
     $users     = 3;

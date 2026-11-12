@@ -88,7 +88,7 @@ describe('DTT-246 acceptance criteria', function (): void {
         ]],
         '16 date range' => [[
             [TD_AC_WINDOWS, 'windows begin at the chosen start date'],
-            [TD_AC_START, 'start date is optional and means full history'],
+            [TD_AC_START, 'start date is optional and means the last year'],
         ]],
         '17 large history: per-user 7-day windows, re-runnable, progress from the batch' => [[
             [TD_AC_WINDOWS, 'a multi-week history fans out into one request per user and week and the batch total grows'],

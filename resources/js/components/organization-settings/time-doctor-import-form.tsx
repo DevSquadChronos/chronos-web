@@ -19,6 +19,13 @@ function todayLocal(): string {
     return new Intl.DateTimeFormat('en-CA').format(new Date());
 }
 
+function oneYearAgoLocal(): string {
+    const date = new Date();
+    date.setFullYear(date.getFullYear() - 1);
+
+    return new Intl.DateTimeFormat('en-CA').format(date);
+}
+
 function disabledReason(
     credentialsStored: boolean,
     importActive: boolean,
@@ -73,6 +80,7 @@ export default function TimeDoctorImportForm({
                             <Input
                                 id="time-doctor-start-date"
                                 type="date"
+                                min={oneYearAgoLocal()}
                                 max={todayLocal()}
                                 value={form.data.start_date}
                                 disabled={disabled}
@@ -92,7 +100,8 @@ export default function TimeDoctorImportForm({
                     </div>
 
                     <p className="text-sm text-muted-foreground">
-                        Leave empty to import the full history.
+                        Imports up to 1 year of history. Leave empty to import
+                        the last year.
                     </p>
 
                     {reason !== null && (
