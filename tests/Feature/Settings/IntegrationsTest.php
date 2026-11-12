@@ -16,7 +16,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 
-uses(Tests\Concerns\InteractsWithTimeDoctor::class);
+pest()->use(Tests\Concerns\InteractsWithTimeDoctor::class);
 
 dataset('integration pages', [
     'catalog'   => ['integrations.index', 'organization-settings/integrations'],
