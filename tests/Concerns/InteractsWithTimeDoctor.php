@@ -93,6 +93,6 @@ trait InteractsWithTimeDoctor
             $this->travel(10)->minutes();
         }
 
-        $this->assertFalse(DB::table('jobs')->exists(), 'The Time Doctor import queue was not drained: ' . DB::table('jobs')->count() . ' jobs left.');
+        expect(DB::table('jobs')->count())->toBe(0);
     }
 }
