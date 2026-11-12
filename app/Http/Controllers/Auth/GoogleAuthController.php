@@ -48,7 +48,7 @@ class GoogleAuthController
         }
 
         try {
-            $user = $this->resolveGoogleUser->handle($googleUser, createIfMissing: true);
+            $user = $this->resolveGoogleUser->handle($googleUser);
         } catch (Throwable $e) {
             report($e);
 
