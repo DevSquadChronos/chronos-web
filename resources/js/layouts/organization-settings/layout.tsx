@@ -72,6 +72,7 @@ export default function OrganizationSettingsLayout({
             <Tabs value={activeTab ?? ''}>
                 <TabsList
                     aria-label="Organization settings"
+                    variant="segment"
                     className="max-w-full flex-wrap"
                 >
                     {tabs.map((tab) => (

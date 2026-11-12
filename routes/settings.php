@@ -2,20 +2,29 @@
 
 declare(strict_types = 1);
 
+use App\Http\Controllers\Settings\AvatarController;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\SecurityController;
 use Illuminate\Support\Facades\Route;
 
 $settingsProfilePath = 'settings/profile';
+$settingsAvatarPath  = 'settings/avatar';
 
-Route::middleware(['auth'])->group(function () use ($settingsProfilePath) {
+Route::middleware(['auth'])->group(function () use ($settingsProfilePath, $settingsAvatarPath): void {
     Route::redirect('settings', '/' . $settingsProfilePath);
 
     Route::get($settingsProfilePath, [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch($settingsProfilePath, [ProfileController::class, 'update'])->name('profile.update');
+
+    Route::post($settingsAvatarPath, [AvatarController::class, 'store'])
+        ->middleware('throttle:10,1')
+        ->name('profile.avatar.update');
+    Route::delete($settingsAvatarPath, [AvatarController::class, 'destroy'])
+        ->middleware('throttle:10,1')
+        ->name('profile.avatar.destroy');
 });
 
-Route::middleware(['auth', 'verified'])->group(function () use ($settingsProfilePath) {
+Route::middleware(['auth', 'verified'])->group(function () use ($settingsProfilePath): void {
     Route::get('settings/danger-zone', [ProfileController::class, 'dangerZone'])->name('profile.dangerZone');
     Route::delete($settingsProfilePath, [ProfileController::class, 'destroy'])->name('profile.destroy');
 

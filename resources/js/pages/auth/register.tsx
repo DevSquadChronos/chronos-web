@@ -48,6 +48,7 @@ export default function Register({
                                 <Label htmlFor="name">Name</Label>
                                 <Input
                                     id="name"
+                                    maxLength={255}
                                     type="text"
                                     required
                                     autoFocus

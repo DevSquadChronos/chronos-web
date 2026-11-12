@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Providers;
 
+use App\Actions\Users\GenerateAvatarUrl;
 use App\Concerns\PasswordPolicy;
 use App\Enums\Can;
 use App\Models\OrganizationAllowedDomain;
@@ -12,6 +13,7 @@ use App\Models\User;
 use App\Policies\AllowedDomainPolicy;
 use App\Policies\InvitationPolicy;
 use Carbon\CarbonImmutable;
+use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
@@ -31,6 +33,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        $this->app->singleton(GenerateAvatarUrl::class);
+
         $this->configureTelescope();
         $this->configureLogViewer();
     }
@@ -46,6 +50,7 @@ class AppServiceProvider extends ServiceProvider
         $this->registerGates();
 
         $this->registerApiRateLimiter();
+        $this->stampSessionLogin();
         $this->resetDatabaseStickyConnection();
         $this->configureSidecar();
     }
@@ -90,14 +95,6 @@ class AppServiceProvider extends ServiceProvider
                 ->by($request->user()?->id ?: $request->ip());
         });
 
-        RateLimiter::for('api-login', function (Request $request) {
-            return Limit::perMinute(6)->by($request->string('email') . '|' . $request->ip());
-        });
-
-        RateLimiter::for('google-exchange', function (Request $request) {
-            return Limit::perMinute(10)->by($request->ip());
-        });
-
         RateLimiter::for('desktop-token', function (Request $request) {
             return Limit::perMinute(10)->by($request->ip());
         });
@@ -109,6 +106,19 @@ class AppServiceProvider extends ServiceProvider
                 Limit::perMinute($perMinute)->by('external-api-key:' . hash('sha256', (string) $request->bearerToken())),
                 Limit::perMinute($perMinute)->by('external-api-ip:' . $request->ip()),
             ];
+        });
+    }
+
+    /**
+     * Remember when this session logged in, so a newly required two-factor
+     * setup only applies from the next login (see EnsureTwoFactorEnabled).
+     */
+    private function stampSessionLogin(): void
+    {
+        Event::listen(Login::class, function (): void {
+            if (request()->hasSession()) {
+                request()->session()->put('authenticated_at', now()->getTimestamp());
+            }
         });
     }
 
