@@ -22,9 +22,7 @@ class UpdateUserAvatar
 
         $newPath = $disk->putFile('avatars/' . $user->id, $file, ['mimetype' => $file->getMimeType()]);
 
-        if ($newPath === false) {
-            throw new RuntimeException('Could not store the profile icon for user ' . $user->id . '.');
-        }
+        throw_if($newPath === false, RuntimeException::class, 'Could not store the profile icon for user ' . $user->id . '.');
 
         $previousPath = $user->avatar_path;
 
