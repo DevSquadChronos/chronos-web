@@ -21,7 +21,7 @@ class ProfileController
         return Inertia::render('settings/profile', [
             'mustVerifyEmail'   => $request->user() instanceof MustVerifyEmail,
             'status'            => $request->session()->get('status'),
-            'hasUploadedAvatar' => $request->user()?->avatar_path !== null,
+            'hasUploadedAvatar' => !is_null($request->user()?->avatar_path),
         ]);
     }
 

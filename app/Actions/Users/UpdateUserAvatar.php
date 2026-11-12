@@ -28,7 +28,7 @@ class UpdateUserAvatar
 
         $user->forceFill(['avatar_path' => $newPath])->save();
 
-        if ($previousPath !== null) {
+        if (!is_null($previousPath)) {
             $this->deleteAvatarFile->handle($user->id, $previousPath);
         }
     }

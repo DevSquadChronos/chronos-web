@@ -21,7 +21,7 @@ class GenerateAvatarUrl
             return Storage::disk($defaultDisk)->temporaryUrl($path, now()->addHour());
         }
 
-        if ($this->signingDisk === null) {
+        if (is_null($this->signingDisk)) {
             /** @var array<string, mixed> $diskConfig */
             $diskConfig = config('filesystems.disks.s3');
 

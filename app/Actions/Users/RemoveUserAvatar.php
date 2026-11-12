@@ -14,7 +14,7 @@ class RemoveUserAvatar
     {
         $path = $user->avatar_path;
 
-        if ($path === null) {
+        if (is_null($path)) {
             return;
         }
 
