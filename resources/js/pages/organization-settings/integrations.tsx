@@ -1,10 +1,10 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { ChevronRight } from 'lucide-react';
 import { useState } from 'react';
-import type { ReactNode } from 'react';
 import ConnectJiraSheet from '@/components/organization-settings/connect-jira-sheet';
 import ConnectTimeDoctorSheet from '@/components/organization-settings/connect-time-doctor-sheet';
 import type { TimeDoctorCompanyOption } from '@/components/organization-settings/connect-time-doctor-sheet';
+import DisconnectGoogleCalendarDialog from '@/components/organization-settings/disconnect-google-calendar-dialog';
 import ExternalApiKeyDialog from '@/components/organization-settings/external-api-key-dialog';
 import IntegrationCard from '@/components/organization-settings/integration-card';
 import InvalidateExternalApiKeyDialog from '@/components/organization-settings/invalidate-external-api-key-dialog';
@@ -12,8 +12,9 @@ import RegenerateExternalApiKeyDialog from '@/components/organization-settings/r
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { integrations } from '@/lib/integrations';
-import type { IntegrationId } from '@/lib/integrations';
+import type { Integration } from '@/lib/integrations';
 import { store as storeExternalApiKey } from '@/routes/integrations/external-api';
+import { connect as connectGoogleCalendar } from '@/routes/integrations/google-calendar';
 import { show as jiraIntegration } from '@/routes/integrations/jira';
 import { show as timeDoctorIntegration } from '@/routes/integrations/time-doctor';
 import type { Organization } from '@/types';
@@ -34,6 +35,7 @@ type TimeDoctorConnection = {
 
 type Props = {
     readonly jiraConnected: boolean;
+    readonly googleCalendar: { email: string } | null;
     readonly externalApi: OrganizationApiKey | null;
     readonly timeDoctor: TimeDoctorConnection | null;
     readonly timeDoctorCompanies: readonly TimeDoctorCompanyOption[] | null;
@@ -42,6 +44,11 @@ type Props = {
 type PageProps = {
     organizations: Organization[];
     currentOrganizationId: number | null;
+    can: {
+        organization: {
+            manageIntegrations: boolean;
+        };
+    };
 };
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
@@ -88,16 +95,19 @@ function timeDoctorMeta(timeDoctor: TimeDoctorConnection): string {
 
 export default function Integrations({
     jiraConnected,
+    googleCalendar,
     externalApi,
     timeDoctor,
     timeDoctorCompanies,
 }: Props) {
     const page = usePage<PageProps>();
-    const { organizations, currentOrganizationId } = page.props;
+    const { organizations, currentOrganizationId, can } = page.props;
     const [connectJiraOpen, setConnectJiraOpen] = useState(false);
     const [connectTimeDoctorOpen, setConnectTimeDoctorOpen] = useState(
         timeDoctorCompanies !== null,
     );
+    const [disconnectGoogleCalendarOpen, setDisconnectGoogleCalendarOpen] =
+        useState(false);
     const [dismissedExternalApiKey, setDismissedExternalApiKey] = useState<
         string | null
     >(null);
@@ -147,6 +157,36 @@ export default function Integrations({
             Connect
         </Button>
     );
+
+    const googleCalendarAction = googleCalendar ? (
+        <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => setDisconnectGoogleCalendarOpen(true)}
+        >
+            Disconnect
+        </Button>
+    ) : (
+        <Button
+            size="sm"
+            variant="outline-neutral"
+            onClick={() =>
+                router.post(
+                    connectGoogleCalendar.url({
+                        organization: currentOrganization.slug,
+                    }),
+                )
+            }
+        >
+            Connect
+        </Button>
+    );
+
+    const visibleIntegrations = can.organization.manageIntegrations
+        ? integrations
+        : integrations.filter(
+              (integration) => integration.id === 'google-calendar',
+          );
 
     const generateExternalApiKey = () =>
         router.visit(
@@ -206,23 +246,36 @@ export default function Integrations({
             </Button>
         );
 
-    const connectedById: Partial<Record<IntegrationId, boolean>> = {
-        jira: jiraConnected,
-        'external-api': externalApi !== null,
-        'time-doctor': timeDoctor !== null,
-    };
-
-    const actionById: Partial<Record<IntegrationId, ReactNode>> = {
-        jira: jiraAction,
-        'external-api': externalApiAction,
-        'time-doctor': timeDoctorAction,
-    };
-
-    const metaById: Partial<Record<IntegrationId, string | null>> = {
-        'external-api':
-            externalApi === null ? null : externalApiMeta(externalApi),
-        'time-doctor': timeDoctor === null ? null : timeDoctorMeta(timeDoctor),
-    };
+    function cardState(integration: Integration) {
+        switch (integration.id) {
+            case 'jira':
+                return { connected: jiraConnected, action: jiraAction };
+            case 'google-calendar':
+                return {
+                    connected: googleCalendar !== null,
+                    account: googleCalendar?.email,
+                    action: googleCalendarAction,
+                };
+            case 'external-api':
+                return {
+                    connected: externalApi !== null,
+                    action: externalApiAction,
+                    meta:
+                        externalApi === null
+                            ? null
+                            : externalApiMeta(externalApi),
+                };
+            case 'time-doctor':
+                return {
+                    connected: timeDoctor !== null,
+                    action: timeDoctorAction,
+                    meta:
+                        timeDoctor === null ? null : timeDoctorMeta(timeDoctor),
+                };
+            default:
+                return { connected: false, action: null };
+        }
+    }
 
     return (
         <>
@@ -230,20 +283,18 @@ export default function Integrations({
 
             <div className="flex flex-col gap-4">
                 <div className="space-y-0.5">
-                    <h1 className="text-base font-medium">Integrations</h1>
+                    <h2 className="text-base font-medium">Integrations</h2>
                     <p className="text-sm text-muted-foreground">
                         Connect the tools your team works in.
                     </p>
                 </div>
 
                 <div className="grid gap-4 @min-[640px]:grid-cols-2 @min-[1024px]:grid-cols-3">
-                    {integrations.map((integration) => (
+                    {visibleIntegrations.map((integration) => (
                         <IntegrationCard
                             key={integration.id}
                             integration={integration}
-                            connected={connectedById[integration.id] ?? false}
-                            action={actionById[integration.id] ?? null}
-                            meta={metaById[integration.id] ?? null}
+                            {...cardState(integration)}
                         />
                     ))}
                 </div>
@@ -261,6 +312,12 @@ export default function Integrations({
                 organization={currentOrganization}
                 companies={timeDoctorCompanies}
                 onConnected={() => setConnectTimeDoctorOpen(false)}
+            />
+
+            <DisconnectGoogleCalendarDialog
+                open={disconnectGoogleCalendarOpen}
+                onOpenChange={setDisconnectGoogleCalendarOpen}
+                organization={currentOrganization}
             />
 
             <ExternalApiKeyDialog

@@ -15,10 +15,12 @@ use App\Http\Controllers\ProjectsController;
 use App\Http\Controllers\ProjectTasksController;
 use App\Http\Controllers\ScreencastsController;
 use App\Http\Controllers\Settings\ExternalApiIntegrationController;
+use App\Http\Controllers\Settings\GoogleCalendarIntegrationController;
 use App\Http\Controllers\Settings\IntegrationsController;
 use App\Http\Controllers\Settings\JiraIntegrationController;
 use App\Http\Controllers\Settings\MonitoringController;
 use App\Http\Controllers\Settings\OrganizationController;
+use App\Http\Controllers\Settings\OrganizationTwoFactorController;
 use App\Http\Controllers\Settings\RolesController;
 use App\Http\Controllers\Settings\TimeDoctorImportController;
 use App\Http\Controllers\Settings\TimeDoctorIntegrationController;
@@ -47,6 +49,7 @@ Route::prefix('time')->as('time.')->group(function () {
 Route::prefix('screencasts')->as('screencasts.')->group(function () {
     Route::get('/', [ScreencastsController::class, 'index'])->name('index');
     Route::delete('/', [ScreencastsController::class, 'destroy'])->name('destroy');
+    Route::post('/restore', [ScreencastsController::class, 'restore'])->name('restore');
 });
 
 Route::prefix('settings')->as('organization.')->group(function () {
@@ -54,6 +57,7 @@ Route::prefix('settings')->as('organization.')->group(function () {
     Route::put('/general', [OrganizationController::class, 'update'])->name('update');
     Route::get('/danger-zone', [OrganizationController::class, 'dangerZone'])->name('dangerZone');
     Route::delete('/danger-zone', [OrganizationController::class, 'destroy'])->name('destroy');
+    Route::put('/two-factor', [OrganizationTwoFactorController::class, 'update'])->name('twoFactor.update');
 });
 
 Route::prefix('settings/monitoring')->as('monitoring.')->group(function () {
@@ -74,6 +78,8 @@ Route::prefix('settings/integrations')->as('integrations.')->group(function () {
     Route::post('/jira/sync', [JiraIntegrationController::class, 'sync'])->middleware('throttle:10,1')->name('jira.sync');
     Route::put('/jira/projects/{jiraProject}', [JiraIntegrationController::class, 'link'])->middleware('throttle:60,1')->name('jira.projects.link');
     Route::put('/jira/projects/{jiraProject}/rate', [JiraIntegrationController::class, 'updateRate'])->middleware('throttle:60,1')->name('jira.projects.rate');
+    Route::post('/google-calendar/connect', [GoogleCalendarIntegrationController::class, 'connect'])->middleware('throttle:10,1')->name('google-calendar.connect');
+    Route::delete('/google-calendar', [GoogleCalendarIntegrationController::class, 'destroy'])->middleware('throttle:10,1')->name('google-calendar.destroy');
     Route::post('/external-api', [ExternalApiIntegrationController::class, 'store'])->middleware('throttle:10,1')->name('external-api.store');
     Route::put('/external-api', [ExternalApiIntegrationController::class, 'update'])->middleware('throttle:10,1')->name('external-api.update');
     Route::delete('/external-api', [ExternalApiIntegrationController::class, 'destroy'])->name('external-api.destroy');

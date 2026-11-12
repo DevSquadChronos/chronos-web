@@ -4,11 +4,10 @@ declare(strict_types = 1);
 
 use App\Http\Controllers\Api\ActiveTrackingSessionController;
 use App\Http\Controllers\Api\Auth\DesktopTokenController;
-use App\Http\Controllers\Api\Auth\GoogleExchangeController;
-use App\Http\Controllers\Api\Auth\LoginController;
 use App\Http\Controllers\Api\Auth\LogoutController;
 use App\Http\Controllers\Api\Auth\MeController;
 use App\Http\Controllers\Api\Auth\SigningKeyController;
+use App\Http\Controllers\Api\CalendarEventsController;
 use App\Http\Controllers\Api\DestroyTimeboxController;
 use App\Http\Controllers\Api\External\Activity\EditTimeController as ExternalEditTimeController;
 use App\Http\Controllers\Api\External\Activity\WorklogController as ExternalWorklogController;
@@ -46,14 +45,6 @@ use App\Http\Middleware\InitializeTenancyFromRouteOrganization;
 use App\Http\Middleware\ValidatePayloadSignature;
 use Illuminate\Support\Facades\Route;
 
-Route::post('auth/login', LoginController::class)
-    ->middleware('throttle:api-login')
-    ->name('api.auth.login');
-
-Route::post('auth/google/exchange', [GoogleExchangeController::class, 'exchange'])
-    ->middleware('throttle:google-exchange')
-    ->name('api.auth.google.exchange');
-
 Route::post('auth/desktop/token', DesktopTokenController::class)
     ->middleware('throttle:desktop-token')
     ->name('api.auth.desktop.token');
@@ -66,6 +57,10 @@ Route::middleware('auth:sanctum')->group(function (): void {
         ->name('api.auth.signing-key');
 
     Route::post('auth/logout', LogoutController::class)->name('api.auth.logout');
+
+    Route::get('calendar/events', CalendarEventsController::class)
+        ->middleware('throttle:tracker-read')
+        ->name('api.calendar.events.index');
 
     Route::prefix('organizations')
         ->name('api.organizations.')

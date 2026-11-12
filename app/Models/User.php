@@ -25,6 +25,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Support\Stringable;
+use Laravel\Fortify\TwoFactorAuthenticatable;
 use Laravel\Sanctum\HasApiTokens;
 
 /**
@@ -55,6 +56,7 @@ class User extends Authenticatable implements MustVerifyEmail
     /** @use HasFactory<UserFactory> */
     use HasFactory;
     use Notifiable;
+    use TwoFactorAuthenticatable;
 
     public function resolvedTimezone(): string
     {
@@ -76,6 +78,12 @@ class User extends Authenticatable implements MustVerifyEmail
     public function signingKey(): HasOne
     {
         return $this->hasOne(SigningKey::class);
+    }
+
+    /** @return HasOne<GoogleCalendarConnection, $this> */
+    public function googleCalendarConnection(): HasOne
+    {
+        return $this->hasOne(GoogleCalendarConnection::class);
     }
 
     /** @return BelongsTo<Organization, $this> */

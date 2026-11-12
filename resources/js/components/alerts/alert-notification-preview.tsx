@@ -33,7 +33,7 @@ function SummaryRow({
                         {value}
                     </span>
                     <span className="text-[13px]/[18px] font-medium text-muted-foreground">
-                        people
+                        {value === 1 ? 'person' : 'people'}
                     </span>
                 </div>
             )}

@@ -76,7 +76,9 @@ export default function AlertTriggerFields({
                 value={draft.every_hours}
                 options={triggers.everyHours.map((hours) => ({
                     value: hours,
-                    label: hoursLabel(hours),
+                    label: triggers.qa.everyHours.includes(hours)
+                        ? `${hoursLabel(hours)} (QA only)`
+                        : hoursLabel(hours),
                 }))}
                 onChange={(every_hours) => onChange({ every_hours })}
             />
@@ -109,7 +111,9 @@ export default function AlertTriggerFields({
                                 }
                                 aria-invalid={Boolean(errors.thresholds)}
                             />
-                            {`${threshold}%`}
+                            {triggers.qa.thresholds.includes(threshold)
+                                ? `${threshold}% (QA only)`
+                                : `${threshold}%`}
                         </Label>
                     ))}
                 </div>
@@ -131,7 +135,9 @@ export default function AlertTriggerFields({
                 value={String(draft.idle_percent)}
                 options={triggers.idlePercents.map((percent) => ({
                     value: String(percent),
-                    label: `${percent}%`,
+                    label: triggers.qa.idlePercents.includes(percent)
+                        ? `${percent}% (QA only)`
+                        : `${percent}%`,
                 }))}
                 onChange={(value) => onChange({ idle_percent: Number(value) })}
             />
@@ -142,7 +148,9 @@ export default function AlertTriggerFields({
                 value={draft.idle_after_hours}
                 options={triggers.idleAfterHours.map((hours) => ({
                     value: hours,
-                    label: `${hoursLabel(hours)} tracked`,
+                    label: triggers.qa.idleAfterHours.includes(hours)
+                        ? `${hoursLabel(hours)} tracked (QA only)`
+                        : `${hoursLabel(hours)} tracked`,
                 }))}
                 onChange={(idle_after_hours) => onChange({ idle_after_hours })}
             />

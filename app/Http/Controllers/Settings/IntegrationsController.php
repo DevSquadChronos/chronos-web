@@ -11,30 +11,29 @@ use App\Models\OrganizationApiKey;
 use App\Models\TimeDoctorConnection;
 use App\Models\User;
 use App\Services\TimeDoctor\Actions\Connection\ResolvePendingTimeDoctorConnection;
-use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class IntegrationsController
 {
-    use AuthorizesRequests;
-
     public function index(Request $request, ResolvePendingTimeDoctorConnection $resolvePending): Response
     {
         /** @var Organization $organization */
         $organization = tenant();
 
-        $this->authorize('manageIntegrations', $organization);
-
         /** @var User $user */
-        $user = $request->user();
+        $user       = $request->user();
+        $connection = $user->googleCalendarConnection;
+
+        $canManageIntegrations = $user->can('manageIntegrations', $organization);
 
         return Inertia::render('organization-settings/integrations', [
-            'jiraConnected'       => JiraConnection::query()->exists(),
-            'externalApi'         => $this->externalApi(),
-            'timeDoctor'          => $this->timeDoctor(),
-            'timeDoctorCompanies' => $resolvePending->handle($request->session(), $user)?->companyChoices(),
+            'jiraConnected'       => $canManageIntegrations && JiraConnection::query()->exists(),
+            'googleCalendar'      => $connection === null ? null : ['email' => $connection->google_email],
+            'externalApi'         => $canManageIntegrations ? $this->externalApi() : null,
+            'timeDoctor'          => $canManageIntegrations ? $this->timeDoctor() : null,
+            'timeDoctorCompanies' => $canManageIntegrations ? $resolvePending->handle($request->session(), $user)?->companyChoices() : null,
         ]);
     }
 

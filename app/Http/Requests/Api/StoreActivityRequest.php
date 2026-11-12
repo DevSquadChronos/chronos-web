@@ -32,6 +32,8 @@ class StoreActivityRequest extends FormRequest
         return [
             'mouse_activity_percent'    => ['required', 'integer', 'min:0', 'max:100'],
             'keyboard_activity_percent' => ['required', 'integer', 'min:0', 'max:100'],
+            'keystrokes'                => ['nullable', 'integer', 'min:0', 'max:1000000'],
+            'mouse_movements'           => ['nullable', 'integer', 'min:0', 'max:1000000'],
             'captured_at'               => ['required', 'date_format:Y-m-d\TH:i:sP'],
         ];
     }
@@ -60,6 +62,16 @@ class StoreActivityRequest extends FormRequest
     public function keyboardActivityPercent(): int
     {
         return $this->integer('keyboard_activity_percent');
+    }
+
+    public function keystrokes(): ?int
+    {
+        return $this->filled('keystrokes') ? $this->integer('keystrokes') : null;
+    }
+
+    public function mouseMovements(): ?int
+    {
+        return $this->filled('mouse_movements') ? $this->integer('mouse_movements') : null;
     }
 
     public function capturedAt(): CarbonImmutable
