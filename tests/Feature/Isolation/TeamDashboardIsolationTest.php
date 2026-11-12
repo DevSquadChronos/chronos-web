@@ -45,6 +45,7 @@ function seedTeamDashboardOrganization(Organization $organization, User $shared,
 
             foreach (range(1, $idleSamples) as $minute) {
                 Activity::factory()->forSession($sessions[$member->id])->idle()->at($startedAt->addMinutes($minute))->create();
+                Activity::factory()->forSession($sessions[$member->id])->idle()->inMeeting()->at($startedAt->addMinutes(4 + $minute))->create();
             }
         }
 
@@ -89,6 +90,7 @@ test('every section of one organization team dashboard shows none of another org
             'trackedSeconds'  => 1200,
             'manualSeconds'   => 0,
             'idleSeconds'     => 120,
+            'meetingSeconds'  => 120,
             'peopleCount'     => 3,
             'workingNowCount' => 2,
         ])

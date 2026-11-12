@@ -36,7 +36,7 @@ class TeamDashboardWidgets
         };
     }
 
-    /** @return array{trackedSeconds: int, manualSeconds: int, idleSeconds: int, peopleCount: int, workingNowCount: int} */
+    /** @return array{trackedSeconds: int, manualSeconds: int, idleSeconds: int, meetingSeconds: int, peopleCount: int, workingNowCount: int} */
     public function summary(TeamDashboardQueryDTO $query): array
     {
         return $this->teamDashboardPeople->summary($query);

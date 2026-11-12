@@ -131,7 +131,6 @@ export const AVATAR_INITIALS_CLASSES =
     'bg-accent font-bold tracking-[0.02em] text-tekhelet dark:bg-accent dark:text-thistle';
 
 export const UNAVAILABLE_METRICS: {
-    readonly meetingSeconds: number;
     readonly productiveSeconds: number;
     readonly unproductiveSeconds: number;
     readonly mobileSeconds: number;
@@ -139,7 +138,6 @@ export const UNAVAILABLE_METRICS: {
     readonly topUnproductiveUsage: readonly DashboardUsageItem[];
     readonly topUnratedUsage: readonly DashboardUsageItem[];
 } = {
-    meetingSeconds: 0,
     productiveSeconds: 0,
     unproductiveSeconds: 0,
     mobileSeconds: 0,

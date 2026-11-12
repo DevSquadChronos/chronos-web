@@ -208,8 +208,10 @@ export type OverviewPerson = {
     role: string | null;
     trackedSeconds: number;
     idleSeconds: number;
+    meetingSeconds: number;
     manualSeconds: number;
     idlePercent: number;
+    meetingPercent: number;
     manualPercent: number;
     activityPercent: number | null;
     expectedSeconds: number;
@@ -223,8 +225,10 @@ export type OverviewReport = {
     totals: {
         trackedSeconds: number;
         idleSeconds: number;
+        meetingSeconds: number;
         manualSeconds: number;
         idlePercent: number;
+        meetingPercent: number;
         manualPercent: number;
         activityPercent: number | null;
         belowCount: number;

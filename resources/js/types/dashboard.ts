@@ -74,6 +74,7 @@ export type TeamDashboardSummary = {
     trackedSeconds: number;
     manualSeconds: number;
     idleSeconds: number;
+    meetingSeconds: number;
     peopleCount: number;
     workingNowCount: number;
 };
@@ -87,6 +88,7 @@ export type TeamDashboardPersonRow = {
     trackedSeconds: number;
     manualSeconds: number;
     idleSeconds: number;
+    meetingSeconds: number;
     daysAbsent: number;
 };
 
