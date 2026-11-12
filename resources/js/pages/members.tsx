@@ -153,13 +153,9 @@ export default function Members({
                 }
             />
 
-            <Tabs
-                value={tab}
-                onValueChange={handleTabChange}
-                className="gap-[18px]"
-            >
+            <Tabs value={tab} onValueChange={handleTabChange} className="gap-5">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                    <TabsList>
+                    <TabsList variant="segment">
                         <TabsTrigger value="all">All</TabsTrigger>
                         <TabsTrigger value="active">Active</TabsTrigger>
                         <TabsTrigger value="pending">Pending</TabsTrigger>

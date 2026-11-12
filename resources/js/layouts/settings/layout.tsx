@@ -44,6 +44,7 @@ export default function SettingsLayout({
             <Tabs value={activeTab ?? ''}>
                 <TabsList
                     aria-label="Settings"
+                    variant="segment"
                     className="max-w-full flex-wrap"
                 >
                     {tabs.map((tab) => (
