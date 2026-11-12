@@ -236,3 +236,41 @@ test('reported details never reach the page', function (): void {
     expect($report['totalEvents'])->toBe(1)
         ->and(json_encode($report))->not->toContain('s3cr3t');
 });
+
+test('a product manager counts only the people they manage while the owner counts everyone', function (): void {
+    ['manager' => $manager, 'organization' => $organization] = reportsManagerOrganization();
+
+    $owner = $organization->users()->where('name', 'Olivia Owner')->firstOrFail();
+    $alice = $organization->users()->where('name', 'Alice Peer')->firstOrFail();
+    $bob   = $organization->users()->where('name', 'Bob Stranger')->firstOrFail();
+
+    suspiciousEvents($organization, $alice, 'externalDevice', 2);
+    suspiciousEvents($organization, $manager, 'gitRemoteChanged');
+    suspiciousEvents($organization, $bob, 'suspiciousCommand', 5);
+
+    $managerReport = suspiciousActivityReport($manager);
+    $ownerReport   = suspiciousActivityReport($owner);
+
+    expect($managerReport['totalEvents'])->toBe(3)
+        ->and($managerReport['usersInScope'])->toBe(2)
+        ->and(array_column($managerReport['people'], 'name'))->toBe(['Alice Peer', 'Pat Manager'])
+        ->and(suspiciousPatternCounts($managerReport)['suspicious_command'])->toBe(0)
+        ->and($ownerReport['totalEvents'])->toBe(8)
+        ->and($ownerReport['usersInScope'])->toBe(4)
+        ->and(array_column($ownerReport['people'], 'name'))->toBe(['Bob Stranger', 'Alice Peer', 'Pat Manager']);
+});
+
+test('a product manager cannot reach an unmanaged person through the person filter', function (): void {
+    ['manager' => $manager, 'organization' => $organization] = reportsManagerOrganization();
+
+    $alice = $organization->users()->where('name', 'Alice Peer')->firstOrFail();
+    $bob   = $organization->users()->where('name', 'Bob Stranger')->firstOrFail();
+
+    suspiciousEvents($organization, $alice, 'externalDevice');
+    suspiciousEvents($organization, $bob, 'suspiciousCommand', 5);
+
+    $report = suspiciousActivityReport($manager, ['person' => [$bob->id]]);
+
+    expect(array_column($report['people'], 'name'))->not->toContain('Bob Stranger')
+        ->and(suspiciousPatternCounts($report)['suspicious_command'])->toBe(0);
+});

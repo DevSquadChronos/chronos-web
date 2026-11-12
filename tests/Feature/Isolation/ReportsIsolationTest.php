@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 use App\Models\Project;
 use App\Models\Role;
+use App\Models\SuspiciousActivityEvent;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Carbon\CarbonImmutable;
@@ -262,4 +263,22 @@ test('a user of one organization cannot export the hours by project of another',
     actingAs($ownerA)
         ->get(reportsHoursByProjectExportUrl($ownerB->currentOrganization))
         ->assertNotFound();
+});
+
+test('suspicious activity never counts another organization', function (): void {
+    ['owner' => $ownerA, 'organization' => $organizationA] = reportsOrganization();
+
+    $ownerB        = User::factory()->withOrganization(role: DefaultOrganizationRoles::OWNER)->create(['name' => 'Bella Boss']);
+    $organizationB = $ownerB->currentOrganization;
+    $devB          = reportsMember($organizationB, 'Bruno Dev');
+    $devA          = reportsMember($organizationA, 'Alice Dev');
+    $startedAt     = CarbonImmutable::parse('2026-10-21 09:00:00', 'UTC');
+
+    $organizationA->run(fn() => SuspiciousActivityEvent::factory()->by($devA)->externalDevice()->at($startedAt)->create());
+    $organizationB->run(fn() => SuspiciousActivityEvent::factory()->count(3)->by($devB)->suspiciousCommand()->at($startedAt)->create());
+
+    $report = reportsSlot($ownerA, 'suspiciousActivity', ['tab' => 'suspicious-activity', 'person' => [$devB->id]]);
+
+    expect($report['totalEvents'])->toBe(1)
+        ->and(array_column($report['people'], 'name'))->toBe(['Alice Dev']);
 });
