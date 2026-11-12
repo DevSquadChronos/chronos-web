@@ -14,7 +14,6 @@ use function Pest\Laravel\actingAs;
 beforeEach(function (): void {
     Notification::fake();
     Mail::fake();
-    $this->withoutVite();
 });
 
 function timeDoctorPageRoute(object $organization): string
