@@ -21,6 +21,7 @@ import TimeByProjectChart from '@/components/dashboard/admin/time-by-project-cha
 import TotalTrackedValue from '@/components/dashboard/admin/total-tracked-value';
 import DashboardSwitcher from '@/components/dashboard/dashboard-switcher';
 import GetStartedCard from '@/components/get-started-card';
+import PageHeader from '@/components/page-header';
 import { useAdminDashboardView } from '@/hooks/use-admin-dashboard-view';
 import { resolveDateRange } from '@/lib/resolve-date-range';
 import { cn } from '@/lib/utils';
@@ -82,30 +83,22 @@ export default function AdminDashboard() {
         <>
             <Head title="Dashboard" />
 
-            <div className="flex flex-col gap-6 @min-[1024px]:flex-row @min-[1024px]:items-end @min-[1024px]:justify-between">
-                <div className="flex flex-col gap-4">
-                    <div>
-                        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                            <h1 className="text-2xl font-bold">
-                                Admin dashboard
-                            </h1>
-                            <DashboardSwitcher
-                                current="admin"
-                                organization={organization}
-                            />
-                        </div>
-                        <p className="mt-2 text-muted-foreground">
-                            {SCOPE_SUBTITLES[scope]} over the last {range} days.
-                        </p>
-                    </div>
-                </div>
-
-                <DashboardRangeTabs
-                    range={range}
-                    onRangeChange={selectRange}
-                    className="w-full @min-[1024px]:w-fit"
-                />
-            </div>
+            <PageHeader
+                title="Admin dashboard"
+                description={`${SCOPE_SUBTITLES[scope]} over the last ${range} days.`}
+                badges={
+                    <DashboardSwitcher
+                        current="admin"
+                        organization={organization}
+                    />
+                }
+                actions={
+                    <DashboardRangeTabs
+                        range={range}
+                        onRangeChange={selectRange}
+                    />
+                }
+            />
 
             <GetStartedCard />
 

@@ -150,8 +150,6 @@ export default function WorkHours() {
         <>
             <Head title="Work hours" />
 
-            <h1 className="sr-only">Work hours</h1>
-
             <div className="flex max-w-3xl flex-col gap-4">
                 <Form
                     {...WorkHoursController.update.form({ organization })}
