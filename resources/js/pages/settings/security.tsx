@@ -37,8 +37,6 @@ export default function Security({
         <>
             <Head title="Security settings" />
 
-            <h1 className="sr-only">Security settings</h1>
-
             {requiredByOrganizations.length > 0 && (
                 <div
                     role="status"

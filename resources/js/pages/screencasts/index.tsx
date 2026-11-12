@@ -3,6 +3,7 @@ import { Filter, Monitor, Trash2, UserIcon } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import SectionEmptyState from '@/components/dashboard/section-empty-state';
+import PageHeader from '@/components/page-header';
 import PaginationFooter from '@/components/pagination-footer';
 import ActivityBar from '@/components/screencasts/activity-bar';
 import DeleteCapturesDialog, {
@@ -473,15 +474,10 @@ export default function ScreencastsIndex({
         <div className="flex flex-col gap-5">
             <Head title="Screencasts" />
 
-            <header className="flex flex-col gap-1">
-                <h1 className="text-3xl/9 font-extrabold tracking-[-0.025em] text-foreground">
-                    Screencasts
-                </h1>
-                <p className="text-sm/5 font-medium text-muted-foreground">
-                    {memberName} · {periodLabel} ·{' '}
-                    {formatDashboardDuration(trackedSeconds)} tracked
-                </p>
-            </header>
+            <PageHeader
+                title="Screencasts"
+                description={`${memberName} · ${periodLabel} · ${formatDashboardDuration(trackedSeconds)} tracked`}
+            />
 
             <div role="toolbar" className="flex flex-wrap items-center gap-3">
                 {members !== null && (
