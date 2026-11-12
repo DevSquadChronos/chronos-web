@@ -6,6 +6,7 @@ namespace App\Models;
 
 use App\Builders\OrganizationsBuilder;
 use App\Support\DefaultOrganizationRoles;
+use Carbon\CarbonInterface;
 use Database\Factories\OrganizationFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -26,6 +27,7 @@ use Stancl\Tenancy\Database\TenantScope;
  * @property string $name
  * @property string $slug
  * @property string $expected_weekly_hours
+ * @property CarbonInterface|null $two_factor_required_at
  * @property array<string, mixed>|null $data
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -76,12 +78,25 @@ class Organization extends Tenant
     /** @return array<int, string> */
     public static function getCustomColumns(): array
     {
-        return ['id', 'name', 'slug', 'expected_weekly_hours', 'created_at', 'updated_at'];
+        return ['id', 'name', 'slug', 'expected_weekly_hours', 'two_factor_required_at', 'created_at', 'updated_at'];
+    }
+
+    /** @return array<string, string> */
+    protected function casts(): array
+    {
+        return [
+            'two_factor_required_at' => 'datetime',
+        ];
     }
 
     public function expectedWeeklyHours(): float
     {
         return (float) $this->expected_weekly_hours;
+    }
+
+    public function requiresTwoFactor(): bool
+    {
+        return $this->two_factor_required_at !== null;
     }
 
     public function dashboardUrl(): string
