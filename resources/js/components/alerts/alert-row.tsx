@@ -21,6 +21,7 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Switch } from '@/components/ui/switch';
+import { TableCell, TableRow } from '@/components/ui/table';
 import { SHEET_VISIT, alertActionVisit } from '@/lib/alerts';
 import { edit as alertsEdit, duplicate, pause, resume } from '@/routes/alerts';
 import type {
@@ -104,8 +105,8 @@ export default function AlertRow({
         );
 
     return (
-        <tr className="relative h-[68px] border-t border-divider text-[13px]/[18px] font-medium text-body transition-colors first:border-t-0 focus-within:bg-accent/60 hover:bg-accent/60">
-            <td className={ALERT_CELL_CLASSES}>
+        <TableRow className="relative h-[68px] focus-within:bg-accent/60 hover:bg-accent/60">
+            <TableCell className="py-3">
                 <Link
                     href={editUrl}
                     {...SHEET_VISIT}
@@ -113,33 +114,33 @@ export default function AlertRow({
                 >
                     <TwoLine title={alert.name} meta={alert.triggerSummary} />
                 </Link>
-            </td>
-            <td className={ALERT_CELL_CLASSES}>
+            </TableCell>
+            <TableCell className="py-3">
                 <Badge variant="tint" className="max-w-full">
                     <TypeIcon aria-hidden="true" />
                     <span className="truncate">{alert.typeLabel}</span>
                 </Badge>
-            </td>
-            <td className={ALERT_CELL_CLASSES}>
+            </TableCell>
+            <TableCell className="py-3">
                 <TwoLine
                     title={alert.projectsLabel}
                     meta={`${alert.peopleLabel} · reaches ${alert.reachLabel}`}
                 />
-            </td>
-            <td className={ALERT_CELL_CLASSES}>
+            </TableCell>
+            <TableCell className="py-3">
                 <span className="block truncate" title={alert.notifiesLabel}>
                     {alert.notifiesLabel}
                 </span>
-            </td>
-            <td className={`${ALERT_CELL_CLASSES} relative z-10`}>
+            </TableCell>
+            <TableCell className="relative z-10 py-3">
                 <Switch
                     checked={alert.active}
                     onCheckedChange={setActive}
                     aria-label={`${alert.active ? 'Pause' : 'Resume'} ${alert.name}`}
                     className="h-4 w-7 [&>span]:size-3 [&>span[data-state=checked]]:translate-x-3.5"
                 />
-            </td>
-            <td className={`${ALERT_CELL_CLASSES} relative z-10`}>
+            </TableCell>
+            <TableCell className="relative z-10 py-3">
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                         <Button type="button" variant="ghost" size="icon-sm">
@@ -178,7 +179,7 @@ export default function AlertRow({
                         </DropdownMenuItem>
                     </DropdownMenuContent>
                 </DropdownMenu>
-            </td>
-        </tr>
+            </TableCell>
+        </TableRow>
     );
 }

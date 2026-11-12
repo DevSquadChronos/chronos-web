@@ -48,7 +48,7 @@ class GoogleAuthController
         }
 
         try {
-            $user = $this->resolveGoogleUser->handle($googleUser, createIfMissing: true);
+            $user = $this->resolveGoogleUser->handle($googleUser);
         } catch (Throwable $e) {
             report($e);
 
@@ -57,6 +57,10 @@ class GoogleAuthController
 
         if (!$user instanceof User) {
             return $this->failed($intent);
+        }
+
+        if ($user->hasEnabledTwoFactorAuthentication()) {
+            return $this->challengeTwoFactor($user);
         }
 
         Auth::login($user, remember: true);
@@ -70,6 +74,17 @@ class GoogleAuthController
         }
 
         return redirect()->intended(route('home', absolute: false));
+    }
+
+    private function challengeTwoFactor(User $user): RedirectResponse
+    {
+        if (app(SelfJoinOffer::class)->existsFor($user)) {
+            session(['url.intended' => route('join.create')]);
+        }
+
+        session(['login.id' => $user->getKey(), 'login.remember' => true]);
+
+        return redirect()->route('two-factor.login');
     }
 
     private function failed(string $intent): RedirectResponse

@@ -24,7 +24,7 @@ class TelescopeServiceProvider extends TelescopeApplicationServiceProvider
         $isLocal = $this->app->environment('local');
 
         Telescope::filter(function (IncomingEntry $entry) use ($isLocal) {
-            if ($entry->type === 'request' && $this->isExcludedAuthApiRequest($entry)) {
+            if ($entry->type === 'request' && $this->isExcludedAuthRequest($entry)) {
                 return false;
             }
 
@@ -37,11 +37,14 @@ class TelescopeServiceProvider extends TelescopeApplicationServiceProvider
         });
     }
 
-    private function isExcludedAuthApiRequest(IncomingEntry $entry): bool
+    private function isExcludedAuthRequest(IncomingEntry $entry): bool
     {
         $uri = (string) ($entry->content['uri'] ?? '');
 
-        return str_starts_with($uri, 'api/auth/');
+        return str_starts_with($uri, 'api/auth/')
+            || str_starts_with($uri, 'user/two-factor')
+            || str_starts_with($uri, 'user/confirmed-two-factor')
+            || str_starts_with($uri, 'two-factor-challenge');
     }
 
     /**
@@ -49,8 +52,8 @@ class TelescopeServiceProvider extends TelescopeApplicationServiceProvider
      */
     protected function hideSensitiveRequestDetails(): void
     {
-        Telescope::hideRequestParameters(['password', 'token', 'client_secret', 'code', 'access_token', 'refresh_token', 'url', 'previous_url']);
-        Telescope::hideResponseParameters(['client_secret', 'code', 'access_token', 'refresh_token']);
+        Telescope::hideRequestParameters(['password', 'token', 'client_secret', 'code', 'access_token', 'refresh_token', 'url', 'previous_url', 'recovery_code']);
+        Telescope::hideResponseParameters(['client_secret', 'code', 'access_token', 'refresh_token', 'secretKey', 'svg', 'url']);
 
         if ($this->app->environment('local')) {
             return;

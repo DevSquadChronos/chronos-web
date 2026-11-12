@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
+use PragmaRX\Google2FA\Google2FA;
 
 /**
  * A fresh PKCE pair. The verifier never leaves the client; only the S256
@@ -118,6 +119,51 @@ test('a guest who signs in with google returns to the authorize request', functi
     $this->get($url)->assertRedirect(route('login'));
 
     $this->get(route('auth.google.callback'))->assertRedirect($url);
+});
+
+test('a guest with two-factor enabled must pass the challenge before returning to the authorize request', function (): void {
+    $user = User::factory()->withTwoFactor('JBSWY3DPEHPK3PXP')->create([
+        'email'    => 'member@example.com',
+        'password' => Hash::make('password'),
+    ]);
+
+    $url = authorizeUrl();
+
+    $this->get($url)->assertRedirect(route('login'));
+
+    $this->post(route('login.store'), [
+        'email'    => 'member@example.com',
+        'password' => 'password',
+    ])->assertRedirect(route('two-factor.login'));
+
+    $this->assertGuest();
+
+    $this->post(route('two-factor.login.store'), ['code' => (new Google2FA())->getCurrentOtp('JBSWY3DPEHPK3PXP')])
+        ->assertRedirect($url);
+
+    $this->assertAuthenticatedAs($user);
+});
+
+test('a guest with two-factor enabled who signs in with google must pass the challenge before returning to the authorize request', function (): void {
+    $user = User::factory()->withTwoFactor('JBSWY3DPEHPK3PXP')->create([
+        'google_id'               => 'google-123',
+        'current_organization_id' => null,
+    ]);
+
+    mockGoogleUser('google-123', $user->email, $user->name);
+
+    $url = authorizeUrl();
+
+    $this->get($url)->assertRedirect(route('login'));
+
+    $this->get(route('auth.google.callback'))->assertRedirect(route('two-factor.login'));
+
+    $this->assertGuest();
+
+    $this->post(route('two-factor.login.store'), ['code' => (new Google2FA())->getCurrentOtp('JBSWY3DPEHPK3PXP')])
+        ->assertRedirect($url);
+
+    $this->assertAuthenticatedAs($user);
 });
 
 test('a guest completing a pending invitation returns to the authorize request', function (): void {

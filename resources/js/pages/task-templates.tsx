@@ -1,6 +1,7 @@
 import { Head, usePage } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
+import PageHeader from '@/components/page-header';
 import CreateTaskTemplateSheet from '@/components/task-templates/create-task-template-sheet';
 import TaskTemplatesTable from '@/components/task-templates/task-templates-table';
 import { Button } from '@/components/ui/button';
@@ -32,22 +33,16 @@ export default function TaskTemplates({ taskTemplates, filters }: Props) {
         <>
             <Head title="Task Templates" />
 
-            <div className="flex flex-col gap-3 @min-[1024px]:flex-row @min-[1024px]:items-center @min-[1024px]:justify-between">
-                <div>
-                    <h1 className="text-2xl font-bold">Task Templates</h1>
-                    <p className="mt-2 text-muted-foreground">
-                        Reusable sets of tasks you can apply to any project.
-                    </p>
-                </div>
-
-                <Button
-                    onClick={() => setCreateOpen(true)}
-                    className="w-full @min-[1024px]:w-fit"
-                >
-                    <Plus />
-                    New template
-                </Button>
-            </div>
+            <PageHeader
+                title="Task Templates"
+                description="Reusable sets of tasks you can apply to any project."
+                actions={
+                    <Button size="sm" onClick={() => setCreateOpen(true)}>
+                        <Plus />
+                        New template
+                    </Button>
+                }
+            />
 
             {currentOrganization && (
                 <TaskTemplatesTable

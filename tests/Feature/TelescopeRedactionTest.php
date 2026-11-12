@@ -10,3 +10,10 @@ test('telescope hides git remote urls so reported credentials are never recorded
 
     expect(Telescope::$hiddenRequestParameters)->toContain('url', 'previous_url');
 });
+
+test('telescope hides two-factor recovery codes and secrets', function (): void {
+    app()->register(TelescopeServiceProvider::class);
+
+    expect(Telescope::$hiddenRequestParameters)->toContain('recovery_code')
+        ->and(Telescope::$hiddenResponseParameters)->toContain('secretKey', 'svg', 'url');
+});

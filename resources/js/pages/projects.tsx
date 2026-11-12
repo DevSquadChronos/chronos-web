@@ -1,6 +1,7 @@
 import { Head, usePage } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
+import PageHeader from '@/components/page-header';
 import ArchiveProjectDialog from '@/components/projects/archive-project-dialog';
 import CreateProjectSheet from '@/components/projects/create-project-sheet';
 import EditProjectSheet from '@/components/projects/edit-project-sheet';
@@ -90,21 +91,16 @@ export default function Projects({
         <>
             <Head title="Projects" />
 
-            <div className="mb-1 flex items-start justify-between gap-4">
-                <div className="flex flex-col gap-1">
-                    <h1 className="text-3xl/9 font-extrabold tracking-[-0.025em]">
-                        Projects
-                    </h1>
-                    <p className="text-sm font-medium text-muted-foreground">
-                        {counts.active} active · {counts.archived} archived
-                    </p>
-                </div>
-
-                <Button size="sm" onClick={() => setCreateOpen(true)}>
-                    <Plus />
-                    New project
-                </Button>
-            </div>
+            <PageHeader
+                title="Projects"
+                description={`${counts.active} active · ${counts.archived} archived`}
+                actions={
+                    <Button size="sm" onClick={() => setCreateOpen(true)}>
+                        <Plus />
+                        New project
+                    </Button>
+                }
+            />
 
             {isEmptyOrganization ? (
                 <ProjectsEmptyState onCreate={() => setCreateOpen(true)} />

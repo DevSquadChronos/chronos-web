@@ -119,8 +119,6 @@ export default function Monitoring({
         <>
             <Head title="Monitoring settings" />
 
-            <h1 className="sr-only">Monitoring settings</h1>
-
             <Tabs
                 value={section}
                 onValueChange={setSection}
