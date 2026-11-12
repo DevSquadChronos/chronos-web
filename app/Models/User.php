@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Models;
 
+use App\Actions\Users\GenerateAvatarUrl;
 use App\Builders\UsersBuilder;
 use App\Models\Traits\HandleOrganizationPermissions;
 use App\Models\Traits\HandlePermissions;
@@ -14,6 +15,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -35,6 +37,7 @@ use Laravel\Sanctum\HasApiTokens;
  * @property string $email
  * @property string|null $google_id
  * @property string|null $avatar
+ * @property string|null $avatar_path
  * @property Carbon|null $email_verified_at
  * @property string|null $timezone
  * @property string|null $password
@@ -47,7 +50,7 @@ use Laravel\Sanctum\HasApiTokens;
  * @property-read OrganizationUser $pivot
  */
 #[Fillable(['name', 'email', 'password', 'google_id', 'avatar', 'current_organization_id', 'email_verified_at', 'timezone'])]
-#[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
+#[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token', 'avatar_path'])]
 class User extends Authenticatable implements MustVerifyEmail
 {
     use HandleOrganizationPermissions;
@@ -150,6 +153,21 @@ class User extends Authenticatable implements MustVerifyEmail
             ->where('user_id', $this->id)
             ->pluck('project_id')
             ->all();
+    }
+
+    /**
+     * The icon to display: the signed URL of an uploaded file when there is one,
+     * otherwise the Google photo URL stored by the Google sign-in.
+     *
+     * @return Attribute<string|null, never>
+     */
+    protected function avatar(): Attribute
+    {
+        return Attribute::get(
+            fn(?string $googleUrl, array $attributes): ?string => isset($attributes['avatar_path'])
+                ? app(GenerateAvatarUrl::class)->handle($attributes['avatar_path'])
+                : $googleUrl
+        );
     }
 
     protected function casts(): array

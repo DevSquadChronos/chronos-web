@@ -39,6 +39,13 @@ class UserFactory extends Factory
         ]);
     }
 
+    public function withUploadedAvatar(string $path = 'avatars/1/test.webp'): static
+    {
+        return $this->state(fn(array $attributes) => [
+            'avatar_path' => $path,
+        ]);
+    }
+
     public function withTwoFactor(string $secret = 'JBSWY3DPEHPK3PXP'): static
     {
         return $this->withPendingTwoFactor($secret)->state(fn(array $attributes) => [
@@ -72,7 +79,7 @@ class UserFactory extends Factory
 
     public function withOrganization(?string $name = null, string $role = DefaultOrganizationRoles::OWNER): static
     {
-        return $this->afterCreating(function (User $user) use ($name, $role) {
+        return $this->afterCreating(function (User $user) use ($name, $role): void {
             $organization = Organization::factory()->create(
                 $name === null ? [] : ['name' => $name]
             );
@@ -85,7 +92,7 @@ class UserFactory extends Factory
 
     public function withOrganizationPermission(OrganizationPermission $permission): static
     {
-        return $this->afterCreating(function (User $user) use ($permission) {
+        return $this->afterCreating(function (User $user) use ($permission): void {
             $organization = Organization::query()->findOrFail($user->current_organization_id);
 
             $organization->roles()
