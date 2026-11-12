@@ -41,6 +41,7 @@ export default function ManualTaskTab({
                             <Label htmlFor="create-task-title">Title</Label>
                             <Input
                                 id="create-task-title"
+                                maxLength={255}
                                 type="text"
                                 required
                                 autoFocus
@@ -60,6 +61,7 @@ export default function ManualTaskTab({
                             </Label>
                             <Textarea
                                 id="create-task-description"
+                                maxLength={1000}
                                 name="description"
                                 rows={3}
                                 placeholder="What needs to be done?"

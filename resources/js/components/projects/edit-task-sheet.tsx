@@ -94,6 +94,7 @@ export default function EditTaskSheet({
                         <Label htmlFor="edit-task-title">Title</Label>
                         <Input
                             id="edit-task-title"
+                            maxLength={255}
                             type="text"
                             required
                             autoFocus
@@ -113,6 +114,7 @@ export default function EditTaskSheet({
                         </Label>
                         <Textarea
                             id="edit-task-description"
+                            maxLength={1000}
                             rows={3}
                             value={description}
                             onChange={(event) =>

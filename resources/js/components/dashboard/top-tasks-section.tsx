@@ -1,5 +1,6 @@
 import { usePage } from '@inertiajs/react';
 import { NothingToShowYet } from '@/components/dashboard/section-empty-state';
+import TruncatedText from '@/components/truncated-text';
 import { formatDashboardDuration } from '@/lib/dashboard';
 import type { DashboardTopTasks } from '@/types/dashboard';
 
@@ -22,15 +23,16 @@ export default function TopTasksSection({ quietBody }: Props) {
         <ul className="flex flex-col">
             {topTasks.tasks.map((task) => (
                 <li key={task.key} className="flex items-center gap-3 py-3">
-                    <span className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">
-                        {task.title ?? 'No task'}
-                    </span>
+                    <TruncatedText
+                        text={task.title ?? 'No task'}
+                        className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground"
+                    />
                     <span className="inline-flex h-5 max-w-40 min-w-0 items-center gap-1.5 rounded-full bg-accent px-1.5 text-xs font-bold tracking-[0.08em] text-tekhelet uppercase dark:text-thistle">
                         <span
                             aria-hidden="true"
                             className="size-1.5 shrink-0 rounded-full bg-current"
                         />
-                        <span className="truncate">{task.projectName}</span>
+                        <TruncatedText text={task.projectName} />
                     </span>
                     <span className="min-w-[7ch] text-right text-sm font-semibold text-foreground tabular-nums">
                         {formatDashboardDuration(task.seconds)}

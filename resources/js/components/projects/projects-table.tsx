@@ -8,6 +8,7 @@ import {
     SearchX,
 } from 'lucide-react';
 import PaginationFooter from '@/components/pagination-footer';
+import TruncatedText from '@/components/truncated-text';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -279,19 +280,17 @@ export default function ProjectsTable({
                         <TableRow key={project.id}>
                             <TableCell>
                                 <span className="flex min-w-0 flex-col gap-0.5">
-                                    <span
+                                    <TruncatedText
+                                        text={project.name}
                                         className="truncate text-sm/5 font-semibold text-foreground"
-                                        title={project.name}
-                                    >
-                                        {project.name}
-                                    </span>
-                                    <span
+                                    />
+                                    <TruncatedText
+                                        text={
+                                            project.description ??
+                                            'No description'
+                                        }
                                         className="truncate text-muted-foreground"
-                                        title={project.description ?? undefined}
-                                    >
-                                        {project.description ??
-                                            'No description'}
-                                    </span>
+                                    />
                                 </span>
                             </TableCell>
                             <TableCell>
