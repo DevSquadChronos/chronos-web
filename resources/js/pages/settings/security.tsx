@@ -22,8 +22,6 @@ export default function Security({ passwordRules, hasPassword }: Props) {
         <>
             <Head title="Security settings" />
 
-            <h1 className="sr-only">Security settings</h1>
-
             <Form
                 {...SecurityController.update.form()}
                 options={{

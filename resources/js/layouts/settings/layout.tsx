@@ -1,6 +1,6 @@
 import { Link } from '@inertiajs/react';
 import type { PropsWithChildren } from 'react';
-import Heading from '@/components/heading';
+import PageHeader from '@/components/page-header';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { edit as editAppearance } from '@/routes/appearance';
@@ -35,15 +35,16 @@ export default function SettingsLayout({
         .url;
 
     return (
-        <div>
-            <Heading
+        <div className="flex flex-col gap-4">
+            <PageHeader
                 title="Account settings"
                 description="Manage your profile and account settings"
             />
 
-            <Tabs value={activeTab ?? ''} className="mb-6">
+            <Tabs value={activeTab ?? ''}>
                 <TabsList
                     aria-label="Settings"
+                    variant="segment"
                     className="max-w-full flex-wrap"
                 >
                     {tabs.map((tab) => (

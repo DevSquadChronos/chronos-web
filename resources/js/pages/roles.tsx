@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import CustomRoleSheet from '@/components/custom-role-sheet';
 import DeleteRoleDialog from '@/components/delete-role-dialog';
+import PageHeader from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
@@ -139,22 +140,22 @@ export default function Roles({ permissions, roles }: Props) {
         <>
             <Head title="Role permissions" />
 
-            <div className="flex flex-col gap-4 @min-[640px]:flex-row @min-[640px]:items-center @min-[640px]:justify-between">
-                <div>
-                    <h1 className="text-xl font-semibold tracking-[-0.5px] text-slate-900 dark:text-slate-50">
-                        Roles
-                    </h1>
-                    <p className="pt-0.5 text-sm text-slate-400">
-                        See what each role can do in your organization
-                    </p>
-                </div>
-                {can.organization.manageRoles && (
-                    <Button type="button" onClick={openCreateRoleDialog}>
-                        <Plus />
-                        Create Role
-                    </Button>
-                )}
-            </div>
+            <PageHeader
+                title="Roles"
+                description="See what each role can do in your organization"
+                actions={
+                    can.organization.manageRoles && (
+                        <Button
+                            type="button"
+                            size="sm"
+                            onClick={openCreateRoleDialog}
+                        >
+                            <Plus />
+                            Create Role
+                        </Button>
+                    )
+                }
+            />
 
             <CustomRoleSheet
                 open={createRoleDialogOpen}
@@ -222,7 +223,7 @@ export default function Roles({ permissions, roles }: Props) {
                                         className={
                                             !role.isLocked &&
                                             can.organization.manageRoles
-                                                ? 'cursor-pointer underline decoration-slate-400/50 decoration-dotted underline-offset-4'
+                                                ? 'cursor-pointer underline decoration-white/50 decoration-dotted underline-offset-4'
                                                 : undefined
                                         }
                                         onClick={() => {
@@ -245,7 +246,7 @@ export default function Roles({ permissions, roles }: Props) {
                                                 type="button"
                                                 aria-label={`Delete ${role.label}`}
                                                 data-test="delete-role-button"
-                                                className="ml-1.5 inline-flex cursor-pointer align-middle text-slate-400 hover:text-danger-500"
+                                                className="ml-1.5 inline-flex cursor-pointer align-middle text-white/60 hover:text-danger-400"
                                                 onClick={() =>
                                                     setDeletingRole(role)
                                                 }
