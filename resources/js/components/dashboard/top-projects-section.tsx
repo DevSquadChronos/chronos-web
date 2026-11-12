@@ -8,6 +8,7 @@ import SectionCard, {
     TableSkeleton,
 } from '@/components/dashboard/section-card';
 import { NothingToShowYet } from '@/components/dashboard/section-empty-state';
+import TruncatedText from '@/components/truncated-text';
 import {
     TableBody,
     TableCell,
@@ -63,9 +64,7 @@ function ProjectsTable({
                                             ),
                                         )}
                                     />
-                                    <span className="truncate">
-                                        {slice.label}
-                                    </span>
+                                    <TruncatedText text={slice.label} />
                                 </span>
                             </TableCell>
                             <TableCell className="text-right font-semibold text-foreground tabular-nums">

@@ -140,6 +140,7 @@ export default function EditTaskTemplateSheet({
                         </Label>
                         <Input
                             id="edit-task-template-name"
+                            maxLength={255}
                             type="text"
                             required
                             autoFocus
@@ -159,6 +160,7 @@ export default function EditTaskTemplateSheet({
                         </Label>
                         <Textarea
                             id="edit-task-template-description"
+                            maxLength={1000}
                             rows={3}
                             value={description}
                             onChange={(event) =>
@@ -184,6 +186,7 @@ export default function EditTaskTemplateSheet({
                                     <Input
                                         type="text"
                                         value={task.title}
+                                        maxLength={255}
                                         onChange={(event) =>
                                             updateTask(
                                                 index,
@@ -213,6 +216,7 @@ export default function EditTaskTemplateSheet({
                                 <Textarea
                                     rows={2}
                                     value={task.description}
+                                    maxLength={1000}
                                     onChange={(event) =>
                                         updateTask(
                                             index,

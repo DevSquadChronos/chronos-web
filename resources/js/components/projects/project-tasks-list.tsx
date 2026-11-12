@@ -1,4 +1,5 @@
 import { MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
+import TruncatedText from '@/components/truncated-text';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -36,21 +37,17 @@ export default function ProjectTasksList({
                 >
                     <div className="min-w-0 flex-1">
                         <p className="flex min-w-0 items-center gap-2 text-sm font-medium">
-                            <span className="truncate" title={task.title}>
-                                {task.title}
-                            </span>
+                            <TruncatedText text={task.title} />
                             {task.jiraKey !== null && (
                                 <Badge variant="primary" className="shrink-0">
                                     Jira {task.jiraKey}
                                 </Badge>
                             )}
                         </p>
-                        <p
+                        <TruncatedText
+                            text={task.description ?? 'No description.'}
                             className="truncate text-sm text-muted-foreground"
-                            title={task.description ?? undefined}
-                        >
-                            {task.description ?? 'No description.'}
-                        </p>
+                        />
                     </div>
 
                     {task.storyPoints !== null && (

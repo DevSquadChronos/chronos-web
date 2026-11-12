@@ -15,6 +15,7 @@ import {
     PopoverContent,
     PopoverTrigger,
 } from '@/components/ui/popover';
+import TruncatedText from '@/components/truncated-text';
 import { usePortalContainer } from '@/hooks/use-portal-container';
 import { cn } from '@/lib/utils';
 
@@ -90,9 +91,9 @@ export function Combobox({
                 >
                     <span className="flex min-w-0 items-center gap-2">
                         {triggerIcon ?? selectedOption?.icon}
-                        <span className="truncate">
-                            {selectedOption?.label ?? placeholder}
-                        </span>
+                        <TruncatedText
+                            text={selectedOption?.label ?? placeholder}
+                            />
                     </span>
                     <ChevronsUpDownIcon className="ml-2 size-4 shrink-0 opacity-50" />
                 </button>
@@ -139,9 +140,7 @@ export function Combobox({
                                     >
                                         <div className="flex min-w-0 flex-1 items-center gap-1">
                                             {option.icon}
-                                            <p className="truncate">
-                                                {option.label}
-                                            </p>
+                                            <TruncatedText text={option.label} />
                                         </div>
 
                                         <CheckIcon
@@ -245,7 +244,7 @@ export function MultiCombobox({
                         className,
                     )}
                 >
-                    <span className="truncate">{triggerLabel}</span>
+                    <TruncatedText text={triggerLabel} />
                     <ChevronsUpDownIcon className="ml-2 size-4 shrink-0 opacity-50" />
                 </button>
             </PopoverTrigger>
@@ -274,7 +273,7 @@ export function MultiCombobox({
                                         className="pointer-events-none"
                                     />
                                     {option.icon}
-                                    <span className="truncate">{option.label}</span>
+                                    <TruncatedText text={option.label} />
                                 </CommandItem>
                             ))}
                         </CommandGroup>

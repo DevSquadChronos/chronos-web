@@ -9,6 +9,7 @@ import EditTaskSheet from '@/components/projects/edit-task-sheet';
 import ProjectMembersList from '@/components/projects/project-members-list';
 import ProjectTasksList from '@/components/projects/project-tasks-list';
 import RemoveProjectMemberDialog from '@/components/projects/remove-project-member-dialog';
+import TruncatedText from '@/components/truncated-text';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -72,9 +73,14 @@ export default function ProjectShow({
             )}
 
             <PageHeader
-                title={project.name}
-                titleClassName="text-2xl font-bold tracking-normal"
-                description={project.description ?? 'No description.'}
+                title={<TruncatedText text={project.name} />}
+                titleClassName="min-w-0 text-2xl font-bold tracking-normal"
+                description={
+                    <TruncatedText
+                        text={project.description ?? 'No description.'}
+                        className="line-clamp-2 wrap-anywhere"
+                    />
+                }
                 badges={
                     project.isArchived ? (
                         <Badge className="text-sm" variant="neutral">
