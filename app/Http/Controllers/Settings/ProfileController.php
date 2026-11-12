@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Http\Controllers\Settings;
 
+use App\Actions\Users\RemoveUserAvatar;
 use App\Http\Requests\Settings\ProfileDeleteRequest;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
@@ -18,8 +19,9 @@ class ProfileController
     public function edit(Request $request): Response
     {
         return Inertia::render('settings/profile', [
-            'mustVerifyEmail' => $request->user() instanceof MustVerifyEmail,
-            'status'          => $request->session()->get('status'),
+            'mustVerifyEmail'   => $request->user() instanceof MustVerifyEmail,
+            'status'            => $request->session()->get('status'),
+            'hasUploadedAvatar' => !is_null($request->user()?->avatar_path),
         ]);
     }
 
@@ -45,9 +47,11 @@ class ProfileController
         return to_route('profile.edit');
     }
 
-    public function destroy(ProfileDeleteRequest $request): RedirectResponse
+    public function destroy(ProfileDeleteRequest $request, RemoveUserAvatar $removeUserAvatar): RedirectResponse
     {
         $user = $request->user();
+
+        $removeUserAvatar->handle($user);
 
         Auth::logout();
 

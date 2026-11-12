@@ -68,6 +68,7 @@ export default function DeleteTimeEntryDialog({
                     </Label>
                     <Input
                         id="delete-entry-reason"
+                        maxLength={500}
                         value={reason}
                         onChange={(event) => setReason(event.target.value)}
                         placeholder="Why is this entry wrong?"

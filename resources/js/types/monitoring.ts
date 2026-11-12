@@ -52,5 +52,6 @@ export type MemberMonitoringRow = MemberMonitoring & {
     id: number;
     name: string;
     email: string;
+    avatar: string | null;
     roleName: string | null;
 };

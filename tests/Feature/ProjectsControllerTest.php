@@ -1160,3 +1160,22 @@ test('pagination links keep the manager filter', function (): void {
             ->where('projects.total', 16)
             ->where('projects.next_page_url', fn(string $url) => str_contains($url, 'manager=' . $productManager->id)));
 });
+
+test('the projects list shows the uploaded icon of managers and members', function (): void {
+    $owner          = User::factory()->withOrganization()->create();
+    $organization   = $owner->currentOrganization;
+    $productManager = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
+    giveUploadedIcon($productManager);
+
+    $organization->run(function () use ($organization, $productManager): void {
+        attachToProject($organization, Project::factory()->create(['name' => 'Alpha']), $productManager);
+    });
+
+    $project = actingAs($owner)
+        ->get(route('projects.index', ['organization' => $organization->slug]))
+        ->assertOk()
+        ->viewData('page')['props']['projects']['data'][0];
+
+    expectUploadedIcon($project['managers'][0]['avatar']);
+    expectUploadedIcon($project['members'][0]['avatar']);
+});

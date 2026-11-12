@@ -487,3 +487,14 @@ test('the people sections stay correct and keep the same query count as the team
         ->and($largeTeam['queries'])->toHaveCount(count($smallTeam['queries']), implode(PHP_EOL, $largeTeam['queries']))
         ->and(count($largeTeam['queries']))->toBeLessThanOrEqual(6, implode(PHP_EOL, $largeTeam['queries']));
 });
+
+test('a compared person carries the uploaded icon instead of the google photo', function (): void {
+    $lead         = compareLead();
+    $organization = $lead->currentOrganization;
+    $busy         = compareMember($organization, 'Bruno Busy');
+    giveUploadedIcon($busy);
+
+    leadEveryProject($lead);
+
+    expectUploadedIcon(compareRows($lead)['Bruno Busy']['avatar']);
+});
