@@ -1,9 +1,10 @@
-import { Head, Link, usePage, usePoll } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import { ChevronRight, Ellipsis, Plug, Unplug } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import ConnectTimeDoctorSheet from '@/components/organization-settings/connect-time-doctor-sheet';
 import DisconnectTimeDoctorDialog from '@/components/organization-settings/disconnect-time-doctor-dialog';
 import TimeDoctorImportForm from '@/components/organization-settings/time-doctor-import-form';
+import TimeDoctorImportLive from '@/components/organization-settings/time-doctor-import-live';
 import TimeDoctorImportProgress from '@/components/organization-settings/time-doctor-import-progress';
 import TimeDoctorImportSummary from '@/components/organization-settings/time-doctor-import-summary';
 import { Badge } from '@/components/ui/badge';
@@ -15,6 +16,8 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { useIsClient } from '@/hooks/use-is-client';
+import { useLiveTimeDoctorImport } from '@/hooks/use-live-time-doctor-import';
 import { timeDoctor as timeDoctorIntegration } from '@/lib/integrations';
 import { stateLabels } from '@/lib/time-doctor';
 import { index as integrationsIndex } from '@/routes/integrations';
@@ -30,7 +33,7 @@ const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
 
 export default function TimeDoctorIntegration({
     timeDoctor,
-    timeDoctorImport,
+    timeDoctorImport: importProp,
 }: Readonly<TimeDoctorIntegrationPageProps>) {
     const { organizations, currentOrganizationId } = usePage<PageProps>().props;
     const currentOrganization = organizations.find(
@@ -38,22 +41,11 @@ export default function TimeDoctorIntegration({
     );
     const [connectOpen, setConnectOpen] = useState(false);
     const [disconnectOpen, setDisconnectOpen] = useState(false);
+    const isClient = useIsClient();
+    const { timeDoctorImport, applyProgress } =
+        useLiveTimeDoctorImport(importProp);
     const importActive =
         timeDoctorImport !== null && timeDoctorImport.state === 'running';
-
-    const { start, stop } = usePoll(
-        3000,
-        { only: ['timeDoctor', 'timeDoctorImport'] },
-        { autoStart: false },
-    );
-
-    useEffect(() => {
-        if (importActive) {
-            start();
-        } else {
-            stop();
-        }
-    }, [importActive, start, stop]);
 
     if (!currentOrganization) {
         return null;
@@ -68,6 +60,14 @@ export default function TimeDoctorIntegration({
     return (
         <>
             <Head title={timeDoctorIntegration.name} />
+
+            {isClient && (
+                <TimeDoctorImportLive
+                    organizationId={currentOrganization.id}
+                    timeDoctorImport={timeDoctorImport}
+                    onProgress={applyProgress}
+                />
+            )}
 
             <div className="flex flex-col gap-4">
                 <nav aria-label="Breadcrumb">

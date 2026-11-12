@@ -60,6 +60,18 @@ export type TimeDoctorImportProps = {
     readonly notes: readonly string[];
 };
 
+/** What the Reverb progress event carries: the numbers that change while an import runs. */
+export type TimeDoctorImportLiveProgress = Pick<
+    TimeDoctorImportProps,
+    | 'state'
+    | 'phase'
+    | 'progress'
+    | 'processedJobs'
+    | 'totalJobs'
+    | 'failedJobs'
+    | 'summary'
+>;
+
 export type TimeDoctorIntegrationPageProps = {
     readonly timeDoctor: TimeDoctorConnectionProps | null;
     readonly timeDoctorImport: TimeDoctorImportProps | null;
