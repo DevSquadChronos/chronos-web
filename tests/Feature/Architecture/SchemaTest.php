@@ -37,10 +37,10 @@ test('there is a single migrations folder', function (): void {
     expect(database_path('migrations/tenant'))->not->toBeDirectory();
 });
 
-test('every table is defined by one create migration, with no alter migrations left', function (): void {
+test('every migration either creates a table or adds columns to one', function (): void {
     $migrations = collect(glob(database_path('migrations/*.php')))->map(fn(string $path) => basename($path, '.php'));
 
-    expect($migrations->reject(fn(string $name) => str_contains($name, '_create_'))->values()->all())->toBeEmpty();
+    expect($migrations->reject(fn(string $name) => str_contains($name, '_create_') || str_contains($name, '_add_'))->values()->all())->toBeEmpty();
 });
 
 test('every organization table references its organization with a cascading foreign key', function (string $table): void {

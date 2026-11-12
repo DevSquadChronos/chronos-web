@@ -7,9 +7,10 @@ namespace App\Http\Responses\Auth;
 use App\Actions\Invitations\CompletePendingInvitation;
 use Illuminate\Http\Request;
 use Laravel\Fortify\Contracts\LoginResponse as LoginResponseContract;
+use Laravel\Fortify\Contracts\TwoFactorLoginResponse as TwoFactorLoginResponseContract;
 use Laravel\Fortify\Fortify;
 
-class LoginResponse implements LoginResponseContract
+class LoginResponse implements LoginResponseContract, TwoFactorLoginResponseContract
 {
     public function __construct(private readonly CompletePendingInvitation $completePendingInvitation) {}
 
