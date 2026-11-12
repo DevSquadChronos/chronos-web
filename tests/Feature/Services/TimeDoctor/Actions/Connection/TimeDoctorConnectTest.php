@@ -16,10 +16,6 @@ use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 use function Pest\Laravel\post;
 
-beforeEach(function (): void {
-    $this->withoutVite();
-});
-
 function resetTimeDoctorFake(): void
 {
     Http::swap(new Factory());
