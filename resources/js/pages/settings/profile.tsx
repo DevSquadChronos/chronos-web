@@ -30,8 +30,6 @@ export default function Profile({
         <>
             <Head title="Profile settings" />
 
-            <h1 className="sr-only">Profile settings</h1>
-
             <div className="max-w-3xl space-y-4">
                 <ProfileAvatar
                     user={auth.user}

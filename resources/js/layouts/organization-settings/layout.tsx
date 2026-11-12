@@ -1,6 +1,6 @@
 import { Link, usePage } from '@inertiajs/react';
 import type { PropsWithChildren } from 'react';
-import Heading from '@/components/heading';
+import PageHeader from '@/components/page-header';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { index as integrationsIndex } from '@/routes/integrations';
@@ -63,15 +63,16 @@ export default function OrganizationSettingsLayout({
         .url;
 
     return (
-        <div>
-            <Heading
+        <div className="flex flex-col gap-4">
+            <PageHeader
                 title="Settings"
                 description={`How ${currentOrganization.name} behaves for everyone in it`}
             />
 
-            <Tabs value={activeTab ?? ''} className="mb-6">
+            <Tabs value={activeTab ?? ''}>
                 <TabsList
                     aria-label="Organization settings"
+                    variant="segment"
                     className="max-w-full flex-wrap"
                 >
                     {tabs.map((tab) => (

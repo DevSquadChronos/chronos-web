@@ -1,6 +1,7 @@
 import { Head, Link, usePage } from '@inertiajs/react';
 import { ArrowLeft, Plus } from 'lucide-react';
 import { useState } from 'react';
+import PageHeader from '@/components/page-header';
 import AddProjectMembersSheet from '@/components/projects/add-project-members-sheet';
 import AddTaskSheet from '@/components/projects/add-task-sheet';
 import DeleteTaskDialog from '@/components/projects/delete-task-dialog';
@@ -70,27 +71,22 @@ export default function ProjectShow({
                 </Link>
             )}
 
-            <div className="flex items-start justify-between gap-4">
-                <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                        <h1 className="text-2xl font-bold break-words">
-                            {project.name}
-                        </h1>
-                        {project.isArchived ? (
-                            <Badge className="text-sm" variant="neutral">
-                                Archived
-                            </Badge>
-                        ) : (
-                            <Badge className="text-sm" variant="green">
-                                Active
-                            </Badge>
-                        )}
-                    </div>
-                    <p className="mt-0.5 text-muted-foreground">
-                        {project.description ?? 'No description.'}
-                    </p>
-                </div>
-            </div>
+            <PageHeader
+                title={project.name}
+                titleClassName="text-2xl font-bold tracking-normal"
+                description={project.description ?? 'No description.'}
+                badges={
+                    project.isArchived ? (
+                        <Badge className="text-sm" variant="neutral">
+                            Archived
+                        </Badge>
+                    ) : (
+                        <Badge className="text-sm" variant="green">
+                            Active
+                        </Badge>
+                    )
+                }
+            />
 
             <div className="grid grid-cols-1 items-start gap-6 @min-[1024px]:grid-cols-8">
                 <Card className="max-h-[32rem] gap-4 @min-[1024px]:col-span-5">
