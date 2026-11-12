@@ -6,6 +6,8 @@ use App\Models\GitRemoteEvent;
 use App\Models\Organization;
 use App\Models\Project;
 use App\Models\Role;
+use App\Models\SuspiciousActivityEvent;
+use App\Models\SuspiciousActivityOccurrence;
 use App\Models\Task;
 use App\Models\TaskPin;
 use App\Models\TaskTemplate;
@@ -91,6 +93,22 @@ test('git remote events reported by the desktop app are stamped with the route o
     ])->assertAccepted();
 
     expect(GitRemoteEvent::query()->withoutGlobalScope(TenantScope::class)->sole()->organization_id)->toBe($a->id);
+});
+
+test('suspicious activity reported by the desktop app is stamped with the route organization', function (): void {
+    $a      = Organization::factory()->create();
+    $b      = Organization::factory()->create();
+    $member = activeMemberOf($a);
+
+    $this->withHeaders(tokenHeaderFor($member))->postJson("/api/organizations/{$a->slug}/suspicious-activity-events", [
+        'client_event_id' => Str::uuid()->toString(),
+        'pattern'         => 'artificial_activity',
+        'occurred_at'     => now()->toIso8601String(),
+        'organization_id' => $b->id,
+    ])->assertAccepted();
+
+    expect(SuspiciousActivityEvent::query()->withoutGlobalScope(TenantScope::class)->sole()->organization_id)->toBe($a->id)
+        ->and(SuspiciousActivityOccurrence::query()->withoutGlobalScope(TenantScope::class)->sole()->organization_id)->toBe($a->id);
 });
 
 test('tasks created from the desktop app are stamped with the route organization, along with their pin', function (): void {

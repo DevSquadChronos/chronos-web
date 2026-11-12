@@ -1,0 +1,87 @@
+<?php
+
+declare(strict_types = 1);
+
+namespace App\Actions\SuspiciousActivity;
+
+use App\Enums\SuspiciousActivityPattern;
+use App\Models\Organization;
+use App\Models\SuspiciousActivityEvent;
+use App\Models\SuspiciousActivityOccurrence;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Records one reported trigger and folds it into a suspicious activity event. A trigger joins the event of the same
+ * person and pattern that started less than one de-duplication window away, before or after it, so a late upload
+ * still lands in the right event; otherwise it starts a new one. Replaying a client event id records nothing. The
+ * lock keeps two parallel triggers from each opening an event.
+ */
+class RecordSuspiciousActivityOccurrence
+{
+    private const int LOCK_SECONDS = 10;
+
+    private const int LOCK_WAIT_SECONDS = 5;
+
+    /** @param array<string, string|null>|null $details */
+    public function handle(int $userId, SuspiciousActivityPattern $pattern, string $clientEventId, CarbonImmutable $occurredAt, ?array $details = null): void
+    {
+        /** @var Organization $organization */
+        $organization = tenant();
+
+        Cache::lock("suspicious-activity:{$organization->id}:{$userId}:{$pattern->value}", self::LOCK_SECONDS)
+            ->block(self::LOCK_WAIT_SECONDS, fn() => DB::transaction(function () use ($userId, $pattern, $clientEventId, $occurredAt, $details): void {
+                $replayed = SuspiciousActivityOccurrence::query()
+                    ->where('user_id', $userId)
+                    ->where('pattern', $pattern)
+                    ->where('client_event_id', $clientEventId)
+                    ->exists();
+
+                if ($replayed) {
+                    return;
+                }
+
+                $event = $this->eventFor($userId, $pattern, $occurredAt);
+
+                SuspiciousActivityOccurrence::query()->create([
+                    'user_id'                      => $userId,
+                    'suspicious_activity_event_id' => $event->id,
+                    'pattern'                      => $pattern,
+                    'client_event_id'              => $clientEventId,
+                    'occurred_at'                  => $occurredAt,
+                    'details'                      => $details,
+                ]);
+            }));
+    }
+
+    private function eventFor(int $userId, SuspiciousActivityPattern $pattern, CarbonImmutable $occurredAt): SuspiciousActivityEvent
+    {
+        $window = (int) config('tracking.suspicious_activity_dedup_seconds');
+
+        $event = SuspiciousActivityEvent::query()
+            ->where('user_id', $userId)
+            ->where('pattern', $pattern)
+            ->where('started_at', '>', $occurredAt->subSeconds($window))
+            ->where('started_at', '<', $occurredAt->addSeconds($window))
+            ->orderByRaw('ABS(TIMESTAMPDIFF(SECOND, started_at, ?))', [$occurredAt])
+            ->first();
+
+        if (!$event instanceof SuspiciousActivityEvent) {
+            return SuspiciousActivityEvent::query()->create([
+                'user_id'          => $userId,
+                'pattern'          => $pattern,
+                'started_at'       => $occurredAt,
+                'last_occurred_at' => $occurredAt,
+            ]);
+        }
+
+        $event->update([
+            'occurrences'      => $event->occurrences + 1,
+            'started_at'       => $occurredAt->min($event->started_at),
+            'last_occurred_at' => $occurredAt->max($event->last_occurred_at),
+        ]);
+
+        return $event;
+    }
+}

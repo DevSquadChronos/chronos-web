@@ -2,10 +2,13 @@
 
 declare(strict_types = 1);
 
+use App\Enums\SuspiciousActivityPattern;
 use App\Enums\UsbDeviceAction;
 use App\Models\MonitoringSetting;
 use App\Models\Organization;
 use App\Models\Role;
+use App\Models\SuspiciousActivityEvent;
+use App\Models\SuspiciousActivityOccurrence;
 use App\Models\UsbDeviceEvent;
 use App\Support\DefaultOrganizationRoles;
 use Illuminate\Support\Str;
@@ -296,4 +299,56 @@ test('an unknown organization slug is refused', function (): void {
 
     $this->withHeaders(tokenHeaderFor($member))->postJson(usbDeviceEventsUrl('not-a-real-slug'), usbDeviceEventPayload())
         ->assertNotFound();
+});
+
+test('a connected device is recorded as an external device suspicious activity event', function (): void {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+    $payload      = usbDeviceEventPayload();
+
+    $this->withHeaders(tokenHeaderFor($member))->postJson(usbDeviceEventsUrl($organization), $payload)->assertCreated();
+
+    $organization->run(function () use ($member, $payload): void {
+        $event = SuspiciousActivityEvent::query()->sole();
+
+        expect($event->pattern)->toBe(SuspiciousActivityPattern::ExternalDevice)
+            ->and($event->user_id)->toBe($member->id)
+            ->and($event->started_at->utc()->toIso8601String())->toBe('2026-10-05T17:03:12+00:00')
+            ->and(SuspiciousActivityOccurrence::query()->sole()->client_event_id)->toBe($payload['client_event_id']);
+    });
+});
+
+test('a removed device is not suspicious activity', function (): void {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+
+    $this->withHeaders(tokenHeaderFor($member))->postJson(
+        usbDeviceEventsUrl($organization),
+        usbDeviceEventPayload(['action' => 'removed', 'file_snapshot_total' => null, 'file_snapshot_truncated' => null]),
+    )->assertCreated();
+
+    $organization->run(fn() => expect(SuspiciousActivityEvent::query()->count())->toBe(0));
+});
+
+test('a replayed connected device is one suspicious activity event', function (): void {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+    $payload      = usbDeviceEventPayload();
+
+    $this->withHeaders(tokenHeaderFor($member))->postJson(usbDeviceEventsUrl($organization), $payload)->assertCreated();
+    $this->withHeaders(tokenHeaderFor($member))->postJson(usbDeviceEventsUrl($organization), $payload)->assertOk();
+
+    $organization->run(fn() => expect(SuspiciousActivityEvent::query()->sole()->occurrences)->toBe(1));
+});
+
+test('a refused device report records no suspicious activity', function (): void {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+
+    $organization->run(fn() => MonitoringSetting::storeForOrganization(['usb_monitoring' => false]));
+
+    $this->withHeaders(tokenHeaderFor($member))->postJson(usbDeviceEventsUrl($organization), usbDeviceEventPayload())
+        ->assertForbidden();
+
+    $organization->run(fn() => expect(SuspiciousActivityEvent::query()->count())->toBe(0));
 });
