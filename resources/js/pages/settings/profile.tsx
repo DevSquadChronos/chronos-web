@@ -27,8 +27,6 @@ export default function Profile({
         <>
             <Head title="Profile settings" />
 
-            <h1 className="sr-only">Profile settings</h1>
-
             <Form
                 {...ProfileController.update.form()}
                 options={{

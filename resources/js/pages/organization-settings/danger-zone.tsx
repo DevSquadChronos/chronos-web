@@ -15,9 +15,9 @@ export default function DangerZone({ organization }: Props) {
             <CardContent>
                 <Head title="Danger zone" />
 
-                <h1 className="text-base font-medium text-danger-600 dark:text-danger-300">
+                <h2 className="text-base font-medium text-danger-600 dark:text-danger-300">
                     Danger zone
-                </h1>
+                </h2>
 
                 <div className="mt-4">
                     <DeleteOrganization organization={organization} />

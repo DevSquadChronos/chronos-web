@@ -20,6 +20,7 @@ import TeamMembersValue from '@/components/dashboard/admin/team-members-value';
 import TimeByProjectChart from '@/components/dashboard/admin/time-by-project-chart';
 import TotalTrackedValue from '@/components/dashboard/admin/total-tracked-value';
 import GetStartedCard from '@/components/get-started-card';
+import PageHeader from '@/components/page-header';
 import { useAdminDashboardView } from '@/hooks/use-admin-dashboard-view';
 import { resolveDateRange } from '@/lib/resolve-date-range';
 import { cn } from '@/lib/utils';
@@ -72,20 +73,16 @@ export default function AdminDashboard() {
         <>
             <Head title="Dashboard" />
 
-            <div className="flex flex-col gap-6 @min-[1024px]:flex-row @min-[1024px]:items-end @min-[1024px]:justify-between">
-                <div>
-                    <h1 className="text-2xl font-bold">Admin dashboard</h1>
-                    <p className="mt-2 text-muted-foreground">
-                        {SCOPE_SUBTITLES[scope]} over the last {range} days.
-                    </p>
-                </div>
-
-                <DashboardRangeTabs
-                    range={range}
-                    onRangeChange={selectRange}
-                    className="w-full @min-[1024px]:w-fit"
-                />
-            </div>
+            <PageHeader
+                title="Admin dashboard"
+                description={`${SCOPE_SUBTITLES[scope]} over the last ${range} days.`}
+                actions={
+                    <DashboardRangeTabs
+                        range={range}
+                        onRangeChange={selectRange}
+                    />
+                }
+            />
 
             <GetStartedCard />
 
