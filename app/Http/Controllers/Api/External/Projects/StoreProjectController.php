@@ -8,6 +8,7 @@ use App\Http\Requests\Api\External\Projects\StoreProjectRequest;
 use App\Http\Resources\Api\External\ProjectResource;
 use App\Models\Project;
 use Illuminate\Http\JsonResponse;
+use Symfony\Component\HttpFoundation\Response;
 
 class StoreProjectController
 {
@@ -17,6 +18,6 @@ class StoreProjectController
 
         return new ProjectResource($project->load('jiraProjects:id,project_id,key'))
             ->response()
-            ->setStatusCode(201);
+            ->setStatusCode(Response::HTTP_CREATED);
     }
 }
