@@ -11,6 +11,7 @@ use App\Actions\Reports\BuildManualEditLogEntry;
 use App\Actions\Reports\BuildManualTimeSummary;
 use App\Actions\Reports\BuildOverviewReport;
 use App\Actions\Reports\BuildReportFilterOptions;
+use App\Actions\Reports\BuildSuspiciousActivityReport;
 use App\Actions\Reports\BuildTodayReport;
 use App\Actions\Reports\DownloadOverviewCsv;
 use App\Actions\Reports\QueryManualEditLog;
@@ -64,6 +65,7 @@ class ReportsController
         QueryManualEditLog $queryManualEditLog,
         BuildManualEditLogEntry $buildManualEditLogEntry,
         BuildEstimatesReport $buildEstimatesReport,
+        BuildSuspiciousActivityReport $buildSuspiciousActivityReport,
     ): Response {
         /** @var Organization $organization */
         $organization = tenant();
@@ -96,6 +98,7 @@ class ReportsController
             ...$this->todayProps($organization, $query, $buildTodayReport),
             ...$this->baselineProps($user, $query, $buildActivityBaselineReport),
             ...$this->manualTimeProps($query, $buildManualTimeSummary, $queryManualEditLog, $buildManualEditLogEntry),
+            ...$this->suspiciousActivityProps($query, $buildSuspiciousActivityReport),
         ]);
     }
 
@@ -280,6 +283,18 @@ class ReportsController
         return [
             'manualTimeSummary' => Inertia::defer(fn() => $buildManualTimeSummary->handle($query)->toArray(), 'manual-time'),
             'manualEditLog'     => Inertia::defer(fn() => $this->manualEditLog($query, $queryManualEditLog, $buildManualEditLogEntry), 'manual-time'),
+        ];
+    }
+
+    /** @return array<string, DeferProp> */
+    private function suspiciousActivityProps(ReportQueryDTO $query, BuildSuspiciousActivityReport $buildSuspiciousActivityReport): array
+    {
+        if ($query->tab !== ReportTab::SuspiciousActivity || !$query->hasPeople()) {
+            return [];
+        }
+
+        return [
+            'suspiciousActivity' => Inertia::defer(fn() => $buildSuspiciousActivityReport->handle($query)->toArray(), 'suspicious-activity'),
         ];
     }
 

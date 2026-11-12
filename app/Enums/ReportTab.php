@@ -6,12 +6,13 @@ namespace App\Enums;
 
 enum ReportTab: string
 {
-    case Overview         = 'overview';
-    case Today            = 'today';
-    case ActivityBaseline = 'activity-baseline';
-    case AppsMeetings     = 'apps-meetings';
-    case ManualTime       = 'manual-time';
-    case Estimates        = 'estimates';
+    case Overview           = 'overview';
+    case Today              = 'today';
+    case ActivityBaseline   = 'activity-baseline';
+    case AppsMeetings       = 'apps-meetings';
+    case ManualTime         = 'manual-time';
+    case Estimates          = 'estimates';
+    case SuspiciousActivity = 'suspicious-activity';
 
     public static function default(): self
     {
@@ -21,12 +22,13 @@ enum ReportTab: string
     public function label(): string
     {
         return match ($this) {
-            self::Overview         => 'Overview',
-            self::Today            => 'Today',
-            self::ActivityBaseline => 'Activity baseline',
-            self::AppsMeetings     => 'Apps & meetings',
-            self::ManualTime       => 'Manual time',
-            self::Estimates        => 'Estimates',
+            self::Overview           => 'Overview',
+            self::Today              => 'Today',
+            self::ActivityBaseline   => 'Activity baseline',
+            self::AppsMeetings       => 'Apps & meetings',
+            self::ManualTime         => 'Manual time',
+            self::Estimates          => 'Estimates',
+            self::SuspiciousActivity => 'Suspicious activity',
         };
     }
 }

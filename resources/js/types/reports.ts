@@ -140,6 +140,46 @@ export type ReportsPageProps = {
     manualTimeSummary?: ManualTimeSummary;
     manualEditLog?: ManualEditLog;
     overview?: OverviewReport;
+    suspiciousActivity?: SuspiciousActivityReport;
+};
+
+export type SuspiciousActivityPattern =
+    | 'external_device'
+    | 'suspicious_command'
+    | 'artificial_activity'
+    | 'git_remote_changed';
+
+export type SuspiciousActivityCounts = Record<
+    SuspiciousActivityPattern,
+    number
+>;
+
+export type SuspiciousActivityPatternTotal = {
+    pattern: SuspiciousActivityPattern;
+    label: string;
+    description: string;
+    count: number;
+};
+
+export type SuspiciousActivityDay = {
+    date: string;
+    counts: SuspiciousActivityCounts;
+};
+
+export type SuspiciousActivityPersonRow = {
+    userId: number;
+    name: string;
+    total: number;
+    counts: SuspiciousActivityCounts;
+};
+
+export type SuspiciousActivityReport = {
+    totalEvents: number;
+    usersInScope: number;
+    eventsPerUser: number | null;
+    patterns: SuspiciousActivityPatternTotal[];
+    days: SuspiciousActivityDay[];
+    people: SuspiciousActivityPersonRow[];
 };
 
 export type EstimateGroup = 'sprint' | 'epic' | 'task';
