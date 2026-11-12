@@ -51,7 +51,7 @@ return [
 
     'productive' => [
         'development-tools' => [
-            'sites' => ['github.com', 'gitlab.com', 'bitbucket.org', 'stackoverflow.com', 'laravel.com', 'php.net'],
+            'sites' => ['github.com', 'gitlab.com', 'bitbucket.org', 'stackoverflow.com', 'laravel.com', 'php.net', 'aws.amazon.com', 'developers.facebook.com'],
             'apps'  => ['phpstorm', 'webstorm', 'visual studio code', 'intellij idea', 'terminal', 'iterm2', 'docker desktop', 'postman', 'tableplus'],
         ],
         'office-documents' => [

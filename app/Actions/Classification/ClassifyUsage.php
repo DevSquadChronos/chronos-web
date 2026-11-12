@@ -38,33 +38,45 @@ class ClassifyUsage
     }
 
     /**
+     * The most specific (longest) matching entry across both groups wins, so a listed
+     * subdomain overrides its parent domain regardless of the group it belongs to.
+     *
      * @param 'apps'|'sites' $list
      * @param callable(string): bool $matches
      * @return UsageClassification
      */
     private function classifyBy(string $list, callable $matches): UsageClassification
     {
-        foreach ([UsageClassification::Unproductive, UsageClassification::Productive] as $classification) {
-            if ($this->groupMatches($classification, $list, $matches)) {
-                return $classification;
-            }
+        $unproductiveLength = $this->longestMatchLength(UsageClassification::Unproductive, $list, $matches);
+        $productiveLength   = $this->longestMatchLength(UsageClassification::Productive, $list, $matches);
+
+        if ($unproductiveLength === 0 && $productiveLength === 0) {
+            return UsageClassification::Neutral;
         }
 
-        return UsageClassification::Neutral;
+        return $productiveLength > $unproductiveLength ? UsageClassification::Productive : UsageClassification::Unproductive;
     }
 
     /**
      * @param UsageClassification $classification
      * @param 'apps'|'sites' $list
      * @param callable(string): bool $matches
-     * @return bool
+     * @return int Length of the longest matching entry, or 0 when nothing matches.
      */
-    private function groupMatches(UsageClassification $classification, string $list, callable $matches): bool
+    private function longestMatchLength(UsageClassification $classification, string $list, callable $matches): int
     {
         /** @var array<string, array{sites: list<string>, apps: list<string>}> $categories */
         $categories = config()->array("usage_classification.$classification->value");
 
-        return array_any($categories, fn(array $category): bool => array_any($category[$list], $matches));
+        $lengths = [0];
+
+        foreach ($categories as $category) {
+            foreach (array_filter($category[$list], $matches) as $entry) {
+                $lengths[] = str()->length($entry);
+            }
+        }
+
+        return max($lengths);
     }
 
     private function hostOf(string $site): string

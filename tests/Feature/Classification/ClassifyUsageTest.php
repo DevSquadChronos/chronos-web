@@ -62,6 +62,16 @@ test('a subdomain inherits the classification of its domain', function (string $
     'subdomain of an unlisted site' => ['blog.example-internal-wiki.test', UsageClassification::Neutral],
 ]);
 
+test('the most specific listed domain wins across groups', function (string $host, UsageClassification $expected): void {
+    expect(classify(UsageKind::Website, $host))->toBe($expected);
+})->with([
+    'productive subdomain of an unproductive domain (amazon)'   => ['aws.amazon.com', UsageClassification::Productive],
+    'productive subdomain of an unproductive domain (facebook)' => ['developers.facebook.com', UsageClassification::Productive],
+    'deeper host under the productive subdomain'                => ['console.aws.amazon.com', UsageClassification::Productive],
+    'the parent domain without www stays unproductive'          => ['www.amazon.com', UsageClassification::Unproductive],
+    'a sibling subdomain stays unproductive'                    => ['m.facebook.com', UsageClassification::Unproductive],
+]);
+
 test('a look-alike domain does not inherit the classification', function (string $host): void {
     expect(classify(UsageKind::Website, $host))->toBe(UsageClassification::Neutral);
 })->with([
