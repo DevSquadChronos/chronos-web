@@ -9,6 +9,7 @@ use App\Enums\TimeDoctorImportEntity;
 use App\Models\Organization;
 use App\Models\TimeDoctorConnection;
 use App\Services\TimeDoctor\Actions\Connection\EnsureFreshTimeDoctorToken;
+use App\Services\TimeDoctor\Actions\Import\BroadcastTimeDoctorImportProgress;
 use App\Services\TimeDoctor\Actions\Import\FinishTimeDoctorImport;
 use App\Services\TimeDoctor\Actions\Import\TimeDoctorImportReport;
 use App\Services\TimeDoctor\Exceptions\TimeDoctorException;
@@ -76,6 +77,14 @@ abstract class ImportTimeDoctorStep implements ShouldQueue
     protected function unexpectedFailureReason(): string
     {
         return __('The import failed unexpectedly. Please try again.');
+    }
+
+    /** Notes which entity the import is on and tells the page right away, instead of when this step ends. */
+    protected function working(TimeDoctorImportEntity $entity): void
+    {
+        $this->report()->working($entity);
+
+        new BroadcastTimeDoctorImportProgress($this->organization->id)->handle((string) $this->batchId, force: true);
     }
 
     protected function report(): TimeDoctorImportReport

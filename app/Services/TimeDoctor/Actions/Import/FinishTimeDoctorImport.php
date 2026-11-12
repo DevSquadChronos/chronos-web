@@ -11,6 +11,7 @@ use Illuminate\Bus\Batch;
 /**
  * Batch `finally` callback: saves the report on the connection, whether the jobs succeeded or not. The report
  * stays in the cache (it expires on its own) because a job's `failed()` hook runs after this callback and saves again.
+ * Each save is announced to the integration page, which then loads the final lists.
  */
 class FinishTimeDoctorImport
 {
@@ -32,6 +33,8 @@ class FinishTimeDoctorImport
                 ],
             ]);
         });
+
+        new BroadcastTimeDoctorImportProgress($this->organizationId)->handle($batch->id, force: true);
     }
 
     /** Saves the report again once a failed job has added itself to it and no job is left to run. */

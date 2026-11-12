@@ -77,13 +77,14 @@ trait InteractsWithTimeDoctor
     }
 
     /**
-     * Works the long-timeout queue until it is empty, moving the clock past each retry backoff. The worker runs inside the
-     * test process, whose memory is the whole loaded suite, so the default 128 MB limit would stop it after every job.
+     * Works the long-timeout queue, and the urgent one the progress broadcasts go to, until both are empty, moving the clock
+     * past each retry backoff. The worker runs inside the test process, whose memory is the whole loaded suite, so the
+     * default 128 MB limit would stop it after every job.
      */
     protected function drainTimeDoctorQueue(): void
     {
         for ($round = 0; $round < 5; $round++) {
-            Artisan::call('queue:work', ['connection' => 'database', '--queue' => 'long-timeout', '--stop-when-empty' => true, '--sleep' => 0, '--memory' => PHP_INT_MAX]);
+            Artisan::call('queue:work', ['connection' => 'database', '--queue' => 'long-timeout,urgent-notification', '--stop-when-empty' => true, '--sleep' => 0, '--memory' => PHP_INT_MAX]);
 
             if (!DB::table('jobs')->exists()) {
                 return;

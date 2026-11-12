@@ -70,6 +70,7 @@ class StartTimeDoctorImport
             ->name('Time Doctor import')
             ->allowFailures()
             ->onQueue(QueuePriority::LongTimeout->value)
+            ->progress(new BroadcastTimeDoctorImportProgress($organization->id))
             ->finally(new FinishTimeDoctorImport($organization->id))
             ->dispatch();
     }

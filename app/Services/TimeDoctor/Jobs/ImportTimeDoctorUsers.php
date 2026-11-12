@@ -24,7 +24,7 @@ class ImportTimeDoctorUsers extends ImportTimeDoctorStep
         $connection = TimeDoctorConnection::query()->firstOrFail();
         $token      = $this->tokenFor($connection, $ensureToken);
 
-        $this->report()->working(TimeDoctorImportEntity::User);
+        $this->working(TimeDoctorImportEntity::User);
 
         foreach (TimeDoctor::users()->list($token, $connection->company_id) as $page) {
             foreach ($page as $timeDoctorUser) {

@@ -21,7 +21,7 @@ class PlanTimeDoctorWorklogWindows extends ImportTimeDoctorStep
 
     public function handle(): void
     {
-        $this->report()->working(TimeDoctorImportEntity::TimeEntry);
+        $this->working(TimeDoctorImportEntity::TimeEntry);
 
         $connection    = TimeDoctorConnection::query()->firstOrFail();
         $end           = CarbonImmutable::now('UTC')->startOfDay();

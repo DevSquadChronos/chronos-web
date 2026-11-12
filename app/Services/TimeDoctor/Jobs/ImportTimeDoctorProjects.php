@@ -21,7 +21,7 @@ class ImportTimeDoctorProjects extends ImportTimeDoctorStep
         $connection = TimeDoctorConnection::query()->firstOrFail();
         $token      = $this->tokenFor($connection, $ensureToken);
 
-        $this->report()->working(TimeDoctorImportEntity::Project);
+        $this->working(TimeDoctorImportEntity::Project);
 
         foreach (TimeDoctor::projects()->list($token, $connection->company_id) as $page) {
             foreach ($page as $timeDoctorProject) {
