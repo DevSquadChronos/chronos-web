@@ -19,14 +19,13 @@ test('an uploaded icon is returned as a signed url', function (): void {
 
 test('an s3 icon is signed for the browser endpoint', function (): void {
     config([
-        'filesystems.default'                  => 's3',
-        'filesystems.disks.s3.key'             => 'test-key',
-        'filesystems.disks.s3.secret'          => 'test-secret',
-        'filesystems.disks.s3.region'          => 'us-east-1',
-        'filesystems.disks.s3.bucket'          => 'local',
-        'filesystems.disks.s3.endpoint'        => 'http://rustfs:9000',
-        'filesystems.disks.s3.public_endpoint' => 'http://localhost:9030',
-        // Pinned here so the URL shape doesn't depend on the developer's AWS_USE_PATH_STYLE_ENDPOINT.
+        'filesystems.default'                          => 's3',
+        'filesystems.disks.s3.key'                     => 'test-key',
+        'filesystems.disks.s3.secret'                  => 'test-secret',
+        'filesystems.disks.s3.region'                  => 'us-east-1',
+        'filesystems.disks.s3.bucket'                  => 'local',
+        'filesystems.disks.s3.endpoint'                => 'http://rustfs:9000',
+        'filesystems.disks.s3.public_endpoint'         => 'http://localhost:9030',
         'filesystems.disks.s3.use_path_style_endpoint' => true,
     ]);
 
