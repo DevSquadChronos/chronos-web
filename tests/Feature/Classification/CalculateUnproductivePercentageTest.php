@@ -15,6 +15,7 @@ test('percentage calculation edge cases', function (int $unproductive, int $tota
     'no tracked time'              => [0, 0, 0.0],
     'negative total'               => [10, -5, 0.0],
     'everything unproductive'      => [100, 100, 100.0],
+    'overlap above tracked time'   => [600, 300, 100.0],
     'rounds to two decimals'       => [1, 3, 33.33],
     'rounds half up to two places' => [1, 8, 12.5],
 ]);

@@ -12,6 +12,6 @@ class CalculateUnproductivePercentage
             return 0.0;
         }
 
-        return round($unproductiveSeconds / $totalTrackedSeconds * 100, 2);
+        return min(100.0, round($unproductiveSeconds / $totalTrackedSeconds * 100, 2));
     }
 }
