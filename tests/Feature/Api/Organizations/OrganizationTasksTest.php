@@ -999,3 +999,27 @@ test('live jira tasks are listed with their key, retired, unlinked and archived 
     expect($response->json('tasks.*.title'))->toBe(['Login screen', 'Offline sync'])
         ->and($response->json('tasks.*.jira_key'))->toBe(['MOB-1', null]);
 });
+
+test('a task requester carries the uploaded icon instead of the google photo', function (): void {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+    $requester    = activeMemberOf($organization);
+    giveUploadedIcon($requester);
+
+    $organization->run(function () use ($member, $requester): void {
+        $project = Project::factory()->create(['name' => 'Mobile App']);
+
+        joinProject($project, $member);
+
+        Task::factory()->create([
+            'project_id'           => $project->id,
+            'title'                => 'Offline sync',
+            'requested_by_user_id' => $requester->id,
+        ]);
+    });
+
+    $response = $this->withHeaders(tokenHeaderFor($member))->getJson(organizationTasksUrl($organization));
+
+    $response->assertOk();
+    expectUploadedIcon($response->json('tasks.0.requested_by.avatar'));
+});

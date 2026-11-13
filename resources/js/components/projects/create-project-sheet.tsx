@@ -54,6 +54,7 @@ export default function CreateProjectSheet({
                                     </Label>
                                     <Input
                                         id="create-project-name"
+                                        maxLength={255}
                                         type="text"
                                         required
                                         autoFocus
@@ -73,6 +74,7 @@ export default function CreateProjectSheet({
                                     </Label>
                                     <Textarea
                                         id="create-project-description"
+                                        maxLength={1000}
                                         name="description"
                                         rows={5}
                                         className="field-sizing-fixed h-32 resize-none"

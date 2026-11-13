@@ -13,7 +13,7 @@ class StoreProjectMembersController
 {
     public function __invoke(StoreProjectMembersRequest $request, int $projectId, AddProjectMembers $addProjectMembers): Response
     {
-        $project = Project::query()->findOrFail($projectId);
+        $project = Project::query()->select(['id', 'organization_id'])->findOrFail($projectId);
 
         $addProjectMembers->handle($project, $request->userIds());
 

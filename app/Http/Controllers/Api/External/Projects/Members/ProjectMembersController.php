@@ -14,7 +14,7 @@ class ProjectMembersController
 {
     public function __invoke(int $projectId): AnonymousResourceCollection
     {
-        $project = Project::query()->findOrFail($projectId);
+        $project = Project::query()->select('id')->findOrFail($projectId);
 
         /** @var Organization $organization */
         $organization = tenant();

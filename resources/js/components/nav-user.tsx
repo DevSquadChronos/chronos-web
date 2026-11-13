@@ -48,8 +48,8 @@ export function NavUser({ role }: Readonly<{ role?: string }>) {
                         >
                             <UserAvatar
                                 user={auth.user}
-                                className="size-8 shrink-0 rounded-[9px]"
-                                fallbackClassName="rounded-[9px] bg-[rgb(212_196_234/0.1)] text-xs font-semibold text-sidebar-primary dark:bg-[rgb(212_196_234/0.1)] dark:text-sidebar-primary"
+                                className="size-8 shrink-0"
+                                fallbackClassName="bg-[rgb(212_196_234/0.1)] text-xs font-semibold text-sidebar-primary dark:bg-[rgb(212_196_234/0.1)] dark:text-sidebar-primary"
                             />
                             <span className="flex min-w-0 flex-1 flex-col items-start gap-0.5 group-data-[collapsible=icon]:hidden">
                                 <span className="max-w-full truncate text-[13px]/[18px] font-semibold text-sidebar-accent-foreground">
@@ -75,12 +75,7 @@ export function NavUser({ role }: Readonly<{ role?: string }>) {
                     >
                         <DropdownMenuLabel className="p-0 font-normal">
                             <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
-                                <UserAvatar
-                                    user={auth.user}
-                                    square
-                                    className="rounded-sm"
-                                    fallbackClassName="rounded-sm"
-                                />
+                                <UserAvatar user={auth.user} />
                                 <div className="grid flex-1 text-left text-sm leading-tight">
                                     <span className="truncate font-medium">
                                         {auth.user.name}

@@ -6,6 +6,7 @@ import PaginationFooter from '@/components/pagination-footer';
 import SortableDateHeader from '@/components/sortable-date-header';
 import DeleteTaskTemplateDialog from '@/components/task-templates/delete-task-template-dialog';
 import EditTaskTemplateSheet from '@/components/task-templates/edit-task-template-sheet';
+import TruncatedText from '@/components/truncated-text';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -147,23 +148,16 @@ export default function TaskTemplatesTable({
                         taskTemplates.data.map((taskTemplate) => (
                             <TableRow key={taskTemplate.id}>
                                 <TableCell className="font-medium">
-                                    <span
-                                        className="block max-w-56 truncate"
-                                        title={taskTemplate.name}
-                                    >
-                                        {taskTemplate.name}
-                                    </span>
+                                    <TruncatedText
+                                        text={taskTemplate.name}
+                                        className="max-w-56 truncate"
+                                    />
                                 </TableCell>
                                 <TableCell className="text-muted-foreground">
-                                    <span
-                                        className="block max-w-96 truncate"
-                                        title={
-                                            taskTemplate.description ??
-                                            undefined
-                                        }
-                                    >
-                                        {taskTemplate.description ?? '—'}
-                                    </span>
+                                    <TruncatedText
+                                        text={taskTemplate.description ?? '—'}
+                                        className="max-w-96 truncate"
+                                    />
                                 </TableCell>
                                 <TableCell className="text-muted-foreground">
                                     {taskTemplate.taskCount} task

@@ -11,6 +11,7 @@ import {
 import type { ComponentProps } from 'react';
 import ClockInput from '@/components/time/clock-input';
 import EntryCombobox from '@/components/time/entry-combobox';
+import TruncatedText from '@/components/truncated-text';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -100,14 +101,10 @@ export function TimeEntryReadRow({
                 {formatDashboardDuration(entry.trackedSeconds)}
             </Cell>
             <Cell className={cn('max-w-56 truncate', muted)}>
-                <span title={entry.project?.name ?? 'PTO'}>
-                    {entry.project?.name ?? 'PTO'}
-                </span>
+                <TruncatedText text={entry.project?.name ?? 'PTO'} />
             </Cell>
             <Cell className={cn('max-w-56 truncate', muted)}>
-                <span title={entry.task?.title}>
-                    {entry.task?.title ?? '—'}
-                </span>
+                <TruncatedText text={entry.task?.title ?? '—'} />
             </Cell>
             <Cell className={cn(muted)}>
                 {entry.reason ?? '—'}
@@ -243,7 +240,7 @@ export function CarriedOverReadRow({
                 {formatDashboardDuration(seconds)}
             </Cell>
             <Cell className="max-w-56 truncate">
-                <span title={row.label}>{row.label}</span>
+                <TruncatedText text={row.label} />
             </Cell>
             <Cell className="not-italic">
                 <Badge variant="neutral">Continues from {previousLabel}</Badge>
@@ -476,6 +473,7 @@ export function TimeEntryEditRow({
             <Cell>
                 <Input
                     value={draft.reason}
+                    maxLength={500}
                     onChange={(event) =>
                         onChange({ ...draft, reason: event.target.value })
                     }
