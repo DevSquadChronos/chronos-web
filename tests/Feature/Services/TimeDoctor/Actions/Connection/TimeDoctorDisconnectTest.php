@@ -7,8 +7,11 @@ use App\Models\Task;
 use App\Models\TimeDoctorConnection;
 use App\Models\TimeEntry;
 use App\Models\User;
+use App\Services\TimeDoctor\Actions\Import\StartTimeDoctorImport;
 use App\Support\DefaultOrganizationRoles;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 
 use function Pest\Laravel\actingAs;
 
@@ -82,4 +85,29 @@ test('another organization cannot disconnect this connection', function (): void
     actingAs($ownerB)->delete(disconnectRoute($ownerB->currentOrganization))->assertNotFound();
 
     expect(DB::table('time_doctor_connections')->where('organization_id', $ownerA->currentOrganization->id)->count())->toBe(1);
+});
+
+test('disconnecting during a running import cancels the batch and its jobs end quietly', function (): void {
+    [$organization, $owner, $connection] = $this->connectedTimeDoctorOrganization();
+    config(['queue.default' => 'database']);
+    Http::fake();
+
+    $batchId = $organization->run(function () use ($organization, $connection): string {
+        $batch = resolve(StartTimeDoctorImport::class)->queueBatch($organization);
+        $connection->update(['import_batch_id' => $batch->id]);
+
+        return $batch->id;
+    });
+
+    expect(Bus::findBatch($batchId)->cancelled())->toBeFalse();
+
+    actingAs($owner)->delete(disconnectRoute($organization))->assertRedirect();
+
+    $this->drainTimeDoctorQueue();
+
+    expect(Bus::findBatch($batchId)->cancelled())->toBeTrue()
+        ->and(DB::table('time_doctor_connections')->count())->toBe(0)
+        ->and(DB::table('failed_jobs')->count())->toBe(0);
+
+    Http::assertNothingSent();
 });

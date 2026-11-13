@@ -11,6 +11,7 @@ use Illuminate\Bus\Batch;
 /**
  * Batch `finally` callback: saves the report on the connection, whether the jobs succeeded or not. The report
  * stays in the cache (it expires on its own) because a job's `failed()` hook runs after this callback and saves again.
+ * A connection that was removed, or reconnected since, no longer owns the batch and is left alone.
  * Each save is announced to the integration page, which then loads the final lists.
  */
 class FinishTimeDoctorImport
@@ -22,7 +23,13 @@ class FinishTimeDoctorImport
         $report = new TimeDoctorImportReport($batch->id);
 
         Organization::query()->findOrFail($this->organizationId)->run(function () use ($batch, $report): void {
-            TimeDoctorConnection::query()->firstOrFail()->update([
+            $connection = TimeDoctorConnection::query()->first();
+
+            if (!$connection instanceof TimeDoctorConnection || $connection->import_batch_id !== $batch->id) {
+                return;
+            }
+
+            $connection->update([
                 'import_summary' => [
                     ...$report->snapshot(),
                     'failedJobs' => $batch->failedJobs,

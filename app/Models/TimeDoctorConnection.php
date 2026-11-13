@@ -82,6 +82,14 @@ class TimeDoctorConnection extends Model
         return $batch instanceof Batch && !$batch->cancelled() && $batch->pendingJobs > $batch->failedJobs;
     }
 
+    /** Stops a running import, so its queued jobs skip themselves instead of failing once the credentials are gone. */
+    public function cancelImport(): void
+    {
+        if ($this->importIsRunning()) {
+            $this->importBatch()?->cancel();
+        }
+    }
+
     public function credentialsAreStored(): bool
     {
         return $this->email !== null && $this->password !== null;

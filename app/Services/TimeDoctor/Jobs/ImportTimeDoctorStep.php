@@ -18,6 +18,7 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\Middleware\SkipIfBatchCancelled;
 use Illuminate\Queue\SerializesModels;
 use Throwable;
 
@@ -47,6 +48,12 @@ abstract class ImportTimeDoctorStep implements ShouldQueue
     public function backoff(): array
     {
         return [60, 300];
+    }
+
+    /** @return list<object> */
+    public function middleware(): array
+    {
+        return [new SkipIfBatchCancelled()];
     }
 
     public function failed(?Throwable $exception): void
