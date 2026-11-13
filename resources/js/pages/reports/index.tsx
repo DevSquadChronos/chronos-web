@@ -3,6 +3,7 @@ import { Users } from 'lucide-react';
 import SectionEmptyState from '@/components/dashboard/section-empty-state';
 import PageHeader from '@/components/page-header';
 import ActivityBaselineTab from '@/components/reports/activity-baseline/activity-baseline-tab';
+import AppsMeetingsTab from '@/components/reports/apps-meetings-tab';
 import EstimatesTab from '@/components/reports/estimates-tab';
 import ManualTimeTab from '@/components/reports/manual-time/manual-time-tab';
 import OverviewTab from '@/components/reports/overview/overview-tab';
@@ -156,6 +157,12 @@ export default function Reports() {
                             exportQuery={query}
                             exportLimit={estimatesExportLimit}
                             onGroupChange={setEstimateGroup}
+                        />
+                    ) : hasPeople && tab === 'apps-meetings' ? (
+                        <AppsMeetingsTab
+                            organization={organization}
+                            window={window}
+                            query={query}
                         />
                     ) : hasPeople ? (
                         <div className="rounded-2xl border border-dashed border-border px-6 py-12 text-center text-sm font-medium text-muted-foreground">

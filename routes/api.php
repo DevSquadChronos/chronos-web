@@ -4,8 +4,6 @@ declare(strict_types = 1);
 
 use App\Http\Controllers\Api\ActiveTrackingSessionController;
 use App\Http\Controllers\Api\Auth\DesktopTokenController;
-use App\Http\Controllers\Api\Auth\GoogleExchangeController;
-use App\Http\Controllers\Api\Auth\LoginController;
 use App\Http\Controllers\Api\Auth\LogoutController;
 use App\Http\Controllers\Api\Auth\MeController;
 use App\Http\Controllers\Api\Auth\SigningKeyController;
@@ -21,6 +19,7 @@ use App\Http\Controllers\Api\PinTaskController;
 use App\Http\Controllers\Api\ProjectsController;
 use App\Http\Controllers\Api\RecordTimeboxNotificationController;
 use App\Http\Controllers\Api\StoreActivityController;
+use App\Http\Controllers\Api\StoreAppUsageController;
 use App\Http\Controllers\Api\StoreGitRemoteEventController;
 use App\Http\Controllers\Api\StoreTaskController;
 use App\Http\Controllers\Api\StoreTimeboxController;
@@ -38,14 +37,6 @@ use App\Http\Middleware\AuthenticateExternalApiKey;
 use App\Http\Middleware\InitializeTenancyFromRouteOrganization;
 use App\Http\Middleware\ValidatePayloadSignature;
 use Illuminate\Support\Facades\Route;
-
-Route::post('auth/login', LoginController::class)
-    ->middleware('throttle:api-login')
-    ->name('api.auth.login');
-
-Route::post('auth/google/exchange', [GoogleExchangeController::class, 'exchange'])
-    ->middleware('throttle:google-exchange')
-    ->name('api.auth.google.exchange');
 
 Route::post('auth/desktop/token', DesktopTokenController::class)
     ->middleware('throttle:desktop-token')
@@ -134,6 +125,9 @@ Route::middleware('auth:sanctum')->group(function (): void {
 
                                 Route::post('{clientSessionId}/activity', StoreActivityController::class)
                                     ->name('activity.store');
+
+                                Route::post('{clientSessionId}/app-usage', StoreAppUsageController::class)
+                                    ->name('app-usage.store');
 
                                 Route::patch('{clientSessionId}/time', UpdateTimeReportController::class)
                                     ->name('time.update');

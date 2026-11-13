@@ -26,6 +26,7 @@ use Illuminate\Database\Eloquent\Factories\Sequence;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Laravel\Socialite\Contracts\User as SocialiteUserContract;
 use Laravel\Socialite\Facades\Socialite;
@@ -112,6 +113,28 @@ function mockGoogleUser(
             }
         })
     );
+}
+
+/**
+ * Gives the user both a Google photo and an uploaded icon, so a surface that
+ * shows the Google photo instead of the upload fails its test.
+ */
+function giveUploadedIcon(User $user): void
+{
+    config(['filesystems.default' => 'local']);
+    Storage::fake('local');
+
+    $user->forceFill([
+        'avatar'      => 'https://lh3.googleusercontent.com/a/google-photo',
+        'avatar_path' => 'avatars/' . $user->id . '/icon.webp',
+    ])->save();
+}
+
+function expectUploadedIcon(?string $avatar): void
+{
+    expect($avatar)->toContain('avatars/')
+        ->toContain('icon.webp')
+        ->not->toContain('googleusercontent');
 }
 
 /** @param list<string> $approvedScopes */

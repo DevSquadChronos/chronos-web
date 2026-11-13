@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace App\Jobs;
 
 use App\Actions\Tracking\FailTrackingSubmission;
+use App\Actions\Tracking\RecordAppUsage;
 use App\Actions\Tracking\RecordScreenshot;
 use App\Actions\Tracking\UpsertTrackingSession;
 use App\DTO\Tracking\TrackingSessionSyncDTO;
@@ -21,6 +22,7 @@ use App\Models\TrackingSubmission;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
+use Exception;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -29,6 +31,8 @@ use Illuminate\Queue\Middleware\WithoutOverlapping;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use LogicException;
+use Throwable;
 
 class ProcessTrackingSubmissions implements ShouldQueue
 {
@@ -84,7 +88,7 @@ class ProcessTrackingSubmissions implements ShouldQueue
         }
     }
 
-    public function failed(\Throwable $exception): void
+    public function failed(Throwable $exception): void
     {
         $organization = Organization::query()->find($this->organizationId);
 
@@ -148,6 +152,9 @@ class ProcessTrackingSubmissions implements ShouldQueue
         });
     }
 
+    /**
+     * @throws Throwable
+     */
     private function applySession(TrackingSubmission $submission, User $member): void
     {
         $taskIsReachable = Task::query()
@@ -171,9 +178,10 @@ class ProcessTrackingSubmissions implements ShouldQueue
     ): void {
         match ($submission->type) {
             TrackingSubmissionType::Activity   => $this->applyActivity($submission, $session),
+            TrackingSubmissionType::AppUsage   => $this->applyAppUsage($submission, $session),
             TrackingSubmissionType::Screenshot => $this->applyScreenshot($submission, $member, $organization, $session),
             TrackingSubmissionType::TimeReport => $session->increment('unsynced_elapsed_ms', (int) $submission->payload['elapsed_ms']),
-            TrackingSubmissionType::Session    => throw new \LogicException('Session submissions are applied without an existing session.'),
+            TrackingSubmissionType::Session    => throw new LogicException('Session submissions are applied without an existing session.'),
         };
     }
 
@@ -194,6 +202,20 @@ class ProcessTrackingSubmissions implements ShouldQueue
         );
     }
 
+    /**
+     * @throws Exception
+     */
+    private function applyAppUsage(TrackingSubmission $submission, TrackingSession $session): void
+    {
+        /** @var array{captured_at: string, entries: list<array{kind: string, identifier: string, seconds: int}>} $payload */
+        $payload = $submission->payload;
+
+        app(RecordAppUsage::class)->handle($session, CarbonImmutable::parse($payload['captured_at']), $payload['entries']);
+    }
+
+    /**
+     * @throws Throwable
+     */
     private function applyScreenshot(
         TrackingSubmission $submission,
         User $member,

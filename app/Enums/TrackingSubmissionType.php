@@ -10,4 +10,5 @@ enum TrackingSubmissionType: string
     case Activity   = 'activity';
     case Screenshot = 'screenshot';
     case TimeReport = 'time_report';
+    case AppUsage   = 'app_usage';
 }

@@ -517,3 +517,14 @@ test('each row carries its own meeting time and the rows add up to the summary',
         ->and($rows['Bruno Busy']['meetingSeconds'])->toBe(540)
         ->and($summary['meetingSeconds'])->toBe(780);
 });
+
+test('a compared person carries the uploaded icon instead of the google photo', function (): void {
+    $lead         = compareLead();
+    $organization = $lead->currentOrganization;
+    $busy         = compareMember($organization, 'Bruno Busy');
+    giveUploadedIcon($busy);
+
+    leadEveryProject($lead);
+
+    expectUploadedIcon(compareRows($lead)['Bruno Busy']['avatar']);
+});

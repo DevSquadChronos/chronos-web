@@ -302,3 +302,40 @@ export type ManualEditLogEntry = {
 };
 
 export type ManualEditLog = Paginator<ManualEditLogEntry>;
+
+export type UnproductiveUsageItem = {
+    key: string;
+    kind: 'website' | 'application';
+    name: string;
+    seconds: number;
+};
+
+export type MeetingTimeRow = {
+    userId: number;
+    name: string;
+    avatar: string | null;
+    meetingSeconds: number | null;
+    trackedSeconds: number;
+    sharePercent: number | null;
+};
+
+export type AppsMeetingsReport = {
+    peopleCount: number;
+    usage: {
+        available: boolean;
+        items: UnproductiveUsageItem[];
+    };
+    meetings: {
+        available: boolean;
+        rows: MeetingTimeRow[];
+        total: {
+            meetingSeconds: number;
+            trackedSeconds: number;
+            sharePercent: number | null;
+        };
+    };
+};
+
+export type AppsMeetingsProps = {
+    appsMeetings?: AppsMeetingsReport;
+};

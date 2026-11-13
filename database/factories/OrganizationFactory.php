@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace Database\Factories;
 
 use App\Models\Organization;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /** @extends Factory<Organization> */
@@ -18,5 +19,13 @@ class OrganizationFactory extends Factory
         return [
             'name' => fake()->company(),
         ];
+    }
+
+    public function requiringTwoFactor(?CarbonInterface $since = null): static
+    {
+        return $this->afterCreating(function (Organization $organization) use ($since): void {
+            $organization->two_factor_required_at = $since ?? now();
+            $organization->save();
+        });
     }
 }

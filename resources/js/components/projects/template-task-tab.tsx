@@ -225,6 +225,7 @@ export default function TemplateTaskTab({
                                     <Input
                                         type="text"
                                         value={task.title}
+                                        maxLength={255}
                                         onChange={(event) =>
                                             updateTask(
                                                 index,
@@ -253,6 +254,7 @@ export default function TemplateTaskTab({
                                 <Textarea
                                     rows={2}
                                     value={task.description}
+                                    maxLength={1000}
                                     onChange={(event) =>
                                         updateTask(
                                             index,
