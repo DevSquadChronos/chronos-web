@@ -71,6 +71,18 @@ test('the flagged periods export has one row per stretch', function (): void {
     ]);
 });
 
+test('the flagged periods export of a person without a baseline has only the header', function (): void {
+    [$owner, , $personWithoutBaseline] = baselineExportFixture();
+
+    $csv = baselineCsv(actingAs($owner)->get(route('reports.activity-baseline.flagged-periods.export', [
+        'organization' => $owner->currentOrganization->slug,
+        ...ActivityBaselineReport::MONDAY,
+        'person' => [$personWithoutBaseline->id],
+    ])));
+
+    expect($csv)->toBe([['Person', 'Day', 'Start', 'End', 'Activity %']]);
+});
+
 test('the exports are downloads that are never cached', function (string $route, string $filename): void {
     ['owner' => $owner] = reportsOrganization();
 
