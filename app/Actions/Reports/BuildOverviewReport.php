@@ -31,7 +31,7 @@ class BuildOverviewReport
     public function __construct(
         private readonly MeasureTrackedTime $measureTrackedTime,
         private readonly MeasureDailyTrackedTime $measureDailyTrackedTime,
-        private readonly MeasureDailyActivity $measureDailyActivity,
+        private readonly MeasureOverviewActivity $measureOverviewActivity,
         private readonly ResolveActivityBaseline $resolveActivityBaseline,
         private readonly MeasurePtoDays $measurePtoDays,
     ) {}
@@ -45,22 +45,23 @@ class BuildOverviewReport
         $today      = CarbonImmutable::now($window->timezone)->toDateString();
         $projectIds = $query->projectIds ?? $query->visibleProjectIds;
 
-        $measured      = $this->measureTrackedTime->perPerson($userIds, $window, $projectIds, withPto: false);
+        $measured      = $this->measureTrackedTime->perPerson($userIds, $window, $projectIds, withPto: false, withIdle: false);
         $dailyTracked  = $this->measureDailyTrackedTime->handle($userIds, $window, $projectIds);
-        $dailyActivity = $this->measureDailyActivity->handle($userIds, $window, $projectIds);
+        $activity      = $this->measureOverviewActivity->handle($query);
+        $dailyActivity = $activity['activity'];
+        $flagActivity  = $activity['flagActivity'];
 
-        [$flagMeasured, $flagActivity, $flagDailyTracked] = $query->projectIds === null
-            ? [$measured, $dailyActivity, $dailyTracked]
+        [$flagMeasured, $flagDailyTracked] = $query->projectIds === null
+            ? [$measured, $dailyTracked]
             : [
-                $this->measureTrackedTime->perPerson($userIds, $window, $query->visibleProjectIds, withPto: false),
-                $this->measureDailyActivity->handle($userIds, $window, $query->visibleProjectIds),
+                $this->measureTrackedTime->perPerson($userIds, $window, $query->visibleProjectIds, withPto: false, withIdle: false),
                 $this->measureDailyTrackedTime->handle($userIds, $window, $query->visibleProjectIds),
             ];
 
         $baseline = $this->resolveActivityBaseline->handle($userIds, $window, $query->visibleProjectIds);
         $ptoDays  = $this->measurePtoDays->handle($userIds, $window);
 
-        $people = array_map(function (User $person) use ($measured, $dailyTracked, $dailyActivity, $flagMeasured, $flagActivity, $flagDailyTracked, $baseline, $ptoDays, $days, $workdays, $today): OverviewPersonDTO {
+        $people = array_map(function (User $person) use ($measured, $activity, $dailyTracked, $dailyActivity, $flagMeasured, $flagActivity, $flagDailyTracked, $baseline, $ptoDays, $days, $workdays, $today): OverviewPersonDTO {
             $ptoDates           = $ptoDays[$person->id] ?? [];
             $expectedSeconds    = $this->expectedSeconds($workdays, $ptoDates);
             $pastTrackedSeconds = array_sum(array_filter($flagDailyTracked[$person->id] ?? [], fn(string $date) => $date < $today, ARRAY_FILTER_USE_KEY));
@@ -71,7 +72,7 @@ class BuildOverviewReport
                 avatar: $person->avatar,
                 role: $person->getAttribute('role_name'),
                 trackedSeconds: $measured[$person->id]['trackedSeconds'],
-                idleSeconds: $measured[$person->id]['idleSeconds'],
+                idleSeconds: max(0, min((int) round(array_sum($activity['idle'][$person->id] ?? [])), $measured[$person->id]['trackedSeconds'])),
                 manualSeconds: $measured[$person->id]['manualSeconds'],
                 activityPercent: $this->weightedActivity(
                     [$person->id => $dailyTracked[$person->id] ?? []],
