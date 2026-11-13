@@ -6,7 +6,7 @@ use App\Models\Project;
 use Carbon\CarbonImmutable;
 use Tests\Support\AppsMeetings;
 
-beforeEach(function () {
+beforeEach(function (): void {
     ['owner' => $this->owner, 'organization' => $this->organization, 'project' => $this->apollo] = reportsOrganization();
 
     $this->borealis = $this->organization->run(fn() => Project::factory()->create(['name' => 'Borealis']));
@@ -22,7 +22,7 @@ beforeEach(function () {
     $this->query = ['period' => 'this-month'];
 });
 
-test('the person filter limits the rows and the totals', function () {
+test('the person filter limits the rows and the totals', function (): void {
     $meetings = AppsMeetings::payload($this->owner, [...$this->query, 'person' => [$this->ana->id]])['meetings'];
 
     expect(array_column($meetings['rows'], 'name'))->toBe(['Ana Silva'])
@@ -30,13 +30,13 @@ test('the person filter limits the rows and the totals', function () {
         ->and($meetings['total']['trackedSeconds'])->toBe(7200);
 });
 
-test('the team filter limits the rows to that role', function () {
+test('the team filter limits the rows to that role', function (): void {
     $meetings = AppsMeetings::payload($this->owner, [...$this->query, 'team' => ['owner']])['meetings'];
 
     expect(array_column($meetings['rows'], 'name'))->toBe(['Olivia Owner']);
 });
 
-test('the project filter lists only people who tracked on it, without narrowing their tracked time', function () {
+test('the project filter lists only people who tracked on it, without narrowing their tracked time', function (): void {
     $payload = AppsMeetings::payload($this->owner, [...$this->query, 'project' => [$this->apollo->id]]);
 
     $rows = collect($payload['meetings']['rows']);
@@ -46,13 +46,13 @@ test('the project filter lists only people who tracked on it, without narrowing 
         ->and($payload['peopleCount'])->toBe(1);
 });
 
-test('the period limits the tracked time', function () {
+test('the period limits the tracked time', function (): void {
     $payload = AppsMeetings::payload($this->owner, ['period' => 'yesterday']);
 
     expect($payload['meetings']['total']['trackedSeconds'])->toBe(0);
 });
 
-test('a deactivated member is not listed', function () {
+test('a deactivated member is not listed', function (): void {
     $this->organization->users()->updateExistingPivot($this->bruno->id, ['deactivated_at' => now()]);
 
     $names = array_column(AppsMeetings::payload($this->owner, $this->query)['meetings']['rows'], 'name');

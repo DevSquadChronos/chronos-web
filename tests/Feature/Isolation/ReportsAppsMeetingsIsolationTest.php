@@ -10,7 +10,7 @@ use function Pest\Laravel\actingAs;
 
 use Tests\Support\AppsMeetings;
 
-test('the apps and meetings report never mixes two organizations', function () {
+test('the apps and meetings report never mixes two organizations', function (): void {
     ['owner' => $ownerA, 'organization' => $organizationA] = reportsOrganization();
 
     $ownerB        = User::factory()->withOrganization(role: DefaultOrganizationRoles::OWNER)->create(['name' => 'Bella Boss']);
@@ -30,7 +30,7 @@ test('the apps and meetings report never mixes two organizations', function () {
         ->and($payload['peopleCount'])->toBe(2);
 });
 
-test('the apps and meetings page and export of another organization return 404', function () {
+test('the apps and meetings page and export of another organization return 404', function (): void {
     ['owner' => $ownerA] = reportsOrganization();
 
     $ownerB = User::factory()->withOrganization(role: DefaultOrganizationRoles::OWNER)->create();

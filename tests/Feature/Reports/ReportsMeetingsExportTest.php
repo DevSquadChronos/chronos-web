@@ -34,7 +34,7 @@ function meetingsExportUrl(App\Models\Organization $organization, array $query =
     return route('reports.apps-meetings.export', ['organization' => $organization->slug, 'period' => 'this-month', ...$query]);
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     ['owner' => $this->owner, 'organization' => $this->organization] = reportsOrganization();
 
     $this->ana   = reportsMember($this->organization, 'Ana Silva');
@@ -46,7 +46,7 @@ beforeEach(function () {
     AppsMeetings::fakeMeetingSeconds([$this->ana->id => 28800, $this->bruno->id => 18000]);
 });
 
-test('the csv has the same rows, order and totals as the table', function () {
+test('the csv has the same rows, order and totals as the table', function (): void {
     $table = AppsMeetings::payload($this->owner, ['period' => 'this-month'])['meetings'];
 
     $response = actingAs($this->owner)->get(meetingsExportUrl($this->organization))->assertOk();
@@ -60,7 +60,7 @@ test('the csv has the same rows, order and totals as the table', function () {
         ->and(end($csv))->toBe(['Total', '13h 00m', '50h 00m', '26%']);
 });
 
-test('the csv is a no-store download', function () {
+test('the csv is a no-store download', function (): void {
     $response = actingAs($this->owner)->get(meetingsExportUrl($this->organization))->assertOk();
 
     expect($response->headers->get('Content-Type'))->toContain('text/csv')
@@ -68,19 +68,19 @@ test('the csv is a no-store download', function () {
         ->and($response->headers->get('Content-Disposition'))->toContain('meetings-2026-10-01-2026-10-29.csv');
 });
 
-test('the filters limit the csv rows', function () {
+test('the filters limit the csv rows', function (): void {
     $response = actingAs($this->owner)->get(meetingsExportUrl($this->organization, ['person' => [$this->ana->id]]));
 
     expect(array_column(array_slice(meetingsCsvRows($response), 1, -1), 0))->toBe(['Ana Silva']);
 });
 
-test('the export is a 404 while meeting data is unavailable', function () {
+test('the export is a 404 while meeting data is unavailable', function (): void {
     AppsMeetings::fakeMeetingSeconds(null);
 
     actingAs($this->owner)->get(meetingsExportUrl($this->organization))->assertNotFound();
 });
 
-test('a person whose name looks like a formula is neutralized', function () {
+test('a person whose name looks like a formula is neutralized', function (): void {
     $this->ana->update(['name' => '=HYPERLINK("http://evil")']);
 
     $response = actingAs($this->owner)->get(meetingsExportUrl($this->organization));
@@ -89,7 +89,7 @@ test('a person whose name looks like a formula is neutralized', function () {
         ->and(array_column(meetingsCsvRows($response), 0))->not->toContain('=HYPERLINK("http://evil")');
 });
 
-test('the eleventh export within a minute is throttled', function () {
+test('the eleventh export within a minute is throttled', function (): void {
     foreach (range(1, 10) as $ignored) {
         actingAs($this->owner)->get(meetingsExportUrl($this->organization))->assertOk();
     }
@@ -97,14 +97,14 @@ test('the eleventh export within a minute is throttled', function () {
     actingAs($this->owner)->get(meetingsExportUrl($this->organization))->assertTooManyRequests();
 });
 
-test('a viewer without the reports permission gets 403', function () {
+test('a viewer without the reports permission gets 403', function (): void {
     $member = reportsMember($this->organization, 'Plain Member', DefaultOrganizationRoles::MEMBER);
     $member->update(['current_organization_id' => $this->organization->id]);
 
     actingAs($member)->get(meetingsExportUrl($this->organization))->assertForbidden();
 });
 
-test('a person without calendar data has an empty meetings cell in the csv and is left out of the total', function () {
+test('a person without calendar data has an empty meetings cell in the csv and is left out of the total', function (): void {
     AppsMeetings::fakeMeetingSeconds([$this->ana->id => 28800, $this->bruno->id => null, $this->owner->id => 0]);
 
     $csv = meetingsCsvRows(actingAs($this->owner)->get(meetingsExportUrl($this->organization))->assertOk());
