@@ -177,3 +177,33 @@ test('accepting an invitation stops it from being resent, so a stale members pag
 
     Notification::assertNothingSent();
 });
+
+test('a resent invitation email names the original inviter and carries the new link', function (): void {
+    Notification::fake();
+
+    $owner           = User::factory()->withOrganization()->create();
+    $organization    = $owner->currentOrganization;
+    $originalInviter = User::factory()->create(['name' => 'Rafael Lima']);
+
+    $invitation = OrganizationInvitation::factory()->create([
+        'organization_id' => $organization->id,
+        'invited_by'      => $originalInviter->id,
+        'expires_at'      => now()->subDay(),
+        'last_sent_at'    => null,
+    ]);
+
+    actingAs($owner)
+        ->post(route('invitations.resend', ['organization' => $organization->slug, 'invitation' => $invitation->id]))
+        ->assertRedirect();
+
+    $newToken = $invitation->fresh()->token;
+
+    Notification::assertSentOnDemand(
+        OrganizationInvitationReceived::class,
+        function (OrganizationInvitationReceived $notification, array $channels, object $notifiable) use ($newToken): bool {
+            $html = (string) $notification->toMail($notifiable)->render();
+
+            return str_contains($html, 'Rafael Lima') && str_contains($html, $newToken);
+        }
+    );
+});

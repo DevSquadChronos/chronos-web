@@ -14,14 +14,19 @@ use App\Policies\AllowedDomainPolicy;
 use App\Policies\InvitationPolicy;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Events\Login;
+use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Mail\Markdown;
+use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Queue\Events\Looping;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
@@ -47,12 +52,35 @@ class AppServiceProvider extends ServiceProvider
         Model::preventLazyLoading(!app()->isProduction());
 
         $this->configureDefaults();
+        $this->configureMail();
         $this->registerGates();
 
         $this->registerApiRateLimiter();
         $this->stampSessionLogin();
         $this->resetDatabaseStickyConnection();
         $this->configureSidecar();
+    }
+
+    private function configureMail(): void
+    {
+        Markdown::withSecuredEncoding();
+
+        VerifyEmail::toMailUsing(fn(User $user, string $url): MailMessage => new MailMessage()
+            ->subject(Lang::get('Verify Email Address'))
+            ->markdown('mail.verify-email', [
+                'firstName'        => $user->firstName(),
+                'url'              => $url,
+                'expiresInMinutes' => (int) config('auth.verification.expire', 60),
+            ]));
+
+        ResetPassword::toMailUsing(fn(User $user, string $token): MailMessage => new MailMessage()
+            ->subject(Lang::get('Reset Password Notification'))
+            ->markdown('mail.reset-password', [
+                'firstName'        => $user->firstName(),
+                'url'              => url(route('password.reset', ['token' => $token, 'email' => $user->getEmailForPasswordReset()], false)),
+                'requestedAt'      => now($user->resolvedTimezone())->format('M j, Y \a\t g:i A T'),
+                'expiresInMinutes' => (int) config('auth.passwords.' . config('auth.defaults.passwords') . '.expire'),
+            ]));
     }
 
     private function registerGates(): void
