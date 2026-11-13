@@ -1,0 +1,22 @@
+<?php
+
+declare(strict_types = 1);
+
+namespace App\Actions\Users;
+
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
+
+class DeleteAvatarFile
+{
+    /**
+     * A file that cannot be deleted is logged and left behind, never shown to the user.
+     * The disks are configured with 'throw' => false, so a failure returns false.
+     */
+    public function handle(int $userId, string $path): void
+    {
+        if (!Storage::disk(config('filesystems.default'))->delete($path)) {
+            Log::error('Could not delete a profile icon file.', ['user_id' => $userId, 'path' => $path]);
+        }
+    }
+}
