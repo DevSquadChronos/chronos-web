@@ -13,7 +13,7 @@ Hi {{ $firstName ?: 'there' }},
 
 We received a request to reset the password for your Chronos account. Click below to choose a new one.
 
-<x-mail::button :url="$url" align="left">
+<x-mail::button :url="$url">
 Choose a new password
 </x-mail::button>
 

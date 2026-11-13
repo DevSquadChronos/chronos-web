@@ -13,7 +13,7 @@ Hi {{ $firstName ?: 'there' }},
 
 Thanks for signing up for Chronos. Confirm your email address to finish setting up your account.
 
-<x-mail::button :url="$url" align="left">
+<x-mail::button :url="$url">
 Verify email address
 </x-mail::button>
 

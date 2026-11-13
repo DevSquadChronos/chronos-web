@@ -13,11 +13,11 @@ Hi {{ $firstName ?: 'there' }},
 
 Someone tried to create a Chronos account with this email, but you already have one. If it was you, just log in.
 
-<x-mail::button :url="$loginUrl" align="left">
+<x-mail::button :url="$loginUrl">
 Log in
 </x-mail::button>
 
-<x-mail::button :url="$resetUrl" color="secondary" align="left">
+<x-mail::button :url="$resetUrl" color="secondary">
 Reset password
 </x-mail::button>
 

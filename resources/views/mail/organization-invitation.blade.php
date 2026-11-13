@@ -18,7 +18,7 @@ You received this invitation because {{ $inviterName }} entered this address in 
 
 <p><strong class="badge-inviter">{{ $inviterName }}</strong> invited you to join {{ $organizationName }} on Chronos to track time and manage projects with the team.</p>
 
-<x-mail::button :url="$url" align="left">
+<x-mail::button :url="$url">
 Accept invitation
 </x-mail::button>
 
