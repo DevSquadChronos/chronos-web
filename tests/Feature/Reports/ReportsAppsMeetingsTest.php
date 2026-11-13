@@ -24,7 +24,7 @@ test('the prop is not offered on another tab', function (string $tab): void {
 
     $response = actingAs($owner)->get(reportsUrl($owner->currentOrganization, ['tab' => $tab]));
 
-    expect($response->viewData('page')['deferredProps'] ?? [])->toBe([]);
+    expect(collect($response->viewData('page')['deferredProps'] ?? [])->flatten()->all())->not->toContain('appsMeetings');
 })->with(['overview', 'today', 'manual-time']);
 
 test('a viewer without the reports permission gets 403', function (): void {

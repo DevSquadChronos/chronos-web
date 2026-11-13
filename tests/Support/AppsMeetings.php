@@ -4,13 +4,17 @@ declare(strict_types = 1);
 
 namespace Tests\Support;
 
+use App\Actions\Classification\ClassifyUsage;
 use App\Actions\Reports\MeasureMeetingTime;
 use App\Actions\Reports\RankUnproductiveUsage;
+use App\DTO\Dashboard\DashboardWindowDTO;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 use Mockery;
 
 use function Pest\Laravel\actingAs;
+
+use Throwable;
 
 /** Test helpers for the Apps & meetings tab: the loaded prop and the two data seams. */
 final class AppsMeetings
@@ -37,7 +41,9 @@ final class AppsMeetings
         return $payload;
     }
 
-    /** @param array<int, ?int>|null $secondsByUser Null makes the meeting source unavailable; a null value means that person has no calendar data. */
+    /** @param array<int, ?int>|null $secondsByUser Null makes the meeting source unavailable; a null value means that person has no calendar data.
+     * @throws Throwable
+     */
     public static function fakeMeetingSeconds(?array $secondsByUser): void
     {
         $mock = Mockery::mock(MeasureMeetingTime::class);
@@ -49,9 +55,19 @@ final class AppsMeetings
     /** @param array<int, array{key: string, kind: string, name: string, seconds: int}>|null $items Null makes the usage source unavailable. */
     public static function fakeUnproductiveUsage(?array $items): void
     {
-        $mock = Mockery::mock(RankUnproductiveUsage::class);
-        $mock->shouldReceive('handle')->andReturn($items);
+        $fake = new readonly class ($items, app(ClassifyUsage::class)) extends RankUnproductiveUsage {
+            /** @param ?array<int, array{key: string, kind: 'website'|'application', name: string, seconds: int}> $items */
+            public function __construct(private ?array $items, ClassifyUsage $classifyUsage)
+            {
+                parent::__construct($classifyUsage);
+            }
 
-        app()->instance(RankUnproductiveUsage::class, $mock);
+            public function handle(array $userIds, DashboardWindowDTO $window): ?array
+            {
+                return $this->items;
+            }
+        };
+
+        app()->instance(RankUnproductiveUsage::class, $fake);
     }
 }
