@@ -66,7 +66,7 @@ class AppServiceProvider extends ServiceProvider
         Markdown::withSecuredEncoding();
 
         VerifyEmail::toMailUsing(fn(User $user, string $url): MailMessage => new MailMessage()
-            ->subject(Lang::get('Verify Email Address'))
+            ->subject(Lang::get('Verify your email address'))
             ->markdown('mail.verify-email', [
                 'firstName'        => $user->firstName(),
                 'url'              => $url,
@@ -74,11 +74,10 @@ class AppServiceProvider extends ServiceProvider
             ]));
 
         ResetPassword::toMailUsing(fn(User $user, string $token): MailMessage => new MailMessage()
-            ->subject(Lang::get('Reset Password Notification'))
+            ->subject(Lang::get('Reset your password'))
             ->markdown('mail.reset-password', [
                 'firstName'        => $user->firstName(),
                 'url'              => url(route('password.reset', ['token' => $token, 'email' => $user->getEmailForPasswordReset()], false)),
-                'requestedAt'      => now($user->resolvedTimezone())->format('M j, Y \a\t g:i A T'),
                 'expiresInMinutes' => (int) config('auth.passwords.' . config('auth.defaults.passwords') . '.expire'),
             ]));
     }

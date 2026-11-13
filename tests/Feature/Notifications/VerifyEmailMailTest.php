@@ -12,7 +12,7 @@ test('the verify email keeps its subject and shows the Chronos content', functio
     $mail = new VerifyEmail()->toMail($user);
     $html = (string) $mail->render();
 
-    expect($mail->subject)->toBe('Verify Email Address')
+    expect($mail->subject)->toBe('Verify your email address')
         ->and($html)
         ->toContain('One click and your Chronos workspace is ready.')
         ->toContain('Almost there')

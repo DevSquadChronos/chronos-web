@@ -17,20 +17,9 @@ We received a request to reset the password for your Chronos account. Click belo
 Choose a new password
 </x-mail::button>
 
-<table class="details" width="100%" cellpadding="0" cellspacing="0" role="presentation">
-<tr>
-<td class="details-label">Requested</td>
-<td class="details-value">{{ $requestedAt }}</td>
-</tr>
-<tr>
-<td class="details-label">Link expires</td>
-<td class="details-value">in {{ $expiresInMinutes }} minutes</td>
-</tr>
-</table>
+This password reset link will expire in {{ $expiresInMinutes }} minutes.
 
-<x-mail::panel>
-**Didn't ask for this?** Your password hasn't changed. You can safely ignore this email.
-</x-mail::panel>
+If you did not request a password reset, no further action is required.
 
 <x-slot:subcopy>
 Button not working? Paste this link into your browser:
