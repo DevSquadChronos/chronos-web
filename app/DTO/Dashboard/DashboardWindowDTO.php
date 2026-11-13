@@ -90,6 +90,27 @@ class DashboardWindowDTO
         return ['CASE' . str_repeat(" WHEN {$column} >= ? AND {$column} < ? THEN ?", count($spans)) . ' END', $bindings];
     }
 
+    /**
+     * @param array<int, array{date: string, from: CarbonImmutable, to: CarbonImmutable}> $spans
+     * @param literal-string $column
+     * @return array{literal-string, list<int|string>}
+     */
+    public static function dayOf(array $spans, string $column, string $format): array
+    {
+        $offsets = array_unique(array_map(
+            fn(array $span) => $span['to']->getTimestamp() - $span['from']->getTimestamp() === 86_400
+                ? CarbonImmutable::parse($span['date'], 'UTC')->getTimestamp() - $span['from']->getTimestamp()
+                : null,
+            $spans,
+        ), SORT_REGULAR);
+
+        if (count($offsets) !== 1 || $offsets[array_key_first($offsets)] === null) {
+            return self::dayCase($spans, $column, $format);
+        }
+
+        return ["DATE(DATE_ADD({$column}, INTERVAL ? SECOND))", [(int) $offsets[array_key_first($offsets)]]];
+    }
+
     public function isSingleDay(): bool
     {
         return $this->startDate === $this->endDate;
