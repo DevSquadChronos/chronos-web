@@ -106,12 +106,9 @@ class ReportsController
 
     public function exportMeetings(ReportsRequest $request, BuildMeetingTimeReport $buildMeetingTimeReport, BuildMeetingTimeCsv $buildMeetingTimeCsv): StreamedResponse
     {
-        $query  = $this->resolveQuery($request, ReportTab::AppsMeetings);
-        $report = $buildMeetingTimeReport->handle($query);
+        $query = $this->resolveQuery($request, ReportTab::AppsMeetings);
 
-        abort_if($report === null, 404);
-
-        return $buildMeetingTimeCsv->handle("meetings-{$query->window->startDate}-{$query->window->endDate}.csv", $report);
+        return $buildMeetingTimeCsv->handle("meetings-{$query->window->startDate}-{$query->window->endDate}.csv", $buildMeetingTimeReport->handle($query));
     }
 
     public function exportEstimates(ReportsRequest $request, BuildEstimatesReport $buildEstimatesReport, WriteEstimatesCsv $writeEstimatesCsv): StreamedResponse

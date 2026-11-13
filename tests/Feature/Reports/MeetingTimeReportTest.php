@@ -107,13 +107,12 @@ test('the totals row has no share when nobody tracked time', function (): void {
     expect(AppsMeetings::payload($this->owner, $this->query)['meetings']['total']['sharePercent'])->toBeNull();
 });
 
-test('an available source with no meetings gives zero rows of meeting time, not unavailable', function (): void {
+test('a source with no meetings gives zero meeting time for everyone', function (): void {
     AppsMeetings::fakeMeetingSeconds([]);
 
     $meetings = AppsMeetings::payload($this->owner, $this->query)['meetings'];
 
-    expect($meetings['available'])->toBeTrue()
-        ->and(array_sum(array_column($meetings['rows'], 'meetingSeconds')))->toBe(0);
+    expect(array_sum(array_column($meetings['rows'], 'meetingSeconds')))->toBe(0);
 });
 
 test('a row exposes only what the table needs', function (): void {

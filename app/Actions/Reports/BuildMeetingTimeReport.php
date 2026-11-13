@@ -17,14 +17,10 @@ readonly class BuildMeetingTimeReport
         private MeasureTrackedTime $measureTrackedTime,
     ) {}
 
-    /** Null while nobody listed has calendar data. People without calendar data are listed last and left out of the totals. */
-    public function handle(ReportQueryDTO $query): ?MeetingTimeReportDTO
+    /** People without calendar data are listed last and left out of the totals; when nobody has any, everyone is listed without meeting time. */
+    public function handle(ReportQueryDTO $query): MeetingTimeReportDTO
     {
-        $meetingSeconds = $this->measureMeetingTime->handle($query->peopleIds, $query->window);
-
-        if (is_null($meetingSeconds)) {
-            return null;
-        }
+        $meetingSeconds = $this->measureMeetingTime->handle($query->peopleIds, $query->window) ?? array_fill_keys($query->peopleIds, null);
 
         $tracked = $this->measureTrackedTime->perPerson($query->peopleIds, $query->window);
 
@@ -32,11 +28,11 @@ readonly class BuildMeetingTimeReport
             ->whereIn('id', $query->peopleIds)
             ->select(['id', 'name', 'avatar'])
             ->get()
-            ->map(fn(User $person) => $this->row($person, array_key_exists($person->id, $meetingSeconds) ? $meetingSeconds[$person->id] : 0, $tracked[$person->id]['trackedSeconds'] ?? 0))
-            ->sort(fn(MeetingTimeRowDTO $firstRow, MeetingTimeRowDTO $secondRow) => $this->compare($firstRow, $secondRow))
+            ->map(fn(User $person): MeetingTimeRowDTO => $this->row($person, data_get($meetingSeconds, $person->id, 0), data_get($tracked, "{$person->id}.trackedSeconds", 0)))
+            ->sort(fn(MeetingTimeRowDTO $firstRow, MeetingTimeRowDTO $secondRow): int => $this->compare($firstRow, $secondRow))
             ->values();
 
-        $withCalendar = $rows->filter(fn(MeetingTimeRowDTO $row) => !is_null($row->meetingSeconds));
+        $withCalendar = $rows->filter(fn(MeetingTimeRowDTO $row): bool => !is_null($row->meetingSeconds));
         $totalMeeting = (int) $withCalendar->sum('meetingSeconds');
         $totalTracked = (int) $withCalendar->sum('trackedSeconds');
 
@@ -72,7 +68,7 @@ readonly class BuildMeetingTimeReport
         return ((is_null($firstRow->meetingSeconds)) <=> (is_null($secondRow->meetingSeconds)))
             ?: ((is_null($firstRow->sharePercent)) <=> (is_null($secondRow->sharePercent)))
             ?: ($secondRow->sharePercent <=> $firstRow->sharePercent)
-            ?: strcmp(mb_strtolower($firstRow->name), mb_strtolower($secondRow->name))
+            ?: strcmp(str()->lower($firstRow->name), str()->lower($secondRow->name))
             ?: ($firstRow->userId <=> $secondRow->userId);
     }
 }

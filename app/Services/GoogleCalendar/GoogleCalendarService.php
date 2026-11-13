@@ -71,7 +71,7 @@ class GoogleCalendarService
                 'eventTypes'   => 'default',
                 'maxResults'   => self::MAX_EVENTS,
                 'pageToken'    => $pageToken,
-            ], fn(mixed $value) => !is_null($value))), $this->revokedOrUnreachable(...));
+            ], fn(mixed $value): bool => !is_null($value))), $this->revokedOrUnreachable(...));
 
             $timezone = $response->json('timeZone');
             $items    = $response->json('items');

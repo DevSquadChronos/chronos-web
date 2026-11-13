@@ -74,10 +74,13 @@ test('the filters limit the csv rows', function (): void {
     expect(array_column(array_slice(meetingsCsvRows($response), 1, -1), 0))->toBe(['Ana Silva']);
 });
 
-test('the export is a 404 while meeting data is unavailable', function (): void {
+test('the export still lists people, without meeting time, while nobody has calendar data', function (): void {
     AppsMeetings::fakeMeetingSeconds(null);
 
-    actingAs($this->owner)->get(meetingsExportUrl($this->organization))->assertNotFound();
+    $rows = array_slice(meetingsCsvRows(actingAs($this->owner)->get(meetingsExportUrl($this->organization))->assertOk()), 1, -1);
+
+    expect($rows)->not->toBeEmpty()
+        ->and(array_unique(array_column($rows, 1)))->toBe(['']);
 });
 
 test('a person whose name looks like a formula is neutralized', function (): void {

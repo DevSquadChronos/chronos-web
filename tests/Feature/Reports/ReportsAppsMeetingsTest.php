@@ -38,14 +38,15 @@ test('a viewer without the reports permission gets 403', function (): void {
         ->assertForbidden();
 });
 
-test('the meetings block is unavailable until a calendar source exists and usage is empty but available', function (): void {
+test('without calendar data the meetings block still lists people, without meeting time or share', function (): void {
     ['owner' => $owner] = reportsOrganization();
 
     $payload = AppsMeetings::payload($owner);
 
     expect($payload['usage'])->toBe(['available' => true, 'items' => []])
-        ->and($payload['meetings']['available'])->toBeFalse()
-        ->and($payload['meetings']['rows'])->toBe([]);
+        ->and(array_column($payload['meetings']['rows'], 'meetingSeconds'))->toBe([null])
+        ->and(array_column($payload['meetings']['rows'], 'sharePercent'))->toBe([null])
+        ->and($payload['meetings']['total']['meetingSeconds'])->toBe(0);
 });
 
 test('the unproductive usage lists apps and sites with their time', function (): void {
@@ -66,11 +67,11 @@ test('the unproductive usage lists apps and sites with their time', function ():
 test('every item is returned, largest first, so the chart can expand past five', function (): void {
     ['owner' => $owner] = reportsOrganization();
 
-    AppsMeetings::fakeUnproductiveUsage(collect(range(1, 7))->map(fn(int $n) => [
-        'key'     => "app-{$n}",
+    AppsMeetings::fakeUnproductiveUsage(collect(range(1, 7))->map(fn(int $position): array => [
+        'key'     => "app-{$position}",
         'kind'    => 'application',
-        'name'    => "App {$n}",
-        'seconds' => $n * 600,
+        'name'    => "App {$position}",
+        'seconds' => $position * 600,
     ])->all());
 
     $items = AppsMeetings::payload($owner)['usage']['items'];

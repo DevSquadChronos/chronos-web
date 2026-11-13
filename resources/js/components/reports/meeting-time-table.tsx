@@ -1,4 +1,4 @@
-import { CalendarOff, Download, Users } from 'lucide-react';
+import { Download, Users } from 'lucide-react';
 import { METRIC_FILL_COLORS } from '@/components/dashboard/metric-bar';
 import SectionEmptyState from '@/components/dashboard/section-empty-state';
 import { Button } from '@/components/ui/button';
@@ -78,28 +78,16 @@ export default function MeetingTimeTable({
                     </p>
                 </div>
 
-                {meetings.available ? (
-                    <Button asChild variant="outline-neutral" size="sm">
-                        <a href={exportHref} download>
-                            <Download aria-hidden="true" />
-                            Export CSV
-                        </a>
-                    </Button>
-                ) : null}
+                <Button asChild variant="outline-neutral" size="sm">
+                    <a href={exportHref} download>
+                        <Download aria-hidden="true" />
+                        Export CSV
+                    </a>
+                </Button>
             </div>
 
             <div className="overflow-hidden rounded-2xl border border-border bg-card">
-                {!meetings.available ? (
-                    <SectionEmptyState
-                        icon={CalendarOff}
-                        tone="no-results"
-                        framed={false}
-                        title="Calendar not connected yet"
-                        body="Meeting time will appear here once someone connects Google Calendar in Integrations."
-                    />
-                ) : null}
-
-                {meetings.available && rows.length === 0 ? (
+                {rows.length === 0 ? (
                     <SectionEmptyState
                         icon={Users}
                         tone="no-results"
@@ -109,7 +97,7 @@ export default function MeetingTimeTable({
                     />
                 ) : null}
 
-                {meetings.available && rows.length > 0 ? (
+                {rows.length > 0 ? (
                     <div className="overflow-x-auto">
                         <div
                             role="table"

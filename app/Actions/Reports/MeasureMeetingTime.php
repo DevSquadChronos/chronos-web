@@ -49,7 +49,7 @@ class MeasureMeetingTime
                 : null;
         }
 
-        return array_filter($secondsByUser, fn(?int $seconds) => !is_null($seconds)) === [] ? null : $secondsByUser;
+        return array_filter($secondsByUser, fn(?int $seconds): bool => !is_null($seconds)) === [] ? null : $secondsByUser;
     }
 
     private function secondsFor(GoogleCalendarConnection $connection, DashboardWindowDTO $window): ?int
@@ -94,7 +94,7 @@ class MeasureMeetingTime
             }
         }
 
-        usort($intervals, fn(array $firstInterval, array $secondInterval) => $firstInterval[0] <=> $secondInterval[0]);
+        usort($intervals, fn(array $firstInterval, array $secondInterval): int => $firstInterval[0] <=> $secondInterval[0]);
 
         $seconds   = 0;
         $coveredTo = null;

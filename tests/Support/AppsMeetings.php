@@ -41,7 +41,7 @@ final class AppsMeetings
         return $payload;
     }
 
-    /** @param array<int, ?int>|null $secondsByUser Null makes the meeting source unavailable; a null value means that person has no calendar data.
+    /** @param array<int, ?int>|null $secondsByUser Null means nobody has calendar data; a null value means that person has no calendar data.
      * @throws Throwable
      */
     public static function fakeMeetingSeconds(?array $secondsByUser): void
