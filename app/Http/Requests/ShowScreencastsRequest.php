@@ -26,6 +26,41 @@ class ShowScreencastsRequest extends FormRequest
             'range_start' => ['required_if:view,range', 'date_format:Y-m-d'],
             'range_end'   => ['required_if:view,range', 'date_format:Y-m-d', 'after_or_equal:range_start'],
             'tab'         => ['nullable', 'in:all,low_activity'],
+            'from'        => ['nullable', 'date_format:H:i', 'required_with:to', 'prohibited_unless:view,day'],
+            'to'          => ['nullable', 'date_format:H:i', 'required_with:from', 'prohibited_unless:view,day', 'after:from'],
+            'offset'      => ['nullable', 'regex:/^[+-](0\d|1[0-4]):[0-5]\d$/', 'prohibited_unless:view,day'],
+        ];
+    }
+
+    /** @return array{from: string, to: string, offset?: string}|null */
+    public function timeWindow(): ?array
+    {
+        if ($this->view() !== 'day' || !$this->filled('from') || !$this->filled('to')) {
+            return null;
+        }
+
+        return [
+            'from' => $this->string('from')->toString(),
+            'to'   => $this->string('to')->toString(),
+            ...$this->filled('offset') ? ['offset' => $this->string('offset')->toString()] : [],
+        ];
+    }
+
+    /** @return array{0: CarbonImmutable, 1: CarbonImmutable} */
+    public function captureRange(string $timezone): array
+    {
+        $window = $this->timeWindow();
+
+        if ($window === null) {
+            return $this->resolvedRange($timezone);
+        }
+
+        $day  = $this->anchorDate($timezone)->toDateString();
+        $zone = $window['offset'] ?? $timezone;
+
+        return [
+            CarbonImmutable::createFromFormat('Y-m-d H:i:s', $day . ' ' . $window['from'] . ':00', $zone)->utc(),
+            CarbonImmutable::createFromFormat('Y-m-d H:i:s', $day . ' ' . $window['to'] . ':00', $zone)->utc(),
         ];
     }
 
