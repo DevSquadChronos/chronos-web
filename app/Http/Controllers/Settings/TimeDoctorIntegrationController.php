@@ -32,7 +32,21 @@ class TimeDoctorIntegrationController
 
         $this->authorize('manageIntegrations', $organization);
 
-        $connection = TimeDoctorConnection::query()->with(['connectedBy:id,name', 'importStartedBy:id,name'])->first();
+        $connection = TimeDoctorConnection::query()
+            ->select([
+                'id',
+                'company_name',
+                'email',
+                'password',
+                'connected_by_user_id',
+                'import_started_by_user_id',
+                'import_batch_id',
+                'import_start_date',
+                'import_summary',
+                'created_at',
+            ])
+            ->with(['connectedBy:id,name', 'importStartedBy:id,name'])
+            ->first();
 
         return Inertia::render('organization-settings/time-doctor-integration', [
             'timeDoctor' => $connection === null ? null : [
@@ -91,7 +105,10 @@ class TimeDoctorIntegrationController
 
         $this->authorize('manageIntegrations', $organization);
 
-        TimeDoctorConnection::query()->firstOrFail()->delete();
+        $connection = TimeDoctorConnection::query()->firstOrFail();
+
+        $connection->cancelImport();
+        $connection->delete();
 
         $forgetPending->handle($request->session());
 
