@@ -39,12 +39,7 @@ export function Navbar() {
                         type="button"
                         className="rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
-                        <UserAvatar
-                            user={auth.user}
-                            square
-                            className="rounded-sm"
-                            fallbackClassName="rounded-sm"
-                        />
+                        <UserAvatar user={auth.user} />
                         <span className="sr-only">Open account menu</span>
                     </button>
                 </DropdownMenuTrigger>
@@ -55,12 +50,7 @@ export function Navbar() {
                 >
                     <DropdownMenuLabel className="p-0 font-normal">
                         <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
-                            <UserAvatar
-                                user={auth.user}
-                                square
-                                className="rounded-sm"
-                                fallbackClassName="rounded-sm"
-                            />
+                            <UserAvatar user={auth.user} />
                             <div className="grid flex-1 text-left text-sm leading-tight">
                                 <span className="truncate font-medium">
                                     {auth.user.name}

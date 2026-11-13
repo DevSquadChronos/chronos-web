@@ -20,6 +20,7 @@ import {
     SheetTitle,
 } from '@/components/ui/sheet';
 import { Spinner } from '@/components/ui/spinner';
+import UserAvatar from '@/components/user-avatar';
 import { update as updateMemberMonitoring } from '@/routes/monitoring/members';
 import type {
     MemberMonitoringRow,
@@ -178,9 +179,12 @@ export default function MemberMonitoringSheet({
             <Sheet open={open} onOpenChange={handleOpenChange}>
                 <SheetContent className="flex w-full flex-col gap-0 p-0 sm:max-w-md">
                     <SheetHeader className="p-6">
-                        <SheetTitle className="wrap-anywhere">
-                            Monitoring for {member.name}
-                        </SheetTitle>
+                        <div className="flex items-center gap-3">
+                            <UserAvatar user={member} />
+                            <SheetTitle className="wrap-anywhere">
+                                Monitoring for {member.name}
+                            </SheetTitle>
+                        </div>
                         <SheetDescription>
                             Each setting either takes a value for this member
                             alone or inherits it. Inherited settings follow

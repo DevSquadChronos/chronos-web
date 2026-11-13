@@ -4,6 +4,7 @@ import { useState } from 'react';
 import PageHeader from '@/components/page-header';
 import EditTaskTemplateSheet from '@/components/task-templates/edit-task-template-sheet';
 import TaskTemplateTasksList from '@/components/task-templates/task-template-tasks-list';
+import TruncatedText from '@/components/truncated-text';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { index as taskTemplatesIndex } from '@/routes/task-templates';
@@ -44,11 +45,14 @@ export default function TaskTemplateShow({ taskTemplate, tasks }: Props) {
             )}
 
             <PageHeader
-                title={taskTemplate.name}
-                titleClassName="text-2xl font-bold tracking-normal"
+                title={<TruncatedText text={taskTemplate.name} />}
+                titleClassName="min-w-0 text-2xl font-bold tracking-normal"
                 description={
                     <>
-                        {taskTemplate.description ?? 'No description.'}
+                        <TruncatedText
+                            text={taskTemplate.description ?? 'No description.'}
+                            className="line-clamp-2 wrap-anywhere"
+                        />
                         <span className="mt-1 block text-xs font-normal">
                             {taskTemplate.createdAt}
                         </span>

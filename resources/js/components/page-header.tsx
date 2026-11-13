@@ -5,7 +5,7 @@ export function PageTitle({
     children,
     className,
 }: {
-    readonly children: string;
+    readonly children: ReactNode;
     readonly className?: string;
 }) {
     return (
@@ -27,7 +27,7 @@ export default function PageHeader({
     badges,
     actions,
 }: {
-    readonly title: string;
+    readonly title: ReactNode;
     readonly titleClassName?: string;
     readonly description?: ReactNode;
     readonly badges?: ReactNode;
