@@ -66,11 +66,11 @@ test('the unproductive usage lists apps and sites with their time', function ():
 test('every item is returned, largest first, so the chart can expand past five', function (): void {
     ['owner' => $owner] = reportsOrganization();
 
-    AppsMeetings::fakeUnproductiveUsage(collect(range(1, 7))->map(fn(int $n) => [
-        'key'     => "app-{$n}",
+    AppsMeetings::fakeUnproductiveUsage(collect(range(1, 7))->map(fn(int $position): array => [
+        'key'     => "app-{$position}",
         'kind'    => 'application',
-        'name'    => "App {$n}",
-        'seconds' => $n * 600,
+        'name'    => "App {$position}",
+        'seconds' => $position * 600,
     ])->all());
 
     $items = AppsMeetings::payload($owner)['usage']['items'];

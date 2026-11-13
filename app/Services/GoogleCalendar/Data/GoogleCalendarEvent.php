@@ -22,20 +22,20 @@ readonly class GoogleCalendarEvent
     /** @param array<array-key, mixed> $item */
     public static function fromArray(array $item, string $calendarTimezone): ?self
     {
-        $id = $item['id'] ?? null;
+        $id = data_get($item, 'id');
 
-        if (!is_string($id) || ($item['status'] ?? null) === 'cancelled' || self::declinedBySelf($item)) {
+        if (!is_string($id) || data_get($item, 'status') === 'cancelled' || self::declinedBySelf($item)) {
             return null;
         }
 
-        $startsAt = self::instant($item['start'] ?? null, $calendarTimezone);
-        $endsAt   = self::instant($item['end'] ?? null, $calendarTimezone);
+        $startsAt = self::instant(data_get($item, 'start'), $calendarTimezone);
+        $endsAt   = self::instant(data_get($item, 'end'), $calendarTimezone);
 
         if (is_null($startsAt) || is_null($endsAt)) {
             return null;
         }
 
-        $summary = $item['summary'] ?? null;
+        $summary = data_get($item, 'summary');
 
         return new self(
             id: $id,
@@ -50,26 +50,29 @@ readonly class GoogleCalendarEvent
     /** @param array<array-key, mixed> $item */
     private static function hasCallLink(array $item): bool
     {
-        if (is_string($item['hangoutLink'] ?? null) && $item['hangoutLink'] !== '') {
+        $hangoutLink = data_get($item, 'hangoutLink');
+
+        if (is_string($hangoutLink) && $hangoutLink !== '') {
             return true;
         }
 
-        $conferenceData = $item['conferenceData'] ?? null;
-        $entryPoints    = is_array($conferenceData) && is_array($conferenceData['entryPoints'] ?? null) ? $conferenceData['entryPoints'] : [];
+        $entryPoints = data_get($item, 'conferenceData.entryPoints');
 
-        if (array_any($entryPoints, fn($entryPoint) => is_array($entryPoint) && ($entryPoint['entryPointType'] ?? null) === 'video')) {
+        if (is_array($entryPoints) && array_any($entryPoints, fn(mixed $entryPoint): bool => data_get($entryPoint, 'entryPointType') === 'video')) {
             return true;
         }
 
-        return array_any(['location', 'description'], fn($field) => is_string($item[$field] ?? null) && preg_match(self::CALL_LINK_PATTERN, $item[$field]) === 1);
+        return array_any(['location', 'description'], fn(string $field): bool => is_string($item[$field] ?? null) && preg_match(self::CALL_LINK_PATTERN, $item[$field]) === 1);
     }
 
     /** @param array<array-key, mixed> $item */
     private static function declinedBySelf(array $item): bool
     {
-        foreach (is_array($item['attendees'] ?? null) ? $item['attendees'] : [] as $attendee) {
-            if (is_array($attendee) && ($attendee['self'] ?? false) === true) {
-                return ($attendee['responseStatus'] ?? null) === 'declined';
+        $attendees = data_get($item, 'attendees');
+
+        foreach (is_array($attendees) ? $attendees : [] as $attendee) {
+            if (data_get($attendee, 'self') === true) {
+                return data_get($attendee, 'responseStatus') === 'declined';
             }
         }
 
@@ -78,8 +81,8 @@ readonly class GoogleCalendarEvent
 
     private static function instant(mixed $time, string $calendarTimezone): ?CarbonImmutable
     {
-        $dateTime = is_array($time) ? ($time['dateTime'] ?? null) : null;
-        $date     = is_array($time) ? ($time['date'] ?? null) : null;
+        $dateTime = data_get($time, 'dateTime');
+        $date     = data_get($time, 'date');
 
         return match (true) {
             is_string($dateTime) => CarbonImmutable::parse($dateTime)->utc(),

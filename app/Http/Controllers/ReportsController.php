@@ -109,7 +109,7 @@ class ReportsController
         $query  = $this->resolveQuery($request, ReportTab::AppsMeetings);
         $report = $buildMeetingTimeReport->handle($query);
 
-        abort_if($report === null, 404);
+        abort_if(is_null($report), \Symfony\Component\HttpFoundation\Response::HTTP_NOT_FOUND);
 
         return $buildMeetingTimeCsv->handle("meetings-{$query->window->startDate}-{$query->window->endDate}.csv", $report);
     }

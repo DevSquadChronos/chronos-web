@@ -35,7 +35,7 @@ readonly class BuildAppsMeetingsReport
             ],
             'meetings' => [
                 'available' => !is_null($meeting),
-                'rows'      => array_map(fn(MeetingTimeRowDTO $row) => new MeetingTimeRowResource($row)->resolve(), $meeting->rows ?? []),
+                'rows'      => array_map(fn(MeetingTimeRowDTO $row): array => new MeetingTimeRowResource($row)->resolve(), $meeting->rows ?? []),
                 'total'     => [
                     'meetingSeconds' => $meeting->totalMeetingSeconds ?? 0,
                     'trackedSeconds' => $meeting->totalTrackedSeconds ?? 0,
@@ -51,7 +51,7 @@ readonly class BuildAppsMeetingsReport
      */
     private function rankedUsage(array $usage): array
     {
-        usort($usage, fn(array $firstUsage, array $secondUsage) => $secondUsage['seconds'] <=> $firstUsage['seconds'] ?: strcmp($firstUsage['name'], $secondUsage['name']));
+        usort($usage, fn(array $firstUsage, array $secondUsage): int => $secondUsage['seconds'] <=> $firstUsage['seconds'] ?: strcmp($firstUsage['name'], $secondUsage['name']));
 
         return $usage;
     }
