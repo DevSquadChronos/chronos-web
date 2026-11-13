@@ -72,15 +72,23 @@ test('the flagged periods export has one row per stretch', function (): void {
 });
 
 test('the flagged periods export leaves out people who are not selected', function (): void {
-    [$owner, , $selectedPerson] = baselineExportFixture();
+    [$owner, $mia] = baselineExportFixture();
+
+    $leoSession = baselineSession($owner->currentOrganization, reportsMember($owner->currentOrganization, 'Leo Park'));
+    trackBaseline($leoSession, '2026-10-19', 73);
+    trackActivity($leoSession, '2026-10-19 11:00', 60, 20);
 
     $csv = baselineCsv(actingAs($owner)->get(route('reports.activity-baseline.flagged-periods.export', [
         'organization' => $owner->currentOrganization->slug,
         ...ActivityBaselineReport::MONDAY,
-        'person' => [$selectedPerson->id],
+        'person' => [$mia->id],
     ])));
 
-    expect($csv)->toBe([['Person', 'Day', 'Start', 'End', 'Activity %']]);
+    expect($csv)->toBe([
+        ['Person', 'Day', 'Start', 'End', 'Activity %'],
+        ['Mia Lee', '2026-10-19', '09:30', '10:30', '35'],
+        ['Mia Lee', '2026-10-19', '13:10', '13:30', '95'],
+    ]);
 });
 
 test('the exports are downloads that are never cached', function (string $route, string $filename): void {
