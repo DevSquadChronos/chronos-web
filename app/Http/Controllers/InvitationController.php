@@ -36,7 +36,7 @@ class InvitationController
             $acceptUrl = URL::signedRoute('invitations.accept', ['token' => $invitation->token]);
 
             Notification::route('mail', $email)
-                ->notify(new OrganizationInvitationReceived($invitation, $acceptUrl));
+                ->notify(new OrganizationInvitationReceived($organization, $acceptUrl));
         }
 
         $message = count($request->validated('emails')) > 1
@@ -64,6 +64,9 @@ class InvitationController
             return back();
         }
 
+        /** @var Organization $organization */
+        $organization = tenant();
+
         $invitation->update([
             'token'        => OrganizationInvitation::generateToken(),
             'expires_at'   => now()->addDays((int) config('invitations.expires_in_days')),
@@ -73,7 +76,7 @@ class InvitationController
         $acceptUrl = URL::signedRoute('invitations.accept', ['token' => $invitation->token]);
 
         Notification::route('mail', $invitation->email)
-            ->notify(new OrganizationInvitationReceived($invitation, $acceptUrl));
+            ->notify(new OrganizationInvitationReceived($organization, $acceptUrl));
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Invitation resent.')]);
 

@@ -227,70 +227,6 @@ h1 {
     margin-bottom: 0;
 }
 
-/* Details */
-
-.details {
-    -premailer-cellpadding: 0;
-    -premailer-cellspacing: 0;
-    -premailer-width: 100%;
-    background-color: #f6f4f9;
-    border-radius: 12px;
-    margin: 0 0 24px;
-    width: 100%;
-}
-
-.details-label {
-    border-bottom: 1px solid #e6e0ee;
-    color: #6b7189;
-    font-size: 13px;
-    line-height: 20px;
-    padding: 10px 0 10px 20px;
-    width: 40%;
-}
-
-.details-value {
-    border-bottom: 1px solid #e6e0ee;
-    color: #0e172a;
-    font-size: 14px;
-    font-weight: 600;
-    line-height: 20px;
-    padding: 10px 20px 10px 0;
-    text-align: right;
-}
-
-/* Organization badge */
-
-.badge {
-    -premailer-cellpadding: 0;
-    -premailer-cellspacing: 0;
-    margin: 0 0 24px;
-}
-
-.badge-initials {
-    background-color: #5f2087;
-    border-radius: 14px;
-    color: #ffffff;
-    font-size: 22px;
-    font-weight: 800;
-    height: 56px;
-    text-align: center;
-    vertical-align: middle;
-    width: 56px;
-}
-
-.badge-name {
-    color: #0e172a;
-    font-size: 18px;
-    font-weight: 800;
-    line-height: 24px;
-    padding-left: 16px;
-    vertical-align: middle;
-}
-
-.badge-inviter {
-    color: #0e172a;
-}
-
 /* Buttons */
 
 .action {
@@ -321,13 +257,6 @@ h1 {
     border-right: 26px solid #5f2087;
     border-top: 13px solid #5f2087;
     color: #ffffff;
-}
-
-.button-secondary {
-    background-color: #ffffff;
-    border: 1px solid #e6e0ee;
-    color: #5f2087;
-    padding: 12px 25px;
 }
 
 /* Panels */

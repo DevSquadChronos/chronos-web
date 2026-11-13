@@ -11,15 +11,20 @@ You received this security notice because your email address is registered with 
 
 Hi {{ $firstName ?: 'there' }},
 
-Someone tried to create a Chronos account with this email, but you already have one. If it was you, just log in.
+Someone just tried to create an account using this email address, which is already registered.
+
+If that was you, you can log in or reset your password below.
 
 <x-mail::button :url="$loginUrl">
 Log in
 </x-mail::button>
 
-<x-mail::button :url="$resetUrl" color="secondary">
-Reset password
-</x-mail::button>
+Forgot your password? [Reset it here]({{ $resetUrl }}).
 
-**Wasn't you?** No action is needed. No new account was created and your account is safe.
+If you did not attempt this, no action is needed. Your account is safe.
+
+<x-slot:subcopy>
+Button not working? Paste this link into your browser:
+<span class="break-all">[{{ $loginUrl }}]({{ $loginUrl }})</span>
+</x-slot:subcopy>
 </x-mail::message>

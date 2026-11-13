@@ -18,12 +18,12 @@ test('the existing account email keeps its subject and offers log in and reset p
         ->toContain('Security notice')
         ->toContain('Someone tried to sign up with your email')
         ->toContain('Hi Ana,')
+        ->toContain('Someone just tried to create an account using this email address, which is already registered.')
         ->toContain('href="' . route('login') . '"')
         ->toContain('href="' . route('password.request') . '"')
-        ->toContain('Reset password')
-        ->toContain('No new account was created')
-        ->toContain('You received this security notice because your email address is registered with Chronos.')
-        ->not->toContain('Button not working?');
+        ->toContain('If you did not attempt this, no action is needed. Your account is safe.')
+        ->toContain('Button not working?')
+        ->toContain('You received this security notice because your email address is registered with Chronos.');
 });
 
 test('the plain-text existing account email contains both links', function (): void {
