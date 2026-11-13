@@ -314,7 +314,7 @@ export type MeetingTimeRow = {
     userId: number;
     name: string;
     avatar: string | null;
-    meetingSeconds: number | null;
+    meetingSeconds: number;
     trackedSeconds: number;
     sharePercent: number | null;
 };

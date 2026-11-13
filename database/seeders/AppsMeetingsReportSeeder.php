@@ -21,10 +21,9 @@ use Illuminate\Support\Collection;
  *
  * Run: ./vendor/bin/sail artisan db:seed --class=AppsMeetingsReportSeeder
  *
- * Meetings come from MeetingsReportSeeder (fake Google Calendar, cache warm for 15 minutes, so run this
- * seeder again when the meeting numbers disappear). This seeder adds the app and site usage samples for
- * the same three members, on the same three days before today, so use the "This month" period (or
- * "Last week" when today is early in the month).
+ * Meetings come from MeetingsReportSeeder (flagged activity samples). This seeder adds the app and site
+ * usage samples for the same three members, on the same three days before today, so use the "This month"
+ * period (or "Last week" when today is early in the month).
  *
  * Expected ranking for the unproductive chart (only unproductive entries count, spellings are merged):
  * - instagram.com 2h 30m, youtube.com 2h 00m, Steam 1h 40m, Netflix 1h 20m, WhatsApp 1h 00m;
@@ -32,7 +31,7 @@ use Illuminate\Support\Collection;
  *   Telegram 30m, amazon.com 25m, chess.com 20m, cnn.com 15m, tiktok.com 10m;
  * - phpstorm, github.com and an unlisted app are productive or neutral and never show up.
  *
- * Not part of DatabaseSeeder on purpose: it depends on the meetings fake, which is local only.
+ * Not part of DatabaseSeeder on purpose: it is demo data for a local environment.
  */
 class AppsMeetingsReportSeeder extends Seeder
 {
@@ -88,7 +87,7 @@ class AppsMeetingsReportSeeder extends Seeder
     public function run(): void
     {
         if (app()->isProduction()) {
-            $this->command?->error('This seeder depends on fake Google Calendar data and does not run in production.');
+            $this->command?->error('This seeder creates demo data and does not run in production.');
 
             return;
         }
