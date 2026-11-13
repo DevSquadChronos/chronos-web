@@ -20,6 +20,7 @@ use App\Services\TimeDoctor\Actions\Connection\EnsureFreshTimeDoctorToken;
 use App\Services\TimeDoctor\DTO\TimeDoctorWorklogEntry;
 use App\Services\TimeDoctor\Facades\TimeDoctor;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
 /** Imports one Time Doctor user's worklog for one 7-day window, then makes the user a member of the projects they logged time on. */
@@ -184,7 +185,7 @@ class ImportTimeDoctorWorklogWindow extends ImportTimeDoctorStep
         $overlaps = TimeEntry::query()
             ->where('user_id', $userId)
             ->overlapping($startedAt, $endedAt)
-            ->when($existing instanceof TimeEntry, fn($query) => $query->whereKeyNot($existing?->id))
+            ->when($existing instanceof TimeEntry, fn(Builder $query) => $query->whereKeyNot($existing?->id))
             ->exists();
 
         if ($overlaps) {
