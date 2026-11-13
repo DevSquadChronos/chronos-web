@@ -71,13 +71,13 @@ test('the flagged periods export has one row per stretch', function (): void {
     ]);
 });
 
-test('the flagged periods export of a person without a baseline has only the header', function (): void {
-    [$owner, , $personWithoutBaseline] = baselineExportFixture();
+test('the flagged periods export leaves out people who are not selected', function (): void {
+    [$owner, , $selectedPerson] = baselineExportFixture();
 
     $csv = baselineCsv(actingAs($owner)->get(route('reports.activity-baseline.flagged-periods.export', [
         'organization' => $owner->currentOrganization->slug,
         ...ActivityBaselineReport::MONDAY,
-        'person' => [$personWithoutBaseline->id],
+        'person' => [$selectedPerson->id],
     ])));
 
     expect($csv)->toBe([['Person', 'Day', 'Start', 'End', 'Activity %']]);

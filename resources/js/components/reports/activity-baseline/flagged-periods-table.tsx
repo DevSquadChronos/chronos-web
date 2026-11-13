@@ -101,7 +101,7 @@ export default function FlaggedPeriodsTable({
                         {subtitle}
                     </p>
                 </div>
-                <ExportCsvLink href={exportHref} />
+                {low !== null && <ExportCsvLink href={exportHref} />}
             </div>
 
             {low === null ? (
