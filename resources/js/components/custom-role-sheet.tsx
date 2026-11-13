@@ -53,6 +53,7 @@ export default function CustomRoleSheet({
     const [draftPermissionKeys, setDraftPermissionKeys] =
         useState(permissionKeys);
     const [wasOpen, setWasOpen] = useState(open);
+    const [nameError, setNameError] = useState<string | undefined>(undefined);
 
     if (open !== wasOpen) {
         setWasOpen(open);
@@ -60,6 +61,7 @@ export default function CustomRoleSheet({
         if (open) {
             setDraftName(name ?? '');
             setDraftPermissionKeys(permissionKeys);
+            setNameError(undefined);
         }
     }
 
@@ -124,12 +126,24 @@ export default function CustomRoleSheet({
                                 id="custom_role_name"
                                 placeholder="e.g. Manager, Team lead"
                                 value={draftName}
-                                onChange={(event) =>
-                                    setDraftName(event.target.value)
-                                }
+                                onChange={(event) => {
+                                    setDraftName(event.target.value);
+
+                                    if (nameError) {
+                                        setNameError(undefined);
+                                    }
+                                }}
+                                onBlur={() => {
+                                    if (isNamedRole && !draftName.trim()) {
+                                        setNameError('Name is required.');
+                                    }
+                                }}
+                                aria-invalid={Boolean(
+                                    nameError ?? errors?.name,
+                                )}
                                 required
                             />
-                            <InputError message={errors?.name} />
+                            <InputError message={nameError ?? errors?.name} />
                         </div>
                     )}
 
