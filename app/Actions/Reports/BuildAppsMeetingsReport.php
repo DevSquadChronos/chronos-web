@@ -19,7 +19,7 @@ readonly class BuildAppsMeetingsReport
      * @return array{
      *     peopleCount: int,
      *     usage: array{available: bool, items: list<array{key: string, kind: string, name: string, seconds: int}>},
-     *     meetings: array{available: bool, rows: list<array<string, mixed>>, total: array{meetingSeconds: int, trackedSeconds: int, sharePercent: ?int}},
+     *     meetings: array{rows: list<array<string, mixed>>, total: array{meetingSeconds: int, trackedSeconds: int, sharePercent: ?int}},
      * }
      */
     public function handle(ReportQueryDTO $query): array
@@ -34,12 +34,11 @@ readonly class BuildAppsMeetingsReport
                 'items'     => $this->rankedUsage($usage ?? []),
             ],
             'meetings' => [
-                'available' => !is_null($meeting),
-                'rows'      => array_map(fn(MeetingTimeRowDTO $row): array => new MeetingTimeRowResource($row)->resolve(), $meeting->rows ?? []),
-                'total'     => [
-                    'meetingSeconds' => $meeting->totalMeetingSeconds ?? 0,
-                    'trackedSeconds' => $meeting->totalTrackedSeconds ?? 0,
-                    'sharePercent'   => $meeting?->totalSharePercent,
+                'rows'  => array_map(fn(MeetingTimeRowDTO $row): array => new MeetingTimeRowResource($row)->resolve(), $meeting->rows),
+                'total' => [
+                    'meetingSeconds' => $meeting->totalMeetingSeconds,
+                    'trackedSeconds' => $meeting->totalTrackedSeconds,
+                    'sharePercent'   => $meeting->totalSharePercent,
                 ],
             ],
         ];

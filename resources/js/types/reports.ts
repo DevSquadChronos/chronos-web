@@ -322,7 +322,6 @@ export type AppsMeetingsReport = {
         items: UnproductiveUsageItem[];
     };
     meetings: {
-        available: boolean;
         rows: MeetingTimeRow[];
         total: {
             meetingSeconds: number;

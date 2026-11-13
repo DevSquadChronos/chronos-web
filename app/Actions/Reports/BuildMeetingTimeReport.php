@@ -17,14 +17,10 @@ readonly class BuildMeetingTimeReport
         private MeasureTrackedTime $measureTrackedTime,
     ) {}
 
-    /** Null while nobody listed has calendar data. People without calendar data are listed last and left out of the totals. */
-    public function handle(ReportQueryDTO $query): ?MeetingTimeReportDTO
+    /** People without calendar data are listed last and left out of the totals; when nobody has any, everyone is listed without meeting time. */
+    public function handle(ReportQueryDTO $query): MeetingTimeReportDTO
     {
-        $meetingSeconds = $this->measureMeetingTime->handle($query->peopleIds, $query->window);
-
-        if (is_null($meetingSeconds)) {
-            return null;
-        }
+        $meetingSeconds = $this->measureMeetingTime->handle($query->peopleIds, $query->window) ?? array_fill_keys($query->peopleIds, null);
 
         $tracked = $this->measureTrackedTime->perPerson($query->peopleIds, $query->window);
 

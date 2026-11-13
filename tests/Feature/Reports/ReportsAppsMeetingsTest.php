@@ -38,14 +38,15 @@ test('a viewer without the reports permission gets 403', function (): void {
         ->assertForbidden();
 });
 
-test('the meetings block is unavailable until a calendar source exists and usage is empty but available', function (): void {
+test('without calendar data the meetings block still lists people, without meeting time or share', function (): void {
     ['owner' => $owner] = reportsOrganization();
 
     $payload = AppsMeetings::payload($owner);
 
     expect($payload['usage'])->toBe(['available' => true, 'items' => []])
-        ->and($payload['meetings']['available'])->toBeFalse()
-        ->and($payload['meetings']['rows'])->toBe([]);
+        ->and(array_column($payload['meetings']['rows'], 'meetingSeconds'))->toBe([null])
+        ->and(array_column($payload['meetings']['rows'], 'sharePercent'))->toBe([null])
+        ->and($payload['meetings']['total']['meetingSeconds'])->toBe(0);
 });
 
 test('the unproductive usage lists apps and sites with their time', function (): void {
