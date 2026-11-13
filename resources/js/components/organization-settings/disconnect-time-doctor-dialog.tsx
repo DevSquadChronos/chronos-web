@@ -16,12 +16,14 @@ type Props = {
     readonly open: boolean;
     readonly onOpenChange: (open: boolean) => void;
     readonly organization: { readonly slug: string };
+    readonly importActive: boolean;
 };
 
 export default function DisconnectTimeDoctorDialog({
     open,
     onOpenChange,
     organization,
+    importActive,
 }: Props) {
     const { submit, processing } = useForm();
 
@@ -38,6 +40,8 @@ export default function DisconnectTimeDoctorDialog({
                 <AlertDialogHeader>
                     <AlertDialogTitle>Disconnect Time Doctor?</AlertDialogTitle>
                     <AlertDialogDescription>
+                        {importActive &&
+                            'An import is running and will be cancelled. '}
                         Stored Time Doctor credentials are removed. Users,
                         projects, tasks and time entries already imported stay
                         in Chronos. You can connect again at any time.

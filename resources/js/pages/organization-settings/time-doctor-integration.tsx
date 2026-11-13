@@ -222,6 +222,7 @@ export default function TimeDoctorIntegration({
                     open={disconnectOpen}
                     onOpenChange={setDisconnectOpen}
                     organization={currentOrganization}
+                    importActive={importActive}
                 />
             ) : (
                 <ConnectTimeDoctorSheet
