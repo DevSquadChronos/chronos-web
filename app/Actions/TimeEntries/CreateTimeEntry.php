@@ -18,6 +18,7 @@ class CreateTimeEntry
     public function __construct(
         private readonly RecordTimeEntryAdjustment $recordAdjustment,
         private readonly ResolveEntryTask $resolveTask,
+        private readonly SnapshotTimeEntry $snapshot,
     ) {}
 
     /**
@@ -30,10 +31,11 @@ class CreateTimeEntry
      *     reason: string,
      *     source?: TimeEntrySource
      * } $attributes
+     * @param ?TimeEntry $splitFrom the entry an overwrite split, when this one is its re-created tail
      */
-    public function handle(User $owner, User $actor, array $attributes): TimeEntry
+    public function handle(User $owner, User $actor, array $attributes, ?TimeEntry $splitFrom = null): TimeEntry
     {
-        return DB::transaction(function () use ($owner, $actor, $attributes): TimeEntry {
+        return DB::transaction(function () use ($owner, $actor, $attributes, $splitFrom): TimeEntry {
             $seconds = (int) $attributes['started_at']->diffInSeconds($attributes['ended_at']);
 
             /** @var TimeEntry $entry */
@@ -54,6 +56,13 @@ class CreateTimeEntry
                 $actor,
                 TimeEntryAdjustmentAction::Created,
                 $attributes['reason'],
+                [
+                    'before' => [],
+                    'after'  => [
+                        ...$this->snapshot->handle($entry),
+                        ...($splitFrom instanceof TimeEntry ? ['split_from' => $splitFrom->id] : []),
+                    ],
+                ],
             );
 
             /** @var Organization $organization */

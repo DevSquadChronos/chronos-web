@@ -6,6 +6,7 @@ namespace Database\Factories;
 
 use App\Models\JiraProject;
 use App\Models\JiraTask;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
 
@@ -30,5 +31,20 @@ class JiraTaskFactory extends Factory
     public function estimated(float $points): static
     {
         return $this->state(fn() => ['estimate_points' => $points]);
+    }
+
+    public function completed(?CarbonInterface $at = null): static
+    {
+        return $this->state(fn() => ['completed_at' => $at ?? now()]);
+    }
+
+    public function inSprint(string $id, string $name, CarbonInterface $startedAt): static
+    {
+        return $this->state(fn() => ['sprint_jira_id' => $id, 'sprint_name' => $name, 'sprint_started_at' => $startedAt]);
+    }
+
+    public function inEpic(string $key, string $name): static
+    {
+        return $this->state(fn() => ['epic_key' => $key, 'epic_name' => $name]);
     }
 }
