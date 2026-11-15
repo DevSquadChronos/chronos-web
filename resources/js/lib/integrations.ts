@@ -1,4 +1,5 @@
 import {
+    Bot,
     CalendarDays,
     GitBranch,
     KeyRound,
@@ -12,7 +13,8 @@ export type IntegrationId =
     | 'google-calendar'
     | 'slack'
     | 'github'
-    | 'external-api';
+    | 'external-api'
+    | 'ai-assistants';
 
 export type Integration = {
     id: IntegrationId;
@@ -40,9 +42,19 @@ export const externalApi: Integration = {
     comingSoon: false,
 };
 
+export const aiAssistants: Integration = {
+    id: 'ai-assistants',
+    name: 'AI assistants (MCP)',
+    description:
+        'Ask Claude Code, Cursor or another MCP client about the time you can see in Chronos. Read-only.',
+    icon: Bot,
+    comingSoon: false,
+};
+
 export const integrations: readonly Integration[] = [
     jira,
     externalApi,
+    aiAssistants,
     {
         id: 'google-calendar',
         name: 'Google Calendar',

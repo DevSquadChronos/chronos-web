@@ -215,3 +215,18 @@ test('the team dashboard does not rewrite asset urls to the tenant asset route',
         ->assertSee('/build/', false)
         ->assertDontSee('/tenancy/assets/', false);
 });
+
+test('a member granted the team dashboard counts their own paid time off, like on their user dashboard', function (): void {
+    $this->travelTo(CarbonImmutable::parse('2026-10-07 15:00:00', 'UTC'));
+
+    $member = User::factory()
+        ->withOrganization(role: DefaultOrganizationRoles::MEMBER)
+        ->withOrganizationPermission(OrganizationPermission::ViewTeamDashboard)
+        ->create(['timezone' => 'UTC']);
+    $organization = $member->currentOrganization;
+
+    userDashboardEntry($organization, $member, CarbonImmutable::parse('2026-10-06 09:00', 'UTC'), 1800);
+    userDashboardEntry($organization, $member, CarbonImmutable::parse('2026-10-05 09:00', 'UTC'), 28800, ['project_id' => null]);
+
+    expect(teamDashboardSlot($member, 'summary', ['period' => '7d'])['trackedSeconds'])->toBe(30600);
+});

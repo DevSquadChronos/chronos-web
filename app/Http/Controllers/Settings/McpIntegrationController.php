@@ -1,0 +1,45 @@
+<?php
+
+declare(strict_types = 1);
+
+namespace App\Http\Controllers\Settings;
+
+use App\Actions\Mcp\CreateMcpToken;
+use App\Actions\Mcp\RevokeMcpToken;
+use App\Http\Requests\Settings\ManageMcpTokenRequest;
+use App\Models\Organization;
+use App\Models\User;
+use Illuminate\Http\RedirectResponse;
+use Inertia\Inertia;
+
+class McpIntegrationController
+{
+    public function store(ManageMcpTokenRequest $request, CreateMcpToken $createMcpToken): RedirectResponse
+    {
+        /** @var Organization $organization */
+        $organization = tenant();
+
+        /** @var User $user */
+        $user = $request->user();
+
+        Inertia::flash('mcpToken', $createMcpToken->handle($user, $organization)->plainTextToken);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('MCP token created')]);
+
+        return back();
+    }
+
+    public function destroy(ManageMcpTokenRequest $request, RevokeMcpToken $revokeMcpToken): RedirectResponse
+    {
+        /** @var Organization $organization */
+        $organization = tenant();
+
+        /** @var User $user */
+        $user = $request->user();
+
+        $revokeMcpToken->handle($user, $organization);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('MCP token revoked')]);
+
+        return back();
+    }
+}

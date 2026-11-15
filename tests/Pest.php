@@ -3,6 +3,7 @@
 declare(strict_types = 1);
 
 use App\Actions\Alerts\EvaluateAlerts;
+use App\Actions\Mcp\CreateMcpToken;
 use App\Enums\AlertRecipient;
 use App\Enums\OrganizationPermission;
 use App\Models\Alert;
@@ -26,6 +27,7 @@ use Laravel\Socialite\Two\User as SocialiteTwoUser;
 use Mockery\MockInterface;
 
 use function Pest\Laravel\actingAs;
+use function Pest\Laravel\postJson;
 
 use Tests\TestCase;
 
@@ -578,4 +580,38 @@ function hoursFixture(int $trackedSeconds, float $everyHours = 2, bool $active =
 function runEvaluate(Organization $organization): int
 {
     return $organization->run(fn(): int => app(EvaluateAlerts::class)->handle());
+}
+
+function mcpTokenFor(User $user, Organization $organization): string
+{
+    return app(CreateMcpToken::class)->handle($user, $organization)->plainTextToken;
+}
+
+/** @param array<string, mixed> $params */
+function mcpRequest(Organization $organization, ?string $token, string $method, array $params = []): TestResponse
+{
+    // The sanctum guard keeps the last user between requests of one test; each MCP call must authenticate its own token.
+    app('auth')->forgetGuards();
+
+    return postJson(
+        route('mcp.chronos', ['organization' => $organization->slug]),
+        ['jsonrpc' => '2.0', 'id' => 1, 'method' => $method, 'params' => $params],
+        $token === null ? [] : ['Authorization' => "Bearer {$token}"],
+    );
+}
+
+/**
+ * @param array<string, mixed> $arguments
+ *
+ * @return array<string, mixed>
+ */
+function mcpTool(User $user, Organization $organization, string $tool, array $arguments = []): array
+{
+    $result = mcpRequest($organization, mcpTokenFor($user, $organization), 'tools/call', ['name' => $tool, 'arguments' => $arguments])
+        ->assertOk()
+        ->json('result');
+
+    expect($result['isError'])->toBeFalse(json_encode($result['content'] ?? []) ?: '');
+
+    return $result['structuredContent'];
 }

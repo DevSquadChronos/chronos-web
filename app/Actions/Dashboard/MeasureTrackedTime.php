@@ -21,17 +21,18 @@ class MeasureTrackedTime
      * @param array<int, int> $userIds
      * @param ?array<int, int> $projectIds
      * @param bool $includeRunning Counts a running entry's elapsed time and its activity; the External API only reports finished entries.
+     * @param bool $withIdle Skips the (slow) idle measurement when false; idleSeconds is then 0.
      *
      * @return array<int, array{trackedSeconds: int, manualSeconds: int, idleSeconds: int}>
      */
-    public function perPerson(array $userIds, DashboardWindowDTO $window, ?array $projectIds = null, bool $includeRunning = true): array
+    public function perPerson(array $userIds, DashboardWindowDTO $window, ?array $projectIds = null, bool $includeRunning = true, bool $withIdle = true): array
     {
         if ($userIds === []) {
             return [];
         }
 
         $totals      = $this->totals($userIds, $window, $projectIds, $includeRunning);
-        $idleSeconds = $this->idleSeconds($userIds, $window, $projectIds, $includeRunning);
+        $idleSeconds = $withIdle ? $this->idleSeconds($userIds, $window, $projectIds, $includeRunning) : [];
 
         $measured = [];
 

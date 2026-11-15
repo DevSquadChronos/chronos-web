@@ -8,9 +8,12 @@ use App\Models\JiraConnection;
 use App\Models\Organization;
 use App\Models\OrganizationApiKey;
 use App\Models\User;
+use App\Support\McpToken;
+use Carbon\CarbonInterface;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Laravel\Sanctum\PersonalAccessToken;
 
 class IntegrationsController
 {
@@ -29,7 +32,54 @@ class IntegrationsController
             'jiraConnected'  => $canManageIntegrations && JiraConnection::query()->exists(),
             'googleCalendar' => $connection === null ? null : ['email' => $connection->google_email],
             'externalApi'    => $canManageIntegrations ? $this->externalApi() : null,
+            'mcp'            => $this->mcp($request, $user, $organization),
         ]);
+    }
+
+    /**
+     * An expired token is shown as no token: the client already gets a 401.
+     *
+     * @return array{url: string, canManage: bool, token: array{createdAt: ?string, lastUsedAt: ?string, expiresAt: ?string}|null}
+     */
+    private function mcp(Request $request, User $user, Organization $organization): array
+    {
+        $token = $user->tokens()
+            ->where('name', McpToken::NAME)
+            ->whereJsonContains('abilities', McpToken::abilityFor($organization))
+            ->latest('id')
+            ->first();
+
+        $expiresAt = $token === null ? null : $this->expiresAt($token);
+
+        if ($expiresAt !== null && !$expiresAt->isFuture()) {
+            $token = null;
+        }
+
+        return [
+            'url'       => route('mcp.chronos', ['organization' => $organization->slug]),
+            'canManage' => !$request->session()->has('impersonate'),
+            'token'     => $token === null ? null : [
+                'createdAt'  => $token->created_at?->toIso8601ZuluString('millisecond'),
+                'lastUsedAt' => $token->last_used_at?->toIso8601ZuluString('millisecond'),
+                'expiresAt'  => $expiresAt?->toIso8601ZuluString('millisecond'),
+            ],
+        ];
+    }
+
+    /**
+     * Mirrors Sanctum's guard: a token stops working at the earlier of its own
+     * expires_at and created_at plus the configured lifetime.
+     */
+    private function expiresAt(PersonalAccessToken $token): ?CarbonInterface
+    {
+        $lifetime = config('sanctum.expiration');
+
+        $limits = array_filter([
+            $token->expires_at,
+            is_numeric($lifetime) && (int) $lifetime !== 0 ? $token->created_at?->copy()->addMinutes((int) $lifetime) : null,
+        ]);
+
+        return $limits === [] ? null : min($limits);
     }
 
     /** @return array{connectedAt: ?string, connectedBy: ?string, lastUsedAt: ?string}|null */

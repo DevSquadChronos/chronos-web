@@ -12,4 +12,6 @@ Artisan::command('inspire', function () {
 
 Schedule::command('tracking-submissions:prune')->daily();
 
+Schedule::command('sanctum:prune-expired')->daily();
+
 Schedule::command('alerts:evaluate')->everyMinute()->withoutOverlapping()->onOneServer();

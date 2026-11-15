@@ -6,7 +6,10 @@ import DisconnectGoogleCalendarDialog from '@/components/organization-settings/d
 import ExternalApiKeyDialog from '@/components/organization-settings/external-api-key-dialog';
 import IntegrationCard from '@/components/organization-settings/integration-card';
 import InvalidateExternalApiKeyDialog from '@/components/organization-settings/invalidate-external-api-key-dialog';
+import McpTokenDialog from '@/components/organization-settings/mcp-token-dialog';
+import NewMcpTokenDialog from '@/components/organization-settings/new-mcp-token-dialog';
 import RegenerateExternalApiKeyDialog from '@/components/organization-settings/regenerate-external-api-key-dialog';
+import RevokeMcpTokenDialog from '@/components/organization-settings/revoke-mcp-token-dialog';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { integrations } from '@/lib/integrations';
@@ -14,6 +17,7 @@ import type { Integration } from '@/lib/integrations';
 import { store as storeExternalApiKey } from '@/routes/integrations/external-api';
 import { connect as connectGoogleCalendar } from '@/routes/integrations/google-calendar';
 import { show as jiraIntegration } from '@/routes/integrations/jira';
+import { store as storeMcpToken } from '@/routes/integrations/mcp';
 import type { Organization } from '@/types';
 
 type OrganizationApiKey = {
@@ -22,10 +26,23 @@ type OrganizationApiKey = {
     readonly lastUsedAt: string | null;
 };
 
+type McpToken = {
+    readonly createdAt: string | null;
+    readonly lastUsedAt: string | null;
+    readonly expiresAt: string | null;
+};
+
+type Mcp = {
+    readonly url: string;
+    readonly canManage: boolean;
+    readonly token: McpToken | null;
+};
+
 type Props = {
     readonly jiraConnected: boolean;
     readonly googleCalendar: { email: string } | null;
     readonly externalApi: OrganizationApiKey | null;
+    readonly mcp: Mcp;
 };
 
 type PageProps = {
@@ -70,10 +87,25 @@ function externalApiMeta(externalApi: OrganizationApiKey): string {
     return `Connected by ${connectedBy} on ${connectedOn} · Last used ${formatLastUsed(externalApi.lastUsedAt)}`;
 }
 
+function mcpTokenMeta(token: McpToken): string {
+    const createdOn =
+        token.createdAt === null
+            ? 'unknown date'
+            : dateFormat.format(new Date(token.createdAt));
+
+    const expires =
+        token.expiresAt === null
+            ? ''
+            : ` · Expires on ${dateFormat.format(new Date(token.expiresAt))}`;
+
+    return `Token created on ${createdOn} · Last used ${formatLastUsed(token.lastUsedAt)}${expires}`;
+}
+
 export default function Integrations({
     jiraConnected,
     googleCalendar,
     externalApi,
+    mcp,
 }: Props) {
     const page = usePage<PageProps>();
     const { organizations, currentOrganizationId, can } = page.props;
@@ -89,6 +121,16 @@ export default function Integrations({
         useState(false);
     const [generatingExternalApiKey, setGeneratingExternalApiKey] =
         useState(false);
+    const [dismissedMcpToken, setDismissedMcpToken] = useState<string | null>(
+        null,
+    );
+    const [revokeMcpTokenOpen, setRevokeMcpTokenOpen] = useState(false);
+    const [newMcpTokenOpen, setNewMcpTokenOpen] = useState(false);
+    const [creatingMcpToken, setCreatingMcpToken] = useState(false);
+    const flashedMcpToken =
+        typeof page.flash.mcpToken === 'string' ? page.flash.mcpToken : null;
+    const mcpToken =
+        flashedMcpToken === dismissedMcpToken ? null : flashedMcpToken;
     const flashedExternalApiKey =
         typeof page.flash.externalApiKey === 'string'
             ? page.flash.externalApiKey
@@ -153,7 +195,9 @@ export default function Integrations({
     const visibleIntegrations = can.organization.manageIntegrations
         ? integrations
         : integrations.filter(
-              (integration) => integration.id === 'google-calendar',
+              (integration) =>
+                  integration.id === 'google-calendar' ||
+                  integration.id === 'ai-assistants',
           );
 
     const generateExternalApiKey = () =>
@@ -196,6 +240,58 @@ export default function Integrations({
             </div>
         );
 
+    const createMcpToken = () =>
+        router.visit(
+            storeMcpToken({ organization: currentOrganization.slug }),
+            {
+                preserveScroll: true,
+                onStart: () => setCreatingMcpToken(true),
+                onFinish: () => setCreatingMcpToken(false),
+                onSuccess: () => setNewMcpTokenOpen(false),
+            },
+        );
+
+    function mcpAction() {
+        if (!mcp.canManage) {
+            return null;
+        }
+
+        if (mcp.token === null) {
+            return (
+                <Button
+                    size="sm"
+                    variant="outline-neutral"
+                    disabled={creatingMcpToken}
+                    onClick={createMcpToken}
+                >
+                    {creatingMcpToken && <Spinner />}
+                    Create token
+                </Button>
+            );
+        }
+
+        return (
+            <div className="flex gap-1">
+                <Button
+                    size="sm"
+                    variant="ghost"
+                    disabled={creatingMcpToken}
+                    onClick={() => setNewMcpTokenOpen(true)}
+                >
+                    New token
+                </Button>
+                <Button
+                    size="sm"
+                    variant="ghost"
+                    disabled={creatingMcpToken}
+                    onClick={() => setRevokeMcpTokenOpen(true)}
+                >
+                    Revoke
+                </Button>
+            </div>
+        );
+    }
+
     function cardState(integration: Integration) {
         switch (integration.id) {
             case 'jira':
@@ -214,6 +310,12 @@ export default function Integrations({
                         externalApi === null
                             ? null
                             : externalApiMeta(externalApi),
+                };
+            case 'ai-assistants':
+                return {
+                    connected: mcp.token !== null,
+                    action: mcpAction(),
+                    meta: mcp.token === null ? null : mcpTokenMeta(mcp.token),
                 };
             default:
                 return { connected: false, action: null };
@@ -263,6 +365,25 @@ export default function Integrations({
             <RegenerateExternalApiKeyDialog
                 open={regenerateExternalApiKeyOpen}
                 onOpenChange={setRegenerateExternalApiKeyOpen}
+                organization={currentOrganization}
+            />
+
+            <McpTokenDialog
+                token={mcpToken}
+                serverUrl={mcp.url}
+                onClose={() => setDismissedMcpToken(mcpToken)}
+            />
+
+            <NewMcpTokenDialog
+                open={newMcpTokenOpen}
+                onOpenChange={setNewMcpTokenOpen}
+                processing={creatingMcpToken}
+                onConfirm={createMcpToken}
+            />
+
+            <RevokeMcpTokenDialog
+                open={revokeMcpTokenOpen}
+                onOpenChange={setRevokeMcpTokenOpen}
                 organization={currentOrganization}
             />
 

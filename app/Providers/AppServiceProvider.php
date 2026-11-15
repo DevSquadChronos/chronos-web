@@ -99,6 +99,10 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(10)->by($request->ip());
         });
 
+        RateLimiter::for('mcp', function (Request $request) {
+            return Limit::perMinute(120)->by($request->user()?->id ?: $request->ip());
+        });
+
         RateLimiter::for('external-api', function (Request $request) {
             $perMinute = config()->integer('services.external_api.rate_limit');
 

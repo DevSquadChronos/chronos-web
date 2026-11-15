@@ -17,6 +17,7 @@ use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\Route;
+use Laravel\Sanctum\Http\Middleware\CheckAbilities;
 use Sentry\Laravel\Integration;
 use Stancl\Tenancy\Contracts\TenantCouldNotBeIdentifiedException;
 use Stancl\Tenancy\Middleware\InitializeTenancyByPath;
@@ -45,7 +46,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withBroadcasting(__DIR__ . '/../routes/channels.php', [
         'prefix'     => 'api',
-        'middleware' => ['auth:sanctum', 'throttle:api'],
+        'middleware' => ['auth:sanctum', CheckAbilities::class . ':*', 'throttle:api'],
     ])
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
@@ -82,11 +83,11 @@ return Application::configure(basePath: dirname(__DIR__))
             $exception,
         ));
 
-        $exceptions->render(fn(NotFoundHttpException $exception, Request $request) => $request->is('api/*') && $exception->getPrevious() instanceof ModelNotFoundException
+        $exceptions->render(fn(NotFoundHttpException $exception, Request $request) => $request->is('api/*', 'mcp/*') && $exception->getPrevious() instanceof ModelNotFoundException
             ? response()->json(['message' => ''], 404)
             : null);
 
         $exceptions->shouldRenderJsonWhen(
-            fn(Request $request) => $request->is('api/*'),
+            fn(Request $request) => $request->is('api/*', 'mcp/*'),
         );
     })->create();

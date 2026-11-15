@@ -25,9 +25,19 @@ class DashboardWindowDTO
             timezone: $timezone,
             startDate: $startDate,
             endDate: $endDate,
-            from: CarbonImmutable::createFromFormat('Y-m-d H:i:s', $startDate . ' 00:00:00', $timezone)->utc(),
-            to: CarbonImmutable::createFromFormat('Y-m-d H:i:s', $endDate . ' 00:00:00', $timezone)->addDay()->utc(),
+            from: self::startOfLocalDay($startDate, $timezone),
+            to: self::startOfLocalDay(CarbonImmutable::parse($endDate)->addDay()->toDateString(), $timezone),
         );
+    }
+
+    /**
+     * The UTC instant a local calendar day starts. Where daylight saving skips
+     * midnight the day starts at the first local time that exists, so a day
+     * always ends exactly where the next one starts.
+     */
+    public static function startOfLocalDay(string $date, string $timezone): CarbonImmutable
+    {
+        return CarbonImmutable::createFromFormat('!Y-m-d', $date, $timezone)->startOfDay()->utc();
     }
 
     /** @return list<string> */
@@ -56,7 +66,11 @@ class DashboardWindowDTO
                 continue;
             }
 
-            $workdays[] = ['date' => $date, 'from' => $day->utc(), 'to' => $day->addDay()->utc()];
+            $workdays[] = [
+                'date' => $date,
+                'from' => self::startOfLocalDay($date, $this->timezone),
+                'to'   => self::startOfLocalDay($day->addDay()->toDateString(), $this->timezone),
+            ];
         }
 
         return $workdays;
