@@ -388,7 +388,10 @@ export function TimeEntryEditRow({
             : `new:${draft.newTaskTitle}`;
 
     return (
-        <Row data-add-row={isAddRow || undefined}>
+        <Row
+            data-add-row={isAddRow || undefined}
+            data-editing-row={!isAddRow || undefined}
+        >
             <Cell>
                 <ClockInput
                     autoFocus={!isAddRow}
