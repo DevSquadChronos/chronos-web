@@ -5,6 +5,7 @@ export const DASHBOARD_SLOTS = [
     'dailyAverage',
     'activeProjects',
     'screenshots',
+    'idleTime',
     'teamMembers',
     'hoursPerDay',
     'timeByProject',

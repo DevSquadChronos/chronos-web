@@ -182,6 +182,53 @@ test('the dashboard range prop falls back to 7 for invalid query param values', 
         ->assertInertia(fn(Assert $page) => $page->where('range', 7));
 })->with([99, 0, -7, 'abc']);
 
+test('the dashboard opens on the range and filters saved in the dashboard view cookie when the url has none', function (): void {
+    $user         = User::factory()->withOrganization()->create();
+    $organization = $user->currentOrganization;
+    $project      = $organization->run(fn() => Project::factory()->create());
+
+    actingAs($user)
+        ->withUnencryptedCookie('dashboard_view', json_encode(['range' => 14, 'project' => [(string) $project->id], 'role' => [], 'person' => null]))
+        ->get(route('dashboard.admin', ['organization' => $organization->slug]))
+        ->assertInertia(fn(Assert $page) => $page
+            ->where('range', 14)
+            ->where('filters.projects', [(string) $project->id]));
+});
+
+test('range and filters in the url win over the dashboard view cookie', function (): void {
+    $user = User::factory()->withOrganization()->create();
+
+    actingAs($user)
+        ->withUnencryptedCookie('dashboard_view', json_encode(['range' => 14, 'project' => [], 'role' => [], 'person' => null]))
+        ->get(route('dashboard.admin', ['organization' => $user->currentOrganization->slug, 'range' => 30]))
+        ->assertInertia(fn(Assert $page) => $page->where('range', 30));
+});
+
+test('an unreadable or invalid dashboard view cookie falls back to the defaults', function (string $cookie): void {
+    $user = User::factory()->withOrganization()->create();
+
+    actingAs($user)
+        ->withUnencryptedCookie('dashboard_view', $cookie)
+        ->get(route('dashboard.admin', ['organization' => $user->currentOrganization->slug]))
+        ->assertInertia(fn(Assert $page) => $page
+            ->where('range', 7)
+            ->where('filters.projects', [])
+            ->where('filters.person', null));
+})->with([
+    'not json'        => 'not-json',
+    'invalid range'   => '{"range":99}',
+    'not an object'   => '[14]',
+    'foreign project' => '{"range":7,"project":["999999"]}',
+]);
+
+test('changing the range reloads every admin dashboard widget', function (): void {
+    $slots = (string) file_get_contents(resource_path('js/lib/admin-dashboard-slots.ts'));
+
+    foreach (AdminDashboardWidget::cases() as $widget) {
+        expect($slots)->toContain("'{$widget->value}'");
+    }
+});
+
 test('the dashboard filters default to null when no query params are given', function (): void {
     $user = User::factory()->withOrganization()->create();
 

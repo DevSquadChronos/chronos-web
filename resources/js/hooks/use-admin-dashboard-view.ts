@@ -1,5 +1,5 @@
 import { router } from '@inertiajs/react';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { dashboardSlotsFor } from '@/lib/admin-dashboard-slots';
 import type {
     DashboardFilters,
@@ -7,11 +7,8 @@ import type {
     DashboardScope,
 } from '@/types/admin-dashboard';
 
-const RANGE_STORAGE_KEY = 'dashboard-range';
-const FILTERS_STORAGE_KEY = 'dashboard-filters';
-const VALID_RANGES: readonly DashboardRange[] = [7, 14, 30];
-const FILTER_KEYS = ['project', 'role', 'person'] as const;
-const ARRAY_FILTER_KEYS = ['projects', 'roles'] as const;
+const VIEW_COOKIE = 'dashboard_view';
+const VIEW_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 const EMPTY_FILTERS: DashboardFilters = {
     projects: [],
     roles: [],
@@ -31,64 +28,6 @@ export type UseDashboardViewReturn = DashboardView & {
     ) => void;
     readonly clearFilters: () => void;
 };
-
-function isValidRange(value: number): value is DashboardRange {
-    return VALID_RANGES.includes(value as DashboardRange);
-}
-
-function isValidFilters(value: unknown): value is DashboardFilters {
-    if (typeof value !== 'object' || value === null) {
-        return false;
-    }
-
-    const candidate = value as Record<string, unknown>;
-
-    const personValid =
-        candidate.person === null || typeof candidate.person === 'string';
-
-    const arrayKeysValid = ARRAY_FILTER_KEYS.every(
-        (key) =>
-            Array.isArray(candidate[key]) &&
-            (candidate[key] as unknown[]).every(
-                (entry) => typeof entry === 'string',
-            ),
-    );
-
-    return personValid && arrayKeysValid;
-}
-
-function readStoredRange(): DashboardRange | null {
-    const stored = Number(localStorage.getItem(RANGE_STORAGE_KEY));
-
-    return isValidRange(stored) ? stored : null;
-}
-
-function readStoredFilters(): DashboardFilters | null {
-    try {
-        const stored = localStorage.getItem(FILTERS_STORAGE_KEY);
-
-        if (!stored) {
-            return null;
-        }
-
-        const parsed: unknown = JSON.parse(stored);
-
-        return isValidFilters(parsed) ? parsed : null;
-    } catch {
-        return null;
-    }
-}
-
-function urlSpecifies(...keys: readonly string[]): boolean {
-    const params = new URLSearchParams(window.location.search);
-    const paramKeys = Array.from(params.keys());
-
-    return keys.some(
-        (key) =>
-            params.has(key) ||
-            paramKeys.some((paramKey) => paramKey.startsWith(`${key}[`)),
-    );
-}
 
 function buildQueryData(
     view: DashboardView,
@@ -130,11 +69,23 @@ function buildQueryString(
     return params.toString();
 }
 
+function saveView(view: DashboardView): void {
+    const value = encodeURIComponent(
+        JSON.stringify({
+            range: view.range,
+            project: view.filters.projects,
+            role: view.filters.roles,
+            person: view.filters.person,
+        }),
+    );
+
+    document.cookie = `${VIEW_COOKIE}=${value};path=/;max-age=${VIEW_COOKIE_MAX_AGE};SameSite=Lax`;
+}
+
 function applyView(view: DashboardView, scope: DashboardScope): void {
     router.cancelAll({ sync: false, prefetch: false });
 
-    localStorage.setItem(RANGE_STORAGE_KEY, String(view.range));
-    localStorage.setItem(FILTERS_STORAGE_KEY, JSON.stringify(view.filters));
+    saveView(view);
 
     const data = { ...buildQueryData(view), teamActivityPage: 1 };
 
@@ -160,45 +111,11 @@ function applyView(view: DashboardView, scope: DashboardScope): void {
     });
 }
 
-function computeInitialView(server: DashboardView): DashboardView {
-    return {
-        range: urlSpecifies('range')
-            ? server.range
-            : (readStoredRange() ?? server.range),
-        filters: urlSpecifies(...FILTER_KEYS)
-            ? server.filters
-            : (readStoredFilters() ?? server.filters),
-    };
-}
-
-function sameArray(a: readonly string[], b: readonly string[]): boolean {
-    return a.length === b.length && a.every((value) => b.includes(value));
-}
-
-function differs(a: DashboardView, b: DashboardView): boolean {
-    return (
-        a.range !== b.range ||
-        a.filters.person !== b.filters.person ||
-        !sameArray(a.filters.projects, b.filters.projects) ||
-        !sameArray(a.filters.roles, b.filters.roles)
-    );
-}
-
 export function useAdminDashboardView(
     server: DashboardView,
     scope: DashboardScope,
 ): UseDashboardViewReturn {
     const [view, setView] = useState<DashboardView>(server);
-    const mountPropsRef = useRef({ server, scope });
-
-    useEffect(() => {
-        const { server, scope } = mountPropsRef.current;
-        const stored = computeInitialView(server);
-
-        if (differs(stored, server)) {
-            applyView(stored, scope);
-        }
-    }, []);
 
     const update = (next: DashboardView): void => {
         setView(next);
