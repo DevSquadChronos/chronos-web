@@ -6,9 +6,10 @@ namespace App\Enums;
 
 enum AlertNotificationKind: string
 {
-    case HoursOnTask  = 'hours_on_task';
-    case TaskEstimate = 'task_estimate';
-    case IdleTime     = 'idle_time';
+    case HoursOnTask       = 'hours_on_task';
+    case TaskEstimate      = 'task_estimate';
+    case IdleTime          = 'idle_time';
+    case SuspiciousCommand = 'suspicious_command';
 
     public static function fromAlertType(AlertType $type): self
     {
@@ -21,6 +22,9 @@ enum AlertNotificationKind: string
 
     public function hasTask(): bool
     {
-        return $this !== self::IdleTime;
+        return match ($this) {
+            self::HoursOnTask, self::TaskEstimate   => true,
+            self::IdleTime, self::SuspiciousCommand => false,
+        };
     }
 }
