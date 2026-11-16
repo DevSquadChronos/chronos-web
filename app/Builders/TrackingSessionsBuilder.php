@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Builders;
 
+use App\Models\Task;
 use App\Models\TrackingSession;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -23,5 +24,16 @@ class TrackingSessionsBuilder extends Builder
     public function forClientSession(string $clientSessionId): self
     {
         return $this->where('client_session_id', $clientSessionId);
+    }
+
+    /**
+     * @param array<int, int> $userIds
+     * @param ?array<int, int> $projectIds
+     */
+    public function forPeopleOnProjects(array $userIds, ?array $projectIds): self
+    {
+        return $this
+            ->whereIn('user_id', $userIds)
+            ->when($projectIds !== null, fn(self $query) => $query->whereIn('task_id', Task::query()->whereIn('project_id', $projectIds ?? [])->select('id')));
     }
 }

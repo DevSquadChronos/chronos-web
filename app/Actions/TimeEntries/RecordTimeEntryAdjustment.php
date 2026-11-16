@@ -11,7 +11,12 @@ use App\Models\User;
 
 class RecordTimeEntryAdjustment
 {
-    /** @param ?array{before: array<string, mixed>, after: array<string, mixed>} $changes */
+    /**
+     * Before/after hold `SnapshotTimeEntry` snapshots. A creation has an empty `before`, a deletion an empty `after`,
+     * and the tail re-created when an overwrite splits an entry carries `after.split_from` with the source entry id.
+     *
+     * @param ?array{before: array<string, mixed>, after: array<string, mixed>} $changes
+     */
     public function handle(
         TimeEntry $entry,
         User $actor,

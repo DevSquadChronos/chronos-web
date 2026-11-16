@@ -18,18 +18,21 @@ use App\Models\UsbVolumeFile;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 class TimeEntrySeeder extends Seeder
 {
-    private const int DAYS_OF_HISTORY = 30;
+    private const int DAYS_OF_HISTORY = 14;
 
-    private const int MAX_ENTRIES_PER_DAY = 6;
+    private const int MAX_ENTRIES_PER_DAY = 3;
 
-    private const int SCREENSHOT_INTERVAL_SECONDS = 600;
+    private const int SCREENSHOT_INTERVAL_SECONDS = 1800;
 
     private const int USB_SESSIONS_PER_MEMBER = 3;
 
-    private const int USB_SNAPSHOT_FILES = 25;
+    private const int USB_SNAPSHOT_FILES = 10;
+
+    private const int DEVICE_EVENT_MEMBERS = 5;
 
     public function run(): void
     {
@@ -50,7 +53,7 @@ class TimeEntrySeeder extends Seeder
             return;
         }
 
-        $organization->run(function () use ($memberIds) {
+        $organization->run(fn() => DB::transaction(function () use ($memberIds): void {
             /** @var Collection<int, Project> $projects */
             $projects = Project::query()->active()->get();
 
@@ -62,9 +65,11 @@ class TimeEntrySeeder extends Seeder
                 $this->seedDay(Carbon::today()->subDays($daysAgo), $memberIds, $projects);
             }
 
-            $memberIds->each(fn(int $memberId) => $this->seedUsbDevices($memberId));
-            $memberIds->each(fn(int $memberId) => $this->seedGitRemotes($memberId));
-        });
+            $deviceMemberIds = $memberIds->take(self::DEVICE_EVENT_MEMBERS);
+
+            $deviceMemberIds->each(fn(int $memberId) => $this->seedUsbDevices($memberId));
+            $deviceMemberIds->each(fn(int $memberId) => $this->seedGitRemotes($memberId));
+        }));
     }
 
     /**
