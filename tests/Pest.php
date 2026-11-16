@@ -391,6 +391,55 @@ function teamDashboardExportUrl(Organization $organization, array $query = []): 
 }
 
 /** @param array<string, mixed> $query */
+function companyDashboardUrl(Organization $organization, array $query = []): string
+{
+    return route('dashboard.company', ['organization' => $organization->slug, ...$query]);
+}
+
+/**
+ * @param array<string, mixed> $query
+ *
+ * @return array<string, mixed>
+ */
+function companyDashboardSlot(User $viewer, string $slot, array $query = [], ?Organization $organization = null): array
+{
+    $url = companyDashboardUrl($organization ?? $viewer->currentOrganization, $query);
+
+    $page = actingAs($viewer)->get($url)->assertOk()->viewData('page');
+
+    /** @var array<string, mixed> $payload */
+    $payload = actingAs($viewer)
+        ->get($url, [
+            'X-Inertia'                   => 'true',
+            'X-Inertia-Version'           => $page['version'],
+            'X-Inertia-Partial-Component' => 'dashboard/company',
+            'X-Inertia-Partial-Data'      => $slot,
+        ])
+        ->assertOk()
+        ->json('props.' . $slot);
+
+    return $payload;
+}
+
+/**
+ * Consecutive one-minute activity samples for a member, active or fully idle.
+ */
+function activitySamples(Organization $organization, User $member, CarbonInterface $from, int $minutes, bool $active = true, ?TrackingSession $session = null): TrackingSession
+{
+    return $organization->run(function () use ($member, $from, $minutes, $active, $session): TrackingSession {
+        $session ??= TrackingSession::factory()->startedBy($member)->create();
+
+        foreach (range(0, $minutes - 1) as $minute) {
+            $factory = Activity::factory()->forSession($session)->at(CarbonImmutable::instance($from)->addMinutes($minute));
+
+            ($active ? $factory->active() : $factory->idle())->create();
+        }
+
+        return $session;
+    });
+}
+
+/** @param array<string, mixed> $query */
 function adminDashboardUrl(Organization $organization, array $query = []): string
 {
     return route('dashboard.admin', ['organization' => $organization->slug, ...$query]);

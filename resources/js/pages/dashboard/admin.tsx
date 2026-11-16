@@ -19,11 +19,13 @@ import TeamActivityList from '@/components/dashboard/admin/team-activity-list';
 import TeamMembersValue from '@/components/dashboard/admin/team-members-value';
 import TimeByProjectChart from '@/components/dashboard/admin/time-by-project-chart';
 import TotalTrackedValue from '@/components/dashboard/admin/total-tracked-value';
+import DashboardSwitcher from '@/components/dashboard/dashboard-switcher';
 import GetStartedCard from '@/components/get-started-card';
 import PageHeader from '@/components/page-header';
 import { useAdminDashboardView } from '@/hooks/use-admin-dashboard-view';
 import { resolveDateRange } from '@/lib/resolve-date-range';
 import { cn } from '@/lib/utils';
+import type { Organization } from '@/types';
 import type {
     DashboardFilters,
     DashboardRange,
@@ -42,6 +44,8 @@ type PageProps = {
     personOptions: PersonOptionGroups;
     canFilterByPerson: boolean;
     canFilterByRole: boolean;
+    organizations: Organization[];
+    currentOrganizationId: number | null;
 };
 
 const SCOPE_SUBTITLES: Record<DashboardScope, string> = {
@@ -60,7 +64,13 @@ export default function AdminDashboard() {
         personOptions,
         canFilterByPerson,
         canFilterByRole,
+        organizations,
+        currentOrganizationId,
     } = usePage<PageProps>().props;
+    const organization =
+        organizations.find(
+            (candidate) => candidate.id === currentOrganizationId,
+        )?.slug ?? '';
     const { range, filters, selectRange, setFilter, clearFilters } =
         useAdminDashboardView(
             { range: initialRange, filters: initialFilters },
@@ -76,6 +86,12 @@ export default function AdminDashboard() {
             <PageHeader
                 title="Admin dashboard"
                 description={`${SCOPE_SUBTITLES[scope]} over the last ${range} days.`}
+                badges={
+                    <DashboardSwitcher
+                        current="admin"
+                        organization={organization}
+                    />
+                }
                 actions={
                     <DashboardRangeTabs
                         range={range}

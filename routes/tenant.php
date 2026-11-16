@@ -6,6 +6,7 @@ use App\Http\Controllers\AdminDashboardController;
 use App\Http\Controllers\AlertsController;
 use App\Http\Controllers\AlertSummaryController;
 use App\Http\Controllers\AllowedDomainsController;
+use App\Http\Controllers\CompanyDashboardController;
 use App\Http\Controllers\EditTimeController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\MemberRoleController;
@@ -26,6 +27,7 @@ use App\Http\Controllers\Settings\MonitoringController;
 use App\Http\Controllers\Settings\OrganizationController;
 use App\Http\Controllers\Settings\OrganizationTwoFactorController;
 use App\Http\Controllers\Settings\RolesController;
+use App\Http\Controllers\Settings\WorkHoursController;
 use App\Http\Controllers\TaskTemplatesController;
 use App\Http\Controllers\TeamDashboardController;
 use App\Http\Controllers\UserDashboardController;
@@ -36,6 +38,7 @@ Route::prefix('dashboard')->as('dashboard.')->group(function () {
     Route::get('/team', [TeamDashboardController::class, 'index'])->name('team');
     Route::get('/team/export', [TeamDashboardController::class, 'export'])->middleware('throttle:10,1')->name('team.export');
     Route::get('/admin', [AdminDashboardController::class, 'index'])->name('admin');
+    Route::get('/company', [CompanyDashboardController::class, 'index'])->name('company');
     Route::get('/export', [UserDashboardController::class, 'export'])->middleware('throttle:10,1')->name('export');
 });
 
@@ -82,6 +85,13 @@ Route::prefix('settings/monitoring')->as('monitoring.')->group(function () {
     Route::delete('/roles/{role}', [MonitoringController::class, 'destroyRole'])->name('roles.destroy');
     Route::put('/members/{user}', [MonitoringController::class, 'updateMember'])->name('members.update');
     Route::delete('/members/{user}', [MonitoringController::class, 'destroyMember'])->name('members.destroy');
+});
+
+Route::prefix('settings/work-hours')->as('workHours.')->group(function () {
+    Route::get('/', [WorkHoursController::class, 'edit'])->name('edit');
+    Route::put('/', [WorkHoursController::class, 'update'])->name('update');
+    Route::put('/members/{user}', [WorkHoursController::class, 'updateMember'])->name('members.update');
+    Route::delete('/members/{user}', [WorkHoursController::class, 'destroyMember'])->name('members.destroy');
 });
 
 Route::prefix('settings/integrations')->as('integrations.')->group(function () {
