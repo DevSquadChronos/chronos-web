@@ -125,6 +125,11 @@ class OrganizationPolicy
         return $user->hasOrganizationPermission($organization, OrganizationPermission::ViewAdminDashboard);
     }
 
+    public function viewCompanyInsights(User $user, Organization $organization): bool
+    {
+        return $user->isOwnerOf($organization);
+    }
+
     public function viewTeamDashboard(User $user, Organization $organization): bool
     {
         return $user->hasOrganizationPermission($organization, OrganizationPermission::ViewTeamDashboard);

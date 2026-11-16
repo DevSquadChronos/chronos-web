@@ -72,6 +72,38 @@ class DashboardWindowDTO
         return $workdays;
     }
 
+    public function previous(): self
+    {
+        $start = CarbonImmutable::parse($this->startDate);
+        $end   = CarbonImmutable::parse($this->endDate);
+
+        [$previousStart, $previousEnd] = match ($this->period) {
+            DashboardPeriod::ThisWeek  => [$start->subWeek(), $end->subWeek()],
+            DashboardPeriod::ThisMonth => [$start->subMonthNoOverflow(), $end->subMonthNoOverflow()],
+            default                    => [$start->subDays(count($this->days())), $start->subDay()],
+        };
+
+        return self::forDates(DashboardPeriod::Range, $previousStart->toDateString(), $previousEnd->toDateString(), $this->timezone);
+    }
+
+    public function endedSoFar(): ?self
+    {
+        $yesterday = CarbonImmutable::now($this->timezone)->subDay()->toDateString();
+
+        if ($this->startDate > $yesterday) {
+            return null;
+        }
+
+        return self::forDates($this->period, $this->startDate, min($this->endDate, $yesterday), $this->timezone);
+    }
+
+    public function weekdays(): int
+    {
+        $weekdays = count(array_filter($this->days(), fn(string $date) => !CarbonImmutable::parse($date)->isWeekend()));
+
+        return max(1, $weekdays);
+    }
+
     /**
      * @param array<int, array{date: string, from: CarbonImmutable, to: CarbonImmutable}> $spans
      * @param literal-string $column

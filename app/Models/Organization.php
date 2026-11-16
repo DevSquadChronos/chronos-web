@@ -26,13 +26,14 @@ use Stancl\Tenancy\Database\TenantScope;
  * @property int $id
  * @property string $name
  * @property string $slug
+ * @property string $expected_weekly_hours
  * @property CarbonInterface|null $two_factor_required_at
  * @property array<string, mixed>|null $data
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read OrganizationUser $pivot
  */
-#[Fillable(['name'])]
+#[Fillable(['name', 'expected_weekly_hours'])]
 class Organization extends Tenant
 {
     use HasDataColumn;
@@ -77,7 +78,7 @@ class Organization extends Tenant
     /** @return array<int, string> */
     public static function getCustomColumns(): array
     {
-        return ['id', 'name', 'slug', 'two_factor_required_at', 'created_at', 'updated_at'];
+        return ['id', 'name', 'slug', 'expected_weekly_hours', 'two_factor_required_at', 'created_at', 'updated_at'];
     }
 
     /** @return array<string, string> */
@@ -86,6 +87,11 @@ class Organization extends Tenant
         return [
             'two_factor_required_at' => 'datetime',
         ];
+    }
+
+    public function expectedWeeklyHours(): float
+    {
+        return (float) $this->expected_weekly_hours;
     }
 
     public function requiresTwoFactor(): bool
@@ -103,7 +109,7 @@ class Organization extends Tenant
     {
         return $this->belongsToMany(User::class)
             ->using(OrganizationUser::class)
-            ->withPivot('role_id', 'deactivated_at')
+            ->withPivot('role_id', 'deactivated_at', 'expected_weekly_hours')
             ->withTimestamps();
     }
 
