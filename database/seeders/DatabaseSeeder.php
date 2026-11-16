@@ -22,6 +22,7 @@ class DatabaseSeeder extends Seeder
             MemberSeeder::class,
             ProjectSeeder::class,
             TimeEntrySeeder::class,
+            AppUsageSeeder::class,
             TaskTemplateSeeder::class,
             AlertSeeder::class,
             NotificationsSeeder::class,
