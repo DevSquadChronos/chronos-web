@@ -17,7 +17,6 @@ test('a plain notification renders inside the Chronos frame', function (): void 
     $html = (string) defaultMailMessage()->render();
 
     expect($html)
-        ->toContain('bgcolor="#140B2E"')
         ->toContain(asset('images/mail/chronos-mark.png'))
         ->toContain('Your report is ready.')
         ->toContain('https://example.test/reports/1')

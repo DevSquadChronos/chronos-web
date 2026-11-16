@@ -33,11 +33,10 @@ text-align: center !important;
 }
 }
 </style>
-{!! $head ?? '' !!}
 </head>
 <body>
 @isset($preheader)
-<div class="preheader" style="display: none; max-height: 0; overflow: hidden; opacity: 0;">{{ $preheader }}&#8199;&#65279;&#847;&#8199;&#65279;&#847;</div>
+<div class="preheader">{{ $preheader }}&#8199;&#65279;&#847;&#8199;&#65279;&#847;</div>
 @endisset
 
 <table class="wrapper" width="100%" cellpadding="0" cellspacing="0" role="presentation">
@@ -46,11 +45,9 @@ text-align: center !important;
 <table class="content" width="600" cellpadding="0" cellspacing="0" role="presentation">
 {!! $header ?? '' !!}
 
-<!-- Email Body -->
 <tr>
 <td class="body" width="100%" cellpadding="0" cellspacing="0" style="border: hidden !important;">
 <table class="inner-body" align="center" width="600" cellpadding="0" cellspacing="0" role="presentation">
-<!-- Body content -->
 <tr>
 <td class="content-cell">
 {!! Illuminate\Mail\Markdown::parse($slot) !!}

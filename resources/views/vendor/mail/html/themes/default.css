@@ -259,34 +259,6 @@ h1 {
     color: #ffffff;
 }
 
-/* Panels */
-
-.panel {
-    border-left: 4px solid #7a34ad;
-    margin: 0 0 24px;
-}
-
-.panel-content {
-    background-color: #f1ebf8;
-    border-radius: 0 8px 8px 0;
-    padding: 14px 16px;
-}
-
-.panel-content p {
-    color: #5f2087;
-    font-size: 14px;
-    line-height: 21px;
-}
-
-.panel-item {
-    padding: 0;
-}
-
-.panel-item p:last-of-type {
-    margin-bottom: 0;
-    padding-bottom: 0;
-}
-
 /* Utilities */
 
 .preheader {
