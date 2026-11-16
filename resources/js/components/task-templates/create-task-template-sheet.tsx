@@ -161,6 +161,7 @@ export default function CreateTaskTemplateSheet({
                         </Label>
                         <Input
                             id="create-task-template-name"
+                            maxLength={255}
                             type="text"
                             required
                             autoFocus
@@ -181,6 +182,7 @@ export default function CreateTaskTemplateSheet({
                         </Label>
                         <Textarea
                             id="create-task-template-description"
+                            maxLength={1000}
                             rows={3}
                             value={description}
                             onChange={(event) =>
@@ -207,6 +209,7 @@ export default function CreateTaskTemplateSheet({
                                     <Input
                                         type="text"
                                         value={task.title}
+                                        maxLength={255}
                                         onChange={(event) =>
                                             updateTask(
                                                 index,
@@ -236,6 +239,7 @@ export default function CreateTaskTemplateSheet({
                                 <Textarea
                                     rows={2}
                                     value={task.description}
+                                    maxLength={1000}
                                     onChange={(event) =>
                                         updateTask(
                                             index,

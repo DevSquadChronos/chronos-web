@@ -16,3 +16,10 @@ test('telescope hides suspicious activity details so reported commands are never
 
     expect(Telescope::$hiddenRequestParameters)->toContain('details');
 });
+
+test('telescope hides two-factor recovery codes and secrets', function (): void {
+    app()->register(TelescopeServiceProvider::class);
+
+    expect(Telescope::$hiddenRequestParameters)->toContain('recovery_code')
+        ->and(Telescope::$hiddenResponseParameters)->toContain('secretKey', 'svg', 'url');
+});

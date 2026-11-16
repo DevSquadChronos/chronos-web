@@ -4,8 +4,6 @@ declare(strict_types = 1);
 
 use App\Http\Controllers\Api\ActiveTrackingSessionController;
 use App\Http\Controllers\Api\Auth\DesktopTokenController;
-use App\Http\Controllers\Api\Auth\GoogleExchangeController;
-use App\Http\Controllers\Api\Auth\LoginController;
 use App\Http\Controllers\Api\Auth\LogoutController;
 use App\Http\Controllers\Api\Auth\MeController;
 use App\Http\Controllers\Api\Auth\SigningKeyController;
@@ -39,14 +37,6 @@ use App\Http\Middleware\AuthenticateExternalApiKey;
 use App\Http\Middleware\InitializeTenancyFromRouteOrganization;
 use App\Http\Middleware\ValidatePayloadSignature;
 use Illuminate\Support\Facades\Route;
-
-Route::post('auth/login', LoginController::class)
-    ->middleware('throttle:api-login')
-    ->name('api.auth.login');
-
-Route::post('auth/google/exchange', [GoogleExchangeController::class, 'exchange'])
-    ->middleware('throttle:google-exchange')
-    ->name('api.auth.google.exchange');
 
 Route::post('auth/desktop/token', DesktopTokenController::class)
     ->middleware('throttle:desktop-token')

@@ -8,6 +8,7 @@ import {
     SearchX,
 } from 'lucide-react';
 import PaginationFooter from '@/components/pagination-footer';
+import TruncatedText from '@/components/truncated-text';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -16,6 +17,15 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableEmpty,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
 import {
     Tooltip,
     TooltipContent,
@@ -33,11 +43,6 @@ const RELOAD_ONLY = ['projects', 'filters', 'counts', 'managerOptions'];
 const COLUMN_COUNT = 6;
 const MEMBER_PREVIEW_LIMIT = 4;
 
-const HEAD_CLASSES =
-    'px-3 text-left text-xs/4 font-bold tracking-[0.04em] whitespace-nowrap text-white uppercase first:pl-6 last:pr-6';
-const TABLE_BAND_CLASSES =
-    '[--band-end:var(--color-oxford)] [--band-glow:rgb(122_52_173/0.55)] [background:radial-gradient(60%_260%_at_0_0,var(--band-glow),transparent_60%)_0_0/100%_2.75rem_no-repeat,linear-gradient(180deg,#140b2e,var(--band-end))_0_0/100%_2.75rem_no-repeat] dark:[--band-end:#0b1122] dark:[--band-glow:rgb(122_52_173/0.45)]';
-const CELL_CLASSES = 'px-3 first:pl-6 last:pr-6';
 const PILL_CLASSES =
     'inline-flex h-5 items-center gap-1.5 rounded-full px-1.5 text-xs/4 font-bold tracking-[0.08em] whitespace-nowrap uppercase';
 const SQUIRCLE_CLASSES = 'rounded-[9px]';
@@ -215,225 +220,187 @@ export default function ProjectsTable({
     }
 
     return (
-        <div className="overflow-hidden rounded-2xl border border-border bg-card">
-            <div className="overflow-x-auto">
-                <table
-                    className={cn(
-                        'w-full min-w-[960px] table-fixed text-[13px]/[18px] font-medium text-body',
-                        TABLE_BAND_CLASSES,
-                    )}
-                >
-                    <caption className="sr-only">Projects</caption>
-                    <colgroup>
-                        <col className="w-[35%]" />
-                        <col className="w-[21%]" />
-                        <col className="w-[15%]" />
-                        <col className="w-[17%]" />
-                        <col className="w-[12%]" />
-                        <col className="w-16" />
-                    </colgroup>
-                    <thead>
-                        <tr className="h-11">
-                            <th scope="col" className={HEAD_CLASSES}>
-                                Project
-                            </th>
-                            <th scope="col" className={HEAD_CLASSES}>
-                                Manager
-                            </th>
-                            <th scope="col" className={HEAD_CLASSES}>
-                                Progress
-                            </th>
-                            <th scope="col" className={HEAD_CLASSES}>
-                                Members
-                            </th>
-                            <th scope="col" className={HEAD_CLASSES}>
-                                Status
-                            </th>
-                            <th scope="col" className={HEAD_CLASSES}>
-                                <span className="sr-only">Actions</span>
-                            </th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {projects.data.length === 0 ? (
-                            <tr>
-                                <td colSpan={COLUMN_COUNT}>
-                                    <div className="flex flex-col items-center gap-4 rounded-2xl border border-dashed border-border px-6 py-12 text-center">
-                                        <span className="flex size-12 items-center justify-center rounded-full bg-secondary text-muted-foreground">
-                                            <SearchX className="size-5" />
-                                        </span>
-                                        <div className="flex flex-col gap-1">
-                                            <p className="text-base font-bold text-foreground">
-                                                {isFiltered
-                                                    ? 'No projects match'
-                                                    : 'Nothing here'}
-                                            </p>
-                                            <p className="text-sm font-medium text-muted-foreground">
-                                                {emptyMessage()}
-                                            </p>
-                                        </div>
-                                        {(isFiltered ||
-                                            filters.tab !== 'all') && (
-                                            <Button
-                                                type="button"
-                                                variant="ghost"
-                                                size="sm"
-                                                className="text-body"
-                                                onClick={clearFilters}
-                                            >
-                                                Clear filters
-                                            </Button>
-                                        )}
-                                    </div>
-                                </td>
-                            </tr>
-                        ) : (
-                            projects.data.map((project) => (
-                                <tr
-                                    key={project.id}
-                                    className="h-[69px] border-b border-divider even:bg-secondary/45 dark:even:bg-white/[0.024]"
-                                >
-                                    <td className={CELL_CLASSES}>
-                                        <span className="flex min-w-0 flex-col gap-0.5">
-                                            <span
-                                                className="truncate text-sm/5 font-semibold text-foreground"
-                                                title={project.name}
-                                            >
-                                                {project.name}
-                                            </span>
-                                            <span
-                                                className="truncate text-muted-foreground"
-                                                title={
-                                                    project.description ??
-                                                    undefined
-                                                }
-                                            >
-                                                {project.description ??
-                                                    'No description'}
-                                            </span>
-                                        </span>
-                                    </td>
-                                    <td className={CELL_CLASSES}>
-                                        <ManagerCell
-                                            managers={project.managers}
-                                        />
-                                    </td>
-                                    <td className={CELL_CLASSES}>
-                                        {project.taskCount === 0 ? (
-                                            <span
-                                                className={cn(
-                                                    PILL_CLASSES,
-                                                    'bg-secondary text-body',
-                                                )}
-                                            >
-                                                No tasks
-                                            </span>
-                                        ) : (
-                                            <span className="flex w-20 flex-col gap-1.5">
-                                                <span className="text-muted-foreground">
-                                                    {`${project.doneTaskCount}/${project.taskCount} done`}
-                                                </span>
-                                                <span
-                                                    role="progressbar"
-                                                    aria-label={`${project.name} progress`}
-                                                    aria-valuemin={0}
-                                                    aria-valuemax={100}
-                                                    aria-valuenow={
-                                                        project.progressPercent
-                                                    }
-                                                    className="h-1.5 overflow-hidden rounded-full bg-secondary"
-                                                >
-                                                    <span
-                                                        className="block h-full rounded-full bg-primary"
-                                                        style={{
-                                                            width: `${project.progressPercent}%`,
-                                                        }}
-                                                    />
-                                                </span>
-                                            </span>
-                                        )}
-                                    </td>
-                                    <td className={CELL_CLASSES}>
-                                        <MemberStack project={project} />
-                                    </td>
-                                    <td className={CELL_CLASSES}>
-                                        <StatusBadge status={project.status} />
-                                    </td>
-                                    <td
+        <Table
+            className="min-w-[960px] table-fixed"
+            footer={
+                <PaginationFooter paginator={projects} only={RELOAD_ONLY} />
+            }
+        >
+            <caption className="sr-only">Projects</caption>
+            <colgroup>
+                <col className="w-[35%]" />
+                <col className="w-[21%]" />
+                <col className="w-[15%]" />
+                <col className="w-[17%]" />
+                <col className="w-[12%]" />
+                <col className="w-16" />
+            </colgroup>
+            <TableHeader>
+                <TableRow>
+                    <TableHead>Project</TableHead>
+                    <TableHead>Manager</TableHead>
+                    <TableHead>Progress</TableHead>
+                    <TableHead>Members</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>
+                        <span className="sr-only">Actions</span>
+                    </TableHead>
+                </TableRow>
+            </TableHeader>
+            <TableBody>
+                {projects.data.length === 0 ? (
+                    <TableEmpty colSpan={COLUMN_COUNT}>
+                        <span className="flex size-12 items-center justify-center rounded-full bg-secondary text-muted-foreground">
+                            <SearchX className="size-5" />
+                        </span>
+                        <div className="flex flex-col gap-1">
+                            <p className="text-base font-bold text-foreground">
+                                {isFiltered
+                                    ? 'No projects match'
+                                    : 'Nothing here'}
+                            </p>
+                            <p className="text-sm font-medium text-muted-foreground">
+                                {emptyMessage()}
+                            </p>
+                        </div>
+                        {(isFiltered || filters.tab !== 'all') && (
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                className="text-body"
+                                onClick={clearFilters}
+                            >
+                                Clear filters
+                            </Button>
+                        )}
+                    </TableEmpty>
+                ) : (
+                    projects.data.map((project) => (
+                        <TableRow key={project.id}>
+                            <TableCell>
+                                <span className="flex min-w-0 flex-col gap-0.5">
+                                    <TruncatedText
+                                        text={project.name}
+                                        className="truncate text-sm/5 font-semibold text-foreground"
+                                    />
+                                    <TruncatedText
+                                        text={
+                                            project.description ??
+                                            'No description'
+                                        }
+                                        className="truncate text-muted-foreground"
+                                    />
+                                </span>
+                            </TableCell>
+                            <TableCell>
+                                <ManagerCell managers={project.managers} />
+                            </TableCell>
+                            <TableCell>
+                                {project.taskCount === 0 ? (
+                                    <span
                                         className={cn(
-                                            CELL_CLASSES,
-                                            'text-right',
+                                            PILL_CLASSES,
+                                            'bg-secondary text-body',
                                         )}
                                     >
-                                        <DropdownMenu>
-                                            <DropdownMenuTrigger asChild>
-                                                <Button
-                                                    type="button"
-                                                    variant="ghost"
-                                                    size="icon-sm"
-                                                    className="text-body"
+                                        No tasks
+                                    </span>
+                                ) : (
+                                    <span className="flex w-20 flex-col gap-1.5">
+                                        <span className="text-muted-foreground">
+                                            {`${project.doneTaskCount}/${project.taskCount} done`}
+                                        </span>
+                                        <span
+                                            role="progressbar"
+                                            aria-label={`${project.name} progress`}
+                                            aria-valuemin={0}
+                                            aria-valuemax={100}
+                                            aria-valuenow={
+                                                project.progressPercent
+                                            }
+                                            className="h-1.5 overflow-hidden rounded-full bg-secondary"
+                                        >
+                                            <span
+                                                className="block h-full rounded-full bg-primary"
+                                                style={{
+                                                    width: `${project.progressPercent}%`,
+                                                }}
+                                            />
+                                        </span>
+                                    </span>
+                                )}
+                            </TableCell>
+                            <TableCell>
+                                <MemberStack project={project} />
+                            </TableCell>
+                            <TableCell>
+                                <StatusBadge status={project.status} />
+                            </TableCell>
+                            <TableCell className="text-right">
+                                <DropdownMenu>
+                                    <DropdownMenuTrigger asChild>
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            size="icon-sm"
+                                            className="text-body"
+                                        >
+                                            <MoreHorizontal />
+                                            <span className="sr-only">
+                                                {`Open actions for ${project.name}`}
+                                            </span>
+                                        </Button>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent align="end">
+                                        <Link
+                                            href={show.url({
+                                                organization: organization.slug,
+                                                project: project.id,
+                                            })}
+                                        >
+                                            <DropdownMenuItem>
+                                                <Eye />
+                                                View project
+                                            </DropdownMenuItem>
+                                        </Link>
+                                        {project.isArchived ? (
+                                            <DropdownMenuItem
+                                                onClick={() =>
+                                                    onRestore(project)
+                                                }
+                                            >
+                                                <ArchiveRestore />
+                                                Restore project
+                                            </DropdownMenuItem>
+                                        ) : (
+                                            <>
+                                                <DropdownMenuItem
+                                                    onClick={() =>
+                                                        onEdit(project)
+                                                    }
                                                 >
-                                                    <MoreHorizontal />
-                                                    <span className="sr-only">
-                                                        {`Open actions for ${project.name}`}
-                                                    </span>
-                                                </Button>
-                                            </DropdownMenuTrigger>
-                                            <DropdownMenuContent align="end">
-                                                <Link
-                                                    href={show.url({
-                                                        organization:
-                                                            organization.slug,
-                                                        project: project.id,
-                                                    })}
+                                                    <Pencil />
+                                                    Edit project
+                                                </DropdownMenuItem>
+                                                <DropdownMenuSeparator />
+                                                <DropdownMenuItem
+                                                    onClick={() =>
+                                                        onArchive(project)
+                                                    }
                                                 >
-                                                    <DropdownMenuItem>
-                                                        <Eye />
-                                                        View project
-                                                    </DropdownMenuItem>
-                                                </Link>
-                                                {project.isArchived ? (
-                                                    <DropdownMenuItem
-                                                        onClick={() =>
-                                                            onRestore(project)
-                                                        }
-                                                    >
-                                                        <ArchiveRestore />
-                                                        Restore project
-                                                    </DropdownMenuItem>
-                                                ) : (
-                                                    <>
-                                                        <DropdownMenuItem
-                                                            onClick={() =>
-                                                                onEdit(project)
-                                                            }
-                                                        >
-                                                            <Pencil />
-                                                            Edit project
-                                                        </DropdownMenuItem>
-                                                        <DropdownMenuSeparator />
-                                                        <DropdownMenuItem
-                                                            onClick={() =>
-                                                                onArchive(
-                                                                    project,
-                                                                )
-                                                            }
-                                                        >
-                                                            <Archive />
-                                                            Archive project
-                                                        </DropdownMenuItem>
-                                                    </>
-                                                )}
-                                            </DropdownMenuContent>
-                                        </DropdownMenu>
-                                    </td>
-                                </tr>
-                            ))
-                        )}
-                    </tbody>
-                </table>
-            </div>
-            <PaginationFooter paginator={projects} only={RELOAD_ONLY} />
-        </div>
+                                                    <Archive />
+                                                    Archive project
+                                                </DropdownMenuItem>
+                                            </>
+                                        )}
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
+                            </TableCell>
+                        </TableRow>
+                    ))
+                )}
+            </TableBody>
+        </Table>
     );
 }
