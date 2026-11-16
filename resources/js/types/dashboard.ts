@@ -2,7 +2,14 @@ import type { PersonOption, RoleOption } from '@/types/members';
 import type { ProjectOption } from '@/types/projects';
 import type { CaptureResource } from '@/types/screencasts';
 
-export type DashboardPeriod = 'today' | 'yesterday' | '7d' | '30d' | 'range';
+export type DashboardPeriod =
+    | 'today'
+    | 'yesterday'
+    | '7d'
+    | '30d'
+    | 'week'
+    | 'month'
+    | 'range';
 
 export type DashboardWindow = {
     startDate: string;
