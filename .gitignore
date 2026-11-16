@@ -31,3 +31,5 @@ yarn-error.log
 /.zed
 .pnpm-store
 laradumps.yaml
+
+.playwright-mcp/

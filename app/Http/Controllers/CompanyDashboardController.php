@@ -1,0 +1,74 @@
+<?php
+
+declare(strict_types = 1);
+
+namespace App\Http\Controllers;
+
+use App\Actions\Dashboard\RankCompanyProjects;
+use App\Actions\Dashboard\ResolveCompanyDashboardQuery;
+use App\Actions\Dashboard\ResolveGetStartedChecklist;
+use App\DTO\Dashboard\CompanyDashboardQueryDTO;
+use App\Enums\CompanyDashboardWidget;
+use App\Http\Requests\Dashboard\CompanyDashboardRequest;
+use App\Models\Organization;
+use App\Models\Role;
+use App\Models\User;
+use Inertia\DeferProp;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class CompanyDashboardController
+{
+    public function index(CompanyDashboardRequest $request, ResolveCompanyDashboardQuery $resolveQuery, ResolveGetStartedChecklist $checklist): Response
+    {
+        /** @var Organization $organization */
+        $organization = tenant();
+
+        /** @var User $user */
+        $user = $request->user();
+
+        $query = $resolveQuery->handle($organization, $request);
+
+        return Inertia::render('dashboard/company', [
+            'period'           => $query->window->period,
+            'window'           => [...$query->window->toArray(), 'days' => count($query->window->days())],
+            'timezone'         => $query->window->timezone,
+            'previous'         => ['startDate' => $query->previous->startDate, 'endDate' => $query->previous->endDate],
+            'filters'          => ['role' => $query->roleSlug],
+            'roles'            => fn() => $this->rolesWithMembers($organization),
+            'companyName'      => $organization->name,
+            'getStarted'       => fn() => $checklist->handle($user, $organization),
+            'timeByProjectAll' => Inertia::optional(fn() => app(RankCompanyProjects::class)->handle($query, null)),
+            ...$this->deferredWidgets($query),
+        ]);
+    }
+
+    /** @return list<array{slug: string, name: string}> */
+    private function rolesWithMembers(Organization $organization): array
+    {
+        /** @var list<array{slug: string, name: string}> $roles */
+        $roles = Role::query()
+            ->where('roles.organization_id', $organization->id)
+            ->whereExists(fn($members) => $members
+                ->from('organization_user')
+                ->whereColumn('organization_user.role_id', 'roles.id')
+                ->where('organization_user.organization_id', $organization->id))
+            ->orderBy('roles.name')
+            ->toBase()
+            ->get(['roles.slug', 'roles.name'])
+            ->map(fn(object $role) => ['slug' => (string) $role->slug, 'name' => (string) $role->name])
+            ->all();
+
+        return $roles;
+    }
+
+    /** @return array<string, DeferProp> */
+    private function deferredWidgets(CompanyDashboardQueryDTO $query): array
+    {
+        return collect(CompanyDashboardWidget::cases())
+            ->mapWithKeys(fn(CompanyDashboardWidget $widget) => [
+                $widget->value => Inertia::defer(fn() => $widget->measure($query), $widget->group()),
+            ])
+            ->all();
+    }
+}
