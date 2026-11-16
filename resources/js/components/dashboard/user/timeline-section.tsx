@@ -64,5 +64,5 @@ export default function TimelineSection({ timezone, launchUrl }: Props) {
         );
     }
 
-    return <TimelineBar day={day} timezone={timezone} />;
+    return <TimelineBar day={day} timezone={timezone} fullDay />;
 }
