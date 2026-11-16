@@ -10,5 +10,7 @@ enum DashboardPeriod: string
     case Yesterday  = 'yesterday';
     case Past7Days  = '7d';
     case Past30Days = '30d';
+    case ThisWeek   = 'week';
+    case ThisMonth  = 'month';
     case Range      = 'range';
 }

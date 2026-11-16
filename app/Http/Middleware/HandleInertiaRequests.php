@@ -117,6 +117,9 @@ class HandleInertiaRequests extends Middleware
             'viewReports' => $currentOrganization !== null
                 && $user instanceof User
                 && $user->can('viewReports', $currentOrganization),
+            'viewCompanyInsights' => $currentOrganization !== null
+                && $user instanceof User
+                && $user->can('viewCompanyInsights', $currentOrganization),
         ];
     }
 }

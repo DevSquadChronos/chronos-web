@@ -24,6 +24,9 @@ class MemberSeeder extends Seeder
 
     private const int PENDING_INVITATION_COUNT = 15;
 
+    /** @var array<int, float> */
+    private const array PART_TIME_WEEKLY_HOURS = [20, 30, 36];
+
     public function run(): void
     {
         /** @var Collection<int, Organization> $organizations */
@@ -42,9 +45,12 @@ class MemberSeeder extends Seeder
             ->create();
 
         $members->each(
-            fn(User $member) => $organization->users()->attach(
+            fn(User $member, int $index) => $organization->users()->attach(
                 $member,
-                ['role_id' => $organization->roleIdFor(fake()->randomElement(self::ASSIGNABLE_ROLES))]
+                [
+                    'role_id'               => $organization->roleIdFor(fake()->randomElement(self::ASSIGNABLE_ROLES)),
+                    'expected_weekly_hours' => self::PART_TIME_WEEKLY_HOURS[$index] ?? null,
+                ]
             )
         );
 

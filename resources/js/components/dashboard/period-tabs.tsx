@@ -2,7 +2,7 @@ import { router, usePage } from '@inertiajs/react';
 import InputError from '@/components/input-error';
 import DateRangePicker from '@/components/screencasts/date-range-picker';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { formatDateRange } from '@/lib/calendar';
+import { formatDateRange, startOfMonth, startOfWeek } from '@/lib/calendar';
 import {
     PERIOD_OPTIONS,
     SEGMENTED_LIST_CLASSES,
@@ -13,17 +13,8 @@ import type { DashboardPeriod, DashboardWindow } from '@/types/dashboard';
 
 const DAYS_AFTER_RANGE_START = 44;
 
-export const PERIOD_LIST_CLASSES =
-    'h-[42px]! gap-0.5 overflow-y-hidden rounded-2xl border border-input bg-card p-1 dark:border-input dark:bg-card';
-
-export const PERIOD_TRIGGER_CLASSES =
-    'h-8 flex-none rounded-lg px-3.5 py-0 text-[13px]/[18px] font-medium text-muted-foreground hover:bg-transparent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none dark:text-muted-foreground dark:hover:text-foreground data-[state=active]:bg-segment data-[state=active]:font-semibold data-[state=active]:text-white data-[state=active]:hover:text-white dark:data-[state=active]:bg-segment dark:data-[state=active]:text-white dark:data-[state=active]:hover:text-white aria-selected:bg-segment aria-selected:font-semibold aria-selected:text-white aria-selected:hover:text-white dark:aria-selected:bg-segment dark:aria-selected:text-white dark:aria-selected:hover:text-white';
-
-const PRESET_OPTIONS = PERIOD_OPTIONS.filter(
-    (option) => option.value !== 'range',
-);
-
 type Props = {
+    readonly options?: readonly { value: DashboardPeriod; label: string }[];
     readonly href: string;
     readonly query?: Readonly<Record<string, string | string[]>>;
     readonly period: DashboardPeriod;
@@ -39,29 +30,36 @@ type PeriodQuery =
     | { period: Exclude<DashboardPeriod, 'range'> }
     | { period: 'range'; start: string; end: string };
 
-function periodFor(start: string, end: string, today: string): PeriodQuery {
-    const yesterday = shiftDate(today, -1);
+function periodFor(
+    start: string,
+    end: string,
+    today: string,
+    allowed: readonly DashboardPeriod[],
+): PeriodQuery {
+    const presets: readonly [
+        Exclude<DashboardPeriod, 'range'>,
+        string,
+        string,
+    ][] = [
+        ['today', today, today],
+        ['yesterday', shiftDate(today, -1), shiftDate(today, -1)],
+        ['7d', shiftDate(today, -6), today],
+        ['30d', shiftDate(today, -29), today],
+        ['week', startOfWeek(today), today],
+        ['month', startOfMonth(today), today],
+    ];
+    const preset = presets.find(
+        ([period, presetStart, presetEnd]) =>
+            allowed.includes(period) &&
+            presetStart === start &&
+            presetEnd === end,
+    );
 
-    if (start === end && end === today) {
-        return { period: 'today' };
-    }
-
-    if (start === end && end === yesterday) {
-        return { period: 'yesterday' };
-    }
-
-    if (end === today && start === shiftDate(today, -6)) {
-        return { period: '7d' };
-    }
-
-    if (end === today && start === shiftDate(today, -29)) {
-        return { period: '30d' };
-    }
-
-    return { period: 'range', start, end };
+    return preset ? { period: preset[0] } : { period: 'range', start, end };
 }
 
 export default function PeriodTabs({
+    options = PERIOD_OPTIONS,
     href,
     query = {},
     period,
@@ -70,6 +68,11 @@ export default function PeriodTabs({
 }: Props) {
     const { errors } = usePage<PageProps>().props;
     const today = todayIn(timezone);
+    const presets = options.filter((option) => option.value !== 'range');
+    const allowed = options.map((option) => option.value);
+    const rangeLabel =
+        options.find((option) => option.value === 'range')?.label ??
+        'Date range';
 
     const visit = (periodQuery: PeriodQuery) => {
         router.get(
@@ -91,7 +94,7 @@ export default function PeriodTabs({
     };
 
     const selectRange = (start: string, end: string) => {
-        visit(periodFor(start, end > today ? today : end, today));
+        visit(periodFor(start, end > today ? today : end, today, allowed));
     };
 
     return (
@@ -102,7 +105,7 @@ export default function PeriodTabs({
                 className="max-w-full"
             >
                 <TabsList className={SEGMENTED_LIST_CLASSES}>
-                    {PRESET_OPTIONS.map((option) => (
+                    {presets.map((option) => (
                         <TabsTrigger
                             key={option.value}
                             value={option.value}
@@ -127,8 +130,8 @@ export default function PeriodTabs({
                                 value="range"
                                 aria-label={
                                     period === 'range'
-                                        ? `Date range, ${formatDateRange(window.startDate, window.endDate)}`
-                                        : 'Date range'
+                                        ? `${rangeLabel}, ${formatDateRange(window.startDate, window.endDate)}`
+                                        : rangeLabel
                                 }
                                 className={SEGMENTED_TRIGGER_CLASSES}
                             >
@@ -138,7 +141,7 @@ export default function PeriodTabs({
                                           window.endDate,
                                           false,
                                       )
-                                    : 'Date range'}
+                                    : rangeLabel}
                             </TabsTrigger>
                         }
                     />

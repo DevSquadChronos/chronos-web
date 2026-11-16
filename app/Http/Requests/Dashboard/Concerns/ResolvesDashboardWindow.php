@@ -68,6 +68,8 @@ trait ResolvesDashboardWindow
             DashboardPeriod::Yesterday  => [$today->subDay()->toDateString(), $today->subDay()->toDateString()],
             DashboardPeriod::Past7Days  => [$today->subDays(6)->toDateString(), $today->toDateString()],
             DashboardPeriod::Past30Days => [$today->subDays(29)->toDateString(), $today->toDateString()],
+            DashboardPeriod::ThisWeek   => [$today->startOfWeek(CarbonImmutable::MONDAY)->toDateString(), $today->toDateString()],
+            DashboardPeriod::ThisMonth  => [$today->startOfMonth()->toDateString(), $today->toDateString()],
             DashboardPeriod::Range      => [$this->string('start')->toString(), $this->string('end')->toString()],
         };
 
