@@ -25,6 +25,7 @@ class DatabaseSeeder extends Seeder
             TaskTemplateSeeder::class,
             AlertSeeder::class,
             NotificationsSeeder::class,
+            ActivityBaselineSeeder::class,
         ]);
     }
 }

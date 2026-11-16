@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Actions\Dashboard;
 
+use App\DTO\Dashboard\DashboardWindowDTO;
 use App\DTO\Dashboard\TeamDashboardQueryDTO;
 use App\DTO\Dashboard\TeamPersonStatsDTO;
 use App\Models\Organization;
@@ -133,21 +134,14 @@ class TeamDashboardPeople
             return [];
         }
 
-        $format   = new TimeEntry()->getDateFormat();
-        $bindings = [];
-
-        foreach ($workdays as $workday) {
-            $bindings[] = $workday['from']->format($format);
-            $bindings[] = $workday['to']->format($format);
-            $bindings[] = $workday['date'];
-        }
+        [$workdayCase, $bindings] = DashboardWindowDTO::dayCase($workdays, 'started_at', new TimeEntry()->getDateFormat());
 
         /** @var array<int, array<int, string>> $workedDays */
         $workedDays = TimeEntry::query()
             ->forPeopleBetween($userIds, $workdays[0]['from'], array_last($workdays)['to'])
             ->where('tracked_seconds', '>', 0)
             ->toBase()
-            ->selectRaw('user_id, CASE' . str_repeat(' WHEN started_at >= ? AND started_at < ? THEN ?', count($workdays)) . ' END as workday', $bindings)
+            ->selectRaw("user_id, {$workdayCase} as workday", $bindings)
             ->groupBy('user_id', 'workday')
             ->get()
             ->filter(fn(object $row) => $row->workday !== null)

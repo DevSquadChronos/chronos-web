@@ -14,6 +14,10 @@ use App\Http\Controllers\MembersController;
 use App\Http\Controllers\ProjectMembersController;
 use App\Http\Controllers\ProjectsController;
 use App\Http\Controllers\ProjectTasksController;
+use App\Http\Controllers\ReportsActivityBaselineExportController;
+use App\Http\Controllers\ReportsController;
+use App\Http\Controllers\ReportsHoursByProjectController;
+use App\Http\Controllers\ReportsManualTimeExportController;
 use App\Http\Controllers\ScreencastsController;
 use App\Http\Controllers\Settings\ExternalApiIntegrationController;
 use App\Http\Controllers\Settings\GoogleCalendarIntegrationController;
@@ -36,6 +40,19 @@ Route::prefix('dashboard')->as('dashboard.')->group(function () {
     Route::get('/admin', [AdminDashboardController::class, 'index'])->name('admin');
     Route::get('/company', [CompanyDashboardController::class, 'index'])->name('company');
     Route::get('/export', [UserDashboardController::class, 'export'])->middleware('throttle:10,1')->name('export');
+});
+
+Route::prefix('reports')->as('reports.')->group(function () {
+    Route::get('/', [ReportsController::class, 'index'])->name('index');
+    Route::get('/estimates/export', [ReportsController::class, 'exportEstimates'])->middleware('throttle:10,1')->name('estimates.export');
+    Route::post('/estimates/export', [ReportsController::class, 'queueEstimatesExport'])->middleware('throttle:10,1')->name('estimates.export.queue');
+    Route::get('/estimates/exports/{export}', [ReportsController::class, 'downloadEstimatesExport'])->whereUuid('export')->middleware('throttle:30,1')->name('estimates.download');
+    Route::get('/activity-baseline/export', [ReportsActivityBaselineExportController::class, 'baseline'])->middleware('throttle:10,1')->name('activity-baseline.export');
+    Route::get('/activity-baseline/flagged-periods/export', [ReportsActivityBaselineExportController::class, 'flaggedPeriods'])->middleware('throttle:10,1')->name('activity-baseline.flagged-periods.export');
+    Route::get('/manual-time/summary-export', [ReportsManualTimeExportController::class, 'summary'])->middleware('throttle:10,1')->name('manual-time.summary-export');
+    Route::get('/manual-time/log-export', [ReportsManualTimeExportController::class, 'log'])->middleware('throttle:10,1')->name('manual-time.log-export');
+    Route::get('/export/{export}', [ReportsController::class, 'export'])->middleware('throttle:10,1')->name('export');
+    Route::get('/hours-by-project/export', [ReportsHoursByProjectController::class, 'export'])->middleware('throttle:10,1')->name('hours-by-project.export');
 });
 
 Route::prefix('time')->as('time.')->group(function () {
