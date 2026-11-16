@@ -16,15 +16,12 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Collection;
 
 /**
- * Local data for the whole Reports "Apps & meetings" tab (DTT-233): the "Unproductive apps & sites" chart
- * and the "Time in meetings" table.
+ * Local data for the "Unproductive apps & sites" chart of the Reports "Apps & meetings" tab (DTT-233).
  *
  * Run: ./vendor/bin/sail artisan db:seed --class=AppsMeetingsReportSeeder
  *
- * Meetings come from MeetingsReportSeeder (fake Google Calendar, cache warm for 15 minutes, so run this
- * seeder again when the meeting numbers disappear). This seeder adds the app and site usage samples for
- * the same three members, on the same three days before today, so use the "This month" period (or
- * "Last week" when today is early in the month).
+ * It adds app and site usage samples for the first three active non-owner members, on the three days
+ * before today, so use the "This month" period (or "Last week" when today is early in the month).
  *
  * Expected ranking for the unproductive chart (only unproductive entries count, spellings are merged):
  * - instagram.com 2h 30m, youtube.com 2h 00m, Steam 1h 40m, Netflix 1h 20m, WhatsApp 1h 00m;
@@ -32,14 +29,14 @@ use Illuminate\Support\Collection;
  *   Telegram 30m, amazon.com 25m, chess.com 20m, cnn.com 15m, tiktok.com 10m;
  * - phpstorm, github.com and an unlisted app are productive or neutral and never show up.
  *
- * Not part of DatabaseSeeder on purpose: it depends on the meetings fake, which is local only.
+ * Not part of DatabaseSeeder on purpose: it is sample data for local use only.
  */
 class AppsMeetingsReportSeeder extends Seeder
 {
     private const string SESSION_PREFIX = 'seeded-usage-';
 
     /**
-     * Samples per member, in the same order as the members MeetingsReportSeeder picks.
+     * Samples per member, in order of user id.
      *
      * @var list<array{daysAgo: int, samples: list<array{kind: UsageKind, identifier: string, seconds: int}>}>
      */
@@ -88,12 +85,10 @@ class AppsMeetingsReportSeeder extends Seeder
     public function run(): void
     {
         if (app()->isProduction()) {
-            $this->command?->error('This seeder depends on fake Google Calendar data and does not run in production.');
+            $this->command?->error('This seeder creates sample data and does not run in production.');
 
             return;
         }
-
-        $this->call(MeetingsReportSeeder::class);
 
         $organization = Organization::query()->orderBy('id')->firstOrFail();
 
