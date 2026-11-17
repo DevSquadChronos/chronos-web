@@ -10,5 +10,6 @@ enum MeetingApp: string
     case MicrosoftTeams = 'microsoft_teams';
     case GoogleMeet     = 'google_meet';
     case SlackHuddle    = 'slack_huddle';
+    case Discord        = 'discord';
     case Other          = 'other';
 }
