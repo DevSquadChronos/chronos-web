@@ -7,7 +7,7 @@ import { Card } from '@/components/ui/card';
 import { SECTION_CARD_CLASSES } from '@/lib/dashboard';
 import type { CompanyDashboardPageProps } from '@/types/company-dashboard';
 import NotAvailableYet from './not-available-yet';
-import PlaceholderCard from './placeholder-card';
+import SecurityItemsCard from './security-items-card';
 
 type RiskCardProps = {
     readonly icon: LucideIcon;
@@ -62,10 +62,7 @@ export default function RiskSection() {
                 </RiskCard>
             </div>
 
-            <PlaceholderCard
-                title="Needs attention"
-                subtitle="Open security items"
-            />
+            <SecurityItemsCard />
         </div>
     );
 }

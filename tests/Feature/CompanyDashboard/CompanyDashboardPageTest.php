@@ -29,6 +29,7 @@ test('the page carries the header context, team options and an export link, with
         'overwork'      => ['overwork'],
         'focus'         => ['focus'],
         'risk'          => ['risk'],
+        'securityItems' => ['securityItems'],
     ]);
 
     $response
