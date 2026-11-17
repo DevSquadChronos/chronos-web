@@ -12,6 +12,9 @@
 /resources/js/wayfinder
 /specs
 /vendor
+*.log
+/dist
+/build
 .DS_Store
 .env
 .env.testing

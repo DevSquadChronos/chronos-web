@@ -1,2 +1,16 @@
 resources/js/components/ui/*
 resources/views/mail/*
+node_modules/
+vendor/
+dist/
+build/
+coverage/
+public/build/
+resources/js/actions/
+resources/js/routes/
+resources/js/wayfinder/
+*.log
+.env*
+package-lock.json
+yarn.lock
+pnpm-lock.yaml

@@ -1,0 +1,12 @@
+node_modules/
+vendor/
+.git/
+.env*
+.dockerignore
+Dockerfile*
+*.log*
+coverage/
+public/build/
+resources/js/actions/
+resources/js/routes/
+resources/js/wayfinder/
