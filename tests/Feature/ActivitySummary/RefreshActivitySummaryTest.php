@@ -64,7 +64,7 @@ test('an organization that is not summarized queues nothing', function (): void 
 
     $organization->run(fn() => Activity::factory()->forSession($session)->create(['captured_at' => '2026-10-20 12:00:00']));
 
-    expect(pendingRefreshes($organization))->toBe([]);
+    expect(pendingRefreshes($organization))->toBeEmpty();
     Queue::assertNothingPushed();
 });
 
@@ -115,7 +115,7 @@ test('the refresh rebuilds the changed time exactly and clears what it handled',
 
     expect($stored)->toBe($rebuilt)
         ->and(array_sum(array_column($stored, 2)))->toBe(13)
-        ->and(pendingRefreshes($organization))->toBe([]);
+        ->and(pendingRefreshes($organization))->toBeEmpty();
 });
 
 test('a failure to queue the refresh never fails the write that triggered it', function (): void {
