@@ -12,7 +12,7 @@ return new class extends Migration {
         Schema::create('member_preferences', function (Blueprint $table): void {
             $table->id();
             $table->foreignId('user_id')->unique()->constrained()->cascadeOnDelete();
-            $table->boolean('track_reminder_enabled')->default(true);
+            $table->boolean('track_reminder_enabled')->default(false);
             $table->unsignedTinyInteger('track_reminder_first_reminder_minutes')->default(2);
             $table->timestamps();
         });
