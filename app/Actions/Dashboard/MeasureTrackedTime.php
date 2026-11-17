@@ -4,10 +4,14 @@ declare(strict_types = 1);
 
 namespace App\Actions\Dashboard;
 
+use App\Actions\ActivitySummary\ReadActivitySlots;
 use App\Builders\TimeEntriesBuilder;
 use App\DTO\Dashboard\DashboardWindowDTO;
+use App\Models\ActivitySlot;
+use App\Models\Organization;
 use App\Models\TimeEntry;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -15,7 +19,7 @@ class MeasureTrackedTime
 {
     public const int ACTIVITY_SAMPLE_SECONDS = 60;
 
-    public function __construct(private readonly SweepActivitySamples $sweepActivitySamples) {}
+    public function __construct(private readonly ReadActivitySlots $readActivitySlots) {}
 
     /**
      * @param array<int, int> $userIds
@@ -84,10 +88,28 @@ class MeasureTrackedTime
      */
     private function idleSeconds(array $userIds, DashboardWindowDTO $window, ?array $projectIds, bool $includeRunning): array
     {
+        /** @var Organization $organization */
+        $organization = tenant();
+
+        [$inProjects, $projectBindings] = ActivitySlot::inProjects('project_id', $projectIds);
+        [$covered, $coveredBindings]    = ActivitySlot::coveredBy($projectIds);
+
+        $parts = $this->readActivitySlots->handle(
+            $organization,
+            $userIds,
+            $window->from,
+            $window->to,
+            fn(Builder $slots) => $slots
+                ->whereRaw("{$inProjects} AND {$covered}", [...$projectBindings, ...$coveredBindings])
+                ->selectRaw('user_id, SUM(idle_units) as idle_units')
+                ->groupBy('user_id'),
+            $includeRunning,
+            byHour: true,
+        );
+
         return DB::query()
-            ->fromSub($this->sweepActivitySamples->handle($userIds, $window, $projectIds, $projectIds, $includeRunning), 'samples')
-            ->where('covered', 1)
-            ->selectRaw('user_id, COALESCE(SUM(idle), 0) as idle_seconds')
+            ->fromSub($parts, 'parts')
+            ->selectRaw('user_id, COALESCE(SUM(idle_units), 0) * ? / 100 as idle_seconds', [self::ACTIVITY_SAMPLE_SECONDS])
             ->groupBy('user_id')
             ->get()
             ->mapWithKeys(fn(object $row) => [(int) $row->user_id => (float) $row->idle_seconds])

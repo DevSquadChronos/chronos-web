@@ -2,6 +2,7 @@
 
 declare(strict_types = 1);
 
+use App\Actions\ActivitySummary\SummarizeOrganizationActivity;
 use App\Actions\Alerts\EvaluateAlerts;
 use App\Enums\AlertRecipient;
 use App\Enums\OrganizationPermission;
@@ -1047,4 +1048,19 @@ function hoursFixture(int $trackedSeconds, float $everyHours = 2, bool $active =
 function runEvaluate(Organization $organization): int
 {
     return $organization->run(fn(): int => app(EvaluateAlerts::class)->handle());
+}
+
+function summarizeActivityUntil(Organization $organization, string $until): void
+{
+    $organization->run(fn() => app(SummarizeOrganizationActivity::class)->handle(
+        $organization,
+        CarbonImmutable::parse('2000-01-01', 'UTC'),
+        CarbonImmutable::parse($until, 'UTC'),
+        advanceWatermark: true,
+    ));
+}
+
+function withoutActivitySummary(Organization $organization): void
+{
+    $organization->forceFill(['activity_summarized_until' => null])->save();
 }

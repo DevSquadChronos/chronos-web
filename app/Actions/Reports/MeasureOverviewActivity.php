@@ -4,15 +4,17 @@ declare(strict_types = 1);
 
 namespace App\Actions\Reports;
 
-use App\Actions\Dashboard\SweepActivitySamples;
+use App\Actions\ActivitySummary\ReadActivitySlots;
 use App\DTO\Dashboard\DashboardWindowDTO;
 use App\DTO\Reports\ReportQueryDTO;
-use App\Models\Activity;
+use App\Models\ActivitySlot;
+use App\Models\Organization;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
 class MeasureOverviewActivity
 {
-    public function __construct(private readonly SweepActivitySamples $sweepActivitySamples) {}
+    public function __construct(private readonly ReadActivitySlots $readActivitySlots) {}
 
     /**
      * @return array{activity: array<int, array<string, float>>, flagActivity: array<int, array<string, float>>, idle: array<int, array<string, float>>}
@@ -26,25 +28,44 @@ class MeasureOverviewActivity
             return $measured;
         }
 
-        $window     = $query->window;
-        $projectIds = $query->projectIds ?? $query->visibleProjectIds;
+        /** @var Organization $organization */
+        $organization = tenant();
+        $window       = $query->window;
+        $projectIds   = $query->projectIds ?? $query->visibleProjectIds;
 
-        $samples = $this->sweepActivitySamples->handle($userIds, $window, $projectIds, $query->visibleProjectIds, sampleColumns: [
-            'day'      => DashboardWindowDTO::dayOf($window->daySpans(), 'activities.captured_at', new Activity()->getDateFormat()),
-            'activity' => ['GREATEST(activities.mouse_activity_percent, activities.keyboard_activity_percent)', []],
-        ]);
+        [$inMeasured, $measuredBindings] = ActivitySlot::inProjects('project_id', $projectIds);
+        [$inVisible, $visibleBindings]   = ActivitySlot::inProjects('project_id', $query->visibleProjectIds);
+        [$covered, $coveredBindings]     = ActivitySlot::coveredBy($projectIds);
+        [$day, $dayBindings]             = DashboardWindowDTO::dayOf($window->daySpans(), 'slot_start', new ActivitySlot()->getDateFormat());
+
+        $parts = $this->readActivitySlots->handle(
+            $organization,
+            $userIds,
+            $window->from,
+            $window->to,
+            fn(Builder $slots) => $slots
+                ->selectRaw("user_id, {$day} as day", $dayBindings)
+                ->selectRaw("SUM(CASE WHEN {$inMeasured} THEN activity_sum END) as measured_activity, SUM(CASE WHEN {$inMeasured} THEN samples END) as measured_samples", [...$measuredBindings, ...$measuredBindings])
+                ->selectRaw("SUM(CASE WHEN {$inVisible} THEN activity_sum END) as visible_activity, SUM(CASE WHEN {$inVisible} THEN samples END) as visible_samples", [...$visibleBindings, ...$visibleBindings])
+                ->selectRaw("SUM(CASE WHEN {$inMeasured} AND {$covered} THEN idle_units END) as idle_units", [...$measuredBindings, ...$coveredBindings])
+                ->groupBy('user_id', 'day'),
+            byHour: collect($window->daySpans())->every(fn(array $span) => $span['from']->minute === 0 && $span['to']->minute === 0),
+        );
 
         DB::query()
-            ->fromSub($samples, 'samples')
-            ->whereNotNull('day')
+            ->fromSub($parts, 'parts')
             ->selectRaw('user_id, day')
-            ->selectRaw('AVG(CASE WHEN measured = 1 THEN activity END) as activity')
-            ->selectRaw('AVG(activity) as flag_activity')
-            ->selectRaw('COALESCE(SUM(CASE WHEN covered = 1 THEN idle END), 0) as idle')
+            ->selectRaw('SUM(measured_activity) / SUM(measured_samples) as activity')
+            ->selectRaw('SUM(visible_activity) / SUM(visible_samples) as flag_activity')
+            ->selectRaw('COALESCE(SUM(idle_units), 0) * 60 / 100 as idle')
             ->groupBy('user_id', 'day')
             ->orderBy('day')
             ->get()
             ->each(function (object $row) use (&$measured): void {
+                if ($row->flag_activity === null) {
+                    return;
+                }
+
                 $userId = (int) $row->user_id;
                 $day    = (string) $row->day;
 
