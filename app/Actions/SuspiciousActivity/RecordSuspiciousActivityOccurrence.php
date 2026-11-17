@@ -16,7 +16,8 @@ use Illuminate\Support\Facades\DB;
  * Records one reported trigger and folds it into a suspicious activity event. A trigger joins the event of the same
  * person and pattern that started less than one de-duplication window away, before or after it, so a late upload
  * still lands in the right event; otherwise it starts a new one. Replaying a client event id records nothing. The
- * lock keeps two parallel triggers from each opening an event.
+ * cache lock keeps two parallel triggers from each opening an event, and the row lock on the matched event keeps a
+ * merge from overwriting another one even if the cache lock expires.
  */
 class RecordSuspiciousActivityOccurrence
 {
@@ -65,6 +66,8 @@ class RecordSuspiciousActivityOccurrence
             ->where('started_at', '>', $occurredAt->subSeconds($window))
             ->where('started_at', '<', $occurredAt->addSeconds($window))
             ->orderByRaw('ABS(TIMESTAMPDIFF(SECOND, started_at, ?))', [$occurredAt])
+            ->orderBy('id')
+            ->lockForUpdate()
             ->first();
 
         if (!$event instanceof SuspiciousActivityEvent) {
