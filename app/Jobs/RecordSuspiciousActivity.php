@@ -37,6 +37,7 @@ class RecordSuspiciousActivity implements ShouldBeEncrypted, ShouldQueue
         public readonly string $clientEventId,
         public readonly CarbonImmutable $occurredAt,
         public readonly ?array $details = null,
+        public readonly ?string $computerName = null,
     ) {
         $this->onQueue(QueuePriority::Tracking->value);
     }
@@ -49,6 +50,6 @@ class RecordSuspiciousActivity implements ShouldBeEncrypted, ShouldQueue
 
     public function handle(RecordSuspiciousActivityOccurrence $recordSuspiciousActivityOccurrence): void
     {
-        $recordSuspiciousActivityOccurrence->handle($this->userId, $this->pattern, $this->clientEventId, $this->occurredAt, $this->details);
+        $recordSuspiciousActivityOccurrence->handle($this->userId, $this->pattern, $this->clientEventId, $this->occurredAt, $this->details, $this->computerName);
     }
 }

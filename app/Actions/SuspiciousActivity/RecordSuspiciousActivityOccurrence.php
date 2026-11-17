@@ -26,13 +26,13 @@ class RecordSuspiciousActivityOccurrence
     private const int LOCK_WAIT_SECONDS = 5;
 
     /** @param array<string, string|null>|null $details */
-    public function handle(int $userId, SuspiciousActivityPattern $pattern, string $clientEventId, CarbonImmutable $occurredAt, ?array $details = null): void
+    public function handle(int $userId, SuspiciousActivityPattern $pattern, string $clientEventId, CarbonImmutable $occurredAt, ?array $details = null, ?string $computerName = null): void
     {
         /** @var Organization $organization */
         $organization = tenant();
 
         Cache::lock("suspicious-activity:{$organization->id}:{$userId}:{$pattern->value}", self::LOCK_SECONDS)
-            ->block(self::LOCK_WAIT_SECONDS, fn() => DB::transaction(function () use ($userId, $pattern, $clientEventId, $occurredAt, $details): void {
+            ->block(self::LOCK_WAIT_SECONDS, fn() => DB::transaction(function () use ($userId, $pattern, $clientEventId, $occurredAt, $details, $computerName): void {
                 $replayed = SuspiciousActivityOccurrence::query()
                     ->where('user_id', $userId)
                     ->where('pattern', $pattern)
@@ -50,6 +50,7 @@ class RecordSuspiciousActivityOccurrence
                     'suspicious_activity_event_id' => $event->id,
                     'pattern'                      => $pattern,
                     'client_event_id'              => $clientEventId,
+                    'computer_name'                => $computerName,
                     'occurred_at'                  => $occurredAt,
                     'details'                      => $details,
                 ]);
