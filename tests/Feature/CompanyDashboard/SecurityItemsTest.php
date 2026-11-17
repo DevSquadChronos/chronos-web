@@ -8,6 +8,7 @@ use App\Models\SuspiciousActivityEvent;
 use App\Models\SuspiciousActivityOccurrence;
 use App\Models\UsbDeviceEvent;
 use App\Models\User;
+use App\Support\DefaultOrganizationRoles;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Carbon;
 
@@ -235,4 +236,78 @@ test('a source report is only matched for the same person', function (): void {
     securityEvent($organization, $member, 'externalDevice', '2026-11-12 09:00:00', trigger: ['client_event_id' => $clientEventId]);
 
     expect(soleSecurityItem($owner)['details'])->toBe(['deviceName' => null, 'deviceType' => 'USB storage']);
+});
+
+test('only events that started inside the selected period are listed', function (array $period): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $member       = activeMemberOf($organization);
+
+    $insideIds = collect(['2026-11-09 00:00:00', '2026-11-11 09:00:00', '2026-11-13 08:00:00'])
+        ->map(fn(string $startedAt) => securityEvent($organization, $member, 'externalDevice', $startedAt)->id)
+        ->reverse()
+        ->values()
+        ->all();
+    securityEvent($organization, $member, 'externalDevice', '2026-11-08 23:59:59');
+    securityEvent($organization, $member, 'externalDevice', '2026-11-14 00:00:00');
+
+    $items = companyDashboardSlot($owner, 'securityItems', $period);
+
+    expect($items['total'])->toBe(3)
+        ->and(array_column($items['data'], 'id'))->toBe($insideIds);
+})->with([
+    'this week'    => [['period' => 'week']],
+    'custom range' => [['period' => 'range', 'start' => '2026-11-09', 'end' => '2026-11-13']],
+]);
+
+test('the team filter lists only the events of people with that role', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $developer    = activeMemberOf($organization);
+    $manager      = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
+
+    $developerEvent = securityEvent($organization, $developer, 'externalDevice', '2026-11-12 09:00:00');
+    securityEvent($organization, $manager, 'suspiciousCommand', '2026-11-12 10:00:00');
+
+    $items = companyDashboardSlot($owner, 'securityItems', ['role' => DefaultOrganizationRoles::MEMBER]);
+
+    expect(array_column($items['data'], 'id'))->toBe([$developerEvent->id]);
+});
+
+test('the list holds the same events the suspicious activity report counts for the period', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $alice        = activeMemberOf($organization);
+    $bruno        = activeMemberOf($organization, DefaultOrganizationRoles::MANAGER);
+    $range        = ['period' => 'range', 'start' => '2026-11-09', 'end' => '2026-11-13'];
+
+    securityEvent($organization, $alice, 'externalDevice', '2026-11-10 09:00:00');
+    securityEvent($organization, $alice, 'suspiciousCommand', '2026-11-11 09:00:00');
+    securityEvent($organization, $bruno, 'gitRemoteChanged', '2026-11-12 09:00:00');
+    securityEvent($organization, $bruno, 'externalDevice', '2026-11-02 09:00:00');
+
+    $report = reportsSlot($owner, 'suspiciousActivity', ['tab' => 'suspicious-activity', ...$range]);
+
+    expect(companyDashboardSlot($owner, 'securityItems', $range)['total'])
+        ->toBe($report['totalEvents'])
+        ->toBe(3);
+});
+
+test('older items load one page at a time until every event is listed', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $member       = activeMemberOf($organization);
+
+    foreach (range(1, 12) as $hour) {
+        securityEvent($organization, $member, 'externalDevice', sprintf('2026-11-12 %02d:00:00', $hour));
+    }
+
+    $firstPage  = companyDashboardSlot($owner, 'securityItems');
+    $secondPage = companyDashboardSlot($owner, 'securityItems', ['securityItemsPage' => 2]);
+    $ids        = [...array_column($firstPage['data'], 'id'), ...array_column($secondPage['data'], 'id')];
+
+    expect($firstPage['data'])->toHaveCount(10)
+        ->and($secondPage['data'])->toHaveCount(2)
+        ->and($firstPage['total'])->toBe(12)
+        ->and(array_unique($ids))->toHaveCount(12);
 });
