@@ -16,8 +16,7 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Collection;
 
 /**
- * Local data for the whole Reports "Apps & meetings" tab (DTT-233): the "Unproductive apps & sites" chart
- * and the "Time in meetings" table.
+ * Local data for the "Unproductive apps & sites" chart of the Reports "Apps & meetings" tab (DTT-233).
  *
  * Run: ./vendor/bin/sail artisan db:seed --class=AppsMeetingsReportSeeder
  *
@@ -31,14 +30,14 @@ use Illuminate\Support\Collection;
  *   Telegram 30m, amazon.com 25m, chess.com 20m, cnn.com 15m, tiktok.com 10m;
  * - phpstorm, github.com and an unlisted app are productive or neutral and never show up.
  *
- * Not part of DatabaseSeeder on purpose: it is demo data for a local environment.
+ * Not part of DatabaseSeeder on purpose: it is sample data for local use only.
  */
 class AppsMeetingsReportSeeder extends Seeder
 {
     private const string SESSION_PREFIX = 'seeded-usage-';
 
     /**
-     * Samples per member, in the same order as the members MeetingsReportSeeder picks.
+     * Samples per member, in order of user id.
      *
      * @var list<array{daysAgo: int, samples: list<array{kind: UsageKind, identifier: string, seconds: int}>}>
      */
@@ -87,7 +86,7 @@ class AppsMeetingsReportSeeder extends Seeder
     public function run(): void
     {
         if (app()->isProduction()) {
-            $this->command?->error('This seeder creates demo data and does not run in production.');
+            $this->command?->error('This seeder creates sample data and does not run in production.');
 
             return;
         }

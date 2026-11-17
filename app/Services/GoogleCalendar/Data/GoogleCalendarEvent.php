@@ -8,34 +8,31 @@ use Carbon\CarbonImmutable;
 
 readonly class GoogleCalendarEvent
 {
-    private const string CALL_LINK_PATTERN = '~https?://(?:[\w-]+\.)*(?:zoom\.us|zoom\.com|teams\.microsoft\.com|teams\.live\.com|webex\.com|meet\.google\.com)/~i';
-
     public function __construct(
         public string $id,
         public string $name,
         public CarbonImmutable $startsAt,
         public CarbonImmutable $endsAt,
         public bool $allDay,
-        public bool $hasCallLink = false,
     ) {}
 
     /** @param array<array-key, mixed> $item */
     public static function fromArray(array $item, string $calendarTimezone): ?self
     {
-        $id = data_get($item, 'id');
+        $id = $item['id'] ?? null;
 
-        if (!is_string($id) || data_get($item, 'status') === 'cancelled' || self::declinedBySelf($item)) {
+        if (!is_string($id) || ($item['status'] ?? null) === 'cancelled' || self::declinedBySelf($item)) {
             return null;
         }
 
-        $startsAt = self::instant(data_get($item, 'start'), $calendarTimezone);
-        $endsAt   = self::instant(data_get($item, 'end'), $calendarTimezone);
+        $startsAt = self::instant($item['start'] ?? null, $calendarTimezone);
+        $endsAt   = self::instant($item['end'] ?? null, $calendarTimezone);
 
-        if (is_null($startsAt) || is_null($endsAt)) {
+        if ($startsAt === null || $endsAt === null) {
             return null;
         }
 
-        $summary = data_get($item, 'summary');
+        $summary = $item['summary'] ?? null;
 
         return new self(
             id: $id,
@@ -43,36 +40,15 @@ readonly class GoogleCalendarEvent
             startsAt: $startsAt,
             endsAt: $endsAt,
             allDay: is_array($item['start']) && isset($item['start']['date']),
-            hasCallLink: self::hasCallLink($item),
         );
-    }
-
-    /** @param array<array-key, mixed> $item */
-    private static function hasCallLink(array $item): bool
-    {
-        $hangoutLink = data_get($item, 'hangoutLink');
-
-        if (is_string($hangoutLink) && $hangoutLink !== '') {
-            return true;
-        }
-
-        $entryPoints = data_get($item, 'conferenceData.entryPoints');
-
-        if (is_array($entryPoints) && array_any($entryPoints, fn(mixed $entryPoint): bool => data_get($entryPoint, 'entryPointType') === 'video')) {
-            return true;
-        }
-
-        return array_any(['location', 'description'], fn(string $field): bool => is_string($item[$field] ?? null) && preg_match(self::CALL_LINK_PATTERN, $item[$field]) === 1);
     }
 
     /** @param array<array-key, mixed> $item */
     private static function declinedBySelf(array $item): bool
     {
-        $attendees = data_get($item, 'attendees');
-
-        foreach (is_array($attendees) ? $attendees : [] as $attendee) {
-            if (data_get($attendee, 'self') === true) {
-                return data_get($attendee, 'responseStatus') === 'declined';
+        foreach (is_array($item['attendees'] ?? null) ? $item['attendees'] : [] as $attendee) {
+            if (is_array($attendee) && ($attendee['self'] ?? false) === true) {
+                return ($attendee['responseStatus'] ?? null) === 'declined';
             }
         }
 
@@ -81,13 +57,18 @@ readonly class GoogleCalendarEvent
 
     private static function instant(mixed $time, string $calendarTimezone): ?CarbonImmutable
     {
-        $dateTime = data_get($time, 'dateTime');
-        $date     = data_get($time, 'date');
+        if (!is_array($time)) {
+            return null;
+        }
 
-        return match (true) {
-            is_string($dateTime) => CarbonImmutable::parse($dateTime)->utc(),
-            is_string($date)     => CarbonImmutable::parse($date, $calendarTimezone)->startOfDay()->utc(),
-            default              => null,
-        };
+        if (is_string($time['dateTime'] ?? null)) {
+            return CarbonImmutable::parse($time['dateTime'])->utc();
+        }
+
+        if (is_string($time['date'] ?? null)) {
+            return CarbonImmutable::parse($time['date'], $calendarTimezone)->startOfDay()->utc();
+        }
+
+        return null;
     }
 }
