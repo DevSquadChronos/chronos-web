@@ -13,6 +13,6 @@ class ShowPreferencesController
 {
     public function __invoke(Request $request): JsonResponse
     {
-        return response()->json(new PreferencesResource(MemberPreference::forMember($request->user())));
+        return response()->json(new PreferencesResource(MemberPreference::query()->firstOrNew(['user_id' => $request->user()->id])));
     }
 }

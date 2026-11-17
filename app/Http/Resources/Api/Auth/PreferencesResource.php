@@ -18,6 +18,12 @@ class PreferencesResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
-        return $this->toPayload();
+        return [
+            'track_reminder' => [
+                'enabled'                => $this->track_reminder_enabled,
+                'first_reminder_minutes' => $this->track_reminder_first_reminder_minutes,
+            ],
+            'updated_at' => $this->updated_at?->toIso8601String(),
+        ];
     }
 }

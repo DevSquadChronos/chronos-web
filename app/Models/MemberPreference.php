@@ -24,65 +24,21 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['track_reminder_enabled', 'track_reminder_first_reminder_minutes'])]
+#[Fillable(['user_id', 'track_reminder_enabled', 'track_reminder_first_reminder_minutes'])]
 class MemberPreference extends Model
 {
     /** @use HasFactory<MemberPreferenceFactory> */
     use HasFactory;
 
-    public const DEFAULT_TRACK_REMINDER_ENABLED = true;
-
-    public const DEFAULT_TRACK_REMINDER_FIRST_REMINDER_MINUTES = 2;
-
-    public const MIN_TRACK_REMINDER_FIRST_REMINDER_MINUTES = 1;
-
-    public const MAX_TRACK_REMINDER_FIRST_REMINDER_MINUTES = 120;
-
     /**
-     * The member's saved preferences, or an unsaved instance carrying the defaults.
-     */
-    public static function forMember(User $user): self
-    {
-        return $user->preferences ?? self::unsavedDefaultsFor($user);
-    }
-
-    public static function unsavedDefaultsFor(User $user): self
-    {
-        $preference = new self([
-            'track_reminder_enabled'                => self::DEFAULT_TRACK_REMINDER_ENABLED,
-            'track_reminder_first_reminder_minutes' => self::DEFAULT_TRACK_REMINDER_FIRST_REMINDER_MINUTES,
-        ]);
-        $preference->user_id = $user->id;
-        $preference->syncOriginal();
-
-        return $preference;
-    }
-
-    /**
-     * The nested shape shared by the preferences endpoints, `/api/auth/me` and the broadcast.
+     * Defaults for a member without a saved row (kept in sync with the migration).
      *
-     * @return array{track_reminder: array{enabled: bool, first_reminder_minutes: int}}
+     * @var array<string, bool|int>
      */
-    public function toPreferencesArray(): array
-    {
-        return [
-            'track_reminder' => [
-                'enabled'                => $this->track_reminder_enabled,
-                'first_reminder_minutes' => $this->track_reminder_first_reminder_minutes,
-            ],
-        ];
-    }
-
-    /**
-     * @return array{preferences: array{track_reminder: array{enabled: bool, first_reminder_minutes: int}}, updated_at: string|null}
-     */
-    public function toPayload(): array
-    {
-        return [
-            'preferences' => $this->toPreferencesArray(),
-            'updated_at'  => $this->updated_at?->toIso8601String(),
-        ];
-    }
+    protected $attributes = [
+        'track_reminder_enabled'                => false,
+        'track_reminder_first_reminder_minutes' => 2,
+    ];
 
     /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo

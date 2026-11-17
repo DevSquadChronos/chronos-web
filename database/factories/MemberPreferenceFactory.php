@@ -15,9 +15,7 @@ class MemberPreferenceFactory extends Factory
     public function definition(): array
     {
         return [
-            'user_id'                               => User::factory(),
-            'track_reminder_enabled'                => MemberPreference::DEFAULT_TRACK_REMINDER_ENABLED,
-            'track_reminder_first_reminder_minutes' => MemberPreference::DEFAULT_TRACK_REMINDER_FIRST_REMINDER_MINUTES,
+            'user_id' => User::factory(),
         ];
     }
 }
