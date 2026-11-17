@@ -79,7 +79,7 @@ class ClassifyUsage
         return max($lengths);
     }
 
-    private function hostOf(string $site): string
+    public function hostOf(string $site): string
     {
         $candidate = str()->of($site)->contains('://') ? $site : "//$site";
         $host      = parse_url($candidate, PHP_URL_HOST);

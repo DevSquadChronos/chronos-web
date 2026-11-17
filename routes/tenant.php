@@ -53,6 +53,7 @@ Route::prefix('reports')->as('reports.')->group(function () {
     Route::get('/manual-time/log-export', [ReportsManualTimeExportController::class, 'log'])->middleware('throttle:10,1')->name('manual-time.log-export');
     Route::get('/export/{export}', [ReportsController::class, 'export'])->middleware('throttle:10,1')->name('export');
     Route::get('/hours-by-project/export', [ReportsHoursByProjectController::class, 'export'])->middleware('throttle:10,1')->name('hours-by-project.export');
+    Route::get('/apps-meetings/export', [ReportsController::class, 'exportMeetings'])->middleware('throttle:10,1')->name('apps-meetings.export');
 });
 
 Route::prefix('time')->as('time.')->group(function () {
