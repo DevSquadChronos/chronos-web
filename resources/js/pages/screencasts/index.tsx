@@ -3,6 +3,7 @@ import { Filter, Monitor, Trash2, UserIcon } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import SectionEmptyState from '@/components/dashboard/section-empty-state';
+import PageHeader from '@/components/page-header';
 import PaginationFooter from '@/components/pagination-footer';
 import ActivityBar from '@/components/screencasts/activity-bar';
 import DeleteCapturesDialog, {
@@ -46,6 +47,7 @@ const PAGE_RELOAD_ONLY = [
     'view',
     'rangeStart',
     'rangeEnd',
+    'timeWindow',
     'trackedSeconds',
     'activityPeaks',
 ];
@@ -189,6 +191,7 @@ export default function ScreencastsIndex({
     view,
     rangeStart,
     rangeEnd,
+    timeWindow,
     maxRangeDays,
     tab,
     filterCounts,
@@ -325,6 +328,7 @@ export default function ScreencastsIndex({
             ...(view === 'range'
                 ? { range_start: rangeStart, range_end: rangeEnd }
                 : { date: rangeStart }),
+            ...timeWindow,
             tab: nextTab,
         });
     };
@@ -473,50 +477,63 @@ export default function ScreencastsIndex({
         <div className="flex flex-col gap-5">
             <Head title="Screencasts" />
 
-            <header className="flex flex-col gap-1">
-                <h1 className="text-3xl/9 font-extrabold tracking-[-0.025em] text-foreground">
-                    Screencasts
-                </h1>
-                <p className="text-sm/5 font-medium text-muted-foreground">
-                    {memberName} · {periodLabel} ·{' '}
-                    {formatDashboardDuration(trackedSeconds)} tracked
-                </p>
-            </header>
+            <PageHeader
+                title="Screencasts"
+                description={`${memberName} · ${periodLabel} · ${formatDashboardDuration(trackedSeconds)} tracked`}
+                actions={
+                    <>
+                        {members !== null && (
+                            <MemberSelect
+                                members={members}
+                                selectedMemberId={selectedMemberId}
+                                viewingSelf={viewingSelf}
+                                onSelect={goToMember}
+                                className="h-10 gap-2 rounded-2xl border-input bg-card px-4 text-[13px]/[13px] font-semibold text-foreground"
+                                triggerIcon={
+                                    <UserIcon className="size-4 shrink-0 text-muted-foreground" />
+                                }
+                            />
+                        )}
 
-            <div role="toolbar" className="flex flex-wrap items-center gap-3">
-                {members !== null && (
-                    <MemberSelect
-                        members={members}
-                        selectedMemberId={selectedMemberId}
-                        viewingSelf={viewingSelf}
-                        onSelect={goToMember}
-                        className="h-10 gap-2 rounded-2xl border-input bg-card px-4 text-[13px]/[13px] font-semibold text-foreground"
-                        triggerIcon={
-                            <UserIcon className="size-4 shrink-0 text-muted-foreground" />
-                        }
-                    />
-                )}
+                        <TimezoneSelect
+                            organization={organization.slug}
+                            timezone={timezone}
+                            readOnly={!viewingSelf}
+                            className={TIMEZONE_SELECT_CLASSES}
+                        />
 
-                <TimezoneSelect
-                    organization={organization.slug}
-                    timezone={timezone}
-                    readOnly={!viewingSelf}
-                    className={TIMEZONE_SELECT_CLASSES}
-                />
+                        <RangeSwitcher
+                            view={view}
+                            label={periodLabel}
+                            rangeStart={rangeStart}
+                            rangeEnd={rangeEnd}
+                            timezone={timezone}
+                            maxRangeDays={maxRangeDays}
+                            onRangeSelect={goToRange}
+                            onShortcut={goToShortcut}
+                            onStep={step}
+                            onViewChange={goToView}
+                        />
 
-                <RangeSwitcher
-                    view={view}
-                    label={periodLabel}
-                    rangeStart={rangeStart}
-                    rangeEnd={rangeEnd}
-                    timezone={timezone}
-                    maxRangeDays={maxRangeDays}
-                    onRangeSelect={goToRange}
-                    onShortcut={goToShortcut}
-                    onStep={step}
-                    onViewChange={goToView}
-                />
-            </div>
+                        {timeWindow !== null && (
+                            <span className="inline-flex h-9 items-center gap-2 rounded-lg border border-slate-200 bg-white pr-1 pl-3 text-sm font-medium dark:border-slate-700 dark:bg-slate-900">
+                                <span className="font-mono tabular-nums">
+                                    {timeWindow.from} – {timeWindow.to}
+                                </span>
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        goTo({ view: 'day', date: rangeStart })
+                                    }
+                                    className="rounded-md px-2 py-1 text-xs font-bold text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
+                                >
+                                    Whole day
+                                </button>
+                            </span>
+                        )}
+                    </>
+                }
+            />
 
             <Tabs
                 value={tab}

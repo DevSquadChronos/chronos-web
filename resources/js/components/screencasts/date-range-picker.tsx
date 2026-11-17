@@ -85,6 +85,8 @@ type Props = TriggerProps & {
     readonly timezone: string;
     readonly align?: 'start' | 'center' | 'end';
     readonly maxRangeDays: number;
+    readonly shortcuts?: readonly ScreencastsShortcut[];
+    readonly shortcutsPlacement?: 'side' | 'top';
     readonly onSelect: (rangeStart: string, rangeEnd: string) => void;
     readonly onShortcut: (shortcut: ScreencastsShortcut) => void;
 };
@@ -98,6 +100,8 @@ export default function DateRangePicker({
     timezone,
     align = 'center',
     maxRangeDays,
+    shortcuts: customShortcuts,
+    shortcutsPlacement = 'side',
     onSelect,
     onShortcut,
 }: Props) {
@@ -107,8 +111,9 @@ export default function DateRangePicker({
     const [hovered, setHovered] = useState<string | null>(null);
     const portalContainer = usePortalContainer();
 
+    const shortcutsOnTop = shortcutsPlacement === 'top';
     const today = todayIn(timezone);
-    const shortcuts = buildShortcuts(today);
+    const shortcuts = customShortcuts ?? buildShortcuts(today);
     const earliest = anchor === null ? null : shiftDate(anchor, -maxRangeDays);
     const latest = anchor === null ? null : shiftDate(anchor, maxRangeDays);
 
@@ -173,21 +178,37 @@ export default function DateRangePicker({
             <PopoverContent
                 container={portalContainer}
                 align={align}
-                className="flex w-auto gap-3 p-3"
+                className={cn(
+                    'flex w-auto gap-3 p-3',
+                    shortcutsOnTop && 'flex-col',
+                )}
             >
-                <div className="flex w-36 shrink-0 flex-col gap-1 border-r border-slate-200 pr-3 dark:border-slate-700">
+                <div
+                    className={
+                        shortcutsOnTop
+                            ? 'flex w-66 flex-wrap gap-1.5'
+                            : 'flex w-36 shrink-0 flex-col gap-1 border-r border-slate-200 pr-3 dark:border-slate-700'
+                    }
+                >
                     {shortcuts.map((shortcut) => (
                         <button
                             key={shortcut.label}
                             type="button"
                             onClick={() => selectShortcut(shortcut)}
                             className={cn(
-                                'rounded-md px-2 py-1.5 text-left text-sm transition-colors',
+                                shortcutsOnTop
+                                    ? 'rounded-full px-3 py-1.5 text-[13px]'
+                                    : 'rounded-md px-2 py-1.5 text-left text-sm',
+                                'transition-colors',
                                 shortcut.view === view &&
                                     shortcut.start === rangeStart &&
                                     shortcut.end === rangeEnd
-                                    ? 'bg-indigo-600 font-medium text-white'
-                                    : 'text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800',
+                                    ? shortcutsOnTop
+                                        ? 'bg-accent font-medium text-brand'
+                                        : 'bg-indigo-600 font-medium text-white'
+                                    : shortcutsOnTop
+                                      ? 'bg-muted text-foreground hover:bg-accent'
+                                      : 'text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800',
                             )}
                         >
                             {shortcut.label}

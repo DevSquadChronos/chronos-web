@@ -10,7 +10,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
 
-test('a finished entry that crosses into the day is shown as a read-only carried-over row', function () {
+test('a finished entry that crosses into the day is shown as a read-only carried-over row', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -30,7 +30,7 @@ test('a finished entry that crosses into the day is shown as a read-only carried
             ->where('notWorking.0.startedAt', '2026-09-15T07:00:00.000Z'));
 });
 
-test('the carried-over entry is left out of the viewed day totals and entries', function () {
+test('the carried-over entry is left out of the viewed day totals and entries', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -49,7 +49,7 @@ test('the carried-over entry is left out of the viewed day totals and entries', 
             ->has('timeline', 0));
 });
 
-test('the day the entry started still counts its whole time', function () {
+test('the day the entry started still counts its whole time', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -67,7 +67,7 @@ test('the day the entry started still counts its whole time', function () {
             ->where('summary.finishedAt', '2026-09-15T07:00:00.000Z'));
 });
 
-test('an entry that started and ended on the same day is not carried over', function () {
+test('an entry that started and ended on the same day is not carried over', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -81,7 +81,7 @@ test('an entry that started and ended on the same day is not carried over', func
         ->assertInertia(fn(Assert $page) => $page->where('carriedOver', null));
 });
 
-test('a running entry crossing midnight is not carried over', function () {
+test('a running entry crossing midnight is not carried over', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -95,7 +95,7 @@ test('a running entry crossing midnight is not carried over', function () {
         ->assertInertia(fn(Assert $page) => $page->where('carriedOver', null));
 });
 
-test('an entry that ends after the viewed day is out of scope and not carried over', function () {
+test('an entry that ends after the viewed day is out of scope and not carried over', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -109,7 +109,7 @@ test('an entry that ends after the viewed day is out of scope and not carried ov
         ->assertInertia(fn(Assert $page) => $page->where('carriedOver', null));
 });
 
-test('the carried-over row carries the entry id so its link opens the start day highlighted', function () {
+test('the carried-over row carries the entry id so its link opens the start day highlighted', function (): void {
     $member       = User::factory()->withOrganization()->create();
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);
@@ -126,7 +126,7 @@ test('the carried-over row carries the entry id so its link opens the start day 
             ->where('entries.data.0.id', $entry->id));
 });
 
-test('a Sparta PTO that crosses local midnight is carried over and labelled PTO', function () {
+test('a Sparta PTO that crosses local midnight is carried over and labelled PTO', function (): void {
     $member       = User::factory()->withOrganization()->create(['timezone' => 'Australia/Brisbane']);
     $organization = $member->currentOrganization;
 
@@ -153,7 +153,7 @@ test('a Sparta PTO that crosses local midnight is carried over and labelled PTO'
             ->where('carriedOver.previousDate', '2026-09-15'));
 });
 
-test('the day boundary follows the viewed member timezone', function () {
+test('the day boundary follows the viewed member timezone', function (): void {
     $member       = User::factory()->withOrganization()->create(['timezone' => 'America/Sao_Paulo']);
     $organization = $member->currentOrganization;
     $project      = editTimeProjectFor($organization, $member);

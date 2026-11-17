@@ -47,6 +47,7 @@
         "opcodesio/log-viewer": "^3.24",
         "pestphp/pest": "^5.3",
         "pestphp/pest-plugin-laravel": "^5.0",
+        "pestphp/pest-plugin-phpstan": "^5.3",
         "pestphp/pest-plugin-rector": "^5.0",
         "rector/rector": "^2.5",
         "spatie/laravel-ray": "^1.43"

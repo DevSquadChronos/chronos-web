@@ -3,9 +3,11 @@
 declare(strict_types = 1);
 
 use App\Http\Middleware\EnsureOrganizationMembership;
+use App\Http\Middleware\EnsureTwoFactorEnabled;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\ImpersonateMiddleware;
+use App\Http\Middleware\RequirePasswordWhenSet;
 use Illuminate\Auth\Middleware\Authorize;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Application;
@@ -35,6 +37,7 @@ return Application::configure(basePath: dirname(__DIR__))
                 'verified',
                 InitializeTenancyByPath::class,
                 EnsureOrganizationMembership::class,
+                EnsureTwoFactorEnabled::class,
             ])
                 ->prefix('{organization}')
                 ->group(base_path('routes/tenant.php'));
@@ -46,6 +49,8 @@ return Application::configure(basePath: dirname(__DIR__))
     ])
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
+
+        $middleware->alias(['password.confirm' => RequirePasswordWhenSet::class]);
 
         $middleware->web(append: [
             HandleAppearance::class,
@@ -62,6 +67,11 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prependToPriorityList(
             before: HandleInertiaRequests::class,
             prepend: EnsureOrganizationMembership::class,
+        );
+
+        $middleware->appendToPriorityList(
+            after: EnsureOrganizationMembership::class,
+            append: EnsureTwoFactorEnabled::class,
         );
     })
     ->withExceptions(function (Exceptions $exceptions): void {

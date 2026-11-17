@@ -4,25 +4,24 @@ declare(strict_types = 1);
 
 namespace App\Actions\Dashboard;
 
+use App\DTO\Dashboard\DashboardWindowDTO;
 use App\DTO\Dashboard\TeamDashboardQueryDTO;
 use App\DTO\Dashboard\TeamPersonStatsDTO;
-use App\Enums\TrackingSessionStatus;
-use App\Models\Activity;
 use App\Models\Organization;
 use App\Models\OrganizationUser;
 use App\Models\TimeEntry;
-use App\Models\TrackingSession;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
 class TeamDashboardPeople
 {
-    public const int LIVE_WINDOW_MINUTES = 5;
-
     public const int IDLE_ALERT_PERCENT = 30;
 
-    public function __construct(private readonly MeasureTrackedTime $measureTrackedTime) {}
+    public function __construct(
+        private readonly MeasureTrackedTime $measureTrackedTime,
+        private readonly ResolveWorkingNow $resolveWorkingNow,
+    ) {}
 
     /** @return Collection<int, TeamPersonStatsDTO> */
     public function stats(TeamDashboardQueryDTO $query): Collection
@@ -97,14 +96,14 @@ class TeamDashboardPeople
         $organization = tenant();
 
         $measured   = $this->measureTrackedTime->perPerson($query->peopleIds, $query->window, $query->timeProjectIds);
-        $workingNow = $this->workingNowIds($query->peopleIds);
+        $workingNow = $this->resolveWorkingNow->handle($query->peopleIds);
         $workdays   = $query->window->endedWorkdays();
         $workedDays = $this->workedDays($query->peopleIds, $workdays);
 
         return $organization->users()
             ->whereIn('users.id', $query->peopleIds)
             ->orderBy('name')
-            ->get(['users.id', 'users.name', 'users.avatar'])
+            ->get(['users.id', 'users.name', 'users.avatar', 'users.avatar_path'])
             ->map(function (User $person) use ($measured, $workingNow, $workdays, $workedDays, $query) {
                 /** @var OrganizationUser $membership */
                 $membership = $person->pivot;
@@ -135,21 +134,14 @@ class TeamDashboardPeople
             return [];
         }
 
-        $format   = new TimeEntry()->getDateFormat();
-        $bindings = [];
-
-        foreach ($workdays as $workday) {
-            $bindings[] = $workday['from']->format($format);
-            $bindings[] = $workday['to']->format($format);
-            $bindings[] = $workday['date'];
-        }
+        [$workdayCase, $bindings] = DashboardWindowDTO::dayCase($workdays, 'started_at', new TimeEntry()->getDateFormat());
 
         /** @var array<int, array<int, string>> $workedDays */
         $workedDays = TimeEntry::query()
             ->forPeopleBetween($userIds, $workdays[0]['from'], array_last($workdays)['to'])
             ->where('tracked_seconds', '>', 0)
             ->toBase()
-            ->selectRaw('user_id, CASE' . str_repeat(' WHEN started_at >= ? AND started_at < ? THEN ?', count($workdays)) . ' END as workday', $bindings)
+            ->selectRaw("user_id, {$workdayCase} as workday", $bindings)
             ->groupBy('user_id', 'workday')
             ->get()
             ->filter(fn(object $row) => $row->workday !== null)
@@ -170,37 +162,5 @@ class TeamDashboardPeople
             $workdays,
             fn(array $workday) => ($joinedDate === null || $workday['date'] >= $joinedDate) && !in_array($workday['date'], $workedDates, true),
         ));
-    }
-
-    /**
-     * @param array<int, int> $userIds
-     * @return array<int, int>
-     */
-    private function workingNowIds(array $userIds): array
-    {
-        $since = now()->subMinutes(self::LIVE_WINDOW_MINUTES);
-
-        $running = TrackingSession::query()
-            ->whereIn('user_id', $userIds)
-            ->where('status', TrackingSessionStatus::Running)
-            ->get(['id', 'user_id', 'updated_at']);
-
-        if ($running->isEmpty()) {
-            return [];
-        }
-
-        $recentlyActive = Activity::query()
-            ->whereIn('tracking_session_id', $running->modelKeys())
-            ->where('captured_at', '>=', $since->format(new Activity()->getDateFormat()))
-            ->distinct()
-            ->pluck('tracking_session_id')
-            ->all();
-
-        return $running
-            ->filter(fn(TrackingSession $session) => $session->updated_at?->gte($since) || in_array($session->id, $recentlyActive, true))
-            ->pluck('user_id')
-            ->unique()
-            ->values()
-            ->all();
     }
 }

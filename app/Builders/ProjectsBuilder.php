@@ -33,7 +33,7 @@ class ProjectsBuilder extends Builder
                     ->whereColumn('project_user.project_id', 'projects.id'),
                 'memberCount'
             )
-            ->with('managers:users.id,users.name,users.avatar')
+            ->with('managers:users.id,users.name,users.avatar,users.avatar_path')
             ->withCount([
                 'tasks as taskCount',
                 'tasks as doneTaskCount' => fn(Builder $query) => $query->whereNotNull('completed_at'),

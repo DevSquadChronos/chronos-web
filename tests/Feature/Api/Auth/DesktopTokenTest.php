@@ -2,6 +2,7 @@
 
 declare(strict_types = 1);
 
+use App\Http\Resources\Api\Auth\MemberResource;
 use App\Models\User;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
@@ -69,23 +70,18 @@ test('the issued token is a dtt-app sanctum token, exactly like the legacy flows
     expect($token)->not->toBeNull();
 });
 
-test('the response shape matches the legacy password login byte for byte', function (): void {
+test('the response carries the token and the member resource', function (): void {
     $user = User::factory()->create(['email' => 'member@example.com']);
 
     [$code, $verifier] = seedDesktopCode($user);
 
-    $desktop = $this->postJson('/api/auth/desktop/token', [
+    $response = $this->postJson('/api/auth/desktop/token', [
         'code'          => $code,
         'code_verifier' => $verifier,
     ]);
 
-    $legacy = $this->postJson('/api/auth/login', [
-        'email'    => 'member@example.com',
-        'password' => 'password',
-    ]);
-
-    expect(array_keys($desktop->json()))->toBe(array_keys($legacy->json()))
-        ->and($desktop->json('member'))->toBe($legacy->json('member'));
+    expect(array_keys($response->json()))->toBe(['token', 'member'])
+        ->and($response->json('member'))->toBe(MemberResource::make($user)->resolve());
 });
 
 test('exchanging the same code twice fails the second attempt', function (): void {

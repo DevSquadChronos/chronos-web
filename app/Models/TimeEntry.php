@@ -92,6 +92,11 @@ class TimeEntry extends Model
         return $this->manually_adjusted_at !== null;
     }
 
+    public function isPto(): bool
+    {
+        return $this->source === TimeEntrySource::Pto;
+    }
+
     public function isRunning(): bool
     {
         return $this->ended_at === null;

@@ -23,6 +23,12 @@ export function formatDashboardDuration(seconds: number): string {
         : `${hours}h ${String(minutes).padStart(2, '0')}m`;
 }
 
+export function formatHoursMinutes(seconds: number): string {
+    const safe = Math.max(0, Math.round(seconds));
+
+    return `${Math.floor(safe / 3600)}h ${String(Math.floor((safe % 3600) / 60)).padStart(2, '0')}m`;
+}
+
 export function formatPercent(part: number, total: number): string {
     if (total <= 0 || part <= 0) {
         return '0%';
@@ -42,6 +48,17 @@ export const PERIOD_OPTIONS: readonly {
     { value: '7d', label: 'Past 7 days' },
     { value: '30d', label: 'Past 30 days' },
     { value: 'range', label: 'Date range' },
+];
+
+export const COMPANY_PERIOD_OPTIONS: readonly {
+    value: DashboardPeriod;
+    label: string;
+}[] = [
+    { value: 'today', label: 'Today' },
+    { value: 'week', label: 'This week' },
+    { value: 'month', label: 'This month' },
+    { value: '30d', label: 'Last 30 days' },
+    { value: 'range', label: 'Custom range' },
 ];
 
 export function dashboardPeriodQuery(
@@ -113,7 +130,13 @@ export const FEATURED_SURFACE_CLASSES =
     'border border-transparent [--featured-surface:var(--color-oxford)] [background:linear-gradient(180deg,rgb(255_255_255/0.06),transparent_40%)_padding-box,linear-gradient(var(--featured-surface),var(--featured-surface))_padding-box,linear-gradient(135deg,rgb(255_255_255/0.3),#8b6cff_55%,var(--color-electric))_border-box] dark:[--featured-surface:#0b1122]';
 
 export const TABLE_HEAD_BAND_CLASSES =
-    '[--band-end:var(--color-oxford)] [background:radial-gradient(60%_260%_at_0_0,rgb(122_52_173/0.55),transparent_60%),linear-gradient(180deg,#140b2e,var(--band-end))] dark:[--band-end:#0b1122]';
+    '[--band-end:var(--color-oxford)] [--band-glow:rgb(122_52_173/0.55)] [background:radial-gradient(60%_260%_at_0_0,var(--band-glow),transparent_60%),linear-gradient(180deg,#140b2e,var(--band-end))] dark:[--band-end:#0b1122] dark:[--band-glow:rgb(122_52_173/0.45)]';
+
+export const STATUS_TONE_CLASSES = {
+    warning: 'bg-[#fbf1dc] text-warning dark:bg-warning/14',
+    info: 'bg-[#e8edf8] text-[#2f4a8a] dark:bg-[#9fb4e8]/14 dark:text-[#9fb4e8]',
+    danger: 'bg-[#fbe9e7] text-destructive dark:bg-destructive/14',
+} as const;
 
 export const AVATAR_INITIALS_CLASSES =
     'bg-accent font-bold tracking-[0.02em] text-tekhelet dark:bg-accent dark:text-thistle';

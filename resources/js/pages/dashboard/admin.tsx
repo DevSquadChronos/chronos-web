@@ -19,10 +19,13 @@ import TeamActivityList from '@/components/dashboard/admin/team-activity-list';
 import TeamMembersValue from '@/components/dashboard/admin/team-members-value';
 import TimeByProjectChart from '@/components/dashboard/admin/time-by-project-chart';
 import TotalTrackedValue from '@/components/dashboard/admin/total-tracked-value';
+import DashboardSwitcher from '@/components/dashboard/dashboard-switcher';
 import GetStartedCard from '@/components/get-started-card';
+import PageHeader from '@/components/page-header';
 import { useAdminDashboardView } from '@/hooks/use-admin-dashboard-view';
 import { resolveDateRange } from '@/lib/resolve-date-range';
 import { cn } from '@/lib/utils';
+import type { Organization } from '@/types';
 import type {
     DashboardFilters,
     DashboardRange,
@@ -41,6 +44,8 @@ type PageProps = {
     personOptions: PersonOptionGroups;
     canFilterByPerson: boolean;
     canFilterByRole: boolean;
+    organizations: Organization[];
+    currentOrganizationId: number | null;
 };
 
 const SCOPE_SUBTITLES: Record<DashboardScope, string> = {
@@ -59,7 +64,13 @@ export default function AdminDashboard() {
         personOptions,
         canFilterByPerson,
         canFilterByRole,
+        organizations,
+        currentOrganizationId,
     } = usePage<PageProps>().props;
+    const organization =
+        organizations.find(
+            (candidate) => candidate.id === currentOrganizationId,
+        )?.slug ?? '';
     const { range, filters, selectRange, setFilter, clearFilters } =
         useAdminDashboardView(
             { range: initialRange, filters: initialFilters },
@@ -72,20 +83,22 @@ export default function AdminDashboard() {
         <>
             <Head title="Dashboard" />
 
-            <div className="flex flex-col gap-6 @min-[1024px]:flex-row @min-[1024px]:items-end @min-[1024px]:justify-between">
-                <div>
-                    <h1 className="text-2xl font-bold">Admin dashboard</h1>
-                    <p className="mt-2 text-muted-foreground">
-                        {SCOPE_SUBTITLES[scope]} over the last {range} days.
-                    </p>
-                </div>
-
-                <DashboardRangeTabs
-                    range={range}
-                    onRangeChange={selectRange}
-                    className="w-full @min-[1024px]:w-fit"
-                />
-            </div>
+            <PageHeader
+                title="Admin dashboard"
+                description={`${SCOPE_SUBTITLES[scope]} over the last ${range} days.`}
+                badges={
+                    <DashboardSwitcher
+                        current="admin"
+                        organization={organization}
+                    />
+                }
+                actions={
+                    <DashboardRangeTabs
+                        range={range}
+                        onRangeChange={selectRange}
+                    />
+                }
+            />
 
             <GetStartedCard />
 
@@ -158,7 +171,7 @@ export default function AdminDashboard() {
                 ) : null}
             </div>
 
-            <div className="grid gap-4 @min-[1024px]:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 @min-[1024px]:grid-cols-2">
                 <HoursPerDayChart title="Hours per day" />
                 <TimeByProjectChart title="By project" />
             </div>

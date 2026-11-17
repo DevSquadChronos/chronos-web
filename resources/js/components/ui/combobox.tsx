@@ -1,4 +1,4 @@
-import { CheckIcon, ChevronsUpDownIcon } from 'lucide-react';
+import { CheckIcon, ChevronDownIcon, ChevronsUpDownIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -15,12 +15,14 @@ import {
     PopoverContent,
     PopoverTrigger,
 } from '@/components/ui/popover';
+import TruncatedText from '@/components/truncated-text';
 import { usePortalContainer } from '@/hooks/use-portal-container';
 import { cn } from '@/lib/utils';
 
 export type ComboboxOption = {
     value: string;
     label: string;
+    description?: string;
     icon?: ReactNode;
 };
 
@@ -41,6 +43,7 @@ export type ComboboxProps = Readonly<{
     size?: 'default' | 'sm';
     triggerIcon?: ReactNode;
     disabled?: boolean;
+    chevronDown?: boolean;
 }>;
 
 export function Combobox({
@@ -55,6 +58,7 @@ export function Combobox({
     size = 'default',
     triggerIcon,
     disabled,
+    chevronDown = false,
 }: ComboboxProps) {
     const [open, setOpen] = useState(false);
     const portalContainer = usePortalContainer();
@@ -90,11 +94,15 @@ export function Combobox({
                 >
                     <span className="flex min-w-0 items-center gap-2">
                         {triggerIcon ?? selectedOption?.icon}
-                        <span className="truncate">
-                            {selectedOption?.label ?? placeholder}
-                        </span>
+                        <TruncatedText
+                            text={selectedOption?.label ?? placeholder}
+                            />
                     </span>
-                    <ChevronsUpDownIcon className="ml-2 size-4 shrink-0 opacity-50" />
+                    {chevronDown ? (
+                        <ChevronDownIcon className="ml-2 size-4 shrink-0 opacity-50" />
+                    ) : (
+                        <ChevronsUpDownIcon className="ml-2 size-4 shrink-0 opacity-50" />
+                    )}
                 </button>
             </PopoverTrigger>
             <PopoverContent
@@ -131,7 +139,11 @@ export function Combobox({
                                         className="flex items-center justify-between gap-2"
                                         key={option.value}
                                         value={option.value}
-                                        keywords={[option.label]}
+                                        keywords={
+                                            option.description === undefined
+                                                ? [option.label]
+                                                : [option.label, option.description]
+                                        }
                                         onSelect={() => {
                                             onChange(option.value);
                                             setOpen(false);
@@ -139,9 +151,14 @@ export function Combobox({
                                     >
                                         <div className="flex min-w-0 flex-1 items-center gap-1">
                                             {option.icon}
-                                            <p className="truncate">
-                                                {option.label}
-                                            </p>
+                                            <div className="flex min-w-0 flex-col">
+                                                <TruncatedText text={option.label} />
+                                                {option.description === undefined ? null : (
+                                                    <p className="truncate text-xs text-muted-foreground">
+                                                        {option.description}
+                                                    </p>
+                                                )}
+                                            </div>
                                         </div>
 
                                         <CheckIcon
@@ -245,7 +262,7 @@ export function MultiCombobox({
                         className,
                     )}
                 >
-                    <span className="truncate">{triggerLabel}</span>
+                    <TruncatedText text={triggerLabel} />
                     <ChevronsUpDownIcon className="ml-2 size-4 shrink-0 opacity-50" />
                 </button>
             </PopoverTrigger>
@@ -274,7 +291,7 @@ export function MultiCombobox({
                                         className="pointer-events-none"
                                     />
                                     {option.icon}
-                                    <span className="truncate">{option.label}</span>
+                                    <TruncatedText text={option.label} />
                                 </CommandItem>
                             ))}
                         </CommandGroup>

@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Builders;
 
+use App\Models\JiraTask;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\TaskPin;
@@ -71,7 +72,7 @@ class TasksBuilder extends Builder
         return $this
             ->where('tasks.is_ad_hoc', false)
             ->where(function (self $query): void {
-                $query->where('tasks.is_from_jira', false)->orWhereNotNull('tasks.jira_task_id');
+                $query->where('tasks.is_from_jira', false)->orWhereIn('tasks.jira_task_id', JiraTask::query()->whereNull('completed_at')->select('id'));
             });
     }
 

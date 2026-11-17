@@ -93,6 +93,20 @@ test('the get started checklist ignores the google calendar project and its even
             ->where('getStarted.taskAdded', false));
 });
 
+test('a new owner lands on the company dashboard and sees the get started checklist there', function (): void {
+    $owner = User::factory()->withOrganization()->create();
+
+    actingAs($owner)
+        ->followingRedirects()
+        ->get(route('dashboard.index', ['organization' => $owner->currentOrganization->slug]))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->component('dashboard/company')
+            ->where('getStarted.projectCreated', false)
+            ->where('getStarted.taskAdded', false)
+            ->where('getStarted.teamInvited', false));
+});
+
 test('the get started checklist marks steps done as the organization fills them in', function (): void {
     $user         = User::factory()->withOrganization()->create();
     $organization = $user->currentOrganization;

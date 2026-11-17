@@ -57,12 +57,14 @@ export default function EditTaskTemplateSheet({
     const [taskRows, setTaskRows] = useState<TaskRow[]>(toTaskRows(tasks));
     const [processing, setProcessing] = useState(false);
     const [errors, setErrors] = useState<Errors>({});
+    const [nameError, setNameError] = useState<string | undefined>(undefined);
 
     function reset() {
         setName(taskTemplate.name);
         setDescription(taskTemplate.description ?? '');
         setTaskRows(toTaskRows(tasks));
         setErrors({});
+        setNameError(undefined);
     }
 
     function handleOpenChange(nextOpen: boolean) {
@@ -140,14 +142,26 @@ export default function EditTaskTemplateSheet({
                         </Label>
                         <Input
                             id="edit-task-template-name"
+                            maxLength={255}
                             type="text"
                             required
                             autoFocus
                             value={name}
-                            onChange={(event) => setName(event.target.value)}
-                            aria-invalid={Boolean(errors.name)}
+                            onChange={(event) => {
+                                setName(event.target.value);
+
+                                if (nameError) {
+                                    setNameError(undefined);
+                                }
+                            }}
+                            onBlur={() => {
+                                if (!name.trim()) {
+                                    setNameError('Name is required.');
+                                }
+                            }}
+                            aria-invalid={Boolean(nameError ?? errors.name)}
                         />
-                        <InputError message={errors.name} />
+                        <InputError message={nameError ?? errors.name} />
                     </div>
 
                     <div className="grid gap-2">
@@ -159,6 +173,7 @@ export default function EditTaskTemplateSheet({
                         </Label>
                         <Textarea
                             id="edit-task-template-description"
+                            maxLength={1000}
                             rows={3}
                             value={description}
                             onChange={(event) =>
@@ -184,6 +199,7 @@ export default function EditTaskTemplateSheet({
                                     <Input
                                         type="text"
                                         value={task.title}
+                                        maxLength={255}
                                         onChange={(event) =>
                                             updateTask(
                                                 index,
@@ -213,6 +229,7 @@ export default function EditTaskTemplateSheet({
                                 <Textarea
                                     rows={2}
                                     value={task.description}
+                                    maxLength={1000}
                                     onChange={(event) =>
                                         updateTask(
                                             index,
