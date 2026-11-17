@@ -83,6 +83,12 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasOne(SigningKey::class);
     }
 
+    /** @return HasOne<MemberPreference, $this> */
+    public function preferences(): HasOne
+    {
+        return $this->hasOne(MemberPreference::class);
+    }
+
     /** @return HasOne<GoogleCalendarConnection, $this> */
     public function googleCalendarConnection(): HasOne
     {
