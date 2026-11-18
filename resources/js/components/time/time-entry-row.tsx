@@ -168,7 +168,10 @@ export function NotWorkingReadRow({
     const startedLabel = formatTime(gap.startedAt, timezone, EDIT_TIME_FORMAT);
 
     return (
-        <Row data-not-working={gap.startedAt} className="text-muted-foreground">
+        <Row
+            data-not-working={gap.startedAt}
+            className="font-normal text-muted-foreground/70"
+        >
             <Cell className="text-right tabular-nums">{startedLabel}</Cell>
             <Cell className="text-right tabular-nums">
                 {formatTime(gap.endedAt, timezone, EDIT_TIME_FORMAT)}
