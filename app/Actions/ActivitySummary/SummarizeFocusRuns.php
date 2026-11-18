@@ -27,7 +27,7 @@ class SummarizeFocusRuns
         $format  = new ActivityFocusRun()->getDateFormat();
 
         Cache::lock("activity-summary:{$organization->id}", SummarizeActivitySlots::LOCK_SECONDS)->block(SummarizeActivitySlots::LOCK_SECONDS, function () use ($organization, $userIds, $from, $to, $format): void {
-            DB::transaction(function () use ($organization, $userIds, $from, $to, $format): void {
+            SummarizeActivitySlots::transaction(function () use ($organization, $userIds, $from, $to, $format): void {
                 ActivityFocusRun::query()
                     ->where('organization_id', $organization->id)
                     ->whereIn('user_id', $userIds)

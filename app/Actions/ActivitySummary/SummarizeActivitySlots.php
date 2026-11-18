@@ -8,6 +8,7 @@ use App\Models\ActivityHour;
 use App\Models\ActivitySlot;
 use App\Models\Organization;
 use Carbon\CarbonImmutable;
+use Closure;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
@@ -36,7 +37,7 @@ class SummarizeActivitySlots
             ->addSelect(self::COLUMNS);
 
         Cache::lock("activity-summary:{$organization->id}", self::LOCK_SECONDS)->block(self::LOCK_SECONDS, function () use ($organization, $userIds, $from, $to, $format, $rows): void {
-            DB::transaction(function () use ($organization, $userIds, $from, $to, $format, $rows): void {
+            self::transaction(function () use ($organization, $userIds, $from, $to, $format, $rows): void {
                 ActivitySlot::query()
                     ->where('organization_id', $organization->id)
                     ->whereIn('user_id', $userIds)
@@ -49,6 +50,22 @@ class SummarizeActivitySlots
                 $this->rebuildHours($organization, $userIds, $from->startOfHour(), $to->subSecond()->startOfHour()->addHour(), $format);
             });
         });
+    }
+
+    /**
+     * Runs a summary write in a READ COMMITTED transaction. Under REPEATABLE READ an INSERT … SELECT takes shared
+     * next-key locks on every `activities` row it reads, gap after the window included, so the desktop app's sample
+     * inserts would wait or deadlock for as long as the write runs. READ COMMITTED reads the samples as a snapshot.
+     *
+     * @param Closure(): void $write
+     */
+    public static function transaction(Closure $write): void
+    {
+        if (DB::transactionLevel() === 0) {
+            DB::statement('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
+        }
+
+        DB::transaction($write);
     }
 
     /**
