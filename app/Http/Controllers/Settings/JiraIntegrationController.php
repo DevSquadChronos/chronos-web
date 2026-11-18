@@ -47,6 +47,7 @@ class JiraIntegrationController
                 $connection?->jiraProjects()->orderByRaw('project_id is null desc')->orderBy('name')->get(['id', 'project_id', 'key', 'name', 'is_new', 'hours_per_point']) ?? [],
             )->resolve(),
             'chronosProjects' => $connection === null ? [] : Project::query()
+                ->withoutCalendar()
                 ->orderBy('name')
                 ->get(['id', 'name', 'archived_at'])
                 ->map(fn(Project $project) => ['id' => $project->id, 'name' => $project->name, 'archived' => $project->isArchived()])
