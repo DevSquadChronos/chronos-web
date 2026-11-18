@@ -143,6 +143,7 @@ test('a manager only counts time on their own projects but sees anyone working n
         'trackedSeconds'  => 3600,
         'manualSeconds'   => 0,
         'idleSeconds'     => 60,
+        'meetingSeconds'  => 0,
         'peopleCount'     => 2,
         'workingNowCount' => 1,
     ]);
@@ -187,7 +188,47 @@ test('a window with no data returns zeros', function (): void {
         'trackedSeconds'  => 0,
         'manualSeconds'   => 0,
         'idleSeconds'     => 0,
+        'meetingSeconds'  => 0,
         'peopleCount'     => 2,
         'workingNowCount' => 0,
     ]);
+});
+
+test('meeting time sums the selected people and follows the people and project filters', function (): void {
+    $lead         = teamSummaryLead();
+    $organization = $lead->currentOrganization;
+    $member       = activeMemberOf($organization);
+
+    [$alpha, $beta] = $organization->run(fn() => [Project::factory()->create(), Project::factory()->create()]);
+
+    attachToProject($organization, $alpha, $lead);
+    attachToProject($organization, $alpha, $member);
+
+    userDashboardEntry($organization, $lead, teamSummaryLocal('2026-10-07 08:00'), 3600, ['project_id' => $alpha->id]);
+    userDashboardEntry($organization, $member, teamSummaryLocal('2026-10-07 08:00'), 3600, ['project_id' => $alpha->id]);
+    userDashboardEntry($organization, $member, teamSummaryLocal('2026-10-07 10:00'), 3600, ['project_id' => $beta->id]);
+
+    $organization->run(function () use ($lead, $member, $alpha, $beta): void {
+        $leadSession  = TrackingSession::factory()->startedBy($lead)->paused()->create(['task_id' => Task::factory()->create(['project_id' => $alpha->id])->id]);
+        $alphaSession = TrackingSession::factory()->startedBy($member)->paused()->create(['task_id' => Task::factory()->create(['project_id' => $alpha->id])->id]);
+        $betaSession  = TrackingSession::factory()->startedBy($member)->paused()->create(['task_id' => Task::factory()->create(['project_id' => $beta->id])->id]);
+
+        foreach (range(1, 10) as $minute) {
+            Activity::factory()->forSession($leadSession)->idle()->inMeeting()->at(teamSummaryLocal('2026-10-07 08:00')->addMinutes($minute))->create();
+        }
+
+        foreach (range(1, 20) as $minute) {
+            Activity::factory()->forSession($alphaSession)->idle()->inMeeting()->at(teamSummaryLocal('2026-10-07 08:00')->addMinutes($minute))->create();
+        }
+
+        foreach (range(1, 5) as $minute) {
+            Activity::factory()->forSession($betaSession)->idle()->inMeeting()->at(teamSummaryLocal('2026-10-07 10:00')->addMinutes($minute))->create();
+        }
+    });
+
+    leadEveryProject($lead);
+
+    expect(teamDashboardSlot($lead, 'summary')['meetingSeconds'])->toBe(2100)
+        ->and(teamDashboardSlot($lead, 'summary', ['people' => [$member->id]])['meetingSeconds'])->toBe(1500)
+        ->and(teamDashboardSlot($lead, 'summary', ['project' => [$alpha->id]])['meetingSeconds'])->toBe(1800);
 });
