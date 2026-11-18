@@ -27,6 +27,8 @@ class TargetHoursController
 {
     use AuthorizesRequests;
 
+    private const RESTORE_WINDOW_SECONDS = 10;
+
     public function edit(Request $request): Response
     {
         /** @var Organization $organization */
@@ -147,7 +149,7 @@ class TargetHoursController
 
             $this->authorize('restore', $target);
 
-            if (!$target->trashed() || $target->deleted_at->lt(now()->subSeconds(5))) {
+            if (!$target->trashed() || $target->deleted_at->lt(now()->subSeconds(self::RESTORE_WINDOW_SECONDS))) {
                 throw ValidationException::withMessages(['month' => 'This Undo is no longer available.']);
             }
 
