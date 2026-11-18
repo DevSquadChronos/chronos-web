@@ -29,7 +29,7 @@ class TeamDashboardPeople
         return once(fn() => $this->resolveStats($query));
     }
 
-    /** @return array{trackedSeconds: int, manualSeconds: int, idleSeconds: int, peopleCount: int, workingNowCount: int} */
+    /** @return array{trackedSeconds: int, manualSeconds: int, idleSeconds: int, meetingSeconds: int, peopleCount: int, workingNowCount: int} */
     public function summary(TeamDashboardQueryDTO $query): array
     {
         $stats = $this->stats($query);
@@ -38,12 +38,13 @@ class TeamDashboardPeople
             'trackedSeconds'  => (int) $stats->sum('trackedSeconds'),
             'manualSeconds'   => (int) $stats->sum('manualSeconds'),
             'idleSeconds'     => (int) $stats->sum('idleSeconds'),
+            'meetingSeconds'  => (int) $stats->sum('meetingSeconds'),
             'peopleCount'     => count($query->peopleIds),
             'workingNowCount' => $stats->where('isWorkingNow', true)->count(),
         ];
     }
 
-    /** @return array{rows: array<int, array{userId: int, name: string, avatar: ?string, isDeactivated: bool, isWorkingNow: bool, trackedSeconds: int, manualSeconds: int, idleSeconds: int, daysAbsent: int}>} */
+    /** @return array{rows: array<int, array{userId: int, name: string, avatar: ?string, isDeactivated: bool, isWorkingNow: bool, trackedSeconds: int, manualSeconds: int, idleSeconds: int, meetingSeconds: int, daysAbsent: int}>} */
     public function comparePeople(TeamDashboardQueryDTO $query): array
     {
         return ['rows' => $this->stats($query)->map(fn(TeamPersonStatsDTO $person) => $person->toArray())->all()];
@@ -117,6 +118,7 @@ class TeamDashboardPeople
                     trackedSeconds: $measured[$person->id]['trackedSeconds'],
                     manualSeconds: $measured[$person->id]['manualSeconds'],
                     idleSeconds: $measured[$person->id]['idleSeconds'],
+                    meetingSeconds: $measured[$person->id]['meetingSeconds'],
                     daysAbsent: $this->daysAbsent($workdays, $workedDays[$person->id] ?? [], $membership->created_at?->setTimezone($query->window->timezone)->toDateString()),
                 );
             })

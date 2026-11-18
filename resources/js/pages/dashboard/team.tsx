@@ -109,6 +109,7 @@ export default function TeamDashboard() {
                             trackedSeconds={0}
                             manualSeconds={0}
                             idleSeconds={0}
+                            meetingSeconds={0}
                             trackedCaption=""
                         />
                     }

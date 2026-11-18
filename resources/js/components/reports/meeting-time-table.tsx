@@ -22,20 +22,12 @@ const ROW_CLASSES =
 
 const COLUMNS = ['Person', 'Meetings', 'Tracked', 'Share of tracked'] as const;
 
-function ShareCell({
-    percent,
-    hasCalendar,
-}: {
-    readonly percent: number | null;
-    readonly hasCalendar: boolean;
-}) {
+function ShareCell({ percent }: { readonly percent: number | null }) {
     if (percent === null) {
         return (
             <div role="cell" className="text-muted-foreground">
                 <span aria-hidden="true">—</span>
-                <span className="sr-only">
-                    {hasCalendar ? 'No tracked time' : 'No calendar data'}
-                </span>
+                <span className="sr-only">No tracked time</span>
             </div>
         );
     }
@@ -74,7 +66,8 @@ export default function MeetingTimeTable({
                         Time in meetings
                     </h2>
                     <p className="text-[13px]/[18px] font-medium text-muted-foreground">
-                        Calendar events with a call link · {rangeLabel}
+                        Time in calls detected on each person&apos;s computer ·{' '}
+                        {rangeLabel}
                     </p>
                 </div>
 
@@ -162,14 +155,8 @@ export default function MeetingTimeTable({
                                             role="cell"
                                             className="text-right font-semibold text-foreground"
                                         >
-                                            {row.meetingSeconds === null ? (
-                                                <span className="font-medium text-muted-foreground">
-                                                    No calendar
-                                                </span>
-                                            ) : (
-                                                formatHoursMinutes(
-                                                    row.meetingSeconds,
-                                                )
+                                            {formatHoursMinutes(
+                                                row.meetingSeconds,
                                             )}
                                         </div>
                                         <div role="cell" className="text-right">
@@ -177,12 +164,7 @@ export default function MeetingTimeTable({
                                                 row.trackedSeconds,
                                             )}
                                         </div>
-                                        <ShareCell
-                                            percent={row.sharePercent}
-                                            hasCalendar={
-                                                row.meetingSeconds !== null
-                                            }
-                                        />
+                                        <ShareCell percent={row.sharePercent} />
                                     </div>
                                 ))}
                             </div>

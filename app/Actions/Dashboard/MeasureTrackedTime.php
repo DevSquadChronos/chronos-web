@@ -21,7 +21,7 @@ class MeasureTrackedTime
      * @param ?array<int, int> $projectIds
      * @param bool $includeRunning Counts a running entry's elapsed time and its activity; the External API only reports finished entries.
      *
-     * @return array<int, array{trackedSeconds: int, manualSeconds: int, idleSeconds: int}>
+     * @return array<int, array{trackedSeconds: int, manualSeconds: int, idleSeconds: int, meetingSeconds: int}>
      */
     public function perPerson(array $userIds, DashboardWindowDTO $window, ?array $projectIds = null, bool $includeRunning = true, bool $withPto = true): array
     {
@@ -29,8 +29,8 @@ class MeasureTrackedTime
             return [];
         }
 
-        $totals      = $this->totals($userIds, $window, $projectIds, $includeRunning, $withPto);
-        $idleSeconds = $this->idleSeconds($userIds, $window, $projectIds, $includeRunning);
+        $totals          = $this->totals($userIds, $window, $projectIds, $includeRunning, $withPto);
+        $activitySeconds = $this->activitySeconds($userIds, $window, $projectIds, $includeRunning);
 
         $measured = [];
 
@@ -40,7 +40,8 @@ class MeasureTrackedTime
             $measured[$userId] = [
                 'trackedSeconds' => $trackedSeconds,
                 'manualSeconds'  => (int) ($totals->get($userId)->manual_seconds ?? 0),
-                'idleSeconds'    => max(0, min((int) round($idleSeconds[$userId] ?? 0.0), $trackedSeconds)),
+                'idleSeconds'    => max(0, min((int) round($activitySeconds[$userId]['idleSeconds'] ?? 0.0), $trackedSeconds)),
+                'meetingSeconds' => max(0, min((int) round($activitySeconds[$userId]['meetingSeconds'] ?? 0.0), $trackedSeconds)),
             ];
         }
 
@@ -78,9 +79,9 @@ class MeasureTrackedTime
      * @param array<int, int> $userIds
      * @param ?array<int, int> $projectIds
      *
-     * @return array<int, float>
+     * @return array<int, array{idleSeconds: float, meetingSeconds: float}>
      */
-    private function idleSeconds(array $userIds, DashboardWindowDTO $window, ?array $projectIds, bool $includeRunning): array
+    private function activitySeconds(array $userIds, DashboardWindowDTO $window, ?array $projectIds, bool $includeRunning): array
     {
         $format = new Activity()->getDateFormat();
 
@@ -102,10 +103,14 @@ class MeasureTrackedTime
             ->where('activities.captured_at', '>=', $window->from->format($format))
             ->where('activities.captured_at', '<', $window->to->format($format))
             ->toBase()
-            ->selectRaw('sessions.user_id as user_id, COALESCE(SUM((100 - GREATEST(activities.mouse_activity_percent, activities.keyboard_activity_percent)) / 100 * ?), 0) as idle_seconds', [self::ACTIVITY_SAMPLE_SECONDS])
+            ->selectRaw('sessions.user_id as user_id, COALESCE(SUM(CASE WHEN activities.meeting_app IS NULL THEN (100 - GREATEST(activities.mouse_activity_percent, activities.keyboard_activity_percent)) / 100 * ? ELSE 0 END), 0) as idle_seconds', [self::ACTIVITY_SAMPLE_SECONDS])
+            ->selectRaw('COALESCE(SUM(CASE WHEN activities.meeting_app IS NOT NULL THEN ? ELSE 0 END), 0) as meeting_seconds', [self::ACTIVITY_SAMPLE_SECONDS])
             ->groupBy('sessions.user_id')
             ->get()
-            ->mapWithKeys(fn(object $row) => [(int) $row->user_id => (float) $row->idle_seconds])
+            ->mapWithKeys(fn(object $row) => [(int) $row->user_id => [
+                'idleSeconds'    => (float) $row->idle_seconds,
+                'meetingSeconds' => (float) $row->meeting_seconds,
+            ]])
             ->all();
     }
 }
