@@ -114,16 +114,8 @@ export default function TargetHours() {
                             'Could not save your target.',
                     );
                 },
-                onHttpException: () => {
-                    setPendingMinutes(null);
-                    setSaving(false);
-                    setError('Could not save your target.');
-                },
-                onNetworkError: () => {
-                    setPendingMinutes(null);
-                    setSaving(false);
-                    setError('Could not save your target.');
-                },
+                onHttpException: () => setError('Could not save your target.'),
+                onNetworkError: () => setError('Could not save your target.'),
                 onFinish: () => {
                     setPendingMinutes(null);
                     setSaving(false);
@@ -139,6 +131,13 @@ export default function TargetHours() {
             toast.dismiss(id);
             resetUndoToasts.current.delete(month);
         }
+    };
+
+    const resetFailed = () => {
+        toast.error('Could not reset this month target.');
+    };
+    const restoreFailed = () => {
+        toast.error('Could not restore this month target.');
     };
 
     const resetMonth = (target: MonthTarget, label: string) => {
@@ -169,20 +168,9 @@ export default function TargetHours() {
                                             `${label} target restored`,
                                         );
                                     },
-                                    onError: () =>
-                                        toast.error(
-                                            'Could not restore this month target.',
-                                        ),
-                                    onHttpException: () => {
-                                        toast.error(
-                                            'Could not restore this month target.',
-                                        );
-                                    },
-                                    onNetworkError: () => {
-                                        toast.error(
-                                            'Could not restore this month target.',
-                                        );
-                                    },
+                                    onError: restoreFailed,
+                                    onHttpException: restoreFailed,
+                                    onNetworkError: restoreFailed,
                                 },
                             );
                         },
@@ -190,15 +178,9 @@ export default function TargetHours() {
                 });
                 resetUndoToasts.current.set(target.month, id);
             },
-            onError: () => toast.error('Could not reset this month target.'),
-            onHttpException: () => {
-                setResettingMonth(null);
-                toast.error('Could not reset this month target.');
-            },
-            onNetworkError: () => {
-                setResettingMonth(null);
-                toast.error('Could not reset this month target.');
-            },
+            onError: resetFailed,
+            onHttpException: resetFailed,
+            onNetworkError: resetFailed,
             onFinish: () => setResettingMonth(null),
         });
     };
@@ -307,7 +289,7 @@ export default function TargetHours() {
                                                     {option?.label ??
                                                         target.month}
                                                 </p>
-                                                <p className="text-sm text-muted-foreground">
+                                                <p className="text-sm break-words text-muted-foreground">
                                                     {target.mode ===
                                                     'month_total'
                                                         ? 'Month total'
@@ -325,7 +307,7 @@ export default function TargetHours() {
                                                     {dailyTargetLabel(target)}
                                                 </p>
                                             </div>
-                                            <div className="flex gap-2">
+                                            <div className="flex shrink-0 gap-2">
                                                 <Button
                                                     type="button"
                                                     size="sm"

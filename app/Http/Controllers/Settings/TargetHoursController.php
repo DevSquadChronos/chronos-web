@@ -39,8 +39,6 @@ class TargetHoursController
             ->active()
             ->firstOrFail();
 
-        $this->authorize('viewAny', MonthlyHourTarget::class);
-
         /** @var User $user */
         $user         = $request->user();
         $currentMonth = CarbonImmutable::now($user->resolvedTimezone())->startOfMonth();

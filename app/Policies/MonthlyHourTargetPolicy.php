@@ -17,11 +17,6 @@ class MonthlyHourTargetPolicy
         return $organization instanceof Organization && $user->isMemberOf($organization);
     }
 
-    public function view(User $user, MonthlyHourTarget $monthlyHourTarget): bool
-    {
-        return $this->owns($user, $monthlyHourTarget);
-    }
-
     public function create(User $user): bool
     {
         return $this->viewAny($user);
@@ -40,11 +35,6 @@ class MonthlyHourTargetPolicy
     public function restore(User $user, MonthlyHourTarget $monthlyHourTarget): bool
     {
         return $this->owns($user, $monthlyHourTarget);
-    }
-
-    public function forceDelete(User $user, MonthlyHourTarget $monthlyHourTarget): bool
-    {
-        return false;
     }
 
     private function owns(User $user, MonthlyHourTarget $target): bool

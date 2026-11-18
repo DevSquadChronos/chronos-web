@@ -67,6 +67,14 @@ export default function TargetHoursMonthSheet({
     const [note, setNote] = useState(editing?.note ?? '');
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [processing, setProcessing] = useState(false);
+    const clearErrors = (...fields: string[]) =>
+        setErrors((current) =>
+            Object.fromEntries(
+                Object.entries(current).filter(
+                    ([field]) => !fields.includes(field) && field !== 'form',
+                ),
+            ),
+        );
 
     const chosenMonth = availableMonths.find(
         (option) => option.month === month,
@@ -94,31 +102,7 @@ export default function TargetHoursMonthSheet({
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
 
-        const nextErrors: Record<string, string> = {};
-
-        if (!month) {
-            nextErrors.month = 'Pick a month.';
-        }
-
-        if (mode === 'month_total') {
-            if (totalHours === '' || !Number.isFinite(total) || total <= 0) {
-                nextErrors.month_total_hours = 'Enter the hours for the month.';
-            } else if (!Number.isInteger(total)) {
-                nextErrors.month_total_hours = 'Use whole hours.';
-            } else if (workdays > 0 && total > workdays * 24) {
-                nextErrors.month_total_hours = `More than ${workdays * 24}h won’t fit in ${workdays} workdays.`;
-            }
-        }
-
-        if (note.trim().length > 80) {
-            nextErrors.note = 'Use 80 characters or fewer.';
-        }
-
-        setErrors(nextErrors);
-
-        if (Object.keys(nextErrors).length > 0) {
-            return;
-        }
+        setErrors({});
 
         const payload = {
             mode,
@@ -127,20 +111,16 @@ export default function TargetHoursMonthSheet({
                 ? { per_workday_minutes: dayMinutes }
                 : { month_total_hours: total }),
         };
+        const failed = () =>
+            setErrors({ form: 'Could not save this month target.' });
         const options = {
             preserveScroll: true,
             onStart: () => setProcessing(true),
             onFinish: () => setProcessing(false),
             onError: (serverErrors: Record<string, string>) =>
                 setErrors(serverErrors),
-            onHttpException: () => {
-                setProcessing(false);
-                setErrors({ form: 'Could not save this month target.' });
-            },
-            onNetworkError: () => {
-                setProcessing(false);
-                setErrors({ form: 'Could not save this month target.' });
-            },
+            onHttpException: failed,
+            onNetworkError: failed,
             onSuccess: () => {
                 onOpenChange(false);
                 onSaved(
@@ -194,7 +174,16 @@ export default function TargetHoursMonthSheet({
                                     {chosenMonth?.label ?? editing.month}
                                 </p>
                             ) : (
-                                <Select value={month} onValueChange={setMonth}>
+                                <Select
+                                    value={month}
+                                    onValueChange={(value) => {
+                                        setMonth(value);
+                                        clearErrors(
+                                            'month',
+                                            'month_total_hours',
+                                        );
+                                    }}
+                                >
                                     <SelectTrigger
                                         id="target-month"
                                         aria-invalid={Boolean(errors.month)}
@@ -219,11 +208,15 @@ export default function TargetHoursMonthSheet({
                             <Label htmlFor="target-mode">Set target as</Label>
                             <Select
                                 value={mode}
-                                onValueChange={(value) =>
+                                onValueChange={(value) => {
+                                    clearErrors(
+                                        'per_workday_minutes',
+                                        'month_total_hours',
+                                    );
                                     setMode(
                                         value as 'per_workday' | 'month_total',
-                                    )
-                                }
+                                    );
+                                }}
                             >
                                 <SelectTrigger id="target-mode">
                                     <SelectValue />
@@ -245,9 +238,10 @@ export default function TargetHoursMonthSheet({
                                 </Label>
                                 <Select
                                     value={String(dayMinutes)}
-                                    onValueChange={(value) =>
-                                        setDayMinutes(Number(value))
-                                    }
+                                    onValueChange={(value) => {
+                                        setDayMinutes(Number(value));
+                                        clearErrors('per_workday_minutes');
+                                    }}
                                 >
                                     <SelectTrigger
                                         id="target-day"
@@ -285,9 +279,10 @@ export default function TargetHoursMonthSheet({
                                     max={workdays * 24 || undefined}
                                     step={1}
                                     value={totalHours}
-                                    onChange={(event) =>
-                                        setTotalHours(event.target.value)
-                                    }
+                                    onChange={(event) => {
+                                        setTotalHours(event.target.value);
+                                        clearErrors('month_total_hours');
+                                    }}
                                     aria-invalid={Boolean(
                                         errors.month_total_hours,
                                     )}
@@ -307,9 +302,11 @@ export default function TargetHoursMonthSheet({
                             <Textarea
                                 id="target-note"
                                 value={note}
-                                onChange={(event) =>
-                                    setNote(event.target.value)
-                                }
+                                maxLength={80}
+                                onChange={(event) => {
+                                    setNote(event.target.value);
+                                    clearErrors('note');
+                                }}
                                 aria-invalid={Boolean(errors.note)}
                             />
                             <InputError message={errors.note} />

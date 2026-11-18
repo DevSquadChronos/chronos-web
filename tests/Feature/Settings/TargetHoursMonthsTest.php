@@ -94,3 +94,21 @@ test('a malformed month path is not routed to a target mutation', function (): v
         'per_workday_minutes' => 360,
     ])->assertNotFound();
 });
+
+test('invalid month targets return the sheet messages and save nothing', function (array $payload, array $errors): void {
+    $this->travelTo(CarbonImmutable::parse('2026-11-17 12:00:00 UTC'));
+    $user         = User::factory()->withOrganization()->create();
+    $organization = $user->currentOrganization;
+
+    actingAs($user)->post(route('targetHours.months.store', ['organization' => $organization->slug]), $payload)
+        ->assertInvalid($errors)
+        ->assertSessionDoesntHaveErrors(array_diff(['month', 'month_total_hours', 'note'], array_keys($errors)));
+
+    expect($organization->run(fn() => MonthlyHourTarget::query()->count()))->toBe(0);
+})->with([
+    'no month'      => [['month' => '', 'mode' => 'month_total', 'month_total_hours' => 120], ['month' => 'Pick a month.']],
+    'empty hours'   => [['month' => '2026-12', 'mode' => 'month_total', 'month_total_hours' => ''], ['month_total_hours' => 'Enter the hours for the month.']],
+    'fraction'      => [['month' => '2026-12', 'mode' => 'month_total', 'month_total_hours' => 120.5], ['month_total_hours' => 'Use whole hours.']],
+    'too many'      => [['month' => '2026-12', 'mode' => 'month_total', 'month_total_hours' => 553], ['month_total_hours' => 'More than 552h won’t fit in 23 workdays.']],
+    'long note'     => [['month' => '2026-12', 'mode' => 'per_workday', 'per_workday_minutes' => 360, 'note' => str_repeat('a', 81)], ['note' => 'Use 80 characters or fewer.']],
+]);

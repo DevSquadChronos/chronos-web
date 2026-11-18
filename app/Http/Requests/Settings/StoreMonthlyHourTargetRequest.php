@@ -29,7 +29,7 @@ class StoreMonthlyHourTargetRequest extends FormRequest
             'month'               => ['required', 'date_format:Y-m', Rule::in($months)],
             'mode'                => ['required', Rule::enum(TargetHourMode::class)],
             'per_workday_minutes' => ['required_if:mode,per_workday', 'prohibited_unless:mode,per_workday', 'integer', 'between:60,720', 'multiple_of:30'],
-            'month_total_hours'   => ['required_if:mode,month_total', 'prohibited_unless:mode,month_total', 'integer', 'min:1', 'max:' . ($workdays * 24)],
+            'month_total_hours'   => ['required_if:mode,month_total', 'prohibited_unless:mode,month_total', 'integer', 'min:1', ...($workdays > 0 ? ['max:' . ($workdays * 24)] : [])],
             'note'                => ['nullable', 'string', 'max:80'],
         ];
     }
@@ -45,6 +45,7 @@ class StoreMonthlyHourTargetRequest extends FormRequest
             'month_total_hours.min'         => 'Enter the hours for the month.',
             'month_total_hours.integer'     => 'Use whole hours.',
             'month_total_hours.max'         => sprintf('More than %dh won’t fit in %d workdays.', $workdays * 24, $workdays),
+            'note.max'                      => 'Use 80 characters or fewer.',
         ];
     }
 
@@ -56,9 +57,14 @@ class StoreMonthlyHourTargetRequest extends FormRequest
         }
     }
 
+    protected function monthKey(): mixed
+    {
+        return $this->input('month');
+    }
+
     private function workdays(): int
     {
-        $month = $this->input('month');
+        $month = $this->monthKey();
 
         return is_string($month) && preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $month) === 1
             ? WorkdaysInMonth::count(CarbonImmutable::parse("{$month}-01"))
