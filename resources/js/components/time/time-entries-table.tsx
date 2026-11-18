@@ -268,6 +268,11 @@ function freshAddDraft(): EntryDraft {
     };
 }
 
+export type EditRequest = {
+    readonly entryId: number;
+    readonly nonce: number;
+};
+
 type Props = {
     readonly entries: Paginator<EntryRow>;
     readonly notWorking: readonly GapRow[];
@@ -279,6 +284,8 @@ type Props = {
     readonly date: string;
     readonly timezone: string;
     readonly highlightedEntryId: number | null;
+    readonly hoveredEntryId?: number | null;
+    readonly editRequest?: EditRequest | null;
     readonly canEdit: boolean;
     readonly readOnlyReason: string | null;
     readonly memberId: number | null;
@@ -295,6 +302,8 @@ export default function TimeEntriesTable({
     date,
     timezone,
     highlightedEntryId,
+    hoveredEntryId = null,
+    editRequest = null,
     canEdit,
     readOnlyReason,
     memberId,
@@ -418,6 +427,21 @@ export default function TimeEntriesTable({
         setDraft(null);
         setErrors({});
     }, []);
+
+    const [handledEditRequest, setHandledEditRequest] = useState(editRequest);
+
+    if (editRequest !== handledEditRequest) {
+        setHandledEditRequest(editRequest);
+
+        const requested =
+            editRequest === null || !canEdit
+                ? undefined
+                : tracked.find((entry) => entry.id === editRequest.entryId);
+
+        if (requested !== undefined && !requested.isRunning) {
+            startEditing(requested);
+        }
+    }
 
     const changeDraft = useCallback((next: EntryDraft) => {
         setDraft(next);
@@ -638,6 +662,16 @@ export default function TimeEntriesTable({
             ?.scrollIntoView({ block: 'center' });
     }, [highlightedEntryId]);
 
+    useEffect(() => {
+        if (editingId === null || editRequest?.entryId !== editingId) {
+            return;
+        }
+
+        container.current
+            ?.querySelector('[data-editing-row]')
+            ?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }, [editingId, editRequest]);
+
     const editingEntry =
         tracked.find((entry) => entry.id === editingId) ?? null;
 
@@ -790,7 +824,10 @@ export default function TimeEntriesTable({
                                 key={entry.id}
                                 entry={entry}
                                 timezone={timezone}
-                                highlighted={entry.id === highlightedEntryId}
+                                highlighted={
+                                    entry.id === highlightedEntryId ||
+                                    entry.id === hoveredEntryId
+                                }
                                 canEdit={canEdit}
                                 onEdit={() => startEditing(entry)}
                                 onDelete={() => setPendingDelete(entry)}

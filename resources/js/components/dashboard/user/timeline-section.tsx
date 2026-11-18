@@ -3,7 +3,7 @@ import { Clock } from 'lucide-react';
 import SectionEmptyState from '@/components/dashboard/section-empty-state';
 import TimelineBar from '@/components/dashboard/user/timeline-bar';
 import { FEATURED_SURFACE_CLASSES } from '@/lib/dashboard';
-import { formatTimeOfDay } from '@/lib/time-entries';
+import { EDIT_TIME_FORMAT, formatTimeOfDay } from '@/lib/time-entries';
 import { cn } from '@/lib/utils';
 import type { UserDashboardTimeline } from '@/types/user-dashboard';
 
@@ -64,5 +64,12 @@ export default function TimelineSection({ timezone, launchUrl }: Props) {
         );
     }
 
-    return <TimelineBar day={day} timezone={timezone} />;
+    return (
+        <TimelineBar
+            day={day}
+            timezone={timezone}
+            timeFormat={EDIT_TIME_FORMAT}
+            fullDay
+        />
+    );
 }

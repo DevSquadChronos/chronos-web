@@ -15,6 +15,7 @@ const MAX_HOURLY_TICKS = 13;
 const EMPTY_DAY_FROM = 8 * HOUR;
 const EMPTY_DAY_TO = 18 * HOUR;
 const DAY = 24 * HOUR;
+const MIN_SEGMENT_SECONDS = 60;
 
 const KIND_FILLS = {
     worked: 'bg-timeline-worked',
@@ -54,6 +55,8 @@ type Props = {
     readonly showLegend?: boolean;
     readonly compact?: boolean;
     readonly carriedOver?: CarriedOver | null;
+    readonly onSegmentHover?: (id: number | null) => void;
+    readonly onSegmentSelect?: (id: number) => void;
 };
 
 function hourLabel(seconds: number, timeFormat: TimeFormat): string {
@@ -76,8 +79,15 @@ export default function TimelineBar({
     showLegend = true,
     compact = false,
     carriedOver = null,
+    onSegmentHover,
+    onSegmentSelect,
 }: Props) {
-    const [hovered, setHovered] = useState<number | null>(null);
+    const [hovered, setHoveredState] = useState<number | null>(null);
+
+    const setHovered = (id: number | null) => {
+        setHoveredState(id);
+        onSegmentHover?.(id);
+    };
 
     const carriedTo =
         carriedOver === null
@@ -87,7 +97,14 @@ export default function TimelineBar({
     const segments = useMemo<Segment[]>(
         () =>
             day.bands
-                .filter((band) => band.endedAt !== null)
+                .filter(
+                    (band) =>
+                        band.endedAt !== null &&
+                        (Date.parse(band.endedAt) -
+                            Date.parse(band.startedAt)) /
+                            1000 >=
+                            MIN_SEGMENT_SECONDS,
+                )
                 .map((band) => {
                     const endedAt = band.endedAt as string;
 
@@ -285,9 +302,20 @@ export default function TimelineBar({
                                         onMouseLeave={() => setHovered(null)}
                                         onFocus={() => setHovered(segment.id)}
                                         onBlur={() => setHovered(null)}
+                                        onClick={
+                                            onSegmentSelect === undefined
+                                                ? undefined
+                                                : () =>
+                                                      onSegmentSelect(
+                                                          segment.id,
+                                                      )
+                                        }
                                         className={cn(
-                                            'absolute inset-y-0 origin-left animate-grow cursor-default rounded-[6px] ring-1 ring-card transition-opacity ring-inset focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:animate-none',
+                                            'absolute inset-y-0 origin-left animate-grow rounded-[6px] ring-1 ring-card transition-opacity ring-inset focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:animate-none',
                                             KIND_FILLS[segment.kind],
+                                            onSegmentSelect === undefined
+                                                ? 'cursor-default'
+                                                : 'cursor-pointer',
                                             hovered !== null &&
                                                 hovered !== segment.id &&
                                                 'opacity-55',
