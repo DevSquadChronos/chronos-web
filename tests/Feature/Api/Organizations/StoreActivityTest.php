@@ -2,6 +2,7 @@
 
 declare(strict_types = 1);
 
+use App\Enums\MeetingApp;
 use App\Models\Activity;
 use App\Models\Organization;
 use App\Models\TrackingSession;
@@ -212,4 +213,50 @@ test('an unauthenticated request is refused', function (): void {
     );
 
     $response->assertStatus(401);
+});
+
+test('a meeting app is stored with the activity report', function (MeetingApp $meetingApp): void {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+    $session      = $organization->run(fn(): TrackingSession => TrackingSession::factory()->startedBy($member)->create());
+
+    $this->withHeaders(tokenHeaderFor($member))->postJson(
+        activityStoreUrl($organization, $session->client_session_id),
+        ['mouse_activity_percent' => 0, 'keyboard_activity_percent' => 0, 'meeting_app' => $meetingApp->value, 'captured_at' => now()->toIso8601String()],
+    )->assertAccepted();
+
+    $organization->run(fn() => expect(Activity::query()->sole()->meeting_app)->toBe($meetingApp));
+})->with(MeetingApp::cases());
+
+test('an activity report without a meeting app stores none', function (?array $meetingApp): void {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+    $session      = $organization->run(fn(): TrackingSession => TrackingSession::factory()->startedBy($member)->create());
+
+    $this->withHeaders(tokenHeaderFor($member))->postJson(
+        activityStoreUrl($organization, $session->client_session_id),
+        ['mouse_activity_percent' => 40, 'keyboard_activity_percent' => 71, 'captured_at' => now()->toIso8601String()] + $meetingApp,
+    )->assertAccepted();
+
+    $organization->run(fn() => expect(Activity::query()->sole()->meeting_app)->toBeNull());
+})->with([
+    'omitted' => [[]],
+    'null'    => [['meeting_app' => null]],
+]);
+
+test('a meeting app outside the known list is rejected and nothing is stored', function (): void {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+    $session      = $organization->run(fn(): TrackingSession => TrackingSession::factory()->startedBy($member)->create());
+
+    $response = $this->withHeaders(tokenHeaderFor($member))->postJson(
+        activityStoreUrl($organization, $session->client_session_id),
+        ['mouse_activity_percent' => 40, 'keyboard_activity_percent' => 71, 'meeting_app' => 'Weekly sync - Q4 roadmap', 'captured_at' => now()->toIso8601String()],
+    );
+
+    $response->assertStatus(422);
+    $response->assertJsonValidationErrors('meeting_app');
+
+    $organization->run(fn() => expect(Activity::query()->count())->toBe(0)
+        ->and(TrackingSubmission::query()->count())->toBe(0));
 });

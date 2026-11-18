@@ -22,13 +22,14 @@ class OverviewReportDTO
      * @return array{
      *     days: list<array{date: string, isWeekend: bool}>,
      *     people: list<array<string, mixed>>,
-     *     totals: array{trackedSeconds: int, idleSeconds: int, manualSeconds: int, idlePercent: int, manualPercent: int, activityPercent: ?int, belowCount: int, aboveCount: int, flaggedCount: int},
+     *     totals: array{trackedSeconds: int, idleSeconds: int, meetingSeconds: int, manualSeconds: int, idlePercent: int, meetingPercent: int, manualPercent: int, activityPercent: ?int, belowCount: int, aboveCount: int, flaggedCount: int},
      * }
      */
     public function toArray(): array
     {
         $trackedSeconds = $this->sum(fn(OverviewPersonDTO $person) => $person->trackedSeconds);
         $idleSeconds    = $this->sum(fn(OverviewPersonDTO $person) => $person->idleSeconds);
+        $meetingSeconds = $this->sum(fn(OverviewPersonDTO $person) => $person->meetingSeconds);
         $manualSeconds  = $this->sum(fn(OverviewPersonDTO $person) => $person->manualSeconds);
 
         return [
@@ -37,8 +38,10 @@ class OverviewReportDTO
             'totals' => [
                 'trackedSeconds'  => $trackedSeconds,
                 'idleSeconds'     => $idleSeconds,
+                'meetingSeconds'  => $meetingSeconds,
                 'manualSeconds'   => $manualSeconds,
                 'idlePercent'     => $trackedSeconds > 0 ? (int) round($idleSeconds / $trackedSeconds * 100) : 0,
+                'meetingPercent'  => $trackedSeconds > 0 ? (int) round($meetingSeconds / $trackedSeconds * 100) : 0,
                 'manualPercent'   => $trackedSeconds > 0 ? (int) round($manualSeconds / $trackedSeconds * 100) : 0,
                 'activityPercent' => $this->activityPercent,
                 'belowCount'      => $this->sum(fn(OverviewPersonDTO $person) => (int) in_array(ReportFlag::BelowExpected, $person->flags, true)),

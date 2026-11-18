@@ -17,6 +17,7 @@ export default function SummarySection() {
             trackedSeconds={summary.trackedSeconds}
             manualSeconds={summary.manualSeconds}
             idleSeconds={summary.idleSeconds}
+            meetingSeconds={summary.meetingSeconds}
             trackedCaption={
                 window.isSingleDay
                     ? `${formatDashboardDuration(summary.weekSeconds)} this week`

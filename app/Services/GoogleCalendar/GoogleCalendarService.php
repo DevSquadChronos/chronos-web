@@ -37,6 +37,8 @@ class GoogleCalendarService
 
     private const int MAX_RETRY_AFTER_SECONDS = 30;
 
+    private const array MISSING_EVENT_STATUSES = [404, 410];
+
     /** @throws GoogleCalendarConnectionFailed */
     public function refreshTokens(string $refreshToken): GoogleTokens
     {
@@ -87,6 +89,31 @@ class GoogleCalendarService
     }
 
     /** @throws GoogleCalendarConnectionFailed */
+    public function findEvent(string $accessToken, string $eventId): ?GoogleCalendarEvent
+    {
+        $url = self::EVENTS_URL . '/' . rawurlencode($eventId);
+
+        $response = $this->send(
+            $url,
+            fn(PendingRequest $request) => $request->withToken($accessToken)->get($url),
+            $this->revokedOrUnreachable(...),
+            self::MISSING_EVENT_STATUSES,
+        );
+
+        if ($response->failed()) {
+            return null;
+        }
+
+        $item = $response->json();
+
+        if (!is_array($item)) {
+            throw GoogleCalendarConnectionFailed::unreachable();
+        }
+
+        return GoogleCalendarEvent::fromArray($item, 'UTC');
+    }
+
+    /** @throws GoogleCalendarConnectionFailed */
     public function revoke(string $token): void
     {
         $this->send(
@@ -99,10 +126,11 @@ class GoogleCalendarService
     /**
      * @param Closure(PendingRequest): Response $call
      * @param Closure(?Response): GoogleCalendarConnectionFailed $failure
+     * @param list<int> $expectedFailureStatuses
      *
      * @throws GoogleCalendarConnectionFailed
      */
-    private function send(string $url, Closure $call, Closure $failure): Response
+    private function send(string $url, Closure $call, Closure $failure, array $expectedFailureStatuses = []): Response
     {
         try {
             $response = $call($this->request());
@@ -112,7 +140,7 @@ class GoogleCalendarService
             throw $failure(null);
         }
 
-        if ($response->failed()) {
+        if ($response->failed() && !in_array($response->status(), $expectedFailureStatuses, true)) {
             $this->logFailure($url, $response->status());
 
             throw $failure($response);

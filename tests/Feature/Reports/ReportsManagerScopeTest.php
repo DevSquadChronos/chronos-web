@@ -189,6 +189,6 @@ test('a product manager\'s exports leave out unmanaged projects and the flags th
     $heatmap = collect(reportsCsv(actingAs($manager)->get(reportsExportUrl($organization, 'hours-by-day', ['period' => 'last-week']))))->keyBy(0);
 
     expect($summary->keys()->all())->toEqualCanonicalizing(['Person', 'Pat Manager', 'Alice Peer'])
-        ->and($summary['Alice Peer'])->toBe(['Alice Peer', '40h 00m', '0', '0h 00m', '', '0h 00m', ''])
+        ->and($summary['Alice Peer'])->toBe(['Alice Peer', '40h 00m', '0', '0h 00m', '0', '0h 00m', '', '0h 00m', ''])
         ->and($heatmap['Alice Peer'])->toBe(['Alice Peer', '8.0', '8.0', '8.0', '8.0', '8.0', '0', '0']);
 });

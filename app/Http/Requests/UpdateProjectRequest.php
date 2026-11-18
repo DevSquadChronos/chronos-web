@@ -22,7 +22,7 @@ class UpdateProjectRequest extends FormRequest
         $organization = tenant();
 
         return [
-            'name'        => ['required', 'string', 'max:255', $organization->unique('projects', 'name')->ignore($this->project())],
+            'name'        => ['required', 'string', 'max:255', $organization->unique('projects', 'name')->where('is_calendar', false)->ignore($this->project())],
             'description' => ['nullable', 'string', 'max:1000'],
         ];
     }

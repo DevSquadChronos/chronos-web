@@ -775,6 +775,7 @@ export default function TimeEntriesTable({
                                 limitToNowIn={limitToNowIn}
                                 {...freeAround(entry, timeline, date, timezone)}
                                 {...workedNeighbors(rows, index)}
+                                currentProject={entry.project}
                                 currentTask={entry.task}
                                 draft={draft}
                                 projects={projects}

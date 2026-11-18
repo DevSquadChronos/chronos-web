@@ -77,6 +77,22 @@ test('the get started checklist reflects an organization with nothing set up yet
             ->where('getStarted.teamInvited', false));
 });
 
+test('the get started checklist ignores the google calendar project and its event tasks', function (): void {
+    $user         = User::factory()->withOrganization()->create();
+    $organization = $user->currentOrganization;
+
+    $organization->run(function () use ($user): void {
+        $calendarProject = Project::factory()->create(['name' => Project::CALENDAR_NAME, 'is_calendar' => true]);
+        Task::factory()->create(['project_id' => $calendarProject->id, 'user_id' => $user->id, 'calendar_event_id' => 'standup_20261106T123000Z']);
+    });
+
+    actingAs($user)
+        ->get(route('dashboard.admin', ['organization' => $organization->slug]))
+        ->assertInertia(fn(Assert $page) => $page
+            ->where('getStarted.projectCreated', false)
+            ->where('getStarted.taskAdded', false));
+});
+
 test('a new owner lands on the company dashboard and sees the get started checklist there', function (): void {
     $owner = User::factory()->withOrganization()->create();
 

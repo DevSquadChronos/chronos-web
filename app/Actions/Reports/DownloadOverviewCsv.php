@@ -17,7 +17,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class DownloadOverviewCsv
 {
-    public const array ACTIVITY_SUMMARY_HEADER = ['Person', 'Tracked', 'Idle %', 'Idle', 'Activity %', 'Manual', 'Flags'];
+    public const array ACTIVITY_SUMMARY_HEADER = ['Person', 'Tracked', 'Idle %', 'Idle', 'Meeting %', 'Meeting', 'Activity %', 'Manual', 'Flags'];
 
     public function handle(OverviewExport $export, OverviewReportDTO $report, OverviewSortColumn $sort, SortDirection $direction, string $filename): StreamedResponse
     {
@@ -58,6 +58,8 @@ class DownloadOverviewCsv
                 $this->duration($person->trackedSeconds),
                 $person->idlePercent(),
                 $this->duration($person->idleSeconds),
+                $person->meetingPercent(),
+                $this->duration($person->meetingSeconds),
                 $person->activityPercent ?? '',
                 $this->duration($person->manualSeconds),
                 implode('; ', array_map(fn(ReportFlag $flag) => $flag->label(), $person->flags)),
