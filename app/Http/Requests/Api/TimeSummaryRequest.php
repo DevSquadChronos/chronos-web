@@ -33,6 +33,7 @@ class TimeSummaryRequest extends FormRequest
             'periods.*.key'  => ['required', Rule::in(self::KEYS)],
             'periods.*.from' => ['required', $instant],
             'periods.*.to'   => ['required', $instant],
+            'with_activity'  => ['sometimes', 'boolean'],
         ];
     }
 
