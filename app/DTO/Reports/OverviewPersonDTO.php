@@ -20,6 +20,7 @@ class OverviewPersonDTO
         public readonly ?string $role,
         public readonly int $trackedSeconds,
         public readonly int $idleSeconds,
+        public readonly int $meetingSeconds,
         public readonly int $manualSeconds,
         public readonly ?int $activityPercent,
         public readonly int $expectedSeconds,
@@ -32,13 +33,18 @@ class OverviewPersonDTO
         return $this->trackedSeconds > 0 ? (int) round($this->idleSeconds / $this->trackedSeconds * 100) : 0;
     }
 
+    public function meetingPercent(): int
+    {
+        return $this->trackedSeconds > 0 ? (int) round($this->meetingSeconds / $this->trackedSeconds * 100) : 0;
+    }
+
     public function manualPercent(): int
     {
         return $this->trackedSeconds > 0 ? (int) round($this->manualSeconds / $this->trackedSeconds * 100) : 0;
     }
 
     /**
-     * @return array{id: int, name: string, avatar: ?string, role: ?string, trackedSeconds: int, idleSeconds: int, manualSeconds: int, idlePercent: int, manualPercent: int, activityPercent: ?int, expectedSeconds: int, flags: list<string>, days: list<array{seconds: int, state: string}>}
+     * @return array{id: int, name: string, avatar: ?string, role: ?string, trackedSeconds: int, idleSeconds: int, meetingSeconds: int, manualSeconds: int, idlePercent: int, meetingPercent: int, manualPercent: int, activityPercent: ?int, expectedSeconds: int, flags: list<string>, days: list<array{seconds: int, state: string}>}
      */
     public function toArray(): array
     {
@@ -49,8 +55,10 @@ class OverviewPersonDTO
             'role'            => $this->role,
             'trackedSeconds'  => $this->trackedSeconds,
             'idleSeconds'     => $this->idleSeconds,
+            'meetingSeconds'  => $this->meetingSeconds,
             'manualSeconds'   => $this->manualSeconds,
             'idlePercent'     => $this->idlePercent(),
+            'meetingPercent'  => $this->meetingPercent(),
             'manualPercent'   => $this->manualPercent(),
             'activityPercent' => $this->activityPercent,
             'expectedSeconds' => $this->expectedSeconds,

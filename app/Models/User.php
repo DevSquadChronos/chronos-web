@@ -68,6 +68,11 @@ class User extends Authenticatable implements MustVerifyEmail
             : 'UTC';
     }
 
+    public function firstName(): string
+    {
+        return Str::of($this->name)->trim()->before(' ')->toString();
+    }
+
     /** @return BelongsToMany<Organization, $this, OrganizationUser, 'pivot'> */
     public function organizations(): BelongsToMany
     {

@@ -5,28 +5,30 @@ declare(strict_types = 1);
 namespace App\Actions\GoogleCalendar;
 
 use App\Models\GoogleCalendarConnection;
-use App\Services\GoogleCalendar\Data\GoogleCalendarEvent;
 use App\Services\GoogleCalendar\Exceptions\GoogleCalendarAccessRevoked;
 use App\Services\GoogleCalendar\Exceptions\GoogleCalendarConnectionFailed;
 use App\Services\GoogleCalendar\GoogleCalendarService;
-use Carbon\CarbonInterface;
+use Closure;
 use Illuminate\Support\Facades\Log;
 
-class ListGoogleCalendarEvents
+class CallGoogleCalendar
 {
     private const int REFRESH_BEFORE_EXPIRY_SECONDS = 60;
 
     public function __construct(private readonly GoogleCalendarService $googleCalendar) {}
 
     /**
-     * @return list<GoogleCalendarEvent>
+     * @template TResult
+     *
+     * @param Closure(GoogleCalendarService, string): TResult $call
+     * @return TResult
      *
      * @throws GoogleCalendarConnectionFailed
      */
-    public function handle(GoogleCalendarConnection $connection, CarbonInterface $from, CarbonInterface $to): array
+    public function handle(GoogleCalendarConnection $connection, Closure $call): mixed
     {
         try {
-            return $this->googleCalendar->listEvents($this->freshAccessToken($connection), $from, $to);
+            return $call($this->googleCalendar, $this->freshAccessToken($connection));
         } catch (GoogleCalendarAccessRevoked $exception) {
             $connection->delete();
 

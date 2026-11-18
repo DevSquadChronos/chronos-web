@@ -7,7 +7,9 @@
     "mcp": true,
     "nightwatch": false,
     "packages": [
-        "spatie/laravel-pdf"
+        "spatie/laravel-pdf",
+        "fruitcake/laravel-debugbar",
+        "spatie/laravel-ray"
     ],
     "sail": false,
     "skills": [
@@ -23,6 +25,8 @@
         "inertia-react-development",
         "tailwindcss-development",
         "laravel-pdf",
+        "debug-using-debugbar",
+        "debugging-output-and-previewing-html-using-ray",
         "how-to-test",
         "pr-description-compact"
     ]

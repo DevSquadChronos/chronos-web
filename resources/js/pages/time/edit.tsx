@@ -1,15 +1,18 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
+import { useState } from 'react';
 import TimelineBar from '@/components/dashboard/user/timeline-bar';
 import PageHeader from '@/components/page-header';
 import DatePicker from '@/components/time/date-picker';
 import MemberSelect from '@/components/time/member-select';
 import TimeEntriesTable from '@/components/time/time-entries-table';
+import type { EditRequest } from '@/components/time/time-entries-table';
 import TimezoneSelect from '@/components/time/timezone-select';
 import { Card } from '@/components/ui/card';
 import { useAutoSaveTimezone } from '@/hooks/use-auto-save-timezone';
 import { SECTION_CARD_CLASSES } from '@/lib/dashboard';
 import { EDIT_TIME_FORMAT, shiftDate, todayIn } from '@/lib/time-entries';
+import { edit as editRoute } from '@/routes/time';
 import dayRoute from '@/routes/time/day';
 import type { Organization } from '@/types';
 import type { EditTimePageProps } from '@/types/time-entries';
@@ -45,6 +48,8 @@ export default function EditTime({
     readOnlyReason,
 }: Readonly<EditTimePageProps>) {
     const { organizations, currentOrganizationId } = usePage<PageProps>().props;
+    const [hoveredEntryId, setHoveredEntryId] = useState<number | null>(null);
+    const [editRequest, setEditRequest] = useState<EditRequest | null>(null);
 
     const organization = organizations.find(
         (candidate) => candidate.id === currentOrganizationId,
@@ -74,6 +79,38 @@ export default function EditTime({
             globalThis.location.pathname,
             { member: memberId ?? viewerId },
             { preserveScroll: true, preserveState: false },
+        );
+    };
+
+    const requestEdit = (entryId: number) => {
+        setEditRequest((previous) => ({
+            entryId,
+            nonce: (previous?.nonce ?? 0) + 1,
+        }));
+    };
+
+    const editFromTimeline = (entryId: number) => {
+        if (entries.data.some((entry) => entry.id === entryId)) {
+            requestEdit(entryId);
+
+            return;
+        }
+
+        router.get(
+            editRoute.url(
+                { organization: organization.slug },
+                {
+                    query: viewingSelf
+                        ? { entry: entryId }
+                        : { entry: entryId, member: selectedMemberId },
+                },
+            ),
+            {},
+            {
+                preserveScroll: true,
+                preserveState: true,
+                onSuccess: () => requestEdit(entryId),
+            },
         );
     };
 
@@ -172,6 +209,8 @@ export default function EditTime({
                         timezone={timezone}
                         timeFormat={EDIT_TIME_FORMAT}
                         carriedOver={carriedOver}
+                        onSegmentHover={setHoveredEntryId}
+                        onSegmentSelect={canEdit ? editFromTimeline : undefined}
                         fullDay
                     />
                 </Card>
@@ -201,6 +240,8 @@ export default function EditTime({
                         date={date}
                         timezone={timezone}
                         highlightedEntryId={highlightedEntryId}
+                        hoveredEntryId={hoveredEntryId}
+                        editRequest={editRequest}
                         canEdit={canEdit}
                         readOnlyReason={readOnlyReason}
                         memberId={viewingSelf ? null : selectedMemberId}

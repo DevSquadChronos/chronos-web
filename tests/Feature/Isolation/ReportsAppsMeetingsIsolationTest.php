@@ -21,12 +21,14 @@ test('the apps and meetings report never mixes two organizations', function (): 
     userDashboardEntry($organizationB, $devB, CarbonImmutable::parse('2026-10-21 08:00:00', 'UTC'), 7200);
     userDashboardEntry($organizationA, $devA, CarbonImmutable::parse('2026-10-21 08:00:00', 'UTC'), 3600);
 
-    AppsMeetings::fakeMeetingSeconds([$devA->id => 600, $devB->id => 1800]);
+    AppsMeetings::recordMeeting($organizationA, $devA, '2026-10-21 08:10:00', 10);
+    AppsMeetings::recordMeeting($organizationB, $devB, '2026-10-21 08:10:00', 30);
 
     $payload = AppsMeetings::payload($ownerA, ['period' => 'this-month', 'person' => [$devB->id]]);
 
     expect(array_column($payload['meetings']['rows'], 'name'))->toEqualCanonicalizing(['Olivia Owner', 'Alice Dev'])
         ->and($payload['meetings']['total']['trackedSeconds'])->toBe(3600)
+        ->and($payload['meetings']['total']['meetingSeconds'])->toBe(600)
         ->and($payload['peopleCount'])->toBe(2);
 });
 

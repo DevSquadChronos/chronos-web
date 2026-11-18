@@ -17,7 +17,8 @@ beforeEach(function (): void {
     userDashboardEntry($this->organization, $this->ana, CarbonImmutable::parse('2026-10-22 08:00:00', 'UTC'), 3600, ['project_id' => $this->borealis->id]);
     userDashboardEntry($this->organization, $this->bruno, CarbonImmutable::parse('2026-10-21 08:00:00', 'UTC'), 7200, ['project_id' => $this->borealis->id]);
 
-    AppsMeetings::fakeMeetingSeconds([$this->ana->id => 1800, $this->bruno->id => 3600]);
+    AppsMeetings::recordMeeting($this->organization, $this->ana, '2026-10-21 08:10:00', 30, $this->apollo);
+    AppsMeetings::recordMeeting($this->organization, $this->bruno, '2026-10-21 08:10:00', 60, $this->borealis);
 
     $this->query = ['period' => 'this-month'];
 });
@@ -36,14 +37,23 @@ test('the team filter limits the rows to that role', function (): void {
     expect(array_column($meetings['rows'], 'name'))->toBe(['Olivia Owner']);
 });
 
-test('the project filter lists only people who tracked on it, without narrowing their tracked time', function (): void {
+test('the project filter lists only people who tracked on it and counts only their time on it', function (): void {
     $payload = AppsMeetings::payload($this->owner, [...$this->query, 'project' => [$this->apollo->id]]);
 
     $rows = collect($payload['meetings']['rows']);
 
     expect($rows->pluck('name')->all())->toBe(['Ana Silva'])
-        ->and($rows->first()['trackedSeconds'])->toBe(7200)
+        ->and($rows->first())->toMatchArray(['meetingSeconds' => 1800, 'trackedSeconds' => 3600, 'sharePercent' => 50])
         ->and($payload['peopleCount'])->toBe(1);
+});
+
+test('a project filter leaves out the meeting minutes of sessions on other projects', function (): void {
+    $payload = AppsMeetings::payload($this->owner, [...$this->query, 'project' => [$this->borealis->id]]);
+
+    $rows = collect($payload['meetings']['rows'])->keyBy('name');
+
+    expect($rows['Ana Silva']['meetingSeconds'])->toBe(0)
+        ->and($rows['Bruno Costa']['meetingSeconds'])->toBe(3600);
 });
 
 test('the period limits the tracked time', function (): void {
