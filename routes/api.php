@@ -22,6 +22,7 @@ use App\Http\Controllers\Api\StoreActivityController;
 use App\Http\Controllers\Api\StoreAppUsageController;
 use App\Http\Controllers\Api\StoreCalendarEventTaskController;
 use App\Http\Controllers\Api\StoreGitRemoteEventController;
+use App\Http\Controllers\Api\StoreSuspiciousActivityEventController;
 use App\Http\Controllers\Api\StoreTaskController;
 use App\Http\Controllers\Api\StoreTimeboxController;
 use App\Http\Controllers\Api\StoreUsbDeviceEventController;
@@ -146,6 +147,9 @@ Route::middleware('auth:sanctum')->group(function (): void {
 
                         Route::post('git-remote-events', StoreGitRemoteEventController::class)
                             ->name('git-remote-events.store');
+
+                        Route::post('suspicious-activity-events', StoreSuspiciousActivityEventController::class)
+                            ->name('suspicious-activity-events.store');
                     });
                 });
         });

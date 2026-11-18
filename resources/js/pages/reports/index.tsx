@@ -10,6 +10,7 @@ import OverviewTab from '@/components/reports/overview/overview-tab';
 import ReportDateRange from '@/components/reports/report-date-range';
 import ReportFilters from '@/components/reports/report-filters';
 import ReportTabs from '@/components/reports/report-tabs';
+import SuspiciousActivityTab from '@/components/reports/suspicious-activity/suspicious-activity-tab';
 import TodayTab from '@/components/reports/today/today-tab';
 import { Button } from '@/components/ui/button';
 import { useAutoSaveTimezone } from '@/hooks/use-auto-save-timezone';
@@ -164,6 +165,8 @@ export default function Reports() {
                             window={window}
                             query={query}
                         />
+                    ) : hasPeople && tab === 'suspicious-activity' ? (
+                        <SuspiciousActivityTab />
                     ) : hasPeople ? (
                         <div className="rounded-2xl border border-dashed border-border px-6 py-12 text-center text-sm font-medium text-muted-foreground">
                             {activeTabLabel} data will appear here.

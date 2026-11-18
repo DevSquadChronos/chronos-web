@@ -14,6 +14,7 @@ use App\Actions\Reports\BuildMeetingTimeCsv;
 use App\Actions\Reports\BuildMeetingTimeReport;
 use App\Actions\Reports\BuildOverviewReport;
 use App\Actions\Reports\BuildReportFilterOptions;
+use App\Actions\Reports\BuildSuspiciousActivityReport;
 use App\Actions\Reports\BuildTodayReport;
 use App\Actions\Reports\DownloadOverviewCsv;
 use App\Actions\Reports\QueryManualEditLog;
@@ -68,6 +69,7 @@ class ReportsController
         BuildManualEditLogEntry $buildManualEditLogEntry,
         BuildEstimatesReport $buildEstimatesReport,
         BuildAppsMeetingsReport $buildAppsMeetingsReport,
+        BuildSuspiciousActivityReport $buildSuspiciousActivityReport,
     ): Response {
         /** @var Organization $organization */
         $organization = tenant();
@@ -101,6 +103,7 @@ class ReportsController
             ...$this->baselineProps($user, $query, $buildActivityBaselineReport),
             ...$this->manualTimeProps($query, $buildManualTimeSummary, $queryManualEditLog, $buildManualEditLogEntry),
             ...$this->appsMeetingsProps($query, $buildAppsMeetingsReport),
+            ...$this->suspiciousActivityProps($query, $buildSuspiciousActivityReport),
         ]);
     }
 
@@ -302,6 +305,18 @@ class ReportsController
         return [
             'manualTimeSummary' => Inertia::defer(fn() => $buildManualTimeSummary->handle($query)->toArray(), 'manual-time'),
             'manualEditLog'     => Inertia::defer(fn() => $this->manualEditLog($query, $queryManualEditLog, $buildManualEditLogEntry), 'manual-time'),
+        ];
+    }
+
+    /** @return array<string, DeferProp> */
+    private function suspiciousActivityProps(ReportQueryDTO $query, BuildSuspiciousActivityReport $buildSuspiciousActivityReport): array
+    {
+        if ($query->tab !== ReportTab::SuspiciousActivity || !$query->hasPeople()) {
+            return [];
+        }
+
+        return [
+            'suspiciousActivity' => Inertia::defer(fn() => $buildSuspiciousActivityReport->handle($query)->toArray(), 'suspicious-activity'),
         ];
     }
 
