@@ -4,11 +4,8 @@ declare(strict_types = 1);
 
 namespace App\Console\Commands;
 
-use App\Jobs\SummarizeActivityWindow;
-use App\Models\Activity;
-use App\Models\ActivitySlot;
+use App\Actions\ActivitySummary\QueueNextSummaryWindow;
 use App\Models\Organization;
-use Carbon\CarbonImmutable;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -19,30 +16,16 @@ use Throwable;
 #[Description('Summarize the newest activity of every organization, starting from its first sample when never summarized')]
 class AdvanceActivitySummary extends Command
 {
-    public const int GRACE_MINUTES = 15;
-
-    private const int MAX_HOURS_PER_RUN = 24;
-
-    public function handle(): int
+    public function handle(QueueNextSummaryWindow $queueNextSummaryWindow): int
     {
-        $until      = ActivitySlot::slotStart(CarbonImmutable::now()->subMinutes(self::GRACE_MINUTES));
         $dispatched = 0;
         $failed     = 0;
 
-        Organization::query()->each(function (Organization $organization) use ($until, &$dispatched, &$failed): void {
+        Organization::query()->each(function (Organization $organization) use ($queueNextSummaryWindow, &$dispatched, &$failed): void {
             try {
-                $from = $organization->run(fn(): ?CarbonImmutable => $this->summarizeFrom($organization));
-
-                if ($from === null || $from->greaterThanOrEqualTo($until)) {
-                    return;
+                if ($organization->run(fn(): bool => $queueNextSummaryWindow->handle($organization))) {
+                    $dispatched++;
                 }
-
-                $to = $until->min($from->addHours(self::MAX_HOURS_PER_RUN));
-
-                $organization->run(function () use ($organization, $from, $to): void {
-                    SummarizeActivityWindow::dispatch($organization->id, $from->toDateTimeString(), $to->toDateTimeString());
-                });
-                $dispatched++;
             } catch (Throwable $exception) {
                 $failed++;
 
@@ -53,25 +36,10 @@ class AdvanceActivitySummary extends Command
             }
         });
 
-        Log::info('activity-summary:advance complete', ['dispatched' => $dispatched, 'failed' => $failed, 'until' => $until->toDateTimeString()]);
+        Log::info('activity-summary:advance complete', ['dispatched' => $dispatched, 'failed' => $failed]);
 
-        $this->info("Dispatched {$dispatched} activity summary window(s) up to {$until->toDateTimeString()}; {$failed} failed.");
+        $this->info("Dispatched {$dispatched} activity summary window(s); {$failed} failed.");
 
         return self::SUCCESS;
-    }
-
-    /**
-     * Where the next window starts: the summarized-until mark, or for an organization never summarized, the slot of its
-     * first activity sample, so its whole history is summarized from the start. Null while it has no activity at all.
-     */
-    private function summarizeFrom(Organization $organization): ?CarbonImmutable
-    {
-        if ($organization->activity_summarized_until !== null) {
-            return $organization->activity_summarized_until;
-        }
-
-        $firstCapturedAt = Activity::query()->min('captured_at');
-
-        return $firstCapturedAt === null ? null : ActivitySlot::slotStart(CarbonImmutable::parse($firstCapturedAt, 'UTC'));
     }
 }

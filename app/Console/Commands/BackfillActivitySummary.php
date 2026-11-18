@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace App\Console\Commands;
 
 use App\Actions\ActivitySummary\BuildActivitySlotRows;
+use App\Actions\ActivitySummary\QueueNextSummaryWindow;
 use App\Jobs\SummarizeActivityWindow;
 use App\Models\Activity;
 use App\Models\ActivitySlot;
@@ -25,7 +26,7 @@ class BackfillActivitySummary extends Command
     {
         $ids     = array_map(intval(...), (array) $this->option('organization'));
         $verify  = (bool) $this->option('verify');
-        $until   = ActivitySlot::slotStart(CarbonImmutable::now()->subMinutes(AdvanceActivitySummary::GRACE_MINUTES));
+        $until   = ActivitySlot::slotStart(CarbonImmutable::now()->subMinutes(QueueNextSummaryWindow::GRACE_MINUTES));
         $results = 0;
 
         Organization::query()->when($ids !== [], fn($query) => $query->whereKey($ids))->each(function (Organization $organization) use ($verify, $until, $buildActivitySlotRows, &$results): void {
