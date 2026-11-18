@@ -19,6 +19,24 @@ export type CaptureResource = {
     thumbnailUrl: string | null;
     keyboardActivityPercent: number | null;
     mouseActivityPercent: number | null;
+    durationSeconds: number;
+    timeEntryId: number;
+    timeEntryTrackedSeconds: number;
+    timeEntryRunning: boolean;
+    timeEntryInPeriod: boolean;
+    keystrokes: number | null;
+    mouseMovements: number | null;
+};
+
+export type ActivityPeak = {
+    keystrokes: number | null;
+    mouseMovements: number | null;
+};
+
+export type ScreencastsDeletedFlash = {
+    ids: number[];
+    count: number;
+    seconds: number;
 };
 
 export type CaptureGroup = {
@@ -33,6 +51,9 @@ export type ScreencastsFilterCounts = {
 
 export type ScreencastsPageProps = {
     members: EditTimeMemberGroups | null;
+    memberName: string;
+    trackedSeconds: number;
+    activityPeaks: Record<string, ActivityPeak>;
     selectedMemberId: number;
     viewerId: number;
     viewingSelf: boolean;
@@ -40,6 +61,7 @@ export type ScreencastsPageProps = {
     view: ScreencastsView;
     rangeStart: string;
     rangeEnd: string;
+    timeWindow: { from: string; to: string; offset?: string } | null;
     maxRangeDays: number;
     tab: ScreencastsTab;
     filterCounts: ScreencastsFilterCounts;

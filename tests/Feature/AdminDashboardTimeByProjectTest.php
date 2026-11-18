@@ -6,6 +6,7 @@ use App\Models\Project;
 use App\Models\TimeEntry;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
+use Carbon\CarbonImmutable;
 
 use function Pest\Laravel\actingAs;
 
@@ -272,4 +273,19 @@ test('a tie at the boundary between the fifth and sixth project is broken alphab
     expect($individualLabels)->toBe(['Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo'])
         ->and($payload[5]['key'])->toBe('other')
         ->and($payload[5]['hours'])->toBe(2.0);
+});
+
+test('a pto entry without a project is listed as pto', function (): void {
+    $this->travelTo(CarbonImmutable::parse('2026-09-15 18:00:00', 'UTC'));
+
+    $user = User::factory()->withOrganization()->create(['timezone' => 'UTC']);
+
+    $user->currentOrganization->run(fn() => TimeEntry::factory()->pto()->forUser($user->id)->create([
+        'started_at' => CarbonImmutable::parse('2026-09-15T06:00:00Z'),
+        'ended_at'   => CarbonImmutable::parse('2026-09-15T14:00:00Z'),
+    ]));
+
+    expect(timeByProjectPayload($user))->toBe([
+        ['key' => '0', 'label' => 'PTO', 'hours' => 8.0, 'percentage' => 100],
+    ]);
 });

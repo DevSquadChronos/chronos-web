@@ -2,6 +2,7 @@
 
 declare(strict_types = 1);
 
+use App\Enums\MeetingApp;
 use App\Enums\TimeEntryAdjustmentAction;
 use App\Enums\TrackingSessionStatus;
 use App\Enums\TrackingSubmissionStatus;
@@ -21,15 +22,18 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
+// Payloads are built from now(); a second ticking between two of them would change the period start and create a new entry.
+beforeEach(fn() => $this->freezeSecond());
+
 function processDrain(Organization $organization, string $clientSessionId): void
 {
     $organization->run(fn() => new ProcessTrackingSubmissions($organization->id, $clientSessionId)->handle());
 }
 
 /** @return array<string, mixed> */
-function processSessionPayload(int $taskId, string $clientSessionId, string $status, ?CarbonImmutable $endedAt = null): array
+function processSessionPayload(int $taskId, string $clientSessionId, string $status, ?CarbonImmutable $endedAt = null, ?CarbonImmutable $startedAt = null): array
 {
-    $startedAt = CarbonImmutable::now()->subMinutes(30)->startOfSecond();
+    $startedAt ??= CarbonImmutable::now()->subMinutes(30)->startOfSecond();
 
     return [
         'client_session_id' => $clientSessionId,
@@ -122,6 +126,29 @@ test('an activity submission is recorded once even when the same capture arrives
         expect(Activity::query()->count())->toBe(1)
             ->and($first->fresh()->status)->toBe(TrackingSubmissionStatus::Processed)
             ->and($second->fresh()->status)->toBe(TrackingSubmissionStatus::Processed);
+    });
+});
+
+test('an activity submission with counts stores the keystrokes and mouse movements', function (): void {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+    $session      = $organization->run(fn(): TrackingSession => TrackingSession::factory()->startedBy($member)->create());
+
+    processSubmit($organization, $member, 'activity', $session->client_session_id, [
+        'mouse_activity_percent'    => 40,
+        'keyboard_activity_percent' => 20,
+        'keystrokes'                => 57,
+        'mouse_movements'           => 210,
+        'captured_at'               => now()->startOfSecond()->toIso8601String(),
+    ]);
+
+    processDrain($organization, $session->client_session_id);
+
+    $organization->run(function (): void {
+        $activity = Activity::query()->sole();
+
+        expect($activity->keystrokes)->toBe(57)
+            ->and($activity->mouse_movements)->toBe(210);
     });
 });
 
@@ -247,6 +274,66 @@ test('a screenshot accepted right after its session is recorded against the peri
     Storage::disk(config('filesystems.default'))->assertExists($path);
 });
 
+/** @param array<int, array{minutesAgo: int, keystrokes: ?int, mouseMovements: ?int}> $samples */
+function processScreenshotAfterActivity(array $samples): Screenshot
+{
+    Storage::fake(config('filesystems.default'));
+
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+    $clientId     = Str::uuid()->toString();
+    $taskId       = taskReachableBy($organization, $member);
+    $path         = 'org/screenshot/capture.png';
+
+    Storage::disk(config('filesystems.default'))->put($path, 'image');
+
+    processSubmit($organization, $member, 'session', $clientId, processSessionPayload($taskId, $clientId, 'running'));
+
+    foreach ($samples as $sample) {
+        processSubmit($organization, $member, 'activity', $clientId, [
+            'mouse_activity_percent'    => 40,
+            'keyboard_activity_percent' => 20,
+            'keystrokes'                => $sample['keystrokes'],
+            'mouse_movements'           => $sample['mouseMovements'],
+            'captured_at'               => now()->subMinutes($sample['minutesAgo'])->startOfSecond()->toIso8601String(),
+        ]);
+    }
+
+    processSubmit($organization, $member, 'screenshot', $clientId, [
+        'client_id'     => $captureId = Str::uuid()->toString(),
+        'captured_at'   => now()->subMinutes(10)->startOfSecond()->toIso8601String(),
+        'display_index' => 0,
+        'disk'          => config('filesystems.default'),
+        'path'          => $path,
+    ]);
+
+    processDrain($organization, $clientId);
+
+    return $organization->run(fn(): Screenshot => Screenshot::query()->where('client_id', $captureId)->sole());
+}
+
+test('a screenshot sums the counts of the activity samples in its capture window', function (): void {
+    $screenshot = processScreenshotAfterActivity([
+        ['minutesAgo' => 25, 'keystrokes' => 1000, 'mouseMovements' => 1000],
+        ['minutesAgo' => 15, 'keystrokes' => 120, 'mouseMovements' => 300],
+        ['minutesAgo' => 12, 'keystrokes' => 80, 'mouseMovements' => null],
+    ]);
+
+    expect($screenshot->keystrokes)->toBe(200)
+        ->and($screenshot->mouse_movements)->toBe(300);
+});
+
+test('a screenshot whose window has no counted activity keeps null counts but still gets percentages', function (): void {
+    $screenshot = processScreenshotAfterActivity([
+        ['minutesAgo' => 15, 'keystrokes' => null, 'mouseMovements' => null],
+    ]);
+
+    expect($screenshot->keystrokes)->toBeNull()
+        ->and($screenshot->mouse_movements)->toBeNull()
+        ->and($screenshot->mouse_activity_percent)->toBe(40)
+        ->and($screenshot->keyboard_activity_percent)->toBe(20);
+});
+
 test('a screenshot that falls in no period fails and its stored image is removed', function (): void {
     Storage::fake(config('filesystems.default'));
 
@@ -365,13 +452,14 @@ test('pausing a session notifies the member that its entry was updated', functio
     $member       = activeMemberOf($organization);
     $clientId     = Str::uuid()->toString();
     $taskId       = taskReachableBy($organization, $member);
+    $startedAt    = CarbonImmutable::now()->subMinutes(30)->startOfSecond();
 
-    processSubmit($organization, $member, 'session', $clientId, processSessionPayload($taskId, $clientId, 'running'));
+    processSubmit($organization, $member, 'session', $clientId, processSessionPayload($taskId, $clientId, 'running', startedAt: $startedAt));
     processDrain($organization, $clientId);
 
     Event::fake([TimeEntryChanged::class]);
 
-    processSubmit($organization, $member, 'session', $clientId, processSessionPayload($taskId, $clientId, 'paused', CarbonImmutable::now()->subMinutes(5)->startOfSecond()));
+    processSubmit($organization, $member, 'session', $clientId, processSessionPayload($taskId, $clientId, 'paused', CarbonImmutable::now()->subMinutes(5)->startOfSecond(), $startedAt));
     processDrain($organization, $clientId);
 
     assertTrackingChangeNotified($member, $organization, TimeEntryAdjustmentAction::Updated);
@@ -462,15 +550,16 @@ test('a session whose only entry was manually adjusted does not notify', functio
     $member       = activeMemberOf($organization);
     $clientId     = Str::uuid()->toString();
     $taskId       = taskReachableBy($organization, $member);
+    $startedAt    = CarbonImmutable::now()->subMinutes(30)->startOfSecond();
 
-    processSubmit($organization, $member, 'session', $clientId, processSessionPayload($taskId, $clientId, 'running'));
+    processSubmit($organization, $member, 'session', $clientId, processSessionPayload($taskId, $clientId, 'running', startedAt: $startedAt));
     processDrain($organization, $clientId);
 
     $organization->run(fn() => TimeEntry::query()->sole()->forceFill(['manually_adjusted_at' => now()])->save());
 
     Event::fake([TimeEntryChanged::class]);
 
-    processSubmit($organization, $member, 'session', $clientId, processSessionPayload($taskId, $clientId, 'paused', CarbonImmutable::now()->subMinutes(5)->startOfSecond()));
+    processSubmit($organization, $member, 'session', $clientId, processSessionPayload($taskId, $clientId, 'paused', CarbonImmutable::now()->subMinutes(5)->startOfSecond(), $startedAt));
     processDrain($organization, $clientId);
 
     Event::assertNotDispatched(TimeEntryChanged::class);
@@ -547,4 +636,53 @@ test('a queued session on a jira task that a sync retired is still recorded', fu
 
     $organization->run(fn() => expect($submission->fresh()->status)->toBe(TrackingSubmissionStatus::Processed)
         ->and(TimeEntry::query()->where('task_id', $taskId)->count())->toBe(1));
+});
+
+test('an activity submission with a meeting app stores it', function (): void {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+    $session      = $organization->run(fn(): TrackingSession => TrackingSession::factory()->startedBy($member)->create());
+
+    processSubmit($organization, $member, 'activity', $session->client_session_id, [
+        'mouse_activity_percent'    => 0,
+        'keyboard_activity_percent' => 0,
+        'meeting_app'               => MeetingApp::SlackHuddle->value,
+        'captured_at'               => now()->startOfSecond()->toIso8601String(),
+    ]);
+
+    processDrain($organization, $session->client_session_id);
+
+    $organization->run(fn() => expect(Activity::query()->sole()->meeting_app)->toBe(MeetingApp::SlackHuddle));
+});
+
+test('an activity submission queued before meeting apps existed stores none', function (): void {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+    $session      = $organization->run(fn(): TrackingSession => TrackingSession::factory()->startedBy($member)->create());
+
+    processSubmit($organization, $member, 'activity', $session->client_session_id, [
+        'mouse_activity_percent'    => 40,
+        'keyboard_activity_percent' => 20,
+        'captured_at'               => now()->startOfSecond()->toIso8601String(),
+    ]);
+
+    processDrain($organization, $session->client_session_id);
+
+    $organization->run(fn() => expect(Activity::query()->sole()->meeting_app)->toBeNull());
+});
+
+test('a second capture of the same minute does not replace the stored meeting app', function (): void {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+    $session      = $organization->run(fn(): TrackingSession => TrackingSession::factory()->startedBy($member)->create());
+    $capturedAt   = now()->startOfSecond()->toIso8601String();
+    $sample       = ['mouse_activity_percent' => 0, 'keyboard_activity_percent' => 0, 'captured_at' => $capturedAt];
+
+    processSubmit($organization, $member, 'activity', $session->client_session_id, $sample + ['meeting_app' => MeetingApp::Zoom->value]);
+    processSubmit($organization, $member, 'activity', $session->client_session_id, $sample + ['meeting_app' => MeetingApp::SlackHuddle->value]);
+
+    processDrain($organization, $session->client_session_id);
+
+    $organization->run(fn() => expect(Activity::query()->count())->toBe(1)
+        ->and(Activity::query()->sole()->meeting_app)->toBe(MeetingApp::Zoom));
 });

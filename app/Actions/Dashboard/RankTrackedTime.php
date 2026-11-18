@@ -16,7 +16,7 @@ class RankTrackedTime
     /** @return array{totalSeconds: int, slices: array<int, array{key: string, label: string, seconds: int, percentage: int}>} */
     public function projects(TimeEntriesBuilder $entries): array
     {
-        /** @var Collection<int, object{project_id: int|string, seconds: int|string}> $totals */
+        /** @var Collection<int, object{project_id: int|string|null, seconds: int|string}> $totals */
         $totals = $entries
             ->toBase()
             ->select('project_id')
@@ -34,7 +34,7 @@ class RankTrackedTime
         $ranked = $totals
             ->map(fn(object $row) => [
                 'key'     => (string) $row->project_id,
-                'label'   => $labels[(int) $row->project_id] ?? 'Unknown',
+                'label'   => $row->project_id === null ? 'PTO' : ($labels[(int) $row->project_id] ?? 'Unknown'),
                 'seconds' => (int) $row->seconds,
             ])
             ->sort(fn(array $a, array $b) => $b['seconds'] <=> $a['seconds'] ?: $a['label'] <=> $b['label'])
@@ -55,7 +55,7 @@ class RankTrackedTime
     /** @return array{tasks: array<int, array{key: string, title: ?string, projectId: int, projectName: string, seconds: int}>} */
     public function tasks(TimeEntriesBuilder $entries): array
     {
-        /** @var Collection<int, object{project_id: int|string, task_id: int|string|null, seconds: int|string}> $totals */
+        /** @var Collection<int, object{project_id: int|string|null, task_id: int|string|null, seconds: int|string}> $totals */
         $totals = $entries
             ->toBase()
             ->select('project_id', 'task_id')
@@ -82,7 +82,7 @@ class RankTrackedTime
                     'key'         => "{$projectId}:" . ($taskId ?? 'none'),
                     'title'       => $taskId === null ? null : ($taskTitles[$taskId] ?? null),
                     'projectId'   => $projectId,
-                    'projectName' => $projectNames[$projectId] ?? 'Unknown',
+                    'projectName' => $row->project_id === null ? 'PTO' : ($projectNames[$projectId] ?? 'Unknown'),
                     'seconds'     => (int) $row->seconds,
                 ];
             })

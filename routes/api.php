@@ -4,18 +4,22 @@ declare(strict_types = 1);
 
 use App\Http\Controllers\Api\ActiveTrackingSessionController;
 use App\Http\Controllers\Api\Auth\DesktopTokenController;
-use App\Http\Controllers\Api\Auth\GoogleExchangeController;
-use App\Http\Controllers\Api\Auth\LoginController;
 use App\Http\Controllers\Api\Auth\LogoutController;
 use App\Http\Controllers\Api\Auth\MeController;
 use App\Http\Controllers\Api\Auth\SigningKeyController;
+use App\Http\Controllers\Api\CalendarEventsController;
 use App\Http\Controllers\Api\DestroyTimeboxController;
+use App\Http\Controllers\Api\External\EditTimeController as ExternalEditTimeController;
+use App\Http\Controllers\Api\External\StatsController as ExternalStatsController;
+use App\Http\Controllers\Api\External\UsersController as ExternalUsersController;
+use App\Http\Controllers\Api\External\WorklogController as ExternalWorklogController;
 use App\Http\Controllers\Api\MonitoringSettingsController;
 use App\Http\Controllers\Api\OrganizationsController;
 use App\Http\Controllers\Api\PinTaskController;
 use App\Http\Controllers\Api\ProjectsController;
 use App\Http\Controllers\Api\RecordTimeboxNotificationController;
 use App\Http\Controllers\Api\StoreActivityController;
+use App\Http\Controllers\Api\StoreAppUsageController;
 use App\Http\Controllers\Api\StoreGitRemoteEventController;
 use App\Http\Controllers\Api\StoreTaskController;
 use App\Http\Controllers\Api\StoreTimeboxController;
@@ -29,17 +33,10 @@ use App\Http\Controllers\Api\UpdateTimeboxController;
 use App\Http\Controllers\Api\UpdateTimeReportController;
 use App\Http\Controllers\Api\UploadScreenshotController;
 use App\Http\Controllers\Api\UpsertTrackingSessionController;
+use App\Http\Middleware\AuthenticateExternalApiKey;
 use App\Http\Middleware\InitializeTenancyFromRouteOrganization;
 use App\Http\Middleware\ValidatePayloadSignature;
 use Illuminate\Support\Facades\Route;
-
-Route::post('auth/login', LoginController::class)
-    ->middleware('throttle:api-login')
-    ->name('api.auth.login');
-
-Route::post('auth/google/exchange', [GoogleExchangeController::class, 'exchange'])
-    ->middleware('throttle:google-exchange')
-    ->name('api.auth.google.exchange');
 
 Route::post('auth/desktop/token', DesktopTokenController::class)
     ->middleware('throttle:desktop-token')
@@ -53,6 +50,10 @@ Route::middleware('auth:sanctum')->group(function (): void {
         ->name('api.auth.signing-key');
 
     Route::post('auth/logout', LogoutController::class)->name('api.auth.logout');
+
+    Route::get('calendar/events', CalendarEventsController::class)
+        ->middleware('throttle:tracker-read')
+        ->name('api.calendar.events.index');
 
     Route::prefix('organizations')
         ->name('api.organizations.')
@@ -125,6 +126,9 @@ Route::middleware('auth:sanctum')->group(function (): void {
                                 Route::post('{clientSessionId}/activity', StoreActivityController::class)
                                     ->name('activity.store');
 
+                                Route::post('{clientSessionId}/app-usage', StoreAppUsageController::class)
+                                    ->name('app-usage.store');
+
                                 Route::patch('{clientSessionId}/time', UpdateTimeReportController::class)
                                     ->name('time.update');
                             });
@@ -141,3 +145,13 @@ Route::middleware('auth:sanctum')->group(function (): void {
                 });
         });
 });
+
+Route::prefix('external')
+    ->name('api.external.')
+    ->middleware(['throttle:external-api', AuthenticateExternalApiKey::class])
+    ->group(function (): void {
+        Route::get('users', ExternalUsersController::class)->name('users.index');
+        Route::get('activity/worklog', ExternalWorklogController::class)->name('activity.worklog');
+        Route::post('activity/edit-time', ExternalEditTimeController::class)->name('activity.edit-time');
+        Route::get('stats/total', ExternalStatsController::class)->name('stats.total');
+    });

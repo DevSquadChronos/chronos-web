@@ -40,7 +40,7 @@ class UserDashboardWidgets
         };
     }
 
-    /** @return array{trackedSeconds: int, weekSeconds: int, dailyAverageSeconds: int, manualSeconds: int, idleSeconds: int} */
+    /** @return array{trackedSeconds: int, weekSeconds: int, dailyAverageSeconds: int, manualSeconds: int, idleSeconds: int, meetingSeconds: int} */
     public function summary(User $user, DashboardWindowDTO $window): array
     {
         $today     = CarbonImmutable::now($window->timezone)->startOfDay();
@@ -70,6 +70,7 @@ class UserDashboardWidgets
             'dailyAverageSeconds' => $trackedDays === 0 ? 0 : intdiv($measured['trackedSeconds'], $trackedDays),
             'manualSeconds'       => $measured['manualSeconds'],
             'idleSeconds'         => $measured['idleSeconds'],
+            'meetingSeconds'      => $measured['meetingSeconds'],
         ];
     }
 
@@ -159,7 +160,7 @@ class UserDashboardWidgets
                 'startedAt'          => $entry->started_at->toIso8601ZuluString('millisecond'),
                 'endedAt'            => $endedAt->toIso8601ZuluString('millisecond'),
                 'isManuallyAdjusted' => $entry->isManuallyAdjusted(),
-                'label'              => $entry->project->name,
+                'label'              => $entry->project->name ?? __('PTO'),
             ];
         }
 

@@ -76,7 +76,7 @@ export default function TeamDashboard() {
         <>
             <Head title="Dashboard" />
 
-            <div className="flex flex-col gap-5 pt-7 pr-8 pb-7 pl-5 font-sans">
+            <div className="flex flex-col gap-4">
                 <DashboardHeader
                     current="team"
                     organization={organization}
@@ -109,6 +109,7 @@ export default function TeamDashboard() {
                             trackedSeconds={0}
                             manualSeconds={0}
                             idleSeconds={0}
+                            meetingSeconds={0}
                             trackedCaption=""
                         />
                     }
@@ -207,4 +208,4 @@ export default function TeamDashboard() {
     );
 }
 
-TeamDashboard.layout = { fullWidth: true, scene: true };
+TeamDashboard.layout = { scene: true };

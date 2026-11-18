@@ -45,7 +45,7 @@ class TasksController
     {
         $requesters = User::query()
             ->whereKey($tasks->pluck('requested_by_user_id')->filter()->unique())
-            ->get(['id', 'name', 'avatar'])
+            ->get(['id', 'name', 'avatar', 'avatar_path'])
             ->keyBy('id');
 
         $tasks->each(fn(Task $task) => $task->setAttribute(

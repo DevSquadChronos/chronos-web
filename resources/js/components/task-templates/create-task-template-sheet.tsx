@@ -70,12 +70,14 @@ export default function CreateTaskTemplateSheet({
     const [tasks, setTasks] = useState<TaskRow[]>([{ ...EMPTY_ROW }]);
     const [processing, setProcessing] = useState(false);
     const [errors, setErrors] = useState<Errors>({});
+    const [nameError, setNameError] = useState<string | undefined>(undefined);
 
     function reset() {
         setName('');
         setDescription('');
         setTasks([{ ...EMPTY_ROW }]);
         setErrors({});
+        setNameError(undefined);
     }
 
     function handleOpenChange(nextOpen: boolean) {
@@ -161,15 +163,27 @@ export default function CreateTaskTemplateSheet({
                         </Label>
                         <Input
                             id="create-task-template-name"
+                            maxLength={255}
                             type="text"
                             required
                             autoFocus
                             value={name}
-                            onChange={(event) => setName(event.target.value)}
+                            onChange={(event) => {
+                                setName(event.target.value);
+
+                                if (nameError) {
+                                    setNameError(undefined);
+                                }
+                            }}
+                            onBlur={() => {
+                                if (!name.trim()) {
+                                    setNameError('Name is required.');
+                                }
+                            }}
                             placeholder="Bug Triage"
-                            aria-invalid={Boolean(errors.name)}
+                            aria-invalid={Boolean(nameError ?? errors.name)}
                         />
-                        <InputError message={errors.name} />
+                        <InputError message={nameError ?? errors.name} />
                     </div>
 
                     <div className="grid gap-2">
@@ -181,6 +195,7 @@ export default function CreateTaskTemplateSheet({
                         </Label>
                         <Textarea
                             id="create-task-template-description"
+                            maxLength={1000}
                             rows={3}
                             value={description}
                             onChange={(event) =>
@@ -207,6 +222,7 @@ export default function CreateTaskTemplateSheet({
                                     <Input
                                         type="text"
                                         value={task.title}
+                                        maxLength={255}
                                         onChange={(event) =>
                                             updateTask(
                                                 index,
@@ -236,6 +252,7 @@ export default function CreateTaskTemplateSheet({
                                 <Textarea
                                     rows={2}
                                     value={task.description}
+                                    maxLength={1000}
                                     onChange={(event) =>
                                         updateTask(
                                             index,

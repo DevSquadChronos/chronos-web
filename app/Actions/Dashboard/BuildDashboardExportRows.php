@@ -19,7 +19,7 @@ class BuildDashboardExportRows
 
     public const array TEAM_HEADER = ['Person', ...self::USER_HEADER];
 
-    private const array FORMULA_TRIGGERS = ['=', '+', '-', '@', "\t", "\r"];
+    public const array FORMULA_TRIGGERS = ['=', '+', '-', '@', "\t", "\r"];
 
     /**
      * @param array<int, int> $userIds
@@ -86,12 +86,12 @@ class BuildDashboardExportRows
             $startedAt->format('H:i'),
             $endedAt->copy()->setTimezone($timezone)->format('H:i'),
             $this->duration($entry->tracked_seconds),
-            $this->escapeFormula($entry->project->name),
-            $this->escapeFormula($entry->task->title ?? 'No task'),
+            self::escapeFormula($entry->project->name ?? __('PTO')),
+            self::escapeFormula($entry->task->title ?? 'No task'),
             $entry->isManuallyAdjusted() ? 'Manually adjusted' : 'Worked',
         ];
 
-        return $includePerson ? [$this->escapeFormula($entry->user->name), ...$row] : $row;
+        return $includePerson ? [self::escapeFormula($entry->user->name), ...$row] : $row;
     }
 
     private function duration(int $seconds): string
@@ -99,7 +99,7 @@ class BuildDashboardExportRows
         return sprintf('%d:%02d:%02d', intdiv($seconds, 3600), intdiv($seconds % 3600, 60), $seconds % 60);
     }
 
-    private function escapeFormula(string $value): string
+    public static function escapeFormula(string $value): string
     {
         return in_array(mb_substr($value, 0, 1), self::FORMULA_TRIGGERS, true) ? "'" . $value : $value;
     }

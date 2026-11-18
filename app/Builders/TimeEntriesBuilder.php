@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Builders;
 
+use App\Enums\TimeEntrySource;
 use App\Models\TimeEntry;
 use App\Models\TimeEntryAdjustment;
 use Carbon\CarbonInterface;
@@ -24,6 +25,18 @@ class TimeEntriesBuilder extends Builder
             ->orderBy('id');
     }
 
+    public function carriedInto(int $userId, CarbonInterface $from, CarbonInterface $to): self
+    {
+        $format = $this->getModel()->getDateFormat();
+
+        return $this
+            ->where('user_id', $userId)
+            ->where('started_at', '<', $from->format($format))
+            ->where('ended_at', '>', $from->format($format))
+            ->where('ended_at', '<=', $to->format($format))
+            ->orderByDesc('ended_at');
+    }
+
     /**
      * @param array<int, int> $userIds
      * @param ?array<int, int> $projectIds
@@ -37,6 +50,44 @@ class TimeEntriesBuilder extends Builder
             ->where('started_at', '>=', $from->format($format))
             ->where('started_at', '<', $to->format($format))
             ->when($projectIds !== null, fn(self $query) => $query->whereIn('project_id', $projectIds ?? []));
+    }
+
+    public function pto(): self
+    {
+        return $this->where('source', TimeEntrySource::Pto->value);
+    }
+
+    public function withoutPto(): self
+    {
+        return $this->where('source', '!=', TimeEntrySource::Pto->value);
+    }
+
+    /**
+     * Entries that start inside the day, plus finished entries that started earlier and run past its start.
+     *
+     * With $keepUnassigned, entries that belong to no project (a PTO) stay in even when the projects are restricted.
+     *
+     * @param array<int, int> $userIds
+     * @param ?array<int, int> $projectIds
+     */
+    public function touchingDay(array $userIds, CarbonInterface $from, CarbonInterface $to, ?array $projectIds = null, bool $keepUnassigned = false): self
+    {
+        $format = $this->getModel()->getDateFormat();
+
+        return $this
+            ->whereIn('user_id', $userIds)
+            ->where(fn(self $query) => $query
+                ->where(fn(self $started) => $started
+                    ->where('started_at', '>=', $from->format($format))
+                    ->where('started_at', '<', $to->format($format)))
+                ->orWhere(fn(self $carried) => $carried
+                    ->where('started_at', '<', $from->format($format))
+                    ->where('ended_at', '>', $from->format($format))))
+            ->when($projectIds !== null, fn(self $query) => $query->where(fn(self $scoped) => $scoped
+                ->whereIn('project_id', $projectIds ?? [])
+                ->when($keepUnassigned, fn(self $unassigned) => $unassigned->orWhereNull('project_id'))))
+            ->orderBy('started_at')
+            ->orderBy('id');
     }
 
     public function withLatestAdjustment(): self

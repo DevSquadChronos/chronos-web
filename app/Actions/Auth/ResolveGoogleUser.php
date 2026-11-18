@@ -10,7 +10,7 @@ use Laravel\Socialite\Contracts\User as SocialiteUser;
 
 class ResolveGoogleUser
 {
-    public function handle(SocialiteUser $googleUser, bool $createIfMissing): ?User
+    public function handle(SocialiteUser $googleUser): ?User
     {
         if (!$this->isEmailVerified($googleUser)) {
             return null;
@@ -33,10 +33,6 @@ class ResolveGoogleUser
             ]);
 
             return $user;
-        }
-
-        if (!$createIfMissing) {
-            return null;
         }
 
         return User::query()->create([

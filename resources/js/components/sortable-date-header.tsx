@@ -23,14 +23,12 @@ export default function SortableDateHeader({
             <button
                 type="button"
                 onClick={onToggle}
-                className="inline-flex items-center gap-1.5 hover:text-foreground"
+                className="inline-flex items-center gap-1.5 text-white hover:text-white/80"
             >
                 {label}
                 <Icon
                     className={
-                        direction
-                            ? 'size-3.5'
-                            : 'size-3.5 text-muted-foreground/50'
+                        direction ? 'size-3.5' : 'size-3.5 text-white/50'
                     }
                 />
             </button>

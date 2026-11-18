@@ -83,7 +83,7 @@ test('a screencast carries the capture fields and the person', function (): void
 
     $item = teamDashboardSlot($lead, 'recentScreencasts')['data'][0];
 
-    expect(array_keys($item))->toBe(['id', 'displayIndex', 'capturedAt', 'thumbnailUrl', 'keyboardActivityPercent', 'mouseActivityPercent', 'person'])
+    expect(array_keys($item))->toBe(['id', 'displayIndex', 'capturedAt', 'thumbnailUrl', 'keyboardActivityPercent', 'mouseActivityPercent', 'durationSeconds', 'keystrokes', 'mouseMovements', 'person'])
         ->and($item['id'])->toBe($capture->id)
         ->and($item['capturedAt'])->toBe('2026-10-07T08:10:00.000Z')
         ->and($item['thumbnailUrl'])->toContain('screenshots/example.png?expiration=')
@@ -189,4 +189,19 @@ test('a screencast from another organization never appears, even for a shared us
     leadEveryProject($lead);
 
     expect(teamScreencastIds($lead))->toBe([$kept->id]);
+});
+
+test('a screencast person carries the uploaded icon instead of the google photo', function (): void {
+    $lead         = teamScreencastsLead();
+    $organization = $lead->currentOrganization;
+    $person       = activeMemberOf($organization);
+    giveUploadedIcon($person);
+
+    teamCapture($organization, $person, '2026-10-07 08:10:00');
+
+    leadEveryProject($lead);
+
+    $item = teamDashboardSlot($lead, 'recentScreencasts')['data'][0];
+
+    expectUploadedIcon($item['person']['avatar']);
 });

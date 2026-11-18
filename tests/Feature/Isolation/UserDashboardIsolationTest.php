@@ -32,6 +32,7 @@ function seedUserDashboardOrganization(Organization $organization, User $user, s
 
         foreach (range(1, $idleSamples) as $minute) {
             Activity::factory()->forSession($session)->idle()->at($startedAt->addMinutes($minute))->create();
+            Activity::factory()->forSession($session)->idle()->inMeeting()->at($startedAt->addMinutes(4 + $minute))->create();
         }
 
         return Screenshot::factory()->create(['time_entry_id' => $entry->id, 'captured_at' => $startedAt->addMinutes(5)])->id;
@@ -57,7 +58,8 @@ test('the user dashboard of one organization shows none of the user data from an
     $summary = userDashboardSlot($user, 'summary', organization: $a);
 
     expect($summary['trackedSeconds'])->toBe(600)
-        ->and($summary['idleSeconds'])->toBe(60);
+        ->and($summary['idleSeconds'])->toBe(60)
+        ->and($summary['meetingSeconds'])->toBe(60);
 
     $bands = userDashboardSlot($user, 'timeline', organization: $a)['days'][0]['bands'];
 

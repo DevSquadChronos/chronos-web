@@ -32,6 +32,7 @@ class MonitoringMemberResource extends JsonResource
         return [
             'id'       => $member->id,
             'name'     => $member->name,
+            'avatar'   => $member->avatar,
             'email'    => $member->email,
             'roleName' => $this->role?->label(),
             ...new MemberMonitoringResource($member, $this->role)->resolve(),

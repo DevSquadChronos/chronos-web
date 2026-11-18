@@ -54,7 +54,7 @@ export default function DeleteUser({ hasPassword }: Props) {
     }
 
     return (
-        <div className="flex h-[100px] shrink-0 items-center justify-between gap-4 self-stretch">
+        <div className="flex shrink-0 flex-col items-start gap-4 self-stretch sm:min-h-[100px] sm:flex-row sm:items-center sm:justify-between">
             <div className="space-y-0.5">
                 <p className="text-sm font-medium">Delete your account</p>
                 <p className="text-sm text-slate-600 dark:text-slate-300">
