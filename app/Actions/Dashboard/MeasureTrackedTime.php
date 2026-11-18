@@ -25,18 +25,18 @@ class MeasureTrackedTime
      * @param array<int, int> $userIds
      * @param ?array<int, int> $projectIds
      * @param bool $includeRunning Counts a running entry's elapsed time and its activity; the External API only reports finished entries.
-     * @param bool $withIdle Skips the activity scan when the caller measures idle time itself; idleSeconds is then 0.
+     * @param bool $withActivity Skips the activity scan when the caller measures idle and meeting time itself; idleSeconds and meetingSeconds are then 0.
      *
-     * @return array<int, array{trackedSeconds: int, manualSeconds: int, idleSeconds: int}>
+     * @return array<int, array{trackedSeconds: int, manualSeconds: int, idleSeconds: int, meetingSeconds: int}>
      */
-    public function perPerson(array $userIds, DashboardWindowDTO $window, ?array $projectIds = null, bool $includeRunning = true, bool $withPto = true, bool $withIdle = true): array
+    public function perPerson(array $userIds, DashboardWindowDTO $window, ?array $projectIds = null, bool $includeRunning = true, bool $withPto = true, bool $withActivity = true): array
     {
         if ($userIds === []) {
             return [];
         }
 
-        $totals      = $this->totals($userIds, $window, $projectIds, $includeRunning, $withPto);
-        $idleSeconds = $withIdle ? $this->idleSeconds($userIds, $window, $projectIds, $includeRunning) : [];
+        $totals          = $this->totals($userIds, $window, $projectIds, $includeRunning, $withPto);
+        $activitySeconds = $withActivity ? $this->activitySeconds($userIds, $window, $projectIds, $includeRunning) : [];
 
         $measured = [];
 
@@ -46,7 +46,8 @@ class MeasureTrackedTime
             $measured[$userId] = [
                 'trackedSeconds' => $trackedSeconds,
                 'manualSeconds'  => (int) ($totals->get($userId)->manual_seconds ?? 0),
-                'idleSeconds'    => max(0, min((int) round($idleSeconds[$userId] ?? 0.0), $trackedSeconds)),
+                'idleSeconds'    => max(0, min((int) round($activitySeconds[$userId]['idleSeconds'] ?? 0.0), $trackedSeconds)),
+                'meetingSeconds' => max(0, min((int) round($activitySeconds[$userId]['meetingSeconds'] ?? 0.0), $trackedSeconds)),
             ];
         }
 
@@ -84,9 +85,9 @@ class MeasureTrackedTime
      * @param array<int, int> $userIds
      * @param ?array<int, int> $projectIds
      *
-     * @return array<int, float>
+     * @return array<int, array{idleSeconds: float, meetingSeconds: float}>
      */
-    private function idleSeconds(array $userIds, DashboardWindowDTO $window, ?array $projectIds, bool $includeRunning): array
+    private function activitySeconds(array $userIds, DashboardWindowDTO $window, ?array $projectIds, bool $includeRunning): array
     {
         /** @var Organization $organization */
         $organization = tenant();
@@ -101,7 +102,7 @@ class MeasureTrackedTime
             $window->to,
             fn(Builder $slots) => $slots
                 ->whereRaw("{$inProjects} AND {$covered}", [...$projectBindings, ...$coveredBindings])
-                ->selectRaw('user_id, SUM(idle_units) as idle_units')
+                ->selectRaw('user_id, SUM(idle_units) as idle_units, SUM(meeting_samples) as meeting_samples')
                 ->groupBy('user_id'),
             $includeRunning,
             byHour: true,
@@ -109,10 +110,13 @@ class MeasureTrackedTime
 
         return DB::query()
             ->fromSub($parts, 'parts')
-            ->selectRaw('user_id, COALESCE(SUM(idle_units), 0) * ? / 100 as idle_seconds', [self::ACTIVITY_SAMPLE_SECONDS])
+            ->selectRaw('user_id, COALESCE(SUM(idle_units), 0) * ? / 100 as idle_seconds, COALESCE(SUM(meeting_samples), 0) * ? as meeting_seconds', [self::ACTIVITY_SAMPLE_SECONDS, self::ACTIVITY_SAMPLE_SECONDS])
             ->groupBy('user_id')
             ->get()
-            ->mapWithKeys(fn(object $row) => [(int) $row->user_id => (float) $row->idle_seconds])
+            ->mapWithKeys(fn(object $row) => [(int) $row->user_id => [
+                'idleSeconds'    => (float) $row->idle_seconds,
+                'meetingSeconds' => (float) $row->meeting_seconds,
+            ]])
             ->all();
     }
 }

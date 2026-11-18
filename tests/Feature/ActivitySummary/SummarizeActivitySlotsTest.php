@@ -3,6 +3,8 @@
 declare(strict_types = 1);
 
 use App\Actions\ActivitySummary\SummarizeActivitySlots;
+use App\Enums\MeetingApp;
+use App\Models\Activity;
 use App\Models\ActivitySlot;
 use App\Models\Organization;
 use App\Models\Project;
@@ -41,6 +43,7 @@ function slotRows(Organization $organization, User $person): array
             'activity'  => $slot->activity_sum,
             'idle'      => $slot->idle_units,
             'zero'      => $slot->zero_samples,
+            'meeting'   => $slot->meeting_samples,
         ])
         ->all());
 }
@@ -57,8 +60,23 @@ test('samples are grouped into 5-minute UTC slots with their activity, idle unit
     summarizeSlots($organization, [$person->id]);
 
     expect(slotRows($organization, $person))->toBe([
-        ['slot' => '10:00', 'project' => $apollo->id, 'covered' => true, 'covering' => $apollo->id, 'in_period' => true, 'samples' => 5, 'activity' => 300, 'idle' => 200, 'zero' => 0],
-        ['slot' => '10:05', 'project' => $apollo->id, 'covered' => true, 'covering' => $apollo->id, 'in_period' => true, 'samples' => 3, 'activity' => 120, 'idle' => 180, 'zero' => 1],
+        ['slot' => '10:00', 'project' => $apollo->id, 'covered' => true, 'covering' => $apollo->id, 'in_period' => true, 'samples' => 5, 'activity' => 300, 'idle' => 200, 'zero' => 0, 'meeting' => 0],
+        ['slot' => '10:05', 'project' => $apollo->id, 'covered' => true, 'covering' => $apollo->id, 'in_period' => true, 'samples' => 3, 'activity' => 120, 'idle' => 180, 'zero' => 1, 'meeting' => 0],
+    ]);
+});
+
+test('samples captured during a meeting count as activity and meeting time, never as idle', function (): void {
+    ['organization' => $organization, 'project' => $apollo] = reportsOrganization();
+    $person                                                 = reportsMember($organization, 'Sam Slots');
+    $session                                                = baselineSession($organization, $person, $apollo);
+
+    trackActivity($session, '2026-10-20 10:00', 5, 0);
+    $organization->run(fn() => Activity::query()->where('captured_at', '>=', '2026-10-20 10:02:00')->update(['meeting_app' => MeetingApp::Zoom]));
+
+    summarizeSlots($organization, [$person->id]);
+
+    expect(slotRows($organization, $person))->toBe([
+        ['slot' => '10:00', 'project' => $apollo->id, 'covered' => true, 'covering' => $apollo->id, 'in_period' => true, 'samples' => 5, 'activity' => 0, 'idle' => 200, 'zero' => 2, 'meeting' => 3],
     ]);
 });
 

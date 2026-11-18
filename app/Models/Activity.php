@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Models;
 
+use App\Enums\MeetingApp;
 use App\Observers\ActivityObserver;
 use Database\Factories\ActivityFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -22,9 +23,10 @@ use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
  * @property int $keyboard_activity_percent
  * @property ?int $keystrokes
  * @property ?int $mouse_movements
+ * @property ?MeetingApp $meeting_app
  * @property Carbon $captured_at
  */
-#[Fillable(['tracking_session_id', 'mouse_activity_percent', 'keyboard_activity_percent', 'keystrokes', 'mouse_movements', 'captured_at'])]
+#[Fillable(['tracking_session_id', 'mouse_activity_percent', 'keyboard_activity_percent', 'keystrokes', 'mouse_movements', 'meeting_app', 'captured_at'])]
 #[ObservedBy(ActivityObserver::class)]
 class Activity extends Model
 {
@@ -41,6 +43,9 @@ class Activity extends Model
     /** @return array<string, mixed> */
     protected function casts(): array
     {
-        return ['captured_at' => 'datetime'];
+        return [
+            'captured_at' => 'datetime',
+            'meeting_app' => MeetingApp::class,
+        ];
     }
 }

@@ -23,8 +23,9 @@ use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
  * @property int $activity_sum
  * @property int $idle_units
  * @property int $zero_samples
+ * @property int $meeting_samples
  */
-#[Fillable(['user_id', 'slot_start', 'project_id', 'covered', 'covering_project_id', 'in_timer_period', 'samples', 'activity_sum', 'idle_units', 'zero_samples'])]
+#[Fillable(['user_id', 'slot_start', 'project_id', 'covered', 'covering_project_id', 'in_timer_period', 'samples', 'activity_sum', 'idle_units', 'zero_samples', 'meeting_samples'])]
 class ActivityHour extends Model
 {
     use BelongsToTenant;

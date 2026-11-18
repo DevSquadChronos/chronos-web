@@ -21,6 +21,7 @@ return new class extends Migration {
             $table->unsignedInteger('activity_sum');
             $table->unsignedInteger('idle_units');
             $table->unsignedInteger('zero_samples');
+            $table->unsignedInteger('meeting_samples');
 
             $table->primary(['organization_id', 'user_id', 'slot_start', 'project_id', 'covered', 'covering_project_id', 'in_timer_period']);
         });

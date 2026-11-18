@@ -25,6 +25,7 @@ function overviewExportOrganization(): array
     reportsTrack($organization, $zed, $project, '2026-10-20 09:00:00', 7200, ['manually_adjusted_at' => now()]);
     reportsSamples($organization, $session, '2026-10-01 10:00:00', mouse: 70);
     reportsSamples($organization, $session, '2026-10-19 10:00:00', mouse: 0, keyboard: 0, count: 30);
+    reportsMeetingSamples($organization, $session, '2026-10-19 11:00:00', 30);
 
     return $setup;
 }
@@ -35,10 +36,10 @@ test('the activity summary export follows the requested sort and lists every fla
     $rows = reportsCsv(actingAs($owner)->get(reportsExportUrl($organization, 'activity-summary', ['period' => 'last-week', 'sort' => 'manual', 'direction' => 'desc'])));
 
     expect($rows)->toBe([
-        ['Person', 'Tracked', 'Idle %', 'Idle', 'Activity %', 'Manual', 'Flags'],
-        ['Amy Dev', '40h 00m', '0', '0h 00m', '', '2h 00m', ''],
-        ['Zed Dev', '9h 30m', '5', '0h 30m', '0', '2h 00m', 'Below expected; Low activity; High manual'],
-        ['Olivia Owner', '0h 00m', '0', '0h 00m', '', '0h 00m', 'Below expected'],
+        ['Person', 'Tracked', 'Idle %', 'Idle', 'Meeting %', 'Meeting', 'Activity %', 'Manual', 'Flags'],
+        ['Amy Dev', '40h 00m', '0', '0h 00m', '0', '0h 00m', '', '2h 00m', ''],
+        ['Zed Dev', '9h 30m', '5', '0h 30m', '5', '0h 30m', '0', '2h 00m', 'Below expected; Low activity; High manual'],
+        ['Olivia Owner', '0h 00m', '0', '0h 00m', '0', '0h 00m', '', '0h 00m', 'Below expected'],
     ]);
 });
 
@@ -70,7 +71,7 @@ test('an export with nobody in scope holds only the header row', function (strin
 
     expect($rows)->toBe([$header]);
 })->with([
-    'activity summary' => ['activity-summary', ['Person', 'Tracked', 'Idle %', 'Idle', 'Activity %', 'Manual', 'Flags']],
+    'activity summary' => ['activity-summary', ['Person', 'Tracked', 'Idle %', 'Idle', 'Meeting %', 'Meeting', 'Activity %', 'Manual', 'Flags']],
     'hours by day'     => ['hours-by-day', ['Person', '2026-10-28']],
 ]);
 

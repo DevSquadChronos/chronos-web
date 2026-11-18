@@ -846,6 +846,20 @@ function reportsSamples(Organization $organization, TrackingSession $session, st
         ->create(['mouse_activity_percent' => $mouse, 'keyboard_activity_percent' => $keyboard]));
 }
 
+/** Stores `$count` silent minutes flagged as a meeting, one per minute from `$firstMinute`. */
+function reportsMeetingSamples(Organization $organization, TrackingSession $session, string $firstMinute, int $count): void
+{
+    $start = CarbonImmutable::parse($firstMinute, 'UTC');
+
+    $organization->run(fn() => Activity::factory()
+        ->count($count)
+        ->forSession($session)
+        ->idle()
+        ->inMeeting()
+        ->sequence(fn(Sequence $sequence) => ['captured_at' => $start->addMinutes($sequence->index)])
+        ->create());
+}
+
 /** @param array<string, mixed> $query */
 function reportsExportUrl(Organization $organization, string $export, array $query = []): string
 {

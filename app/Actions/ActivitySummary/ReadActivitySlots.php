@@ -25,7 +25,7 @@ class ReadActivitySlots
 
     /**
      * @param array<int, int> $userIds
-     * @param Closure(Builder): Builder $aggregate groups slot rows (columns user_id, slot_start, project_id, covered, covering_project_id, in_timer_period, samples, activity_sum, idle_units, zero_samples) into sums the caller re-adds
+     * @param Closure(Builder): Builder $aggregate groups slot rows (columns user_id, slot_start, project_id, covered, covering_project_id, in_timer_period, samples, activity_sum, idle_units, zero_samples, meeting_samples) into sums the caller re-adds
      * @param bool $includeRunning running entries count as tracked time; the summary always includes them, so false reads everything live
      * @param bool $byHour the aggregate's grouping never changes inside a UTC hour (no :30 or :45 day boundary, no 10-minute blocks), so whole hours can be read from `activity_hours`
      */

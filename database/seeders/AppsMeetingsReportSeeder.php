@@ -20,8 +20,9 @@ use Illuminate\Support\Collection;
  *
  * Run: ./vendor/bin/sail artisan db:seed --class=AppsMeetingsReportSeeder
  *
- * It adds app and site usage samples for the first three active non-owner members, on the three days
- * before today, so use the "This month" period (or "Last week" when today is early in the month).
+ * Meetings come from MeetingsReportSeeder (flagged activity samples). This seeder adds the app and site
+ * usage samples for the same three members, on the same three days before today, so use the "This month"
+ * period (or "Last week" when today is early in the month).
  *
  * Expected ranking for the unproductive chart (only unproductive entries count, spellings are merged):
  * - instagram.com 2h 30m, youtube.com 2h 00m, Steam 1h 40m, Netflix 1h 20m, WhatsApp 1h 00m;
@@ -89,6 +90,8 @@ class AppsMeetingsReportSeeder extends Seeder
 
             return;
         }
+
+        $this->call(MeetingsReportSeeder::class);
 
         $organization = Organization::query()->orderBy('id')->firstOrFail();
 

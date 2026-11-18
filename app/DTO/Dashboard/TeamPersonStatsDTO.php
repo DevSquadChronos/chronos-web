@@ -15,11 +15,12 @@ class TeamPersonStatsDTO
         public readonly int $trackedSeconds,
         public readonly int $manualSeconds,
         public readonly int $idleSeconds,
+        public readonly int $meetingSeconds,
         public readonly int $daysAbsent,
     ) {}
 
     /**
-     * @return array{userId: int, name: string, avatar: ?string, isDeactivated: bool, isWorkingNow: bool, trackedSeconds: int, manualSeconds: int, idleSeconds: int, daysAbsent: int}
+     * @return array{userId: int, name: string, avatar: ?string, isDeactivated: bool, isWorkingNow: bool, trackedSeconds: int, manualSeconds: int, idleSeconds: int, meetingSeconds: int, daysAbsent: int}
      */
     public function toArray(): array
     {
@@ -32,6 +33,7 @@ class TeamPersonStatsDTO
             'trackedSeconds' => $this->trackedSeconds,
             'manualSeconds'  => $this->manualSeconds,
             'idleSeconds'    => $this->idleSeconds,
+            'meetingSeconds' => $this->meetingSeconds,
             'daysAbsent'     => $this->daysAbsent,
         ];
     }

@@ -23,10 +23,11 @@ use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
  * @property bool $in_timer_period inside one of the sample's own session timer periods
  * @property int $samples
  * @property int $activity_sum sum of the higher of mouse and keyboard activity
- * @property int $idle_units sum of 100 minus that activity; idle seconds are idle_units * 60 / 100
- * @property int $zero_samples samples with neither mouse nor keyboard activity
+ * @property int $idle_units sum of 100 minus that activity outside meetings; idle seconds are idle_units * 60 / 100
+ * @property int $zero_samples samples outside meetings with neither mouse nor keyboard activity
+ * @property int $meeting_samples samples captured during a meeting
  */
-#[Fillable(['user_id', 'slot_start', 'project_id', 'covered', 'covering_project_id', 'in_timer_period', 'samples', 'activity_sum', 'idle_units', 'zero_samples'])]
+#[Fillable(['user_id', 'slot_start', 'project_id', 'covered', 'covering_project_id', 'in_timer_period', 'samples', 'activity_sum', 'idle_units', 'zero_samples', 'meeting_samples'])]
 class ActivitySlot extends Model
 {
     use BelongsToTenant;

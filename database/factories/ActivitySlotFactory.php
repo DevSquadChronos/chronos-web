@@ -32,6 +32,7 @@ class ActivitySlotFactory extends Factory
             'activity_sum'        => $peak * $samples,
             'idle_units'          => (100 - $peak) * $samples,
             'zero_samples'        => $peak === 0 ? $samples : 0,
+            'meeting_samples'     => 0,
         ];
     }
 }

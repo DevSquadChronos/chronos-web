@@ -17,7 +17,9 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class DownloadOverviewCsv
 {
-    public const array ACTIVITY_SUMMARY_HEADER = ['Person', 'Tracked', 'Idle %', 'Idle', 'Activity %', 'Manual', 'Flags'];
+    public const array ACTIVITY_SUMMARY_HEADER = ['Person', 'Tracked', 'Idle %', 'Idle', 'Meeting %', 'Meeting', 'Activity %', 'Manual', 'Flags'];
+
+    private const string PTO_LABEL = 'PTO (8h)';
 
     public function handle(OverviewExport $export, OverviewReportDTO $report, OverviewSortColumn $sort, SortDirection $direction, string $filename): StreamedResponse
     {
@@ -58,6 +60,8 @@ class DownloadOverviewCsv
                 $this->duration($person->trackedSeconds),
                 $person->idlePercent(),
                 $this->duration($person->idleSeconds),
+                $person->meetingPercent(),
+                $this->duration($person->meetingSeconds),
                 $person->activityPercent ?? '',
                 $this->duration($person->manualSeconds),
                 implode('; ', array_map(fn(ReportFlag $flag) => $flag->label(), $person->flags)),
@@ -72,9 +76,23 @@ class DownloadOverviewCsv
             ['Person', ...array_column($report->days, 'date')],
             ...array_map(fn(OverviewPersonDTO $person) => [
                 $this->escapeFormula($person->name),
-                ...array_map(fn(array $day) => $day['state'] === OverviewDayState::Pto ? 'PTO (8h)' : $this->hours($day['seconds']), $person->days),
+                ...array_map(fn(array $day) => $this->hoursByDayCell($day), $person->days),
             ], $this->sorted($report->people, OverviewSortColumn::Person, SortDirection::Asc)),
         ];
+    }
+
+    /**
+     * A PTO day keeps the hours worked on it next to the PTO label, so the grid never hides tracked time.
+     *
+     * @param array{seconds: int, state: OverviewDayState} $day
+     */
+    private function hoursByDayCell(array $day): string
+    {
+        if ($day['state'] !== OverviewDayState::Pto) {
+            return $this->hours($day['seconds']);
+        }
+
+        return $day['seconds'] === 0 ? self::PTO_LABEL : self::PTO_LABEL . ' + ' . $this->hours($day['seconds']);
     }
 
     /**

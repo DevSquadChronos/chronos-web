@@ -45,7 +45,7 @@ class BuildOverviewReport
         $today      = CarbonImmutable::now($window->timezone)->toDateString();
         $projectIds = $query->projectIds ?? $query->visibleProjectIds;
 
-        $measured      = $this->measureTrackedTime->perPerson($userIds, $window, $projectIds, withPto: false, withIdle: false);
+        $measured      = $this->measureTrackedTime->perPerson($userIds, $window, $projectIds, withPto: false, withActivity: false);
         $dailyTracked  = $this->measureDailyTrackedTime->handle($userIds, $window, $projectIds);
         $activity      = $this->measureOverviewActivity->handle($query);
         $dailyActivity = $activity['activity'];
@@ -54,7 +54,7 @@ class BuildOverviewReport
         [$flagMeasured, $flagDailyTracked] = $query->projectIds === null
             ? [$measured, $dailyTracked]
             : [
-                $this->measureTrackedTime->perPerson($userIds, $window, $query->visibleProjectIds, withPto: false, withIdle: false),
+                $this->measureTrackedTime->perPerson($userIds, $window, $query->visibleProjectIds, withPto: false, withActivity: false),
                 $this->measureDailyTrackedTime->handle($userIds, $window, $query->visibleProjectIds),
             ];
 
@@ -73,6 +73,7 @@ class BuildOverviewReport
                 role: $person->getAttribute('role_name'),
                 trackedSeconds: $measured[$person->id]['trackedSeconds'],
                 idleSeconds: max(0, min((int) round(array_sum($activity['idle'][$person->id] ?? [])), $measured[$person->id]['trackedSeconds'])),
+                meetingSeconds: max(0, min((int) round(array_sum($activity['meeting'][$person->id] ?? [])), $measured[$person->id]['trackedSeconds'])),
                 manualSeconds: $measured[$person->id]['manualSeconds'],
                 activityPercent: $this->weightedActivity(
                     [$person->id => $dailyTracked[$person->id] ?? []],
@@ -138,7 +139,7 @@ class BuildOverviewReport
     }
 
     /**
-     * @param array{trackedSeconds: int, manualSeconds: int, idleSeconds: int} $measured
+     * @param array{trackedSeconds: int, manualSeconds: int, idleSeconds: int, meetingSeconds: int} $measured
      * @param array<string, float> $activityByDay
      * @return list<ReportFlag>
      */

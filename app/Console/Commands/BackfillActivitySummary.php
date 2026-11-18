@@ -84,7 +84,7 @@ class BackfillActivitySummary extends Command
                 ->where('slot_start', '>=', $from->toDateTimeString())
                 ->where('slot_start', '<', $to->toDateTimeString())
                 ->toBase()
-                ->get(['slot_start', 'project_id', 'covered', 'covering_project_id', 'in_timer_period', 'samples', 'activity_sum', 'idle_units', 'zero_samples']);
+                ->get(['slot_start', 'project_id', 'covered', 'covering_project_id', 'in_timer_period', 'samples', 'activity_sum', 'idle_units', 'zero_samples', 'meeting_samples']);
 
             $rebuilt = $buildActivitySlotRows->handle([(int) $day->user_id], $from, $to)->get();
 
@@ -112,7 +112,7 @@ class BackfillActivitySummary extends Command
 
             $normalized[] = CarbonImmutable::parse((string) $values['slot_start'])->toDateTimeString() . '|' . implode('|', array_map(
                 fn(string $column) => (int) $values[$column],
-                ['project_id', 'covered', 'covering_project_id', 'in_timer_period', 'samples', 'activity_sum', 'idle_units', 'zero_samples'],
+                ['project_id', 'covered', 'covering_project_id', 'in_timer_period', 'samples', 'activity_sum', 'idle_units', 'zero_samples', 'meeting_samples'],
             ));
         }
 

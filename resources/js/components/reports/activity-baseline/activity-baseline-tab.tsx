@@ -90,7 +90,12 @@ function BaselineContent({ organization, query }: Props) {
                 organization={organization}
                 exportHref={flaggedPeriodsExport.url(
                     { organization },
-                    { query },
+                    {
+                        query: {
+                            ...query,
+                            person: [String(selected.userId)],
+                        },
+                    },
                 )}
             />
         </div>

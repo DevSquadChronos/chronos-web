@@ -12,7 +12,7 @@ return new class extends Migration {
     public function up(): void
     {
         Schema::table('activities', function (Blueprint $table) {
-            $table->index(['organization_id', 'captured_at', 'tracking_session_id', 'mouse_activity_percent', 'keyboard_activity_percent'], self::INDEX);
+            $table->index(['organization_id', 'captured_at', 'tracking_session_id', 'mouse_activity_percent', 'keyboard_activity_percent', 'meeting_app'], self::INDEX);
         });
     }
 
