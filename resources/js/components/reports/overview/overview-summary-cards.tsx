@@ -1,4 +1,4 @@
-import { Activity, Clock, PenLine, TriangleAlert } from 'lucide-react';
+import { Activity, Clock, PenLine, TriangleAlert, Video } from 'lucide-react';
 import { MetricCard } from '@/components/dashboard/summary-metrics';
 import DashboardWidget from '@/components/dashboard-widget';
 import { formatHoursMinutes } from '@/lib/dashboard';
@@ -14,7 +14,7 @@ function Cards({ overview, caption }: Props) {
     const loading = 'Loading…';
 
     return (
-        <div className="grid grid-cols-1 gap-4 @min-[640px]:grid-cols-2 @min-[1024px]:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 @min-[640px]:grid-cols-2 @min-[1024px]:grid-cols-5">
             <MetricCard
                 isFeatured
                 label="Tracked"
@@ -33,6 +33,16 @@ function Cards({ overview, caption }: Props) {
                 meta={
                     totals
                         ? `Idle ${totals.idlePercent}% of tracked time`
+                        : loading
+                }
+            />
+            <MetricCard
+                label="Meeting time"
+                icon={Video}
+                value={totals ? formatHoursMinutes(totals.meetingSeconds) : '—'}
+                meta={
+                    totals
+                        ? `${totals.meetingPercent}% of tracked time`
                         : loading
                 }
             />

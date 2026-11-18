@@ -72,6 +72,7 @@ class BuildOverviewReport
                 role: $person->getAttribute('role_name'),
                 trackedSeconds: $measured[$person->id]['trackedSeconds'],
                 idleSeconds: $measured[$person->id]['idleSeconds'],
+                meetingSeconds: $measured[$person->id]['meetingSeconds'],
                 manualSeconds: $measured[$person->id]['manualSeconds'],
                 activityPercent: $this->weightedActivity(
                     [$person->id => $dailyTracked[$person->id] ?? []],
@@ -137,7 +138,7 @@ class BuildOverviewReport
     }
 
     /**
-     * @param array{trackedSeconds: int, manualSeconds: int, idleSeconds: int} $measured
+     * @param array{trackedSeconds: int, manualSeconds: int, idleSeconds: int, meetingSeconds: int} $measured
      * @param array<string, float> $activityByDay
      * @return list<ReportFlag>
      */

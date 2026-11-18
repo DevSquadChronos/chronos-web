@@ -40,10 +40,11 @@ beforeEach(function (): void {
     $this->ana   = reportsMember($this->organization, 'Ana Silva');
     $this->bruno = reportsMember($this->organization, 'Bruno Costa');
 
-    userDashboardEntry($this->organization, $this->ana, CarbonImmutable::parse('2026-10-21 08:00:00', 'UTC'), 144000);
-    userDashboardEntry($this->organization, $this->bruno, CarbonImmutable::parse('2026-10-21 08:00:00', 'UTC'), 36000);
+    userDashboardEntry($this->organization, $this->ana, CarbonImmutable::parse('2026-10-21 08:00:00', 'UTC'), 18000);
+    userDashboardEntry($this->organization, $this->bruno, CarbonImmutable::parse('2026-10-21 08:00:00', 'UTC'), 7200);
 
-    AppsMeetings::fakeMeetingSeconds([$this->ana->id => 28800, $this->bruno->id => 18000]);
+    AppsMeetings::recordMeeting($this->organization, $this->ana, '2026-10-21 09:00:00', 60);
+    AppsMeetings::recordMeeting($this->organization, $this->bruno, '2026-10-21 08:30:00', 60);
 });
 
 test('the csv has the same rows, order and totals as the table', function (): void {
@@ -54,10 +55,10 @@ test('the csv has the same rows, order and totals as the table', function (): vo
 
     expect($csv[0])->toBe(['Person', 'Meetings', 'Tracked', 'Share of tracked'])
         ->and(array_column(array_slice($csv, 1, -1), 0))->toBe(array_column($table['rows'], 'name'))
-        ->and($csv[1])->toBe(['Bruno Costa', '5h 00m', '10h 00m', '50%'])
-        ->and($csv[2])->toBe(['Ana Silva', '8h 00m', '40h 00m', '20%'])
+        ->and($csv[1])->toBe(['Bruno Costa', '1h 00m', '2h 00m', '50%'])
+        ->and($csv[2])->toBe(['Ana Silva', '1h 00m', '5h 00m', '20%'])
         ->and($csv[3])->toBe(['Olivia Owner', '0h 00m', '0h 00m', ''])
-        ->and(end($csv))->toBe(['Total', '13h 00m', '50h 00m', '26%']);
+        ->and(end($csv))->toBe(['Total', '2h 00m', '7h 00m', '29%']);
 });
 
 test('the csv is a no-store download', function (): void {
@@ -74,13 +75,10 @@ test('the filters limit the csv rows', function (): void {
     expect(array_column(array_slice(meetingsCsvRows($response), 1, -1), 0))->toBe(['Ana Silva']);
 });
 
-test('the export still lists people, without meeting time, while nobody has calendar data', function (): void {
-    AppsMeetings::fakeMeetingSeconds(null);
+test('the export downloads with zero meeting time when no call was flagged in the period', function (): void {
+    $csv = meetingsCsvRows(actingAs($this->owner)->get(meetingsExportUrl($this->organization, ['period' => 'yesterday']))->assertOk());
 
-    $rows = array_slice(meetingsCsvRows(actingAs($this->owner)->get(meetingsExportUrl($this->organization))->assertOk()), 1, -1);
-
-    expect($rows)->not->toBeEmpty()
-        ->and(array_unique(array_column($rows, 1)))->toBe(['']);
+    expect(end($csv))->toBe(['Total', '0h 00m', '0h 00m', '']);
 });
 
 test('a person whose name looks like a formula is neutralized', function (): void {
@@ -107,14 +105,11 @@ test('a viewer without the reports permission gets 403', function (): void {
     actingAs($member)->get(meetingsExportUrl($this->organization))->assertForbidden();
 });
 
-test('a person without calendar data has an empty meetings cell in the csv and is left out of the total', function (): void {
-    AppsMeetings::fakeMeetingSeconds([$this->ana->id => 28800, $this->bruno->id => null, $this->owner->id => 0]);
+test('minutes flagged outside tracked time never reach the csv', function (): void {
+    AppsMeetings::recordMeeting($this->organization, $this->owner, '2026-10-21 09:00:00', 60);
 
     $csv = meetingsCsvRows(actingAs($this->owner)->get(meetingsExportUrl($this->organization))->assertOk());
 
-    $lastPersonRow = $csv[count($csv) - 2];
-
-    expect($csv[2])->toBe(['Olivia Owner', '0h 00m', '0h 00m', ''])
-        ->and($lastPersonRow)->toBe(['Bruno Costa', '', '10h 00m', ''])
-        ->and(end($csv))->toBe(['Total', '8h 00m', '40h 00m', '20%']);
+    expect($csv[3])->toBe(['Olivia Owner', '0h 00m', '0h 00m', ''])
+        ->and(end($csv))->toBe(['Total', '2h 00m', '7h 00m', '29%']);
 });

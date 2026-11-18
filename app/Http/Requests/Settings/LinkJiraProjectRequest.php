@@ -25,7 +25,7 @@ class LinkJiraProjectRequest extends FormRequest
         $organization = tenant();
 
         return [
-            'project_id' => ['nullable', 'integer', $organization->exists('projects', 'id')],
+            'project_id' => ['nullable', 'integer', $organization->exists('projects', 'id')->where('is_calendar', false)],
         ];
     }
 

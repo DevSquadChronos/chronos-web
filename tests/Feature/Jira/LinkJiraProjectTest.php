@@ -100,6 +100,18 @@ test('an archived chronos project can be linked', function (): void {
     expect($organization->run(fn() => $jiraProject->refresh()->project_id))->toBe($archived->id);
 });
 
+test('the google calendar system project cannot be linked', function (): void {
+    [$owner, $organization, $jiraProject] = jiraLinkSetup();
+
+    $calendarProject = $organization->run(fn() => Project::factory()->create(['name' => Project::CALENDAR_NAME, 'is_calendar' => true]));
+
+    actingAs($owner)
+        ->put(linkJiraProjectRoute($organization, $jiraProject->id), ['project_id' => $calendarProject->id])
+        ->assertSessionHasErrors('project_id');
+
+    expect($organization->run(fn() => $jiraProject->refresh()->project_id))->toBeNull();
+});
+
 test('two jira projects can link to the same chronos project', function (): void {
     [$owner, $organization, $jiraProject, $project] = jiraLinkSetup();
 

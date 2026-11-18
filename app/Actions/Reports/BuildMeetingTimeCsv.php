@@ -27,7 +27,7 @@ class BuildMeetingTimeCsv
                 foreach ($report->rows as $row) {
                     fputcsv($output, [
                         $this->sanitizeCsvCell->handle($row->name),
-                        is_null($row->meetingSeconds) ? '' : $this->duration($row->meetingSeconds),
+                        $this->duration($row->meetingSeconds),
                         $this->duration($row->trackedSeconds),
                         $this->share($row->sharePercent),
                     ], escape: '');

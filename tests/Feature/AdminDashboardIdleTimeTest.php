@@ -47,7 +47,7 @@ function idleTimePayload(User $user, array $query = []): array
 /**
  * Tracks an hour today on the project and records the given idle and active one-minute samples.
  */
-function idleWork(User $member, Project $project, int $idleSamples, int $activeSamples = 0, ?Carbon $day = null): void
+function idleWork(User $member, Project $project, int $idleSamples, int $activeSamples = 0, ?Carbon $day = null, int $silentMeetingSamples = 0): void
 {
     $day ??= Carbon::today();
     $task = Task::factory()->create(['project_id' => $project->id]);
@@ -57,12 +57,14 @@ function idleWork(User $member, Project $project, int $idleSamples, int $activeS
     $session = TrackingSession::factory()->startedBy($member)->create(['task_id' => $task->id]);
     $start   = $day->copy()->setTime(9, 0);
 
-    foreach ([[$idleSamples, 'idle'], [$activeSamples, 'active']] as $offset => [$count, $state]) {
+    foreach ([[$idleSamples, 'idle'], [$activeSamples, 'active'], [$silentMeetingSamples, 'silentMeeting']] as $offset => [$count, $state]) {
         if ($count === 0) {
             continue;
         }
 
-        Activity::factory()->forSession($session)->{$state}()->count($count)
+        $samples = $state === 'silentMeeting' ? Activity::factory()->idle()->inMeeting() : Activity::factory()->{$state}();
+
+        $samples->forSession($session)->count($count)
             ->sequence(fn(Sequence $sequence) => ['captured_at' => $start->copy()->addHours($offset)->addMinutes($sequence->index)])
             ->create();
     }
@@ -73,6 +75,16 @@ test('the card sums idle minutes and reads them against tracked time', function 
 
     $user->currentOrganization->run(function () use ($user): void {
         idleWork($user, Project::factory()->create(), idleSamples: 15, activeSamples: 20);
+    });
+
+    expect(idleTimePayload($user))->toBe(['hours' => 0.3, 'percentage' => 25]);
+});
+
+test('silent minutes spent in a meeting are not idle', function (): void {
+    $user = User::factory()->withOrganization()->create();
+
+    $user->currentOrganization->run(function () use ($user): void {
+        idleWork($user, Project::factory()->create(), idleSamples: 15, silentMeetingSamples: 30);
     });
 
     expect(idleTimePayload($user))->toBe(['hours' => 0.3, 'percentage' => 25]);
