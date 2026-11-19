@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Actions\ActivitySummary;
 
+use App\Builders\TimeEntriesBuilder;
 use App\Models\Activity;
 use App\Models\Task;
 use App\Models\TimeEntry;
@@ -45,8 +46,11 @@ class BuildActivitySlotRows
         $entries = TimeEntry::query()
             ->whereIn('user_id', $userIds)
             ->where('started_at', '<', $end)
-            ->when($includeRunning, fn($query) => $query->where(fn($query) => $query->whereNull('ended_at')->orWhere('ended_at', '>', $start)))
-            ->unless($includeRunning, fn($query) => $query->where('ended_at', '>', $start))
+            ->when(
+                $includeRunning,
+                fn(TimeEntriesBuilder $query): TimeEntriesBuilder => $query->where(fn(TimeEntriesBuilder $running): TimeEntriesBuilder => $running->whereNull('ended_at')->orWhere('ended_at', '>', $start)),
+                fn(TimeEntriesBuilder $query): TimeEntriesBuilder => $query->where('ended_at', '>', $start),
+            )
             ->toBase()
             ->selectRaw('user_id, started_at as at, 0 as is_sample, COALESCE(ended_at, ?) as reaches', [self::OPEN_END])
             ->selectRaw("CONCAT(DATE_FORMAT(started_at, '%Y%m%d%H%i%s%f'), LPAD(COALESCE(project_id, 0), 20, '0')) as entry_key")
