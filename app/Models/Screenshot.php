@@ -69,8 +69,8 @@ class Screenshot extends Model
             return [];
         }
 
-        /** @var array<int, int> $totals */
-        $totals = self::query()
+        /** @var array<int, int> */
+        return self::query()
             ->fromSub(
                 self::query()
                     ->onlyTrashed()
@@ -85,8 +85,6 @@ class Screenshot extends Model
             ->pluck('discarded_seconds', 'time_entry_id')
             ->map(fn(mixed $seconds): int => (int) $seconds)
             ->all();
-
-        return $totals;
     }
 
     /** @return BelongsTo<TimeEntry, $this> */
