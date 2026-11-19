@@ -26,7 +26,7 @@ router.on('flash', (event) => {
     toast[data.type](data.message);
 });
 
-createInertiaApp({
+void createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),
     layout: (name) => {
         switch (true) {
