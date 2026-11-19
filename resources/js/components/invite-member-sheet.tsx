@@ -64,6 +64,9 @@ export default function InviteMemberSheet({
     const [emailChips, setEmailChips] = useState<string[]>([]);
     const [draftEmail, setDraftEmail] = useState('');
     const [emailError, setEmailError] = useState<string | null>(null);
+    const [emailsError, setEmailsError] = useState<string | undefined>(
+        undefined,
+    );
     const [selectedRole, setSelectedRole] = useState<string>('');
     const [customRoleDialogOpen, setCustomRoleDialogOpen] = useState(false);
     const [creatingRole, setCreatingRole] = useState(false);
@@ -75,6 +78,7 @@ export default function InviteMemberSheet({
         setEmailChips([]);
         setDraftEmail('');
         setEmailError(null);
+        setEmailsError(undefined);
         setSelectedRole('');
         setCustomRoleDialogOpen(false);
         setCreateRoleErrors({});
@@ -140,6 +144,7 @@ export default function InviteMemberSheet({
 
         setEmailChips((chips) => [...chips, value]);
         setEmailError(null);
+        setEmailsError(undefined);
 
         return true;
     }
@@ -221,6 +226,16 @@ export default function InviteMemberSheet({
                                             onChange={handleInputChange}
                                             onKeyDown={handleInputKeyDown}
                                             onPaste={handlePaste}
+                                            onBlur={() => {
+                                                if (
+                                                    !draftEmail.trim() &&
+                                                    emailChips.length === 0
+                                                ) {
+                                                    setEmailsError(
+                                                        'Add at least one email address.',
+                                                    );
+                                                }
+                                            }}
                                             aria-invalid={!!emailError}
                                             className="rounded-r-none focus-visible:z-10"
                                         />
@@ -237,6 +252,7 @@ export default function InviteMemberSheet({
                                     <InputError
                                         message={emailError ?? undefined}
                                     />
+                                    <InputError message={emailsError} />
 
                                     {emailChips.length > 0 && (
                                         <div className="flex flex-wrap gap-2">

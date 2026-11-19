@@ -503,3 +503,22 @@ test('an owner narrowing estimates by project still gets the whole task total, r
 
     expect($tasks[0])->toMatchArray(['taskTitle' => 'Checkout', 'trackedSeconds' => 1000 + 2000 + 3600]);
 });
+
+test('this week starts on Monday and this month on the 1st, like the dashboard', function (): void {
+    $this->travelTo(mcpAt('2026-10-15 12:00'));
+
+    $owner        = User::factory()->withOrganization()->create(['timezone' => 'UTC']);
+    $organization = $owner->currentOrganization;
+
+    userDashboardEntry($organization, $owner, mcpAt('2026-10-12 09:00'), 600);
+    userDashboardEntry($organization, $owner, mcpAt('2026-10-02 09:00'), 1200);
+    userDashboardEntry($organization, $owner, mcpAt('2026-09-30 09:00'), 2400);
+
+    $week  = mcpTool($owner, $organization, 'tracked-time-report', ['period' => 'week']);
+    $month = mcpTool($owner, $organization, 'tracked-time-report', ['period' => 'month']);
+
+    expect($week['window'])->toMatchArray(['startDate' => '2026-10-12', 'endDate' => '2026-10-15'])
+        ->and(array_sum(array_column($week['rows'], 'trackedSeconds')))->toBe(600)
+        ->and($month['window'])->toMatchArray(['startDate' => '2026-10-01', 'endDate' => '2026-10-15'])
+        ->and(array_sum(array_column($month['rows'], 'trackedSeconds')))->toBe(1800);
+});

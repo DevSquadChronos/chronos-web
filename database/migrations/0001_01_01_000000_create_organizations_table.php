@@ -13,6 +13,7 @@ return new class extends Migration {
             $table->id();
             $table->string('name');
             $table->string('slug')->unique();
+            $table->decimal('expected_weekly_hours', 4, 1)->default(40);
             $table->json('data')->nullable();
             $table->timestamps();
         });

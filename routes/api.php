@@ -19,7 +19,10 @@ use App\Http\Controllers\Api\PinTaskController;
 use App\Http\Controllers\Api\ProjectsController;
 use App\Http\Controllers\Api\RecordTimeboxNotificationController;
 use App\Http\Controllers\Api\StoreActivityController;
+use App\Http\Controllers\Api\StoreAppUsageController;
+use App\Http\Controllers\Api\StoreCalendarEventTaskController;
 use App\Http\Controllers\Api\StoreGitRemoteEventController;
+use App\Http\Controllers\Api\StoreSuspiciousActivityEventController;
 use App\Http\Controllers\Api\StoreTaskController;
 use App\Http\Controllers\Api\StoreTimeboxController;
 use App\Http\Controllers\Api\StoreUsbDeviceEventController;
@@ -97,6 +100,10 @@ Route::middleware(['auth:sanctum', CheckAbilities::class . ':*'])->group(functio
                             ->whereNumber('taskId')
                             ->name('tasks.unpin');
 
+                        Route::post('calendar/events/{eventId}/task', StoreCalendarEventTaskController::class)
+                            ->where('eventId', '[A-Za-z0-9_-]{1,1024}')
+                            ->name('calendar.events.task.store');
+
                         Route::post('tasks/{taskId}/timebox', StoreTimeboxController::class)
                             ->whereNumber('taskId')
                             ->name('tasks.timebox.store');
@@ -126,6 +133,9 @@ Route::middleware(['auth:sanctum', CheckAbilities::class . ':*'])->group(functio
                                 Route::post('{clientSessionId}/activity', StoreActivityController::class)
                                     ->name('activity.store');
 
+                                Route::post('{clientSessionId}/app-usage', StoreAppUsageController::class)
+                                    ->name('app-usage.store');
+
                                 Route::patch('{clientSessionId}/time', UpdateTimeReportController::class)
                                     ->name('time.update');
                             });
@@ -138,6 +148,9 @@ Route::middleware(['auth:sanctum', CheckAbilities::class . ':*'])->group(functio
 
                         Route::post('git-remote-events', StoreGitRemoteEventController::class)
                             ->name('git-remote-events.store');
+
+                        Route::post('suspicious-activity-events', StoreSuspiciousActivityEventController::class)
+                            ->name('suspicious-activity-events.store');
                     });
                 });
         });

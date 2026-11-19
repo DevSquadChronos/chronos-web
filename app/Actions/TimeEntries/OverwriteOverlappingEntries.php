@@ -73,7 +73,7 @@ class OverwriteOverlappingEntries
                 'new_task_title' => null,
                 'reason'         => $reason,
                 'source'         => $entry->source,
-            ]);
+            ], splitFrom: $entry);
 
             Screenshot::query()
                 ->where('time_entry_id', $entry->id)

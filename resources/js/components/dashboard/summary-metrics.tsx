@@ -15,13 +15,14 @@ type Props = {
     readonly trackedSeconds: number;
     readonly manualSeconds: number;
     readonly idleSeconds: number;
+    readonly meetingSeconds: number;
     readonly trackedCaption: string;
     readonly isLoading?: boolean;
     readonly productiveEmptyMeta?: string;
     readonly children?: ReactNode;
 };
 
-function MetricCard({
+export function MetricCard({
     label,
     icon: Icon,
     value,
@@ -84,6 +85,7 @@ export default function SummaryMetrics({
     trackedSeconds,
     manualSeconds,
     idleSeconds,
+    meetingSeconds,
     trackedCaption,
     isLoading = false,
     productiveEmptyMeta = 'No activity yet',
@@ -129,7 +131,7 @@ export default function SummaryMetrics({
                     <div className="grid grid-cols-[repeat(auto-fit,minmax(160px,1fr))] gap-4">
                         <MetricBar
                             label="Meeting time"
-                            seconds={UNAVAILABLE_METRICS.meetingSeconds}
+                            seconds={meetingSeconds}
                             totalSeconds={trackedSeconds}
                         />
                         <MetricBar

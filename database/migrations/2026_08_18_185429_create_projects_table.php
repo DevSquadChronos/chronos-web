@@ -13,11 +13,12 @@ return new class extends Migration {
             $table->id();
             $table->foreignId('organization_id')->constrained()->cascadeOnDelete();
             $table->string('name');
+            $table->boolean('is_calendar')->default(false);
             $table->text('description')->nullable();
             $table->timestamp('archived_at')->nullable();
             $table->timestamps();
 
-            $table->unique(['organization_id', 'name']);
+            $table->unique(['organization_id', 'is_calendar', 'name']);
             $table->index(['organization_id', 'archived_at', 'name']);
             $table->index(['organization_id', 'archived_at', 'created_at', 'name']);
         });

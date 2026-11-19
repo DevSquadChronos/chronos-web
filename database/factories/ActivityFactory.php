@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace Database\Factories;
 
+use App\Enums\MeetingApp;
 use App\Models\Activity;
 use App\Models\TrackingSession;
 use Carbon\CarbonInterface;
@@ -42,6 +43,11 @@ class ActivityFactory extends Factory
             'mouse_activity_percent'    => 60,
             'keyboard_activity_percent' => 40,
         ]);
+    }
+
+    public function inMeeting(MeetingApp $meetingApp = MeetingApp::Zoom): static
+    {
+        return $this->state(fn() => ['meeting_app' => $meetingApp]);
     }
 
     public function withoutCounts(): static

@@ -78,6 +78,7 @@ class ProjectsController
     {
         /** @var object{total: int, active: int} $row */
         $row = Project::query()
+            ->withoutCalendar()
             ->forMembers($memberIds)
             ->forManager($managerId)
             ->selectRaw('count(*) as total')

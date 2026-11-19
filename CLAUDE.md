@@ -177,7 +177,6 @@ Use Wayfinder to generate TypeScript functions for Laravel routes. Import from `
 - Do not include the test suite directory in `{name}`. Use `SomeFeatureTest`, not `Feature/SomeFeatureTest`.
 - Read the `testing-best-practices` skill for guidance on coverage, naming, structure, dependency isolation, and review.
 - Do not delete tests or test files without approval. They are part of the application.
-- Always use descriptive variable names in tests. Avoid names like `$a`, `$abc`, etc. Variable names should clearly reflect their purpose and meaning.
 
 ## Running Tests
 

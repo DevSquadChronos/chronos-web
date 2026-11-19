@@ -29,7 +29,7 @@ trait ResolvesTimeQuery
         return [
             'period' => $schema->string()
                 ->enum(array_column(DashboardPeriod::cases(), 'value'))
-                ->description('Time window, in the user\'s timezone: "today", "yesterday", "7d" (last 7 days including today), "30d" (last 30 days including today) or "range" (uses start and end). Defaults to "7d", or to "range" when start and end are given. Results return the window they cover, so "today" also tells you the current date.'),
+                ->description('Time window, in the user\'s timezone: "today", "yesterday", "7d" (last 7 days including today), "30d" (last 30 days including today), "week" (this week from Monday to today), "month" (this month from the 1st to today) or "range" (uses start and end). Defaults to "7d", or to "range" when start and end are given. Results return the window they cover, so "today" also tells you the current date.'),
             'start' => $schema->string()
                 ->format('date')
                 ->description('First day (YYYY-MM-DD), for a custom range. Give it together with end.'),
@@ -116,6 +116,8 @@ trait ResolvesTimeQuery
             DashboardPeriod::Yesterday  => [$today->subDay()->toDateString(), $today->subDay()->toDateString()],
             DashboardPeriod::Past7Days  => [$today->subDays(6)->toDateString(), $today->toDateString()],
             DashboardPeriod::Past30Days => [$today->subDays(29)->toDateString(), $today->toDateString()],
+            DashboardPeriod::ThisWeek   => [$today->startOfWeek(CarbonImmutable::MONDAY)->toDateString(), $today->toDateString()],
+            DashboardPeriod::ThisMonth  => [$today->startOfMonth()->toDateString(), $today->toDateString()],
             DashboardPeriod::Range      => [(string) $validated['start'], (string) $validated['end']],
         };
 

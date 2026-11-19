@@ -31,6 +31,46 @@ test('a user with ManageProjects sees the projects page', function (): void {
         );
 });
 
+test('the google calendar system project is not listed nor counted on the projects page', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $organization->run(function (): void {
+        Project::factory()->create(['name' => 'Website Redesign']);
+        Project::factory()->create(['name' => Project::CALENDAR_NAME, 'is_calendar' => true]);
+    });
+
+    actingAs($owner)
+        ->get(route('projects.index', ['organization' => $organization->slug]))
+        ->assertOk()
+        ->assertInertia(
+            fn($page) => $page
+                ->has('projects.data', 1)
+                ->where('projects.data.0.name', 'Website Redesign')
+                ->where('counts', ['all' => 1, 'active' => 1, 'archived' => 0])
+        );
+});
+
+test('the google calendar system project cannot be opened or managed', function (string $method, string $routeName): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $project      = $organization->run(fn() => Project::factory()->create(['name' => Project::CALENDAR_NAME, 'is_calendar' => true]));
+
+    actingAs($owner)
+        ->{$method}(route($routeName, ['organization' => $organization->slug, 'project' => $project->id]), ['name' => 'Meetings'])
+        ->assertNotFound();
+
+    expect($organization->run(fn() => $project->fresh()))
+        ->name->toBe(Project::CALENDAR_NAME)
+        ->archived_at->toBeNull();
+})->with([
+    'show'    => ['get', 'projects.show'],
+    'update'  => ['put', 'projects.update'],
+    'archive' => ['post', 'projects.archive'],
+    'members' => ['post', 'projects.members.store'],
+    'tasks'   => ['post', 'projects.tasks.store'],
+]);
+
 test('a workspace admin can view and create projects', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
@@ -141,6 +181,19 @@ test('a project name must be unique within the organization', function (): void 
         ->assertSessionHasErrors(['name' => 'The name has already been taken.']);
 
     expect($organization->run(fn() => Project::query()->count()))->toBe(1);
+});
+
+test('a project can take the name of the google calendar system project', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $organization->run(fn() => Project::factory()->create(['name' => Project::CALENDAR_NAME, 'is_calendar' => true]));
+
+    actingAs($owner)
+        ->post(route('projects.store', ['organization' => $organization->slug]), ['name' => Project::CALENDAR_NAME])
+        ->assertSessionHasNoErrors();
+
+    expect($organization->run(fn() => Project::query()->where('name', Project::CALENDAR_NAME)->orderBy('id')->pluck('is_calendar')->all()))->toBe([true, false]);
 });
 
 test('project name uniqueness ignores letter case within an organization', function (): void {
@@ -299,6 +352,23 @@ test('an updated project name must be unique within the organization', function 
         ->assertSessionHasErrors('name');
 
     expect($organization->run(fn() => Project::query()->findOrFail($project->id))->name)->toBe('Website Redesign');
+});
+
+test('a project can be renamed to the name of the google calendar system project', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $project = $organization->run(function () {
+        Project::factory()->create(['name' => Project::CALENDAR_NAME, 'is_calendar' => true]);
+
+        return Project::factory()->create(['name' => 'Website Redesign']);
+    });
+
+    actingAs($owner)
+        ->put(route('projects.update', ['organization' => $organization->slug, 'project' => $project->id]), ['name' => Project::CALENDAR_NAME])
+        ->assertSessionHasNoErrors();
+
+    expect($organization->run(fn() => Project::query()->findOrFail($project->id))->name)->toBe(Project::CALENDAR_NAME);
 });
 
 test('an updated project name uniqueness ignores letter case within an organization', function (): void {
