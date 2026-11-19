@@ -4,13 +4,16 @@ declare(strict_types = 1);
 
 use App\Enums\OrganizationPermission;
 use App\Enums\TimeEntrySource;
+use App\Models\Activity;
 use App\Models\Organization;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\TimeEntryAdjustment;
+use App\Models\TrackingSession;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Factories\Sequence;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 
@@ -274,7 +277,7 @@ test('idle time is only measured, once, when asked for with group_by person', fu
     $withoutIdle = mcpTool($owner, $organization, 'tracked-time-report', ['period' => 'today']);
 
     expect($idleQueries)->toBe(0)
-        ->and($withoutIdle['totals'])->toBe(['trackedSeconds' => 600, 'manualSeconds' => 0, 'idleSeconds' => null, 'peopleCount' => 1])
+        ->and($withoutIdle['totals'])->toBe(['trackedSeconds' => 600, 'manualSeconds' => 0, 'idleSeconds' => null, 'meetingSeconds' => null, 'peopleCount' => 1])
         ->and($withoutIdle['rows'][0]['idleSeconds'])->toBeNull()
         ->and(mcpTool($owner, $organization, 'tracked-time-report', ['period' => 'today', 'group_by' => 'project'])['totals']['idleSeconds'])->toBeNull()
         ->and($idleQueries)->toBe(0);
@@ -404,7 +407,7 @@ test('a running entry counts the same in every grouping', function (): void {
     }
 });
 
-test('a member compares only their own effort with task estimates', function (): void {
+test('a member who only sees their own time gets no task estimates, like on the web', function (): void {
     $owner        = User::factory()->withOrganization()->create(['timezone' => 'UTC']);
     $organization = $owner->currentOrganization;
     $member       = activeMemberOf($organization);
@@ -417,10 +420,15 @@ test('a member compares only their own effort with task estimates', function ():
     userDashboardEntry($organization, $member, mcpAt('2026-10-06 09:00'), 900, ['project_id' => $website->id, 'task_id' => $checkout->id]);
     userDashboardEntry($organization, $owner, mcpAt('2026-10-06 09:00'), 2700, ['project_id' => $website->id, 'task_id' => $checkout->id]);
 
-    $tasks = mcpTool($member, $organization, 'task-effort-vs-estimate', ['period' => '7d']);
+    $refused = mcpRequest($organization, mcpTokenFor($member, $organization), 'tools/call', ['name' => 'task-effort-vs-estimate', 'arguments' => ['period' => '7d']])
+        ->assertOk()
+        ->json('result');
 
-    expect($tasks['scope'])->toBe('self')
-        ->and($tasks['tasks'][0])->toMatchArray(['taskTitle' => 'Checkout', 'trackedSeconds' => 900, 'percentUsed' => 25]);
+    $byTask = mcpTool($member, $organization, 'tracked-time-report', ['period' => '7d', 'group_by' => 'task']);
+
+    expect($refused['isError'])->toBeTrue()
+        ->and($refused['content'][0]['text'])->toContain('Task estimates are only available')
+        ->and($byTask['rows'][0])->toMatchArray(['taskTitle' => 'Checkout', 'trackedSeconds' => 900, 'estimateSeconds' => null]);
 });
 
 test('a manager only gets estimates for tasks and time on their own projects', function (): void {
@@ -521,4 +529,83 @@ test('this week starts on Monday and this month on the 1st, like the dashboard',
         ->and(array_sum(array_column($week['rows'], 'trackedSeconds')))->toBe(600)
         ->and($month['window'])->toMatchArray(['startDate' => '2026-10-01', 'endDate' => '2026-10-15'])
         ->and(array_sum(array_column($month['rows'], 'trackedSeconds')))->toBe(1800);
+});
+
+test('idle and meeting time are reported apart, like on the dashboards', function (): void {
+    $this->travelTo(mcpAt('2026-10-15 18:00'));
+
+    $owner        = User::factory()->withOrganization()->create(['timezone' => 'UTC']);
+    $organization = $owner->currentOrganization;
+    $website      = mcpProject($organization, 'Website');
+    $checkout     = mcpTask($organization, $website, 'Checkout');
+
+    userDashboardEntry($organization, $owner, mcpAt('2026-10-15 09:00'), 3600, ['project_id' => $website->id, 'task_id' => $checkout->id]);
+
+    $organization->run(function () use ($owner, $checkout): void {
+        $session = TrackingSession::factory()->startedBy($owner)->create(['task_id' => $checkout->id]);
+
+        Activity::factory()->idle()->forSession($session)->count(15)
+            ->sequence(fn(Sequence $sequence) => ['captured_at' => mcpAt('2026-10-15 09:00')->addMinutes($sequence->index)])
+            ->create();
+
+        Activity::factory()->idle()->inMeeting()->forSession($session)->count(30)
+            ->sequence(fn(Sequence $sequence) => ['captured_at' => mcpAt('2026-10-15 09:20')->addMinutes($sequence->index)])
+            ->create();
+    });
+
+    $report = mcpTool($owner, $organization, 'tracked-time-report', ['period' => 'today', 'include_idle' => true]);
+
+    expect($report['totals'])->toMatchArray(['trackedSeconds' => 3600, 'idleSeconds' => 900, 'meetingSeconds' => 1800])
+        ->and($report['rows'][0])->toMatchArray(['idleSeconds' => 900, 'meetingSeconds' => 1800]);
+});
+
+test('idle time is refused for periods longer than 7 days', function (string $tool, array $arguments): void {
+    $owner        = User::factory()->withOrganization()->create(['timezone' => 'UTC']);
+    $organization = $owner->currentOrganization;
+
+    $result = mcpRequest($organization, mcpTokenFor($owner, $organization), 'tools/call', ['name' => $tool, 'arguments' => ['include_idle' => true, ...$arguments]])
+        ->assertOk()
+        ->json('result');
+
+    expect($result['isError'])->toBeTrue()
+        ->and($result['content'][0]['text'])->toContain('include_idle only works for periods of up to 7 days');
+})->with([
+    'report, 30 days'     => ['tracked-time-report', ['period' => '30d']],
+    'report, 8-day range' => ['tracked-time-report', ['start' => '2026-09-01', 'end' => '2026-09-08']],
+    'review, 30 days'     => ['records-needing-review', ['period' => '30d']],
+]);
+
+test('idle time works for 7 days', function (): void {
+    $owner        = User::factory()->withOrganization()->create(['timezone' => 'UTC']);
+    $organization = $owner->currentOrganization;
+
+    expect(mcpTool($owner, $organization, 'tracked-time-report', ['period' => '7d', 'include_idle' => true])['totals']['idleSeconds'])->toBe(0)
+        ->and(mcpTool($owner, $organization, 'records-needing-review', ['period' => '7d', 'include_idle' => true])['highIdle'])->toBe([]);
+});
+
+test('paid time off is not listed as a manual entry to review', function (): void {
+    $owner        = User::factory()->withOrganization()->create(['timezone' => 'UTC']);
+    $organization = $owner->currentOrganization;
+
+    $manual = userDashboardEntry($organization, $owner, mcpAt('2026-10-06 09:00'), 1800, ['source' => TimeEntrySource::Manual]);
+    userDashboardEntry($organization, $owner, mcpAt('2026-10-05 09:00'), 8 * 3600, ['source' => TimeEntrySource::Pto, 'project_id' => null, 'manually_adjusted_at' => now()]);
+
+    expect(array_column(mcpTool($owner, $organization, 'records-needing-review', ['period' => '7d'])['manualEntries'], 'entryId'))->toBe([$manual->id]);
+});
+
+test('a blank group_by is read as person', function (): void {
+    $owner        = User::factory()->withOrganization()->create(['timezone' => 'UTC']);
+    $organization = $owner->currentOrganization;
+
+    expect(mcpTool($owner, $organization, 'tracked-time-report', ['period' => '7d', 'group_by' => ''])['groupBy'])->toBe('person');
+});
+
+test('the internal calendar project is not listed', function (): void {
+    $owner        = User::factory()->withOrganization()->create(['timezone' => 'UTC']);
+    $organization = $owner->currentOrganization;
+
+    mcpProject($organization, 'Website');
+    $organization->run(fn() => Project::factory()->create(['name' => 'Google Calendar', 'is_calendar' => true]));
+
+    expect(array_column(mcpTool($owner, $organization, 'list-projects')['projects'], 'name'))->toBe(['Website']);
 });

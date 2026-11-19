@@ -14,6 +14,9 @@ final class McpToken
 {
     public const string NAME = 'chronos-mcp';
 
+    /** Fixed, so MCP tokens expire even where SANCTUM_TOKEN_EXPIRATION is turned off for desktop tokens. */
+    public const int LIFETIME_DAYS = 30;
+
     public static function abilityFor(Organization $organization): string
     {
         return "mcp:organization:{$organization->id}";

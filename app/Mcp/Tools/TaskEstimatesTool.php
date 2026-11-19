@@ -24,7 +24,7 @@ use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('task-effort-vs-estimate')]
-#[Description('Compares tracked effort with the estimate of tasks that the selected people worked on in the period. trackedSeconds is the all-time total tracked on the task by everyone (including people who left or were deactivated, and running timers so far); for a manager (scope "projects") it only counts time on their projects; for someone who only sees their own time (scope "self") it is only their own time. A task is over estimate when percentUsed is above 100. Returns at most 100 tasks, most over estimate first.')]
+#[Description('Compares tracked effort with the estimate of tasks that the selected people worked on in the period. trackedSeconds is the all-time total tracked on the task by everyone (including people who left or were deactivated, and running timers so far); for a manager (scope "projects") it only counts time on their projects. Only available to people who can see their team\'s time; people who only see their own time get an error. A task is over estimate when percentUsed is above 100. Returns at most 100 tasks, most over estimate first.')]
 #[IsReadOnly]
 class TaskEstimatesTool extends Tool
 {
@@ -36,7 +36,12 @@ class TaskEstimatesTool extends Tool
     {
         $request->validate(['only_over_estimate' => ['nullable', 'boolean']]);
 
-        $query            = $this->resolveTimeQuery($request, $resolveTeamDashboardQuery, $canViewTeamTime);
+        $query = $this->resolveTimeQuery($request, $resolveTeamDashboardQuery, $canViewTeamTime);
+
+        if ($query->scope === DashboardScope::Self) {
+            return Response::make(Response::error('Task estimates are only available to people who can see their team\'s time (like on Reports). You can still ask for your own tracked time per task with tracked-time-report.'));
+        }
+
         $onlyOverEstimate = (bool) $request->get('only_over_estimate', false);
 
         $workedTaskIds = TimeEntry::query()
@@ -55,7 +60,6 @@ class TaskEstimatesTool extends Tool
         /** @var array<int, int|string> $trackedByTask */
         $trackedByTask = TimeEntry::query()
             ->whereIn('task_id', $tasks->modelKeys())
-            ->when($query->scope === DashboardScope::Self, fn(TimeEntriesBuilder $entries) => $entries->whereIn('user_id', $query->peopleIds))
             ->when($query->scope === DashboardScope::Projects, fn(TimeEntriesBuilder $entries) => $entries->whereIn('project_id', $query->timeProjectIds ?? []))
             ->toBase()
             ->groupBy('task_id')

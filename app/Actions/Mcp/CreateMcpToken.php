@@ -17,6 +17,6 @@ class CreateMcpToken
     {
         $this->revokeMcpToken->handle($user, $organization);
 
-        return $user->createToken(McpToken::NAME, [McpToken::abilityFor($organization)]);
+        return $user->createToken(McpToken::NAME, [McpToken::abilityFor($organization)], now()->addDays(McpToken::LIFETIME_DAYS));
     }
 }

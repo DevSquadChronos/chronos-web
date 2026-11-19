@@ -23,6 +23,9 @@ trait ResolvesTimeQuery
 
     private const int MAX_IDS = 100;
 
+    /** Idle and meeting time come from the activity samples, which are too slow to scan for longer windows. */
+    protected const int MAX_IDLE_DAYS = 7;
+
     /** @return array<string, Type> */
     protected function timeQuerySchema(JsonSchema $schema): array
     {
@@ -136,6 +139,13 @@ trait ResolvesTimeQuery
 
         if ($endDate > $today->toDateString()) {
             throw ValidationException::withMessages(['end' => 'The range cannot end in the future.']);
+        }
+    }
+
+    protected function ensureIdleWindowIsAllowed(TeamDashboardQueryDTO $query): void
+    {
+        if (count($query->window->days()) > self::MAX_IDLE_DAYS) {
+            throw ValidationException::withMessages(['include_idle' => 'include_idle only works for periods of up to ' . self::MAX_IDLE_DAYS . ' days (for example "today", "yesterday", "7d" or "week"). Leave it out for longer periods.']);
         }
     }
 

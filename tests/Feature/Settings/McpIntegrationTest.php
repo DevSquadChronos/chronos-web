@@ -36,7 +36,8 @@ test('a member creates an mcp token and sees it once', function (): void {
     $token      = PersonalAccessToken::findToken((string) $plainToken);
 
     expect($token?->tokenable_id)->toBe($member->id)
-        ->and($token?->abilities)->toBe([McpToken::abilityFor($organization)]);
+        ->and($token?->abilities)->toBe([McpToken::abilityFor($organization)])
+        ->and($token?->expires_at?->toDateTimeString())->toBe(now()->addDays(McpToken::LIFETIME_DAYS)->toDateTimeString());
 
     actingAs($member)
         ->get(route('integrations.index', ['organization' => $organization->slug]))

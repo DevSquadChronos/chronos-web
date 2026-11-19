@@ -8,6 +8,7 @@ use App\Actions\Dashboard\TeamDashboardPeople;
 use App\DTO\Dashboard\DashboardWindowDTO;
 use App\DTO\Dashboard\TeamDashboardQueryDTO;
 use App\DTO\Dashboard\TeamPersonStatsDTO;
+use App\Enums\DashboardScope;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\TimeEntry;
@@ -49,6 +50,7 @@ class AggregateTrackedTime
                 'trackedSeconds' => $person->trackedSeconds,
                 'manualSeconds'  => $person->manualSeconds,
                 'idleSeconds'    => $withIdle ? $person->idleSeconds : null,
+                'meetingSeconds' => $withIdle ? $person->meetingSeconds : null,
                 'daysAbsent'     => $person->daysAbsent,
             ])
             ->values()
@@ -103,7 +105,7 @@ class AggregateTrackedTime
             ->keyBy('id');
 
         return $totals
-            ->map(function (object $row) use ($projectNames, $tasks) {
+            ->map(function (object $row) use ($projectNames, $tasks, $query) {
                 $task = $row->task_id === null ? null : $tasks->get((int) $row->task_id);
 
                 return [
@@ -113,7 +115,7 @@ class AggregateTrackedTime
                     'projectId'       => $row->project_id === null ? null : (int) $row->project_id,
                     'projectName'     => $row->project_id === null ? 'PTO' : ($projectNames[(int) $row->project_id] ?? 'Unknown'),
                     'trackedSeconds'  => (int) $row->seconds,
-                    'estimateSeconds' => $task?->estimate_seconds,
+                    'estimateSeconds' => $query->scope === DashboardScope::Self ? null : $task?->estimate_seconds,
                 ];
             })
             ->all();

@@ -37,6 +37,7 @@ class ListProjectsTool extends Tool
 
         $projects = Project::query()
             ->visibleTo($visibility->projectIds)
+            ->withoutCalendar()
             ->when(!$request->get('include_archived', false), fn($query) => $query->whereNull('archived_at'))
             ->orderBy('name')
             ->get(['id', 'name', 'description', 'archived_at'])
