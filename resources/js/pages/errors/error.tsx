@@ -1,4 +1,5 @@
 import { Head } from '@inertiajs/react';
+import { useSyncExternalStore } from 'react';
 import { Button } from '@/components/ui/button';
 import chronosMark from '@/images/chronos-mark.png';
 import { home } from '@/routes';
@@ -37,9 +38,16 @@ const messages: Record<number, { title: string; description: string }> = {
     },
 };
 
+const subscribe = () => () => undefined;
+
 export default function ErrorPage({ status }: Props) {
     const { title, description } = messages[status] ?? messages[500];
     const markMask = `url(${chronosMark}) center / contain no-repeat`;
+    const canGoBack = useSyncExternalStore(
+        subscribe,
+        () => globalThis.history.length > 1,
+        () => false,
+    );
 
     return (
         <>
@@ -65,13 +73,15 @@ export default function ErrorPage({ status }: Props) {
                     </div>
 
                     <div className="flex flex-wrap justify-center gap-3">
-                        <Button
-                            variant="outline-neutral"
-                            size="lg"
-                            onClick={() => globalThis.history.back()}
-                        >
-                            Go back
-                        </Button>
+                        {canGoBack && (
+                            <Button
+                                variant="outline-neutral"
+                                size="lg"
+                                onClick={() => globalThis.history.back()}
+                            >
+                                Go back
+                            </Button>
+                        )}
                         <Button asChild size="lg">
                             <a href={home().url}>Go to Home</a>
                         </Button>
