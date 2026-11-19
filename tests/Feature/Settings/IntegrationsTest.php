@@ -116,6 +116,7 @@ test('the jira page lists unlinked projects first and every chronos project as a
         $redesign   = Project::factory()->create(['name' => 'Chronos Redesign']);
         $archived   = Project::factory()->archived()->create(['name' => 'Archive me']);
         $connection = JiraConnection::factory()->synced()->create();
+        Project::factory()->create(['name' => Project::CALENDAR_NAME, 'is_calendar' => true]);
 
         JiraProject::factory()->for($connection)->linkedTo($redesign)->create(['key' => 'API', 'name' => 'Api platform']);
         JiraProject::factory()->for($connection)->create(['key' => 'WEB', 'name' => 'Website']);

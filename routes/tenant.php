@@ -6,6 +6,7 @@ use App\Http\Controllers\AdminDashboardController;
 use App\Http\Controllers\AlertsController;
 use App\Http\Controllers\AlertSummaryController;
 use App\Http\Controllers\AllowedDomainsController;
+use App\Http\Controllers\CompanyDashboardController;
 use App\Http\Controllers\EditTimeController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\MemberRoleController;
@@ -13,6 +14,10 @@ use App\Http\Controllers\MembersController;
 use App\Http\Controllers\ProjectMembersController;
 use App\Http\Controllers\ProjectsController;
 use App\Http\Controllers\ProjectTasksController;
+use App\Http\Controllers\ReportsActivityBaselineExportController;
+use App\Http\Controllers\ReportsController;
+use App\Http\Controllers\ReportsHoursByProjectController;
+use App\Http\Controllers\ReportsManualTimeExportController;
 use App\Http\Controllers\ScreencastsController;
 use App\Http\Controllers\Settings\ExternalApiIntegrationController;
 use App\Http\Controllers\Settings\GoogleCalendarIntegrationController;
@@ -24,6 +29,7 @@ use App\Http\Controllers\Settings\OrganizationTwoFactorController;
 use App\Http\Controllers\Settings\RolesController;
 use App\Http\Controllers\Settings\TimeDoctorImportController;
 use App\Http\Controllers\Settings\TimeDoctorIntegrationController;
+use App\Http\Controllers\Settings\WorkHoursController;
 use App\Http\Controllers\TaskTemplatesController;
 use App\Http\Controllers\TeamDashboardController;
 use App\Http\Controllers\UserDashboardController;
@@ -34,7 +40,22 @@ Route::prefix('dashboard')->as('dashboard.')->group(function () {
     Route::get('/team', [TeamDashboardController::class, 'index'])->name('team');
     Route::get('/team/export', [TeamDashboardController::class, 'export'])->middleware('throttle:10,1')->name('team.export');
     Route::get('/admin', [AdminDashboardController::class, 'index'])->name('admin');
+    Route::get('/company', [CompanyDashboardController::class, 'index'])->name('company');
     Route::get('/export', [UserDashboardController::class, 'export'])->middleware('throttle:10,1')->name('export');
+});
+
+Route::prefix('reports')->as('reports.')->group(function () {
+    Route::get('/', [ReportsController::class, 'index'])->name('index');
+    Route::get('/estimates/export', [ReportsController::class, 'exportEstimates'])->middleware('throttle:10,1')->name('estimates.export');
+    Route::post('/estimates/export', [ReportsController::class, 'queueEstimatesExport'])->middleware('throttle:10,1')->name('estimates.export.queue');
+    Route::get('/estimates/exports/{export}', [ReportsController::class, 'downloadEstimatesExport'])->whereUuid('export')->middleware('throttle:30,1')->name('estimates.download');
+    Route::get('/activity-baseline/export', [ReportsActivityBaselineExportController::class, 'baseline'])->middleware('throttle:10,1')->name('activity-baseline.export');
+    Route::get('/activity-baseline/flagged-periods/export', [ReportsActivityBaselineExportController::class, 'flaggedPeriods'])->middleware('throttle:10,1')->name('activity-baseline.flagged-periods.export');
+    Route::get('/manual-time/summary-export', [ReportsManualTimeExportController::class, 'summary'])->middleware('throttle:10,1')->name('manual-time.summary-export');
+    Route::get('/manual-time/log-export', [ReportsManualTimeExportController::class, 'log'])->middleware('throttle:10,1')->name('manual-time.log-export');
+    Route::get('/export/{export}', [ReportsController::class, 'export'])->middleware('throttle:10,1')->name('export');
+    Route::get('/hours-by-project/export', [ReportsHoursByProjectController::class, 'export'])->middleware('throttle:10,1')->name('hours-by-project.export');
+    Route::get('/apps-meetings/export', [ReportsController::class, 'exportMeetings'])->middleware('throttle:10,1')->name('apps-meetings.export');
 });
 
 Route::prefix('time')->as('time.')->group(function () {
@@ -67,6 +88,13 @@ Route::prefix('settings/monitoring')->as('monitoring.')->group(function () {
     Route::delete('/roles/{role}', [MonitoringController::class, 'destroyRole'])->name('roles.destroy');
     Route::put('/members/{user}', [MonitoringController::class, 'updateMember'])->name('members.update');
     Route::delete('/members/{user}', [MonitoringController::class, 'destroyMember'])->name('members.destroy');
+});
+
+Route::prefix('settings/work-hours')->as('workHours.')->group(function () {
+    Route::get('/', [WorkHoursController::class, 'edit'])->name('edit');
+    Route::put('/', [WorkHoursController::class, 'update'])->name('update');
+    Route::put('/members/{user}', [WorkHoursController::class, 'updateMember'])->name('members.update');
+    Route::delete('/members/{user}', [WorkHoursController::class, 'destroyMember'])->name('members.destroy');
 });
 
 Route::prefix('settings/integrations')->as('integrations.')->group(function () {

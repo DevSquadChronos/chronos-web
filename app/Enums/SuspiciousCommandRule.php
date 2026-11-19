@@ -1,0 +1,31 @@
+<?php
+
+declare(strict_types = 1);
+
+namespace App\Enums;
+
+enum SuspiciousCommandRule: string
+{
+    case DownloadAndExecute  = 'download_and_execute';
+    case ChronosTampering    = 'chronos_tampering';
+    case HistoryTampering    = 'history_tampering';
+    case SecurityDisabled    = 'security_disabled';
+    case ReverseShell        = 'reverse_shell';
+    case ObfuscatedExecution = 'obfuscated_execution';
+    case PrivilegeEscalation = 'privilege_escalation';
+    case SystemLogTampering  = 'system_log_tampering';
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::DownloadAndExecute  => 'Downloaded script executed',
+            self::ChronosTampering    => 'Chronos stopped or removed',
+            self::HistoryTampering    => 'Shell history cleared or disabled',
+            self::SecurityDisabled    => 'macOS protection turned off',
+            self::ReverseShell        => 'Reverse shell or raw listener',
+            self::ObfuscatedExecution => 'Obfuscated payload executed',
+            self::PrivilegeEscalation => 'Administrator privileges gained',
+            self::SystemLogTampering  => 'System logs deleted or erased',
+        };
+    }
+}

@@ -169,6 +169,7 @@ test('a task exposes only its id, title, project and requester', function (): vo
                 'pinned_today'             => false,
                 'requested_by'             => null,
                 'timebox'                  => null,
+                'calendar_event_id'        => null,
             ],
         ],
     ]);
@@ -485,6 +486,7 @@ test('the fields the tracker already reads are untouched when a window is given'
                 'pinned_today'             => false,
                 'requested_by'             => null,
                 'timebox'                  => null,
+                'calendar_event_id'        => null,
             ],
         ],
     ]);
@@ -990,6 +992,7 @@ test('live jira tasks are listed with their key, retired, unlinked and archived 
         Task::factory()->fromJira($jiraTask)->create(['project_id' => $project->id]);
         Task::factory()->fromJira($archivedJiraTask)->create(['project_id' => $archived->id]);
         Task::factory()->retiredFromJira()->create(['project_id' => $project->id, 'title' => 'Done issue']);
+        Task::factory()->fromJira(JiraTask::factory()->for($jiraTask->jiraProject)->completed()->create())->create(['project_id' => $project->id, 'title' => 'Closed issue']);
         Task::factory()->create(['project_id' => $project->id, 'title' => 'Offline sync']);
     });
 

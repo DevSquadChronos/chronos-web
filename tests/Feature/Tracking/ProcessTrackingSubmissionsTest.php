@@ -2,6 +2,7 @@
 
 declare(strict_types = 1);
 
+use App\Enums\MeetingApp;
 use App\Enums\TimeEntryAdjustmentAction;
 use App\Enums\TrackingSessionStatus;
 use App\Enums\TrackingSubmissionStatus;
@@ -21,15 +22,18 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
+// Payloads are built from now(); a second ticking between two of them would change the period start and create a new entry.
+beforeEach(fn() => $this->freezeSecond());
+
 function processDrain(Organization $organization, string $clientSessionId): void
 {
     $organization->run(fn() => new ProcessTrackingSubmissions($organization->id, $clientSessionId)->handle());
 }
 
 /** @return array<string, mixed> */
-function processSessionPayload(int $taskId, string $clientSessionId, string $status, ?CarbonImmutable $endedAt = null): array
+function processSessionPayload(int $taskId, string $clientSessionId, string $status, ?CarbonImmutable $endedAt = null, ?CarbonImmutable $startedAt = null): array
 {
-    $startedAt = CarbonImmutable::now()->subMinutes(30)->startOfSecond();
+    $startedAt ??= CarbonImmutable::now()->subMinutes(30)->startOfSecond();
 
     return [
         'client_session_id' => $clientSessionId,
@@ -448,13 +452,14 @@ test('pausing a session notifies the member that its entry was updated', functio
     $member       = activeMemberOf($organization);
     $clientId     = Str::uuid()->toString();
     $taskId       = taskReachableBy($organization, $member);
+    $startedAt    = CarbonImmutable::now()->subMinutes(30)->startOfSecond();
 
-    processSubmit($organization, $member, 'session', $clientId, processSessionPayload($taskId, $clientId, 'running'));
+    processSubmit($organization, $member, 'session', $clientId, processSessionPayload($taskId, $clientId, 'running', startedAt: $startedAt));
     processDrain($organization, $clientId);
 
     Event::fake([TimeEntryChanged::class]);
 
-    processSubmit($organization, $member, 'session', $clientId, processSessionPayload($taskId, $clientId, 'paused', CarbonImmutable::now()->subMinutes(5)->startOfSecond()));
+    processSubmit($organization, $member, 'session', $clientId, processSessionPayload($taskId, $clientId, 'paused', CarbonImmutable::now()->subMinutes(5)->startOfSecond(), $startedAt));
     processDrain($organization, $clientId);
 
     assertTrackingChangeNotified($member, $organization, TimeEntryAdjustmentAction::Updated);
@@ -545,15 +550,16 @@ test('a session whose only entry was manually adjusted does not notify', functio
     $member       = activeMemberOf($organization);
     $clientId     = Str::uuid()->toString();
     $taskId       = taskReachableBy($organization, $member);
+    $startedAt    = CarbonImmutable::now()->subMinutes(30)->startOfSecond();
 
-    processSubmit($organization, $member, 'session', $clientId, processSessionPayload($taskId, $clientId, 'running'));
+    processSubmit($organization, $member, 'session', $clientId, processSessionPayload($taskId, $clientId, 'running', startedAt: $startedAt));
     processDrain($organization, $clientId);
 
     $organization->run(fn() => TimeEntry::query()->sole()->forceFill(['manually_adjusted_at' => now()])->save());
 
     Event::fake([TimeEntryChanged::class]);
 
-    processSubmit($organization, $member, 'session', $clientId, processSessionPayload($taskId, $clientId, 'paused', CarbonImmutable::now()->subMinutes(5)->startOfSecond()));
+    processSubmit($organization, $member, 'session', $clientId, processSessionPayload($taskId, $clientId, 'paused', CarbonImmutable::now()->subMinutes(5)->startOfSecond(), $startedAt));
     processDrain($organization, $clientId);
 
     Event::assertNotDispatched(TimeEntryChanged::class);
@@ -630,4 +636,53 @@ test('a queued session on a jira task that a sync retired is still recorded', fu
 
     $organization->run(fn() => expect($submission->fresh()->status)->toBe(TrackingSubmissionStatus::Processed)
         ->and(TimeEntry::query()->where('task_id', $taskId)->count())->toBe(1));
+});
+
+test('an activity submission with a meeting app stores it', function (): void {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+    $session      = $organization->run(fn(): TrackingSession => TrackingSession::factory()->startedBy($member)->create());
+
+    processSubmit($organization, $member, 'activity', $session->client_session_id, [
+        'mouse_activity_percent'    => 0,
+        'keyboard_activity_percent' => 0,
+        'meeting_app'               => MeetingApp::SlackHuddle->value,
+        'captured_at'               => now()->startOfSecond()->toIso8601String(),
+    ]);
+
+    processDrain($organization, $session->client_session_id);
+
+    $organization->run(fn() => expect(Activity::query()->sole()->meeting_app)->toBe(MeetingApp::SlackHuddle));
+});
+
+test('an activity submission queued before meeting apps existed stores none', function (): void {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+    $session      = $organization->run(fn(): TrackingSession => TrackingSession::factory()->startedBy($member)->create());
+
+    processSubmit($organization, $member, 'activity', $session->client_session_id, [
+        'mouse_activity_percent'    => 40,
+        'keyboard_activity_percent' => 20,
+        'captured_at'               => now()->startOfSecond()->toIso8601String(),
+    ]);
+
+    processDrain($organization, $session->client_session_id);
+
+    $organization->run(fn() => expect(Activity::query()->sole()->meeting_app)->toBeNull());
+});
+
+test('a second capture of the same minute does not replace the stored meeting app', function (): void {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+    $session      = $organization->run(fn(): TrackingSession => TrackingSession::factory()->startedBy($member)->create());
+    $capturedAt   = now()->startOfSecond()->toIso8601String();
+    $sample       = ['mouse_activity_percent' => 0, 'keyboard_activity_percent' => 0, 'captured_at' => $capturedAt];
+
+    processSubmit($organization, $member, 'activity', $session->client_session_id, $sample + ['meeting_app' => MeetingApp::Zoom->value]);
+    processSubmit($organization, $member, 'activity', $session->client_session_id, $sample + ['meeting_app' => MeetingApp::SlackHuddle->value]);
+
+    processDrain($organization, $session->client_session_id);
+
+    $organization->run(fn() => expect(Activity::query()->count())->toBe(1)
+        ->and(Activity::query()->sole()->meeting_app)->toBe(MeetingApp::Zoom));
 });

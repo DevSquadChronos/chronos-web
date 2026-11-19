@@ -18,6 +18,7 @@ use Stancl\Tenancy\Database\TenantScope;
  * @property int $user_id
  * @property int $role_id
  * @property ?string $time_doctor_id
+ * @property ?string $expected_weekly_hours
  * @property ?CarbonImmutable $deactivated_at
  * @property ?CarbonImmutable $get_started_dismissed_at
  */
@@ -95,6 +96,7 @@ class OrganizationUser extends Pivot implements AuditableContract
         return [
             'deactivated_at'           => 'datetime',
             'get_started_dismissed_at' => 'datetime',
+            'expected_weekly_hours'    => 'decimal:1',
         ];
     }
 

@@ -4,12 +4,14 @@ declare(strict_types = 1);
 
 namespace App\Http\Requests\Api;
 
+use App\Enums\MeetingApp;
 use App\Models\Activity;
 use App\Models\Organization;
 use App\Models\TrackingSession;
 use App\Models\TrackingSubmission;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreActivityRequest extends FormRequest
 {
@@ -34,6 +36,7 @@ class StoreActivityRequest extends FormRequest
             'keyboard_activity_percent' => ['required', 'integer', 'min:0', 'max:100'],
             'keystrokes'                => ['nullable', 'integer', 'min:0', 'max:1000000'],
             'mouse_movements'           => ['nullable', 'integer', 'min:0', 'max:1000000'],
+            'meeting_app'               => ['nullable', Rule::enum(MeetingApp::class)],
             'captured_at'               => ['required', 'date_format:Y-m-d\TH:i:sP'],
         ];
     }
@@ -72,6 +75,11 @@ class StoreActivityRequest extends FormRequest
     public function mouseMovements(): ?int
     {
         return $this->filled('mouse_movements') ? $this->integer('mouse_movements') : null;
+    }
+
+    public function meetingApp(): ?MeetingApp
+    {
+        return $this->enum('meeting_app', MeetingApp::class);
     }
 
     public function capturedAt(): CarbonImmutable

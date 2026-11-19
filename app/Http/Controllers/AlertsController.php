@@ -272,7 +272,7 @@ class AlertsController
                     'idleAfterHours' => AlertQaMode::enabled() ? AlertTriggerOptions::IDLE_AFTER_HOURS_QA : [],
                 ],
             ],
-            'projects' => Project::query()->active()->orderBy('name')->get(['id', 'name'])
+            'projects' => Project::query()->active()->withoutCalendar()->orderBy('name')->get(['id', 'name'])
                 ->map(fn(Project $project) => ['value' => (string) $project->id, 'label' => $project->name])
                 ->all(),
             'roles' => Role::query()->orderBy('name')->get(['id', 'name'])

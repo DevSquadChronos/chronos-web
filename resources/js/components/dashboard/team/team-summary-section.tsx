@@ -29,6 +29,7 @@ export default function TeamSummarySection() {
             trackedSeconds={summary.trackedSeconds}
             manualSeconds={summary.manualSeconds}
             idleSeconds={summary.idleSeconds}
+            meetingSeconds={summary.meetingSeconds}
             trackedCaption={trackedCaption(summary)}
             productiveEmptyMeta="0% of tracked time"
         >

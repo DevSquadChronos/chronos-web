@@ -34,5 +34,7 @@
         <env name="DS_SIDECAR_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
         <env name="AUDIT_CONSOLE_ENABLED" value="true"/>
+        <env name="ESTIMATES_EXPORT_SYNC_LIMIT" value="1000"/>
+        <env name="ESTIMATES_EXPORT_LINK_DAYS" value="7"/>
     </php>
 </phpunit>

@@ -102,7 +102,7 @@ function compareSamples(ActivityFactory $activities, string $localStart, int $co
 /**
  * @param array<int, string> $workdays
  *
- * @return array{isWorkingNow: bool, trackedSeconds: int, manualSeconds: int, idleSeconds: int, daysAbsent: int}
+ * @return array{isWorkingNow: bool, trackedSeconds: int, manualSeconds: int, idleSeconds: int, meetingSeconds: int, daysAbsent: int}
  */
 function compareSteadyPerson(User $person, Task $task, array $workdays): array
 {
@@ -111,13 +111,13 @@ function compareSteadyPerson(User $person, Task $task, array $workdays): array
         [...$workdays, '2026-09-12', '2026-10-08', '2026-09-08'],
     ));
 
-    return ['isWorkingNow' => false, 'trackedSeconds' => (count($workdays) + 2) * 3600, 'manualSeconds' => 0, 'idleSeconds' => 0, 'daysAbsent' => 0];
+    return ['isWorkingNow' => false, 'trackedSeconds' => (count($workdays) + 2) * 3600, 'manualSeconds' => 0, 'idleSeconds' => 0, 'meetingSeconds' => 0, 'daysAbsent' => 0];
 }
 
 /**
  * @param array<int, string> $workdays
  *
- * @return array{isWorkingNow: bool, trackedSeconds: int, manualSeconds: int, idleSeconds: int, daysAbsent: int}
+ * @return array{isWorkingNow: bool, trackedSeconds: int, manualSeconds: int, idleSeconds: int, meetingSeconds: int, daysAbsent: int}
  */
 function compareManualPerson(User $person, Task $task, array $workdays): array
 {
@@ -129,13 +129,13 @@ function compareManualPerson(User $person, Task $task, array $workdays): array
 
     TimeEntry::query()->insert($entries);
 
-    return ['isWorkingNow' => false, 'trackedSeconds' => count($workdays) * 1800, 'manualSeconds' => (int) ceil(count($workdays) / 2) * 1800, 'idleSeconds' => 0, 'daysAbsent' => 0];
+    return ['isWorkingNow' => false, 'trackedSeconds' => count($workdays) * 1800, 'manualSeconds' => (int) ceil(count($workdays) / 2) * 1800, 'idleSeconds' => 0, 'meetingSeconds' => 0, 'daysAbsent' => 0];
 }
 
 /**
  * @param array<int, string> $workdays
  *
- * @return array{isWorkingNow: bool, trackedSeconds: int, manualSeconds: int, idleSeconds: int, daysAbsent: int}
+ * @return array{isWorkingNow: bool, trackedSeconds: int, manualSeconds: int, idleSeconds: int, meetingSeconds: int, daysAbsent: int}
  */
 function compareIdlePerson(User $person, Task $task, array $workdays, int $idleSamples): array
 {
@@ -159,13 +159,13 @@ function compareIdlePerson(User $person, Task $task, array $workdays, int $idleS
         ...compareSamples(Activity::factory()->forSession($session)->idle(), '2026-10-07 14:00', 5),
     ]);
 
-    return ['isWorkingNow' => true, 'trackedSeconds' => count($workedDays) * 300, 'manualSeconds' => 0, 'idleSeconds' => $idleSamples * 60, 'daysAbsent' => count($workdays) - count($workedDays)];
+    return ['isWorkingNow' => true, 'trackedSeconds' => count($workedDays) * 300, 'manualSeconds' => 0, 'idleSeconds' => $idleSamples * 60, 'meetingSeconds' => 0, 'daysAbsent' => count($workdays) - count($workedDays)];
 }
 
 /**
  * @param array<int, string> $workdays
  *
- * @return array{isWorkingNow: bool, trackedSeconds: int, manualSeconds: int, idleSeconds: int, daysAbsent: int}
+ * @return array{isWorkingNow: bool, trackedSeconds: int, manualSeconds: int, idleSeconds: int, meetingSeconds: int, daysAbsent: int}
  */
 function compareAbsentPerson(User $person, Task $task, array $workdays): array
 {
@@ -178,13 +178,13 @@ function compareAbsentPerson(User $person, Task $task, array $workdays): array
 
     Activity::query()->insert(compareSamples(Activity::factory()->forSession($session)->idle(), '2026-10-07 09:00', 3));
 
-    return ['isWorkingNow' => false, 'trackedSeconds' => 0, 'manualSeconds' => 0, 'idleSeconds' => 0, 'daysAbsent' => count($workdays)];
+    return ['isWorkingNow' => false, 'trackedSeconds' => 0, 'manualSeconds' => 0, 'idleSeconds' => 0, 'meetingSeconds' => 0, 'daysAbsent' => count($workdays)];
 }
 
 /**
  * @param array<int, string> $workdays
  *
- * @return array{isWorkingNow: bool, trackedSeconds: int, manualSeconds: int, idleSeconds: int, daysAbsent: int}
+ * @return array{isWorkingNow: bool, trackedSeconds: int, manualSeconds: int, idleSeconds: int, meetingSeconds: int, daysAbsent: int}
  */
 function compareDensePerson(User $person, Task $task, array $workdays): array
 {
@@ -201,7 +201,7 @@ function compareDensePerson(User $person, Task $task, array $workdays): array
 
     Activity::factory()->forSession($session)->active()->at(now()->subMinute())->create(['organization_id' => $task->organization_id]);
 
-    return ['isWorkingNow' => true, 'trackedSeconds' => count($workdays) * 3600, 'manualSeconds' => 0, 'idleSeconds' => 0, 'daysAbsent' => 0];
+    return ['isWorkingNow' => true, 'trackedSeconds' => count($workdays) * 3600, 'manualSeconds' => 0, 'idleSeconds' => 0, 'meetingSeconds' => 0, 'daysAbsent' => 0];
 }
 
 /** @return array<string, mixed> */
@@ -293,6 +293,7 @@ test('every selected person gets a row with their tracked, manual and capped idl
             'trackedSeconds' => 3600,
             'manualSeconds'  => 0,
             'idleSeconds'    => 0,
+            'meetingSeconds' => 0,
             'daysAbsent'     => 0,
         ])
         ->and($rows['Bruno Busy'])->toMatchArray(['trackedSeconds' => 720, 'manualSeconds' => 600, 'idleSeconds' => 720])
@@ -451,7 +452,7 @@ test('the people sections stay correct and keep the same query count as the team
     $organization->users()->updateExistingPivot($gone->id, ['deactivated_at' => now()]);
 
     $expected = [
-        'Olivia Lead' => ['userId' => $lead->id, 'name' => 'Olivia Lead', 'avatar' => null, 'isDeactivated' => false, 'isWorkingNow' => false, 'trackedSeconds' => 0, 'manualSeconds' => 0, 'idleSeconds' => 0, 'daysAbsent' => 21],
+        'Olivia Lead' => ['userId' => $lead->id, 'name' => 'Olivia Lead', 'avatar' => null, 'isDeactivated' => false, 'isWorkingNow' => false, 'trackedSeconds' => 0, 'manualSeconds' => 0, 'idleSeconds' => 0, 'meetingSeconds' => 0, 'daysAbsent' => 21],
     ];
 
     foreach (range(1, 5) as $index) {
@@ -477,6 +478,7 @@ test('the people sections stay correct and keep the same query count as the team
             'trackedSeconds'  => array_sum(array_column($expected, 'trackedSeconds')),
             'manualSeconds'   => array_sum(array_column($expected, 'manualSeconds')),
             'idleSeconds'     => array_sum(array_column($expected, 'idleSeconds')),
+            'meetingSeconds'  => array_sum(array_column($expected, 'meetingSeconds')),
             'peopleCount'     => 61,
             'workingNowCount' => 24,
         ])
@@ -486,6 +488,34 @@ test('the people sections stay correct and keep the same query count as the team
         ])
         ->and($largeTeam['queries'])->toHaveCount(count($smallTeam['queries']), implode(PHP_EOL, $largeTeam['queries']))
         ->and(count($largeTeam['queries']))->toBeLessThanOrEqual(6, implode(PHP_EOL, $largeTeam['queries']));
+});
+
+test('each row carries its own meeting time and the rows add up to the summary', function (): void {
+    $lead         = compareLead();
+    $organization = $lead->currentOrganization;
+    $member       = compareMember($organization, 'Bruno Busy');
+
+    userDashboardEntry($organization, $lead, compareLocal('2026-10-07 08:00'), 3600);
+    userDashboardEntry($organization, $member, compareLocal('2026-10-07 08:00'), 3600);
+
+    $organization->run(function () use ($lead, $member): void {
+        foreach ([[$lead, 4], [$member, 9]] as [$person, $minutes]) {
+            $session = TrackingSession::factory()->startedBy($person)->paused()->create();
+
+            foreach (range(1, $minutes) as $minute) {
+                Activity::factory()->forSession($session)->idle()->inMeeting()->at(compareLocal('2026-10-07 08:00')->addMinutes($minute))->create();
+            }
+        }
+    });
+
+    leadEveryProject($lead);
+
+    $rows    = collect(teamDashboardSlot($lead, 'comparePeople', ['period' => '7d'])['rows'])->keyBy('name');
+    $summary = teamDashboardSlot($lead, 'summary', ['period' => '7d']);
+
+    expect($rows['Olivia Lead']['meetingSeconds'])->toBe(240)
+        ->and($rows['Bruno Busy']['meetingSeconds'])->toBe(540)
+        ->and($summary['meetingSeconds'])->toBe(780);
 });
 
 test('a compared person carries the uploaded icon instead of the google photo', function (): void {

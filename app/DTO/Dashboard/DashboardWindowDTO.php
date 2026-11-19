@@ -43,6 +43,16 @@ class DashboardWindowDTO
         return $days;
     }
 
+    /** @return list<array{date: string, isWeekend: bool, from: CarbonImmutable, to: CarbonImmutable}> */
+    public function daySpans(): array
+    {
+        return array_map(function (string $date) {
+            $day = CarbonImmutable::parse($date, $this->timezone)->startOfDay();
+
+            return ['date' => $date, 'isWeekend' => $day->isWeekend(), 'from' => $day->utc(), 'to' => $day->addDay()->utc()];
+        }, array_reverse($this->days()));
+    }
+
     /** @return array<int, array{date: string, from: CarbonImmutable, to: CarbonImmutable}> */
     public function endedWorkdays(): array
     {
@@ -60,6 +70,56 @@ class DashboardWindowDTO
         }
 
         return $workdays;
+    }
+
+    public function previous(): self
+    {
+        $start = CarbonImmutable::parse($this->startDate);
+        $end   = CarbonImmutable::parse($this->endDate);
+
+        [$previousStart, $previousEnd] = match ($this->period) {
+            DashboardPeriod::ThisWeek  => [$start->subWeek(), $end->subWeek()],
+            DashboardPeriod::ThisMonth => [$start->subMonthNoOverflow(), $end->subMonthNoOverflow()],
+            default                    => [$start->subDays(count($this->days())), $start->subDay()],
+        };
+
+        return self::forDates(DashboardPeriod::Range, $previousStart->toDateString(), $previousEnd->toDateString(), $this->timezone);
+    }
+
+    public function endedSoFar(): ?self
+    {
+        $yesterday = CarbonImmutable::now($this->timezone)->subDay()->toDateString();
+
+        if ($this->startDate > $yesterday) {
+            return null;
+        }
+
+        return self::forDates($this->period, $this->startDate, min($this->endDate, $yesterday), $this->timezone);
+    }
+
+    public function weekdays(): int
+    {
+        $weekdays = count(array_filter($this->days(), fn(string $date) => !CarbonImmutable::parse($date)->isWeekend()));
+
+        return max(1, $weekdays);
+    }
+
+    /**
+     * @param array<int, array{date: string, from: CarbonImmutable, to: CarbonImmutable}> $spans
+     * @param literal-string $column
+     * @return array{literal-string, list<string>}
+     */
+    public static function dayCase(array $spans, string $column, string $format): array
+    {
+        $bindings = [];
+
+        foreach ($spans as $span) {
+            $bindings[] = $span['from']->format($format);
+            $bindings[] = $span['to']->format($format);
+            $bindings[] = $span['date'];
+        }
+
+        return ['CASE' . str_repeat(" WHEN {$column} >= ? AND {$column} < ? THEN ?", count($spans)) . ' END', $bindings];
     }
 
     public function isSingleDay(): bool
