@@ -8,6 +8,7 @@ use App\Actions\Tracking\FailTrackingSubmission;
 use App\Actions\Tracking\RecordAppUsage;
 use App\Actions\Tracking\RecordScreenshot;
 use App\Actions\Tracking\UpsertTrackingSession;
+use App\DTO\Tracking\ScreenshotCaptureDTO;
 use App\DTO\Tracking\TrackingSessionSyncDTO;
 use App\Enums\QueuePriority;
 use App\Enums\TrackingSubmissionStatus;
@@ -222,17 +223,14 @@ class ProcessTrackingSubmissions implements ShouldQueue
         Organization $organization,
         TrackingSession $session,
     ): void {
+        /** @var array{disk: string, path: string, captured_at: string, display_index: int|string, client_id: string} $payload */
         $payload = $submission->payload;
 
         $screenshot = app(RecordScreenshot::class)->handle(
             $session,
             $member,
             $member->organizationRole($organization),
-            $payload['disk'],
-            $payload['path'],
-            CarbonImmutable::parse($payload['captured_at']),
-            (int) $payload['display_index'],
-            $payload['client_id'],
+            ScreenshotCaptureDTO::fromArray($payload),
         );
 
         throw_unless($screenshot instanceof Screenshot, new TrackingSubmissionRejected('no_covering_period'));
