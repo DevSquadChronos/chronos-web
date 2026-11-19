@@ -8,7 +8,6 @@ use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\ImpersonateMiddleware;
 use App\Http\Middleware\RequirePasswordWhenSet;
-use App\Http\Requests\Dashboard\AdminDashboardRequest;
 use Illuminate\Auth\Middleware\Authorize;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Application;
@@ -49,7 +48,7 @@ return Application::configure(basePath: dirname(__DIR__))
         'middleware' => ['auth:sanctum', 'throttle:api'],
     ])
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->encryptCookies(except: ['appearance', 'sidebar_state', AdminDashboardRequest::VIEW_COOKIE]);
+        $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
 
         $middleware->alias(['password.confirm' => RequirePasswordWhenSet::class]);
 

@@ -14,10 +14,6 @@ class AdminDashboardRequest extends FormRequest
 
     private const array VALID_RANGES = [7, 14, 30];
 
-    public const string VIEW_COOKIE = 'dashboard_view';
-
-    private const array VIEW_KEYS = ['range', 'project', 'role', 'person'];
-
     public function authorize(): bool
     {
         /** @var Organization $organization */
@@ -28,29 +24,10 @@ class AdminDashboardRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        if (array_intersect(self::VIEW_KEYS, $this->query->keys()) === []) {
-            $this->merge($this->savedView());
-        }
-
         $this->merge([
             'project' => $this->normalizeToArray($this->input('project')),
             'role'    => $this->normalizeToArray($this->input('role')),
         ]);
-    }
-
-    /**
-     * The saved view goes through the same rules as the query string, so it can never widen what the user may see.
-     *
-     * @return array<string, mixed>
-     */
-    private function savedView(): array
-    {
-        $cookie = $this->cookie(self::VIEW_COOKIE);
-        $saved  = is_string($cookie) ? json_decode($cookie, true) : null;
-
-        return is_array($saved) && !array_is_list($saved)
-            ? array_intersect_key($saved, array_flip(self::VIEW_KEYS))
-            : [];
     }
 
     /** @return array<int, mixed> */
