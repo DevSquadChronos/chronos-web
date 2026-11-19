@@ -6,6 +6,7 @@ import DeleteCapturesDialog, {
 import type { DeleteContext } from '@/components/screencasts/delete-captures-dialog';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { dateTimeFormat } from '@/lib/date-time-format';
 import { ZOOM_LEVELS } from '@/lib/screencast-zoom';
 import { cn } from '@/lib/utils';
 import type { ActivityPeak, CaptureGroup } from '@/types/screencasts';
@@ -16,7 +17,7 @@ function formatHourHeading(
     showDate: boolean,
 ): string {
     const moment = new Date(capturedAt);
-    const hour = new Intl.DateTimeFormat('en-US', {
+    const hour = dateTimeFormat('en-US', {
         hour: 'numeric',
         hour12: true,
         timeZone: timezone,
@@ -28,7 +29,7 @@ function formatHourHeading(
         return hour;
     }
 
-    const date = new Intl.DateTimeFormat('en-GB', {
+    const date = dateTimeFormat('en-GB', {
         weekday: 'short',
         day: 'numeric',
         month: 'short',
@@ -36,6 +37,19 @@ function formatHourHeading(
     }).format(moment);
 
     return `${date} · ${hour}`;
+}
+
+function selectionState(
+    captureIds: number[],
+    selectedIds: ReadonlySet<number>,
+): boolean | 'indeterminate' {
+    const selectedCount = captureIds.filter((id) => selectedIds.has(id)).length;
+
+    if (selectedCount === 0) {
+        return false;
+    }
+
+    return selectedCount === captureIds.length ? true : 'indeterminate';
 }
 
 type Props = Readonly<{
@@ -71,13 +85,7 @@ export default function HourGroup({
     const captureIds = groups.flatMap((group) =>
         group.captures.map((capture) => capture.id),
     );
-    const selectedCount = captureIds.filter((id) => selectedIds.has(id)).length;
-    const groupChecked: boolean | 'indeterminate' =
-        selectedCount === 0
-            ? false
-            : selectedCount === captureIds.length
-              ? true
-              : 'indeterminate';
+    const groupChecked = selectionState(captureIds, selectedIds);
     const hourHeading = formatHourHeading(
         groups[0].capturedAt,
         timezone,
@@ -136,10 +144,13 @@ export default function HourGroup({
                             timezone={timezone}
                             multiDisplaySpan={zoom.multiDisplaySpan}
                             peak={peakFor(group.capturedAt)}
-                            selectedIds={selectedIds}
+                            checked={selectionState(
+                                group.captures.map((capture) => capture.id),
+                                selectedIds,
+                            )}
                             selectable={selectable}
                             onSelectChange={onSelectChange}
-                            onOpen={() => onOpen(group.capturedAt)}
+                            onOpen={onOpen}
                         />
                     ))}
                 </div>
