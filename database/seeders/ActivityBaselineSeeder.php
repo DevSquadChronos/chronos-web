@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
@@ -65,6 +66,9 @@ class ActivityBaselineSeeder extends Seeder
                 $this->seedPerson($organization, $project, $task, $key, $person);
             }
         }));
+
+        // Bulk inserts skip the model observers, so rebuild the activity summary from the seeded history.
+        Artisan::call('activity-summary:backfill', ['--organization' => [$organization->id]]);
     }
 
     /** @param array{name: string, timezone: ?string, usual: int, week: ?int, historyDays: int, changes: list<array{int, string, int, int}>} $person */

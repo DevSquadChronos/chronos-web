@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Random\Engine\Mt19937;
@@ -65,6 +66,9 @@ class LargeOrganizationSeeder extends Seeder
         });
 
         $this->samples($organization);
+
+        // Bulk inserts skip the model observers, so rebuild the activity summary from the seeded history.
+        Artisan::call('activity-summary:backfill', ['--organization' => [$organization->id]]);
 
         $this->command->info('Seeded "' . self::NAME . '" (' . $organization->slug . ').');
     }
