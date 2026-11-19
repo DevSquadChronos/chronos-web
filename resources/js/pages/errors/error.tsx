@@ -37,7 +37,7 @@ const messages: Record<number, { title: string; description: string }> = {
     },
 };
 
-export default function Error({ status }: Props) {
+export default function ErrorPage({ status }: Props) {
     const { title, description } = messages[status] ?? messages[500];
     const markMask = `url(${chronosMark}) center / contain no-repeat`;
 
