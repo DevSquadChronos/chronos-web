@@ -61,6 +61,7 @@ export type ScreencastsPageProps = {
     view: ScreencastsView;
     rangeStart: string;
     rangeEnd: string;
+    timeWindow: { from: string; to: string; offset?: string } | null;
     maxRangeDays: number;
     tab: ScreencastsTab;
     filterCounts: ScreencastsFilterCounts;

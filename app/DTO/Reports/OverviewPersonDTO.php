@@ -1,0 +1,69 @@
+<?php
+
+declare(strict_types = 1);
+
+namespace App\DTO\Reports;
+
+use App\Enums\OverviewDayState;
+use App\Enums\ReportFlag;
+
+class OverviewPersonDTO
+{
+    /**
+     * @param list<ReportFlag> $flags
+     * @param list<array{seconds: int, state: OverviewDayState}> $days
+     */
+    public function __construct(
+        public readonly int $userId,
+        public readonly string $name,
+        public readonly ?string $avatar,
+        public readonly ?string $role,
+        public readonly int $trackedSeconds,
+        public readonly int $idleSeconds,
+        public readonly int $meetingSeconds,
+        public readonly int $manualSeconds,
+        public readonly ?int $activityPercent,
+        public readonly int $expectedSeconds,
+        public readonly array $flags,
+        public readonly array $days,
+    ) {}
+
+    public function idlePercent(): int
+    {
+        return $this->trackedSeconds > 0 ? (int) round($this->idleSeconds / $this->trackedSeconds * 100) : 0;
+    }
+
+    public function meetingPercent(): int
+    {
+        return $this->trackedSeconds > 0 ? (int) round($this->meetingSeconds / $this->trackedSeconds * 100) : 0;
+    }
+
+    public function manualPercent(): int
+    {
+        return $this->trackedSeconds > 0 ? (int) round($this->manualSeconds / $this->trackedSeconds * 100) : 0;
+    }
+
+    /**
+     * @return array{id: int, name: string, avatar: ?string, role: ?string, trackedSeconds: int, idleSeconds: int, meetingSeconds: int, manualSeconds: int, idlePercent: int, meetingPercent: int, manualPercent: int, activityPercent: ?int, expectedSeconds: int, flags: list<string>, days: list<array{seconds: int, state: string}>}
+     */
+    public function toArray(): array
+    {
+        return [
+            'id'              => $this->userId,
+            'name'            => $this->name,
+            'avatar'          => $this->avatar,
+            'role'            => $this->role,
+            'trackedSeconds'  => $this->trackedSeconds,
+            'idleSeconds'     => $this->idleSeconds,
+            'meetingSeconds'  => $this->meetingSeconds,
+            'manualSeconds'   => $this->manualSeconds,
+            'idlePercent'     => $this->idlePercent(),
+            'meetingPercent'  => $this->meetingPercent(),
+            'manualPercent'   => $this->manualPercent(),
+            'activityPercent' => $this->activityPercent,
+            'expectedSeconds' => $this->expectedSeconds,
+            'flags'           => array_map(fn(ReportFlag $flag) => $flag->value, $this->flags),
+            'days'            => array_map(fn(array $day) => ['seconds' => $day['seconds'], 'state' => $day['state']->value], $this->days),
+        ];
+    }
+}

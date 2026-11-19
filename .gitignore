@@ -6,6 +6,7 @@
 /public/hot
 /public/storage
 /storage/*.key
+/storage/debugbar
 /storage/pail
 /resources/js/actions
 /resources/js/routes
@@ -31,3 +32,5 @@ yarn-error.log
 /.zed
 .pnpm-store
 laradumps.yaml
+
+.playwright-mcp/

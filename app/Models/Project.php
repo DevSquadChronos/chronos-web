@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -26,6 +27,7 @@ use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
  * @property int $id
  * @property int $organization_id
  * @property string $name
+ * @property bool $is_calendar
  * @property ?string $description
  * @property ?CarbonImmutable $archived_at
  * @property ?Carbon $created_at
@@ -34,12 +36,13 @@ use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
  * @property-read int|null $taskCount
  * @property-read int|null $doneTaskCount
  */
-#[Fillable(['name', 'description'])]
+#[Fillable(['name', 'description', 'is_calendar'])]
 class Project extends Model
 {
     use BelongsToTenant;
     /** @use HasFactory<ProjectFactory> */
     use HasFactory;
+    public const string CALENDAR_NAME = 'Google Calendar';
 
     public function isArchived(): bool
     {
@@ -108,7 +111,19 @@ class Project extends Model
 
     protected function casts(): array
     {
-        return ['archived_at' => 'datetime'];
+        return ['archived_at' => 'datetime', 'is_calendar' => 'boolean'];
+    }
+
+    /**
+     * @param Model|Builder<Project>|Relation<Project, Model, mixed> $query
+     * @param mixed $value
+     * @param string|null $field
+     * @return Builder<Project>|Relation<Project, Model, mixed>
+     */
+    #[\Override]
+    public function resolveRouteBindingQuery($query, $value, $field = null): Builder | Relation
+    {
+        return parent::resolveRouteBindingQuery($query, $value, $field)->where('projects.is_calendar', false);
     }
 
     /** @param QueryBuilder $query */

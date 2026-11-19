@@ -3,11 +3,14 @@
 declare(strict_types = 1);
 
 use App\Enums\GitRemoteAction;
+use App\Enums\SuspiciousActivityPattern;
 use App\Jobs\RecordGitRemoteEvent;
 use App\Models\GitRemoteEvent;
 use App\Models\MonitoringSetting;
 use App\Models\Organization;
 use App\Models\Role;
+use App\Models\SuspiciousActivityEvent;
+use App\Models\SuspiciousActivityOccurrence;
 use App\Support\DefaultOrganizationRoles;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
@@ -375,4 +378,36 @@ test('an unknown organization slug is refused', function (): void {
 
     $this->withHeaders(tokenHeaderFor($member))->postJson(gitRemoteEventsUrl('not-a-real-slug'), gitRemoteEventPayload())
         ->assertNotFound();
+});
+
+test('every git remote change is recorded as suspicious activity', function (array $overrides): void {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+    $payload      = gitRemoteEventPayload($overrides);
+
+    $this->withHeaders(tokenHeaderFor($member))->postJson(gitRemoteEventsUrl($organization), $payload)->assertAccepted();
+
+    $organization->run(function () use ($member, $payload): void {
+        $event = SuspiciousActivityEvent::query()->sole();
+
+        expect($event->pattern)->toBe(SuspiciousActivityPattern::GitRemoteChanged)
+            ->and($event->user_id)->toBe($member->id)
+            ->and($event->started_at->utc()->toIso8601String())->toBe('2026-10-14T13:21:44+00:00')
+            ->and(SuspiciousActivityOccurrence::query()->sole()->client_event_id)->toBe($payload['client_event_id']);
+    });
+})->with([
+    'added'   => [[]],
+    'changed' => [['action' => 'changed', 'previous_url' => 'https://github.com/old/chronos.git']],
+    'removed' => [['action' => 'removed']],
+]);
+
+test('a replayed git remote change is one suspicious activity event', function (): void {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+    $payload      = gitRemoteEventPayload();
+
+    $this->withHeaders(tokenHeaderFor($member))->postJson(gitRemoteEventsUrl($organization), $payload)->assertAccepted();
+    $this->withHeaders(tokenHeaderFor($member))->postJson(gitRemoteEventsUrl($organization), $payload)->assertAccepted();
+
+    $organization->run(fn() => expect(SuspiciousActivityEvent::query()->sole()->occurrences)->toBe(1));
 });
