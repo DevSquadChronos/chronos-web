@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace App\Observers;
 
 use App\Actions\ActivitySummary\QueueActivitySummaryRefresh;
+use App\Actions\ActivitySummary\QueueNextSummaryWindow;
 use App\Models\Activity;
 use App\Models\Organization;
 use App\Models\TrackingSession;
@@ -20,13 +21,9 @@ class ActivityObserver
     {
         $organization = tenant();
 
-        if (!$organization instanceof Organization || $organization->activity_summarized_until === null) {
-            return;
-        }
-
         $capturedAt = CarbonImmutable::instance($activity->captured_at);
 
-        if ($capturedAt->greaterThanOrEqualTo($organization->activity_summarized_until)) {
+        if (!$organization instanceof Organization || $capturedAt->greaterThanOrEqualTo(CarbonImmutable::now()->subMinutes(QueueNextSummaryWindow::GRACE_MINUTES))) {
             return;
         }
 

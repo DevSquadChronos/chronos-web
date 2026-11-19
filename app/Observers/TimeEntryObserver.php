@@ -61,7 +61,7 @@ class TimeEntryObserver
     {
         $organization = tenant();
 
-        if ($span === null || !$organization instanceof Organization || $organization->activity_summarized_until === null) {
+        if ($span === null || !$organization instanceof Organization) {
             return;
         }
 

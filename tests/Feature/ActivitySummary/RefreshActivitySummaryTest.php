@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 use App\Actions\ActivitySummary\BuildActivitySlotRows;
 use App\Actions\ActivitySummary\QueueActivitySummaryRefresh;
+use App\Actions\ActivitySummary\SummarizeActivitySlots;
 use App\Jobs\RefreshActivitySummary;
 use App\Models\Activity;
 use App\Models\ActivitySlot;
@@ -14,8 +15,10 @@ use App\Models\TrackingSession;
 use App\Models\TrackingSessionPeriod;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Sleep;
 
 /** @return array{organization: Organization, person: User, session: TrackingSession} */
 function summarizedPerson(): array
@@ -39,7 +42,7 @@ function pendingRefreshes(Organization $organization): array
         ->all());
 }
 
-test('a late sample for summarized time queues one delayed refresh, and live time queues nothing', function (): void {
+test('a late sample queues one delayed refresh, even past the watermark a window in progress is about to move, and live time queues nothing', function (): void {
     ['organization' => $organization, 'session' => $session] = summarizedPerson();
     Queue::fake();
 
@@ -47,25 +50,40 @@ test('a late sample for summarized time queues one delayed refresh, and live tim
         Activity::factory()->forSession($session)->create(['captured_at' => '2026-10-20 12:00:00']);
         Activity::factory()->forSession($session)->create(['captured_at' => '2026-10-20 12:01:00']);
         Activity::factory()->forSession($session)->create(['captured_at' => '2026-10-29 10:00:00']);
+        Activity::factory()->forSession($session)->create(['captured_at' => '2026-10-29 14:50:00']);
     });
 
     expect(pendingRefreshes($organization))->toBe([
         ['2026-10-20 12:00:00', '2026-10-20 12:01:00'],
         ['2026-10-20 12:01:00', '2026-10-20 12:02:00'],
+        ['2026-10-29 10:00:00', '2026-10-29 10:01:00'],
     ]);
     Queue::assertPushed(RefreshActivitySummary::class, 1);
     Queue::assertPushed(RefreshActivitySummary::class, fn(RefreshActivitySummary $job) => $job->delay === QueueActivitySummaryRefresh::DELAY_SECONDS);
 });
 
-test('an organization that is not summarized queues nothing', function (): void {
+test('an organization whose first window is still running queues the refresh too', function (): void {
     ['organization' => $organization, 'project' => $apollo] = reportsOrganization();
     $session                                                = baselineSession($organization, reportsMember($organization, 'Rey Refresh'), $apollo);
     Queue::fake();
 
     $organization->run(fn() => Activity::factory()->forSession($session)->create(['captured_at' => '2026-10-20 12:00:00']));
 
-    expect(pendingRefreshes($organization))->toBeEmpty();
-    Queue::assertNothingPushed();
+    expect(pendingRefreshes($organization))->toBe([['2026-10-20 12:00:00', '2026-10-20 12:01:00']]);
+    Queue::assertPushed(RefreshActivitySummary::class, 1);
+});
+
+test('a refresh that cannot get the organization lock is released for later and keeps its pending time', function (): void {
+    ['organization' => $organization, 'person' => $person] = summarizedPerson();
+    $organization->run(fn() => ActivitySummaryRefresh::query()->create(['user_id' => $person->id, 'starts_at' => '2026-10-20 10:00:00', 'ends_at' => '2026-10-20 10:05:00']));
+    Cache::lock("activity-summary:{$organization->id}", SummarizeActivitySlots::LOCK_SECONDS)->get();
+    Sleep::fake(syncWithCarbon: true);
+
+    $job = new RefreshActivitySummary($organization->id, $person->id)->withFakeQueueInteractions();
+    $organization->run(fn() => app()->call([$job, 'handle']));
+
+    $job->assertReleased(30);
+    expect(pendingRefreshes($organization))->toBe([['2026-10-20 10:00:00', '2026-10-20 10:05:00']]);
 });
 
 test('creating, moving, deleting and restoring a past entry queue the time it covered and now covers', function (): void {

@@ -10,7 +10,9 @@ use App\Enums\QueuePriority;
 use App\Models\ActivitySummaryRefresh;
 use App\Models\Organization;
 use Carbon\CarbonImmutable;
+use DateTimeInterface;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -22,7 +24,7 @@ class RefreshActivitySummary implements ShouldBeUniqueUntilProcessing, ShouldQue
     use InteractsWithQueue;
     use Queueable;
 
-    public int $tries = 3;
+    public int $maxExceptions = 3;
 
     public int $uniqueFor = 600;
 
@@ -38,6 +40,11 @@ class RefreshActivitySummary implements ShouldBeUniqueUntilProcessing, ShouldQue
         return "{$this->organizationId}:{$this->userId}";
     }
 
+    public function retryUntil(): DateTimeInterface
+    {
+        return now()->addHour();
+    }
+
     public function handle(SummarizeActivitySlots $summarizeActivitySlots, SummarizeFocusRuns $summarizeFocusRuns): void
     {
         /** @var Organization $organization */
@@ -49,9 +56,15 @@ class RefreshActivitySummary implements ShouldBeUniqueUntilProcessing, ShouldQue
             return;
         }
 
-        foreach ($this->merge($pending) as [$from, $to]) {
-            $summarizeActivitySlots->handle($organization, [$this->userId], $from, $to);
-            $summarizeFocusRuns->handle($organization, [$this->userId], $from, $to);
+        try {
+            foreach ($this->merge($pending) as [$from, $to]) {
+                $summarizeActivitySlots->handle($organization, [$this->userId], $from, $to);
+                $summarizeFocusRuns->handle($organization, [$this->userId], $from, $to);
+            }
+        } catch (LockTimeoutException) {
+            $this->release(30);
+
+            return;
         }
 
         ActivitySummaryRefresh::query()->where('user_id', $this->userId)->where('id', '<=', (int) $pending->max('id'))->delete();

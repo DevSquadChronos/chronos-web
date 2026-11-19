@@ -40,7 +40,7 @@ class TrackingSessionPeriodObserver
     {
         $organization = tenant();
 
-        if ($startedAt === null || !$organization instanceof Organization || $organization->activity_summarized_until === null) {
+        if ($startedAt === null || !$organization instanceof Organization) {
             return;
         }
 

@@ -14,7 +14,9 @@ use Illuminate\Support\Facades\DB;
 
 class SummarizeActivitySlots
 {
-    public const int LOCK_SECONDS = 600;
+    public const int LOCK_SECONDS = 660;
+
+    public const int LOCK_WAIT_SECONDS = 10;
 
     private const array COLUMNS = ['user_id', 'slot_start', 'project_id', 'covered', 'covering_project_id', 'in_timer_period', 'samples', 'activity_sum', 'idle_units', 'zero_samples', 'meeting_samples'];
 
@@ -36,7 +38,7 @@ class SummarizeActivitySlots
             ->selectRaw('? as organization_id', [$organization->id])
             ->addSelect(self::COLUMNS);
 
-        Cache::lock("activity-summary:{$organization->id}", self::LOCK_SECONDS)->block(self::LOCK_SECONDS, function () use ($organization, $userIds, $from, $to, $format, $rows): void {
+        Cache::lock("activity-summary:{$organization->id}", self::LOCK_SECONDS)->block(self::LOCK_WAIT_SECONDS, function () use ($organization, $userIds, $from, $to, $format, $rows): void {
             self::transaction(function () use ($organization, $userIds, $from, $to, $format, $rows): void {
                 ActivitySlot::query()
                     ->where('organization_id', $organization->id)

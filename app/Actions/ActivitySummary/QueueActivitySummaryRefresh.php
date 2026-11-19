@@ -15,13 +15,7 @@ class QueueActivitySummaryRefresh
 
     public function handle(Organization $organization, int $userId, CarbonImmutable $startsAt, CarbonImmutable $endsAt): void
     {
-        $summarizedUntil = $organization->activity_summarized_until;
-
-        if ($summarizedUntil === null) {
-            return;
-        }
-
-        $endsAt = $endsAt->min($summarizedUntil);
+        $endsAt = $endsAt->min(CarbonImmutable::now()->subMinutes(QueueNextSummaryWindow::GRACE_MINUTES));
 
         if ($startsAt->greaterThanOrEqualTo($endsAt)) {
             return;

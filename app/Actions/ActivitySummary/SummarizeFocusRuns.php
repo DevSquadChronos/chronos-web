@@ -26,7 +26,7 @@ class SummarizeFocusRuns
         $to      = $to->addHours(MeasureFocusRuns::MAX_RUN_HOURS);
         $format  = new ActivityFocusRun()->getDateFormat();
 
-        Cache::lock("activity-summary:{$organization->id}", SummarizeActivitySlots::LOCK_SECONDS)->block(SummarizeActivitySlots::LOCK_SECONDS, function () use ($organization, $userIds, $from, $to, $format): void {
+        Cache::lock("activity-summary:{$organization->id}", SummarizeActivitySlots::LOCK_SECONDS)->block(SummarizeActivitySlots::LOCK_WAIT_SECONDS, function () use ($organization, $userIds, $from, $to, $format): void {
             SummarizeActivitySlots::transaction(function () use ($organization, $userIds, $from, $to, $format): void {
                 ActivityFocusRun::query()
                     ->where('organization_id', $organization->id)

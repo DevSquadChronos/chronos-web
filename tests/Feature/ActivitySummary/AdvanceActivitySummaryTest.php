@@ -20,7 +20,8 @@ test('advance queues the rest of the day up to the grace period, and nothing for
     Bus::assertDispatched(SummarizeActivityWindow::class, fn(SummarizeActivityWindow $job) => $job->organizationId === $organization->id
         && $job->from === '2026-10-29 00:00:00'
         && $job->to === '2026-10-29 14:45:00'
-        && $job->connection === null);
+        && $job->connection === null
+        && $job->timeout === 60);
     Bus::assertNotDispatched(SummarizeActivityWindow::class, fn(SummarizeActivityWindow $job) => $job->organizationId === $other->id);
 });
 
@@ -36,7 +37,8 @@ test('an organization more than a day behind catches up a month per run on the l
     Bus::assertDispatchedTimes(SummarizeActivityWindow::class, 1);
     Bus::assertDispatched(SummarizeActivityWindow::class, fn(SummarizeActivityWindow $job) => $job->from === '2026-08-20 10:00:00'
         && $job->to === '2026-09-20 10:00:00'
-        && $job->connection === 'redis-long-timeout');
+        && $job->connection === 'redis-long-timeout'
+        && $job->timeout === 600);
 });
 
 test('a never summarized organization is summarized from its first sample, with no backfill', function (): void {
