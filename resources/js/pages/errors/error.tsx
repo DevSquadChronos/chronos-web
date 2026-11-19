@@ -1,0 +1,83 @@
+import { Head } from '@inertiajs/react';
+import { Button } from '@/components/ui/button';
+import chronosMark from '@/images/chronos-mark.png';
+import { home } from '@/routes';
+
+type Props = {
+    readonly status: number;
+};
+
+const messages: Record<number, { title: string; description: string }> = {
+    403: {
+        title: 'Access denied',
+        description: "You don't have permission to view this page.",
+    },
+    404: {
+        title: 'Page not found',
+        description:
+            'The page you are looking for does not exist or has been moved.',
+    },
+    419: {
+        title: 'Session expired',
+        description: 'Your session has expired. Reload the page and try again.',
+    },
+    429: {
+        title: 'Too many requests',
+        description: 'Slow down a little and try again in a moment.',
+    },
+    500: {
+        title: 'Something went wrong',
+        description:
+            'An unexpected error occurred on our side. Please try again shortly.',
+    },
+    503: {
+        title: 'Back soon',
+        description:
+            'Chronos is undergoing maintenance. Please try again in a few minutes.',
+    },
+};
+
+export default function Error({ status }: Props) {
+    const { title, description } = messages[status] ?? messages[500];
+    const markMask = `url(${chronosMark}) center / contain no-repeat`;
+
+    return (
+        <>
+            <Head title={title} />
+
+            <main className="relative isolate grid min-h-screen place-items-center overflow-hidden bg-[linear-gradient(180deg,var(--color-background)_0%,#DCD0EE_100%)] px-6 py-16 font-sans text-sm leading-normal text-foreground antialiased dark:bg-[radial-gradient(70%_60%_at_100%_0%,rgba(95,32,135,.35),transparent_70%),linear-gradient(180deg,#120B2C,#0B0F22)]">
+                <div className="flex w-full max-w-120 flex-col items-center gap-6 text-center">
+                    <span
+                        aria-hidden
+                        className="block aspect-1024/982 w-20 bg-brand"
+                        style={{ mask: markMask, WebkitMask: markMask }}
+                    />
+
+                    <span className="text-[96px] leading-none font-extrabold tracking-[-.04em] text-brand tabular-nums">
+                        {status}
+                    </span>
+
+                    <div className="flex flex-col gap-2">
+                        <h1 className="text-[28px] leading-[1.15] font-extrabold tracking-tight">
+                            {title}
+                        </h1>
+                        <p className="text-body">{description}</p>
+                    </div>
+
+                    <div className="flex flex-wrap justify-center gap-3">
+                        <Button
+                            variant="outline-neutral"
+                            size="lg"
+                            onClick={() => globalThis.history.back()}
+                        >
+                            Go back
+                        </Button>
+                        <Button asChild size="lg">
+                            <a href={home().url}>Go to Home</a>
+                        </Button>
+                    </div>
+                </div>
+            </main>
+        </>
+    );
+}
