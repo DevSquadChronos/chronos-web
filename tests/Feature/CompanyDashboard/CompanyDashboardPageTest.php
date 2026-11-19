@@ -53,10 +53,11 @@ test('the time widgets load together and measure the current period once', funct
     $url  = companyDashboardUrl($owner->currentOrganization);
     $page = actingAs($owner)->get($url)->assertOk()->viewData('page');
 
-    // One call for the current period, shared by the three widgets, one for the KPI comparison
-    // and one for utilization, which leaves out today because it is still in progress.
+    // One call for the current period, shared by the three widgets, one for the KPI comparison,
+    // one for the KPI monthly average, fixed to the last 30 days, and one for utilization, which
+    // leaves out today because it is still in progress.
     $this->partialMock(MeasureTrackedTime::class, function (MockInterface $mock): void {
-        $mock->shouldReceive('perPerson')->times(3)->passthru();
+        $mock->shouldReceive('perPerson')->times(4)->passthru();
     });
 
     actingAs($owner)
