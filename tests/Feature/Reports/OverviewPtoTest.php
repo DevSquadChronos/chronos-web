@@ -109,3 +109,77 @@ test('the hours by day export writes PTO (8h) on a PTO day', function (): void {
 
     expect(collect($rows)->firstWhere(0, 'Pia Dev'))->toBe(['Pia Dev', '0', '0', 'PTO (8h)', '0', '0', '0', '0']);
 });
+
+test('the hours by day export keeps the worked hours on a PTO day', function (): void {
+    ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
+
+    $pia = reportsMember($organization, 'Pia Dev');
+
+    reportsPto($organization, $pia, '2026-10-21 09:00:00');
+    reportsTrack($organization, $pia, $project, '2026-10-21 09:00:00', 28800);
+
+    $rows = reportsCsv(actingAs($owner)->get(reportsExportUrl($organization, 'hours-by-day', ['period' => 'last-week'])));
+
+    expect(collect($rows)->firstWhere(0, 'Pia Dev'))->toBe(['Pia Dev', '0', '0', 'PTO (8h) + 8.0', '0', '0', '0', '0']);
+});
+
+test('the hours by day export shows a partial worked total next to the PTO', function (): void {
+    ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
+
+    $pia = reportsMember($organization, 'Pia Dev');
+
+    reportsPto($organization, $pia, '2026-10-21 09:00:00');
+    reportsTrack($organization, $pia, $project, '2026-10-21 18:00:00', 5400);
+
+    $rows = reportsCsv(actingAs($owner)->get(reportsExportUrl($organization, 'hours-by-day', ['period' => 'last-week'])));
+
+    expect(collect($rows)->firstWhere(0, 'Pia Dev')[3])->toBe('PTO (8h) + 1.5');
+});
+
+test('the hours by day export adds up to the Tracked total of the activity summary', function (): void {
+    ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
+
+    $pia = reportsMember($organization, 'Pia Dev');
+
+    reportsTrack($organization, $pia, $project, '2026-10-19 09:00:00', 28800);
+    reportsPto($organization, $pia, '2026-10-21 09:00:00');
+    reportsTrack($organization, $pia, $project, '2026-10-21 09:00:00', 28800);
+
+    $query         = ['period' => 'last-week'];
+    $hoursByDayRow = collect(reportsCsv(actingAs($owner)->get(reportsExportUrl($organization, 'hours-by-day', $query))))->firstWhere(0, 'Pia Dev');
+    $summaryRow    = collect(reportsCsv(actingAs($owner)->get(reportsExportUrl($organization, 'activity-summary', $query))))->firstWhere(0, 'Pia Dev');
+
+    $workedHoursInGrid = collect(array_slice($hoursByDayRow, 1))
+        ->sum(fn(string $cell): float => (float) str_replace(['PTO (8h) + ', 'PTO (8h)'], ['', '0'], $cell));
+
+    expect($workedHoursInGrid)->toEqual(16.0)
+        ->and($summaryRow[1])->toBe('16h 00m');
+});
+
+test('the hours by day export keeps the filtered worked hours on a PTO day', function (): void {
+    ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
+
+    $pia = reportsMember($organization, 'Pia Dev');
+
+    reportsPto($organization, $pia, '2026-10-21 09:00:00');
+    reportsTrack($organization, $pia, $project, '2026-10-21 18:00:00', 3600);
+
+    $rows = reportsCsv(actingAs($owner)->get(reportsExportUrl($organization, 'hours-by-day', ['period' => 'last-week', 'project' => [$project->id]])));
+
+    expect(collect($rows)->firstWhere(0, 'Pia Dev')[3])->toBe('PTO (8h) + 1.0');
+});
+
+test('the hours by day export leaves worked-only and PTO-only days as they were', function (): void {
+    ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
+
+    $workedMember  = reportsMember($organization, 'Wes Worked');
+    $ptoOnlyMember = reportsMember($organization, 'Pia Dev');
+
+    reportsTrack($organization, $workedMember, $project, '2026-10-21 09:00:00', 27000);
+    reportsPto($organization, $ptoOnlyMember, '2026-10-21 09:00:00');
+
+    $rows = reportsCsv(actingAs($owner)->get(reportsExportUrl($organization, 'hours-by-day', ['period' => 'last-week'])));
+
+    expect(collect($rows)->firstWhere(0, 'Wes Worked')[3])->toBe('7.5')
+        ->and(collect($rows)->firstWhere(0, 'Pia Dev')[3])->toBe('PTO (8h)');
+});

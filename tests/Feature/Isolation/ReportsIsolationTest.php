@@ -2,12 +2,14 @@
 
 declare(strict_types = 1);
 
+use App\Models\Activity;
 use App\Models\Project;
 use App\Models\Role;
 use App\Models\SuspiciousActivityEvent;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Factories\Sequence;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
@@ -173,11 +175,22 @@ test('the overview never holds another organization\'s people, hours or activity
     reportsTrack($organizationB, $shared, $projectB, '2026-10-20 12:00:00', 18000, ['manually_adjusted_at' => now()]);
     reportsSamples($organizationB, reportsSession($organizationB, $shared, $projectB), '2026-10-20 12:30:00', mouse: 0, keyboard: 0, count: 30);
 
+    $meetingSessionA = reportsSession($organizationA, $shared, $projectA);
+    $meetingSessionB = reportsSession($organizationB, $shared, $projectB);
+
+    $organizationA->run(fn() => Activity::factory()->count(3)->forSession($meetingSessionA)->state(['mouse_activity_percent' => 90, 'keyboard_activity_percent' => 0])->inMeeting()
+        ->sequence(fn(Sequence $sequence) => ['captured_at' => CarbonImmutable::parse('2026-10-20 09:40:00', 'UTC')->addMinutes($sequence->index)])
+        ->create());
+    $organizationB->run(fn() => Activity::factory()->count(12)->forSession($meetingSessionB)->state(['mouse_activity_percent' => 90, 'keyboard_activity_percent' => 0])->inMeeting()
+        ->sequence(fn(Sequence $sequence) => ['captured_at' => CarbonImmutable::parse('2026-10-20 13:00:00', 'UTC')->addMinutes($sequence->index)])
+        ->create());
+
     $overview = reportsOverview($ownerA, ['period' => 'last-week']);
     $people   = reportsOverviewPeople($overview);
 
     expect(array_keys($people))->toEqualCanonicalizing(['Olivia Owner', 'Sam Shared'])
-        ->and($people['Sam Shared'])->toMatchArray(['trackedSeconds' => 3600, 'idleSeconds' => 6, 'manualSeconds' => 0, 'activityPercent' => 90])
+        ->and($people['Sam Shared'])->toMatchArray(['trackedSeconds' => 3600, 'idleSeconds' => 6, 'meetingSeconds' => 180, 'manualSeconds' => 0, 'activityPercent' => 90])
+        ->and($overview['totals']['meetingSeconds'])->toBe(180)
         ->and(array_column($people['Sam Shared']['days'], 'seconds'))->toBe([0, 3600, 0, 0, 0, 0, 0])
         ->and($overview['totals']['trackedSeconds'])->toBe(3600);
 });

@@ -6,8 +6,8 @@ type Props = {
     readonly report: Readonly<SuspiciousActivityReport>;
 };
 
-function plural(count: number, word: string): string {
-    return `${count} ${word}${count === 1 ? '' : 's'}`;
+function plural(count: number, singular: string, pluralForm?: string): string {
+    return `${count} ${count === 1 ? singular : (pluralForm ?? `${singular}s`)}`;
 }
 
 export default function SuspiciousActivitySummary({ report }: Props) {
@@ -18,7 +18,7 @@ export default function SuspiciousActivitySummary({ report }: Props) {
                 label="Suspicious events"
                 icon={ShieldAlert}
                 value={String(report.totalEvents)}
-                meta={`${plural(report.people.length, 'person')} involved`}
+                meta={`${plural(report.people.length, 'person', 'people')} involved`}
             />
             <MetricCard
                 label="Events per user"

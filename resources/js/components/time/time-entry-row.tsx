@@ -30,6 +30,7 @@ import type {
     EditTimeProjectOption,
     EditTimeTaskOption,
     NotWorkingRow as GapRow,
+    TimeEntryProject,
     TimeEntryRow as EntryRow,
     TimeEntryTask,
 } from '@/types/time-entries';
@@ -167,7 +168,10 @@ export function NotWorkingReadRow({
     const startedLabel = formatTime(gap.startedAt, timezone, EDIT_TIME_FORMAT);
 
     return (
-        <Row data-not-working={gap.startedAt} className="text-muted-foreground">
+        <Row
+            data-not-working={gap.startedAt}
+            className="font-normal text-muted-foreground/70"
+        >
             <Cell className="text-right tabular-nums">{startedLabel}</Cell>
             <Cell className="text-right tabular-nums">
                 {formatTime(gap.endedAt, timezone, EDIT_TIME_FORMAT)}
@@ -291,6 +295,7 @@ type EditProps = {
     readonly errors: Readonly<Record<string, string>>;
     readonly processing: boolean;
     readonly isAddRow?: boolean;
+    readonly currentProject?: TimeEntryProject | null;
     readonly currentTask?: TimeEntryTask | null;
     readonly startedSuggestion?: string;
     readonly limitToNowIn?: string;
@@ -309,6 +314,7 @@ export function TimeEntryEditRow({
     errors,
     processing,
     isAddRow = false,
+    currentProject = null,
     currentTask = null,
     startedSuggestion,
     limitToNowIn,
@@ -355,6 +361,21 @@ export function TimeEntryEditRow({
         projects.find((option) => String(option.id) === draft.projectId) ??
         null;
 
+    const projectOptions = projects.map((option) => ({
+        value: String(option.id),
+        label: option.name,
+    }));
+
+    if (
+        currentProject !== null &&
+        !projects.some((option) => option.id === currentProject.id)
+    ) {
+        projectOptions.push({
+            value: String(currentProject.id),
+            label: currentProject.name,
+        });
+    }
+
     const projectTasks = project?.tasks ?? [];
 
     const taskOptions = projectTasks.map((task) => ({
@@ -388,7 +409,10 @@ export function TimeEntryEditRow({
             : `new:${draft.newTaskTitle}`;
 
     return (
-        <Row data-add-row={isAddRow || undefined}>
+        <Row
+            data-add-row={isAddRow || undefined}
+            data-editing-row={!isAddRow || undefined}
+        >
             <Cell>
                 <ClockInput
                     autoFocus={!isAddRow}
@@ -433,10 +457,7 @@ export function TimeEntryEditRow({
                     ariaLabel="Project"
                     placeholder="Search projects"
                     emptyText="No projects match"
-                    options={projects.map((option) => ({
-                        value: String(option.id),
-                        label: option.name,
-                    }))}
+                    options={projectOptions}
                     value={draft.projectId}
                     invalid={Boolean(errors.project_id)}
                     onChange={(value) =>

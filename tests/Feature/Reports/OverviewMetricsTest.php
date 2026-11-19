@@ -2,6 +2,7 @@
 
 declare(strict_types = 1);
 
+use App\Models\Project;
 use App\Models\Role;
 use App\Support\DefaultOrganizationRoles;
 
@@ -155,4 +156,74 @@ test('a team filter narrows people and totals, and the counts back the summary c
     expect($everyone['trackedSeconds'])->toBe(356400)
         ->and($everyone['belowCount'])->toBe(3)
         ->and($everyone['aboveCount'])->toBe(1);
+});
+
+test('meeting time is measured per person inside tracked time and summed in the totals', function (): void {
+    ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
+
+    $alice = reportsMember($organization, 'Alice Dev');
+    $bob   = reportsMember($organization, 'Bob Dev');
+
+    reportsTrack($organization, $alice, $project, '2026-10-19 09:00:00', 28800);
+    reportsTrack($organization, $bob, $project, '2026-10-20 09:00:00', 7200);
+
+    reportsMeetingSamples($organization, reportsSession($organization, $alice, $project), '2026-10-19 10:00:00', 30);
+    reportsMeetingSamples($organization, reportsSession($organization, $bob, $project), '2026-10-20 10:00:00', 10);
+    reportsMeetingSamples($organization, reportsSession($organization, $bob, $project), '2026-10-22 10:00:00', 10);
+
+    $overview = reportsOverview($owner, ['period' => 'last-week']);
+    $people   = reportsOverviewPeople($overview);
+
+    expect($people['Alice Dev']['meetingSeconds'])->toBe(1800)
+        ->and($people['Bob Dev']['meetingSeconds'])->toBe(600)
+        ->and($people['Olivia Owner']['meetingSeconds'])->toBe(0)
+        ->and($overview['totals']['meetingSeconds'])->toBe(2400);
+});
+
+test('the project filter narrows meeting time to sessions on that project', function (): void {
+    ['owner' => $owner, 'organization' => $organization, 'project' => $apollo] = reportsOrganization();
+
+    $alice  = reportsMember($organization, 'Alice Dev');
+    $hidden = $organization->run(fn() => Project::factory()->create(['name' => 'Hidden']));
+
+    reportsTrack($organization, $alice, $apollo, '2026-10-19 09:00:00', 3600);
+    reportsTrack($organization, $alice, $hidden, '2026-10-19 12:00:00', 3600);
+
+    reportsMeetingSamples($organization, reportsSession($organization, $alice, $apollo), '2026-10-19 09:10:00', 6);
+    reportsMeetingSamples($organization, reportsSession($organization, $alice, $hidden), '2026-10-19 12:10:00', 9);
+
+    $people = reportsOverviewPeople(reportsOverview($owner, ['period' => 'last-week', 'project' => [$apollo->id]]));
+
+    expect($people['Alice Dev']['meetingSeconds'])->toBe(360);
+});
+
+test('meeting percent is the share of tracked time spent in meetings and is zero without tracked time', function (): void {
+    ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
+
+    $alice = reportsMember($organization, 'Alice Dev');
+
+    reportsTrack($organization, $alice, $project, '2026-10-19 09:00:00', 14400);
+    reportsMeetingSamples($organization, reportsSession($organization, $alice, $project), '2026-10-19 09:30:00', 60);
+
+    $people = reportsOverviewPeople(reportsOverview($owner, ['period' => 'last-week']));
+
+    expect($people['Alice Dev'])->toMatchArray(['meetingSeconds' => 3600, 'meetingPercent' => 25])
+        ->and($people['Olivia Owner'])->toMatchArray(['trackedSeconds' => 0, 'meetingSeconds' => 0, 'meetingPercent' => 0]);
+});
+
+test('the totals share divides summed meeting time by summed tracked time instead of averaging the people', function (): void {
+    ['owner' => $owner, 'organization' => $organization, 'project' => $project] = reportsOrganization();
+
+    $alice = reportsMember($organization, 'Alice Dev');
+    $bob   = reportsMember($organization, 'Bob Dev');
+
+    reportsTrack($organization, $alice, $project, '2026-10-19 09:00:00', 14400);
+    reportsTrack($organization, $bob, $project, '2026-10-20 09:00:00', 3600);
+
+    reportsMeetingSamples($organization, reportsSession($organization, $alice, $project), '2026-10-19 09:30:00', 60);
+    reportsMeetingSamples($organization, reportsSession($organization, $bob, $project), '2026-10-20 09:10:00', 30);
+
+    $totals = reportsOverview($owner, ['period' => 'last-week'])['totals'];
+
+    expect($totals)->toMatchArray(['trackedSeconds' => 18000, 'meetingSeconds' => 5400, 'meetingPercent' => 30]);
 });

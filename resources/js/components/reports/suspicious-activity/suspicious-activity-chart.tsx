@@ -9,6 +9,11 @@ import {
     ChartTooltip,
     ChartTooltipContent,
 } from '@/components/ui/chart';
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipTrigger,
+} from '@/components/ui/tooltip';
 import type { SuspiciousActivityReport } from '@/types/reports';
 
 type Props = {
@@ -75,32 +80,36 @@ export default function SuspiciousActivityChart({ report }: Props) {
                     </BarChart>
                 </ChartContainer>
 
-                <ul className="mt-6 grid grid-cols-1 gap-4 @min-[1024px]:grid-cols-2">
+                <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-xs font-medium text-muted-foreground">
                     {report.patterns.map((total) => (
-                        <li key={total.pattern} className="flex gap-3">
-                            <span
-                                aria-hidden="true"
-                                className="mt-1 size-3 shrink-0 rounded-sm"
-                                style={{
-                                    backgroundColor:
-                                        PATTERN_CHART_CONFIG[total.pattern]
-                                            .color,
-                                }}
-                            />
-                            <div className="flex min-w-0 flex-col gap-0.5">
-                                <p className="flex items-baseline justify-between gap-3 text-sm font-bold text-foreground">
-                                    <span>{total.label}</span>
-                                    <span className="tabular-nums">
+                        <Tooltip key={total.pattern}>
+                            <TooltipTrigger asChild>
+                                <button
+                                    type="button"
+                                    className="flex cursor-help items-center gap-1.5 rounded-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                >
+                                    <span
+                                        aria-hidden="true"
+                                        className="size-2.5 rounded-sm"
+                                        style={{
+                                            backgroundColor:
+                                                PATTERN_CHART_CONFIG[
+                                                    total.pattern
+                                                ].color,
+                                        }}
+                                    />
+                                    {total.label}
+                                    <span className="text-foreground tabular-nums">
                                         {total.count}
                                     </span>
-                                </p>
-                                <p className="text-[13px]/[18px] font-medium text-muted-foreground">
-                                    {total.description}
-                                </p>
-                            </div>
-                        </li>
+                                </button>
+                            </TooltipTrigger>
+                            <TooltipContent className="max-w-64">
+                                {total.description}
+                            </TooltipContent>
+                        </Tooltip>
                     ))}
-                </ul>
+                </div>
             </div>
         </section>
     );

@@ -19,6 +19,8 @@ use App\Http\Controllers\Api\PinTaskController;
 use App\Http\Controllers\Api\ProjectsController;
 use App\Http\Controllers\Api\RecordTimeboxNotificationController;
 use App\Http\Controllers\Api\StoreActivityController;
+use App\Http\Controllers\Api\StoreAppUsageController;
+use App\Http\Controllers\Api\StoreCalendarEventTaskController;
 use App\Http\Controllers\Api\StoreGitRemoteEventController;
 use App\Http\Controllers\Api\StoreSuspiciousActivityEventController;
 use App\Http\Controllers\Api\StoreTaskController;
@@ -97,6 +99,10 @@ Route::middleware('auth:sanctum')->group(function (): void {
                             ->whereNumber('taskId')
                             ->name('tasks.unpin');
 
+                        Route::post('calendar/events/{eventId}/task', StoreCalendarEventTaskController::class)
+                            ->where('eventId', '[A-Za-z0-9_-]{1,1024}')
+                            ->name('calendar.events.task.store');
+
                         Route::post('tasks/{taskId}/timebox', StoreTimeboxController::class)
                             ->whereNumber('taskId')
                             ->name('tasks.timebox.store');
@@ -125,6 +131,9 @@ Route::middleware('auth:sanctum')->group(function (): void {
 
                                 Route::post('{clientSessionId}/activity', StoreActivityController::class)
                                     ->name('activity.store');
+
+                                Route::post('{clientSessionId}/app-usage', StoreAppUsageController::class)
+                                    ->name('app-usage.store');
 
                                 Route::patch('{clientSessionId}/time', UpdateTimeReportController::class)
                                     ->name('time.update');
