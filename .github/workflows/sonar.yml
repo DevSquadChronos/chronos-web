@@ -112,5 +112,4 @@ jobs:
         env:
           SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-          SONAR_SCANNER_JSON_PARAMS: '{"sonar.projectKey":"${{ vars.SONAR_PROJECT_KEY }}"}'
           SONAR_SCANNER_OPTS: -Xmx2g -Xms256m
