@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace App\Http\Requests\Api;
 
+use App\DTO\Tracking\TrackingPeriodDTO;
 use App\DTO\Tracking\TrackingSessionSyncDTO;
 use App\Enums\TrackingSessionStatus;
 use App\Models\Organization;
@@ -97,34 +98,10 @@ class UpsertTrackingSessionRequest extends FormRequest
         $totalMilliseconds = 0;
 
         foreach ($sync->periods as $index => $period) {
-            $key = "periods.{$index}";
+            $error = $this->periodError($period, $index === $lastIndex, $previousEnd, $sessionStart, $sessionEnd);
 
-            if ($period->endedAt instanceof CarbonImmutable && $period->endedAt->lessThan($period->startedAt)) {
-                $validator->errors()->add("{$key}.ended_at", 'A period cannot end before it started.');
-
-                continue;
-            }
-
-            if ($period->isOpen() && $index !== $lastIndex) {
-                $validator->errors()->add("{$key}.ended_at", 'Only the last period may still be open.');
-
-                continue;
-            }
-
-            if ($previousEnd instanceof CarbonImmutable && $period->startedAt->lessThan($previousEnd)) {
-                $validator->errors()->add("{$key}.started_at", 'Periods must be ordered chronologically and must not overlap.');
-
-                continue;
-            }
-
-            if ($period->startedAt->lessThan($sessionStart) || $period->startedAt->greaterThan($sessionEnd)) {
-                $validator->errors()->add("{$key}.started_at", 'A period must fall within the session window.');
-
-                continue;
-            }
-
-            if ($period->endedAt instanceof CarbonImmutable && $period->endedAt->greaterThan($sessionEnd)) {
-                $validator->errors()->add("{$key}.ended_at", 'A period must fall within the session window.');
+            if ($error !== null) {
+                $validator->errors()->add("periods.{$index}.{$error['field']}", $error['message']);
 
                 continue;
             }
@@ -138,6 +115,37 @@ class UpsertTrackingSessionRequest extends FormRequest
         if (TrackedDuration::secondsFromMilliseconds($totalMilliseconds) > self::MAX_DURATION_SECONDS) {
             $validator->errors()->add('periods', 'A tracking session cannot exceed 24 hours.');
         }
+    }
+
+    /** @return array{field: string, message: string}|null */
+    private function periodError(
+        TrackingPeriodDTO $period,
+        bool $isLastPeriod,
+        ?CarbonImmutable $previousEnd,
+        CarbonImmutable $sessionStart,
+        CarbonImmutable $sessionEnd,
+    ): ?array {
+        if ($period->endedAt instanceof CarbonImmutable && $period->endedAt->lessThan($period->startedAt)) {
+            return ['field' => 'ended_at', 'message' => 'A period cannot end before it started.'];
+        }
+
+        if ($period->isOpen() && !$isLastPeriod) {
+            return ['field' => 'ended_at', 'message' => 'Only the last period may still be open.'];
+        }
+
+        if ($previousEnd instanceof CarbonImmutable && $period->startedAt->lessThan($previousEnd)) {
+            return ['field' => 'started_at', 'message' => 'Periods must be ordered chronologically and must not overlap.'];
+        }
+
+        if ($period->startedAt->lessThan($sessionStart) || $period->startedAt->greaterThan($sessionEnd)) {
+            return ['field' => 'started_at', 'message' => 'A period must fall within the session window.'];
+        }
+
+        if ($period->endedAt instanceof CarbonImmutable && $period->endedAt->greaterThan($sessionEnd)) {
+            return ['field' => 'ended_at', 'message' => 'A period must fall within the session window.'];
+        }
+
+        return null;
     }
 
     private function validateOpenPeriodMatchesStatus(Validator $validator, TrackingSessionSyncDTO $sync): void
