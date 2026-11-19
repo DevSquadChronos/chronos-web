@@ -1,0 +1,116 @@
+name: Sonar
+
+on:
+  push:
+    branches:
+      - develop
+      - base
+    paths:
+      - '**/*.php'
+      - '**/*.ts'
+      - '**/*.tsx'
+      - sonar-project.properties
+      - .github/workflows/sonar.yml
+  workflow_dispatch:
+
+concurrency:
+  group: sonar-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  coverage:
+    name: Coverage
+    if: github.ref_name == 'develop' || github.ref_name == 'base'
+    runs-on: ubuntu-latest
+    container: elitedevsquad/pipelines:php85-node-24-lts-alpine
+
+    env:
+      DB_HOST: mysql
+      REDIS_HOST: redis
+
+    services:
+      mysql:
+        image: mysql:8.0.28
+        env:
+          MYSQL_DATABASE: testing
+          MYSQL_ROOT_PASSWORD: password
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+      redis:
+        image: redis
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 10
+
+      - name: Cache composer
+        uses: actions/cache@v6
+        with:
+          path: vendor
+          key: composer-${{ hashFiles('composer.lock') }}
+
+      - name: Cache node
+        uses: actions/cache@v6
+        with:
+          path: ~/.pnpm-store
+          key: pnpm-${{ hashFiles('pnpm-lock.yaml') }}
+
+      - name: Link env
+        run: ln -sf .env.ci .env
+
+      - name: Install composer deps
+        run: COMPOSER_ALLOW_SUPERUSER=1 composer --no-ansi --no-interaction --no-progress install
+
+      - name: Install node deps
+        run: pnpm install --frozen-lockfile
+
+      - name: Build assets
+        run: pnpm run build
+
+      - name: Pest
+        run: ./vendor/bin/pest --parallel --bail --configuration phpunit-ci.xml --coverage-clover=coverage.xml
+
+      - name: Upload coverage
+        uses: actions/upload-artifact@v5
+        with:
+          name: coverage
+          path: coverage.xml
+          if-no-files-found: error
+          retention-days: 1
+
+  scan:
+    name: Scan
+    needs: coverage
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Download coverage
+        uses: actions/download-artifact@v5
+        with:
+          name: coverage
+
+      - name: Rewrite coverage paths
+        run: sed -i "s#/__w/${GITHUB_REPOSITORY#*/}/${GITHUB_REPOSITORY#*/}#${GITHUB_WORKSPACE}#g" coverage.xml
+
+      - name: SonarQube scan
+        uses: SonarSource/sonarqube-scan-action@v6
+        env:
+          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_SCANNER_JSON_PARAMS: '{"sonar.projectKey":"${{ vars.SONAR_PROJECT_KEY }}"}'
+          SONAR_SCANNER_OPTS: -Xmx2g -Xms256m
