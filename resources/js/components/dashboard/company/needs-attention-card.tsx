@@ -41,7 +41,7 @@ export default function NeedsAttentionCard({ organization }: Props) {
             subtitle="Items to review this period"
             slot="needsAttention"
             action={
-                total > people.length ? (
+                total > 0 ? (
                     <SectionLink
                         href={manualTimeUrl(
                             organization,
@@ -51,7 +51,9 @@ export default function NeedsAttentionCard({ organization }: Props) {
                                 : { team: [filters.role] },
                         )}
                     >
-                        View all {total}
+                        {total > people.length
+                            ? `View all ${total}`
+                            : 'View report'}
                     </SectionLink>
                 ) : undefined
             }
