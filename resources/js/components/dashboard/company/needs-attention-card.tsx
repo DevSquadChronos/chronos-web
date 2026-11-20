@@ -29,68 +29,11 @@ function manualTimeUrl(
     );
 }
 
-function HighManualTimeList({ organization }: Props) {
-    const { needsAttention, window } =
-        usePage<CompanyDashboardPageProps>().props;
-
-    if (needsAttention === undefined) {
-        return null;
-    }
-
-    const { people } = needsAttention.highManualTime;
-
-    if (people.length === 0) {
-        return (
-            <p className="text-sm font-medium text-muted-foreground">
-                Nothing needs attention in this period.
-            </p>
-        );
-    }
-
-    return (
-        <ul className="flex flex-col">
-            {people.map((person) => (
-                <li
-                    key={person.userId}
-                    className="border-t border-border first:border-t-0"
-                >
-                    <Link
-                        href={manualTimeUrl(organization, window, {
-                            person: [String(person.userId)],
-                        })}
-                        className="flex items-center gap-3 rounded-lg px-2 py-2.5 text-sm transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                    >
-                        <UserAvatar user={person} size="sm" />
-                        <span className="flex min-w-0 flex-1 flex-col">
-                            <span className="truncate font-semibold text-foreground">
-                                {person.name}
-                            </span>
-                            <span className="truncate text-[13px]/[18px] font-medium text-muted-foreground">
-                                High manual time
-                            </span>
-                        </span>
-                        <span className="flex flex-col items-end">
-                            <span className="font-semibold text-foreground tabular-nums">
-                                {formatManualShare(person.share)}
-                            </span>
-                            <span className="text-[13px]/[18px] font-medium text-muted-foreground tabular-nums">
-                                {formatDashboardDuration(person.manualSeconds)}{' '}
-                                of{' '}
-                                {formatDashboardDuration(person.trackedSeconds)}
-                            </span>
-                        </span>
-                    </Link>
-                </li>
-            ))}
-        </ul>
-    );
-}
-
 export default function NeedsAttentionCard({ organization }: Props) {
     const { needsAttention, window, filters } =
         usePage<CompanyDashboardPageProps>().props;
     const total = needsAttention?.highManualTime.total ?? 0;
-    const shown = needsAttention?.highManualTime.people.length ?? 0;
+    const people = needsAttention?.highManualTime.people ?? [];
 
     return (
         <SectionCard
@@ -98,7 +41,7 @@ export default function NeedsAttentionCard({ organization }: Props) {
             subtitle="Items to review this period"
             slot="needsAttention"
             action={
-                total > shown ? (
+                total > people.length ? (
                     <SectionLink
                         href={manualTimeUrl(
                             organization,
@@ -113,7 +56,51 @@ export default function NeedsAttentionCard({ organization }: Props) {
                 ) : undefined
             }
         >
-            <HighManualTimeList organization={organization} />
+            {people.length === 0 ? (
+                <p className="text-sm font-medium text-muted-foreground">
+                    Nothing needs attention in this period.
+                </p>
+            ) : (
+                <ul className="flex flex-col">
+                    {people.map((person) => (
+                        <li
+                            key={person.userId}
+                            className="border-t border-border first:border-t-0"
+                        >
+                            <Link
+                                href={manualTimeUrl(organization, window, {
+                                    person: [String(person.userId)],
+                                })}
+                                className="flex items-center gap-3 rounded-lg px-2 py-2.5 text-sm transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                            >
+                                <UserAvatar user={person} size="sm" />
+                                <span className="flex min-w-0 flex-1 flex-col">
+                                    <span className="truncate font-semibold text-foreground">
+                                        {person.name}
+                                    </span>
+                                    <span className="truncate text-[13px]/[18px] font-medium text-muted-foreground">
+                                        High manual time
+                                    </span>
+                                </span>
+                                <span className="flex flex-col items-end">
+                                    <span className="font-semibold text-foreground tabular-nums">
+                                        {formatManualShare(person.share)}
+                                    </span>
+                                    <span className="text-[13px]/[18px] font-medium text-muted-foreground tabular-nums">
+                                        {formatDashboardDuration(
+                                            person.manualSeconds,
+                                        )}{' '}
+                                        of{' '}
+                                        {formatDashboardDuration(
+                                            person.trackedSeconds,
+                                        )}
+                                    </span>
+                                </span>
+                            </Link>
+                        </li>
+                    ))}
+                </ul>
+            )}
         </SectionCard>
     );
 }

@@ -70,17 +70,18 @@ export type CompanyRisk = {
     externalDevices: { count: number };
 };
 
-export type CompanyHighManualPerson = {
-    userId: number;
-    name: string;
-    avatar: string | null;
-    manualSeconds: number;
-    trackedSeconds: number;
-    share: number;
-};
-
 export type CompanyNeedsAttention = {
-    highManualTime: { total: number; people: CompanyHighManualPerson[] };
+    highManualTime: {
+        total: number;
+        people: {
+            userId: number;
+            name: string;
+            avatar: string | null;
+            manualSeconds: number;
+            trackedSeconds: number;
+            share: number;
+        }[];
+    };
 };
 
 export type CompanyDashboardPageProps = {
