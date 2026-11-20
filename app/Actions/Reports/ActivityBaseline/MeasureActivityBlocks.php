@@ -21,10 +21,10 @@ class MeasureActivityBlocks
     public function __construct(private readonly ReadActivitySlots $readActivitySlots) {}
 
     /**
-     * @param array<int, string> $timezones person id => timezone used for the block's local date and time
+     * @param array<int, string> $timezones
      * @param ?array<int, int> $projectIds
      *
-     * @return array<int, list<ActivityBlockDTO>> person id => blocks ordered by start
+     * @return array<int, list<ActivityBlockDTO>>
      */
     public function handle(array $timezones, CarbonImmutable $from, CarbonImmutable $to, ?array $projectIds): array
     {

@@ -55,10 +55,6 @@ class SummarizeActivitySlots
     }
 
     /**
-     * Runs a summary write in a READ COMMITTED transaction. Under REPEATABLE READ an INSERT … SELECT takes shared
-     * next-key locks on every `activities` row it reads, gap after the window included, so the desktop app's sample
-     * inserts would wait or deadlock for as long as the write runs. READ COMMITTED reads the samples as a snapshot.
-     *
      * @param Closure(): void $write
      */
     public static function transaction(Closure $write): void

@@ -17,15 +17,15 @@ use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
  * @property int $organization_id
  * @property int $user_id
  * @property Carbon $slot_start
- * @property int $project_id 0 when the sample's session has no task
- * @property bool $covered inside any time entry, running ones included
- * @property int $covering_project_id project of the latest-started covering entry; 0 when not covered or the entry has no project
- * @property bool $in_timer_period inside one of the sample's own session timer periods
+ * @property int $project_id
+ * @property bool $covered
+ * @property int $covering_project_id
+ * @property bool $in_timer_period
  * @property int $samples
- * @property int $activity_sum sum of the higher of mouse and keyboard activity
- * @property int $idle_units sum of 100 minus that activity outside meetings; idle seconds are idle_units * 60 / 100
- * @property int $zero_samples samples outside meetings with neither mouse nor keyboard activity
- * @property int $meeting_samples samples captured during a meeting
+ * @property int $activity_sum
+ * @property int $idle_units
+ * @property int $zero_samples
+ * @property int $meeting_samples
  */
 #[Fillable(['user_id', 'slot_start', 'project_id', 'covered', 'covering_project_id', 'in_timer_period', 'samples', 'activity_sum', 'idle_units', 'zero_samples', 'meeting_samples'])]
 class ActivitySlot extends Model

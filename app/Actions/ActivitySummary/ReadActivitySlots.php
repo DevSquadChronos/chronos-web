@@ -12,22 +12,15 @@ use Closure;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
-/**
- * Partial aggregates of people's activity over a time range: from the summary for the time it already covers (everything
- * until about 15 minutes ago, today included), whole hours from `activity_hours` when the grouping allows it and 5-minute
- * slots otherwise, and from rows built live from the raw samples for the rest. Each part is aggregated on its own (the
- * summarized one straight off its index) and only those small results are joined, so readers re-add sums and counts
- * over both and divide last: where the split falls never changes a figure.
- */
 class ReadActivitySlots
 {
     public function __construct(private readonly BuildActivitySlotRows $buildActivitySlotRows) {}
 
     /**
      * @param array<int, int> $userIds
-     * @param Closure(Builder): Builder $aggregate groups slot rows (columns user_id, slot_start, project_id, covered, covering_project_id, in_timer_period, samples, activity_sum, idle_units, zero_samples, meeting_samples) into sums the caller re-adds
-     * @param bool $includeRunning running entries count as tracked time; the summary always includes them, so false reads everything live
-     * @param bool $byHour the aggregate's grouping never changes inside a UTC hour (no :30 or :45 day boundary, no 10-minute blocks), so whole hours can be read from `activity_hours`
+     * @param Closure(Builder): Builder $aggregate
+     * @param bool $includeRunning
+     * @param bool $byHour
      */
     public function handle(Organization $organization, array $userIds, CarbonImmutable $from, CarbonImmutable $to, Closure $aggregate, bool $includeRunning = true, bool $byHour = false): Builder
     {

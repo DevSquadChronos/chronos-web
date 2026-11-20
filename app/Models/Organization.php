@@ -29,7 +29,7 @@ use Stancl\Tenancy\Database\TenantScope;
  * @property string $slug
  * @property string $expected_weekly_hours
  * @property CarbonInterface|null $two_factor_required_at
- * @property CarbonImmutable|null $activity_summarized_until The activity summary is complete for samples captured before it; null when not summarized yet.
+ * @property CarbonImmutable|null $activity_summarized_until
  * @property array<string, mixed>|null $data
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at

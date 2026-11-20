@@ -14,7 +14,7 @@ use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
 /**
  * @property int $organization_id
  * @property int $user_id
- * @property Carbon $slot_start the start of the hour
+ * @property Carbon $slot_start
  * @property int $project_id
  * @property bool $covered
  * @property int $covering_project_id
@@ -36,7 +36,6 @@ class ActivityHour extends Model
 
     public $incrementing = false;
 
-    /** Rows are identified by their composite key and are never fetched one by one. */
     protected $primaryKey = null;
 
     /** @return array<string, string> */

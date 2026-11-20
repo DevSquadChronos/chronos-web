@@ -13,16 +13,6 @@ use Carbon\CarbonInterface;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
-/**
- * Groups people's raw activity samples into the shape of `activity_slots` rows: one row per person, 5-minute UTC slot and
- * combination of sample project, entry coverage, covering project and timer period.
- *
- * Entries and samples share one stream per person, ordered by time with an entry before a sample at the same instant.
- * The running maximum of the entries' ends tells whether some entry that started at or before a sample still covers
- * it, overlaps included. The running maximum of a key that sorts by start then carries the project of the latest-started
- * entry, which is the covering entry whenever a person's entries do not overlap. Samples captured during a meeting count
- * as activity but never as idle.
- */
 class BuildActivitySlotRows
 {
     private const string OPEN_END = '9999-12-31 00:00:00';
@@ -33,9 +23,6 @@ class BuildActivitySlotRows
 
     /**
      * @param array<int, int> $userIds
-     * @param bool $includeRunning a running entry covers every sample after its start; the External API ignores them
-     *
-     * @return Builder rows of user_id, slot_start, project_id, covered, covering_project_id, in_timer_period, samples, activity_sum, idle_units, zero_samples, meeting_samples
      */
     public function handle(array $userIds, CarbonInterface $from, CarbonInterface $to, bool $includeRunning = true): Builder
     {

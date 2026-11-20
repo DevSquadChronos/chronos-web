@@ -61,7 +61,6 @@ class BackfillActivitySummary extends Command
         return count($jobs);
     }
 
-    /** @return int how many sampled person-days differ from a rebuild */
     private function verify(Organization $organization, BuildActivitySlotRows $buildActivitySlotRows): int
     {
         $differences = 0;

@@ -19,7 +19,7 @@ class MeasureFocusRuns
 
     /**
      * @param list<int> $userIds
-     * @return Builder rows of `user_id`, `started_at`, `seconds` for the runs that started in [$from, $to)
+     * @return Builder
      */
     public function handle(array $userIds, CarbonImmutable $from, CarbonImmutable $to): Builder
     {

@@ -34,7 +34,7 @@ class ActivityBaselineSeeder extends Seeder
     /** @var list<array<string, mixed>> */
     private array $activityRows = [];
 
-    /** @var list<array{int, int}> start timestamp and seconds of each work block to save as a time entry */
+    /** @var list<array{int, int}> */
     private array $blocks = [];
 
     /** @var array<string, array{name: string, timezone: ?string, usual: int, week: ?int, historyDays: int, changes: list<array{int, string, int, int}>}> */

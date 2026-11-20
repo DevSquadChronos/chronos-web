@@ -17,8 +17,8 @@ class MeasureDailyActivityTotals
     public function __construct(private readonly ReadActivitySlots $readActivitySlots) {}
 
     /**
-     * @param array<int, string> $timezones person id => timezone
-     * @param string $timezone the timezone every person in `$timezones` shares, used for the local day
+     * @param array<int, string> $timezones
+     * @param string $timezone
      * @param ?array<int, int> $projectIds
      *
      * @return list<array{userId: int, day: string, activitySum: int, minutes: int}>
@@ -74,7 +74,7 @@ class MeasureDailyActivityTotals
             && $from->setTimezone($timezone)->getOffset() % 3600 === 0;
     }
 
-    /** @return list<int|string> three (switch instant, offset) pairs, then the last offset */
+    /** @return list<int|string> */
     private function utcOffsetBindings(string $timezone, CarbonImmutable $from, CarbonImmutable $to): array
     {
         $transitions = new DateTimeZone($timezone)->getTransitions($from->getTimestamp(), $to->getTimestamp())

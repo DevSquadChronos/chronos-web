@@ -72,7 +72,7 @@ class RefreshActivitySummary implements ShouldBeUniqueUntilProcessing, ShouldQue
 
     /**
      * @param iterable<ActivitySummaryRefresh> $refreshes
-     * @return list<array{CarbonImmutable, CarbonImmutable}> disjoint ranges ordered by start
+     * @return list<array{CarbonImmutable, CarbonImmutable}>
      */
     private function merge(iterable $refreshes): array
     {
