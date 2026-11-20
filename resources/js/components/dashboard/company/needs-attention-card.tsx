@@ -1,8 +1,8 @@
 import { Link, usePage } from '@inertiajs/react';
 import SectionCard, { SectionLink } from '@/components/dashboard/section-card';
 import UserAvatar from '@/components/user-avatar';
+import { formatDashboardDuration } from '@/lib/dashboard';
 import { formatManualShare } from '@/lib/manual-time';
-import { formatWholeHours } from '@/lib/reports';
 import { index as reportsIndex } from '@/routes/reports';
 import type { CompanyDashboardPageProps } from '@/types/company-dashboard';
 
@@ -65,7 +65,7 @@ function HighManualTimeList({ organization }: Props) {
                             <span className="truncate font-semibold text-foreground">
                                 {person.name}
                             </span>
-                            <span className="text-[13px]/[18px] font-medium text-muted-foreground">
+                            <span className="truncate text-[13px]/[18px] font-medium text-muted-foreground">
                                 High manual time
                             </span>
                         </span>
@@ -74,8 +74,9 @@ function HighManualTimeList({ organization }: Props) {
                                 {formatManualShare(person.share)}
                             </span>
                             <span className="text-[13px]/[18px] font-medium text-muted-foreground tabular-nums">
-                                {formatWholeHours(person.manualSeconds)} of{' '}
-                                {formatWholeHours(person.trackedSeconds)}
+                                {formatDashboardDuration(person.manualSeconds)}{' '}
+                                of{' '}
+                                {formatDashboardDuration(person.trackedSeconds)}
                             </span>
                         </span>
                     </Link>
