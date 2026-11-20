@@ -112,7 +112,10 @@ export default function CompanyDashboard() {
                             title="Productive time trend"
                             subtitle="Share of tracked time on productive apps and sites · last 8 weeks"
                         />
-                        <OverworkCard />
+                        <OverworkCard
+                            organization={organization}
+                            query={{ ...periodQuery, ...filterQuery }}
+                        />
                         <FocusCard />
                     </div>
                 </section>

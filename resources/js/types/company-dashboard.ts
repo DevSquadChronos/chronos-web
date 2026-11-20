@@ -60,6 +60,21 @@ export type CompanyOverwork = {
     byTeam: { slug: string; name: string; people: number }[];
 };
 
+export type OverworkSignalKey = 'over45h' | 'weekends' | 'lateNights';
+
+export type OverworkSignalUser = {
+    id: number;
+    name: string;
+    avatarUrl: string | null;
+    value: string;
+};
+
+export type OverworkSignalUsersResponse = {
+    signal: OverworkSignalKey;
+    label: string;
+    users: OverworkSignalUser[];
+};
+
 export type CompanyFocus = {
     companyAverageSeconds: number | null;
     change: MetricChange;

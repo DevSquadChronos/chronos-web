@@ -1,29 +1,58 @@
 import { usePage } from '@inertiajs/react';
+import { useState } from 'react';
+import OverworkUsersSheet from '@/components/dashboard/company/overwork-users-sheet';
 import SectionCard, { TextSkeleton } from '@/components/dashboard/section-card';
-import type { CompanyDashboardPageProps } from '@/types/company-dashboard';
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipTrigger,
+} from '@/components/ui/tooltip';
+import type {
+    CompanyDashboardPageProps,
+    OverworkSignalKey,
+} from '@/types/company-dashboard';
 
-function Signals() {
+type OverworkTile = {
+    key: OverworkSignalKey;
+    value: number;
+    label: string;
+    summary: string;
+};
+
+type Props = {
+    readonly organization: string;
+    readonly query: Record<string, string>;
+};
+
+function Signals({ organization, query }: Props) {
     const { overwork } = usePage<CompanyDashboardPageProps>().props;
+    const [openSignal, setOpenSignal] = useState<OverworkTile | null>(null);
 
     if (overwork === undefined) {
         return null;
     }
 
-    const tiles = [
+    const tiles: OverworkTile[] = [
         {
             key: 'over45h',
             value: overwork.over45h,
             label: 'people over 45h in a week',
+            summary:
+                'People whose tracked time passed 45 hours in at least one week of this period. Click to see who.',
         },
         {
             key: 'weekends',
             value: overwork.weekends,
             label: 'tracked time on weekends',
+            summary:
+                'People who tracked time on a Saturday or Sunday in their own timezone. Click to see who.',
         },
         {
             key: 'lateNights',
             value: overwork.lateNights,
             label: 'regularly working after 9 pm',
+            summary:
+                'People who worked after 9 pm on three or more days in the same week. Click to see who.',
         },
     ];
     const max = Math.max(1, ...overwork.byTeam.map((team) => team.people));
@@ -32,17 +61,25 @@ function Signals() {
         <div className="flex flex-col gap-5">
             <div className="grid grid-cols-1 gap-3 @min-[480px]:grid-cols-3">
                 {tiles.map((tile) => (
-                    <div
-                        key={tile.key}
-                        className="rounded-xl border border-border p-4"
-                    >
-                        <p className="text-2xl font-extrabold text-foreground tabular-nums">
-                            {tile.value}
-                        </p>
-                        <p className="text-[13px]/[18px] font-medium text-muted-foreground">
-                            {tile.label}
-                        </p>
-                    </div>
+                    <Tooltip key={tile.key}>
+                        <TooltipTrigger asChild>
+                            <button
+                                type="button"
+                                onClick={() => setOpenSignal(tile)}
+                                className="rounded-xl border border-border p-4 text-left transition hover:border-foreground/25 hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                            >
+                                <p className="text-2xl font-extrabold text-foreground tabular-nums">
+                                    {tile.value}
+                                </p>
+                                <p className="text-[13px]/[18px] font-medium text-muted-foreground">
+                                    {tile.label}
+                                </p>
+                            </button>
+                        </TooltipTrigger>
+                        <TooltipContent className="max-w-xs">
+                            {tile.summary}
+                        </TooltipContent>
+                    </Tooltip>
                 ))}
             </div>
 
@@ -81,11 +118,22 @@ function Signals() {
                     ))
                 )}
             </div>
+
+            {openSignal !== null && (
+                <OverworkUsersSheet
+                    key={openSignal.key}
+                    organization={organization}
+                    query={query}
+                    signal={openSignal.key}
+                    label={openSignal.label}
+                    onClose={() => setOpenSignal(null)}
+                />
+            )}
         </div>
     );
 }
 
-export default function OverworkCard() {
+export default function OverworkCard({ organization, query }: Props) {
     return (
         <SectionCard
             title="Overwork signals"
@@ -93,7 +141,7 @@ export default function OverworkCard() {
             slot="overwork"
             fallback={<TextSkeleton />}
         >
-            <Signals />
+            <Signals organization={organization} query={query} />
         </SectionCard>
     );
 }
