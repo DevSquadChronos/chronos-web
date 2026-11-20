@@ -10,39 +10,29 @@ import {
 } from '@/components/ui/sheet';
 import { Spinner } from '@/components/ui/spinner';
 import UserAvatar from '@/components/user-avatar';
-import { users as overworkUsersRoute } from '@/routes/dashboard/company/overwork';
-import { index as reports } from '@/routes/reports';
 import type {
-    OverworkSignalKey,
-    OverworkSignalUser,
-    OverworkSignalUsersResponse,
+    DashboardItemUser,
+    DashboardItemUsersResponse,
 } from '@/types/company-dashboard';
 
 type Props = {
-    readonly organization: string;
-    readonly query: Record<string, string>;
-    readonly signal: OverworkSignalKey;
-    readonly label: string;
+    readonly fetchUrl: string;
+    readonly title: string;
+    readonly subtitle: string;
+    /** Builds the deep-link for a user. Omit to render the rows without a link (e.g. Needs Attention until the Security page ships). */
+    readonly linkFor?: (userId: number) => string;
     readonly onClose: () => void;
 };
 
 function UserRow({
-    organization,
     user,
-}: Readonly<{ organization: string; user: OverworkSignalUser }>) {
-    return (
-        <Link
-            href={reports.url(
-                { organization },
-                {
-                    query: {
-                        tab: 'activity-baseline',
-                        person: [String(user.id)],
-                    },
-                },
-            )}
-            className="flex items-center gap-3 rounded-lg p-2 transition hover:bg-muted"
-        >
+    linkFor,
+}: Readonly<{
+    user: DashboardItemUser;
+    linkFor?: (userId: number) => string;
+}>) {
+    const content = (
+        <>
             <UserAvatar
                 user={{ name: user.name, avatar: user.avatarUrl }}
                 size="sm"
@@ -53,35 +43,50 @@ function UserRow({
             <span className="text-[13px]/[18px] font-medium text-muted-foreground tabular-nums">
                 {user.value}
             </span>
+        </>
+    );
+
+    if (linkFor === undefined) {
+        return (
+            <div className="flex items-center gap-3 rounded-lg p-2">
+                {content}
+            </div>
+        );
+    }
+
+    return (
+        <Link
+            href={linkFor(user.id)}
+            className="flex items-center gap-3 rounded-lg p-2 transition hover:bg-muted"
+        >
+            {content}
         </Link>
     );
 }
 
-export default function OverworkUsersSheet({
-    organization,
-    query,
-    signal,
-    label,
+export default function ItemUsersSheet({
+    fetchUrl,
+    title,
+    subtitle,
+    linkFor,
     onClose,
 }: Props) {
-    const [response, setResponse] =
-        useState<OverworkSignalUsersResponse | null>(null);
+    const [response, setResponse] = useState<DashboardItemUsersResponse | null>(
+        null,
+    );
     const [loading, setLoading] = useState(true);
-    const http = useHttp<undefined, OverworkSignalUsersResponse>();
+    const http = useHttp<undefined, DashboardItemUsersResponse>();
 
     useEffect(() => {
         const request = http;
 
-        request.get(
-            overworkUsersRoute.url({ organization, signal }, { query }),
-            {
-                onSuccess: (data) => setResponse(data),
-                onFinish: () => setLoading(false),
-            },
-        );
+        request.get(fetchUrl, {
+            onSuccess: (data) => setResponse(data),
+            onFinish: () => setLoading(false),
+        });
 
         return () => request.cancel();
-        // The sheet is mounted per signal, so this runs once on open.
+        // The sheet is mounted per item, so this runs once on open.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
@@ -91,8 +96,8 @@ export default function OverworkUsersSheet({
         <Sheet open onOpenChange={(open) => (open ? undefined : onClose())}>
             <SheetContent className="flex w-full flex-col gap-0 p-0 sm:max-w-96">
                 <SheetHeader className="p-6">
-                    <SheetTitle>People to check</SheetTitle>
-                    <SheetDescription>{label}</SheetDescription>
+                    <SheetTitle>{title}</SheetTitle>
+                    <SheetDescription>{subtitle}</SheetDescription>
                 </SheetHeader>
 
                 <SheetBody className="gap-1">
@@ -103,14 +108,14 @@ export default function OverworkUsersSheet({
                         </div>
                     ) : users.length === 0 ? (
                         <p className="text-sm font-medium text-muted-foreground">
-                            No one matches this signal in the selected period.
+                            No one matches this in the selected period.
                         </p>
                     ) : (
                         users.map((user) => (
                             <UserRow
                                 key={user.id}
-                                organization={organization}
                                 user={user}
+                                linkFor={linkFor}
                             />
                         ))
                     )}

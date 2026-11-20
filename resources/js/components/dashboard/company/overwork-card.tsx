@@ -1,12 +1,14 @@
 import { usePage } from '@inertiajs/react';
 import { useState } from 'react';
-import OverworkUsersSheet from '@/components/dashboard/company/overwork-users-sheet';
+import ItemUsersSheet from '@/components/dashboard/company/item-users-sheet';
 import SectionCard, { TextSkeleton } from '@/components/dashboard/section-card';
 import {
     Tooltip,
     TooltipContent,
     TooltipTrigger,
 } from '@/components/ui/tooltip';
+import { users as overworkUsers } from '@/routes/dashboard/company/overwork';
+import { index as reports } from '@/routes/reports';
 import type {
     CompanyDashboardPageProps,
     OverworkSignalKey,
@@ -120,12 +122,25 @@ function Signals({ organization, query }: Props) {
             </div>
 
             {openSignal !== null && (
-                <OverworkUsersSheet
+                <ItemUsersSheet
                     key={openSignal.key}
-                    organization={organization}
-                    query={query}
-                    signal={openSignal.key}
-                    label={openSignal.label}
+                    fetchUrl={overworkUsers.url(
+                        { organization, signal: openSignal.key },
+                        { query },
+                    )}
+                    title="People to check"
+                    subtitle={openSignal.label}
+                    linkFor={(id) =>
+                        reports.url(
+                            { organization },
+                            {
+                                query: {
+                                    tab: 'activity-baseline',
+                                    person: [String(id)],
+                                },
+                            },
+                        )
+                    }
                     onClose={() => setOpenSignal(null)}
                 />
             )}
