@@ -109,9 +109,6 @@ class HandleInertiaRequests extends Middleware
             'updateMonitoring' => $currentOrganization !== null
                 && $user instanceof User
                 && $user->can('updateMonitoring', $currentOrganization),
-            'updateTimezone' => $currentOrganization !== null
-                && $user instanceof User
-                && $user->can('updateTimezone', $currentOrganization),
             'manageIntegrations' => $currentOrganization !== null
                 && $user instanceof User
                 && $user->can('manageIntegrations', $currentOrganization),

@@ -265,28 +265,3 @@ test('a custom role cannot view reports even when it holds the dashboard permiss
 
     expect($analyst->can('viewReports', $organization))->toBeFalse();
 });
-
-test('only the owner can update the organization timezone', function (string $slug, bool $expected): void {
-    $owner        = User::factory()->withOrganization()->create();
-    $organization = $owner->currentOrganization;
-
-    $user = $slug === DefaultOrganizationRoles::OWNER ? $owner : User::factory()->create(['current_organization_id' => $organization->id]);
-
-    if ($slug !== DefaultOrganizationRoles::OWNER) {
-        $organization->users()->attach($user, ['role_id' => $organization->roleIdFor($slug)]);
-    }
-
-    expect($user->can('updateTimezone', $organization))->toBe($expected);
-})->with([
-    'owner'   => [DefaultOrganizationRoles::OWNER, true],
-    'admin'   => [DefaultOrganizationRoles::ADMIN, false],
-    'manager' => [DefaultOrganizationRoles::MANAGER, false],
-    'member'  => [DefaultOrganizationRoles::MEMBER, false],
-]);
-
-test('a non-member cannot update the organization timezone', function (): void {
-    $organization = User::factory()->withOrganization()->create()->currentOrganization;
-    $outsider     = User::factory()->create();
-
-    expect($outsider->can('updateTimezone', $organization))->toBeFalse();
-});

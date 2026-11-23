@@ -22,6 +22,18 @@ test('the owner can change the organization timezone', function (): void {
         ->and($organization->fresh()->name)->toBe($name);
 });
 
+test('an admin can change the organization timezone', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $admin        = activeMemberOf($organization, DefaultOrganizationRoles::ADMIN);
+
+    actingAs($admin)
+        ->put(route('organization.timezone.update', ['organization' => $organization->slug]), ['timezone' => 'America/Sao_Paulo'])
+        ->assertSessionHasNoErrors();
+
+    expect($organization->fresh()->timezone)->toBe('America/Sao_Paulo');
+});
+
 test('a legacy browser timezone alias is saved as its current identifier', function (string $alias, string $expected): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
@@ -36,7 +48,7 @@ test('a legacy browser timezone alias is saved as its current identifier', funct
     'ukraine' => ['Europe/Kiev', 'Europe/Kyiv'],
 ]);
 
-test('a non-owner cannot change the organization timezone', function (string $role): void {
+test('a role without manage organization cannot change the organization timezone', function (string $role): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $member       = activeMemberOf($organization, $role);
@@ -47,7 +59,6 @@ test('a non-owner cannot change the organization timezone', function (string $ro
 
     expect($organization->fresh()->timezone)->toBe('UTC');
 })->with([
-    'admin'   => DefaultOrganizationRoles::ADMIN,
     'manager' => DefaultOrganizationRoles::MANAGER,
     'member'  => DefaultOrganizationRoles::MEMBER,
 ]);
@@ -67,22 +78,12 @@ test('the timezone must be a valid identifier', function (mixed $value): void {
     'invalid' => ['Mars/Olympus'],
 ]);
 
-test('the settings page shows the timezone and lets only the owner edit it', function (): void {
+test('the settings page shows the organization timezone', function (): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
     $organization->update(['timezone' => 'Asia/Tokyo']);
 
     actingAs($owner)
         ->get(route('organization.edit', ['organization' => $organization->slug]))
-        ->assertInertia(fn(Assert $page) => $page
-            ->where('organization.timezone', 'Asia/Tokyo')
-            ->where('can.organization.updateTimezone', true));
-
-    $admin = activeMemberOf($organization, DefaultOrganizationRoles::ADMIN);
-
-    actingAs($admin)
-        ->get(route('organization.edit', ['organization' => $organization->slug]))
-        ->assertInertia(fn(Assert $page) => $page
-            ->where('organization.timezone', 'Asia/Tokyo')
-            ->where('can.organization.updateTimezone', false));
+        ->assertInertia(fn(Assert $page) => $page->where('organization.timezone', 'Asia/Tokyo'));
 });

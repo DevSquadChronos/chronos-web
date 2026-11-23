@@ -127,7 +127,6 @@ test('can.organization is all false for a user with no current organization', fu
                 ->where('can.organization.manageMembers', false)
                 ->where('can.organization.manageRoles', false)
                 ->where('can.organization.deleteOrganization', false)
-                ->where('can.organization.updateTimezone', false)
         );
 });
 
@@ -182,19 +181,3 @@ test('can.organization.viewReports is true for owners, admins and managers and f
     'manager'   => [DefaultOrganizationRoles::MANAGER, true],
     'developer' => [DefaultOrganizationRoles::MEMBER, false],
 ]);
-
-test('can.organization.updateTimezone is true for the owner and false for an admin', function (): void {
-    $owner        = User::factory()->withOrganization()->create();
-    $organization = $owner->currentOrganization;
-
-    $admin = User::factory()->create(['current_organization_id' => $organization->id]);
-    $organization->users()->attach($admin, ['role_id' => $organization->roleIdFor(DefaultOrganizationRoles::ADMIN)]);
-
-    actingAs($owner)
-        ->get(editTimeUrl($organization))
-        ->assertInertia(fn(Assert $page) => $page->where('can.organization.updateTimezone', true));
-
-    actingAs($admin)
-        ->get(editTimeUrl($organization))
-        ->assertInertia(fn(Assert $page) => $page->where('can.organization.updateTimezone', false));
-});

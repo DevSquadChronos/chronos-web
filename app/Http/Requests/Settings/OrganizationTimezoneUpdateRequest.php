@@ -16,7 +16,7 @@ class OrganizationTimezoneUpdateRequest extends FormRequest
         /** @var Organization $organization */
         $organization = tenant();
 
-        return $this->user()->can('updateTimezone', $organization);
+        return $this->user()->can('update', $organization);
     }
 
     /**
