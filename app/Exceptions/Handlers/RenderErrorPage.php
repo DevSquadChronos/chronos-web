@@ -1,0 +1,59 @@
+<?php
+
+declare(strict_types = 1);
+
+namespace App\Exceptions\Handlers;
+
+use Inertia\ExceptionResponse;
+
+/**
+ * Renders the Chronos error page for failed browser requests.
+ *
+ * API calls, JSON requests and third-party tooling (Telescope, Horizon,
+ * Log Viewer, health check, broadcasting) keep their default responses.
+ */
+class RenderErrorPage
+{
+    /** Statuses that get the Chronos error page. */
+    private const array STATUSES = [403, 404, 419, 429, 500, 503];
+
+    public function __invoke(ExceptionResponse $response): ?ExceptionResponse
+    {
+        $status = $response->statusCode();
+
+        if (!in_array($status, self::STATUSES, true) || $this->isExcluded($response)) {
+            return null;
+        }
+
+        if ($status >= 500 && config('app.debug')) {
+            return null;
+        }
+
+        return $response->render('errors/error', ['status' => $status]);
+    }
+
+    private function isExcluded(ExceptionResponse $response): bool
+    {
+        $request = $response->request;
+
+        if (!$request->inertia() && !$request->acceptsHtml()) {
+            return true;
+        }
+
+        return $request->is($this->excludedPaths());
+    }
+
+    /** @return list<string> */
+    private function excludedPaths(): array
+    {
+        $paths = ['api', 'api/*', 'up', 'broadcasting/*', 'log-viewer', 'log-viewer/*'];
+
+        foreach ([config('telescope.path'), config('horizon.path')] as $toolPath) {
+            if (is_string($toolPath)) {
+                array_push($paths, $toolPath, "{$toolPath}/*");
+            }
+        }
+
+        return $paths;
+    }
+}
