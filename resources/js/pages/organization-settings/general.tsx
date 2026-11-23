@@ -22,7 +22,7 @@ type Props = {
 
 export default function General({ organization }: Props) {
     const { can } = usePage().props;
-    const canUpdateTimezone = can.organization.updateTimezone;
+    const canUpdateTimezone = can.organization.manageOrganization;
 
     const twoFactorForm = useForm({
         require_two_factor: organization.requireTwoFactor,
@@ -185,8 +185,8 @@ export default function General({ organization }: Props) {
                                 />
                                 {!canUpdateTimezone && (
                                     <p className="text-sm text-muted-foreground">
-                                        Only the organization owner can change
-                                        the time zone.
+                                        You do not have permission to change the
+                                        time zone.
                                     </p>
                                 )}
                                 <InputError

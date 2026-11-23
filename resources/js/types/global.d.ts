@@ -28,7 +28,6 @@ declare module '@inertiajs/core' {
                     deleteOrganization: boolean;
                     viewCompanyInsights: boolean;
                     updateMonitoring: boolean;
-                    updateTimezone: boolean;
                     viewReports: boolean;
                 };
             };
