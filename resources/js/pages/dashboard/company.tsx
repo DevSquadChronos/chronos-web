@@ -11,7 +11,11 @@ import TimeByProjectTable from '@/components/dashboard/company/time-by-project-t
 import UtilizationCard from '@/components/dashboard/company/utilization-card';
 import DashboardHeader from '@/components/dashboard/dashboard-header';
 import GetStartedCard from '@/components/get-started-card';
-import { COMPANY_PERIOD_OPTIONS, dashboardPeriodQuery } from '@/lib/dashboard';
+import {
+    COMPANY_PERIOD_OPTIONS,
+    dashboardPeriodQuery,
+    reportsPeriodQuery,
+} from '@/lib/dashboard';
 import { company as companyDashboard } from '@/routes/dashboard';
 import type { Organization } from '@/types';
 import type { CompanyDashboardPageProps } from '@/types/company-dashboard';
@@ -66,6 +70,7 @@ export default function CompanyDashboard() {
             (candidate) => candidate.id === currentOrganizationId,
         )?.slug ?? '';
     const periodQuery = dashboardPeriodQuery(period, window);
+    const reportsQuery = reportsPeriodQuery(window);
     const filterQuery: Record<string, string> =
         filters.role === null ? {} : { role: filters.role };
 
@@ -116,10 +121,12 @@ export default function CompanyDashboard() {
                         <OverworkCard
                             organization={organization}
                             query={{ ...periodQuery, ...filterQuery }}
+                            reportsQuery={reportsQuery}
                         />
                         <ManualTimeCard
                             organization={organization}
                             query={{ ...periodQuery, ...filterQuery }}
+                            reportsQuery={reportsQuery}
                         />
                         <FocusCard />
                     </div>

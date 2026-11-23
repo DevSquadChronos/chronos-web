@@ -15,9 +15,10 @@ import type { CompanyDashboardPageProps } from '@/types/company-dashboard';
 type Props = {
     readonly organization: string;
     readonly query: Record<string, string>;
+    readonly reportsQuery: Record<string, string>;
 };
 
-function ManualTime({ organization, query }: Props) {
+function ManualTime({ organization, query, reportsQuery }: Props) {
     const { manualTime } = usePage<CompanyDashboardPageProps>().props;
     const [open, setOpen] = useState(false);
 
@@ -64,6 +65,7 @@ function ManualTime({ organization, query }: Props) {
                             { organization },
                             {
                                 query: {
+                                    ...reportsQuery,
                                     tab: 'manual-time',
                                     person: [String(id)],
                                 },
@@ -77,7 +79,11 @@ function ManualTime({ organization, query }: Props) {
     );
 }
 
-export default function ManualTimeCard({ organization, query }: Props) {
+export default function ManualTimeCard({
+    organization,
+    query,
+    reportsQuery,
+}: Props) {
     return (
         <SectionCard
             title="Manual time"
@@ -85,7 +91,11 @@ export default function ManualTimeCard({ organization, query }: Props) {
             slot="manualTime"
             fallback={<TextSkeleton />}
         >
-            <ManualTime organization={organization} query={query} />
+            <ManualTime
+                organization={organization}
+                query={query}
+                reportsQuery={reportsQuery}
+            />
         </SectionCard>
     );
 }

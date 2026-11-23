@@ -24,9 +24,10 @@ type OverworkTile = {
 type Props = {
     readonly organization: string;
     readonly query: Record<string, string>;
+    readonly reportsQuery: Record<string, string>;
 };
 
-function Signals({ organization, query }: Props) {
+function Signals({ organization, query, reportsQuery }: Props) {
     const { overwork } = usePage<CompanyDashboardPageProps>().props;
     const [openSignal, setOpenSignal] = useState<OverworkTile | null>(null);
 
@@ -135,6 +136,7 @@ function Signals({ organization, query }: Props) {
                             { organization },
                             {
                                 query: {
+                                    ...reportsQuery,
                                     tab: 'activity-baseline',
                                     person: [String(id)],
                                 },
@@ -148,7 +150,11 @@ function Signals({ organization, query }: Props) {
     );
 }
 
-export default function OverworkCard({ organization, query }: Props) {
+export default function OverworkCard({
+    organization,
+    query,
+    reportsQuery,
+}: Props) {
     return (
         <SectionCard
             title="Overwork signals"
@@ -156,7 +162,11 @@ export default function OverworkCard({ organization, query }: Props) {
             slot="overwork"
             fallback={<TextSkeleton />}
         >
-            <Signals organization={organization} query={query} />
+            <Signals
+                organization={organization}
+                query={query}
+                reportsQuery={reportsQuery}
+            />
         </SectionCard>
     );
 }
