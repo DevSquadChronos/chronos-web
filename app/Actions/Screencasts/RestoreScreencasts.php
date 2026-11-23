@@ -74,7 +74,7 @@ class RestoreScreencasts
         $ids = $screenshots->modelKeys();
         sort($ids);
 
-        return 'screencasts:removed-seconds:' . md5(implode(',', $ids));
+        return 'screencasts:removed-seconds:' . hash('sha256', implode(',', $ids));
     }
 
     /** @return Builder<Screenshot> */
