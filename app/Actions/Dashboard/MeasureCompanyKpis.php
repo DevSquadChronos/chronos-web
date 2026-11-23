@@ -74,7 +74,7 @@ class MeasureCompanyKpis
             $timezone,
         );
 
-        $measured = $this->measureTrackedTime->perPerson($query->userIds, $window);
+        $measured = $this->measureTrackedTime->perPerson($query->userIds, $window, withActivity: false);
         $tracking = count(array_filter($measured, fn(array $person) => $person['trackedSeconds'] > 0));
 
         return $tracking === 0 ? 0 : (int) round(array_sum(array_column($measured, 'trackedSeconds')) / $tracking);

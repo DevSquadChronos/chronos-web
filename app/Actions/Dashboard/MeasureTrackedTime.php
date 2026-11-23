@@ -20,17 +20,18 @@ class MeasureTrackedTime
      * @param array<int, int> $userIds
      * @param ?array<int, int> $projectIds
      * @param bool $includeRunning Counts a running entry's elapsed time and its activity; the External API only reports finished entries.
+     * @param bool $withActivity Skips the activity scan, the costly part, when only tracked and manual seconds are read; idle and meeting seconds are then 0.
      *
      * @return array<int, array{trackedSeconds: int, manualSeconds: int, idleSeconds: int, meetingSeconds: int}>
      */
-    public function perPerson(array $userIds, DashboardWindowDTO $window, ?array $projectIds = null, bool $includeRunning = true, bool $withPto = true): array
+    public function perPerson(array $userIds, DashboardWindowDTO $window, ?array $projectIds = null, bool $includeRunning = true, bool $withPto = true, bool $withActivity = true): array
     {
         if ($userIds === []) {
             return [];
         }
 
         $totals          = $this->totals($userIds, $window, $projectIds, $includeRunning, $withPto);
-        $activitySeconds = $this->activitySeconds($userIds, $window, $projectIds, $includeRunning);
+        $activitySeconds = $withActivity ? $this->activitySeconds($userIds, $window, $projectIds, $includeRunning) : [];
 
         $measured = [];
 
@@ -83,7 +84,8 @@ class MeasureTrackedTime
      */
     private function activitySeconds(array $userIds, DashboardWindowDTO $window, ?array $projectIds, bool $includeRunning): array
     {
-        $format = new Activity()->getDateFormat();
+        $format      = new Activity()->getDateFormat();
+        $entryFormat = new TimeEntry()->getDateFormat();
 
         $sessions = TrackingSession::query()
             ->select('id', 'user_id')
@@ -92,6 +94,10 @@ class MeasureTrackedTime
         $withinTrackedTime = TimeEntry::query()
             ->whereColumn('time_entries.user_id', 'sessions.user_id')
             ->whereColumn('time_entries.started_at', '<=', 'activities.captured_at')
+            ->where('time_entries.started_at', '<', $window->to->format($entryFormat))
+            ->where(fn(TimeEntriesBuilder $query) => $query
+                ->whereNull('time_entries.ended_at')
+                ->orWhere('time_entries.ended_at', '>', $window->from->format($entryFormat)))
             ->where(fn(TimeEntriesBuilder $query) => $query
                 ->when($includeRunning, fn(TimeEntriesBuilder $query) => $query->whereNull('time_entries.ended_at'))
                 ->orWhereColumn('time_entries.ended_at', '>', 'activities.captured_at'))
