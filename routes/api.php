@@ -6,7 +6,9 @@ use App\Http\Controllers\Api\ActiveTrackingSessionController;
 use App\Http\Controllers\Api\Auth\DesktopTokenController;
 use App\Http\Controllers\Api\Auth\LogoutController;
 use App\Http\Controllers\Api\Auth\MeController;
+use App\Http\Controllers\Api\Auth\ShowPreferencesController;
 use App\Http\Controllers\Api\Auth\SigningKeyController;
+use App\Http\Controllers\Api\Auth\UpdatePreferencesController;
 use App\Http\Controllers\Api\CalendarEventsController;
 use App\Http\Controllers\Api\DestroyTimeboxController;
 use App\Http\Controllers\Api\External\EditTimeController as ExternalEditTimeController;
@@ -20,6 +22,7 @@ use App\Http\Controllers\Api\ProjectsController;
 use App\Http\Controllers\Api\RecordTimeboxNotificationController;
 use App\Http\Controllers\Api\StoreActivityController;
 use App\Http\Controllers\Api\StoreAppUsageController;
+use App\Http\Controllers\Api\StoreCalendarEventTaskController;
 use App\Http\Controllers\Api\StoreGitRemoteEventController;
 use App\Http\Controllers\Api\StoreSuspiciousActivityEventController;
 use App\Http\Controllers\Api\StoreTaskController;
@@ -49,6 +52,14 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::get('auth/signing-key', SigningKeyController::class)
         ->middleware('throttle:api')
         ->name('api.auth.signing-key');
+
+    Route::middleware('throttle:api')->group(function (): void {
+        Route::get('auth/preferences', ShowPreferencesController::class)
+            ->name('api.auth.preferences.show');
+
+        Route::patch('auth/preferences', UpdatePreferencesController::class)
+            ->name('api.auth.preferences.update');
+    });
 
     Route::post('auth/logout', LogoutController::class)->name('api.auth.logout');
 
@@ -97,6 +108,10 @@ Route::middleware('auth:sanctum')->group(function (): void {
                         Route::delete('tasks/{taskId}/pin', UnpinTaskController::class)
                             ->whereNumber('taskId')
                             ->name('tasks.unpin');
+
+                        Route::post('calendar/events/{eventId}/task', StoreCalendarEventTaskController::class)
+                            ->where('eventId', '[A-Za-z0-9_-]{1,1024}')
+                            ->name('calendar.events.task.store');
 
                         Route::post('tasks/{taskId}/timebox', StoreTimeboxController::class)
                             ->whereNumber('taskId')

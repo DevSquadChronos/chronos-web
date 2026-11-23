@@ -24,6 +24,7 @@ class ProjectsBuilder extends Builder
         ?int $managerId
     ): self {
         return $this
+            ->withoutCalendar()
             ->addSelect('projects.*')
             ->selectSub(
                 fn(QueryBuilder $query) => $query
@@ -55,6 +56,7 @@ class ProjectsBuilder extends Builder
     {
         return $this
             ->whereNull('projects.archived_at')
+            ->withoutCalendar()
             ->whereExists(
                 fn(QueryBuilder $subQuery) => $subQuery
                     ->selectRaw('1')
@@ -62,6 +64,11 @@ class ProjectsBuilder extends Builder
                     ->whereColumn('project_user.project_id', 'projects.id')
                     ->where('project_user.user_id', $userId)
             );
+    }
+
+    public function withoutCalendar(): self
+    {
+        return $this->where('projects.is_calendar', false);
     }
 
     /** @param array<int, int> $memberIds */

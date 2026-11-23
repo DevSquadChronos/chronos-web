@@ -68,6 +68,11 @@ class User extends Authenticatable implements MustVerifyEmail
             : 'UTC';
     }
 
+    public function firstName(): string
+    {
+        return Str::of($this->name)->trim()->before(' ')->toString();
+    }
+
     /** @return BelongsToMany<Organization, $this, OrganizationUser, 'pivot'> */
     public function organizations(): BelongsToMany
     {
@@ -81,6 +86,12 @@ class User extends Authenticatable implements MustVerifyEmail
     public function signingKey(): HasOne
     {
         return $this->hasOne(SigningKey::class);
+    }
+
+    /** @return HasOne<MemberPreference, $this> */
+    public function preferences(): HasOne
+    {
+        return $this->hasOne(MemberPreference::class);
     }
 
     /** @return HasOne<GoogleCalendarConnection, $this> */

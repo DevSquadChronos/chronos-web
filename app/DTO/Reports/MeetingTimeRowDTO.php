@@ -10,7 +10,7 @@ readonly class MeetingTimeRowDTO
         public int     $userId,
         public string  $name,
         public ?string $avatar,
-        public ?int    $meetingSeconds,
+        public int     $meetingSeconds,
         public int     $trackedSeconds,
         public ?int    $sharePercent,
     ) {}

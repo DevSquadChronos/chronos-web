@@ -81,3 +81,25 @@ test('registering with an existing email returns the same response as a successf
         ->and($duplicateResponse->headers->get('Location'))->toBe($newResponse->headers->get('Location'))
         ->and($duplicateResponse->getSession()->get('status'))->toBe($newResponse->getSession()->get('status'));
 });
+
+test('registration attempts are throttled per email and ip', function (): void {
+    Notification::fake();
+
+    $existingUser = User::factory()->create(['email' => 'test@example.com']);
+
+    $registrationPayload = [
+        'name'                  => 'Test User',
+        'email'                 => 'test@example.com',
+        'password'              => 'password',
+        'password_confirmation' => 'password',
+    ];
+
+    foreach (range(1, 5) as $attempt) {
+        $this->post(route('register.store'), $registrationPayload)->assertRedirect(route('login'));
+    }
+
+    $throttledResponse = $this->post(route('register.store'), $registrationPayload);
+
+    $throttledResponse->assertTooManyRequests();
+    Notification::assertSentToTimes($existingUser, ExistingAccountRegistrationAttempted::class, 5);
+});

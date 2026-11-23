@@ -80,7 +80,7 @@ class StoreRequest extends FormRequest
     {
         $alert = $this->route('alert');
 
-        return Project::query()->active()->pluck('id')
+        return Project::query()->active()->withoutCalendar()->pluck('id')
             ->merge($alert instanceof Alert ? $alert->project_ids : [])
             ->unique()
             ->values()

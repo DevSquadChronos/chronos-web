@@ -169,6 +169,7 @@ test('a task exposes only its id, title, project and requester', function (): vo
                 'pinned_today'             => false,
                 'requested_by'             => null,
                 'timebox'                  => null,
+                'calendar_event_id'        => null,
             ],
         ],
     ]);
@@ -485,6 +486,7 @@ test('the fields the tracker already reads are untouched when a window is given'
                 'pinned_today'             => false,
                 'requested_by'             => null,
                 'timebox'                  => null,
+                'calendar_event_id'        => null,
             ],
         ],
     ]);

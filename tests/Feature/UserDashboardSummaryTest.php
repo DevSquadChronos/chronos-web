@@ -296,5 +296,29 @@ test('a window with no data returns zeros', function (): void {
         'dailyAverageSeconds' => 0,
         'manualSeconds'       => 0,
         'idleSeconds'         => 0,
+        'meetingSeconds'      => 0,
     ]);
+});
+
+test('meeting time sums the flagged minutes inside the selected period only', function (): void {
+    $user         = summaryUser();
+    $organization = $user->currentOrganization;
+
+    userDashboardEntry($organization, $user, summaryLocal('2026-10-07 08:00'), 3600);
+    userDashboardEntry($organization, $user, summaryLocal('2026-10-06 08:00'), 3600);
+
+    $organization->run(function () use ($user): void {
+        $session = TrackingSession::factory()->startedBy($user)->create();
+
+        foreach (range(1, 20) as $minute) {
+            Activity::factory()->forSession($session)->idle()->inMeeting()->at(summaryLocal('2026-10-07 08:00')->addMinutes($minute))->create();
+        }
+
+        foreach (range(1, 5) as $minute) {
+            Activity::factory()->forSession($session)->idle()->inMeeting()->at(summaryLocal('2026-10-06 08:00')->addMinutes($minute))->create();
+        }
+    });
+
+    expect(userDashboardSlot($user, 'summary')['meetingSeconds'])->toBe(1200)
+        ->and(userDashboardSlot($user, 'summary', ['period' => 'range', 'start' => '2026-10-06', 'end' => '2026-10-06'])['meetingSeconds'])->toBe(300);
 });

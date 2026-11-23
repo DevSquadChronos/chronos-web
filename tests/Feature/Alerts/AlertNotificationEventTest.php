@@ -69,3 +69,23 @@ test('never leaks a taskId for idle even if one is passed', function (): void {
 
     expect($event->broadcastWith())->not->toHaveKey('taskId');
 });
+
+test('a suspicious command notification has no taskId even if one is passed', function (): void {
+    $event = new AlertNotification(
+        recipientId: 7,
+        id: 'suspicious-activity-event:15',
+        kind: AlertNotificationKind::SuspiciousCommand,
+        title: 'Suspicious command detected',
+        body: 'Jane Doe ran a suspicious command: Reverse shell or raw listener.',
+        organizationSlug: 'acme',
+        taskId: 99,
+    );
+
+    expect($event->broadcastWith())->toBe([
+        'id'               => 'suspicious-activity-event:15',
+        'kind'             => 'suspicious_command',
+        'title'            => 'Suspicious command detected',
+        'body'             => 'Jane Doe ran a suspicious command: Reverse shell or raw listener.',
+        'organizationSlug' => 'acme',
+    ]);
+});

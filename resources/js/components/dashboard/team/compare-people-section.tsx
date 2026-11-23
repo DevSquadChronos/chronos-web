@@ -61,7 +61,11 @@ type Sort = {
 
 type Totals = Pick<
     TeamDashboardPersonRow,
-    'trackedSeconds' | 'manualSeconds' | 'idleSeconds' | 'daysAbsent'
+    | 'trackedSeconds'
+    | 'manualSeconds'
+    | 'idleSeconds'
+    | 'meetingSeconds'
+    | 'daysAbsent'
 >;
 
 function defaultDirection(key: SortKey): SortDirection {
@@ -87,7 +91,7 @@ function rankValue(
         case 'idle':
             return share(row.idleSeconds, row);
         case 'meetings':
-            return share(UNAVAILABLE_METRICS.meetingSeconds, row);
+            return share(row.meetingSeconds, row);
         case 'manual':
             return share(
                 row.manualSeconds + UNAVAILABLE_METRICS.mobileSeconds,
@@ -132,9 +136,16 @@ function sumOf(rows: readonly TeamDashboardPersonRow[]): Totals {
             trackedSeconds: totals.trackedSeconds + row.trackedSeconds,
             manualSeconds: totals.manualSeconds + row.manualSeconds,
             idleSeconds: totals.idleSeconds + row.idleSeconds,
+            meetingSeconds: totals.meetingSeconds + row.meetingSeconds,
             daysAbsent: totals.daysAbsent + row.daysAbsent,
         }),
-        { trackedSeconds: 0, manualSeconds: 0, idleSeconds: 0, daysAbsent: 0 },
+        {
+            trackedSeconds: 0,
+            manualSeconds: 0,
+            idleSeconds: 0,
+            meetingSeconds: 0,
+            daysAbsent: 0,
+        },
     );
 }
 
@@ -174,10 +185,7 @@ function MetricCells({
                     : '–'}
             </div>
             <div role="cell" className="text-right">
-                {percentOrDash(
-                    UNAVAILABLE_METRICS.meetingSeconds,
-                    trackedSeconds,
-                )}
+                {percentOrDash(values.meetingSeconds, trackedSeconds)}
             </div>
             <div role="cell" className="text-right">
                 {percentOrDash(

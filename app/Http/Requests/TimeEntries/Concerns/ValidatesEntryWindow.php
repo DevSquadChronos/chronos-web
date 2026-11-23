@@ -110,6 +110,10 @@ trait ValidatesEntryWindow
      */
     protected function validateProjectAndTask(Validator $validator, ?TimeEntry $editing = null): void
     {
+        if ($editing instanceof TimeEntry && $this->keepsOwnCalendarEventTask($editing)) {
+            return;
+        }
+
         $projectId = $this->integer('project_id');
 
         $allowedProjectIds = $this->subject()->projectIds;
@@ -148,6 +152,13 @@ trait ValidatesEntryWindow
         if (!$taskBelongsToProject) {
             $validator->errors()->add('task_id', __('Pick a task that belongs to the selected project.'));
         }
+    }
+
+    private function keepsOwnCalendarEventTask(TimeEntry $editing): bool
+    {
+        return $editing->project_id === $this->integer('project_id')
+            && $editing->task_id === $this->integer('task_id')
+            && Task::query()->whereKey($editing->task_id)->whereNotNull('calendar_event_id')->exists();
     }
 
     private function validateNoOverlap(

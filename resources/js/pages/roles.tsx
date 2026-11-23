@@ -219,27 +219,21 @@ export default function Roles({ permissions, roles }: Props) {
                                     key={role.value}
                                     className="w-40 break-words whitespace-normal"
                                 >
-                                    <span
-                                        className={
-                                            !role.isLocked &&
-                                            can.organization.manageRoles
-                                                ? 'cursor-pointer underline decoration-white/50 decoration-dotted underline-offset-4'
-                                                : undefined
-                                        }
-                                        onClick={() => {
-                                            if (
-                                                !can.organization.manageRoles ||
-                                                role.isLocked
-                                            ) {
-                                                return;
-                                            }
-
-                                            setDraftName(role.label);
-                                            setEditingRoleId(role.id);
-                                        }}
-                                    >
-                                        {role.label}
-                                    </span>
+                                    {can.organization.manageRoles &&
+                                    !role.isLocked ? (
+                                        <button
+                                            type="button"
+                                            className="cursor-pointer text-left underline decoration-white/50 decoration-dotted underline-offset-4"
+                                            onClick={() => {
+                                                setDraftName(role.label);
+                                                setEditingRoleId(role.id);
+                                            }}
+                                        >
+                                            {role.label}
+                                        </button>
+                                    ) : (
+                                        <span>{role.label}</span>
+                                    )}
                                     {can.organization.manageRoles &&
                                         !role.isDefault && (
                                             <button

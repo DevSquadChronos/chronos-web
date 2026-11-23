@@ -202,6 +202,7 @@ class AdminDashboardWidgets
             ->joinSub($sessions, 'sessions', 'sessions.id', '=', 'activities.tracking_session_id')
             ->where('activities.mouse_activity_percent', 0)
             ->where('activities.keyboard_activity_percent', 0)
+            ->whereNull('activities.meeting_app')
             ->whereBetween('activities.captured_at', [$from->format($format), $to->format($format)])
             ->toBase()
             ->selectRaw('sessions.user_id as user_id, COUNT(*) as samples')

@@ -65,8 +65,8 @@ class ResolveGetStartedChecklist
     private function steps(Organization $organization): array
     {
         return [
-            'projectCreated' => Project::query()->exists(),
-            'taskAdded'      => Task::query()->exists(),
+            'projectCreated' => Project::query()->withoutCalendar()->exists(),
+            'taskAdded'      => Task::query()->whereNull('calendar_event_id')->exists(),
             'teamInvited'    => $organization->users()->count() > 1
                 || OrganizationInvitation::query()->where('organization_id', $organization->id)->exists(),
         ];
