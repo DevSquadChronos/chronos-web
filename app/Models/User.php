@@ -6,6 +6,7 @@ namespace App\Models;
 
 use App\Actions\Users\GenerateAvatarUrl;
 use App\Builders\UsersBuilder;
+use App\Enums\Language;
 use App\Models\Traits\HandleOrganizationPermissions;
 use App\Models\Traits\HandlePermissions;
 use App\Support\DefaultOrganizationRoles;
@@ -40,6 +41,7 @@ use Laravel\Sanctum\HasApiTokens;
  * @property string|null $avatar_path
  * @property Carbon|null $email_verified_at
  * @property string|null $timezone
+ * @property Language $language
  * @property string|null $password
  * @property string|null $two_factor_secret
  * @property string|null $two_factor_recovery_codes
@@ -49,7 +51,7 @@ use Laravel\Sanctum\HasApiTokens;
  * @property Carbon|null $updated_at
  * @property-read OrganizationUser $pivot
  */
-#[Fillable(['name', 'email', 'password', 'google_id', 'avatar', 'current_organization_id', 'email_verified_at', 'timezone'])]
+#[Fillable(['name', 'email', 'password', 'google_id', 'avatar', 'current_organization_id', 'email_verified_at', 'timezone', 'language'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token', 'avatar_path'])]
 class User extends Authenticatable implements MustVerifyEmail
 {
@@ -60,6 +62,12 @@ class User extends Authenticatable implements MustVerifyEmail
     use HasFactory;
     use Notifiable;
     use TwoFactorAuthenticatable;
+
+    /** @var array<string, mixed> */
+    #[\Override]
+    protected $attributes = [
+        'language' => 'en',
+    ];
 
     public function resolvedTimezone(): string
     {
@@ -180,6 +188,7 @@ class User extends Authenticatable implements MustVerifyEmail
         return [
             'email_verified_at' => 'datetime',
             'password'          => 'hashed',
+            'language'          => Language::class,
         ];
     }
 

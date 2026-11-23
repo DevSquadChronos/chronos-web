@@ -449,19 +449,21 @@ test('new alert opens the alert sheet over the list with the defaults', function
             ->where('filters.status', 'paused')
             ->where('editor.mode', 'create')
             ->where('editor.alert', [
-                'id'               => null,
-                'name'             => '',
-                'type'             => 'hourly',
-                'every_hours'      => '1',
-                'thresholds'       => [50, 80, 100],
-                'idle_percent'     => 20,
-                'idle_after_hours' => '2',
-                'project_ids'      => [],
-                'audience'         => 'everyone',
-                'role_ids'         => [],
-                'member_ids'       => [],
-                'recipients'       => ['member'],
-                'message'          => 'You have added {hours} to {task}. Check the description is still accurate.',
+                'id'                   => null,
+                'name'                 => '',
+                'type'                 => 'hourly',
+                'every_hours'          => '1',
+                'thresholds'           => [50, 80, 100],
+                'idle_percent'         => 20,
+                'idle_after_hours'     => '2',
+                'project_ids'          => [],
+                'audience'             => 'everyone',
+                'role_ids'             => [],
+                'member_ids'           => [],
+                'recipients'           => ['member'],
+                'message'              => 'You have added {hours} to {task}. Check the description is still accurate.',
+                'name_translations'    => ['pt' => '', 'es' => ''],
+                'message_translations' => ['pt' => '', 'es' => ''],
             ])
             ->where('editor.summary.triggerSummary', 'Every 1h added to a task')
             ->where('editor.summary.projectsLabel', 'All active projects')
@@ -504,19 +506,21 @@ test('edit alert opens the alert sheet with the stored values', function (): voi
             ->has('alerts.data', 1)
             ->where('editor.mode', 'edit')
             ->where('editor.alert', [
-                'id'               => $alert->id,
-                'name'             => 'Estimate warning',
-                'type'             => 'estimate',
-                'every_hours'      => '1',
-                'thresholds'       => [100, 50],
-                'idle_percent'     => 20,
-                'idle_after_hours' => '2',
-                'project_ids'      => [],
-                'audience'         => 'everyone',
-                'role_ids'         => [],
-                'member_ids'       => [],
-                'recipients'       => ['member', 'manager'],
-                'message'          => 'Watch {task}.',
+                'id'                   => $alert->id,
+                'name'                 => 'Estimate warning',
+                'type'                 => 'estimate',
+                'every_hours'          => '1',
+                'thresholds'           => [100, 50],
+                'idle_percent'         => 20,
+                'idle_after_hours'     => '2',
+                'project_ids'          => [],
+                'audience'             => 'everyone',
+                'role_ids'             => [],
+                'member_ids'           => [],
+                'recipients'           => ['member', 'manager'],
+                'message'              => 'Watch {task}.',
+                'name_translations'    => ['pt' => '', 'es' => ''],
+                'message_translations' => ['pt' => '', 'es' => ''],
             ])
             ->where('editor.summary.triggerSummary', 'At 50 · 100% of the estimate')
             ->where('editor.summary.notifiesLabel', 'Member · Manager'));
@@ -577,11 +581,15 @@ test('the alert sheet offers active projects, active members and the organizatio
                     ],
                 ])
                 ->and($options['types'][1])->toBe([
-                    'value'          => 'estimate',
-                    'label'          => 'Task estimate',
-                    'description'    => 'When tracked time reaches a share of the task estimate.',
-                    'defaultMessage' => 'You have used {percent} of the {estimate} estimate for {task}.',
-                    'variables'      => ['{member}', '{task}', '{project}', '{percent}', '{estimate}', '{tracked}'],
+                    'value'           => 'estimate',
+                    'label'           => 'Task estimate',
+                    'description'     => 'When tracked time reaches a share of the task estimate.',
+                    'defaultMessage'  => 'You have used {percent} of the {estimate} estimate for {task}.',
+                    'defaultMessages' => [
+                        'pt' => 'Você usou {percent} da estimativa de {estimate} para {task}.',
+                        'es' => 'Has usado el {percent} de la estimación de {estimate} para {task}.',
+                    ],
+                    'variables' => ['{member}', '{task}', '{project}', '{percent}', '{estimate}', '{tracked}'],
                 ])
                 ->and($options['recipients'])->toBe([
                     ['value' => 'member', 'label' => 'The person tracking', 'description' => 'Gets the notification on their desktop.'],
@@ -931,6 +939,7 @@ function alertSettings(Organization $organization, Alert $alert): array
     return $organization->run(fn() => $alert->fresh()->only([
         'name', 'type', 'every_hours', 'thresholds', 'idle_percent', 'idle_after_hours',
         'project_ids', 'audience', 'role_ids', 'member_ids', 'recipients', 'message',
+        'name_translations', 'message_translations',
     ]));
 }
 
@@ -1151,6 +1160,7 @@ test('duplicating an alert creates a paused copy with every setting, listed firs
         ->forProjects($project)
         ->forTeams($role)
         ->notifying(AlertRecipient::Member, AlertRecipient::Manager)
+        ->translated()
         ->create(['name' => 'Estimate warning', 'message' => 'Heads up, {member}', 'created_at' => now()->subDay()]));
 
     $before = alertSettings($organization, $alert);
@@ -1320,4 +1330,79 @@ test('the alert sheet offers the archived projects an alert still has so they ca
         ->assertSessionHasNoErrors();
 
     expect(alertRow($owner, $organization, $alert)['projectsLabel'])->toBe('All active projects');
+});
+
+test('creating an alert saves the Portuguese and Spanish variants and drops blank or unsupported ones', function (): void {
+    [$owner, $organization] = alertsOwner();
+
+    actingAs($owner)
+        ->post(storeAlertUrl($organization), alertPayload([
+            'name_translations'    => ['pt' => '  Verificação  ', 'es' => '', 'fr' => 'Vérification'],
+            'message_translations' => ['pt' => 'Você registrou {hours} em {task}.', 'es' => '   '],
+        ]))
+        ->assertSessionHasNoErrors();
+
+    $alert = $organization->run(fn() => Alert::query()->sole());
+
+    expect($alert->name_translations)->toBe(['pt' => 'Verificação'])
+        ->and($alert->message_translations)->toBe(['pt' => 'Você registrou {hours} em {task}.']);
+});
+
+test('an alert without variants stores none', function (): void {
+    [$owner, $organization] = alertsOwner();
+
+    actingAs($owner)
+        ->post(storeAlertUrl($organization), alertPayload(['name_translations' => ['pt' => '', 'es' => '']]))
+        ->assertSessionHasNoErrors();
+
+    $alert = $organization->run(fn() => Alert::query()->sole());
+
+    expect($alert->name_translations)->toBeNull()
+        ->and($alert->message_translations)->toBeNull();
+});
+
+test('a variant longer than the default limits is refused', function (array $overrides, string $field): void {
+    [$owner, $organization] = alertsOwner();
+
+    actingAs($owner)
+        ->post(storeAlertUrl($organization), alertPayload($overrides))
+        ->assertSessionHasErrors($field);
+
+    expect($organization->run(fn() => Alert::query()->count()))->toBe(0);
+})->with([
+    'name'    => [['name_translations' => ['es' => str_repeat('a', 121)]], 'name_translations.es'],
+    'message' => [['message_translations' => ['pt' => str_repeat('a', 201)]], 'message_translations.pt'],
+]);
+
+test('saving an alert updates and clears its variants', function (): void {
+    [$owner, $organization] = alertsOwner();
+
+    $alert = $organization->run(fn() => Alert::factory()->hourly(1)->translated()->create());
+
+    actingAs($owner)
+        ->put(updateAlertUrl($organization, $alert), alertPayload([
+            'name_translations'    => ['pt' => 'Novo nome', 'es' => ''],
+            'message_translations' => ['pt' => '', 'es' => ''],
+        ]))
+        ->assertSessionHasNoErrors();
+
+    $settings = alertSettings($organization, $alert);
+
+    expect($settings['name_translations'])->toBe(['pt' => 'Novo nome'])
+        ->and($settings['message_translations'])->toBeNull();
+});
+
+test('the alert sheet returns the stored variants and the default messages per language', function (): void {
+    [$owner, $organization] = alertsOwner();
+
+    $alert = $organization->run(fn() => Alert::factory()->hourly(1)->translated()->create());
+
+    actingAs($owner)
+        ->get(route('alerts.edit', ['organization' => $organization->slug, 'alert' => $alert->id]))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->where('editor.alert.name_translations', ['pt' => 'Verificação de horas', 'es' => 'Revisión de horas'])
+            ->where('editor.alert.message_translations.pt', 'Você registrou {hours} em {task}. Confira se a descrição ainda está correta.')
+            ->where('formOptions.types.0.defaultMessages.pt', 'Você adicionou {hours} a {task}. Confirme se a descrição ainda está correta.')
+            ->where('formOptions.types.0.defaultMessages.es', 'Has añadido {hours} a {task}. Comprueba que la descripción sigue siendo correcta.'));
 });

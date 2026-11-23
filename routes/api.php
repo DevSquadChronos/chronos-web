@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\Auth\DesktopTokenController;
 use App\Http\Controllers\Api\Auth\LogoutController;
 use App\Http\Controllers\Api\Auth\MeController;
 use App\Http\Controllers\Api\Auth\SigningKeyController;
+use App\Http\Controllers\Api\Auth\UpdateLanguageController;
 use App\Http\Controllers\Api\CalendarEventsController;
 use App\Http\Controllers\Api\DestroyTimeboxController;
 use App\Http\Controllers\Api\External\EditTimeController as ExternalEditTimeController;
@@ -50,6 +51,10 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::get('auth/signing-key', SigningKeyController::class)
         ->middleware('throttle:api')
         ->name('api.auth.signing-key');
+
+    Route::put('auth/language', UpdateLanguageController::class)
+        ->middleware('throttle:api')
+        ->name('api.auth.language.update');
 
     Route::post('auth/logout', LogoutController::class)->name('api.auth.logout');
 

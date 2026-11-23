@@ -108,3 +108,21 @@ test('a second sweep the same day stays silent', function (): void {
 
     Event::assertDispatchedTimes(AlertNotification::class, 1);
 });
+
+test('delivers the idle alert in the recipient language', function (): void {
+    [$organization, $member, $alert] = idleFixture(14400, 50);
+
+    $member->update(['language' => App\Enums\Language::Pt]);
+    $organization->run(fn() => $alert->update([
+        'name_translations'    => ['pt' => 'Verificação de inatividade'],
+        'message_translations' => ['pt' => 'Seu tempo ocioso hoje é {idle}.'],
+    ]));
+
+    Event::fake([AlertNotification::class]);
+
+    runEvaluate($organization);
+
+    Event::assertDispatched(AlertNotification::class, fn(AlertNotification $event): bool => $event->title === 'Verificação de inatividade'
+        && str_starts_with($event->body, 'Seu tempo ocioso hoje é ')
+        && str_ends_with($event->body, '%.'));
+});

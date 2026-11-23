@@ -7,6 +7,7 @@ namespace App\Http\Requests\Alerts;
 use App\Enums\AlertAudience;
 use App\Enums\AlertRecipient;
 use App\Enums\AlertType;
+use App\Enums\Language;
 use App\Models\Alert;
 use App\Models\Organization;
 use App\Models\Project;
@@ -33,24 +34,59 @@ class StoreRequest extends FormRequest
         $organization = tenant();
 
         return [
-            'name'             => ['required', 'string', 'max:120'],
-            'type'             => ['required', Rule::enum(AlertType::class)],
-            'every_hours'      => ['exclude_unless:type,' . AlertType::Hourly->value, 'required', Rule::in(AlertQaMode::enabled() ? AlertQaMode::everyHours() : AlertTriggerOptions::EVERY_HOURS)],
-            'thresholds'       => ['exclude_unless:type,' . AlertType::Estimate->value, 'required', 'array', 'min:1'],
-            'thresholds.*'     => ['integer', 'distinct', Rule::in(AlertQaMode::enabled() ? AlertQaMode::thresholds() : AlertTriggerOptions::THRESHOLDS)],
-            'idle_percent'     => ['exclude_unless:type,' . AlertType::Idle->value, 'required', 'integer', Rule::in(AlertQaMode::enabled() ? AlertQaMode::idlePercents() : AlertTriggerOptions::IDLE_PERCENTS)],
-            'idle_after_hours' => ['exclude_unless:type,' . AlertType::Idle->value, 'required', Rule::in(AlertQaMode::enabled() ? AlertQaMode::idleAfterHours() : AlertTriggerOptions::IDLE_AFTER_HOURS)],
-            'project_ids'      => ['present', 'array', 'max:500'],
-            'project_ids.*'    => ['integer', 'distinct', Rule::in($this->allowedProjectIds())],
-            'audience'         => ['required', Rule::enum(AlertAudience::class)],
-            'role_ids'         => ['exclude_unless:audience,' . AlertAudience::Teams->value, 'required', 'array', 'min:1', 'max:500'],
-            'role_ids.*'       => ['integer', 'distinct', $organization->exists('roles', 'id')],
-            'member_ids'       => ['exclude_unless:audience,' . AlertAudience::People->value, 'required', 'array', 'min:1', 'max:500'],
-            'member_ids.*'     => ['integer', 'distinct', $organization->exists('organization_user', 'user_id')->whereNull('deactivated_at')],
-            'recipients'       => ['required', 'array', 'min:1'],
-            'recipients.*'     => ['distinct', Rule::enum(AlertRecipient::class)],
-            'message'          => ['required', 'string', 'max:200'],
+            'name'                    => ['required', 'string', 'max:120'],
+            'type'                    => ['required', Rule::enum(AlertType::class)],
+            'every_hours'             => ['exclude_unless:type,' . AlertType::Hourly->value, 'required', Rule::in(AlertQaMode::enabled() ? AlertQaMode::everyHours() : AlertTriggerOptions::EVERY_HOURS)],
+            'thresholds'              => ['exclude_unless:type,' . AlertType::Estimate->value, 'required', 'array', 'min:1'],
+            'thresholds.*'            => ['integer', 'distinct', Rule::in(AlertQaMode::enabled() ? AlertQaMode::thresholds() : AlertTriggerOptions::THRESHOLDS)],
+            'idle_percent'            => ['exclude_unless:type,' . AlertType::Idle->value, 'required', 'integer', Rule::in(AlertQaMode::enabled() ? AlertQaMode::idlePercents() : AlertTriggerOptions::IDLE_PERCENTS)],
+            'idle_after_hours'        => ['exclude_unless:type,' . AlertType::Idle->value, 'required', Rule::in(AlertQaMode::enabled() ? AlertQaMode::idleAfterHours() : AlertTriggerOptions::IDLE_AFTER_HOURS)],
+            'project_ids'             => ['present', 'array', 'max:500'],
+            'project_ids.*'           => ['integer', 'distinct', Rule::in($this->allowedProjectIds())],
+            'audience'                => ['required', Rule::enum(AlertAudience::class)],
+            'role_ids'                => ['exclude_unless:audience,' . AlertAudience::Teams->value, 'required', 'array', 'min:1', 'max:500'],
+            'role_ids.*'              => ['integer', 'distinct', $organization->exists('roles', 'id')],
+            'member_ids'              => ['exclude_unless:audience,' . AlertAudience::People->value, 'required', 'array', 'min:1', 'max:500'],
+            'member_ids.*'            => ['integer', 'distinct', $organization->exists('organization_user', 'user_id')->whereNull('deactivated_at')],
+            'recipients'              => ['required', 'array', 'min:1'],
+            'recipients.*'            => ['distinct', Rule::enum(AlertRecipient::class)],
+            'message'                 => ['required', 'string', 'max:200'],
+            'name_translations'       => ['nullable', 'array'],
+            'name_translations.pt'    => ['nullable', 'string', 'max:120'],
+            'name_translations.es'    => ['nullable', 'string', 'max:120'],
+            'message_translations'    => ['nullable', 'array'],
+            'message_translations.pt' => ['nullable', 'string', 'max:200'],
+            'message_translations.es' => ['nullable', 'string', 'max:200'],
         ];
+    }
+
+    /**
+     * Keeps only the Portuguese and Spanish variants that have text, so an alert without any stores none.
+     */
+    #[\Override]
+    protected function prepareForValidation(): void
+    {
+        $this->merge([
+            'name_translations'    => $this->variants('name_translations'),
+            'message_translations' => $this->variants('message_translations'),
+        ]);
+    }
+
+    private function variants(string $key): mixed
+    {
+        $variants = $this->input($key);
+
+        if (!is_array($variants)) {
+            return $variants;
+        }
+
+        $filled = collect($variants)
+            ->only([Language::Pt->value, Language::Es->value])
+            ->map(fn(mixed $text) => is_string($text) ? trim($text) : $text)
+            ->filter(fn(mixed $text) => $text !== '' && $text !== null)
+            ->all();
+
+        return $filled === [] ? null : $filled;
     }
 
     /** @return array<string, string> */

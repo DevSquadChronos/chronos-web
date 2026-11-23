@@ -5,9 +5,12 @@ import type { AlertDraft, AlertSummary } from '@/types/alerts';
 
 const DEBOUNCE_MS = 250;
 
-type SummaryPayload = Omit<AlertDraft, 'name' | 'message'>;
+type SummaryPayload = Omit<
+    AlertDraft,
+    'name' | 'message' | 'name_translations' | 'message_translations'
+>;
 
-/** The name and message don't change the summary, so typing them sends nothing. */
+/** The name, message and their translations don't change the summary, so typing them sends nothing. */
 function summaryPayload(draft: AlertDraft): SummaryPayload {
     return {
         type: draft.type,

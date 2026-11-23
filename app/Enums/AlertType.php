@@ -28,12 +28,24 @@ enum AlertType: string
         };
     }
 
-    public function defaultMessage(): string
+    public function defaultMessage(Language $language = Language::En): string
     {
-        return match ($this) {
-            self::Hourly   => 'You have added {hours} to {task}. Check the description is still accurate.',
-            self::Estimate => 'You have used {percent} of the {estimate} estimate for {task}.',
-            self::Idle     => 'Your idle time today is {idle}. Pause the timer when you step away.',
+        return match ($language) {
+            Language::En => match ($this) {
+                self::Hourly   => 'You have added {hours} to {task}. Check the description is still accurate.',
+                self::Estimate => 'You have used {percent} of the {estimate} estimate for {task}.',
+                self::Idle     => 'Your idle time today is {idle}. Pause the timer when you step away.',
+            },
+            Language::Pt => match ($this) {
+                self::Hourly   => 'Você adicionou {hours} a {task}. Confirme se a descrição ainda está correta.',
+                self::Estimate => 'Você usou {percent} da estimativa de {estimate} para {task}.',
+                self::Idle     => 'Seu tempo ocioso hoje é {idle}. Pause o cronômetro quando se ausentar.',
+            },
+            Language::Es => match ($this) {
+                self::Hourly   => 'Has añadido {hours} a {task}. Comprueba que la descripción sigue siendo correcta.',
+                self::Estimate => 'Has usado el {percent} de la estimación de {estimate} para {task}.',
+                self::Idle     => 'Tu tiempo inactivo hoy es {idle}. Pausa el temporizador cuando te ausentes.',
+            },
         };
     }
 

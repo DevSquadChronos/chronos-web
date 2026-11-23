@@ -10,6 +10,7 @@ use App\Enums\AlertAudience;
 use App\Enums\AlertNotificationKind;
 use App\Enums\AlertType;
 use App\Enums\DashboardPeriod;
+use App\Enums\Language;
 use App\Enums\TrackingSessionStatus;
 use App\Events\AlertNotification as AlertNotificationEvent;
 use App\Models\Alert;
@@ -22,9 +23,15 @@ use App\Support\AlertCrossing;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class EvaluateAlerts
 {
+    /** Limits the desktop app enforces on the alert payload. */
+    private const int MAX_TITLE_LENGTH = 256;
+
+    private const int MAX_BODY_LENGTH = 1024;
+
     private int $dispatched = 0;
 
     public function __construct(
@@ -101,20 +108,19 @@ class EvaluateAlerts
 
             $this->recordSilently($alert, $memberId, AlertNotificationKind::HoursOnTask, $earlierKeys, $task->id);
 
-            $body = $this->fillMessage->handle($alert, [
+            $context = [
                 'member'  => (string) $members->get($memberId)->name,
                 'task'    => $task->title,
                 'project' => (string) $task->project->name,
                 'hours'   => (int) round($current * $everySeconds),
-            ]);
+            ];
 
             $this->dispatch(new AlertCrossing(
                 alert: $alert,
                 memberId: $memberId,
                 kind: AlertNotificationKind::HoursOnTask,
                 crossingKey: $latestKey,
-                title: $alert->name,
-                body: $body,
+                context: $context,
                 taskId: $task->id,
             ));
         }
@@ -177,22 +183,21 @@ class EvaluateAlerts
 
             $this->recordSilently($alert, $memberId, AlertNotificationKind::TaskEstimate, $earlierKeys, $task->id);
 
-            $body = $this->fillMessage->handle($alert, [
+            $context = [
                 'member'   => (string) $members->get($memberId)->name,
                 'task'     => $task->title,
                 'project'  => (string) $task->project->name,
                 'percent'  => $latest,
                 'estimate' => (int) $task->estimate_seconds,
                 'tracked'  => (int) $row->total,
-            ]);
+            ];
 
             $this->dispatch(new AlertCrossing(
                 alert: $alert,
                 memberId: $memberId,
                 kind: AlertNotificationKind::TaskEstimate,
                 crossingKey: $latestKey,
-                title: $alert->name,
-                body: $body,
+                context: $context,
                 taskId: $task->id,
             ));
         }
@@ -236,19 +241,18 @@ class EvaluateAlerts
                 continue;
             }
 
-            $body = $this->fillMessage->handle($alert, [
+            $context = [
                 'member'  => (string) $member->name,
                 'idle'    => (int) round($idle / $tracked * 100),
                 'tracked' => $tracked,
-            ]);
+            ];
 
             $this->dispatch(new AlertCrossing(
                 alert: $alert,
                 memberId: $memberId,
                 kind: AlertNotificationKind::IdleTime,
                 crossingKey: "day:{$today}",
-                title: $alert->name,
-                body: $body,
+                context: $context,
             ));
         }
     }
@@ -402,22 +406,34 @@ class EvaluateAlerts
 
     private function dispatch(AlertCrossing $crossing): void
     {
-        $slug = $this->organization()->slug;
+        $slug       = $this->organization()->slug;
+        $recipients = $this->resolveRecipients->handle($crossing->alert, $crossing->memberId);
+        $languages  = $this->languagesOf($recipients);
 
-        $this->resolveRecipients->handle($crossing->alert, $crossing->memberId)
-            ->each(function (int $recipientId) use ($crossing, $slug): void {
-                event(new AlertNotificationEvent(
-                    recipientId: $recipientId,
-                    id: $crossing->payloadId(),
-                    kind: $crossing->kind,
-                    title: $crossing->title,
-                    body: $crossing->body,
-                    organizationSlug: $slug,
-                    taskId: $crossing->taskId,
-                ));
+        $recipients->each(function (int $recipientId) use ($crossing, $slug, $languages): void {
+            $language = $languages->get($recipientId, Language::default());
 
-                $this->dispatched++;
-            });
+            event(new AlertNotificationEvent(
+                recipientId: $recipientId,
+                id: $crossing->payloadId(),
+                kind: $crossing->kind,
+                title: Str::limit($crossing->alert->nameFor($language), self::MAX_TITLE_LENGTH, ''),
+                body: Str::limit($this->fillMessage->handle($crossing->alert, $crossing->context, $language), self::MAX_BODY_LENGTH, ''),
+                organizationSlug: $slug,
+                taskId: $crossing->taskId,
+            ));
+
+            $this->dispatched++;
+        });
+    }
+
+    /**
+     * @param Collection<int, int> $userIds
+     * @return Collection<int, Language>
+     */
+    private function languagesOf(Collection $userIds): Collection
+    {
+        return User::query()->whereKey($userIds)->get(['id', 'language'])->mapWithKeys(fn(User $user): array => [$user->id => $user->language]);
     }
 
     private function organization(): Organization

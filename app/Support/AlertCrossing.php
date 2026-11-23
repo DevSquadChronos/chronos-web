@@ -9,13 +9,13 @@ use App\Models\Alert;
 
 final readonly class AlertCrossing
 {
+    /** @param array{member?: string, task?: string, project?: string, hours?: int, percent?: int, estimate?: int, tracked?: int, idle?: int} $context */
     public function __construct(
         public Alert $alert,
         public int $memberId,
         public AlertNotificationKind $kind,
         public string $crossingKey,
-        public string $title,
-        public string $body,
+        public array $context,
         public ?int $taskId = null,
     ) {}
 

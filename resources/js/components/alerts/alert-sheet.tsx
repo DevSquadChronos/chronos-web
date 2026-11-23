@@ -6,6 +6,7 @@ import AlertFormSection from '@/components/alerts/alert-form-section';
 import AlertMessageField from '@/components/alerts/alert-message-field';
 import AlertNotificationPreview from '@/components/alerts/alert-notification-preview';
 import AlertNotifyFields from '@/components/alerts/alert-notify-fields';
+import AlertTranslationFields from '@/components/alerts/alert-translation-fields';
 import AlertTriggerFields from '@/components/alerts/alert-trigger-fields';
 import AlertTypeField from '@/components/alerts/alert-type-field';
 import InputError from '@/components/input-error';
@@ -61,6 +62,11 @@ function withoutRemovedChoices(
 const ERRORS_CLEARED_BY: Partial<Record<keyof AlertDraft, string[]>> = {
     type: ['thresholds', 'every_hours', 'idle_percent', 'idle_after_hours'],
     audience: ['role_ids', 'member_ids'],
+    name_translations: ['name_translations.pt', 'name_translations.es'],
+    message_translations: [
+        'message_translations.pt',
+        'message_translations.es',
+    ],
 };
 
 function withoutFixedErrors(
@@ -252,6 +258,20 @@ export default function AlertSheet({
                                 title={draft.name.trim() || type.label}
                                 message={draft.message}
                                 summary={summary}
+                            />
+                        </AlertFormSection>
+
+                        <AlertFormSection
+                            title="Other languages"
+                            description="Optional. Members using the app in Português or Español get these. Anyone else, or a language left empty, gets the text above."
+                        >
+                            <AlertTranslationFields
+                                nameTranslations={draft.name_translations}
+                                messageTranslations={draft.message_translations}
+                                defaultMessages={type.defaultMessages}
+                                variables={type.variables}
+                                errors={errors}
+                                onChange={update}
                             />
                         </AlertFormSection>
 
