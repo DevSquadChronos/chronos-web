@@ -6,14 +6,14 @@ namespace App\DTO\Tracking;
 
 use Carbon\CarbonImmutable;
 
-class ScreenshotCaptureDTO
+readonly class ScreenshotCaptureDTO
 {
     public function __construct(
-        public readonly string $disk,
-        public readonly string $path,
-        public readonly CarbonImmutable $capturedAt,
-        public readonly int $displayIndex,
-        public readonly string $clientId,
+        public string          $disk,
+        public string          $path,
+        public CarbonImmutable $capturedAt,
+        public int             $displayIndex,
+        public string          $clientId,
     ) {}
 
     /**

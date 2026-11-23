@@ -31,7 +31,7 @@ class GenerateScreenshotThumbnails extends Command
                 $queued += $screenshots->count();
             });
 
-        $this->info("Queued {$queued} screencast thumbnail(s).");
+        $this->info("Queued $queued screencast thumbnail(s).");
 
         return self::SUCCESS;
     }
