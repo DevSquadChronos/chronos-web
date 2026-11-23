@@ -157,3 +157,28 @@ test('a language change reported through the API applies to the next alert', fun
     Event::assertDispatched(AlertNotification::class, fn(AlertNotification $event): bool => $event->title === 'Verificação de horas');
     Event::assertDispatched(AlertNotification::class, fn(AlertNotification $event): bool => $event->title === 'Revisión de horas');
 });
+
+test('reads each recipient language once however many alerts cross', function (): void {
+    [$organization, $member] = hoursFixture(7200);
+
+    $organization->run(function () use ($member): void {
+        $project = App\Models\Project::query()->firstOrFail();
+
+        App\Models\Task::factory()->count(5)->create(['project_id' => $project->id])->each(
+            fn(App\Models\Task $task) => App\Models\TimeEntry::factory()->create([
+                'project_id'       => $project->id,
+                'task_id'          => $task->id,
+                'user_id'          => $member->id,
+                'tracked_seconds'  => 7200,
+                'captured_seconds' => 7200,
+            ])
+        );
+    });
+
+    Event::fake([AlertNotification::class]);
+
+    $queries = capturedQueries(fn() => runEvaluate($organization));
+
+    Event::assertDispatchedTimes(AlertNotification::class, 6);
+    expect(array_filter($queries, fn(string $sql): bool => str_contains($sql, 'select `id`, `language`')))->toBeEmpty();
+});

@@ -34,6 +34,9 @@ class EvaluateAlerts
 
     private int $dispatched = 0;
 
+    /** @var array<int, Language> Recipient languages already read during this run. */
+    private array $languages = [];
+
     public function __construct(
         private readonly FillAlertMessage $fillMessage,
         private readonly ResolveAlertRecipients $resolveRecipients,
@@ -43,6 +46,7 @@ class EvaluateAlerts
     public function handle(): int
     {
         $this->dispatched = 0;
+        $this->languages  = [];
 
         Alert::query()->active()->get()->each(fn(Alert $alert) => $this->evaluate($alert));
 
@@ -59,6 +63,10 @@ class EvaluateAlerts
 
         /** @var Collection<int, User> $members */
         $members = User::query()->whereKey($memberIds)->get()->keyBy('id');
+
+        foreach ($members as $member) {
+            $this->languages[$member->id] = $member->language;
+        }
 
         match ($alert->type) {
             AlertType::Hourly   => $this->evaluateHourly($alert, $memberIds, $projectIds, $members),
@@ -408,10 +416,11 @@ class EvaluateAlerts
     {
         $slug       = $this->organization()->slug;
         $recipients = $this->resolveRecipients->handle($crossing->alert, $crossing->memberId);
-        $languages  = $this->languagesOf($recipients);
 
-        $recipients->each(function (int $recipientId) use ($crossing, $slug, $languages): void {
-            $language = $languages->get($recipientId, Language::default());
+        $this->rememberLanguages($recipients);
+
+        $recipients->each(function (int $recipientId) use ($crossing, $slug): void {
+            $language = $this->languages[$recipientId] ?? Language::default();
 
             event(new AlertNotificationEvent(
                 recipientId: $recipientId,
@@ -428,12 +437,21 @@ class EvaluateAlerts
     }
 
     /**
+     * Reads only the languages not seen yet, so a run queries a recipient once however many alerts reach them.
+     *
      * @param Collection<int, int> $userIds
-     * @return Collection<int, Language>
      */
-    private function languagesOf(Collection $userIds): Collection
+    private function rememberLanguages(Collection $userIds): void
     {
-        return User::query()->whereKey($userIds)->get(['id', 'language'])->mapWithKeys(fn(User $user): array => [$user->id => $user->language]);
+        $missing = $userIds->reject(fn(int $userId): bool => isset($this->languages[$userId]));
+
+        if ($missing->isEmpty()) {
+            return;
+        }
+
+        foreach (User::query()->whereKey($missing)->get(['id', 'language']) as $user) {
+            $this->languages[$user->id] = $user->language;
+        }
     }
 
     private function organization(): Organization
