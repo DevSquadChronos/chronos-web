@@ -15,7 +15,6 @@ return new class extends Migration {
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
             $table->foreignId('role_id')->constrained()->restrictOnDelete();
             $table->decimal('expected_weekly_hours', 4, 1)->nullable();
-            $table->unsignedSmallInteger('default_target_minutes')->nullable();
             $table->timestamp('deactivated_at')->nullable();
             $table->timestamp('get_started_dismissed_at')->nullable();
             $table->timestamps();
