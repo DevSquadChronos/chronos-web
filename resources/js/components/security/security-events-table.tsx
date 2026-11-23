@@ -1,4 +1,6 @@
+import { ArrowDown, ArrowUp, ChevronsUpDown } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { SkeletonBlock } from '@/components/dashboard/section-card';
 import SecurityEventRow, {
     SECURITY_COLUMNS,
 } from '@/components/security/security-event-row';
@@ -9,25 +11,93 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
-import type { SecurityEventRow as SecurityEvent } from '@/types/security';
+import type {
+    SecurityEventRow as SecurityEvent,
+    SecurityFilters,
+    SecuritySort,
+} from '@/types/security';
+
+const SKELETON_ROWS = ['first', 'second', 'third', 'fourth', 'fifth'];
 
 type Props = {
     readonly events: SecurityEvent[];
     readonly organization: string;
     readonly timezone: string;
+    readonly sort: SecurityFilters['sort'];
+    readonly direction: SecurityFilters['direction'];
+    readonly onSort: (column: SecuritySort) => void;
+    readonly loading: boolean;
+    readonly failure?: ReactNode;
     readonly empty: ReactNode;
     readonly footer?: ReactNode;
 };
+
+function SortableHead({
+    column,
+    label,
+    sort,
+    direction,
+    onSort,
+}: {
+    readonly column: SecuritySort;
+    readonly label: string;
+    readonly sort: SecuritySort;
+    readonly direction: 'asc' | 'desc';
+    readonly onSort: (column: SecuritySort) => void;
+}) {
+    const isActive = column === sort;
+    const SortIcon = isActive
+        ? direction === 'asc'
+            ? ArrowUp
+            : ArrowDown
+        : ChevronsUpDown;
+
+    return (
+        <TableHead
+            aria-sort={
+                isActive
+                    ? direction === 'asc'
+                        ? 'ascending'
+                        : 'descending'
+                    : undefined
+            }
+        >
+            <button
+                type="button"
+                onClick={() => onSort(column)}
+                className="-mx-1 inline-flex items-center gap-1 rounded-sm px-1 py-0.5 whitespace-nowrap uppercase transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            >
+                {label}
+                <SortIcon
+                    aria-hidden="true"
+                    className={isActive ? 'size-3' : 'size-3 opacity-60'}
+                />
+            </button>
+        </TableHead>
+    );
+}
 
 export default function SecurityEventsTable({
     events,
     organization,
     timezone,
+    sort,
+    direction,
+    onSort,
+    loading,
+    failure,
     empty,
     footer,
 }: Props) {
+    const sortProps = { sort, direction, onSort };
+    const message = failure ?? (events.length === 0 ? empty : null);
+
     return (
-        <Table className="min-w-[950px] table-fixed" footer={footer}>
+        <Table
+            className="min-w-[950px] table-fixed"
+            aria-busy={loading ? true : undefined}
+            footer={loading || failure ? undefined : footer}
+        >
             <caption className="sr-only">Security events</caption>
             <colgroup>
                 <col className="w-[48px]" />
@@ -44,30 +114,55 @@ export default function SecurityEventsTable({
                     <TableHead>
                         <span className="sr-only">Details</span>
                     </TableHead>
-                    <TableHead>Time</TableHead>
-                    <TableHead>Severity</TableHead>
-                    <TableHead>Type</TableHead>
+                    <SortableHead column="time" label="Time" {...sortProps} />
+                    <SortableHead
+                        column="severity"
+                        label="Severity"
+                        {...sortProps}
+                    />
+                    <SortableHead column="type" label="Type" {...sortProps} />
                     <TableHead>Event</TableHead>
-                    <TableHead>Person</TableHead>
-                    <TableHead>Status</TableHead>
+                    <SortableHead
+                        column="person"
+                        label="Person"
+                        {...sortProps}
+                    />
+                    <SortableHead
+                        column="status"
+                        label="Status"
+                        {...sortProps}
+                    />
                     <TableHead>
                         <span className="sr-only">Actions</span>
                     </TableHead>
                 </TableRow>
             </TableHeader>
             <TableBody>
-                {events.map((event) => (
-                    <SecurityEventRow
-                        key={event.id}
-                        event={event}
-                        organization={organization}
-                        timezone={timezone}
-                    />
-                ))}
-                {events.length === 0 && (
+                {loading &&
+                    SKELETON_ROWS.map((row) => (
+                        <tr
+                            key={row}
+                            className="h-[60px] border-t border-divider first:border-t-0"
+                        >
+                            <td colSpan={SECURITY_COLUMNS} className="px-6">
+                                <SkeletonBlock className="h-3 w-3/4" />
+                            </td>
+                        </tr>
+                    ))}
+                {!loading &&
+                    failure === undefined &&
+                    events.map((event) => (
+                        <SecurityEventRow
+                            key={event.id}
+                            event={event}
+                            organization={organization}
+                            timezone={timezone}
+                        />
+                    ))}
+                {!loading && message !== null && (
                     <tr>
                         <td colSpan={SECURITY_COLUMNS} className="p-0">
-                            {empty}
+                            {message}
                         </td>
                     </tr>
                 )}

@@ -1,12 +1,29 @@
 import { Head, usePage } from '@inertiajs/react';
-import { CalendarSearch, ShieldCheck } from 'lucide-react';
+import {
+    CalendarSearch,
+    SearchX,
+    ShieldCheck,
+    TriangleAlert,
+} from 'lucide-react';
+import { useRef, useState } from 'react';
 import SectionEmptyState from '@/components/dashboard/section-empty-state';
 import PageHeader from '@/components/page-header';
 import PaginationFooter from '@/components/pagination-footer';
 import SecurityEventsTable from '@/components/security/security-events-table';
+import SecurityToolbar from '@/components/security/security-toolbar';
+import { Button } from '@/components/ui/button';
+import { useDebouncedValue } from '@/hooks/use-debounced-value';
+import { updateQuery } from '@/lib/query-string';
+import type { QueryValue } from '@/lib/query-string';
 import { formatEventTime } from '@/lib/security';
 import type { Organization } from '@/types';
-import type { SecurityPageProps } from '@/types/security';
+import type {
+    SecurityPageProps,
+    SecurityPeriod,
+    SecuritySort,
+    SecurityStatus,
+    SecurityType,
+} from '@/types/security';
 
 const ONLY = ['events', 'filters', 'typeCounts'];
 
@@ -17,9 +34,95 @@ type PageProps = {
 
 export default function Security({
     events,
+    filters,
+    typeCounts,
     summary,
+    people,
     timezone,
 }: Readonly<SecurityPageProps>) {
+    const [type, setType] = useState<SecurityType | null>(filters.type);
+    const [person, setPerson] = useState<string | null>(
+        filters.person === null ? null : String(filters.person),
+    );
+    const [status, setStatus] = useState<SecurityStatus | null>(filters.status);
+    const [isFiltering, setIsFiltering] = useState(false);
+    const [loadFailed, setLoadFailed] = useState(false);
+    const committedSearch = useRef(filters.search ?? '');
+
+    const applyFilters = (
+        updates: Record<string, QueryValue>,
+        resetPage = true,
+    ) => {
+        setLoadFailed(false);
+        updateQuery(updates, resetPage ? 'page' : null, ONLY, {
+            onStart: () => setIsFiltering(true),
+            onFinish: () => setIsFiltering(false),
+            onFailure: () => setLoadFailed(true),
+        });
+    };
+
+    const [search, setSearch] = useDebouncedValue(
+        filters.search ?? '',
+        (value) => {
+            if (value === committedSearch.current) {
+                return;
+            }
+
+            committedSearch.current = value;
+            applyFilters({ search: value || null });
+        },
+    );
+
+    const changeType = (next: SecurityType | null) => {
+        setType(next);
+        applyFilters({ type: next });
+    };
+
+    const changePerson = (next: string | null) => {
+        setPerson(next);
+        applyFilters({ person: next });
+    };
+
+    const changeStatus = (next: SecurityStatus | null) => {
+        setStatus(next);
+        applyFilters({ status: next });
+    };
+
+    const changePeriod = (period: SecurityPeriod) =>
+        applyFilters({
+            period: period === 'last-7-days' ? null : period,
+            start: null,
+            end: null,
+        });
+
+    const changeRange = (start: string, end: string) =>
+        applyFilters({ period: 'range', start, end });
+
+    const changeSort = (column: SecuritySort) => {
+        const direction =
+            column === filters.sort && filters.direction === 'desc'
+                ? 'asc'
+                : 'desc';
+        const isDefault = column === 'time' && direction === 'desc';
+
+        applyFilters(
+            {
+                sort: isDefault ? null : column,
+                direction: isDefault ? null : direction,
+            },
+            false,
+        );
+    };
+
+    const clearFilters = () => {
+        setType(null);
+        setPerson(null);
+        setStatus(null);
+        setSearch('');
+        committedSearch.current = '';
+        applyFilters({ type: null, person: null, status: null, search: null });
+    };
+
     const { organizations, currentOrganizationId } = usePage<PageProps>().props;
     const organization = organizations.find(
         (candidate) => candidate.id === currentOrganizationId,
@@ -29,10 +132,47 @@ export default function Security({
         return null;
     }
 
+    const hasFilters =
+        filters.type !== null ||
+        filters.person !== null ||
+        filters.status !== null ||
+        filters.search !== null;
+
     const description =
         summary.lastEventAt === null
             ? 'Suspicious commands, external devices and unusual activity on tracked computers'
             : `${summary.open} open · ${summary.openHigh} high severity · last event ${formatEventTime(summary.lastEventAt, timezone)}`;
+
+    const empty =
+        summary.lastEventAt === null ? (
+            <SectionEmptyState
+                icon={ShieldCheck}
+                framed={false}
+                title="No security events"
+                body="Nothing suspicious was detected. New events show up here as soon as they are detected."
+            />
+        ) : hasFilters ? (
+            <SectionEmptyState
+                icon={SearchX}
+                tone="no-results"
+                framed={false}
+                title="No events match"
+                body="Try another type, person, status or search."
+                action={
+                    <Button variant="ghost" size="sm" onClick={clearFilters}>
+                        Clear filters
+                    </Button>
+                }
+            />
+        ) : (
+            <SectionEmptyState
+                icon={CalendarSearch}
+                tone="no-results"
+                framed={false}
+                title="No events in this period"
+                body="Pick a longer period to see older events."
+            />
+        );
 
     return (
         <>
@@ -41,29 +181,53 @@ export default function Security({
             <div className="flex flex-col gap-4">
                 <PageHeader title="Security" description={description} />
 
+                <SecurityToolbar
+                    filters={filters}
+                    timezone={timezone}
+                    typeCounts={typeCounts}
+                    people={people}
+                    type={type}
+                    person={person}
+                    status={status}
+                    search={search}
+                    onPeriodChange={changePeriod}
+                    onRangeChange={changeRange}
+                    onTypeChange={changeType}
+                    onPersonChange={changePerson}
+                    onStatusChange={changeStatus}
+                    onSearchChange={setSearch}
+                />
+
                 <SecurityEventsTable
                     events={events.data}
                     organization={organization.slug}
                     timezone={timezone}
-                    footer={<PaginationFooter paginator={events} only={ONLY} />}
-                    empty={
-                        summary.lastEventAt === null ? (
+                    sort={filters.sort}
+                    direction={filters.direction}
+                    onSort={changeSort}
+                    loading={isFiltering}
+                    failure={
+                        loadFailed ? (
                             <SectionEmptyState
-                                icon={ShieldCheck}
-                                framed={false}
-                                title="No security events"
-                                body="Nothing suspicious was detected. New events show up here as soon as they are detected."
-                            />
-                        ) : (
-                            <SectionEmptyState
-                                icon={CalendarSearch}
+                                icon={TriangleAlert}
                                 tone="no-results"
                                 framed={false}
-                                title="No events in this period"
-                                body="Pick a longer period to see older events."
+                                title="Couldn't load security events"
+                                body="Check your connection and try again."
+                                action={
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() => applyFilters({}, false)}
+                                    >
+                                        Try again
+                                    </Button>
+                                }
                             />
-                        )
+                        ) : undefined
                     }
+                    empty={empty}
+                    footer={<PaginationFooter paginator={events} only={ONLY} />}
                 />
             </div>
         </>

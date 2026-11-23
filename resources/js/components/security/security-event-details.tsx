@@ -1,4 +1,5 @@
 import { STATUS_BADGES, formatEventTime } from '@/lib/security';
+import { cn } from '@/lib/utils';
 import type {
     SecurityDetail,
     SecurityEventRow as SecurityEvent,
@@ -46,7 +47,13 @@ export default function SecurityEventDetails({ event, timezone }: Props) {
                     <dt className="text-xs/4 font-semibold text-muted-foreground">
                         {detail.label}
                     </dt>
-                    <dd className="text-sm/5 font-medium break-words text-foreground">
+                    <dd
+                        className={cn(
+                            'text-sm/5 font-medium break-words text-foreground',
+                            detail.label === 'Command' &&
+                                'font-mono text-[13px]',
+                        )}
+                    >
                         {detail.value}
                     </dd>
                 </div>

@@ -9,6 +9,7 @@ use App\DTO\Security\SecurityFiltersDTO;
 use App\Enums\SecurityEventSeverity;
 use App\Enums\SecurityEventStatus;
 use App\Enums\SecurityEventType;
+use App\Enums\SecuritySortColumn;
 use App\Enums\SuspiciousActivityPattern;
 use App\Enums\SuspiciousCommandRule;
 use Carbon\CarbonImmutable;
@@ -23,6 +24,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
 
 /**
@@ -116,8 +118,39 @@ class SuspiciousActivityEvent extends Model
     protected function forSecurityListing(Builder $query, SecurityFiltersDTO $filters): void
     {
         $query->startedWithin($filters->window)
-            ->orderByDesc('started_at')
-            ->orderByDesc('id');
+            ->when($filters->type, fn(Builder $query, SecurityEventType $type) => $query->whereIn('pattern', $type->patterns()))
+            ->when($filters->personId, fn(Builder $query, int $personId) => $query->where('user_id', $personId))
+            ->when($filters->status, fn(Builder $query, SecurityEventStatus $status) => $query->where('status', $status))
+            ->when($filters->search, fn(Builder $query, string $search) => $this->matchingSearch($query, $search))
+            ->when($filters->sort !== SecuritySortColumn::Time, fn(Builder $query) => $query->orderBy(
+                match ($filters->sort) {
+                    SecuritySortColumn::Person => User::query()->select('name')->whereColumn('users.id', 'suspicious_activity_events.user_id'),
+                    SecuritySortColumn::Type   => 'pattern',
+                    default                    => $filters->sort->value,
+                },
+                $filters->direction->value,
+            ))
+            ->orderBy('started_at', $filters->sort === SecuritySortColumn::Time ? $filters->direction->value : 'desc')
+            ->orderBy('id', $filters->sort === SecuritySortColumn::Time ? $filters->direction->value : 'desc');
+    }
+
+    /**
+     * Matches the person's name, the subject (device or remote name) and the title, whose fixed part comes from the
+     * pattern and command rule labels and is matched in PHP.
+     *
+     * @param Builder<SuspiciousActivityEvent> $query
+     */
+    private function matchingSearch(Builder $query, string $search): void
+    {
+        $term     = '%' . addcslashes($search, '%_\\') . '%';
+        $patterns = array_filter(SuspiciousActivityPattern::cases(), fn(SuspiciousActivityPattern $pattern) => Str::contains($pattern->label(), $search, true));
+        $rules    = array_filter(SuspiciousCommandRule::cases(), fn(SuspiciousCommandRule $rule) => Str::contains($rule->label(), $search, true));
+
+        $query->where(fn(Builder $query) => $query
+            ->whereHas('user', fn(Builder $query) => $query->where('name', 'like', $term))
+            ->orWhere('subject', 'like', $term)
+            ->when($patterns !== [], fn(Builder $query) => $query->orWhereIn('pattern', $patterns))
+            ->when($rules !== [], fn(Builder $query) => $query->orWhereIn('command_rule', $rules)));
     }
 
     /**

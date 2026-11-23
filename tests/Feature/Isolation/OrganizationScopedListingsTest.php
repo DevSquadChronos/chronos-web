@@ -262,5 +262,6 @@ test('the security page only lists and counts the current organization events', 
             ->has('events.data', 1)
             ->where('events.data.0.id', $own->id)
             ->where('typeCounts.all', 1)
-            ->where('summary.open', 1));
+            ->where('summary.open', 1)
+            ->where('people', [['value' => (string) $own->user_id, 'label' => $own->user->name]]));
 });

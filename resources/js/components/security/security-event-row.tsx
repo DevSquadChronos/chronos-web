@@ -176,14 +176,13 @@ export default function SecurityEventRow({
                     id={panelId}
                     className="bg-muted/40 hover:bg-muted/40"
                 >
-                    <TableCell
-                        colSpan={SECURITY_COLUMNS}
-                        className="@container py-4 pl-14"
-                    >
-                        <SecurityEventDetails
-                            event={event}
-                            timezone={timezone}
-                        />
+                    <TableCell colSpan={SECURITY_COLUMNS} className="py-4">
+                        <div className="@container ps-12">
+                            <SecurityEventDetails
+                                event={event}
+                                timezone={timezone}
+                            />
+                        </div>
                     </TableCell>
                 </TableRow>
             )}

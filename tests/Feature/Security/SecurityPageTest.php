@@ -333,3 +333,177 @@ test('loading details takes the same number of queries for more events', functio
 
     expect($countQueries())->toBe($fewEvents);
 });
+
+/** @return list<int> */
+function securityListedIds(User $viewer, Organization $organization, array $query = []): array
+{
+    $ids = [];
+
+    actingAs($viewer)
+        ->get(securityUrl($organization, $query))
+        ->assertOk()
+        ->assertInertia(function (Assert $page) use (&$ids): Assert {
+            $ids = array_column($page->toArray()['props']['events']['data'], 'id');
+
+            return $page;
+        });
+
+    return $ids;
+}
+
+test('events are filtered by type, person and status while the type counts ignore person and status', function (): void {
+    [$owner, $organization] = securityOwner();
+    $ana                    = activeMemberOf($organization);
+    $bruno                  = activeMemberOf($organization);
+
+    [$anaDevice, $anaGit, $anaReviewedDevice, $brunoDevice] = $organization->run(fn() => [
+        SuspiciousActivityEvent::factory()->by($ana)->externalDevice()->at(now()->subHours(1))->create(),
+        SuspiciousActivityEvent::factory()->by($ana)->gitRemoteChanged()->at(now()->subHours(2))->create(),
+        SuspiciousActivityEvent::factory()->by($ana)->externalDevice()->reviewed($owner)->at(now()->subHours(3))->create(),
+        SuspiciousActivityEvent::factory()->by($bruno)->externalDevice()->at(now()->subHours(4))->create(),
+    ]);
+
+    expect(securityListedIds($owner, $organization, ['type' => 'device']))->toBe([$anaDevice->id, $anaReviewedDevice->id, $brunoDevice->id])
+        ->and(securityListedIds($owner, $organization, ['type' => 'command']))->toBe([$anaGit->id])
+        ->and(securityListedIds($owner, $organization, ['person' => $ana->id, 'status' => 'open']))->toBe([$anaDevice->id, $anaGit->id]);
+
+    actingAs($owner)
+        ->get(securityUrl($organization, ['person' => $ana->id, 'status' => 'open', 'search' => 'git']))
+        ->assertInertia(fn(Assert $page) => $page
+            ->where('typeCounts', ['all' => 4, 'command' => 1, 'device' => 3, 'pattern' => 0])
+            ->where('filters.person', $ana->id)
+            ->where('filters.status', 'open')
+            ->where('filters.search', 'git'));
+});
+
+test('unknown type, status and sort values fall back to the defaults', function (): void {
+    [$owner, $organization] = securityOwner();
+
+    $organization->run(fn() => SuspiciousActivityEvent::factory()->count(2)->at(now()->subHour())->create());
+
+    actingAs($owner)
+        ->get(securityUrl($organization, ['type' => 'virus', 'status' => 'resolved', 'sort' => 'password']))
+        ->assertOk()
+        ->assertInertia(fn(Assert $page) => $page
+            ->has('events.data', 2)
+            ->where('filters.type', null)
+            ->where('filters.status', null)
+            ->where('filters.sort', 'time'));
+});
+
+test('each preset period covers its days in the viewer timezone', function (string $period, string $start, string $end): void {
+    [$owner, $organization] = securityOwner();
+
+    actingAs($owner)
+        ->get(securityUrl($organization, ['period' => $period]))
+        ->assertInertia(fn(Assert $page) => $page
+            ->where('filters.period', $period)
+            ->where('filters.start', $start)
+            ->where('filters.end', $end));
+})->with([
+    'last 2 weeks' => ['last-2-weeks', '2026-11-10', '2026-11-23'],
+    'this month'   => ['this-month', '2026-11-01', '2026-11-23'],
+]);
+
+test('a custom range follows the viewer timezone', function (): void {
+    [$owner, $organization] = securityOwner();
+    $owner->update(['timezone' => 'America/Sao_Paulo']);
+
+    [$lateOnThe19th, $onThe20th] = $organization->run(fn() => [
+        SuspiciousActivityEvent::factory()->at(CarbonImmutable::parse('2026-11-20 02:00:00', 'UTC'))->create(),
+        SuspiciousActivityEvent::factory()->at(CarbonImmutable::parse('2026-11-20 15:00:00', 'UTC'))->create(),
+    ]);
+
+    expect(securityListedIds($owner, $organization, ['period' => 'range', 'start' => '2026-11-20', 'end' => '2026-11-20']))->toBe([$onThe20th->id])
+        ->and(securityListedIds($owner, $organization, ['period' => 'range', 'start' => '2026-11-19', 'end' => '2026-11-19']))->toBe([$lateOnThe19th->id]);
+});
+
+test('an invalid custom range is rejected', function (array $query, string $field): void {
+    [$owner, $organization] = securityOwner();
+
+    actingAs($owner)
+        ->get(securityUrl($organization, ['period' => 'range', ...$query]))
+        ->assertSessionHasErrors($field);
+})->with([
+    'longer than 45 days'     => [['start' => '2026-09-01', 'end' => '2026-10-16'], 'end'],
+    'ending before it starts' => [['start' => '2026-11-20', 'end' => '2026-11-19'], 'end'],
+    'starting in the future'  => [['start' => '2026-11-24', 'end' => '2026-11-25'], 'start'],
+    'missing the end'         => [['start' => '2026-11-20'], 'end'],
+]);
+
+test('search matches the person name, the subject and the event title', function (string $search, string $expected): void {
+    [$owner, $organization] = securityOwner();
+    $ana                    = activeMemberOf($organization);
+    $ana->update(['name' => 'Ana Souza']);
+
+    $events = $organization->run(fn() => [
+        'person'  => SuspiciousActivityEvent::factory()->by($ana)->artificialActivity()->at(now()->subHours(1))->create(),
+        'subject' => SuspiciousActivityEvent::factory()->externalDevice()->subject('SanDisk Ultra')->at(now()->subHours(2))->create(),
+        'rule'    => SuspiciousActivityEvent::factory()->command(SuspiciousCommandRule::ReverseShell)->at(now()->subHours(3))->create(),
+        'pattern' => SuspiciousActivityEvent::factory()->gitRemoteChanged()->subject('upstream')->at(now()->subHours(4))->create(),
+    ]);
+
+    expect(securityListedIds($owner, $organization, ['search' => $search]))->toBe([$events[$expected]->id]);
+})->with([
+    'person name'   => ['souza', 'person'],
+    'device name'   => ['sandisk', 'subject'],
+    'command rule'  => ['reverse shell', 'rule'],
+    'pattern label' => ['git remote', 'pattern'],
+]);
+
+test('search treats percent and underscore as plain characters', function (): void {
+    [$owner, $organization] = securityOwner();
+
+    [$withUnderscore] = $organization->run(fn() => [
+        SuspiciousActivityEvent::factory()->externalDevice()->subject('USB_KEY')->at(now()->subHours(1))->create(),
+        SuspiciousActivityEvent::factory()->externalDevice()->subject('USBXKEY')->at(now()->subHours(2))->create(),
+    ]);
+
+    expect(securityListedIds($owner, $organization, ['search' => 'usb_']))->toBe([$withUnderscore->id])
+        ->and(securityListedIds($owner, $organization, ['search' => '%']))->toBe([]);
+});
+
+test('events sort by each column with the newest first on ties', function (string $sort, string $direction, array $expected): void {
+    [$owner, $organization] = securityOwner();
+    $zoe                    = activeMemberOf($organization);
+    $zoe->update(['name' => 'Zoe']);
+    $amy = activeMemberOf($organization);
+    $amy->update(['name' => 'Amy']);
+
+    $events = $organization->run(fn() => [
+        'zoeHigh' => SuspiciousActivityEvent::factory()->by($zoe)->externalDevice()->at(now()->subHours(1))->create(),
+        'amyLow'  => SuspiciousActivityEvent::factory()->by($amy)->gitRemoteChanged()->dismissed($zoe)->at(now()->subHours(2))->create(),
+        'amyHigh' => SuspiciousActivityEvent::factory()->by($amy)->artificialActivity()->reviewed($zoe)->at(now()->subHours(3))->create(),
+    ]);
+
+    expect(securityListedIds($owner, $organization, ['sort' => $sort, 'direction' => $direction]))
+        ->toBe(array_map(fn(string $key) => $events[$key]->id, $expected));
+})->with([
+    'time ascending'      => ['time', 'asc', ['amyHigh', 'amyLow', 'zoeHigh']],
+    'severity descending' => ['severity', 'desc', ['zoeHigh', 'amyHigh', 'amyLow']],
+    'type ascending'      => ['type', 'asc', ['amyHigh', 'zoeHigh', 'amyLow']],
+    'person ascending'    => ['person', 'asc', ['amyLow', 'amyHigh', 'zoeHigh']],
+    'status descending'   => ['status', 'desc', ['amyHigh', 'zoeHigh', 'amyLow']],
+]);
+
+test('the person filter offers everyone with events, including people no longer in the organization', function (): void {
+    [$owner, $organization] = securityOwner();
+    $current                = activeMemberOf($organization);
+    $current->update(['name' => 'Bea']);
+    $removed = activeMemberOf($organization);
+    $removed->update(['name' => 'Ada']);
+    activeMemberOf($organization);
+
+    $organization->run(function () use ($current, $removed): void {
+        SuspiciousActivityEvent::factory()->by($current)->at(now()->subHour())->create();
+        SuspiciousActivityEvent::factory()->by($removed)->at(now()->subDays(30))->create();
+    });
+    $organization->users()->detach($removed);
+
+    actingAs($owner)
+        ->get(securityUrl($organization))
+        ->assertInertia(fn(Assert $page) => $page->where('people', [
+            ['value' => (string) $removed->id, 'label' => 'Ada'],
+            ['value' => (string) $current->id, 'label' => 'Bea'],
+        ]));
+});

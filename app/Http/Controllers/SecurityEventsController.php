@@ -13,6 +13,7 @@ use App\Enums\SuspiciousActivityPattern;
 use App\Http\Requests\Security\IndexRequest;
 use App\Http\Requests\Security\UpdateStatusRequest;
 use App\Models\SuspiciousActivityEvent;
+use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
@@ -35,6 +36,7 @@ class SecurityEventsController
             'filters'    => fn() => $filters->toArray(),
             'typeCounts' => fn() => $this->typeCounts($filters->window),
             'summary'    => fn() => $this->summary(),
+            'people'     => fn() => $this->people(),
             'timezone'   => $filters->window->timezone,
         ]);
     }
@@ -48,6 +50,22 @@ class SecurityEventsController
         Inertia::flash('toast', ['type' => 'success', 'message' => $status->toastMessage()]);
 
         return back();
+    }
+
+    /**
+     * Everyone with an event in the organization, including people who have since left it.
+     *
+     * @return array<int, array{value: string, label: string}>
+     */
+    private function people(): array
+    {
+        return User::query()
+            ->whereIn('id', SuspiciousActivityEvent::query()->select('user_id'))
+            ->orderBy('name')
+            ->get(['id', 'name'])
+            ->map(fn(User $user) => ['value' => (string) $user->id, 'label' => $user->name])
+            ->values()
+            ->all();
     }
 
     /** @return array{all: int, command: int, device: int, pattern: int} */
