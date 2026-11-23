@@ -29,6 +29,8 @@ const ROWS_PER_PAGE = 10;
 
 const WORKDAY_SECONDS = 28_800;
 
+const SHORT_DAY_SECONDS = 21_600;
+
 const DISABLED_TEXT_CLASSES = 'text-[#c9bedb] dark:text-foreground/40';
 
 const PTO_HATCH_SWATCH_CLASSES =
@@ -45,7 +47,7 @@ const LEGEND: readonly { label: string; swatch: string }[] = [
     { label: 'Over 8h', swatch: 'bg-series-1' },
     { label: 'Short day (under 6h)', swatch: STATUS_TONE_CLASSES.warning },
     { label: 'Missing workday (0h)', swatch: 'bg-muted' },
-    { label: 'PTO (counts as 8h)', swatch: PTO_HATCH_SWATCH_CLASSES },
+    { label: 'PTO (paid time off)', swatch: PTO_HATCH_SWATCH_CLASSES },
     { label: 'Weekend, not worked', swatch: 'bg-card' },
     { label: 'Today, in progress', swatch: IN_PROGRESS_CLASSES },
 ];
@@ -56,9 +58,11 @@ const STATE_MEANING: Record<OverviewDayState, string> = {
     short: 'short day (under 6h)',
     missing: 'missing workday',
     'weekend-off': 'not worked',
-    pto: 'counts as 8h',
+    pto: 'paid time off',
     'in-progress': 'today, still in progress',
 };
+
+type WorkedTone = Extract<OverviewDayState, 'expected' | 'over' | 'short'>;
 
 const STATE_CLASSES: Record<OverviewDayState, string> = {
     expected:
@@ -70,6 +74,25 @@ const STATE_CLASSES: Record<OverviewDayState, string> = {
     pto: 'bg-[repeating-linear-gradient(135deg,var(--color-muted)_0_6px,var(--color-card)_6px_12px)] text-muted-foreground',
     'in-progress': cn(IN_PROGRESS_CLASSES, 'text-muted-foreground'),
 };
+
+const WORKED_BORDER_CLASSES: Record<WorkedTone, string> = {
+    expected:
+        'border-2 border-[color-mix(in_oklab,var(--color-series-1)_var(--heat-light),var(--color-card))] dark:border-[color-mix(in_oklab,var(--color-series-1)_var(--heat-dark),transparent)]',
+    over: 'border-2 border-series-1',
+    short: 'border-2 border-[#fbf1dc] dark:border-warning/14',
+};
+
+function workedTone(cell: Readonly<OverviewPersonDay>): WorkedTone | null {
+    if (cell.state !== 'pto' || cell.seconds === 0) {
+        return null;
+    }
+
+    if (cell.seconds < SHORT_DAY_SECONDS) {
+        return 'short';
+    }
+
+    return cell.seconds <= WORKDAY_SECONDS ? 'expected' : 'over';
+}
 
 function dateOf(day: string): Date {
     return new Date(`${day}T00:00:00Z`);
@@ -86,13 +109,13 @@ function hoursLabel(seconds: number): string {
     return `${Math.round(seconds / 360) / 10}h`;
 }
 
+function workedHours(seconds: number): string {
+    return (seconds / 3600).toFixed(1);
+}
+
 function cellText(cell: Readonly<OverviewPersonDay>): string {
     if (cell.state === 'weekend-off') {
         return '–';
-    }
-
-    if (cell.state === 'pto') {
-        return 'PTO';
     }
 
     return hoursLabel(cell.seconds);
@@ -101,7 +124,7 @@ function cellText(cell: Readonly<OverviewPersonDay>): string {
 function cellStyle(
     cell: Readonly<OverviewPersonDay>,
 ): CSSProperties | undefined {
-    if (cell.state !== 'expected') {
+    if (cell.state !== 'expected' && workedTone(cell) !== 'expected') {
         return undefined;
     }
 
@@ -129,7 +152,7 @@ function cellDescription(
         const worked =
             cell.seconds > 0 ? ` · ${hoursLabel(cell.seconds)} tracked` : '';
 
-        return `${name}, ${date}: PTO · ${STATE_MEANING.pto}${worked}${weekend}`;
+        return `${name}, ${date}: PTO · ${hoursLabel(cell.ptoSeconds)} paid${worked}${weekend}`;
     }
 
     return `${name}, ${date}: ${hoursLabel(cell.seconds)} · ${STATE_MEANING[cell.state]}${weekend}`;
@@ -222,6 +245,8 @@ function Grid({ overview }: { readonly overview: Readonly<OverviewReport> }) {
                                     cell,
                                 );
 
+                                const tone = workedTone(cell);
+
                                 return (
                                     <div
                                         key={day.date}
@@ -232,9 +257,32 @@ function Grid({ overview }: { readonly overview: Readonly<OverviewReport> }) {
                                         className={cn(
                                             'flex h-[42px] items-center justify-center rounded-lg font-mono text-xs/4 font-medium tabular-nums',
                                             STATE_CLASSES[cell.state],
+                                            tone === null
+                                                ? null
+                                                : WORKED_BORDER_CLASSES[tone],
                                         )}
                                     >
-                                        {cellText(cell)}
+                                        {cell.state === 'pto' ? (
+                                            <span className="flex flex-col items-center text-center leading-tight">
+                                                <span>
+                                                    PTO (
+                                                    {hoursLabel(
+                                                        cell.ptoSeconds,
+                                                    )}
+                                                    )
+                                                </span>
+                                                {cell.seconds > 0 ? (
+                                                    <span className="text-foreground">
+                                                        +{' '}
+                                                        {workedHours(
+                                                            cell.seconds,
+                                                        )}
+                                                    </span>
+                                                ) : null}
+                                            </span>
+                                        ) : (
+                                            cellText(cell)
+                                        )}
                                     </div>
                                 );
                             })}
@@ -279,7 +327,7 @@ export default function HoursHeatmap({
     return (
         <OverviewSection
             title="Hours by person and day"
-            subtitle={`Hours tracked per day · ${range}. PTO is hatched and counts as 8h toward expected hours.`}
+            subtitle={`Hours tracked per day · ${range}. PTO is hatched and its paid hours count toward expected hours.`}
             action={
                 <ExportCsvLink
                     href={reportsExport.url(

@@ -9,7 +9,6 @@ import TimeEntriesTable from '@/components/time/time-entries-table';
 import type { EditRequest } from '@/components/time/time-entries-table';
 import TimezoneSelect from '@/components/time/timezone-select';
 import { Card } from '@/components/ui/card';
-import { useAutoSaveTimezone } from '@/hooks/use-auto-save-timezone';
 import { SECTION_CARD_CLASSES } from '@/lib/dashboard';
 import { EDIT_TIME_FORMAT, shiftDate, todayIn } from '@/lib/time-entries';
 import { edit as editRoute } from '@/routes/time';
@@ -39,7 +38,6 @@ export default function EditTime({
     carriedOver,
     timeline,
     projects,
-    hasStoredTimezone,
     members,
     selectedMemberId,
     viewerId,
@@ -53,11 +51,6 @@ export default function EditTime({
 
     const organization = organizations.find(
         (candidate) => candidate.id === currentOrganizationId,
-    );
-
-    useAutoSaveTimezone(
-        organization?.slug ?? '',
-        hasStoredTimezone || !viewingSelf,
     );
 
     if (organization === undefined) {
