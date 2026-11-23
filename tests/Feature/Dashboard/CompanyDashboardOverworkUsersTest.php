@@ -81,3 +81,13 @@ test('rejects an unknown signal with 404', function (): void {
         ->getJson(overworkUsersUrl($organization->slug, 'bogus'))
         ->assertNotFound();
 });
+
+test('denies a member without company insights', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $member       = activeMemberOf($organization, DefaultOrganizationRoles::MEMBER);
+
+    actingAs($member)
+        ->getJson(overworkUsersUrl($organization->slug, 'over45h', ['period' => 'week']))
+        ->assertRedirect();
+});

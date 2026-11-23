@@ -49,3 +49,13 @@ test('returns an empty list when no one has manual time', function (): void {
         ->assertOk()
         ->assertJsonCount(0, 'users');
 });
+
+test('denies a member without company insights', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $member       = activeMemberOf($organization);
+
+    actingAs($member)
+        ->getJson(manualTimeUsersUrl($organization->slug, ['period' => 'month']))
+        ->assertRedirect();
+});

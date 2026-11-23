@@ -75,6 +75,7 @@ export default function ItemUsersSheet({
         null,
     );
     const [loading, setLoading] = useState(true);
+    const [failed, setFailed] = useState(false);
     const http = useHttp<undefined, DashboardItemUsersResponse>();
 
     useEffect(() => {
@@ -82,6 +83,7 @@ export default function ItemUsersSheet({
 
         request.get(fetchUrl, {
             onSuccess: (data) => setResponse(data),
+            onError: () => setFailed(true),
             onFinish: () => setLoading(false),
         });
 
@@ -106,6 +108,10 @@ export default function ItemUsersSheet({
                             <Spinner />
                             Loading…
                         </div>
+                    ) : failed ? (
+                        <p className="text-sm font-medium text-muted-foreground">
+                            We couldn't load this list. Please try again.
+                        </p>
                     ) : users.length === 0 ? (
                         <p className="text-sm font-medium text-muted-foreground">
                             No one matches this in the selected period.
