@@ -7,12 +7,14 @@ namespace Database\Seeders;
 use App\Actions\Screencasts\GenerateScreenshotThumbnail;
 use App\Models\Organization;
 use App\Models\Screenshot;
+use Exception;
 use GdImage;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
+use Throwable;
 
 /**
  * Seeds a production-sized screencasts dataset to load-test the Screencasts page.
@@ -23,7 +25,7 @@ use RuntimeException;
  *
  * - "Load Corp" (load-corp) plus 4 noise organizations, 20 projects each, 701 users.
  * - Load Corp: owner, manager (projects 1-5), 298 members (3 projects each) and one heavy member
- *   with 3 years of history in all 20 projects. Noise orgs: 100 members each.
+ *   with 3 years of history in all 20 projects. Noise organizations: 100 members each.
  * - Workdays with four 2-hour entries. Regular members: 120 days, a capture every 10 minutes.
  *   Heavy member: 1,096 days, a capture every 5 minutes. A third of the users have 2 displays.
  * - About 243k time entries and 4M screenshots. Every screenshot points to one of 12 generated
@@ -46,6 +48,9 @@ class ScreencastsLoadSeeder extends Seeder
 
     private const string LAST_WORKDAY = '2026-11-13';
 
+    /**
+     * @throws Throwable
+     */
     public function run(): void
     {
         throw_if(app()->isProduction(), RuntimeException::class, 'The screencasts load seeder must not run in production.');
@@ -80,7 +85,9 @@ class ScreencastsLoadSeeder extends Seeder
         DB::statement('ANALYZE TABLE users, organization_user, project_user, time_entries, screenshots');
     }
 
-    /** Generates the 12 pool images and their thumbnails through the same action that real uploads use. */
+    /** Generates the 12 pool images and their thumbnails through the same action that real uploads use.
+     * @throws Exception
+     */
     private function storeImagePool(): void
     {
         $disk = (string) config('filesystems.default');
