@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace App\Support;
 
 use App\Enums\AlertNotificationKind;
+use App\Enums\Language;
 use App\Models\Alert;
 
 final readonly class AlertCrossing
@@ -19,8 +20,8 @@ final readonly class AlertCrossing
         public ?int $taskId = null,
     ) {}
 
-    public function payloadId(): string
+    public function payloadId(Language $language): string
     {
-        return "alert-{$this->alert->id}-u{$this->memberId}-{$this->crossingKey}";
+        return "alert-{$this->alert->id}-u{$this->memberId}-{$language->value}-{$this->crossingKey}";
     }
 }

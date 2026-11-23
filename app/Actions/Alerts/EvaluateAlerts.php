@@ -424,7 +424,7 @@ class EvaluateAlerts
 
             event(new AlertNotificationEvent(
                 recipientId: $recipientId,
-                id: $crossing->payloadId(),
+                id: $crossing->payloadId($language),
                 kind: $crossing->kind,
                 title: Str::limit($crossing->alert->nameFor($language), self::MAX_TITLE_LENGTH, ''),
                 body: Str::limit($this->fillMessage->handle($crossing->alert, $crossing->context, $language), self::MAX_BODY_LENGTH, ''),

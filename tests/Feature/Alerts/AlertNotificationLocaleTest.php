@@ -63,9 +63,11 @@ test('each recipient of one crossing gets their own language', function (): void
 
     Event::assertDispatchedTimes(AlertNotification::class, 2);
     Event::assertDispatched(AlertNotification::class, fn(AlertNotification $event): bool => $event->recipientId === $member->id
-        && $event->title === 'Verificação de horas');
+        && $event->title === 'Verificação de horas'
+        && str_contains($event->id, '-pt-'));
     Event::assertDispatched(AlertNotification::class, fn(AlertNotification $event): bool => $event->recipientId === $admin->id
-        && $event->title === 'Revisión de horas');
+        && $event->title === 'Revisión de horas'
+        && str_contains($event->id, '-es-'));
 });
 
 test('keeps the broadcast payload shape', function (): void {

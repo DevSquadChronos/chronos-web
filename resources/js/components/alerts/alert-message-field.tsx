@@ -6,6 +6,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { appendVariable, MESSAGE_MAX } from '@/lib/alerts';
 
 type Props = {
+    readonly id?: string;
+    readonly label?: string;
     readonly value: string;
     readonly variables: string[];
     readonly error?: string;
@@ -14,6 +16,8 @@ type Props = {
 };
 
 export default function AlertMessageField({
+    id = 'alert-message',
+    label = 'Message',
     value,
     variables,
     error,
@@ -22,20 +26,20 @@ export default function AlertMessageField({
 }: Props) {
     return (
         <div className="grid gap-2">
-            <Label htmlFor="alert-message">Message</Label>
+            <Label htmlFor={id}>{label}</Label>
             <Textarea
-                id="alert-message"
+                id={id}
                 value={value}
                 maxLength={MESSAGE_MAX}
                 onChange={(event) => onChange(event.target.value)}
                 className="h-24 resize-none"
                 aria-invalid={Boolean(error)}
-                aria-describedby="alert-message-count"
+                aria-describedby={`${id}-count`}
             />
             <div className="flex items-start gap-3">
                 <InputError message={error} />
                 <p
-                    id="alert-message-count"
+                    id={`${id}-count`}
                     className="ms-auto text-[13px]/[18px] font-medium text-muted-foreground tabular-nums"
                 >
                     {`${value.length}/${MESSAGE_MAX}`}

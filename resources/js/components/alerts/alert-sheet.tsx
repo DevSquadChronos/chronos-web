@@ -2,17 +2,14 @@ import { router } from '@inertiajs/react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import AlertAppliesToFields from '@/components/alerts/alert-applies-to-fields';
+import AlertContentTabs, {
+    tabWithError,
+} from '@/components/alerts/alert-content-tabs';
 import AlertFormSection from '@/components/alerts/alert-form-section';
-import AlertMessageField from '@/components/alerts/alert-message-field';
-import AlertNotificationPreview from '@/components/alerts/alert-notification-preview';
 import AlertNotifyFields from '@/components/alerts/alert-notify-fields';
-import AlertTranslationFields from '@/components/alerts/alert-translation-fields';
 import AlertTriggerFields from '@/components/alerts/alert-trigger-fields';
 import AlertTypeField from '@/components/alerts/alert-type-field';
-import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import {
     Sheet,
     SheetBody,
@@ -110,6 +107,7 @@ export default function AlertSheet({
     );
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [processing, setProcessing] = useState(false);
+    const [contentTab, setContentTab] = useState('en');
     const summary = useAlertSummary(organization, draft, editor.summary);
 
     const type =
@@ -149,8 +147,12 @@ export default function AlertSheet({
         setProcessing(true);
 
         const options = {
-            onError: (formErrors: Record<string, string>) =>
-                setErrors(fieldErrors(formErrors)),
+            onError: (formErrors: Record<string, string>) => {
+                const shown = fieldErrors(formErrors);
+
+                setErrors(shown);
+                setContentTab((current) => tabWithError(shown) ?? current);
+            },
             onFinish: () => setProcessing(false),
         };
 
@@ -196,22 +198,6 @@ export default function AlertSheet({
                 >
                     <SheetBody className="gap-8">
                         <AlertFormSection title="Alert">
-                            <div className="grid gap-2">
-                                <Label htmlFor="alert-name">Alert name</Label>
-                                <Input
-                                    id="alert-name"
-                                    type="text"
-                                    required
-                                    maxLength={120}
-                                    value={draft.name}
-                                    onChange={(event) =>
-                                        update({ name: event.target.value })
-                                    }
-                                    placeholder="e.g. Hourly check-in"
-                                    aria-invalid={Boolean(errors.name)}
-                                />
-                                <InputError message={errors.name} />
-                            </div>
                             <AlertTypeField
                                 value={draft.type}
                                 options={formOptions.types}
@@ -243,34 +229,15 @@ export default function AlertSheet({
 
                         <AlertFormSection
                             title="Message"
-                            description="Starts from a default for the type. Variables fill in when it is sent."
+                            description="Starts from a default for the type. Variables fill in when it is sent. Português and Español are optional: anyone using a language left empty gets the English text."
                         >
-                            <AlertMessageField
-                                value={draft.message}
-                                variables={type.variables}
-                                error={errors.message}
-                                onChange={(message) => update({ message })}
-                                onReset={() =>
-                                    update({ message: type.defaultMessage })
-                                }
-                            />
-                            <AlertNotificationPreview
-                                title={draft.name.trim() || type.label}
-                                message={draft.message}
+                            <AlertContentTabs
+                                draft={draft}
+                                type={type}
                                 summary={summary}
-                            />
-                        </AlertFormSection>
-
-                        <AlertFormSection
-                            title="Other languages"
-                            description="Optional. Members using the app in Português or Español get these. Anyone else, or a language left empty, gets the text above."
-                        >
-                            <AlertTranslationFields
-                                nameTranslations={draft.name_translations}
-                                messageTranslations={draft.message_translations}
-                                defaultMessages={type.defaultMessages}
-                                variables={type.variables}
                                 errors={errors}
+                                tab={contentTab}
+                                onTabChange={setContentTab}
                                 onChange={update}
                             />
                         </AlertFormSection>
