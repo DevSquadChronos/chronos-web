@@ -1,0 +1,78 @@
+<?php
+
+declare(strict_types = 1);
+
+namespace App\Http\Controllers;
+
+use App\Actions\Security\ListSecurityEvents;
+use App\DTO\Dashboard\DashboardWindowDTO;
+use App\Enums\SecurityEventSeverity;
+use App\Enums\SecurityEventStatus;
+use App\Enums\SuspiciousActivityPattern;
+use App\Http\Requests\Security\IndexRequest;
+use App\Models\SuspiciousActivityEvent;
+use Carbon\CarbonImmutable;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class SecurityEventsController
+{
+    /**
+     * History is encrypted because the rows carry command text, which must not stay readable in the browser after
+     * logout. Every prop is a closure so partial reloads skip the others.
+     */
+    public function index(IndexRequest $request, ListSecurityEvents $listSecurityEvents): Response
+    {
+        $filters = $request->filters();
+
+        Inertia::encryptHistory();
+
+        return Inertia::render('security', [
+            'events'     => fn() => $listSecurityEvents->handle($filters, $request->user()),
+            'filters'    => fn() => $filters->toArray(),
+            'typeCounts' => fn() => $this->typeCounts($filters->window),
+            'summary'    => fn() => $this->summary(),
+            'timezone'   => $filters->window->timezone,
+        ]);
+    }
+
+    /** @return array{all: int, command: int, device: int, pattern: int} */
+    private function typeCounts(DashboardWindowDTO $window): array
+    {
+        $totals = SuspiciousActivityEvent::query()
+            ->startedWithin($window)
+            ->groupBy('pattern')
+            ->toBase()
+            ->selectRaw('pattern, COUNT(*) AS total')
+            ->pluck('total', 'pattern');
+
+        $counts = ['all' => 0, 'command' => 0, 'device' => 0, 'pattern' => 0];
+
+        foreach ($totals as $pattern => $total) {
+            $type = SuspiciousActivityPattern::from((string) $pattern)->securityType();
+
+            $counts[$type->value] += (int) $total;
+            $counts['all'] += (int) $total;
+        }
+
+        return $counts;
+    }
+
+    /** @return array{open: int, openHigh: int, lastEventAt: ?string} */
+    private function summary(): array
+    {
+        $row = SuspiciousActivityEvent::query()
+            ->toBase()
+            ->selectRaw(
+                'COALESCE(SUM(status = ?), 0) AS open_events, COALESCE(SUM(status = ? AND severity = ?), 0) AS open_high, MAX(started_at) AS last_event_at',
+                [SecurityEventStatus::Open->value, SecurityEventStatus::Open->value, SecurityEventSeverity::High->value],
+            )
+            ->first();
+
+        return [
+            'open'        => (int) $row?->open_events,
+            'openHigh'    => (int) $row?->open_high,
+            'lastEventAt' => $row?->last_event_at === null ? null : CarbonImmutable::parse($row->last_event_at, 'UTC')->toIso8601String(),
+        ];
+    }
+}

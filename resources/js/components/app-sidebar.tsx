@@ -11,6 +11,7 @@ import {
     Lock,
     MonitorPlay,
     Settings,
+    ShieldAlert,
     Users,
 } from 'lucide-react';
 import * as React from 'react';
@@ -40,6 +41,7 @@ import { index as projectsIndex } from '@/routes/projects';
 import { index as reportsIndex } from '@/routes/reports';
 import { index as rolesIndex } from '@/routes/roles';
 import { index as screencastsIndex } from '@/routes/screencasts';
+import { index as securityIndex } from '@/routes/security';
 import { index as taskTemplatesIndex } from '@/routes/task-templates';
 import { edit as editTime } from '@/routes/time';
 import type { Organization } from '@/types';
@@ -57,6 +59,7 @@ type PageProps = {
             deleteOrganization: boolean;
             manageIntegrations: boolean;
             viewReports: boolean;
+            viewSecurityEvents: boolean;
         };
     };
 };
@@ -105,6 +108,17 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                                 organization: currentOrganization.slug,
                             }).url,
                             icon: ChartColumn,
+                        },
+                    ]
+                  : []),
+              ...(can.organization.viewSecurityEvents
+                  ? [
+                        {
+                            title: 'Security',
+                            url: securityIndex({
+                                organization: currentOrganization.slug,
+                            }).url,
+                            icon: ShieldAlert,
                         },
                     ]
                   : []),

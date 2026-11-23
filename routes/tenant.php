@@ -19,6 +19,7 @@ use App\Http\Controllers\ReportsController;
 use App\Http\Controllers\ReportsHoursByProjectController;
 use App\Http\Controllers\ReportsManualTimeExportController;
 use App\Http\Controllers\ScreencastsController;
+use App\Http\Controllers\SecurityEventsController;
 use App\Http\Controllers\Settings\ExternalApiIntegrationController;
 use App\Http\Controllers\Settings\GoogleCalendarIntegrationController;
 use App\Http\Controllers\Settings\IntegrationsController;
@@ -174,4 +175,8 @@ Route::prefix('alerts')->as('alerts.')->group(function () {
     Route::post('/{alert}/resume', [AlertsController::class, 'resume'])->name('resume');
     Route::post('/{alert}/duplicate', [AlertsController::class, 'duplicate'])->name('duplicate');
     Route::delete('/{alert}', [AlertsController::class, 'destroy'])->name('destroy');
+});
+
+Route::prefix('security')->as('security.')->group(function () {
+    Route::get('/', [SecurityEventsController::class, 'index'])->name('index');
 });

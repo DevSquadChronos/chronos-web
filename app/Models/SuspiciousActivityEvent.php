@@ -4,6 +4,8 @@ declare(strict_types = 1);
 
 namespace App\Models;
 
+use App\DTO\Dashboard\DashboardWindowDTO;
+use App\DTO\Security\SecurityFiltersDTO;
 use App\Enums\SecurityEventSeverity;
 use App\Enums\SecurityEventStatus;
 use App\Enums\SecurityEventType;
@@ -100,6 +102,22 @@ class SuspiciousActivityEvent extends Model
     protected function open(Builder $query): void
     {
         $query->where('status', SecurityEventStatus::Open);
+    }
+
+    /** @param Builder<SuspiciousActivityEvent> $query */
+    #[Scope]
+    protected function startedWithin(Builder $query, DashboardWindowDTO $window): void
+    {
+        $query->where('started_at', '>=', $window->from)->where('started_at', '<', $window->to);
+    }
+
+    /** @param Builder<SuspiciousActivityEvent> $query */
+    #[Scope]
+    protected function forSecurityListing(Builder $query, SecurityFiltersDTO $filters): void
+    {
+        $query->startedWithin($filters->window)
+            ->orderByDesc('started_at')
+            ->orderByDesc('id');
     }
 
     /**

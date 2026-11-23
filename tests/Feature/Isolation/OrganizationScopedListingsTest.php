@@ -7,6 +7,7 @@ use App\Models\GitRemoteEvent;
 use App\Models\OrganizationInvitation;
 use App\Models\Project;
 use App\Models\Role;
+use App\Models\SuspiciousActivityEvent;
 use App\Models\Task;
 use App\Models\TaskTemplate;
 use App\Models\UsbDeviceEvent;
@@ -244,4 +245,22 @@ test('the projects list ignores product managers and tasks of another organizati
             ->where('projects.data.0.taskCount', 2)
             ->where('projects.data.0.doneTaskCount', 0)
             ->where('managerOptions', []));
+});
+
+test('the security page only lists and counts the current organization events', function (): void {
+    $owner = User::factory()->withOrganization()->create();
+    $a     = $owner->currentOrganization;
+
+    $b = User::factory()->withOrganization()->create()->currentOrganization;
+
+    $own = $a->run(fn() => SuspiciousActivityEvent::factory()->externalDevice()->at(now()->subHour())->create());
+    $b->run(fn() => SuspiciousActivityEvent::factory()->count(3)->externalDevice()->at(now()->subHour())->create());
+
+    actingAs($owner)
+        ->get(route('security.index', ['organization' => $a->slug]))
+        ->assertInertia(fn($page) => $page
+            ->has('events.data', 1)
+            ->where('events.data.0.id', $own->id)
+            ->where('typeCounts.all', 1)
+            ->where('summary.open', 1));
 });
