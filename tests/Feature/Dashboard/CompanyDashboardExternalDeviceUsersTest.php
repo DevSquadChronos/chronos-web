@@ -59,3 +59,23 @@ test('denies a member without company insights', function (): void {
         ->getJson(externalDeviceUsersUrl($organization->slug, ['period' => 'month']))
         ->assertRedirect();
 });
+
+test('breaks equal connection-count ties by name', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $zoe          = activeMemberOf($organization);
+    $zoe->update(['name' => 'Zoe Zephyr']);
+    $amy = activeMemberOf($organization);
+    $amy->update(['name' => 'Amy Adams']);
+
+    // Both connected the same number of devices, so the name decides the order.
+    $organization->run(function () use ($zoe, $amy): void {
+        UsbDeviceEvent::factory()->count(2)->by($zoe)->create(['occurred_at' => '2026-11-18 10:00:00']);
+        UsbDeviceEvent::factory()->count(2)->by($amy)->create(['occurred_at' => '2026-11-18 10:00:00']);
+    });
+
+    $response = actingAs($owner)->getJson(externalDeviceUsersUrl($organization->slug, ['period' => 'month']));
+
+    $response->assertOk()->assertJsonCount(2, 'users');
+    expect($response->json('users.*.name'))->toBe(['Amy Adams', 'Zoe Zephyr']);
+});

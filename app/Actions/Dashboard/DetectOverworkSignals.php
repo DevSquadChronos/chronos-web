@@ -56,9 +56,10 @@ class DetectOverworkSignals
     }
 
     /**
-     * Users flagged for one signal, each with a display value, ordered by severity then user id.
+     * Users flagged for one signal, each with its severity and display value, strongest first. The caller
+     * attaches names and breaks severity ties by name.
      *
-     * @return list<array{user_id: int, value: string}>
+     * @return list<array{user_id: int, severity: int, value: string}>
      */
     public function usersFor(CompanyDashboardQueryDTO $query, OverworkSignal $signal): array
     {
@@ -79,7 +80,7 @@ class DetectOverworkSignals
 
         usort($flagged, fn(array $a, array $b) => $b['severity'] <=> $a['severity'] ?: $a['user_id'] <=> $b['user_id']);
 
-        return array_map(fn(array $row) => ['user_id' => $row['user_id'], 'value' => $row['value']], $flagged);
+        return array_map(fn(array $row) => ['user_id' => $row['user_id'], 'severity' => $row['severity'], 'value' => $row['value']], $flagged);
     }
 
     /**

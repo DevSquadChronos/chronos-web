@@ -59,3 +59,21 @@ test('denies a member without company insights', function (): void {
         ->getJson(manualTimeUsersUrl($organization->slug, ['period' => 'month']))
         ->assertRedirect();
 });
+
+test('breaks equal amount ties by name', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $zoe          = activeMemberOf($organization);
+    $zoe->update(['name' => 'Zoe Zephyr']);
+    $amy = activeMemberOf($organization);
+    $amy->update(['name' => 'Amy Adams']);
+
+    // Both have the same manual amount, so the name decides the order.
+    userDashboardEntry($organization, $zoe, CarbonImmutable::parse('2026-11-18 09:00', 'UTC'), 2 * 3600, ['manually_adjusted_at' => Carbon::parse('2026-11-18 09:05', 'UTC')]);
+    userDashboardEntry($organization, $amy, CarbonImmutable::parse('2026-11-18 09:00', 'UTC'), 2 * 3600, ['manually_adjusted_at' => Carbon::parse('2026-11-18 09:05', 'UTC')]);
+
+    $response = actingAs($owner)->getJson(manualTimeUsersUrl($organization->slug, ['period' => 'month']));
+
+    $response->assertOk()->assertJsonCount(2, 'users');
+    expect($response->json('users.*.name'))->toBe(['Amy Adams', 'Zoe Zephyr']);
+});

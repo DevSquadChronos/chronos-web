@@ -1,5 +1,6 @@
 import { Link, useHttp } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
+import { SkeletonBlock } from '@/components/dashboard/section-card';
 import {
     Sheet,
     SheetBody,
@@ -8,7 +9,6 @@ import {
     SheetHeader,
     SheetTitle,
 } from '@/components/ui/sheet';
-import { Spinner } from '@/components/ui/spinner';
 import UserAvatar from '@/components/user-avatar';
 import type {
     DashboardItemUser,
@@ -64,6 +64,16 @@ function UserRow({
     );
 }
 
+function UserRowSkeleton() {
+    return (
+        <div className="flex items-center gap-3 p-2">
+            <SkeletonBlock className="size-8 shrink-0 rounded-full" />
+            <SkeletonBlock className="h-4 flex-1" />
+            <SkeletonBlock className="h-3 w-16 shrink-0" />
+        </div>
+    );
+}
+
 export default function ItemUsersSheet({
     fetchUrl,
     title,
@@ -104,10 +114,9 @@ export default function ItemUsersSheet({
 
                 <SheetBody className="gap-1">
                     {loading ? (
-                        <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-                            <Spinner />
-                            Loading…
-                        </div>
+                        ['first', 'second', 'third', 'fourth'].map((row) => (
+                            <UserRowSkeleton key={`item-user-${row}`} />
+                        ))
                     ) : failed ? (
                         <p className="text-sm font-medium text-muted-foreground">
                             We couldn't load this list. Please try again.
