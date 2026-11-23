@@ -27,7 +27,6 @@ class ListExternalDeviceUsers
             ->toBase()
             ->selectRaw('user_id, COUNT(*) as connections')
             ->groupBy('user_id')
-            ->orderByDesc('connections')
             ->get()
             ->mapWithKeys(fn(object $row) => [(int) $row->user_id => (int) $row->connections]);
 
@@ -47,16 +46,24 @@ class ListExternalDeviceUsers
             }
 
             $rows[] = [
-                'id'        => $user->id,
-                'name'      => $user->name,
-                'avatarUrl' => $user->avatar,
-                'value'     => $connections === 1 ? '1 connection' : "{$connections} connections",
+                'id'          => $user->id,
+                'name'        => $user->name,
+                'avatarUrl'   => $user->avatar,
+                'value'       => $connections === 1 ? '1 connection' : "{$connections} connections",
+                'connections' => $connections,
             ];
         }
 
+        usort($rows, fn(array $a, array $b) => $b['connections'] <=> $a['connections'] ?: $a['name'] <=> $b['name']);
+
         return [
             'label' => 'people who connected an external device',
-            'users' => $rows,
+            'users' => array_map(fn(array $row) => [
+                'id'        => $row['id'],
+                'name'      => $row['name'],
+                'avatarUrl' => $row['avatarUrl'],
+                'value'     => $row['value'],
+            ], $rows),
         ];
     }
 }

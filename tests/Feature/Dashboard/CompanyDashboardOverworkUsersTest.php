@@ -81,3 +81,31 @@ test('rejects an unknown signal with 404', function (): void {
         ->getJson(overworkUsersUrl($organization->slug, 'bogus'))
         ->assertNotFound();
 });
+
+test('denies a member without company insights', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $member       = activeMemberOf($organization, DefaultOrganizationRoles::MEMBER);
+
+    actingAs($member)
+        ->getJson(overworkUsersUrl($organization->slug, 'over45h', ['period' => 'week']))
+        ->assertRedirect();
+});
+
+test('breaks equal severity ties by name', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $zoe          = activeMemberOf($organization);
+    $zoe->update(['name' => 'Zoe Zephyr']);
+    $amy = activeMemberOf($organization);
+    $amy->update(['name' => 'Amy Adams']);
+
+    // Both touch exactly one weekend day (Sunday 2026-11-01), so they share the same severity.
+    userDashboardEntry($organization, $zoe, CarbonImmutable::parse('2026-11-01 10:00', 'UTC'), 3600);
+    userDashboardEntry($organization, $amy, CarbonImmutable::parse('2026-11-01 10:00', 'UTC'), 3600);
+
+    $response = actingAs($owner)->getJson(overworkUsersUrl($organization->slug, 'weekends', ['period' => 'month']));
+
+    $response->assertOk()->assertJsonCount(2, 'users');
+    expect($response->json('users.*.name'))->toBe(['Amy Adams', 'Zoe Zephyr']);
+});

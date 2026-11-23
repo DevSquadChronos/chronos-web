@@ -17,8 +17,7 @@ class ListManualTimeUsers
     {
         $manualSeconds = collect($query->trackedTime())
             ->map(fn(array $person) => $person['manualSeconds'])
-            ->filter(fn(int $seconds) => $seconds > 0)
-            ->sortDesc();
+            ->filter(fn(int $seconds) => $seconds > 0);
 
         /** @var Collection<int, User> $users */
         $users = User::query()
@@ -40,12 +39,20 @@ class ListManualTimeUsers
                 'name'      => $user->name,
                 'avatarUrl' => $user->avatar,
                 'value'     => $this->formatDuration($seconds),
+                'seconds'   => $seconds,
             ];
         }
 
+        usort($rows, fn(array $a, array $b) => $b['seconds'] <=> $a['seconds'] ?: $a['name'] <=> $b['name']);
+
         return [
             'label' => 'people with manually adjusted time',
-            'users' => $rows,
+            'users' => array_map(fn(array $row) => [
+                'id'        => $row['id'],
+                'name'      => $row['name'],
+                'avatarUrl' => $row['avatarUrl'],
+                'value'     => $row['value'],
+            ], $rows),
         ];
     }
 

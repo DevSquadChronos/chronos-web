@@ -40,13 +40,21 @@ class ListOverworkSignalUsers
                 'name'      => $user->name,
                 'avatarUrl' => $user->avatar,
                 'value'     => $row['value'],
+                'severity'  => $row['severity'],
             ];
         }
+
+        usort($rows, fn(array $a, array $b) => $b['severity'] <=> $a['severity'] ?: $a['name'] <=> $b['name']);
 
         return [
             'signal' => $signal->value,
             'label'  => $signal->label(),
-            'users'  => $rows,
+            'users'  => array_map(fn(array $row) => [
+                'id'        => $row['id'],
+                'name'      => $row['name'],
+                'avatarUrl' => $row['avatarUrl'],
+                'value'     => $row['value'],
+            ], $rows),
         ];
     }
 }
