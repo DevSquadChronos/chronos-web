@@ -189,11 +189,11 @@ class AppUsageSeeder extends Seeder
         $each = intdiv($budget, $count);
         $rest = $budget - $each * $count;
 
-        return array_values(array_map(
+        return array_map(
             static fn(array $entry, int $position): array => [...$entry, 'seconds' => $each + ($position === 0 ? $rest : 0)],
             $picked,
             range(0, $count - 1),
-        ));
+        );
     }
 
     /** @param array{productive: int, unproductive: int, factor: float} $settings */
