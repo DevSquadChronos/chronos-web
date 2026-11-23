@@ -35,10 +35,10 @@ class StoreCalendarEventTaskRequest extends FormRequest
     }
 
     /**
-     * The start of the caller's current calendar day in their own timezone.
+     * The start of the organization's current calendar day.
      */
     public function today(): CarbonImmutable
     {
-        return CarbonImmutable::now($this->user()->resolvedTimezone())->startOfDay();
+        return CarbonImmutable::now(Organization::currentTimezone())->startOfDay();
     }
 }

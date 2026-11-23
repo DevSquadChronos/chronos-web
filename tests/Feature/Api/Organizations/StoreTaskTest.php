@@ -115,12 +115,13 @@ test('client supplied ownership and jira fields are ignored', function (): void 
         ->and($task->is_ad_hoc)->toBeFalse();
 });
 
-test('the created task is pinned to the local day of the caller', function (?string $timezone, string $expectedDay): void {
+test('the created task is pinned to the local day of the organization', function (string $timezone, string $expectedDay): void {
     $this->travelTo(Carbon::parse('2026-10-13 02:30:00', 'UTC'));
 
     $organization = Organization::factory()->create();
-    $member       = activeMemberOf($organization);
-    $member->forceFill(['timezone' => $timezone])->save();
+    $organization->forceFill(['timezone' => $timezone])->save();
+    $member = activeMemberOf($organization);
+    $member->forceFill(['timezone' => 'Pacific/Kiritimati'])->save();
     $project = liveProjectFor($organization, $member);
 
     $this->withHeaders(tokenHeaderFor($member))->postJson(storeTaskUrl($organization), [
@@ -137,7 +138,7 @@ test('the created task is pinned to the local day of the caller', function (?str
         ->and((string) $pin->pinned_on)->toBe($expectedDay);
 })->with([
     'sao paulo, still the previous evening' => ['America/Sao_Paulo', '2026-10-12'],
-    'no timezone falls back to utc'         => [null, '2026-10-13'],
+    'utc'                                   => ['UTC', '2026-10-13'],
 ]);
 
 test('the created task shows up in the task list, pinned only on its creation day', function (): void {

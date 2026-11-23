@@ -160,6 +160,43 @@ test('asking again returns the same task with what was pinned, tracked and timeb
     });
 });
 
+test('the event task reports pinned and tracked today on the organization local day', function (): void {
+    $organization = Organization::factory()->create();
+    $organization->forceFill(['timezone' => 'America/Sao_Paulo'])->save();
+    $member = calendarConnectedMemberOf($organization);
+    $member->forceFill(['timezone' => 'Pacific/Kiritimati'])->save();
+    $headers = tokenHeaderFor($member);
+
+    fakeGoogleCalendarEvent();
+
+    $taskId = postJson(calendarEventTaskUrl($organization), [], $headers)->assertCreated()->json('task.id');
+
+    putJson(route('api.organizations.tasks.pin', ['organization' => $organization->slug, 'taskId' => $taskId]), [], $headers)->assertOk();
+
+    $organization->run(function () use ($member, $taskId): void {
+        $projectId = Task::query()->findOrFail($taskId)->project_id;
+
+        foreach (['2026-11-06T13:00:00Z' => 600, '2026-11-06T02:00:00Z' => 300] as $startedAt => $seconds) {
+            TimeEntry::factory()->forUser($member->id)->create([
+                'project_id'       => $projectId,
+                'task_id'          => $taskId,
+                'started_at'       => CarbonImmutable::parse($startedAt),
+                'ended_at'         => CarbonImmutable::parse($startedAt)->addSeconds($seconds),
+                'captured_seconds' => $seconds,
+                'tracked_seconds'  => $seconds,
+            ]);
+        }
+    });
+
+    postJson(calendarEventTaskUrl($organization), [], $headers)
+        ->assertOk()
+        ->assertJsonPath('task.pinned_today', true)
+        ->assertJsonPath('task.tracked_seconds_today', 600)
+        ->assertJsonPath('task.tracked_seconds_all_time', 900);
+
+    expect(DB::table('task_pins')->pluck('pinned_on')->map(fn($day): string => (string) $day)->all())->toBe(['2026-11-06']);
+});
+
 test('colleagues attending the same meeting each get a task of their own', function (): void {
     $organization = Organization::factory()->create();
     $member       = calendarConnectedMemberOf($organization);

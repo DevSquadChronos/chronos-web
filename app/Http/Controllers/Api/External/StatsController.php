@@ -9,6 +9,7 @@ use App\DTO\Dashboard\DashboardWindowDTO;
 use App\Enums\DashboardPeriod;
 use App\Http\Requests\Api\External\StatsRequest;
 use App\Http\Resources\Api\External\StatsResource;
+use App\Models\Organization;
 
 class StatsController
 {
@@ -16,11 +17,13 @@ class StatsController
     {
         $memberId = $request->memberId();
 
+        $timezone = Organization::currentTimezone();
+
         $window = new DashboardWindowDTO(
             period: DashboardPeriod::Range,
-            timezone: 'UTC',
-            startDate: $request->from()->toDateString(),
-            endDate: $request->to()->toDateString(),
+            timezone: $timezone,
+            startDate: $request->from()->setTimezone($timezone)->toDateString(),
+            endDate: $request->to()->setTimezone($timezone)->toDateString(),
             from: $request->from(),
             to: $request->to(),
         );

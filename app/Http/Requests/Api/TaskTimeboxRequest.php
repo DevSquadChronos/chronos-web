@@ -58,10 +58,10 @@ class TaskTimeboxRequest extends FormRequest
     }
 
     /**
-     * The caller's current calendar day in their own timezone.
+     * The organization's current calendar day.
      */
     public function today(): string
     {
-        return CarbonImmutable::now($this->user()->resolvedTimezone())->toDateString();
+        return CarbonImmutable::now(Organization::currentTimezone())->toDateString();
     }
 }
