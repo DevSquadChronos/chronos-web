@@ -39,6 +39,6 @@ class StoreCalendarEventTaskRequest extends FormRequest
      */
     public function today(): CarbonImmutable
     {
-        return CarbonImmutable::now(Organization::currentTimezone())->startOfDay();
+        return CarbonImmutable::now(tenant()->resolvedTimezone())->startOfDay();
     }
 }

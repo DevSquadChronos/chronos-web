@@ -209,7 +209,7 @@ class EvaluateAlerts
         $thresholdPercent    = (int) $alert->idle_percent;
         $scopedProjectFilter = $alert->project_ids === [] ? null : $projectIds->all();
 
-        $timezone = Organization::currentTimezone();
+        $timezone = tenant()->resolvedTimezone();
         $today    = CarbonImmutable::now($timezone)->toDateString();
         $window   = DashboardWindowDTO::forDates(DashboardPeriod::Today, $today, $today, $timezone);
 

@@ -5,7 +5,6 @@ declare(strict_types = 1);
 namespace App\Http\Resources\Api;
 
 use App\Enums\TimeboxNotificationKind;
-use App\Models\Organization;
 use App\Models\Timebox;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
@@ -21,7 +20,7 @@ class TimeboxResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
-        $today = CarbonImmutable::now(Organization::currentTimezone())->toDateString();
+        $today = CarbonImmutable::now(tenant()->resolvedTimezone())->toDateString();
 
         return [
             'task_id'           => $this->task_id,

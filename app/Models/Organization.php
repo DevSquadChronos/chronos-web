@@ -105,18 +105,6 @@ class Organization extends Tenant
         return in_array($this->timezone, timezone_identifiers_list(), true) ? $this->timezone : 'UTC';
     }
 
-    /**
-     * The timezone of the organization tenancy is initialized for, or UTC
-     * outside tenant context. Use from request or API code that has no
-     * Organization instance at hand.
-     */
-    public static function currentTimezone(): string
-    {
-        $organization = tenant();
-
-        return $organization instanceof self ? $organization->resolvedTimezone() : 'UTC';
-    }
-
     public function requiresTwoFactor(): bool
     {
         return $this->two_factor_required_at !== null;

@@ -68,7 +68,7 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return $this->timezone !== null && in_array($this->timezone, timezone_identifiers_list(), true)
             ? $this->timezone
-            : Organization::currentTimezone();
+            : tenant()->resolvedTimezone();
     }
 
     public function firstName(): string

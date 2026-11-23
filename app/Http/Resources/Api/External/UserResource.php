@@ -4,7 +4,6 @@ declare(strict_types = 1);
 
 namespace App\Http\Resources\Api\External;
 
-use App\Models\Organization;
 use App\Models\OrganizationUser;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -27,7 +26,7 @@ class UserResource extends JsonResource
             'id'             => $this->id,
             'name'           => $this->name,
             'email'          => $this->email,
-            'timezone'       => Organization::currentTimezone(),
+            'timezone'       => tenant()->resolvedTimezone(),
             'deactivated_at' => $membership->deactivated_at?->toIso8601ZuluString('millisecond'),
         ];
     }

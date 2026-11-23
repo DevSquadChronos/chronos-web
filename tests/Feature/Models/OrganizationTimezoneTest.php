@@ -36,19 +36,3 @@ test('resolvedTimezone falls back to UTC when the stored value is invalid', func
 
     expect($organization->fresh()->resolvedTimezone())->toBe('UTC');
 });
-
-test('currentTimezone returns the timezone of the initialized tenant', function (): void {
-    $organization = Organization::factory()->inTimezone('Asia/Tokyo')->create();
-
-    tenancy()->initialize($organization);
-
-    expect(Organization::currentTimezone())->toBe('Asia/Tokyo');
-
-    tenancy()->end();
-});
-
-test('currentTimezone is UTC outside tenant context', function (): void {
-    tenancy()->end();
-
-    expect(Organization::currentTimezone())->toBe('UTC');
-});

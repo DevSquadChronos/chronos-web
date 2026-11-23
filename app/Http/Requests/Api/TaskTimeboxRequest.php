@@ -62,6 +62,6 @@ class TaskTimeboxRequest extends FormRequest
      */
     public function today(): string
     {
-        return CarbonImmutable::now(Organization::currentTimezone())->toDateString();
+        return CarbonImmutable::now(tenant()->resolvedTimezone())->toDateString();
     }
 }
