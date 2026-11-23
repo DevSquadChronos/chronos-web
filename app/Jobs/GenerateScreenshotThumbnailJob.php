@@ -10,21 +10,21 @@ use App\Models\Screenshot;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Queue\Attributes\DeleteWhenMissingModels;
+use Illuminate\Queue\Attributes\Timeout;
+use Illuminate\Queue\Attributes\Tries;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 
+#[DeleteWhenMissingModels]
+#[Tries(3)]
+#[Timeout(60)]
 class GenerateScreenshotThumbnailJob implements ShouldQueue
 {
     use Dispatchable;
     use InteractsWithQueue;
     use Queueable;
     use SerializesModels;
-
-    public int $tries = 3;
-
-    public int $timeout = 60;
-
-    public bool $deleteWhenMissingModels = true;
 
     public function __construct(public readonly Screenshot $screenshot)
     {
