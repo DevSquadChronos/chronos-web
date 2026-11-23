@@ -18,7 +18,7 @@ class SummarizeActivitySlots
 
     public const int LOCK_WAIT_SECONDS = 10;
 
-    private const array COLUMNS = ['user_id', 'slot_start', 'project_id', 'covered', 'covering_project_id', 'in_timer_period', 'samples', 'activity_sum', 'idle_units', 'zero_samples', 'meeting_samples'];
+    private const array COLUMNS = ['user_id', 'slot_start', 'project_id', 'covered', 'covering_projects', 'in_timer_period', 'samples', 'activity_sum', 'idle_units', 'zero_samples', 'meeting_samples'];
 
     public function __construct(private readonly BuildActivitySlotRows $buildActivitySlotRows) {}
 
@@ -86,9 +86,9 @@ class SummarizeActivitySlots
             ->toBase()
             ->select('organization_id', 'user_id')
             ->selectRaw("DATE_FORMAT(slot_start, '%Y-%m-%d %H:00:00') as hour_start")
-            ->addSelect('project_id', 'covered', 'covering_project_id', 'in_timer_period')
+            ->addSelect('project_id', 'covered', 'covering_projects', 'in_timer_period')
             ->selectRaw('SUM(samples), SUM(activity_sum), SUM(idle_units), SUM(zero_samples), SUM(meeting_samples)')
-            ->groupBy('organization_id', 'user_id', 'hour_start', 'project_id', 'covered', 'covering_project_id', 'in_timer_period');
+            ->groupBy('organization_id', 'user_id', 'hour_start', 'project_id', 'covered', 'covering_projects', 'in_timer_period');
 
         DB::table('activity_hours')->insertUsing(['organization_id', ...self::COLUMNS], $hours);
     }

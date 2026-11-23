@@ -17,7 +17,7 @@ use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
  * @property Carbon $slot_start
  * @property int $project_id
  * @property bool $covered
- * @property int $covering_project_id
+ * @property string $covering_projects
  * @property bool $in_timer_period
  * @property int $samples
  * @property int $activity_sum
@@ -25,7 +25,7 @@ use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
  * @property int $zero_samples
  * @property int $meeting_samples
  */
-#[Fillable(['user_id', 'slot_start', 'project_id', 'covered', 'covering_project_id', 'in_timer_period', 'samples', 'activity_sum', 'idle_units', 'zero_samples', 'meeting_samples'])]
+#[Fillable(['user_id', 'slot_start', 'project_id', 'covered', 'covering_projects', 'in_timer_period', 'samples', 'activity_sum', 'idle_units', 'zero_samples', 'meeting_samples'])]
 class ActivityHour extends Model
 {
     use BelongsToTenant;

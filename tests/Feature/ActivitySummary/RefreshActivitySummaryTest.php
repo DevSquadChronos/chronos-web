@@ -10,6 +10,7 @@ use App\Models\Activity;
 use App\Models\ActivitySlot;
 use App\Models\ActivitySummaryRefresh;
 use App\Models\Organization;
+use App\Models\Task;
 use App\Models\TimeEntry;
 use App\Models\TrackingSession;
 use App\Models\TrackingSessionPeriod;
@@ -145,4 +146,23 @@ test('a failure to queue the refresh never fails the write that triggered it', f
 
     expect($organization->run(fn() => Activity::query()->where('captured_at', '2026-10-20 12:00:00')->exists()))->toBeTrue();
     Log::shouldHaveReceived('error')->once();
+});
+
+test('deleting a task drops its samples from the summary', function (): void {
+    ['owner' => $owner, 'organization' => $organization, 'project' => $apollo] = reportsOrganization();
+    $person                                                                    = reportsMember($organization, 'Tia Task');
+    $kept                                                                      = baselineSession($organization, $person, $apollo);
+    $dropped                                                                   = baselineSession($organization, $person, $apollo);
+
+    trackActivity($kept, '2026-10-20 09:00', 60, 80);
+    trackActivity($dropped, '2026-10-20 11:00', 60, 20);
+    summarizeActivityUntil($organization, '2026-10-29 14:45:00');
+
+    $organization->run(fn() => Task::query()->findOrFail($dropped->task_id)->delete());
+
+    $row = reportsOverviewPeople(reportsOverview($owner, ['period' => 'last-week']))['Tia Task'];
+
+    expect($row['activityPercent'])->toBe(80)
+        ->and($row['idleSeconds'])->toBe(720)
+        ->and(pendingRefreshes($organization))->toBeEmpty();
 });

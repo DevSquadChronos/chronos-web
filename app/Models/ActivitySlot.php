@@ -19,7 +19,7 @@ use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
  * @property Carbon $slot_start
  * @property int $project_id
  * @property bool $covered
- * @property int $covering_project_id
+ * @property string $covering_projects
  * @property bool $in_timer_period
  * @property int $samples
  * @property int $activity_sum
@@ -27,7 +27,7 @@ use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
  * @property int $zero_samples
  * @property int $meeting_samples
  */
-#[Fillable(['user_id', 'slot_start', 'project_id', 'covered', 'covering_project_id', 'in_timer_period', 'samples', 'activity_sum', 'idle_units', 'zero_samples', 'meeting_samples'])]
+#[Fillable(['user_id', 'slot_start', 'project_id', 'covered', 'covering_projects', 'in_timer_period', 'samples', 'activity_sum', 'idle_units', 'zero_samples', 'meeting_samples'])]
 class ActivitySlot extends Model
 {
     use BelongsToTenant;
@@ -61,14 +61,22 @@ class ActivitySlot extends Model
     }
 
     /**
+     * Samples inside an entry on any of the projects; `covering_projects` lists every covering entry's project as `,3,7,`.
+     *
      * @param ?array<int, int> $projectIds
-     * @return array{literal-string, list<int>}
+     * @return array{literal-string, list<string>}
      */
     public static function coveredBy(?array $projectIds): array
     {
-        [$condition, $bindings] = self::inProjects('covering_project_id', $projectIds);
+        if ($projectIds === null) {
+            return ['covered = 1', []];
+        }
 
-        return ["covered = 1 AND {$condition}", $bindings];
+        if ($projectIds === []) {
+            return ['1 = 0', []];
+        }
+
+        return ['covered = 1 AND covering_projects REGEXP ?', [',(' . implode('|', array_map(intval(...), $projectIds)) . '),']];
     }
 
     public static function slotStart(CarbonInterface $instant): CarbonImmutable

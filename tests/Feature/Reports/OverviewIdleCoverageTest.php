@@ -149,3 +149,23 @@ test('under a project filter only that project\'s samples inside that project\'s
     expect($filtered['idleSeconds'])->toBe(300)
         ->and($unfiltered['idleSeconds'])->toBe(720);
 });
+
+test('a sample covered by entries on two projects is idle under either project\'s filter, counted once', function (bool $summarized): void {
+    ['owner' => $owner, 'organization' => $organization, 'project' => $alpha, 'person' => $person, 'session' => $session] = idleCoveragePerson();
+
+    $beta = $organization->run(fn() => Project::factory()->create(['name' => 'Beta']));
+
+    reportsTrack($organization, $person, $alpha, '2026-10-20 10:00:00', 7200);
+    reportsTrack($organization, $person, $beta, '2026-10-20 10:30:00', 900);
+    reportsSamples($organization, $session, '2026-10-20 10:00:00', mouse: 0, count: 120);
+
+    if ($summarized) {
+        summarizeActivityUntil($organization, '2026-10-29 14:45:00');
+    }
+
+    $idleUnder = fn(array $projectIds): int => reportsOverviewPeople(reportsOverview($owner, ['period' => 'last-week', 'project' => $projectIds]))['Ivy Idle']['idleSeconds'];
+
+    expect($idleUnder([$alpha->id]))->toBe(7200)
+        ->and($idleUnder([$alpha->id, $beta->id]))->toBe(7200)
+        ->and(idleCoverageRow($owner)['idleSeconds'])->toBe(7200);
+})->with(['live' => false, 'summary' => true]);

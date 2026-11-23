@@ -21,18 +21,18 @@ class ActivityHourFactory extends Factory
         $peak    = fake()->numberBetween(0, 100);
 
         return [
-            'organization_id'     => fn() => $this->currentOrganizationId(),
-            'user_id'             => User::factory(),
-            'slot_start'          => Carbon::today()->addHours(fake()->numberBetween(8, 18)),
-            'project_id'          => 0,
-            'covered'             => true,
-            'covering_project_id' => 0,
-            'in_timer_period'     => true,
-            'samples'             => $samples,
-            'activity_sum'        => $peak * $samples,
-            'idle_units'          => (100 - $peak) * $samples,
-            'zero_samples'        => $peak === 0 ? $samples : 0,
-            'meeting_samples'     => 0,
+            'organization_id'   => fn() => $this->currentOrganizationId(),
+            'user_id'           => User::factory(),
+            'slot_start'        => Carbon::today()->addHours(fake()->numberBetween(8, 18)),
+            'project_id'        => 0,
+            'covered'           => true,
+            'covering_projects' => '',
+            'in_timer_period'   => true,
+            'samples'           => $samples,
+            'activity_sum'      => $peak * $samples,
+            'idle_units'        => (100 - $peak) * $samples,
+            'zero_samples'      => $peak === 0 ? $samples : 0,
+            'meeting_samples'   => 0,
         ];
     }
 }
