@@ -10,6 +10,7 @@ import SectionEmptyState from '@/components/dashboard/section-empty-state';
 import PageHeader from '@/components/page-header';
 import PaginationFooter from '@/components/pagination-footer';
 import SecurityEventsTable from '@/components/security/security-events-table';
+import SecurityExportLink from '@/components/security/security-export-link';
 import SecurityToolbar from '@/components/security/security-toolbar';
 import { Button } from '@/components/ui/button';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
@@ -179,7 +180,16 @@ export default function Security({
             <Head title="Security" />
 
             <div className="flex flex-col gap-4">
-                <PageHeader title="Security" description={description} />
+                <PageHeader
+                    title="Security"
+                    description={description}
+                    actions={
+                        <SecurityExportLink
+                            organization={organization.slug}
+                            filters={filters}
+                        />
+                    }
+                />
 
                 <SecurityToolbar
                     filters={filters}

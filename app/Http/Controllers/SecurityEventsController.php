@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace App\Http\Controllers;
 
 use App\Actions\Security\ChangeSecurityEventStatus;
+use App\Actions\Security\ExportSecurityEvents;
 use App\Actions\Security\ListSecurityEvents;
 use App\DTO\Dashboard\DashboardWindowDTO;
 use App\Enums\SecurityEventSeverity;
@@ -18,6 +19,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class SecurityEventsController
 {
@@ -39,6 +41,11 @@ class SecurityEventsController
             'people'     => fn() => $this->people(),
             'timezone'   => $filters->window->timezone,
         ]);
+    }
+
+    public function export(IndexRequest $request, ExportSecurityEvents $exportSecurityEvents): StreamedResponse
+    {
+        return $exportSecurityEvents->handle($request->filters());
     }
 
     public function update(UpdateStatusRequest $request, SuspiciousActivityEvent $event, ChangeSecurityEventStatus $changeSecurityEventStatus): RedirectResponse

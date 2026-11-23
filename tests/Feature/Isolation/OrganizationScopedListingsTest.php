@@ -265,3 +265,21 @@ test('the security page only lists and counts the current organization events', 
             ->where('summary.open', 1)
             ->where('people', [['value' => (string) $own->user_id, 'label' => $own->user->name]]));
 });
+
+test('the security export never includes another organization events', function (): void {
+    $owner = User::factory()->withOrganization()->create();
+    $a     = $owner->currentOrganization;
+
+    $b = User::factory()->withOrganization()->create()->currentOrganization;
+
+    $a->run(fn() => SuspiciousActivityEvent::factory()->externalDevice()->subject('OWN-DRIVE')->at(now()->subHour())->create());
+    $b->run(fn() => SuspiciousActivityEvent::factory()->count(3)->externalDevice()->subject('FOREIGN-DRIVE')->at(now()->subHour())->create());
+
+    $content = actingAs($owner)
+        ->get(route('security.export', ['organization' => $a->slug]))
+        ->assertOk()
+        ->streamedContent();
+
+    expect($content)->toContain('OWN-DRIVE')
+        ->and($content)->not->toContain('FOREIGN-DRIVE');
+});

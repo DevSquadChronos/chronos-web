@@ -179,5 +179,6 @@ Route::prefix('alerts')->as('alerts.')->group(function () {
 
 Route::prefix('security')->as('security.')->group(function () {
     Route::get('/', [SecurityEventsController::class, 'index'])->name('index');
+    Route::get('/export', [SecurityEventsController::class, 'export'])->middleware('throttle:10,1')->name('export');
     Route::patch('/events/{event}', [SecurityEventsController::class, 'update'])->name('events.update');
 });
