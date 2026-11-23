@@ -16,6 +16,7 @@ enum OrganizationPermission: string
     case ViewAdminDashboard  = 'view admin dashboard';
     case ViewTeamDashboard   = 'view team dashboard';
     case ViewUserDashboard   = 'view user dashboard';
+    case ViewSecurityEvents  = 'view security events';
 
     public function label(): string
     {
@@ -30,6 +31,7 @@ enum OrganizationPermission: string
             self::ViewAdminDashboard  => 'View admin dashboard',
             self::ViewTeamDashboard   => 'View team dashboard',
             self::ViewUserDashboard   => 'View user dashboard',
+            self::ViewSecurityEvents  => 'View security events',
         };
     }
 
@@ -46,6 +48,7 @@ enum OrganizationPermission: string
             self::ViewAdminDashboard  => 'View organization-wide time and activity',
             self::ViewTeamDashboard   => "View and compare the team's time and activity",
             self::ViewUserDashboard   => 'View their own time and activity',
+            self::ViewSecurityEvents  => 'Review suspicious activity on tracked computers',
         };
     }
 }

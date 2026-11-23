@@ -3,15 +3,19 @@
 declare(strict_types = 1);
 
 use App\Actions\SuspiciousActivity\RecordSuspiciousActivityOccurrence;
+use App\Enums\SecurityEventSeverity;
+use App\Enums\SecurityEventStatus;
 use App\Enums\SuspiciousActivityPattern;
+use App\Enums\SuspiciousCommandRule;
 use App\Models\Organization;
 use App\Models\SuspiciousActivityEvent;
 use App\Models\SuspiciousActivityOccurrence;
 use App\Models\User;
+use App\Support\DefaultOrganizationRoles;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Str;
 
-function recordSuspiciousOccurrence(User $member, SuspiciousActivityPattern $pattern, string $occurredAt, ?string $clientEventId = null, ?array $details = null): void
+function recordSuspiciousOccurrence(User $member, SuspiciousActivityPattern $pattern, string $occurredAt, ?string $clientEventId = null, ?array $details = null, ?string $subject = null): void
 {
     app(RecordSuspiciousActivityOccurrence::class)->handle(
         $member->id,
@@ -19,6 +23,7 @@ function recordSuspiciousOccurrence(User $member, SuspiciousActivityPattern $pat
         $clientEventId ?? Str::uuid()->toString(),
         CarbonImmutable::parse($occurredAt),
         $details,
+        $subject,
     );
 }
 
@@ -149,5 +154,105 @@ test('details are stored encrypted and never serialized', function (): void {
         expect($occurrence->details)->toBe(['command' => 'cat ~/.ssh/id_rsa'])
             ->and($occurrence->toArray())->not->toHaveKey('details')
             ->and(SuspiciousActivityOccurrence::query()->toBase()->value('details'))->not->toContain('id_rsa');
+    });
+});
+
+test('a new event stores the severity and rule of its trigger and starts open', function (): void {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+
+    $organization->run(function () use ($member): void {
+        recordSuspiciousOccurrence($member, SuspiciousActivityPattern::SuspiciousCommand, '2026-11-10 10:00:00', details: ['rule' => 'chronos_tampering', 'command' => 'launchctl unload chronos']);
+
+        $event = SuspiciousActivityEvent::query()->sole();
+
+        expect($event->severity)->toBe(SecurityEventSeverity::High)
+            ->and($event->command_rule)->toBe(SuspiciousCommandRule::ChronosTampering)
+            ->and($event->subject)->toBeNull()
+            ->and($event->status)->toBe(SecurityEventStatus::Open);
+    });
+});
+
+test('a new event stores the subject it was reported with', function (): void {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+
+    $organization->run(function () use ($member): void {
+        recordSuspiciousOccurrence($member, SuspiciousActivityPattern::ExternalDevice, '2026-11-10 10:00:00', subject: 'KINGSTON');
+
+        $event = SuspiciousActivityEvent::query()->sole();
+
+        expect($event->subject)->toBe('KINGSTON')
+            ->and($event->severity)->toBe(SecurityEventSeverity::High)
+            ->and($event->command_rule)->toBeNull();
+    });
+});
+
+test('a command with an unknown rule is medium severity with no rule', function (): void {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+
+    $organization->run(function () use ($member): void {
+        recordSuspiciousOccurrence($member, SuspiciousActivityPattern::SuspiciousCommand, '2026-11-10 10:00:00', details: ['rule' => 'something_new']);
+
+        $event = SuspiciousActivityEvent::query()->sole();
+
+        expect($event->severity)->toBe(SecurityEventSeverity::Medium)
+            ->and($event->command_rule)->toBeNull();
+    });
+});
+
+test('a more severe trigger merged into the event raises its severity and takes over the rule', function (): void {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+
+    $organization->run(function () use ($member): void {
+        recordSuspiciousOccurrence($member, SuspiciousActivityPattern::SuspiciousCommand, '2026-11-10 10:00:00', details: ['rule' => 'history_tampering']);
+        recordSuspiciousOccurrence($member, SuspiciousActivityPattern::SuspiciousCommand, '2026-11-10 10:01:00', details: ['rule' => 'chronos_tampering']);
+
+        $event = SuspiciousActivityEvent::query()->sole();
+
+        expect($event->occurrences)->toBe(2)
+            ->and($event->severity)->toBe(SecurityEventSeverity::High)
+            ->and($event->command_rule)->toBe(SuspiciousCommandRule::ChronosTampering);
+    });
+});
+
+test('a less severe trigger merged into the event changes neither severity nor rule', function (): void {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+
+    $organization->run(function () use ($member): void {
+        recordSuspiciousOccurrence($member, SuspiciousActivityPattern::SuspiciousCommand, '2026-11-10 10:00:00', details: ['rule' => 'chronos_tampering']);
+        recordSuspiciousOccurrence($member, SuspiciousActivityPattern::SuspiciousCommand, '2026-11-10 10:01:00', details: ['rule' => 'history_tampering']);
+
+        $event = SuspiciousActivityEvent::query()->sole();
+
+        expect($event->severity)->toBe(SecurityEventSeverity::High)
+            ->and($event->command_rule)->toBe(SuspiciousCommandRule::ChronosTampering);
+    });
+});
+
+test('a trigger merged into a reviewed event keeps it reviewed', function (): void {
+    $organization = Organization::factory()->create();
+    $member       = activeMemberOf($organization);
+    $reviewer     = activeMemberOf($organization, DefaultOrganizationRoles::ADMIN);
+
+    $organization->run(function () use ($member, $reviewer): void {
+        recordSuspiciousOccurrence($member, SuspiciousActivityPattern::ArtificialActivity, '2026-11-10 10:00:00');
+
+        SuspiciousActivityEvent::query()->sole()->forceFill([
+            'status'            => SecurityEventStatus::Reviewed,
+            'status_changed_by' => $reviewer->id,
+            'status_changed_at' => now(),
+        ])->save();
+
+        recordSuspiciousOccurrence($member, SuspiciousActivityPattern::ArtificialActivity, '2026-11-10 10:01:00');
+
+        $event = SuspiciousActivityEvent::query()->sole();
+
+        expect($event->occurrences)->toBe(2)
+            ->and($event->status)->toBe(SecurityEventStatus::Reviewed)
+            ->and($event->status_changed_by)->toBe($reviewer->id);
     });
 });

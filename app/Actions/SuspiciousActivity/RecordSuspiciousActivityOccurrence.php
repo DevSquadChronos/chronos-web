@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace App\Actions\SuspiciousActivity;
 
 use App\Enums\SuspiciousActivityPattern;
+use App\Enums\SuspiciousCommandRule;
 use App\Models\Organization;
 use App\Models\SuspiciousActivityEvent;
 use App\Models\SuspiciousActivityOccurrence;
@@ -17,7 +18,8 @@ use Illuminate\Support\Facades\DB;
  * person and pattern that started less than one de-duplication window away, before or after it, so a late upload
  * still lands in the right event; otherwise it starts a new one. Replaying a client event id records nothing. The
  * cache lock keeps two parallel triggers from each opening an event, and the row lock on the matched event keeps a
- * merge from overwriting another one even if the cache lock expires.
+ * merge from overwriting another one even if the cache lock expires. A merged trigger only ever raises the event's
+ * severity, taking over its command rule when it does, and never touches the review status.
  */
 class RecordSuspiciousActivityOccurrence
 {
@@ -26,13 +28,13 @@ class RecordSuspiciousActivityOccurrence
     private const int LOCK_WAIT_SECONDS = 5;
 
     /** @param array<string, string|null>|null $details */
-    public function handle(int $userId, SuspiciousActivityPattern $pattern, string $clientEventId, CarbonImmutable $occurredAt, ?array $details = null): ?SuspiciousActivityEvent
+    public function handle(int $userId, SuspiciousActivityPattern $pattern, string $clientEventId, CarbonImmutable $occurredAt, ?array $details = null, ?string $subject = null): ?SuspiciousActivityEvent
     {
         /** @var Organization $organization */
         $organization = tenant();
 
         return Cache::lock("suspicious-activity:{$organization->id}:{$userId}:{$pattern->value}", self::LOCK_SECONDS)
-            ->block(self::LOCK_WAIT_SECONDS, fn(): ?SuspiciousActivityEvent => DB::transaction(function () use ($userId, $pattern, $clientEventId, $occurredAt, $details): ?SuspiciousActivityEvent {
+            ->block(self::LOCK_WAIT_SECONDS, fn(): ?SuspiciousActivityEvent => DB::transaction(function () use ($userId, $pattern, $clientEventId, $occurredAt, $details, $subject): ?SuspiciousActivityEvent {
                 $replayed = SuspiciousActivityOccurrence::query()
                     ->where('user_id', $userId)
                     ->where('pattern', $pattern)
@@ -43,7 +45,8 @@ class RecordSuspiciousActivityOccurrence
                     return null;
                 }
 
-                $event = $this->eventFor($userId, $pattern, $occurredAt);
+                $rule  = SuspiciousCommandRule::tryFrom((string) ($details['rule'] ?? ''));
+                $event = $this->eventFor($userId, $pattern, $occurredAt, $rule, $subject);
 
                 SuspiciousActivityOccurrence::query()->create([
                     'user_id'                      => $userId,
@@ -58,9 +61,10 @@ class RecordSuspiciousActivityOccurrence
             }));
     }
 
-    private function eventFor(int $userId, SuspiciousActivityPattern $pattern, CarbonImmutable $occurredAt): SuspiciousActivityEvent
+    private function eventFor(int $userId, SuspiciousActivityPattern $pattern, CarbonImmutable $occurredAt, ?SuspiciousCommandRule $rule, ?string $subject): SuspiciousActivityEvent
     {
-        $window = (int) config('tracking.suspicious_activity_dedup_seconds');
+        $window   = (int) config('tracking.suspicious_activity_dedup_seconds');
+        $severity = $pattern->severity($rule);
 
         $event = SuspiciousActivityEvent::query()
             ->where('user_id', $userId)
@@ -76,15 +80,23 @@ class RecordSuspiciousActivityOccurrence
             return SuspiciousActivityEvent::query()->create([
                 'user_id'          => $userId,
                 'pattern'          => $pattern,
+                'severity'         => $severity,
+                'command_rule'     => $rule,
+                'subject'          => $subject,
                 'started_at'       => $occurredAt,
                 'last_occurred_at' => $occurredAt,
             ]);
         }
 
+        $raisesSeverity = $severity->value > $event->severity->value;
+
         $event->update([
             'occurrences'      => $event->occurrences + 1,
             'started_at'       => $occurredAt->min($event->started_at),
             'last_occurred_at' => $occurredAt->max($event->last_occurred_at),
+            'severity'         => $raisesSeverity ? $severity : $event->severity,
+            'command_rule'     => $raisesSeverity ? $rule : $event->command_rule,
+            'subject'          => $event->subject ?? $subject,
         ]);
 
         return $event;

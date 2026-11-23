@@ -3,6 +3,7 @@
 declare(strict_types = 1);
 
 use App\Enums\GitRemoteAction;
+use App\Enums\SecurityEventSeverity;
 use App\Enums\SuspiciousActivityPattern;
 use App\Jobs\RecordGitRemoteEvent;
 use App\Models\GitRemoteEvent;
@@ -393,6 +394,8 @@ test('every git remote change is recorded as suspicious activity', function (arr
         expect($event->pattern)->toBe(SuspiciousActivityPattern::GitRemoteChanged)
             ->and($event->user_id)->toBe($member->id)
             ->and($event->started_at->utc()->toIso8601String())->toBe('2026-10-14T13:21:44+00:00')
+            ->and($event->subject)->toBe('origin')
+            ->and($event->severity)->toBe(SecurityEventSeverity::Low)
             ->and(SuspiciousActivityOccurrence::query()->sole()->client_event_id)->toBe($payload['client_event_id']);
     });
 })->with([

@@ -46,6 +46,7 @@ class DefaultOrganizationRoles
                     OrganizationPermission::ManageTeamTime,
                     OrganizationPermission::ViewTeamScreencasts,
                     OrganizationPermission::ViewAdminDashboard,
+                    OrganizationPermission::ViewSecurityEvents,
                 ],
             ],
             self::MANAGER => [
