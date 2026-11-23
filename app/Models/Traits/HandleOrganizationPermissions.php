@@ -7,6 +7,7 @@ namespace App\Models\Traits;
 use App\Enums\OrganizationPermission;
 use App\Models\Organization;
 use App\Models\Role;
+use App\Support\DefaultOrganizationRoles;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Cache;
 use Stancl\Tenancy\Database\ParentModelScope;
@@ -77,6 +78,24 @@ trait HandleOrganizationPermissions
             );
 
         return in_array($permission->value, $permissions, true);
+    }
+
+    /**
+     * Whether this user may hand the given role to someone else. Holders of ManageRoles may assign any
+     * role but Owner, since they can already edit those roles; everyone else may only assign a role
+     * whose permissions they already hold, so nobody grants more than they have.
+     */
+    public function canAssignRole(Organization $organization, Role $role): bool
+    {
+        if ($role->slug === DefaultOrganizationRoles::OWNER) {
+            return false;
+        }
+
+        if ($this->hasOrganizationPermission($organization, OrganizationPermission::ManageRoles)) {
+            return true;
+        }
+
+        return array_diff($role->permissionKeys(), $this->resolveOrganizationPermissions($organization)) === [];
     }
 
     /** @return array<int, string> */

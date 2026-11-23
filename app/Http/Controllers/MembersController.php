@@ -22,7 +22,6 @@ use App\Models\OrganizationInvitation;
 use App\Models\OrganizationUser;
 use App\Models\Role;
 use App\Models\User;
-use App\Support\DefaultOrganizationRoles;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Collection;
@@ -46,11 +45,11 @@ class MembersController
         /** @var Collection<string, Role> $rolesBySlug */
         $rolesBySlug = $roles->keyBy('slug');
 
-        $assignableRoles = RoleOptionResource::collection(
-            $roles->reject(fn(Role $role) => $role->slug === DefaultOrganizationRoles::OWNER)->sortBy('slug')->values()
-        )->resolve();
-
         $actor = auth()->user();
+
+        $assignableRoles = RoleOptionResource::collection(
+            $roles->filter(fn(Role $role) => $actor->canAssignRole($organization, $role))->sortBy('slug')->values()
+        )->resolve();
 
         $membersFilters = $request->membersFilters();
         $pendingFilters = $request->pendingFilters();
