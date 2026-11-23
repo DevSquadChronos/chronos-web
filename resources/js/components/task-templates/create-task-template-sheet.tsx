@@ -16,6 +16,7 @@ import {
 } from '@/components/ui/sheet';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
+import { nextRowId } from '@/lib/row-id';
 import { store } from '@/routes/task-templates';
 
 type Props = {
@@ -25,11 +26,14 @@ type Props = {
 };
 
 type TaskRow = {
+    id: string;
     title: string;
     description: string;
 };
 
-const EMPTY_ROW: TaskRow = { title: '', description: '' };
+function emptyRow(): TaskRow {
+    return { id: nextRowId(), title: '', description: '' };
+}
 
 type Errors = Record<string, string>;
 
@@ -67,7 +71,7 @@ export default function CreateTaskTemplateSheet({
 }: Props) {
     const [name, setName] = useState('');
     const [description, setDescription] = useState('');
-    const [tasks, setTasks] = useState<TaskRow[]>([{ ...EMPTY_ROW }]);
+    const [tasks, setTasks] = useState<TaskRow[]>(() => [emptyRow()]);
     const [processing, setProcessing] = useState(false);
     const [errors, setErrors] = useState<Errors>({});
     const [nameError, setNameError] = useState<string | undefined>(undefined);
@@ -75,7 +79,7 @@ export default function CreateTaskTemplateSheet({
     function reset() {
         setName('');
         setDescription('');
-        setTasks([{ ...EMPTY_ROW }]);
+        setTasks([emptyRow()]);
         setErrors({});
         setNameError(undefined);
     }
@@ -101,7 +105,7 @@ export default function CreateTaskTemplateSheet({
     }
 
     function addTask() {
-        setTasks((current) => [...current, { ...EMPTY_ROW }]);
+        setTasks((current) => [...current, emptyRow()]);
     }
 
     function removeTask(index: number) {
@@ -215,7 +219,7 @@ export default function CreateTaskTemplateSheet({
                     <div className="grid gap-3">
                         {tasks.map((task, index) => (
                             <div
-                                key={index}
+                                key={task.id}
                                 className="grid gap-2 rounded-lg border p-3"
                             >
                                 <div className="flex items-center gap-2">
