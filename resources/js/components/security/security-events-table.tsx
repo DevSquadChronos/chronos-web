@@ -13,6 +13,7 @@ import type { SecurityEventRow as SecurityEvent } from '@/types/security';
 
 type Props = {
     readonly events: SecurityEvent[];
+    readonly organization: string;
     readonly timezone: string;
     readonly empty: ReactNode;
     readonly footer?: ReactNode;
@@ -20,6 +21,7 @@ type Props = {
 
 export default function SecurityEventsTable({
     events,
+    organization,
     timezone,
     empty,
     footer,
@@ -35,6 +37,7 @@ export default function SecurityEventsTable({
                 <col />
                 <col className="w-[22%]" />
                 <col className="w-[110px]" />
+                <col className="w-[56px]" />
             </colgroup>
             <TableHeader>
                 <TableRow>
@@ -47,6 +50,9 @@ export default function SecurityEventsTable({
                     <TableHead>Event</TableHead>
                     <TableHead>Person</TableHead>
                     <TableHead>Status</TableHead>
+                    <TableHead>
+                        <span className="sr-only">Actions</span>
+                    </TableHead>
                 </TableRow>
             </TableHeader>
             <TableBody>
@@ -54,6 +60,7 @@ export default function SecurityEventsTable({
                     <SecurityEventRow
                         key={event.id}
                         event={event}
+                        organization={organization}
                         timezone={timezone}
                     />
                 ))}

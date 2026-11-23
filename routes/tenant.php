@@ -179,4 +179,5 @@ Route::prefix('alerts')->as('alerts.')->group(function () {
 
 Route::prefix('security')->as('security.')->group(function () {
     Route::get('/', [SecurityEventsController::class, 'index'])->name('index');
+    Route::patch('/events/{event}', [SecurityEventsController::class, 'update'])->name('events.update');
 });

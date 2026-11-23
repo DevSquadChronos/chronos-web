@@ -1,5 +1,7 @@
+import { router } from '@inertiajs/react';
 import { Activity, Terminal, Usb } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import { toast } from 'sonner';
 import type {
     SecuritySeverity,
     SecurityStatus,
@@ -44,4 +46,24 @@ export function formatEventTime(instant: string, timezone: string): string {
         hour12: false,
         timeZone: timezone,
     }).format(new Date(instant));
+}
+
+const STATUS_RELOAD = ['events', 'summary', 'securityOpenEvents'];
+
+/** A status change reloads the rows, the header summary and the sidebar count; a failure shows an error toast and reloads them instead of opening the error page. */
+export function securityStatusVisit() {
+    const fail = () => {
+        toast.error("Couldn't update the event. Try again.");
+        router.reload({ only: STATUS_RELOAD });
+
+        return false;
+    };
+
+    return {
+        preserveScroll: true,
+        preserveState: true,
+        only: STATUS_RELOAD,
+        onHttpException: fail,
+        onNetworkError: fail,
+    };
 }

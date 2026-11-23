@@ -4,14 +4,17 @@ declare(strict_types = 1);
 
 namespace App\Http\Controllers;
 
+use App\Actions\Security\ChangeSecurityEventStatus;
 use App\Actions\Security\ListSecurityEvents;
 use App\DTO\Dashboard\DashboardWindowDTO;
 use App\Enums\SecurityEventSeverity;
 use App\Enums\SecurityEventStatus;
 use App\Enums\SuspiciousActivityPattern;
 use App\Http\Requests\Security\IndexRequest;
+use App\Http\Requests\Security\UpdateStatusRequest;
 use App\Models\SuspiciousActivityEvent;
 use Carbon\CarbonImmutable;
+use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -34,6 +37,17 @@ class SecurityEventsController
             'summary'    => fn() => $this->summary(),
             'timezone'   => $filters->window->timezone,
         ]);
+    }
+
+    public function update(UpdateStatusRequest $request, SuspiciousActivityEvent $event, ChangeSecurityEventStatus $changeSecurityEventStatus): RedirectResponse
+    {
+        $status = $request->status();
+
+        $changeSecurityEventStatus->handle($event, $status, $request->user());
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => $status->toastMessage()]);
+
+        return back();
     }
 
     /** @return array{all: int, command: int, device: int, pattern: int} */
