@@ -19,7 +19,7 @@ class OrganizationController
 
         try {
             DB::transaction(function () use ($request, $user, &$organization): void {
-                $organization = Organization::create($request->validated());
+                $organization = Organization::create($request->organizationAttributes());
 
                 $organization->addOwner($user);
             });

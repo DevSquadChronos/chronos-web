@@ -1,12 +1,14 @@
-import { Form, Head, useForm } from '@inertiajs/react';
+import { Form, Head, useForm, usePage } from '@inertiajs/react';
 import OrganizationController from '@/actions/App/Http/Controllers/Settings/OrganizationController';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
+import TimezoneCombobox from '@/components/time/timezone-combobox';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
+import { update as updateTimezone } from '@/routes/organization/timezone';
 import { update as updateTwoFactor } from '@/routes/organization/twoFactor';
 
 type Props = {
@@ -14,12 +16,19 @@ type Props = {
         name: string;
         slug: string;
         requireTwoFactor: boolean;
+        timezone: string;
     };
 };
 
 export default function General({ organization }: Props) {
+    const { can } = usePage().props;
+    const canUpdateTimezone = can.organization.updateTimezone;
+
     const twoFactorForm = useForm({
         require_two_factor: organization.requireTwoFactor,
+    });
+    const timezoneForm = useForm({
+        timezone: organization.timezone,
     });
 
     return (
@@ -135,6 +144,69 @@ export default function General({ organization }: Props) {
                         Save
                     </Button>
                 </div>
+            </form>
+
+            <form
+                className="mt-4 max-w-3xl space-y-4"
+                onSubmit={(event) => {
+                    event.preventDefault();
+
+                    if (!canUpdateTimezone) {
+                        return;
+                    }
+
+                    timezoneForm.put(
+                        updateTimezone.url({
+                            organization: organization.slug,
+                        }),
+                        { preserveScroll: true },
+                    );
+                }}
+            >
+                <Card>
+                    <CardContent>
+                        <div className="space-y-6">
+                            <Heading
+                                variant="small"
+                                title="Time zone"
+                                description="Hours and days across the organization are shown in this time zone"
+                            />
+
+                            <div className="grid gap-2">
+                                <Label htmlFor="timezone">Time zone</Label>
+                                <TimezoneCombobox
+                                    id="timezone"
+                                    value={timezoneForm.data.timezone}
+                                    organizationTimezone={organization.timezone}
+                                    onValueChange={(value) =>
+                                        timezoneForm.setData('timezone', value)
+                                    }
+                                    disabled={!canUpdateTimezone}
+                                />
+                                {!canUpdateTimezone && (
+                                    <p className="text-sm text-muted-foreground">
+                                        Only the organization owner can change
+                                        the time zone.
+                                    </p>
+                                )}
+                                <InputError
+                                    message={timezoneForm.errors.timezone}
+                                />
+                            </div>
+                        </div>
+                    </CardContent>
+                </Card>
+
+                {canUpdateTimezone && (
+                    <div className="flex justify-end">
+                        <Button
+                            disabled={timezoneForm.processing}
+                            data-test="update-timezone-button"
+                        >
+                            Save
+                        </Button>
+                    </div>
+                )}
             </form>
         </>
     );

@@ -17,7 +17,19 @@ class OrganizationStoreRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => $this->organizationNameRules($this->user()),
+            'name'     => $this->organizationNameRules($this->user()),
+            'timezone' => ['nullable', 'string', 'timezone'],
+        ];
+    }
+
+    /**
+     * @return array{name: string, timezone: string}
+     */
+    public function organizationAttributes(): array
+    {
+        return [
+            'name'     => $this->validated('name'),
+            'timezone' => $this->validated('timezone') ?? 'UTC',
         ];
     }
 }
