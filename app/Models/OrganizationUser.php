@@ -17,6 +17,7 @@ use Stancl\Tenancy\Database\TenantScope;
  * @property int $organization_id
  * @property int $user_id
  * @property int $role_id
+ * @property ?string $time_doctor_id
  * @property ?string $expected_weekly_hours
  * @property ?CarbonImmutable $deactivated_at
  * @property ?CarbonImmutable $get_started_dismissed_at

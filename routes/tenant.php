@@ -27,6 +27,8 @@ use App\Http\Controllers\Settings\MonitoringController;
 use App\Http\Controllers\Settings\OrganizationController;
 use App\Http\Controllers\Settings\OrganizationTwoFactorController;
 use App\Http\Controllers\Settings\RolesController;
+use App\Http\Controllers\Settings\TimeDoctorImportController;
+use App\Http\Controllers\Settings\TimeDoctorIntegrationController;
 use App\Http\Controllers\Settings\WorkHoursController;
 use App\Http\Controllers\TaskTemplatesController;
 use App\Http\Controllers\TeamDashboardController;
@@ -109,6 +111,14 @@ Route::prefix('settings/integrations')->as('integrations.')->group(function () {
     Route::post('/external-api', [ExternalApiIntegrationController::class, 'store'])->middleware('throttle:10,1')->name('external-api.store');
     Route::put('/external-api', [ExternalApiIntegrationController::class, 'update'])->middleware('throttle:10,1')->name('external-api.update');
     Route::delete('/external-api', [ExternalApiIntegrationController::class, 'destroy'])->name('external-api.destroy');
+
+    Route::prefix('time-doctor')->as('time-doctor.')->group(function () {
+        Route::get('/', [TimeDoctorIntegrationController::class, 'show'])->name('show');
+        Route::post('/connect', [TimeDoctorIntegrationController::class, 'connect'])->name('connect');
+        Route::post('/company', [TimeDoctorIntegrationController::class, 'selectCompany'])->name('company');
+        Route::delete('/', [TimeDoctorIntegrationController::class, 'destroy'])->name('destroy');
+        Route::post('/imports', [TimeDoctorImportController::class, 'store'])->name('imports.store');
+    });
 });
 
 Route::prefix('roles')->as('roles.')->group(function () {

@@ -21,8 +21,10 @@ return new class extends Migration {
             $table->unsignedInteger('captured_seconds');
             $table->unsignedInteger('tracked_seconds');
             $table->dateTime('manually_adjusted_at', 3)->nullable();
+            $table->string('time_doctor_key', 64)->nullable();
             $table->timestamps(3);
             $table->softDeletes();
+            $table->unique(['organization_id', 'time_doctor_key']);
 
             $table->index(['organization_id', 'user_id', 'started_at']);
             $table->index(['organization_id', 'started_at']);
