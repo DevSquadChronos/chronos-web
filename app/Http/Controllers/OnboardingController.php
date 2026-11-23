@@ -32,7 +32,7 @@ class OnboardingController
 
         try {
             DB::transaction(function () use ($request, $user, &$organization): void {
-                $organization = Organization::create($request->organizationAttributes());
+                $organization = Organization::create($request->validated());
 
                 $organization->addOwner($user);
             });

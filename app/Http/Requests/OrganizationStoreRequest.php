@@ -11,6 +11,13 @@ class OrganizationStoreRequest extends FormRequest
 {
     use OrganizationValidationRules;
 
+    protected function prepareForValidation(): void
+    {
+        if (blank($this->input('timezone'))) {
+            $this->merge(['timezone' => 'UTC']);
+        }
+    }
+
     /**
      * @return array<string, array<int, mixed>>
      */
@@ -18,18 +25,7 @@ class OrganizationStoreRequest extends FormRequest
     {
         return [
             'name'     => $this->organizationNameRules($this->user()),
-            'timezone' => ['nullable', 'string', 'timezone'],
-        ];
-    }
-
-    /**
-     * @return array{name: string, timezone: string}
-     */
-    public function organizationAttributes(): array
-    {
-        return [
-            'name'     => $this->validated('name'),
-            'timezone' => $this->validated('timezone') ?? 'UTC',
+            'timezone' => ['required', 'string', 'timezone'],
         ];
     }
 }
