@@ -1,5 +1,11 @@
 import { router } from '@inertiajs/react';
-import { Check, MoreHorizontal, RotateCcw, X } from 'lucide-react';
+import {
+    CalendarDays,
+    Check,
+    MoreHorizontal,
+    RotateCcw,
+    X,
+} from 'lucide-react';
 import { useState } from 'react';
 import ExpandButton from '@/components/expand-button';
 import SecurityEventDetails from '@/components/security/security-event-details';
@@ -22,6 +28,7 @@ import {
     securityStatusVisit,
 } from '@/lib/security';
 import { update } from '@/routes/security/events';
+import { update as updateDay } from '@/routes/time/day';
 import type {
     SecurityEventRow as SecurityEvent,
     SecurityPageProps,
@@ -82,6 +89,15 @@ export default function SecurityEventRow({
             );
     };
 
+    const openDay = () => {
+        if (event.day !== null) {
+            router.put(updateDay({ organization }).url, event.day);
+        }
+    };
+
+    const hasActions = event.canChangeStatus || event.day !== null;
+    const firstName = event.person.name.split(' ')[0];
+
     return (
         <>
             <TableRow className="h-[60px] hover:bg-accent/60">
@@ -126,7 +142,7 @@ export default function SecurityEventRow({
                     <Badge variant={status.variant}>{status.label}</Badge>
                 </TableCell>
                 <TableCell className="py-3">
-                    {event.canChangeStatus && (
+                    {hasActions && (
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
                                 <Button
@@ -139,31 +155,38 @@ export default function SecurityEventRow({
                                 </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
-                                {event.status === 'open' ? (
-                                    <>
+                                {event.canChangeStatus &&
+                                    (event.status === 'open' ? (
+                                        <>
+                                            <DropdownMenuItem
+                                                onClick={() =>
+                                                    changeStatus('reviewed')
+                                                }
+                                            >
+                                                <Check aria-hidden="true" />
+                                                Mark as reviewed
+                                            </DropdownMenuItem>
+                                            <DropdownMenuItem
+                                                onClick={() =>
+                                                    changeStatus('dismissed')
+                                                }
+                                            >
+                                                <X aria-hidden="true" />
+                                                Dismiss
+                                            </DropdownMenuItem>
+                                        </>
+                                    ) : (
                                         <DropdownMenuItem
-                                            onClick={() =>
-                                                changeStatus('reviewed')
-                                            }
+                                            onClick={() => changeStatus('open')}
                                         >
-                                            <Check aria-hidden="true" />
-                                            Mark as reviewed
+                                            <RotateCcw aria-hidden="true" />
+                                            Reopen
                                         </DropdownMenuItem>
-                                        <DropdownMenuItem
-                                            onClick={() =>
-                                                changeStatus('dismissed')
-                                            }
-                                        >
-                                            <X aria-hidden="true" />
-                                            Dismiss
-                                        </DropdownMenuItem>
-                                    </>
-                                ) : (
-                                    <DropdownMenuItem
-                                        onClick={() => changeStatus('open')}
-                                    >
-                                        <RotateCcw aria-hidden="true" />
-                                        Reopen
+                                    ))}
+                                {event.day !== null && (
+                                    <DropdownMenuItem onClick={openDay}>
+                                        <CalendarDays aria-hidden="true" />
+                                        {`Open ${firstName}'s day`}
                                     </DropdownMenuItem>
                                 )}
                             </DropdownMenuContent>

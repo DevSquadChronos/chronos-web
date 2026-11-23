@@ -3,9 +3,11 @@
 declare(strict_types = 1);
 
 use App\Enums\GitRemoteAction;
+use App\Enums\OrganizationPermission;
 use App\Enums\SuspiciousCommandRule;
 use App\Models\GitRemoteEvent;
 use App\Models\Organization;
+use App\Models\Role;
 use App\Models\SuspiciousActivityEvent;
 use App\Models\SuspiciousActivityOccurrence;
 use App\Models\UsbDeviceEvent;
@@ -66,7 +68,7 @@ test('the security page lists the last 7 days of events newest first', function 
                 'statusChangedAt' => null,
                 'computer'        => null,
                 'details'         => [],
-                'dayUrl'          => null,
+                'day'             => ['member' => $member->id, 'date' => '2026-11-23'],
                 'canChangeStatus' => true,
             ])
             ->where('events.data.1.title', 'Chronos stopped or removed')
@@ -506,4 +508,44 @@ test('the person filter offers everyone with events, including people no longer 
             ['value' => (string) $removed->id, 'label' => 'Ada'],
             ['value' => (string) $current->id, 'label' => 'Bea'],
         ]));
+});
+
+test('the person\'s day is the event date in that person\'s timezone', function (): void {
+    [$owner, $organization] = securityOwner();
+    $member                 = activeMemberOf($organization);
+    $member->update(['timezone' => 'America/Sao_Paulo']);
+
+    $event = $organization->run(fn() => SuspiciousActivityEvent::factory()->by($member)->at(CarbonImmutable::parse('2026-11-20 02:00:00', 'UTC'))->create());
+
+    expect(securityRow($owner, $organization, $event->id)['day'])->toBe(['member' => $member->id, 'date' => '2026-11-19']);
+});
+
+test('the person\'s day is not offered when the viewer cannot see that person\'s time', function (string $case): void {
+    [$owner, $organization] = securityOwner();
+    $admin                  = activeMemberOf($organization, DefaultOrganizationRoles::ADMIN);
+    $admin->forceFill(['current_organization_id' => $organization->id])->save();
+    $removed = activeMemberOf($organization);
+
+    $event = $organization->run(fn() => SuspiciousActivityEvent::factory()->by($case === 'owner' ? $owner : $removed)->at(now()->subHour())->create());
+
+    if ($case === 'removed') {
+        $organization->users()->detach($removed);
+    }
+
+    expect(securityRow($admin, $organization, $event->id)['day'])->toBeNull();
+})->with([
+    'an owner, whose time a workspace admin cannot see' => ['owner'],
+    'a person who left the organization'                => ['removed'],
+]);
+
+test('the person\'s day is not offered to a role without team time access', function (): void {
+    [$owner, $organization] = securityOwner();
+    $member                 = activeMemberOf($organization);
+    $role                   = $organization->run(fn() => Role::factory()->withPermissions(OrganizationPermission::ViewSecurityEvents)->create());
+    $reviewer               = User::factory()->create(['current_organization_id' => $organization->id, 'timezone' => 'UTC']);
+    $organization->users()->attach($reviewer, ['role_id' => $role->id]);
+
+    $event = $organization->run(fn() => SuspiciousActivityEvent::factory()->by($member)->at(now()->subHour())->create());
+
+    expect(securityRow($reviewer, $organization, $event->id)['day'])->toBeNull();
 });

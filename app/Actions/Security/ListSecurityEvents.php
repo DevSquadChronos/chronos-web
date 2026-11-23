@@ -4,9 +4,11 @@ declare(strict_types = 1);
 
 namespace App\Actions\Security;
 
+use App\Actions\TimeEntries\ResolveVisibleMembers;
 use App\DTO\Security\SecurityFiltersDTO;
 use App\Enums\SuspiciousActivityPattern;
 use App\Models\GitRemoteEvent;
+use App\Models\Organization;
 use App\Models\SuspiciousActivityEvent;
 use App\Models\SuspiciousActivityOccurrence;
 use App\Models\UsbDeviceEvent;
@@ -18,6 +20,8 @@ use Illuminate\Support\Str;
 
 class ListSecurityEvents
 {
+    public function __construct(private readonly ResolveVisibleMembers $resolveVisibleMembers) {}
+
     private const int PER_PAGE = 25;
 
     private const array BYTE_UNITS = ['B', 'KB', 'MB', 'GB', 'TB'];
@@ -45,18 +49,23 @@ class ListSecurityEvents
         $usbDevices = $this->usbDevices($pageEvents);
         $gitRemotes = $this->gitRemotes($pageEvents);
 
+        /** @var Organization $organization */
+        $organization   = tenant();
+        $visibleMembers = $this->resolveVisibleMembers->handle($organization, $viewer)?->pluck('id')->all() ?? [];
+
         return $events
             ->onEachSide(1)
             ->withQueryString()
-            ->through(fn(SuspiciousActivityEvent $event) => $this->row($event, $viewer, $usbDevices, $gitRemotes));
+            ->through(fn(SuspiciousActivityEvent $event) => $this->row($event, $viewer, $usbDevices, $gitRemotes, $visibleMembers));
     }
 
     /**
      * @param SupportCollection<string, UsbDeviceEvent> $usbDevices
      * @param SupportCollection<string, GitRemoteEvent> $gitRemotes
+     * @param array<int, int> $visibleMembers
      * @return array<string, mixed>
      */
-    private function row(SuspiciousActivityEvent $event, User $viewer, SupportCollection $usbDevices, SupportCollection $gitRemotes): array
+    private function row(SuspiciousActivityEvent $event, User $viewer, SupportCollection $usbDevices, SupportCollection $gitRemotes, array $visibleMembers): array
     {
         $reportKey = $this->reportKey($event);
 
@@ -79,7 +88,9 @@ class ListSecurityEvents
                 SuspiciousActivityPattern::GitRemoteChanged   => $this->gitRemoteDetails($gitRemotes->get($reportKey)),
                 SuspiciousActivityPattern::ArtificialActivity => $this->reportedDetails($this->earliestTrigger($event)->details ?? []),
             },
-            'dayUrl'          => null,
+            'day' => in_array($event->user_id, $visibleMembers, true)
+                ? ['member' => $event->user_id, 'date' => $event->started_at->setTimezone($event->user->resolvedTimezone())->toDateString()]
+                : null,
             'canChangeStatus' => $event->user_id !== $viewer->id,
         ];
     }

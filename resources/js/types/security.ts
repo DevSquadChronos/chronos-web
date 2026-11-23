@@ -33,7 +33,7 @@ export type SecurityEventRow = {
     statusChangedAt: string | null;
     computer: string | null;
     details: SecurityDetail[];
-    dayUrl: string | null;
+    day: { member: number; date: string } | null;
     canChangeStatus: boolean;
 };
 
