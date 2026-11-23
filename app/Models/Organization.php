@@ -26,6 +26,7 @@ use Stancl\Tenancy\Database\TenantScope;
  * @property int $id
  * @property string $name
  * @property string $slug
+ * @property string $timezone
  * @property string $expected_weekly_hours
  * @property CarbonInterface|null $two_factor_required_at
  * @property array<string, mixed>|null $data
@@ -33,7 +34,7 @@ use Stancl\Tenancy\Database\TenantScope;
  * @property Carbon|null $updated_at
  * @property-read OrganizationUser $pivot
  */
-#[Fillable(['name', 'expected_weekly_hours'])]
+#[Fillable(['name', 'expected_weekly_hours', 'timezone'])]
 class Organization extends Tenant
 {
     use HasDataColumn;
@@ -78,7 +79,7 @@ class Organization extends Tenant
     /** @return array<int, string> */
     public static function getCustomColumns(): array
     {
-        return ['id', 'name', 'slug', 'expected_weekly_hours', 'two_factor_required_at', 'created_at', 'updated_at'];
+        return ['id', 'name', 'slug', 'timezone', 'expected_weekly_hours', 'two_factor_required_at', 'created_at', 'updated_at'];
     }
 
     /** @return array<string, string> */
@@ -92,6 +93,28 @@ class Organization extends Tenant
     public function expectedWeeklyHours(): float
     {
         return (float) $this->expected_weekly_hours;
+    }
+
+    /**
+     * The organization's IANA timezone: the single source of truth for how its
+     * dates and hours are displayed and grouped. Falls back to UTC when the
+     * stored value is not a valid identifier.
+     */
+    public function resolvedTimezone(): string
+    {
+        return in_array($this->timezone, timezone_identifiers_list(), true) ? $this->timezone : 'UTC';
+    }
+
+    /**
+     * The timezone of the organization tenancy is initialized for, or UTC
+     * outside tenant context. Use from request or API code that has no
+     * Organization instance at hand.
+     */
+    public static function currentTimezone(): string
+    {
+        $organization = tenant();
+
+        return $organization instanceof self ? $organization->resolvedTimezone() : 'UTC';
     }
 
     public function requiresTwoFactor(): bool

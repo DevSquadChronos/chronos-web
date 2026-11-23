@@ -45,6 +45,11 @@ class OrganizationPolicy
             || $user->hasOrganizationPermission($organization, OrganizationPermission::ManageOrganization);
     }
 
+    public function updateTimezone(User $user, Organization $organization): bool
+    {
+        return $user->isOwnerOf($organization);
+    }
+
     public function manageIntegrations(User $user, Organization $organization): bool
     {
         return in_array(

@@ -61,11 +61,14 @@ class User extends Authenticatable implements MustVerifyEmail
     use Notifiable;
     use TwoFactorAuthenticatable;
 
+    /**
+     * The user's own timezone, or the organization's when none is stored.
+     */
     public function resolvedTimezone(): string
     {
         return $this->timezone !== null && in_array($this->timezone, timezone_identifiers_list(), true)
             ? $this->timezone
-            : 'UTC';
+            : Organization::currentTimezone();
     }
 
     public function firstName(): string
