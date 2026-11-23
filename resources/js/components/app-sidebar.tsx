@@ -49,6 +49,7 @@ import type { Organization } from '@/types';
 type PageProps = {
     organizations: Organization[];
     currentOrganizationId: number | null;
+    securityOpenEvents: number | null;
     can: {
         organization: {
             manageRoles: boolean;
@@ -65,7 +66,7 @@ type PageProps = {
 };
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
-    const { organizations, currentOrganizationId, can } =
+    const { organizations, currentOrganizationId, securityOpenEvents, can } =
         usePage<PageProps>().props;
     const currentOrganization = organizations.find(
         (organization) => organization.id === currentOrganizationId,
@@ -119,6 +120,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                                 organization: currentOrganization.slug,
                             }).url,
                             icon: ShieldAlert,
+                            badge: securityOpenEvents ?? 0,
+                            badgeLabel: 'open security events',
                         },
                     ]
                   : []),
