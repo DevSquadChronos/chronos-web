@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
-import SecurityEventRow from '@/components/security/security-event-row';
+import SecurityEventRow, {
+    SECURITY_COLUMNS,
+} from '@/components/security/security-event-row';
 import {
     Table,
     TableBody,
@@ -8,8 +10,6 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import type { SecurityEventRow as SecurityEvent } from '@/types/security';
-
-const COLUMNS = 6;
 
 type Props = {
     readonly events: SecurityEvent[];
@@ -25,9 +25,10 @@ export default function SecurityEventsTable({
     footer,
 }: Props) {
     return (
-        <Table className="min-w-[900px] table-fixed" footer={footer}>
+        <Table className="min-w-[950px] table-fixed" footer={footer}>
             <caption className="sr-only">Security events</caption>
             <colgroup>
+                <col className="w-[48px]" />
                 <col className="w-[130px]" />
                 <col className="w-[100px]" />
                 <col className="w-[130px]" />
@@ -37,6 +38,9 @@ export default function SecurityEventsTable({
             </colgroup>
             <TableHeader>
                 <TableRow>
+                    <TableHead>
+                        <span className="sr-only">Details</span>
+                    </TableHead>
                     <TableHead>Time</TableHead>
                     <TableHead>Severity</TableHead>
                     <TableHead>Type</TableHead>
@@ -55,7 +59,7 @@ export default function SecurityEventsTable({
                 ))}
                 {events.length === 0 && (
                     <tr>
-                        <td colSpan={COLUMNS} className="p-0">
+                        <td colSpan={SECURITY_COLUMNS} className="p-0">
                             {empty}
                         </td>
                     </tr>

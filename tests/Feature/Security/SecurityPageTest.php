@@ -2,12 +2,17 @@
 
 declare(strict_types = 1);
 
+use App\Enums\GitRemoteAction;
 use App\Enums\SuspiciousCommandRule;
+use App\Models\GitRemoteEvent;
 use App\Models\Organization;
 use App\Models\SuspiciousActivityEvent;
+use App\Models\SuspiciousActivityOccurrence;
+use App\Models\UsbDeviceEvent;
 use App\Models\User;
 use App\Support\DefaultOrganizationRoles;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
@@ -162,4 +167,169 @@ test('the page encrypts its browser history because it carries command text', fu
     actingAs($owner)
         ->get(securityUrl($organization))
         ->assertInertia(fn(Assert $page) => expect($page->toArray()['encryptHistory'] ?? false)->toBeTrue());
+});
+
+/** @return array<string, mixed> */
+function securityRow(User $viewer, Organization $organization, int $eventId): array
+{
+    $rows = [];
+
+    actingAs($viewer)
+        ->get(securityUrl($organization))
+        ->assertOk()
+        ->assertInertia(function (Assert $page) use (&$rows): Assert {
+            $rows = $page->toArray()['props']['events']['data'];
+
+            return $page;
+        });
+
+    return collect($rows)->firstWhere('id', $eventId);
+}
+
+test('a command event shows the command of the trigger that set its title', function (): void {
+    [$owner, $organization] = securityOwner();
+
+    $event = $organization->run(function (): SuspiciousActivityEvent {
+        $event = SuspiciousActivityEvent::factory()->command(SuspiciousCommandRule::ChronosTampering)->at(now()->subHour())->create(['occurrences' => 2]);
+
+        SuspiciousActivityOccurrence::factory()->for($event, 'event')->create([
+            'occurred_at' => now()->subHour(),
+            'details'     => ['rule' => 'history_tampering', 'command' => 'history -c'],
+        ]);
+        SuspiciousActivityOccurrence::factory()->for($event, 'event')->create([
+            'occurred_at' => now()->subMinutes(58),
+            'details'     => ['rule' => 'chronos_tampering', 'command' => 'launchctl unload chronos.plist', 'shell' => 'zsh'],
+        ]);
+
+        return $event;
+    });
+
+    expect(securityRow($owner, $organization, $event->id)['details'])->toBe([
+        ['label' => 'Rule', 'value' => 'Chronos stopped or removed'],
+        ['label' => 'Command', 'value' => 'launchctl unload chronos.plist'],
+        ['label' => 'Shell', 'value' => 'zsh'],
+    ]);
+});
+
+test('a device event shows what the desktop app reported about the device', function (): void {
+    [$owner, $organization] = securityOwner();
+    $member                 = activeMemberOf($organization);
+
+    $event = $organization->run(function () use ($member): SuspiciousActivityEvent {
+        $event = SuspiciousActivityEvent::factory()->by($member)->externalDevice()->subject('KINGSTON')->at(now()->subHour())->create();
+        $usb   = UsbDeviceEvent::factory()->create([
+            'user_id'        => $member->id,
+            'volume_name'    => 'KINGSTON',
+            'vendor'         => 'Kingston',
+            'model'          => 'DataTraveler 3.0',
+            'capacity_bytes' => 31_457_280_000,
+            'filesystem'     => 'exfat',
+        ]);
+        SuspiciousActivityOccurrence::factory()->for($event, 'event')->create(['client_event_id' => $usb->client_event_id]);
+
+        return $event;
+    });
+
+    expect(securityRow($owner, $organization, $event->id)['details'])->toBe([
+        ['label' => 'Device', 'value' => 'KINGSTON'],
+        ['label' => 'Vendor and model', 'value' => 'Kingston DataTraveler 3.0'],
+        ['label' => 'Volume name', 'value' => 'KINGSTON'],
+        ['label' => 'Capacity', 'value' => '31 GB'],
+        ['label' => 'File system', 'value' => 'exfat'],
+    ]);
+});
+
+test('a git remote event shows the change, repository and addresses', function (): void {
+    [$owner, $organization] = securityOwner();
+    $member                 = activeMemberOf($organization);
+
+    $event = $organization->run(function () use ($member): SuspiciousActivityEvent {
+        $event  = SuspiciousActivityEvent::factory()->by($member)->gitRemoteChanged()->subject('origin')->at(now()->subHour())->create();
+        $remote = GitRemoteEvent::factory()->create([
+            'user_id'         => $member->id,
+            'action'          => GitRemoteAction::Changed,
+            'repository_path' => '/Users/ana/Projects/chronos',
+            'remote_name'     => 'origin',
+            'url'             => 'https://github.com/new/chronos.git',
+            'previous_url'    => 'https://github.com/old/chronos.git',
+        ]);
+        SuspiciousActivityOccurrence::factory()->for($event, 'event')->create(['client_event_id' => $remote->client_event_id]);
+
+        return $event;
+    });
+
+    expect(securityRow($owner, $organization, $event->id)['details'])->toBe([
+        ['label' => 'Change', 'value' => 'Changed'],
+        ['label' => 'Repository', 'value' => '/Users/ana/Projects/chronos'],
+        ['label' => 'Remote', 'value' => 'origin'],
+        ['label' => 'New address', 'value' => 'https://github.com/new/chronos.git'],
+        ['label' => 'Previous address', 'value' => 'https://github.com/old/chronos.git'],
+    ]);
+});
+
+test('an artificial activity event shows what was reported with the detection', function (): void {
+    [$owner, $organization] = securityOwner();
+
+    $event = $organization->run(function (): SuspiciousActivityEvent {
+        $event = SuspiciousActivityEvent::factory()->artificialActivity()->at(now()->subHour())->create();
+        SuspiciousActivityOccurrence::factory()->for($event, 'event')->create(['details' => ['input_type' => 'mouse', 'duration_seconds' => '600']]);
+
+        return $event;
+    });
+
+    expect(securityRow($owner, $organization, $event->id)['details'])->toBe([
+        ['label' => 'Input type', 'value' => 'mouse'],
+        ['label' => 'Duration seconds', 'value' => '600'],
+    ]);
+});
+
+test('a reviewed event shows who reviewed it and when', function (): void {
+    [$owner, $organization] = securityOwner();
+    $admin                  = activeMemberOf($organization, DefaultOrganizationRoles::ADMIN);
+
+    $event = $organization->run(fn() => SuspiciousActivityEvent::factory()->reviewed($admin)->at(now()->subHour())->create());
+
+    $row = securityRow($owner, $organization, $event->id);
+
+    expect($row['statusChangedBy'])->toBe($admin->name)
+        ->and($row['statusChangedAt'])->toBe('2026-11-23T12:00:00+00:00');
+});
+
+test('loading details takes the same number of queries for more events', function (): void {
+    [$owner, $organization] = securityOwner();
+    $member                 = activeMemberOf($organization);
+
+    $seed = function (int $times) use ($organization, $member): void {
+        $organization->run(function () use ($times, $member): void {
+            foreach (range(1, $times) as $ignored) {
+                $device = SuspiciousActivityEvent::factory()->by($member)->externalDevice()->at(now()->subHour())->create();
+                $usb    = UsbDeviceEvent::factory()->create(['user_id' => $member->id]);
+                SuspiciousActivityOccurrence::factory()->for($device, 'event')->create(['client_event_id' => $usb->client_event_id]);
+
+                $git    = SuspiciousActivityEvent::factory()->by($member)->gitRemoteChanged()->at(now()->subHour())->create();
+                $remote = GitRemoteEvent::factory()->create(['user_id' => $member->id]);
+                SuspiciousActivityOccurrence::factory()->for($git, 'event')->create(['client_event_id' => $remote->client_event_id]);
+
+                $command = SuspiciousActivityEvent::factory()->command(SuspiciousCommandRule::ReverseShell)->at(now()->subHour())->create();
+                SuspiciousActivityOccurrence::factory()->for($command, 'event')->create(['details' => ['rule' => 'reverse_shell', 'command' => 'nc -l 4444']]);
+            }
+        });
+    };
+
+    $countQueries = function () use ($owner, $organization): int {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        actingAs($owner)->get(securityUrl($organization))->assertOk();
+        DB::disableQueryLog();
+
+        return count(DB::getQueryLog());
+    };
+
+    $seed(1);
+    $countQueries();
+    $fewEvents = $countQueries();
+
+    $seed(4);
+
+    expect($countQueries())->toBe($fewEvents);
 });
