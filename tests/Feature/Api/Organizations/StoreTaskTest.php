@@ -115,7 +115,7 @@ test('client supplied ownership and jira fields are ignored', function (): void 
         ->and($task->is_ad_hoc)->toBeFalse();
 });
 
-test('the created task is pinned to the local day of the organization', function (string $timezone, string $expectedDay): void {
+test('the created task is pinned to the utc day, whatever the organization timezone', function (string $timezone, string $expectedDay): void {
     $this->travelTo(Carbon::parse('2026-10-13 02:30:00', 'UTC'));
 
     $organization = Organization::factory()->create();
@@ -137,7 +137,7 @@ test('the created task is pinned to the local day of the organization', function
         ->and((int) $pin->organization_id)->toBe($organization->id)
         ->and((string) $pin->pinned_on)->toBe($expectedDay);
 })->with([
-    'sao paulo, still the previous evening' => ['America/Sao_Paulo', '2026-10-12'],
+    'sao paulo, still the previous evening' => ['America/Sao_Paulo', '2026-10-13'],
     'utc'                                   => ['UTC', '2026-10-13'],
 ]);
 

@@ -774,7 +774,7 @@ test('a pin from a previous day is not reported as pinned', function (): void {
         ->and((int) TimeEntry::query()->withoutGlobalScopes()->sum('tracked_seconds'))->toBe(900);
 });
 
-test('a pin lasts until local midnight of the organization, not utc midnight', function (): void {
+test('a pin lasts until utc midnight, whatever the organization and member timezones', function (): void {
     $organization = Organization::factory()->create();
     $organization->forceFill(['timezone' => 'America/Sao_Paulo'])->save();
     $member = activeMemberOf($organization);
@@ -782,13 +782,13 @@ test('a pin lasts until local midnight of the organization, not utc midnight', f
 
     [, $offlineSync] = pinScenarioFor($organization, $member);
 
-    $this->travelTo(Carbon::parse('2026-10-12 23:30:00', 'America/Sao_Paulo'));
+    $this->travelTo(Carbon::parse('2026-10-12 23:30:00', 'UTC'));
     $this->withHeaders(tokenHeaderFor($member))->putJson("/api/organizations/{$organization->slug}/tasks/{$offlineSync->id}/pin")->assertOk();
 
-    $this->travelTo(Carbon::parse('2026-10-12 23:59:00', 'America/Sao_Paulo'));
+    $this->travelTo(Carbon::parse('2026-10-12 23:59:00', 'UTC'));
     $beforeMidnight = $this->withHeaders(tokenHeaderFor($member))->getJson(organizationTasksUrl($organization));
 
-    $this->travelTo(Carbon::parse('2026-10-13 00:05:00', 'America/Sao_Paulo'));
+    $this->travelTo(Carbon::parse('2026-10-13 00:05:00', 'UTC'));
     $afterMidnight = $this->withHeaders(tokenHeaderFor($member))->getJson(organizationTasksUrl($organization));
 
     expect($beforeMidnight->json('tasks.0.pinned_today'))->toBeTrue()
