@@ -1,6 +1,7 @@
 import { Head, usePage } from '@inertiajs/react';
 import FocusCard from '@/components/dashboard/company/focus-card';
 import KpiCards from '@/components/dashboard/company/kpi-cards';
+import ManualTimeCard from '@/components/dashboard/company/manual-time-card';
 import OverworkCard from '@/components/dashboard/company/overwork-card';
 import PlaceholderCard from '@/components/dashboard/company/placeholder-card';
 import RiskSection from '@/components/dashboard/company/risk-section';
@@ -112,14 +113,24 @@ export default function CompanyDashboard() {
                             title="Productive time trend"
                             subtitle="Share of tracked time on productive apps and sites · last 8 weeks"
                         />
-                        <OverworkCard />
+                        <OverworkCard
+                            organization={organization}
+                            query={{ ...periodQuery, ...filterQuery }}
+                        />
+                        <ManualTimeCard
+                            organization={organization}
+                            query={{ ...periodQuery, ...filterQuery }}
+                        />
                         <FocusCard />
                     </div>
                 </section>
 
                 <section className="flex flex-col gap-4">
                     <SectionTitle>Risk and security</SectionTitle>
-                    <RiskSection />
+                    <RiskSection
+                        organization={organization}
+                        query={{ ...periodQuery, ...filterQuery }}
+                    />
                 </section>
             </div>
         </>

@@ -8,6 +8,7 @@ use App\Actions\Dashboard\CountExternalDevices;
 use App\Actions\Dashboard\DetectOverworkSignals;
 use App\Actions\Dashboard\MeasureCompanyKpis;
 use App\Actions\Dashboard\MeasureFocusTime;
+use App\Actions\Dashboard\MeasureManualTime;
 use App\Actions\Dashboard\MeasureTeamUtilization;
 use App\Actions\Dashboard\MeasureTimeAllocation;
 use App\Actions\Dashboard\RankCompanyProjects;
@@ -19,6 +20,7 @@ enum CompanyDashboardWidget: string
     case TimeByProject  = 'timeByProject';
     case TimeAllocation = 'timeAllocation';
     case Utilization    = 'utilization';
+    case ManualTime     = 'manualTime';
     case Overwork       = 'overwork';
     case Focus          = 'focus';
     case Risk           = 'risk';
@@ -29,8 +31,8 @@ enum CompanyDashboardWidget: string
     public function group(): string
     {
         return match ($this) {
-            self::Kpis, self::TimeAllocation, self::Utilization => 'time',
-            default                                             => $this->value,
+            self::Kpis, self::TimeAllocation, self::Utilization, self::ManualTime => 'time',
+            default                                                               => $this->value,
         };
     }
 
@@ -48,6 +50,7 @@ enum CompanyDashboardWidget: string
             self::TimeByProject  => app(RankCompanyProjects::class)->handle($query),
             self::TimeAllocation => app(MeasureTimeAllocation::class)->handle($query),
             self::Utilization    => app(MeasureTeamUtilization::class)->handle($query),
+            self::ManualTime     => app(MeasureManualTime::class)->handle($query),
             self::Overwork       => app(DetectOverworkSignals::class)->handle($query),
             self::Focus          => app(MeasureFocusTime::class)->handle($query),
             self::Risk           => app(CountExternalDevices::class)->handle($query),

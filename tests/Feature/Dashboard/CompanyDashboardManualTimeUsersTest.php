@@ -1,0 +1,51 @@
+<?php
+
+declare(strict_types = 1);
+
+use App\Models\User;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Carbon;
+
+use function Pest\Laravel\actingAs;
+
+beforeEach(function (): void {
+    Carbon::setTestNow(Carbon::parse('2026-11-20 12:00:00', 'UTC'));
+});
+
+function manualTimeUsersUrl(string $slug, array $query = []): string
+{
+    return route('dashboard.company.manual-time.users', ['organization' => $slug, ...$query]);
+}
+
+test('lists the users with manually adjusted time and their amount, excluding tracked-only people', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $editor       = activeMemberOf($organization);
+    $editor->update(['name' => 'Manual Editor']);
+    $tracker = activeMemberOf($organization);
+
+    userDashboardEntry($organization, $editor, CarbonImmutable::parse('2026-11-18 09:00', 'UTC'), 2 * 3600, ['manually_adjusted_at' => Carbon::parse('2026-11-18 09:05', 'UTC')]);
+    userDashboardEntry($organization, $tracker, CarbonImmutable::parse('2026-11-18 09:00', 'UTC'), 3 * 3600);
+
+    $response = actingAs($owner)->getJson(manualTimeUsersUrl($organization->slug, ['period' => 'month']));
+
+    $response->assertOk()
+        ->assertJsonCount(1, 'users')
+        ->assertJsonPath('users.0.id', $editor->id)
+        ->assertJsonPath('users.0.name', 'Manual Editor');
+
+    expect($response->json('users.0.value'))->toContain('manual');
+});
+
+test('returns an empty list when no one has manual time', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $member       = activeMemberOf($organization);
+
+    userDashboardEntry($organization, $member, CarbonImmutable::parse('2026-11-18 09:00', 'UTC'), 3 * 3600);
+
+    actingAs($owner)
+        ->getJson(manualTimeUsersUrl($organization->slug, ['period' => 'month']))
+        ->assertOk()
+        ->assertJsonCount(0, 'users');
+});

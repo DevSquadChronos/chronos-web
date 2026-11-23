@@ -60,6 +60,25 @@ export type CompanyOverwork = {
     byTeam: { slug: string; name: string; people: number }[];
 };
 
+export type OverworkSignalKey = 'over45h' | 'weekends' | 'lateNights';
+
+export type DashboardItemUser = {
+    id: number;
+    name: string;
+    avatarUrl: string | null;
+    value: string;
+};
+
+export type DashboardItemUsersResponse = {
+    label: string;
+    users: DashboardItemUser[];
+};
+
+export type CompanyManualTime = {
+    people: number;
+    totalSeconds: number;
+};
+
 export type CompanyFocus = {
     companyAverageSeconds: number | null;
     change: MetricChange;
@@ -101,6 +120,7 @@ export type CompanyDashboardPageProps = {
     timeByProjectAll?: CompanyTimeByProject;
     timeAllocation?: CompanyTimeAllocation;
     utilization?: CompanyUtilization;
+    manualTime?: CompanyManualTime;
     overwork?: CompanyOverwork;
     focus?: CompanyFocus;
     risk?: CompanyRisk;
