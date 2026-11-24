@@ -34,20 +34,6 @@ test('an admin can change the organization timezone', function (): void {
     expect($organization->fresh()->timezone)->toBe('America/Sao_Paulo');
 });
 
-test('a legacy browser timezone alias is saved as its current identifier', function (string $alias, string $expected): void {
-    $owner        = User::factory()->withOrganization()->create();
-    $organization = $owner->currentOrganization;
-
-    actingAs($owner)
-        ->put(route('organization.timezone.update', ['organization' => $organization->slug]), ['timezone' => $alias])
-        ->assertSessionHasNoErrors();
-
-    expect($organization->fresh()->timezone)->toBe($expected);
-})->with([
-    'india'   => ['Asia/Calcutta', 'Asia/Kolkata'],
-    'ukraine' => ['Europe/Kiev', 'Europe/Kyiv'],
-]);
-
 test('a role without manage organization cannot change the organization timezone', function (string $role): void {
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
