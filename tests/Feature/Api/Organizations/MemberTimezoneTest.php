@@ -11,31 +11,23 @@ function memberTimezoneUrl(Organization | string $organization): string
     return "/api/organizations/{$slug}/timezone";
 }
 
-test('a member with no custom timezone follows the organization default', function (): void {
+test('a member with no custom timezone gets a null custom and nothing else', function (): void {
     $organization = Organization::factory()->inTimezone('America/New_York')->create();
     $member       = activeMemberOf($organization);
 
     $response = $this->withHeaders(tokenHeaderFor($member))->getJson(memberTimezoneUrl($organization));
 
-    $response->assertOk()->assertExactJson([
-        'custom'       => null,
-        'organization' => 'America/New_York',
-        'effective'    => 'America/New_York',
-    ]);
+    $response->assertOk()->assertExactJson(['custom' => null]);
 });
 
-test('a custom timezone is shown next to the organization default and wins', function (): void {
+test('a custom timezone is returned as the only key', function (): void {
     $organization = Organization::factory()->inTimezone('America/New_York')->create();
     $member       = activeMemberOf($organization);
     $member->update(['timezone' => 'America/Sao_Paulo']);
 
     $response = $this->withHeaders(tokenHeaderFor($member))->getJson(memberTimezoneUrl($organization));
 
-    $response->assertOk()->assertExactJson([
-        'custom'       => 'America/Sao_Paulo',
-        'organization' => 'America/New_York',
-        'effective'    => 'America/Sao_Paulo',
-    ]);
+    $response->assertOk()->assertExactJson(['custom' => 'America/Sao_Paulo']);
 });
 
 test('a stored timezone that is no longer a valid identifier is reported as unset', function (): void {
@@ -45,29 +37,21 @@ test('a stored timezone that is no longer a valid identifier is reported as unse
 
     $response = $this->withHeaders(tokenHeaderFor($member))->getJson(memberTimezoneUrl($organization));
 
-    $response->assertOk()->assertExactJson([
-        'custom'       => null,
-        'organization' => 'Europe/Lisbon',
-        'effective'    => 'Europe/Lisbon',
-    ]);
+    $response->assertOk()->assertExactJson(['custom' => null]);
 });
 
-test('putting a timezone stores it and returns the new state', function (): void {
+test('putting a timezone stores it and returns only the custom key', function (): void {
     $organization = Organization::factory()->inTimezone('America/New_York')->create();
     $member       = activeMemberOf($organization);
 
     $response = $this->withHeaders(tokenHeaderFor($member))
         ->putJson(memberTimezoneUrl($organization), ['timezone' => 'Asia/Tokyo']);
 
-    $response->assertOk()->assertExactJson([
-        'custom'       => 'Asia/Tokyo',
-        'organization' => 'America/New_York',
-        'effective'    => 'Asia/Tokyo',
-    ]);
+    $response->assertOk()->assertExactJson(['custom' => 'Asia/Tokyo']);
     expect($member->fresh()->timezone)->toBe('Asia/Tokyo');
 });
 
-test('putting null clears the custom timezone and falls back to the organization', function (): void {
+test('putting null clears the custom timezone and returns a null custom', function (): void {
     $organization = Organization::factory()->inTimezone('America/New_York')->create();
     $member       = activeMemberOf($organization);
     $member->update(['timezone' => 'Asia/Tokyo']);
@@ -75,11 +59,7 @@ test('putting null clears the custom timezone and falls back to the organization
     $response = $this->withHeaders(tokenHeaderFor($member))
         ->putJson(memberTimezoneUrl($organization), ['timezone' => null]);
 
-    $response->assertOk()->assertExactJson([
-        'custom'       => null,
-        'organization' => 'America/New_York',
-        'effective'    => 'America/New_York',
-    ]);
+    $response->assertOk()->assertExactJson(['custom' => null]);
     expect($member->fresh()->timezone)->toBeNull();
 });
 
