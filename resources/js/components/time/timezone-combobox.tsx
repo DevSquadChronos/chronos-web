@@ -90,17 +90,18 @@ export default function TimezoneCombobox({
         >
             <span className="flex-1 whitespace-nowrap">
                 {option.label}
-                {option.value === browserTimezone && (
-                    <span className="text-slate-400 dark:text-slate-500">
-                        {' '}
-                        (yours)
-                    </span>
-                )}
-                {tag === 'org' && (
+                {tag === 'org' ? (
                     <span className="text-slate-400 dark:text-slate-500">
                         {' '}
                         (org)
                     </span>
+                ) : (
+                    option.value === browserTimezone && (
+                        <span className="text-slate-400 dark:text-slate-500">
+                            {' '}
+                            (yours)
+                        </span>
+                    )
                 )}
             </span>
             <CheckIcon
