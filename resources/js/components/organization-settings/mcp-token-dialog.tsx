@@ -18,7 +18,7 @@ type Props = {
     readonly onClose: () => void;
 };
 
-function CopyField({
+export function CopyField({
     id,
     label,
     value,

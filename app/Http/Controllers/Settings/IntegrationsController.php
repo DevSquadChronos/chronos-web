@@ -4,6 +4,8 @@ declare(strict_types = 1);
 
 namespace App\Http\Controllers\Settings;
 
+use App\Actions\Mcp\ListMcpOAuthConnections;
+use App\DTO\Mcp\McpOAuthConnectionDTO;
 use App\Models\JiraConnection;
 use App\Models\Organization;
 use App\Models\OrganizationApiKey;
@@ -17,7 +19,7 @@ use Laravel\Sanctum\PersonalAccessToken;
 
 class IntegrationsController
 {
-    public function index(Request $request): Response
+    public function index(Request $request, ListMcpOAuthConnections $listMcpOAuthConnections): Response
     {
         /** @var Organization $organization */
         $organization = tenant();
@@ -32,16 +34,17 @@ class IntegrationsController
             'jiraConnected'  => $canManageIntegrations && JiraConnection::query()->exists(),
             'googleCalendar' => $connection === null ? null : ['email' => $connection->google_email],
             'externalApi'    => $canManageIntegrations ? $this->externalApi() : null,
-            'mcp'            => $this->mcp($request, $user, $organization),
+            'mcp'            => $this->mcp($request, $user, $organization, $listMcpOAuthConnections),
         ]);
     }
 
     /**
      * An expired token is shown as no token: the client already gets a 401.
+     * An OAuth connection is listed in the organization it works in.
      *
-     * @return array{url: string, canManage: bool, token: array{createdAt: ?string, lastUsedAt: ?string, expiresAt: ?string}|null}
+     * @return array{url: string, canManage: bool, token: array{createdAt: ?string, lastUsedAt: ?string, expiresAt: ?string}|null, connections: list<array{id: string, name: string, connectedAt: ?string, lastUsedAt: ?string}>}
      */
-    private function mcp(Request $request, User $user, Organization $organization): array
+    private function mcp(Request $request, User $user, Organization $organization, ListMcpOAuthConnections $listMcpOAuthConnections): array
     {
         $token = $user->tokens()
             ->where('name', McpToken::NAME)
@@ -63,6 +66,14 @@ class IntegrationsController
                 'lastUsedAt' => $token->last_used_at?->toIso8601ZuluString('millisecond'),
                 'expiresAt'  => $expiresAt?->toIso8601ZuluString('millisecond'),
             ],
+            'connections' => array_values($listMcpOAuthConnections->handle($user, $organization)
+                ->map(fn(McpOAuthConnectionDTO $connection): array => [
+                    'id'          => $connection->clientId,
+                    'name'        => $connection->name,
+                    'connectedAt' => $connection->connectedAt?->toIso8601ZuluString('millisecond'),
+                    'lastUsedAt'  => $connection->lastUsedAt?->toIso8601ZuluString('millisecond'),
+                ])
+                ->all()),
         ];
     }
 

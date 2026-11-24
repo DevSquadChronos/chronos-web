@@ -12,7 +12,9 @@ use App\Models\OrganizationInvitation;
 use App\Models\User;
 use App\Policies\AllowedDomainPolicy;
 use App\Policies\InvitationPolicy;
+use App\Support\OAuthConsentPage;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterval;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
@@ -30,6 +32,9 @@ use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Laravel\Mcp\Server\Registrar;
+use Laravel\Passport\Passport;
+use Symfony\Component\HttpFoundation\Response;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -39,6 +44,8 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(GenerateAvatarUrl::class);
+
+        Passport::ignoreRoutes();
 
         $this->configureTelescope();
         $this->configureLogViewer();
@@ -59,6 +66,31 @@ class AppServiceProvider extends ServiceProvider
         $this->stampSessionLogin();
         $this->resetDatabaseStickyConnection();
         $this->configureSidecar();
+        $this->configurePassport();
+    }
+
+    /**
+     * Passport only serves MCP clients: the one scope lets them read through
+     * the MCP server, and clients that ask for no scope get it by default.
+     * Access tokens are short-lived; the refresh token keeps the assistant
+     * connected for 30 days after its last use. The device code flow is off:
+     * its table is not migrated, and passport:purge would fail on it.
+     */
+    private function configurePassport(): void
+    {
+        Passport::tokensCan([Registrar::OAUTH_SCOPE => 'Read the time data you can see in Chronos']);
+        Passport::defaultScopes([Registrar::OAUTH_SCOPE]);
+        Passport::tokensExpireIn(CarbonInterval::hour());
+        Passport::refreshTokensExpireIn(CarbonInterval::days(30));
+
+        Passport::$deviceCodeGrantEnabled = false;
+
+        Passport::authorizationView(fn(array $parameters): Response => OAuthConsentPage::consent(
+            $parameters['request'],
+            $parameters['client'],
+            $parameters['user'],
+            $parameters['authToken'],
+        ));
     }
 
     private function configureMail(): void
@@ -108,6 +140,13 @@ class AppServiceProvider extends ServiceProvider
 
     private function registerApiRateLimiter(): void
     {
+        RateLimiter::for('mcp-oauth', fn(Request $request) => $request->is('oauth/register')
+            ? Limit::perMinute(30)->by('mcp-oauth-register:' . $request->ip())
+            : Limit::perMinute(300)->by('mcp-oauth-discovery:' . $request->ip()));
+
+        RateLimiter::for('mcp-oauth-token', fn(Request $request) => Limit::perMinute(60)
+            ->by('mcp-oauth-token:' . $request->string('client_id') . '|' . $request->ip()));
+
         RateLimiter::for('api', function (Request $request) {
             return Limit::perMinute(60)->by($request->user()?->id ?: $request->ip());
         });

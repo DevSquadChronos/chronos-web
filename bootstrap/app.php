@@ -8,6 +8,7 @@ use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\ImpersonateMiddleware;
 use App\Http\Middleware\RequirePasswordWhenSet;
+use App\Support\OAuthConsentPage;
 use Illuminate\Auth\Middleware\Authorize;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Application;
@@ -17,10 +18,13 @@ use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\Route;
+use Laravel\Passport\Exceptions\InvalidAuthTokenException;
 use Laravel\Sanctum\Http\Middleware\CheckAbilities;
+use League\OAuth2\Server\Exception\OAuthServerException;
 use Sentry\Laravel\Integration;
 use Stancl\Tenancy\Contracts\TenantCouldNotBeIdentifiedException;
 use Stancl\Tenancy\Middleware\InitializeTenancyByPath;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -78,6 +82,8 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withExceptions(function (Exceptions $exceptions): void {
         Integration::handles($exceptions);
 
+        $exceptions->dontReport(OAuthServerException::class);
+
         $exceptions->map(fn(TenantCouldNotBeIdentifiedException $exception) => new NotFoundHttpException(
             'Organization not found.',
             $exception,
@@ -87,7 +93,11 @@ return Application::configure(basePath: dirname(__DIR__))
             ? response()->json(['message' => ''], 404)
             : null);
 
+        $exceptions->render(fn(AccessDeniedHttpException $exception, Request $request) => $exception->getPrevious() instanceof InvalidAuthTokenException
+            ? OAuthConsentPage::error($request, 'expired', 403)
+            : null);
+
         $exceptions->shouldRenderJsonWhen(
-            fn(Request $request) => $request->is('api/*', 'mcp/*'),
+            fn(Request $request) => $request->is('api/*', 'mcp/*', 'oauth/token', 'oauth/register', '.well-known/*'),
         );
     })->create();

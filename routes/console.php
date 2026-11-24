@@ -14,4 +14,6 @@ Schedule::command('tracking-submissions:prune')->daily();
 
 Schedule::command('sanctum:prune-expired')->daily();
 
+Schedule::command('passport:purge')->daily();
+
 Schedule::command('alerts:evaluate')->everyMinute()->withoutOverlapping()->onOneServer();
