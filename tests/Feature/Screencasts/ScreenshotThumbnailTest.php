@@ -60,7 +60,19 @@ test('an unreadable image leaves the screenshot without a thumbnail so the origi
     Storage::disk('local')->assertMissing('acme/screenshot/1-ana/thumbnails/capture.webp');
 });
 
-test('the backfill command queues a thumbnail only for stored screenshots that lack one', function (): void {
+test('a thumbnail that cannot be encoded leaves the screenshot without one so the original is shown instead', function (): void {
+    Storage::fake('local');
+    Storage::disk('local')->put('acme/screenshot/1-ana/capture.png', UploadedFile::fake()->image('capture.png', 1, 20000)->getContent());
+
+    $screenshot = storedScreenshot(Organization::factory()->create());
+
+    app(GenerateScreenshotThumbnail::class)->handle($screenshot);
+
+    expect($screenshot->refresh()->thumbnail_path)->toBeNull();
+    Storage::disk('local')->assertMissing('acme/screenshot/1-ana/thumbnails/capture.webp');
+});
+
+test('the backfill command queues a thumbnail for every organization\'s stored screenshots that lack one', function (): void {
     Queue::fake();
 
     $organization = Organization::factory()->create();
@@ -69,9 +81,12 @@ test('the backfill command queues a thumbnail only for stored screenshots that l
     storedScreenshot($organization, ['thumbnail_path' => 'acme/screenshot/1-ana/thumbnails/done.webp']);
     storedScreenshot($organization, ['disk' => null, 'path' => null]);
 
+    $otherOrganization = storedScreenshot(Organization::factory()->create());
+
     $this->artisan('screencasts:generate-thumbnails')->assertSuccessful();
 
-    Queue::assertPushed(GenerateScreenshotThumbnailJob::class, 2);
+    Queue::assertPushed(GenerateScreenshotThumbnailJob::class, 3);
+    Queue::assertPushed(GenerateScreenshotThumbnailJob::class, fn(GenerateScreenshotThumbnailJob $job) => $job->screenshot->is($otherOrganization));
     Queue::assertPushed(GenerateScreenshotThumbnailJob::class, fn(GenerateScreenshotThumbnailJob $job) => $job->screenshot->is($missing));
     Queue::assertPushed(GenerateScreenshotThumbnailJob::class, fn(GenerateScreenshotThumbnailJob $job) => $job->screenshot->is($deleted));
 });

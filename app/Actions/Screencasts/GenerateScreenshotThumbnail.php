@@ -26,31 +26,39 @@ class GenerateScreenshotThumbnail
         }
 
         $disk     = Storage::disk($screenshot->disk);
-        $original = $this->decode((string) $disk->get($screenshot->path));
+        $contents = $this->thumbnailFrom((string) $disk->get($screenshot->path));
 
-        if (!$original instanceof GdImage) {
-            Log::warning('Could not decode a screenshot to build its thumbnail.', ['screenshot_id' => $screenshot->id]);
-
-            return;
-        }
-
-        $thumbnail = imagescale($original, min(self::WIDTH, imagesx($original)));
-
-        if (!$thumbnail instanceof GdImage) {
-            Log::warning('Could not resize a screenshot to build its thumbnail.', ['screenshot_id' => $screenshot->id]);
+        if (is_null($contents)) {
+            Log::warning('Could not build a thumbnail for a screenshot.', ['screenshot_id' => $screenshot->id]);
 
             return;
         }
-
-        ob_start();
-        imagewebp($thumbnail, null, self::QUALITY);
-        $contents = (string) ob_get_clean();
 
         $path = $this->thumbnailPathFor($screenshot->path);
 
         $disk->put($path, $contents);
 
         $screenshot->update(['thumbnail_path' => $path]);
+    }
+
+    private function thumbnailFrom(string $original): ?string
+    {
+        $thumbnail = $this->resize($original);
+
+        return is_null($thumbnail) ? null : $this->encode($thumbnail);
+    }
+
+    private function resize(string $contents): ?GdImage
+    {
+        $original = $this->decode($contents);
+
+        if (is_null($original)) {
+            return null;
+        }
+
+        $thumbnail = imagescale($original, min(self::WIDTH, imagesx($original)));
+
+        return $thumbnail instanceof GdImage ? $thumbnail : null;
     }
 
     private function decode(string $contents): ?GdImage
@@ -62,6 +70,29 @@ class GenerateScreenshotThumbnail
         }
 
         return $image instanceof GdImage ? $image : null;
+    }
+
+    /**
+     * GD can report success while writing an unreadable file (e.g. past WebP's 16383px limit),
+     * so the output is only trusted once it decodes back as an image.
+     */
+    private function encode(GdImage $thumbnail): ?string
+    {
+        ob_start();
+
+        try {
+            $encoded = imagewebp($thumbnail, null, self::QUALITY);
+        } catch (ErrorException) {
+            $encoded = false;
+        } finally {
+            $contents = (string) ob_get_clean();
+        }
+
+        if (!$encoded || $contents === '' || getimagesizefromstring($contents) === false) {
+            return null;
+        }
+
+        return $contents;
     }
 
     private function thumbnailPathFor(string $path): string

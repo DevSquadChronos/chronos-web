@@ -70,7 +70,9 @@ class RecordScreenshot
 
         $screenshot = Screenshot::query()->updateOrCreate(['client_id' => $capture->clientId], $values);
 
-        GenerateScreenshotThumbnailJob::dispatchIf(is_null($screenshot->thumbnail_path), $screenshot)->afterCommit();
+        if (is_null($screenshot->thumbnail_path)) {
+            GenerateScreenshotThumbnailJob::dispatch($screenshot)->afterCommit();
+        }
 
         return $screenshot;
     }
