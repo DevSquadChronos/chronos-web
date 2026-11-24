@@ -80,9 +80,9 @@ class ExportManualEditLog
     private function changeLabel(string $type): string
     {
         return match ($type) {
-            'added'   => __('Added'),
-            'edited'  => __('Edited'),
-            default   => __('Deleted'),
+            'added'  => __('Added'),
+            'edited' => __('Edited'),
+            default  => __('Deleted'),
         };
     }
 

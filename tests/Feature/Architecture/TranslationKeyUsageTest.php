@@ -32,7 +32,7 @@ test('every string that looks like a translation key exists in en.json', functio
 });
 
 test('no front-end file builds a translation key from a template literal', function (): void {
-    expect(TranslationCatalog::filesWithDynamicKeys())->toBe([]);
+    expect(TranslationCatalog::filesWithDynamicKeys())->toBeEmpty();
 });
 
 test('the key scanner finds literal keys in a source string', function (): void {

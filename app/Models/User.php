@@ -200,7 +200,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     {
         return Attribute::make(
             get: fn(?string $value): Language => Language::tryFrom((string) $value) ?? Language::default(),
-            set: fn(Language|string $value): string => $value instanceof Language ? $value->value : $value,
+            set: fn(Language | string $value): string => $value instanceof Language ? $value->value : $value,
         );
     }
 

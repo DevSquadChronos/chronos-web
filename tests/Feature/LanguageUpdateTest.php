@@ -7,7 +7,6 @@ use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
-use function Pest\Laravel\get;
 use function Pest\Laravel\patch;
 
 test('the language page renders for a signed-in member', function (): void {
