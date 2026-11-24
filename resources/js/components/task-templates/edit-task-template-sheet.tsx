@@ -16,6 +16,7 @@ import {
 } from '@/components/ui/sheet';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
+import { nextRowId } from '@/lib/row-id';
 import { update } from '@/routes/task-templates';
 import type { TaskTemplate, TaskTemplateTask } from '@/types/task-templates';
 
@@ -28,19 +29,25 @@ type Props = {
 };
 
 type TaskRow = {
+    id: string;
     title: string;
     description: string;
 };
 
 type Errors = Record<string, string>;
 
+function emptyRow(): TaskRow {
+    return { id: nextRowId(), title: '', description: '' };
+}
+
 function toTaskRows(tasks: TaskTemplateTask[]): TaskRow[] {
     return tasks.length > 0
         ? tasks.map((task) => ({
+              id: nextRowId(),
               title: task.title,
               description: task.description ?? '',
           }))
-        : [{ title: '', description: '' }];
+        : [emptyRow()];
 }
 
 export default function EditTaskTemplateSheet({
@@ -54,7 +61,9 @@ export default function EditTaskTemplateSheet({
     const [description, setDescription] = useState(
         taskTemplate.description ?? '',
     );
-    const [taskRows, setTaskRows] = useState<TaskRow[]>(toTaskRows(tasks));
+    const [taskRows, setTaskRows] = useState<TaskRow[]>(() =>
+        toTaskRows(tasks),
+    );
     const [processing, setProcessing] = useState(false);
     const [errors, setErrors] = useState<Errors>({});
     const [nameError, setNameError] = useState<string | undefined>(undefined);
@@ -88,7 +97,7 @@ export default function EditTaskTemplateSheet({
     }
 
     function addTask() {
-        setTaskRows((current) => [...current, { title: '', description: '' }]);
+        setTaskRows((current) => [...current, emptyRow()]);
     }
 
     function removeTask(index: number) {
@@ -192,7 +201,7 @@ export default function EditTaskTemplateSheet({
                     <div className="grid gap-3">
                         {taskRows.map((task, index) => (
                             <div
-                                key={index}
+                                key={task.id}
                                 className="grid gap-2 rounded-lg border p-3"
                             >
                                 <div className="flex items-center gap-2">

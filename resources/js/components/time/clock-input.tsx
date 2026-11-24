@@ -69,7 +69,7 @@ function optionsBetween(
                 (clock): clock is string => clock !== null,
             ),
         ]),
-    ].sort();
+    ].sort((left, right) => left.localeCompare(right));
 
     return clocks.filter(
         (clock) =>

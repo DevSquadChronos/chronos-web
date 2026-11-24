@@ -2,6 +2,7 @@
 
 declare(strict_types = 1);
 
+use App\Exceptions\Handlers\RenderErrorPage;
 use App\Http\Middleware\EnsureOrganizationMembership;
 use App\Http\Middleware\EnsureTwoFactorEnabled;
 use App\Http\Middleware\HandleAppearance;
@@ -17,6 +18,7 @@ use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
 use Laravel\Sanctum\Http\Middleware\CheckAbilities;
 use Sentry\Laravel\Integration;
 use Stancl\Tenancy\Contracts\TenantCouldNotBeIdentifiedException;
@@ -86,6 +88,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->render(fn(NotFoundHttpException $exception, Request $request) => $request->is('api/*', 'mcp/*') && $exception->getPrevious() instanceof ModelNotFoundException
             ? response()->json(['message' => ''], 404)
             : null);
+
+        Inertia::handleExceptionsUsing(new RenderErrorPage());
 
         $exceptions->shouldRenderJsonWhen(
             fn(Request $request) => $request->is('api/*', 'mcp/*'),
