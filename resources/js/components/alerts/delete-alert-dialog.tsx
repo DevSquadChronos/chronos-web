@@ -1,4 +1,5 @@
 import { useForm } from '@inertiajs/react';
+import { useTranslation } from 'react-i18next';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -26,6 +27,7 @@ export default function DeleteAlertDialog({
     organization,
     alert,
 }: Props) {
+    const { t } = useTranslation();
     const { submit, processing } = useForm();
 
     function destroy() {
@@ -40,14 +42,15 @@ export default function DeleteAlertDialog({
         <AlertDialog open={open} onOpenChange={onOpenChange}>
             <AlertDialogContent>
                 <AlertDialogHeader>
-                    <AlertDialogTitle>{`Delete ${alert.name}?`}</AlertDialogTitle>
+                    <AlertDialogTitle>
+                        {t('alerts.delete.title', { name: alert.name })}
+                    </AlertDialogTitle>
                     <AlertDialogDescription>
-                        People stop receiving it right away. This can&apos;t be
-                        undone.
+                        {t('alerts.delete.description')}
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
                     <AlertDialogAction
                         variant="danger"
                         disabled={processing}
@@ -57,7 +60,7 @@ export default function DeleteAlertDialog({
                         }}
                     >
                         {processing && <Spinner />}
-                        Delete alert
+                        {t('alerts.delete.confirm')}
                     </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>

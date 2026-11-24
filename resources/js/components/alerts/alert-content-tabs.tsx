@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import AlertMessageField from '@/components/alerts/alert-message-field';
 import AlertNotificationPreview from '@/components/alerts/alert-notification-preview';
 import AlertTranslationFields, {
@@ -43,13 +44,15 @@ export function tabWithError(errors: Record<string, string>): string | null {
 }
 
 function ErrorDot() {
+    const { t } = useTranslation();
+
     return (
         <>
             <span
                 aria-hidden="true"
                 className="size-1.5 rounded-full bg-destructive"
             />
-            <span className="sr-only">Has errors</span>
+            <span className="sr-only">{t('alerts.content.hasErrors')}</span>
         </>
     );
 }
@@ -63,12 +66,16 @@ export default function AlertContentTabs({
     onTabChange,
     onChange,
 }: Props) {
+    const { t } = useTranslation();
+
     return (
         <Tabs value={tab} onValueChange={onTabChange}>
             <TabsList className="w-full overflow-x-visible">
                 <TabsTrigger value={ENGLISH} className="min-w-0 px-2">
-                    <span>English</span>
-                    <span className="text-xs font-normal">(required)</span>
+                    <span>{t('alerts.content.english')}</span>
+                    <span className="text-xs font-normal">
+                        {t('alerts.content.required')}
+                    </span>
                     {(errors.name || errors.message) && <ErrorDot />}
                 </TabsTrigger>
                 {LANGUAGES.map(({ value, label }) => (
@@ -78,7 +85,9 @@ export default function AlertContentTabs({
                         className="min-w-0 px-2"
                     >
                         <span>{label}</span>
-                        <span className="text-xs font-normal">(optional)</span>
+                        <span className="text-xs font-normal">
+                            {t('alerts.content.optional')}
+                        </span>
                         {(errors[`name_translations.${value}`] ||
                             errors[`message_translations.${value}`]) && (
                             <ErrorDot />
@@ -93,7 +102,9 @@ export default function AlertContentTabs({
                 className="grid gap-4 data-[state=inactive]:hidden"
             >
                 <div className="grid gap-2">
-                    <Label htmlFor="alert-name">Alert name (English)</Label>
+                    <Label htmlFor="alert-name">
+                        {t('alerts.content.nameEnglish')}
+                    </Label>
                     <Input
                         id="alert-name"
                         type="text"
@@ -103,7 +114,7 @@ export default function AlertContentTabs({
                         onChange={(event) =>
                             onChange({ name: event.target.value })
                         }
-                        placeholder="e.g. Hourly check-in"
+                        placeholder={t('alerts.content.namePlaceholder')}
                         aria-invalid={Boolean(errors.name)}
                     />
                     <InputError message={errors.name} />

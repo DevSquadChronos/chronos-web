@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import AlertRow from '@/components/alerts/alert-row';
 import {
     Table,
@@ -28,6 +29,7 @@ export default function AlertsTable({
     body,
     footer,
 }: Props) {
+    const { t } = useTranslation();
     const showEmpty = body === undefined && alerts.length === 0;
 
     return (
@@ -36,7 +38,7 @@ export default function AlertsTable({
             aria-busy={body === undefined ? undefined : true}
             footer={body === undefined ? footer : undefined}
         >
-            <caption className="sr-only">Alerts</caption>
+            <caption className="sr-only">{t('alerts.labels.alerts')}</caption>
             <colgroup>
                 <col className="w-[31%]" />
                 <col className="w-[190px]" />
@@ -47,13 +49,13 @@ export default function AlertsTable({
             </colgroup>
             <TableHeader>
                 <TableRow>
-                    <TableHead>Alert</TableHead>
-                    <TableHead>Type</TableHead>
-                    <TableHead>Applies to</TableHead>
-                    <TableHead>Notifies</TableHead>
-                    <TableHead>Active</TableHead>
+                    <TableHead>{t('alerts.labels.alert')}</TableHead>
+                    <TableHead>{t('alerts.labels.type')}</TableHead>
+                    <TableHead>{t('alerts.labels.appliesTo')}</TableHead>
+                    <TableHead>{t('alerts.labels.notifies')}</TableHead>
+                    <TableHead>{t('alerts.labels.active')}</TableHead>
                     <TableHead>
-                        <span className="sr-only">Actions</span>
+                        <span className="sr-only">{t('common.actions')}</span>
                     </TableHead>
                 </TableRow>
             </TableHeader>

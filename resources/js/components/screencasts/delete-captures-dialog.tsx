@@ -1,5 +1,6 @@
 import { useForm } from '@inertiajs/react';
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -12,7 +13,7 @@ import {
     AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { Spinner } from '@/components/ui/spinner';
-import { formatDashboardDuration } from '@/lib/dashboard';
+import { useFormat } from '@/lib/format';
 import { destroy } from '@/routes/screencasts';
 import type {
     CaptureGroup,
@@ -127,6 +128,8 @@ export default function DeleteCapturesDialog({
     groups,
     trigger,
 }: Props) {
+    const { t } = useTranslation();
+    const { duration } = useFormat();
     const { delete: destroyCaptures, processing, transform } = useForm({});
     const single = count === 1;
     const {
@@ -136,18 +139,40 @@ export default function DeleteCapturesDialog({
         runningSeconds,
     } = deletionImpactFor(groups);
     const after = Math.max(0, trackedSeconds - removedSeconds);
-    const them = single ? 'it' : 'them';
-    const total = `${memberName}'s total for ${periodLabel}`;
     const sentences = [
         intervalSeconds !== null &&
-            `Each screencast stands for ${formatDashboardDuration(intervalSeconds)} of tracked time.`,
+            t('screencasts.delete.interval', {
+                duration: duration(intervalSeconds),
+            }),
         removedSeconds > 0 || (earlierDaySeconds === 0 && runningSeconds === 0)
-            ? `Deleting ${them} also removes ${formatDashboardDuration(removedSeconds)} from ${total}: ${formatDashboardDuration(trackedSeconds)} becomes ${formatDashboardDuration(after)}.`
-            : `${total} stays ${formatDashboardDuration(trackedSeconds)}.`,
+            ? t(
+                  single
+                      ? 'screencasts.delete.removesOne'
+                      : 'screencasts.delete.removesMany',
+                  {
+                      removed: duration(removedSeconds),
+                      member: memberName,
+                      period: periodLabel,
+                      tracked: duration(trackedSeconds),
+                      after: duration(after),
+                  },
+              )
+            : t('screencasts.delete.totalStays', {
+                  member: memberName,
+                  period: periodLabel,
+                  tracked: duration(trackedSeconds),
+              }),
         earlierDaySeconds > 0 &&
-            `${formatDashboardDuration(earlierDaySeconds)} comes off the earlier day ${single ? 'its' : 'their'} time entry started on.`,
+            t(
+                single
+                    ? 'screencasts.delete.earlierDayOne'
+                    : 'screencasts.delete.earlierDayMany',
+                { duration: duration(earlierDaySeconds) },
+            ),
         runningSeconds > 0 &&
-            `${formatDashboardDuration(runningSeconds)} comes off the running timer when it stops.`,
+            t('screencasts.delete.running', {
+                duration: duration(runningSeconds),
+            }),
     ].filter(Boolean);
 
     function submit() {
@@ -174,9 +199,7 @@ export default function DeleteCapturesDialog({
             <AlertDialogContent>
                 <AlertDialogHeader>
                     <AlertDialogTitle>
-                        {single
-                            ? 'Delete this screencast?'
-                            : `Delete ${count} screencasts?`}
+                        {t('screencasts.delete.title', { count })}
                     </AlertDialogTitle>
                     <AlertDialogDescription>
                         {sentences.join(' ')}
@@ -184,7 +207,7 @@ export default function DeleteCapturesDialog({
                 </AlertDialogHeader>
 
                 <AlertDialogFooter>
-                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
                     <AlertDialogAction
                         variant="danger"
                         disabled={processing}
@@ -194,9 +217,7 @@ export default function DeleteCapturesDialog({
                         }}
                     >
                         {processing && <Spinner />}
-                        {single
-                            ? 'Delete screencast'
-                            : `Delete ${count} screencasts`}
+                        {t('screencasts.delete.action', { count })}
                     </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>

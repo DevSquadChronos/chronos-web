@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight, ImageOffIcon } from 'lucide-react';
 import { useRef } from 'react';
 import type { KeyboardEvent, ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -9,19 +10,8 @@ import {
     DialogDescription,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { useFormat } from '@/lib/format';
 import type { CaptureGroup } from '@/types/screencasts';
-
-function formatInZone(
-    capturedAt: string,
-    timezone: string,
-    options: Intl.DateTimeFormatOptions,
-    locale = 'en-GB',
-): string {
-    return new Intl.DateTimeFormat(locale, {
-        ...options,
-        timeZone: timezone,
-    }).format(new Date(capturedAt));
-}
 
 type Props = Readonly<{
     groups: CaptureGroup[];
@@ -40,6 +30,8 @@ export default function ScreencastViewer({
     actions,
     activity,
 }: Props) {
+    const { t } = useTranslation();
+    const { date } = useFormat();
     const openerRef = useRef<HTMLElement | null>(null);
     const group = openIndex === null ? undefined : groups[openIndex];
     const lastIndex = groups.length - 1;
@@ -71,22 +63,20 @@ export default function ScreencastViewer({
         return null;
     }
 
-    const time = formatInZone(
-        group.capturedAt,
-        timezone,
-        { hour: 'numeric', minute: '2-digit', hour12: true },
-        'en-US',
-    );
-    const hour = formatInZone(
-        group.capturedAt,
-        timezone,
-        { hour: 'numeric', hour12: true },
-        'en-US',
-    ).toUpperCase();
-    const date = formatInZone(group.capturedAt, timezone, {
+    const time = date(group.capturedAt, {
+        hour: 'numeric',
+        minute: '2-digit',
+        timeZone: timezone,
+    });
+    const hour = date(group.capturedAt, {
+        hour: 'numeric',
+        timeZone: timezone,
+    });
+    const day = date(group.capturedAt, {
         day: 'numeric',
         month: 'short',
         year: 'numeric',
+        timeZone: timezone,
     });
 
     return (
@@ -121,7 +111,12 @@ export default function ScreencastViewer({
                             {time}
                         </DialogTitle>
                         <DialogDescription>
-                            {hour} · {date} · {openIndex + 1} of {groups.length}
+                            {t('screencasts.viewer.position', {
+                                hour,
+                                date: day,
+                                current: openIndex + 1,
+                                total: groups.length,
+                            })}
                         </DialogDescription>
                     </div>
 
@@ -129,7 +124,7 @@ export default function ScreencastViewer({
                         <Button
                             variant="outline-neutral"
                             size="icon-sm"
-                            aria-label="Previous screencast"
+                            aria-label={t('screencasts.viewer.previous')}
                             disabled={openIndex === 0}
                             onClick={() => goTo(openIndex - 1)}
                         >
@@ -138,7 +133,7 @@ export default function ScreencastViewer({
                         <Button
                             variant="outline-neutral"
                             size="icon-sm"
-                            aria-label="Next screencast"
+                            aria-label={t('screencasts.viewer.next')}
                             disabled={openIndex === lastIndex}
                             onClick={() => goTo(openIndex + 1)}
                         >
@@ -147,7 +142,7 @@ export default function ScreencastViewer({
                         {actions}
                         <DialogClose asChild>
                             <Button variant="outline-neutral" size="sm">
-                                Close
+                                {t('common.close')}
                             </Button>
                         </DialogClose>
                     </div>
@@ -161,15 +156,20 @@ export default function ScreencastViewer({
                                 src={capture.thumbnailUrl}
                                 alt={
                                     group.captures.length > 1
-                                        ? `Screen ${position + 1} of the screencast from ${time}`
-                                        : `Screencast from ${time}`
+                                        ? t('screencasts.viewer.screenAlt', {
+                                              position: position + 1,
+                                              time,
+                                          })
+                                        : t('screencasts.viewer.screencastAlt', {
+                                              time,
+                                          })
                                 }
                                 className="max-h-[68vh] min-w-0 flex-1 object-contain"
                             />
                         ) : (
                             <ImageOffIcon
                                 key={capture.id}
-                                aria-label="Screencast image unavailable"
+                                aria-label={t('screencasts.viewer.imageUnavailable')}
                                 className="m-12 size-10 text-muted-foreground"
                             />
                         ),

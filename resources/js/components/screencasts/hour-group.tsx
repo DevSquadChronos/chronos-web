@@ -1,4 +1,5 @@
 import { Trash2 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import CaptureCard from '@/components/screencasts/capture-card';
 import DeleteCapturesDialog, {
     DANGER_TRIGGER_CLASS_NAME,
@@ -6,37 +7,10 @@ import DeleteCapturesDialog, {
 import type { DeleteContext } from '@/components/screencasts/delete-captures-dialog';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { useFormat } from '@/lib/format';
 import { ZOOM_LEVELS } from '@/lib/screencast-zoom';
 import { cn } from '@/lib/utils';
 import type { ActivityPeak, CaptureGroup } from '@/types/screencasts';
-
-function formatHourHeading(
-    capturedAt: string,
-    timezone: string,
-    showDate: boolean,
-): string {
-    const moment = new Date(capturedAt);
-    const hour = new Intl.DateTimeFormat('en-US', {
-        hour: 'numeric',
-        hour12: true,
-        timeZone: timezone,
-    })
-        .format(moment)
-        .toUpperCase();
-
-    if (!showDate) {
-        return hour;
-    }
-
-    const date = new Intl.DateTimeFormat('en-GB', {
-        weekday: 'short',
-        day: 'numeric',
-        month: 'short',
-        timeZone: timezone,
-    }).format(moment);
-
-    return `${date} · ${hour}`;
-}
 
 type Props = Readonly<{
     groups: CaptureGroup[];
@@ -63,6 +37,9 @@ export default function HourGroup({
     onSelectChange,
     onOpen,
 }: Props) {
+    const { t } = useTranslation();
+    const { date } = useFormat();
+
     if (groups.length === 0) {
         return null;
     }
@@ -78,11 +55,22 @@ export default function HourGroup({
             : selectedCount === captureIds.length
               ? true
               : 'indeterminate';
-    const hourHeading = formatHourHeading(
-        groups[0].capturedAt,
-        timezone,
-        showDate,
-    );
+    const { capturedAt } = groups[0];
+    const hourLabel = date(capturedAt, {
+        hour: 'numeric',
+        timeZone: timezone,
+    });
+    const hourHeading = showDate
+        ? t('screencasts.group.dateAndHour', {
+              date: date(capturedAt, {
+                  weekday: 'short',
+                  day: 'numeric',
+                  month: 'short',
+                  timeZone: timezone,
+              }),
+              hour: hourLabel,
+          })
+        : hourLabel;
     const count = groups.length;
 
     return (
@@ -96,7 +84,9 @@ export default function HourGroup({
                             onCheckedChange={(checked) =>
                                 onSelectChange(captureIds, checked !== false)
                             }
-                            aria-label={`Select all screencasts at ${hourHeading}`}
+                            aria-label={t('screencasts.group.selectAllAt', {
+                                hour: hourHeading,
+                            })}
                         />
                     )}
                     <h2 className="text-base/6 font-bold whitespace-nowrap text-foreground">
@@ -104,7 +94,7 @@ export default function HourGroup({
                     </h2>
                 </div>
                 <span className="text-[13px]/[18px] font-medium text-muted-foreground">
-                    {count === 1 ? '1 screencast' : `${count} screencasts`}
+                    {t('screencasts.group.count', { count })}
                 </span>
 
                 {selectable && groupChecked === true && (
@@ -120,7 +110,7 @@ export default function HourGroup({
                                 className={DANGER_TRIGGER_CLASS_NAME}
                             >
                                 <Trash2 />
-                                Delete {count}
+                                {t('screencasts.group.deleteCount', { count })}
                             </Button>
                         }
                     />

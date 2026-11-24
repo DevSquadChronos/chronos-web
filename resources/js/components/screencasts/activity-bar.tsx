@@ -1,36 +1,30 @@
 import { KeyboardIcon, MouseIcon } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import {
     Tooltip,
     TooltipContent,
     TooltipTrigger,
 } from '@/components/ui/tooltip';
+import { useFormat } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 const KINDS = {
     keyboard: {
         icon: KeyboardIcon,
-        unit: 'keystrokes',
+        rateKey: 'screencasts.activity.keystrokesPerMinute',
         fill: 'bg-series-1',
     },
     mouse: {
         icon: MouseIcon,
-        unit: 'mouse movements',
+        rateKey: 'screencasts.activity.mouseMovementsPerMinute',
         fill: 'bg-series-2',
     },
 } as const;
 
-export function activityLabel(
-    kind: keyof typeof KINDS,
-    count: number | null,
-    durationSeconds: number,
-): string {
-    if (count === null) {
-        return 'No activity data';
-    }
-
+function ratePerMinute(count: number, durationSeconds: number): number {
     const minutes = Math.max(durationSeconds / 60, 1);
 
-    return `${Math.round(count / minutes)} ${KINDS[kind].unit} / min`;
+    return Math.round(count / minutes);
 }
 
 type Props = Readonly<{
@@ -48,8 +42,14 @@ export default function ActivityBar({
     durationSeconds,
     showLabel = false,
 }: Props) {
-    const { icon: Icon, fill } = KINDS[kind];
-    const label = activityLabel(kind, count, durationSeconds);
+    const { t } = useTranslation();
+    const { number } = useFormat();
+    const { icon: Icon, fill, rateKey } = KINDS[kind];
+    const rate = count === null ? 0 : ratePerMinute(count, durationSeconds);
+    const label =
+        count === null
+            ? t('screencasts.activity.noData')
+            : t(rateKey, { count: rate, value: number(rate) });
     const width = count !== null && peak ? (count / peak) * 100 : 0;
 
     return (

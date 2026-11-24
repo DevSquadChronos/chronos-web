@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import chronosMark from '@/images/chronos-mark.png';
 import { fillExampleValues } from '@/lib/alerts';
 import type { AlertSummary } from '@/types/alerts';
@@ -17,6 +18,8 @@ function SummaryRow({
     readonly meta: string;
     readonly value?: number;
 }) {
+    const { t } = useTranslation();
+
     return (
         <div className="flex items-center gap-3 border-b border-divider py-3 last:border-b-0">
             <div className="flex min-w-0 flex-col gap-0.5">
@@ -33,7 +36,7 @@ function SummaryRow({
                         {value}
                     </span>
                     <span className="text-[13px]/[18px] font-medium text-muted-foreground">
-                        {value === 1 ? 'person' : 'people'}
+                        {t('alerts.preview.people', { count: value })}
                     </span>
                 </div>
             )}
@@ -46,11 +49,17 @@ export default function AlertNotificationPreview({
     message,
     summary,
 }: Props) {
+    const { t } = useTranslation();
+    const examples = {
+        '{task}': t('alerts.preview.example.task'),
+        '{project}': t('alerts.preview.example.project'),
+    };
+
     return (
         <div className="flex flex-col gap-5">
             <div className="flex justify-center rounded-xl bg-sidebar px-4 py-5">
                 <div
-                    aria-label="Notification preview"
+                    aria-label={t('alerts.preview.label')}
                     className="grid w-full max-w-[360px] grid-cols-[36px_minmax(0,1fr)] gap-3 rounded-2xl border border-border bg-popover px-4 py-3 shadow-lg"
                 >
                     <img
@@ -61,26 +70,32 @@ export default function AlertNotificationPreview({
                     <div className="flex min-w-0 flex-col gap-0.5">
                         <div className="flex justify-between gap-2 text-[13px]/[18px] font-medium text-muted-foreground">
                             <span>Chronos</span>
-                            <span>now</span>
+                            <span>{t('alerts.preview.now')}</span>
                         </div>
                         <div className="text-sm/5 font-semibold text-foreground">
                             {title}
                         </div>
                         <div className="text-[13px]/[18px] font-medium text-pretty break-words text-body">
-                            {fillExampleValues(message)}
+                            {fillExampleValues(message, examples)}
                         </div>
                     </div>
                 </div>
             </div>
 
             <div className="flex flex-col">
-                <SummaryRow title="Sent when" meta={summary.triggerSummary} />
                 <SummaryRow
-                    title="Applies to"
+                    title={t('alerts.preview.sentWhen')}
+                    meta={summary.triggerSummary}
+                />
+                <SummaryRow
+                    title={t('alerts.preview.appliesTo')}
                     meta={`${summary.projectsLabel} · ${summary.peopleLabel}`}
                     value={summary.reach}
                 />
-                <SummaryRow title="Notifies" meta={summary.notifiesLabel} />
+                <SummaryRow
+                    title={t('alerts.preview.notifies')}
+                    meta={summary.notifiesLabel}
+                />
             </div>
         </div>
     );

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import AlertMessageField from '@/components/alerts/alert-message-field';
 import InputError from '@/components/input-error';
 import { Input } from '@/components/ui/input';
@@ -10,6 +11,7 @@ import type {
 
 const NAME_MAX = 120;
 
+/** Endonyms: each language is named in its own language, so these labels are not translated. */
 export const LANGUAGES: { value: AlertTranslationLanguage; label: string }[] = [
     { value: 'pt', label: 'Português' },
     { value: 'es', label: 'Español' },
@@ -38,6 +40,7 @@ export default function AlertTranslationFields({
     errors,
     onChange,
 }: Props) {
+    const { t } = useTranslation();
     const change = (
         field: 'name_translations' | 'message_translations',
         text: string,
@@ -59,11 +62,11 @@ export default function AlertTranslationFields({
     return (
         <div className="grid gap-4">
             <p className="text-[13px]/[18px] font-medium text-muted-foreground">
-                {`Optional. Leave empty to send the English text to members using ${label}.`}
+                {t('alerts.translation.optionalHint', { language: label })}
             </p>
             <div className="grid gap-2">
                 <Label htmlFor={`alert-name-${language}`}>
-                    {`Alert name (${label})`}
+                    {t('alerts.translation.nameLabel', { language: label })}
                 </Label>
                 <Input
                     id={`alert-name-${language}`}
@@ -79,7 +82,7 @@ export default function AlertTranslationFields({
             </div>
             <AlertMessageField
                 id={`alert-message-${language}`}
-                label={`Message (${label})`}
+                label={t('alerts.translation.messageLabel', { language: label })}
                 value={messageTranslations[language]}
                 variables={variables}
                 error={messageError}

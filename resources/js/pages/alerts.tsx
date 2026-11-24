@@ -1,6 +1,7 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { BellRing, MonitorSmartphone, Plus, SearchX } from 'lucide-react';
 import { useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import AlertSheet from '@/components/alerts/alert-sheet';
 import AlertsSkeletonRows from '@/components/alerts/alerts-skeleton-rows';
 import AlertsTable from '@/components/alerts/alerts-table';
@@ -37,6 +38,7 @@ export default function Alerts({
     editor,
     formOptions,
 }: Readonly<AlertsPageProps>) {
+    const { t } = useTranslation();
     const [status, setStatus] = useState<AlertStatusFilter>(filters.status);
     const [type, setType] = useState<AlertTypeValue | null>(filters.type);
     const [isFiltering, setIsFiltering] = useState(false);
@@ -114,17 +116,17 @@ export default function Alerts({
 
     return (
         <>
-            <Head title="Alerts" />
+            <Head title={t('alerts.page.title')} />
 
             <div className="flex flex-col gap-4">
                 <PageHeader
-                    title="Alerts"
-                    description={`${counts.active} active · ${counts.paused} paused`}
+                    title={t('alerts.page.title')}
+                    description={`${t('alerts.page.activeCount', { count: counts.active })} · ${t('alerts.page.pausedCount', { count: counts.paused })}`}
                     actions={
                         <Button size="sm" asChild>
                             <Link href={newAlertUrl} {...SHEET_VISIT}>
                                 <Plus aria-hidden="true" />
-                                New alert
+                                {t('alerts.page.new')}
                             </Link>
                         </Button>
                     }
@@ -151,8 +153,8 @@ export default function Alerts({
                             <SectionEmptyState
                                 icon={BellRing}
                                 framed={false}
-                                title="No alerts yet"
-                                body="Create an alert to remind people when a task runs long, nears its estimate or idle time builds up."
+                                title={t('alerts.empty.noAlertsTitle')}
+                                body={t('alerts.empty.noAlertsBody')}
                                 action={
                                     <Button variant="outline" size="sm" asChild>
                                         <Link
@@ -160,7 +162,7 @@ export default function Alerts({
                                             {...SHEET_VISIT}
                                         >
                                             <Plus aria-hidden="true" />
-                                            New alert
+                                            {t('alerts.page.new')}
                                         </Link>
                                     </Button>
                                 }
@@ -170,15 +172,15 @@ export default function Alerts({
                                 icon={SearchX}
                                 tone="no-results"
                                 framed={false}
-                                title="No alerts match"
-                                body="Try another status, type or search."
+                                title={t('alerts.empty.noMatchTitle')}
+                                body={t('alerts.empty.noMatchBody')}
                                 action={
                                     <Button
                                         variant="ghost"
                                         size="sm"
                                         onClick={clearFilters}
                                     >
-                                        Clear filters
+                                        {t('alerts.empty.clearFilters')}
                                     </Button>
                                 }
                             />
@@ -191,10 +193,7 @@ export default function Alerts({
                         className="mt-px size-4 shrink-0 text-brand"
                         aria-hidden="true"
                     />
-                    <span>
-                        Alerts arrive as desktop app notifications. People who
-                        are not running the desktop app don&apos;t receive them.
-                    </span>
+                    <span>{t('alerts.page.desktopNotice')}</span>
                 </p>
             </div>
 
