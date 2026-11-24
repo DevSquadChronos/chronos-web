@@ -34,6 +34,7 @@ class TodayRowResource extends JsonResource
                 'startedAt' => $band['startedAt']->toIso8601ZuluString('millisecond'),
                 'endedAt'   => $band['endedAt']->toIso8601ZuluString('millisecond'),
                 'label'     => $band['label'],
+                'isPto'     => $band['isPto'],
             ], $row->bands),
         ];
     }

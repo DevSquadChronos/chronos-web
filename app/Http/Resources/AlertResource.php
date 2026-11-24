@@ -32,9 +32,9 @@ class AlertResource extends JsonResource
     private function triggerSummary(): string
     {
         return match ($this->type) {
-            AlertType::Hourly   => 'Every ' . $this->hours($this->every_hours) . 'h added to a task',
-            AlertType::Estimate => 'At ' . $this->thresholdsLabel() . '% of the estimate',
-            AlertType::Idle     => 'Idle above ' . $this->idle_percent . '% · after ' . $this->hours($this->idle_after_hours) . 'h tracked',
+            AlertType::Hourly   => __('Every :hours h added to a task', ['hours' => $this->hours($this->every_hours)]),
+            AlertType::Estimate => __('At :thresholds% of the estimate', ['thresholds' => $this->thresholdsLabel()]),
+            AlertType::Idle     => __('Idle above :percent% · after :hours h tracked', ['percent' => $this->idle_percent, 'hours' => $this->hours($this->idle_after_hours)]),
         };
     }
 
@@ -56,6 +56,6 @@ class AlertResource extends JsonResource
             ->filter(fn(AlertRecipient $recipient) => $this->recipients->contains($recipient))
             ->map(fn(AlertRecipient $recipient) => $recipient->shortLabel());
 
-        return $labels->isEmpty() ? 'No one' : $labels->implode(' · ');
+        return $labels->isEmpty() ? __('No one') : $labels->implode(' · ');
     }
 }

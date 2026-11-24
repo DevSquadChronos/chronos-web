@@ -122,7 +122,7 @@ class ReportsController
         abort_if(
             JiraTask::query()->estimateReport($query)->where('jira_tasks.estimate_points', '>', 0)->count() > (int) config('reports.estimates_export.sync_limit'),
             422,
-            'This export is too large to download directly.',
+            __('This export is too large to download directly.'),
         );
 
         $report = $buildEstimatesReport->handle($query, $group);

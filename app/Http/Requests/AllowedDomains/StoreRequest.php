@@ -55,8 +55,8 @@ class StoreRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'domain.regex'  => 'Enter a domain name on its own, such as acme.com — no scheme, no email address, no spaces.',
-            'domain.unique' => 'This domain is already allowed.',
+            'domain.regex'  => __('Enter a domain name on its own, such as acme.com — no scheme, no email address, no spaces.'),
+            'domain.unique' => __('This domain is already allowed.'),
         ];
     }
 
@@ -82,13 +82,13 @@ class StoreRequest extends FormRequest
         $role = $this->string('default_role')->value();
 
         if ($role === DefaultOrganizationRoles::OWNER) {
-            $validator->errors()->add('default_role', 'Members cannot join as an owner.');
+            $validator->errors()->add('default_role', __('Members cannot join as an owner.'));
 
             return;
         }
 
         if (!$this->roleExists($role)) {
-            $validator->errors()->add('default_role', 'The selected role is invalid.');
+            $validator->errors()->add('default_role', __('The selected role is invalid.'));
         }
     }
 
@@ -103,7 +103,7 @@ class StoreRequest extends FormRequest
         if ($this->isPublicDomain($domain) && !$this->boolean('allow_public')) {
             $validator->errors()->add(
                 'allow_public',
-                "{$domain} is a public email domain. Allowing it would let anyone with such an address join this organization.",
+                __(':domain is a public email domain. Allowing it would let anyone with such an address join this organization.', ['domain' => $domain]),
             );
         }
     }

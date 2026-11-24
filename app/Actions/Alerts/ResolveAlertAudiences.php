@@ -100,10 +100,10 @@ class ResolveAlertAudiences
     private function projectsLabel(bool $allProjects, Collection $scopedProjects): string
     {
         return match (true) {
-            $allProjects                   => 'All active projects',
-            $scopedProjects->isEmpty()     => 'No active projects',
+            $allProjects                   => __('All active projects'),
+            $scopedProjects->isEmpty()     => __('No active projects'),
             $scopedProjects->count() === 1 => $scopedProjects->first(),
-            default                        => $scopedProjects->count() . ' projects',
+            default                        => __(':count projects', ['count' => $scopedProjects->count()]),
         };
     }
 
@@ -114,16 +114,16 @@ class ResolveAlertAudiences
     private function peopleLabel(AlertAudience $audience, Collection $roleIds, Collection $roleNames, int $memberCount): string
     {
         return match ($audience) {
-            AlertAudience::Everyone => 'Everyone',
+            AlertAudience::Everyone => __('Everyone'),
             AlertAudience::Teams    => $roleIds->isEmpty()
-                ? 'No teams'
+                ? __('No teams')
                 : $roleIds->map(fn(mixed $id) => $roleNames->get($id))->implode(', '),
-            AlertAudience::People => $memberCount === 0 ? 'No one' : $this->peopleCount($memberCount),
+            AlertAudience::People => $memberCount === 0 ? __('No one') : $this->peopleCount($memberCount),
         };
     }
 
     private function peopleCount(int $count): string
     {
-        return $count === 1 ? '1 person' : $count . ' people';
+        return $count === 1 ? __('1 person') : __(':count people', ['count' => $count]);
     }
 }

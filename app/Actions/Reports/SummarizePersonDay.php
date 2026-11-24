@@ -125,7 +125,7 @@ class SummarizePersonDay
 
     /**
      * @param  Collection<int, TimeEntry>  $entries
-     * @return list<array{startedAt: CarbonImmutable, endedAt: CarbonImmutable, label: string}>
+     * @return list<array{startedAt: CarbonImmutable, endedAt: CarbonImmutable, label: string, isPto: bool}>
      */
     private function bands(Collection $entries, CarbonImmutable $dayStart, CarbonImmutable $now): array
     {
@@ -145,6 +145,7 @@ class SummarizePersonDay
                 'startedAt' => $startedAt,
                 'endedAt'   => $endedAt,
                 'label'     => $entry->project->name ?? __('PTO'),
+                'isPto'     => $entry->project === null,
             ];
         }
 

@@ -51,7 +51,7 @@ class StoreInvitationRequest extends FormRequest
         if ($role === DefaultOrganizationRoles::OWNER) {
             $validator->errors()->add(
                 'role',
-                'The Owner role cannot be assigned through an invitation.'
+                __('The Owner role cannot be assigned through an invitation.')
             );
 
             return;
@@ -62,7 +62,7 @@ class StoreInvitationRequest extends FormRequest
             ->exists();
 
         if (!$roleExists) {
-            $validator->errors()->add('role', 'The selected role is invalid.');
+            $validator->errors()->add('role', __('The selected role is invalid.'));
         }
     }
 
@@ -78,7 +78,7 @@ class StoreInvitationRequest extends FormRequest
             if ($organization->users()->where('users.email', $email)->exists()) {
                 $validator->errors()->add(
                     "emails.{$index}",
-                    'This person is already a member of the organization.'
+                    __('This person is already a member of the organization.')
                 );
 
                 continue;
@@ -94,7 +94,7 @@ class StoreInvitationRequest extends FormRequest
             if ($hasPendingInvitation) {
                 $validator->errors()->add(
                     "emails.{$index}",
-                    'There is already a pending invitation for this address.'
+                    __('There is already a pending invitation for this address.')
                 );
             }
         }

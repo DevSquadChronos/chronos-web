@@ -18,14 +18,14 @@ enum SuspiciousCommandRule: string
     public function label(): string
     {
         return match ($this) {
-            self::DownloadAndExecute  => 'Downloaded script executed',
-            self::ChronosTampering    => 'Chronos stopped or removed',
-            self::HistoryTampering    => 'Shell history cleared or disabled',
-            self::SecurityDisabled    => 'macOS protection turned off',
-            self::ReverseShell        => 'Reverse shell or raw listener',
-            self::ObfuscatedExecution => 'Obfuscated payload executed',
-            self::PrivilegeEscalation => 'Administrator privileges gained',
-            self::SystemLogTampering  => 'System logs deleted or erased',
+            self::DownloadAndExecute  => __('Downloaded script executed'),
+            self::ChronosTampering    => __('Chronos stopped or removed'),
+            self::HistoryTampering    => __('Shell history cleared or disabled'),
+            self::SecurityDisabled    => __('macOS protection turned off'),
+            self::ReverseShell        => __('Reverse shell or raw listener'),
+            self::ObfuscatedExecution => __('Obfuscated payload executed'),
+            self::PrivilegeEscalation => __('Administrator privileges gained'),
+            self::SystemLogTampering  => __('System logs deleted or erased'),
         };
     }
 }

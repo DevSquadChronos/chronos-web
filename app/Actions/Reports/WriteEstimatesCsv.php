@@ -9,13 +9,21 @@ use App\Enums\EstimateGroup;
 
 class WriteEstimatesCsv
 {
-    private const array HEADERS = [
-        'sprint' => ['Sprint', 'Tasks'],
-        'epic'   => ['Epic', 'Tasks'],
-        'task'   => ['Task', 'Title', 'Project'],
-    ];
+    /** @return array<string, list<string>> */
+    private static function headers(): array
+    {
+        return [
+            'sprint' => [__('Sprint'), __('Tasks')],
+            'epic'   => [__('Epic'), __('Tasks')],
+            'task'   => [__('Task'), __('Title'), __('Project')],
+        ];
+    }
 
-    private const array NUMBER_HEADERS = ['Points', 'Estimated h', 'Tracked h', 'Difference h', 'Accuracy'];
+    /** @return list<string> */
+    private static function numberHeaders(): array
+    {
+        return [__('Points'), __('Estimated h'), __('Tracked h'), __('Difference h'), __('Accuracy')];
+    }
 
     /**
      * @param array{group: string, rows: array<int, array<string, mixed>>, total: array<string, int|float>, unpointedCount: int} $report
@@ -25,7 +33,7 @@ class WriteEstimatesCsv
     {
         $isTask = $report['group'] === EstimateGroup::Task->value;
 
-        fputcsv($handle, [...self::HEADERS[$report['group']], ...self::NUMBER_HEADERS], escape: '');
+        fputcsv($handle, [...self::headers()[$report['group']], ...self::numberHeaders()], escape: '');
 
         foreach ($report['rows'] as $row) {
             $lead = $isTask
@@ -38,9 +46,9 @@ class WriteEstimatesCsv
         $total = $report['total'];
 
         fputcsv($handle, [
-            ...($isTask ? ['Total', '', ''] : ['Total', $total['taskCount']]),
+            ...($isTask ? [__('Total'), '', ''] : [__('Total'), $total['taskCount']]),
             ...$this->figures($total),
-            "{$total['percentOfEstimate']}% of estimate",
+            __(':percent% of estimate', ['percent' => $total['percentOfEstimate']]),
         ], escape: '');
     }
 
@@ -76,9 +84,9 @@ class WriteEstimatesCsv
     private function accuracy(array $row): string
     {
         return match ($row['accuracy']) {
-            'on_plan' => 'On plan',
-            'over'    => "{$row['deviation']}% over",
-            default   => -$row['deviation'] . '% under',
+            'on_plan' => __('On plan'),
+            'over'    => __(':deviation% over', ['deviation' => $row['deviation']]),
+            default   => __(':deviation% under', ['deviation' => -$row['deviation']]),
         };
     }
 }

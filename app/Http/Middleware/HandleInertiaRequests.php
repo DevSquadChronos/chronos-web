@@ -9,6 +9,7 @@ use App\Enums\Language;
 use App\Enums\OrganizationPermission;
 use App\Models\Organization;
 use App\Models\User;
+use App\Support\DefaultOrganizationRoles;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -90,7 +91,7 @@ class HandleInertiaRequests extends Middleware
                 'id'   => $organization->id,
                 'name' => $organization->name,
                 'slug' => $organization->slug,
-                'role' => $user->organizationRoleName($organization, $organization->pivot->role_id),
+                'role' => DefaultOrganizationRoles::displayName($user->organizationRoleName($organization, $organization->pivot->role_id)),
             ])
             ->values()
             ->all();

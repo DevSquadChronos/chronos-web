@@ -131,14 +131,14 @@ class BuildHoursByProject
 
         return [
             'id'          => $projectId,
-            'name'        => $projectNames[$projectId] ?? 'Unknown',
+            'name'        => $projectNames[$projectId] ?? __('Unknown'),
             'seconds'     => $seconds,
             'share'       => $share,
             'peopleCount' => $group->count(),
             'people'      => $group
                 ->map(fn(object $row) => [
                     'id'      => (int) $row->user_id,
-                    'name'    => $people[(int) $row->user_id]->name ?? 'Unknown',
+                    'name'    => $people[(int) $row->user_id]->name ?? __('Unknown'),
                     'avatar'  => $people[(int) $row->user_id]->avatar ?? null,
                     'role'    => $roles[(int) $row->user_id] ?? null,
                     'seconds' => (int) $row->seconds,
@@ -167,7 +167,7 @@ class BuildHoursByProject
                 $projects      = $group
                     ->map(fn(object $row) => [
                         'id'      => (int) $row->project_id,
-                        'name'    => $projectNames[(int) $row->project_id] ?? 'Unknown',
+                        'name'    => $projectNames[(int) $row->project_id] ?? __('Unknown'),
                         'seconds' => (int) $row->seconds,
                         'share'   => $projectShares[(int) $row->project_id],
                     ])
@@ -177,7 +177,7 @@ class BuildHoursByProject
 
                 return [
                     'id'           => (int) $userId,
-                    'name'         => $people[(int) $userId]->name ?? 'Unknown',
+                    'name'         => $people[(int) $userId]->name ?? __('Unknown'),
                     'avatar'       => $people[(int) $userId]->avatar ?? null,
                     'role'         => $roles[(int) $userId] ?? null,
                     'seconds'      => $seconds,

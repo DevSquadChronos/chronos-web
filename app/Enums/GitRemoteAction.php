@@ -13,9 +13,9 @@ enum GitRemoteAction: string
     public function label(): string
     {
         return match ($this) {
-            self::Added   => 'Added',
-            self::Changed => 'Changed',
-            self::Removed => 'Removed',
+            self::Added   => __('Added'),
+            self::Changed => __('Changed'),
+            self::Removed => __('Removed'),
         };
     }
 }

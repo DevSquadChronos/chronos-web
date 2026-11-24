@@ -16,6 +16,12 @@ class DefaultOrganizationRoles
 
     public const string MEMBER = 'member';
 
+    /** The name shown to the user: a built-in role keeps its English name in the database and is translated on display. */
+    public static function displayName(string $name): string
+    {
+        return in_array($name, array_column(self::definitions(), 'name'), true) ? __($name) : $name;
+    }
+
     /** @return array<int, string> */
     public static function builtIn(): array
     {
