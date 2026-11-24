@@ -1,8 +1,10 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { ArrowLeft, Check, Lock, Minus } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import Heading from '@/components/heading';
 import GitRemotesTab from '@/components/members/git-remotes-tab';
+import { localizePermissions } from '@/components/members/permission-copy';
 import UsbDevicesTab from '@/components/members/usb-devices-tab';
 import UsbVolumeFilesSheet from '@/components/members/usb-volume-files-sheet';
 import { PageTitle } from '@/components/page-header';
@@ -18,6 +20,7 @@ import {
 import { Separator } from '@/components/ui/separator';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import UserAvatar from '@/components/user-avatar';
+import { useFormat } from '@/lib/format';
 import { getPermissionIcon } from '@/lib/permission-icons';
 import { cn } from '@/lib/utils';
 import { index as membersIndex, show } from '@/routes/members';
@@ -72,11 +75,6 @@ type PageProps = {
     currentOrganizationId: number | null;
 };
 
-const LOCKED_REASON_MESSAGES: Record<Exclude<LockedReason, null>, string> = {
-    owner: "An Owner's role and permissions cannot be changed.",
-    self: 'You cannot change your own role or permissions.',
-};
-
 export default function MemberShow({
     member,
     canEdit,
@@ -89,6 +87,11 @@ export default function MemberShow({
     filesSearch,
     gitRemoteEvents,
 }: Props) {
+    const { t } = useTranslation();
+    const { date, number } = useFormat();
+    const localizedPermissions = localizePermissions(permissions, (key) =>
+        t(key),
+    );
     const { organizations, currentOrganizationId } = usePage<PageProps>().props;
     const [tab, setTab] = useState<MemberDetailTab>(initialTab);
     const [filesEvent, setFilesEvent] = useState<UsbDeviceEvent | null>(null);
@@ -171,7 +174,7 @@ export default function MemberShow({
                     className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
                 >
                     <ArrowLeft className="size-3.5" />
-                    Back to members
+                    {t('members.show.back')}
                 </Link>
             )}
 
@@ -193,7 +196,11 @@ export default function MemberShow({
                                 </span>
                                 {member.deactivatedAt && (
                                     <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
-                                        {`Deactivated ${member.deactivatedAt}`}
+                                        {t('members.show.deactivated', {
+                                            date: date(member.deactivatedAt, {
+                                                dateStyle: 'medium',
+                                            }),
+                                        })}
                                     </span>
                                 )}
                             </div>
@@ -208,10 +215,14 @@ export default function MemberShow({
             <Tabs value={tab} onValueChange={changeTab} className="gap-[18px]">
                 <TabsList>
                     <TabsTrigger value="roles-permissions">
-                        Roles &amp; Permissions
+                        {t('members.show.tabs.rolesPermissions')}
                     </TabsTrigger>
-                    <TabsTrigger value="usb-devices">USB Devices</TabsTrigger>
-                    <TabsTrigger value="git-remotes">Git Remotes</TabsTrigger>
+                    <TabsTrigger value="usb-devices">
+                        {t('members.show.tabs.usbDevices')}
+                    </TabsTrigger>
+                    <TabsTrigger value="git-remotes">
+                        {t('members.show.tabs.gitRemotes')}
+                    </TabsTrigger>
                 </TabsList>
 
                 <TabsContent value="roles-permissions">
@@ -220,12 +231,16 @@ export default function MemberShow({
                             {!canEdit && lockedReason && (
                                 <div className="flex items-center gap-3 rounded-lg bg-muted/60 p-3 text-sm text-muted-foreground">
                                     <Lock className="size-4 shrink-0" />
-                                    {LOCKED_REASON_MESSAGES[lockedReason]}
+                                    {lockedReason === 'owner'
+                                        ? t('members.show.lockedOwner')
+                                        : t('members.show.lockedSelf')}
                                 </div>
                             )}
 
                             <div className="grid gap-2">
-                                <Label htmlFor="role">Assign role</Label>
+                                <Label htmlFor="role">
+                                    {t('members.show.assignRole')}
+                                </Label>
                                 <Select
                                     value={member.role}
                                     onValueChange={changeRole}
@@ -249,8 +264,9 @@ export default function MemberShow({
                                     </SelectContent>
                                 </Select>
                                 <p className="text-sm text-muted-foreground">
-                                    Changes what {member.name.split(' ')[0]} can
-                                    do across the organization.
+                                    {t('members.show.roleHint', {
+                                        name: member.name.split(' ')[0],
+                                    })}
                                 </p>
                             </div>
 
@@ -259,15 +275,20 @@ export default function MemberShow({
                             <div>
                                 <Heading
                                     variant="small"
-                                    title="Permissions"
-                                    description={`${grantedCount} of ${permissions.length} granted`}
+                                    title={t('members.show.permissions')}
+                                    description={t(
+                                        'members.show.permissionsCount',
+                                        {
+                                            granted: number(grantedCount),
+                                            total: number(permissions.length),
+                                        },
+                                    )}
                                 />
                                 <div className="mt-2 space-y-1">
-                                    {permissions.map((permission) => {
+                                    {localizedPermissions.map((permission) => {
                                         const Icon = getPermissionIcon(
                                             permission.key,
                                         );
-
                                         return (
                                             <div
                                                 key={permission.key}
@@ -308,7 +329,9 @@ export default function MemberShow({
                                                             aria-hidden
                                                         />
                                                         <span className="sr-only">
-                                                            Granted
+                                                            {t(
+                                                                'members.show.granted',
+                                                            )}
                                                         </span>
                                                     </>
                                                 ) : (
@@ -318,7 +341,9 @@ export default function MemberShow({
                                                             aria-hidden
                                                         />
                                                         <span className="sr-only">
-                                                            Not granted
+                                                            {t(
+                                                                'members.show.notGranted',
+                                                            )}
                                                         </span>
                                                     </>
                                                 )}

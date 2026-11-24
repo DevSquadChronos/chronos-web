@@ -1,5 +1,6 @@
 import { Deferred } from '@inertiajs/react';
 import { FolderOpen, Usb } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import PaginationFooter from '@/components/pagination-footer';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -13,6 +14,7 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import { useFormat } from '@/lib/format';
 import { formatBytes, formatOccurredAt, formatUsbId } from '@/lib/usb-devices';
 import type { UsbDeviceEvent } from '@/types/members';
 import type { Paginator } from '@/types/pagination';
@@ -39,9 +41,11 @@ function UsbDevicesSkeleton() {
     );
 }
 
-function deviceDetails(event: UsbDeviceEvent): string {
+function deviceDetails(event: UsbDeviceEvent, locale: string): string {
     return [
-        event.capacityBytes === null ? null : formatBytes(event.capacityBytes),
+        event.capacityBytes === null
+            ? null
+            : formatBytes(event.capacityBytes, locale),
         event.filesystem,
         event.deviceIdentifier,
         event.vendorId === null || event.productId === null
@@ -53,6 +57,13 @@ function deviceDetails(event: UsbDeviceEvent): string {
 }
 
 export default function UsbDevicesTab({ events, onViewFiles }: Props) {
+    const { t } = useTranslation();
+    const { locale } = useFormat();
+    const usbActionLabels = {
+        connected: t('members.usbActions.connected'),
+        removed: t('members.usbActions.removed'),
+    };
+
     return (
         <Deferred data="usbDeviceEvents" fallback={<UsbDevicesSkeleton />}>
             {events && (
@@ -66,17 +77,17 @@ export default function UsbDevicesTab({ events, onViewFiles }: Props) {
                 >
                     <TableHeader>
                         <TableRow>
-                            <TableHead>Device</TableHead>
-                            <TableHead>Details</TableHead>
-                            <TableHead>Action</TableHead>
-                            <TableHead>When</TableHead>
+                            <TableHead>{t('members.table.device')}</TableHead>
+                            <TableHead>{t('members.table.details')}</TableHead>
+                            <TableHead>{t('members.table.action')}</TableHead>
+                            <TableHead>{t('members.table.when')}</TableHead>
                             <TableHead className="w-32" />
                         </TableRow>
                     </TableHeader>
                     <TableBody>
                         {events.data.length === 0 ? (
                             <TableEmpty colSpan={5}>
-                                No USB devices detected for this member yet.
+                                {t('members.table.emptyUsbDevices')}
                             </TableEmpty>
                         ) : (
                             events.data.map((event) => (
@@ -105,7 +116,7 @@ export default function UsbDevicesTab({ events, onViewFiles }: Props) {
                                         </div>
                                     </TableCell>
                                     <TableCell className="text-sm text-muted-foreground">
-                                        {deviceDetails(event)}
+                                        {deviceDetails(event, locale)}
                                     </TableCell>
                                     <TableCell>
                                         <Badge
@@ -115,11 +126,14 @@ export default function UsbDevicesTab({ events, onViewFiles }: Props) {
                                                     : 'neutral'
                                             }
                                         >
-                                            {event.actionLabel}
+                                            {usbActionLabels[event.action]}
                                         </Badge>
                                     </TableCell>
                                     <TableCell className="text-sm whitespace-nowrap">
-                                        {formatOccurredAt(event.occurredAt)}
+                                        {formatOccurredAt(
+                                            event.occurredAt,
+                                            locale,
+                                        )}
                                     </TableCell>
                                     <TableCell className="text-right">
                                         {event.action === 'connected' &&
@@ -134,7 +148,9 @@ export default function UsbDevicesTab({ events, onViewFiles }: Props) {
                                                     }
                                                 >
                                                     <FolderOpen />
-                                                    View files
+                                                    {t(
+                                                        'members.rowActions.viewFiles',
+                                                    )}
                                                 </Button>
                                             )}
                                     </TableCell>

@@ -1,8 +1,11 @@
-import { DEFAULT_LOCALE_TAG } from '@/lib/format';
+import { DEFAULT_LOCALE_TAG, formatDate, formatNumber } from '@/lib/format';
 
 const BYTE_UNITS = ['B', 'KB', 'MB', 'GB', 'TB'];
 
-export function formatBytes(bytes: number): string {
+export function formatBytes(
+    bytes: number,
+    locale: string = DEFAULT_LOCALE_TAG,
+): string {
     let value = bytes;
     let unitIndex = 0;
 
@@ -13,7 +16,10 @@ export function formatBytes(bytes: number): string {
 
     const digits = unitIndex === 0 || value >= 10 ? 0 : 1;
 
-    return `${value.toFixed(digits)} ${BYTE_UNITS[unitIndex]}`;
+    return `${formatNumber(value, locale, {
+        minimumFractionDigits: digits,
+        maximumFractionDigits: digits,
+    })} ${BYTE_UNITS[unitIndex]}`;
 }
 
 export function formatUsbId(vendorId: number, productId: number): string {
@@ -26,10 +32,11 @@ export function formatOccurredAt(
     occurredAt: string,
     locale: string = DEFAULT_LOCALE_TAG,
 ): string {
-    return new Intl.DateTimeFormat(locale, {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-    }).format(new Date(occurredAt));
+    return formatDate(
+        occurredAt,
+        { dateStyle: 'medium', timeStyle: 'short' },
+        locale,
+    );
 }
 
 export function joinVolumePath(parentPath: string, name: string): string {

@@ -1,7 +1,9 @@
 import { useForm } from '@inertiajs/react';
 import { MoreHorizontal, Send, Trash2 } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import CancelInvitationDialog from '@/components/cancel-invitation-dialog';
+import { localizePermissions } from '@/components/members/permission-copy';
 import PaginationFooter from '@/components/pagination-footer';
 import ResendInvitationDialog from '@/components/resend-invitation-dialog';
 import RolePermissionsDialog from '@/components/role-permissions-dialog';
@@ -28,6 +30,7 @@ import {
     TooltipContent,
     TooltipTrigger,
 } from '@/components/ui/tooltip';
+import { useFormat } from '@/lib/format';
 import { nextSortDirection, updateQuery } from '@/lib/query-string';
 import { destroy, resend } from '@/routes/invitations';
 import type {
@@ -50,6 +53,11 @@ export default function PendingInvitationsTable({
     permissions,
     currentOrganization,
 }: Props) {
+    const { t } = useTranslation();
+    const { date } = useFormat();
+    const localizedPermissions = localizePermissions(permissions, (key) =>
+        t(key),
+    );
     const { submit: submitCancel } = useForm();
     const { submit: submitResend } = useForm();
 
@@ -108,21 +116,21 @@ export default function PendingInvitationsTable({
             >
                 <TableHeader>
                     <TableRow>
-                        <TableHead>Email</TableHead>
-                        <TableHead>Role</TableHead>
-                        <TableHead>Invited by</TableHead>
+                        <TableHead>{t('common.email')}</TableHead>
+                        <TableHead>{t('common.role')}</TableHead>
+                        <TableHead>{t('members.table.invitedBy')}</TableHead>
                         <SortableDateHeader
                             direction={pendingFilters.sort}
                             onToggle={toggleSort}
                         />
-                        <TableHead>Status</TableHead>
+                        <TableHead>{t('common.status')}</TableHead>
                         <TableHead />
                     </TableRow>
                 </TableHeader>
                 <TableBody>
                     {pendingInvitations.data.length === 0 ? (
                         <TableEmpty colSpan={6}>
-                            No pending invitations match these filters.
+                            {t('members.table.emptyPendingInvitations')}
                         </TableEmpty>
                     ) : (
                         pendingInvitations.data.map((invitation) => (
@@ -134,29 +142,38 @@ export default function PendingInvitationsTable({
                                     <RolePermissionsDialog
                                         role={invitation.role}
                                         permissionKeys={invitation.permissions}
-                                        permissions={permissions}
+                                        permissions={localizedPermissions}
                                     />
                                 </TableCell>
                                 <TableCell className="text-muted-foreground">
                                     {invitation.invitedBy}
                                 </TableCell>
                                 <TableCell className="text-muted-foreground">
-                                    {invitation.createdAt}
+                                    {date(invitation.createdAt, {
+                                        dateStyle: 'medium',
+                                    })}
                                 </TableCell>
                                 <TableCell>
                                     {invitation.status === 'pending' ? (
                                         <Tooltip>
                                             <TooltipTrigger asChild>
                                                 <Badge variant="primary">
-                                                    Pending
+                                                    {t('members.status.pending')}
                                                 </Badge>
                                             </TooltipTrigger>
                                             <TooltipContent side="right">
-                                                Expires {invitation.expiresAt}
+                                                {t('members.table.expiresOn', {
+                                                    date: date(
+                                                        invitation.expiresAt,
+                                                        { dateStyle: 'medium' },
+                                                    ),
+                                                })}
                                             </TooltipContent>
                                         </Tooltip>
                                     ) : (
-                                        <Badge variant="neutral">Expired</Badge>
+                                        <Badge variant="neutral">
+                                            {t('members.status.expired')}
+                                        </Badge>
                                     )}
                                 </TableCell>
                                 <TableCell className="text-right">
@@ -170,7 +187,9 @@ export default function PendingInvitationsTable({
                                             >
                                                 <MoreHorizontal />
                                                 <span className="sr-only">
-                                                    {`Open actions for ${invitation.email}`}
+                                                    {t('members.rowActions.openFor', {
+                                                        name: invitation.email,
+                                                    })}
                                                 </span>
                                             </Button>
                                         </DropdownMenuTrigger>
@@ -181,7 +200,9 @@ export default function PendingInvitationsTable({
                                                 }
                                             >
                                                 <Send />
-                                                Resend invitation
+                                                {t(
+                                                    'members.rowActions.resendInvitation',
+                                                )}
                                             </DropdownMenuItem>
                                             <DropdownMenuItem
                                                 variant="destructive"
@@ -190,7 +211,9 @@ export default function PendingInvitationsTable({
                                                 }
                                             >
                                                 <Trash2 />
-                                                Cancel invitation
+                                                {t(
+                                                    'members.rowActions.cancelInvitation',
+                                                )}
                                             </DropdownMenuItem>
                                         </DropdownMenuContent>
                                     </DropdownMenu>

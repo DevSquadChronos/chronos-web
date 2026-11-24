@@ -1,8 +1,10 @@
 import { router, useForm } from '@inertiajs/react';
 import { Globe, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import CustomRoleSheet from '@/components/custom-role-sheet';
 import InputError from '@/components/input-error';
+import { localizePermissions } from '@/components/members/permission-copy';
 import RemoveAllowedDomainDialog from '@/components/members/remove-allowed-domain-dialog';
 import {
     AlertDialog,
@@ -34,6 +36,7 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import { useFormat } from '@/lib/format';
 import { store } from '@/routes/allowed-domains';
 import { store as storeRole } from '@/routes/roles';
 import type { AllowedDomain, Permission, RoleOption } from '@/types/members';
@@ -53,9 +56,12 @@ export default function AllowedDomainsTab({
     canCreateRole,
     organizationSlug,
 }: Props) {
-    const [confirmingPublic, setConfirmingPublic] = useState<string | null>(
-        null,
+    const { t } = useTranslation();
+    const { date } = useFormat();
+    const localizedPermissions = localizePermissions(permissions, (key) =>
+        t(key),
     );
+    const [confirmingPublic, setConfirmingPublic] = useState(false);
     const [removing, setRemoving] = useState<AllowedDomain | null>(null);
     const [customRoleOpen, setCustomRoleOpen] = useState(false);
     const [creatingRole, setCreatingRole] = useState(false);
@@ -114,10 +120,10 @@ export default function AllowedDomainsTab({
             preserveScroll: true,
             onSuccess: () => {
                 form.reset();
-                setConfirmingPublic(null);
+                setConfirmingPublic(false);
             },
             onError: (errors) => {
-                setConfirmingPublic(errors.allow_public ?? null);
+                setConfirmingPublic(errors.allow_public !== undefined);
             },
         });
     }
@@ -130,35 +136,44 @@ export default function AllowedDomainsTab({
                         <div className="flex items-center gap-2">
                             <Globe className="size-4 text-primary" />
                             <h2 className="font-medium">
-                                Google organization access
+                                {t('members.domains.title')}
                             </h2>
                         </div>
                         <p className="text-sm text-muted-foreground">
-                            Approve a Google Workspace domain and everyone
-                            signing in with a Google account on that domain can
-                            join this organization — no invite needed.
+                            {t('members.domains.description')}
                         </p>
                     </div>
 
                     {allowedDomains.length === 0 ? (
                         <div className="flex flex-col items-center gap-2 py-10 text-center">
                             <Globe className="size-8 text-muted-foreground" />
-                            <p className="font-medium">No domains yet</p>
+                            <p className="font-medium">
+                                {t('members.domains.emptyTitle')}
+                            </p>
                             <p className="text-sm text-muted-foreground">
-                                Until you approve one, people can only join by
-                                invitation.
+                                {t('members.domains.emptyDescription')}
                             </p>
                         </div>
                     ) : (
                         <Table>
                             <TableHeader>
                                 <TableRow>
-                                    <TableHead>Domain</TableHead>
-                                    <TableHead>Joins as</TableHead>
-                                    <TableHead>Approved by</TableHead>
-                                    <TableHead>Approved on</TableHead>
+                                    <TableHead>
+                                        {t('members.domains.columns.domain')}
+                                    </TableHead>
+                                    <TableHead>
+                                        {t('members.domains.columns.joinsAs')}
+                                    </TableHead>
+                                    <TableHead>
+                                        {t('members.domains.columns.approvedBy')}
+                                    </TableHead>
+                                    <TableHead>
+                                        {t('members.domains.columns.approvedOn')}
+                                    </TableHead>
                                     <TableHead className="w-px">
-                                        <span className="sr-only">Actions</span>
+                                        <span className="sr-only">
+                                            {t('common.actions')}
+                                        </span>
                                     </TableHead>
                                 </TableRow>
                             </TableHeader>
@@ -175,7 +190,9 @@ export default function AllowedDomainsTab({
                                             {allowedDomain.createdBy ?? '—'}
                                         </TableCell>
                                         <TableCell className="text-muted-foreground">
-                                            {allowedDomain.createdAt}
+                                            {date(allowedDomain.createdAt, {
+                                                dateStyle: 'medium',
+                                            })}
                                         </TableCell>
                                         <TableCell className="text-right">
                                             <Button
@@ -188,7 +205,12 @@ export default function AllowedDomainsTab({
                                             >
                                                 <Trash2 />
                                                 <span className="sr-only">
-                                                    {`Remove @${allowedDomain.domain}`}
+                                                    {t(
+                                                        'members.domains.removeAction',
+                                                        {
+                                                            domain: allowedDomain.domain,
+                                                        },
+                                                    )}
                                                 </span>
                                             </Button>
                                         </TableCell>
@@ -201,7 +223,7 @@ export default function AllowedDomainsTab({
                     <div className="flex flex-col gap-4 rounded-lg border p-4 sm:flex-row sm:items-start">
                         <div className="grid flex-1 gap-2">
                             <Label htmlFor="domain">
-                                Google Workspace domain
+                                {t('members.domains.domainLabel')}
                             </Label>
                             <Input
                                 id="domain"
@@ -217,7 +239,9 @@ export default function AllowedDomainsTab({
                         </div>
 
                         <div className="grid gap-2 sm:w-56">
-                            <Label htmlFor="default_role">Default role</Label>
+                            <Label htmlFor="default_role">
+                                {t('members.domains.defaultRole')}
+                            </Label>
                             <Select
                                 value={form.data.default_role}
                                 onValueChange={chooseRole}
@@ -227,7 +251,11 @@ export default function AllowedDomainsTab({
                                     className="w-full"
                                     aria-invalid={!!form.errors.default_role}
                                 >
-                                    <SelectValue placeholder="Select a role…" />
+                                    <SelectValue
+                                        placeholder={t(
+                                            'members.roles.selectPlaceholder',
+                                        )}
+                                    />
                                 </SelectTrigger>
                                 <SelectContent>
                                     {selfJoinRoles.map((role) => (
@@ -240,7 +268,7 @@ export default function AllowedDomainsTab({
                                     ))}
                                     {canCreateRole && (
                                         <SelectItem value="custom">
-                                            Custom role…
+                                            {t('members.roles.custom')}
                                         </SelectItem>
                                     )}
                                 </SelectContent>
@@ -255,7 +283,7 @@ export default function AllowedDomainsTab({
                             onClick={() => submit(false)}
                         >
                             {form.processing ? <Spinner /> : <Plus />}
-                            Approve domain
+                            {t('members.domains.approve')}
                         </Button>
                     </div>
                 </CardContent>
@@ -264,10 +292,10 @@ export default function AllowedDomainsTab({
             <CustomRoleSheet
                 open={customRoleOpen}
                 onOpenChange={setCustomRoleOpen}
-                permissions={permissions}
+                permissions={localizedPermissions}
                 name=""
                 permissionKeys={[]}
-                description="Create a role for everyone joining from this domain. It's saved on the Roles page and can be reused."
+                description={t('members.domains.roleDescription')}
                 errors={createRoleErrors}
                 processing={creatingRole}
                 onSave={createRole}
@@ -289,26 +317,30 @@ export default function AllowedDomainsTab({
             )}
 
             <AlertDialog
-                open={confirmingPublic !== null}
+                open={confirmingPublic}
                 onOpenChange={(open) => {
                     if (!open) {
-                        setConfirmingPublic(null);
+                        setConfirmingPublic(false);
                     }
                 }}
             >
                 <AlertDialogContent>
                     <AlertDialogHeader>
                         <AlertDialogTitle>
-                            This is a public email domain
+                            {t('members.domains.publicTitle')}
                         </AlertDialogTitle>
                         <AlertDialogDescription>
-                            {confirmingPublic}
+                            {t('members.domains.publicDescription', {
+                                domain: form.data.domain.trim(),
+                            })}
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogCancel>
+                            {t('common.cancel')}
+                        </AlertDialogCancel>
                         <AlertDialogAction onClick={() => submit(true)}>
-                            Allow it anyway
+                            {t('members.domains.allowAnyway')}
                         </AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>

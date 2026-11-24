@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -24,22 +25,26 @@ export default function DeactivateMemberDialog({
     organizationName,
     onConfirm,
 }: Props) {
+    const { t } = useTranslation();
+
     return (
         <AlertDialog open={open} onOpenChange={onOpenChange}>
             <AlertDialogContent>
                 <AlertDialogHeader>
-                    <AlertDialogTitle>Deactivate {name}?</AlertDialogTitle>
+                    <AlertDialogTitle>
+                        {t('members.dialogs.deactivate.title', { name })}
+                    </AlertDialogTitle>
                     <AlertDialogDescription>
-                        {name} loses access to {organizationName} straight away
-                        and stops appearing when people pick members. Their
-                        account and everything they worked on stay untouched,
-                        and you can reactivate them later.
+                        {t('members.dialogs.deactivate.description', {
+                            name,
+                            organization: organizationName,
+                        })}
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                    <AlertDialogCancel>Close</AlertDialogCancel>
+                    <AlertDialogCancel>{t('common.close')}</AlertDialogCancel>
                     <AlertDialogAction variant="danger" onClick={onConfirm}>
-                        Deactivate member
+                        {t('members.rowActions.deactivate')}
                     </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>

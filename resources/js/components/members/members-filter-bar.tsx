@@ -1,4 +1,5 @@
 import { Search } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { Input } from '@/components/ui/input';
 import {
     Select,
@@ -33,13 +34,18 @@ export default function MembersFilterBar({
     roles,
     statusValue,
     onStatusChange,
-    statusOptions = [
-        { value: 'pending', label: 'Pending' },
-        { value: 'expired', label: 'Expired' },
-    ],
-    statusAllLabel = 'All statuses',
+    statusOptions,
+    statusAllLabel,
     statusIncludesAll = true,
 }: Props) {
+    const { t } = useTranslation();
+    const resolvedStatusOptions = statusOptions ?? [
+        { value: 'pending', label: t('members.status.pending') },
+        { value: 'expired', label: t('members.status.expired') },
+    ];
+    const resolvedStatusAllLabel =
+        statusAllLabel ?? t('members.filters.allStatuses');
+
     return (
         <div className="flex w-full flex-col gap-2 @min-[640px]:w-auto @min-[640px]:flex-row @min-[640px]:flex-wrap @min-[640px]:items-center">
             <Select value={roleValue ?? 'all'} onValueChange={onRoleChange}>
@@ -50,10 +56,12 @@ export default function MembersFilterBar({
                         (roleValue ?? 'all') === 'all' && 'text-slate-400',
                     )}
                 >
-                    <SelectValue placeholder="All roles" />
+                    <SelectValue placeholder={t('members.filters.allRoles')} />
                 </SelectTrigger>
                 <SelectContent>
-                    <SelectItem value="all">All roles</SelectItem>
+                    <SelectItem value="all">
+                        {t('members.filters.allRoles')}
+                    </SelectItem>
                     {roles.map((role) => (
                         <SelectItem key={role.value} value={role.value}>
                             {role.label}
@@ -74,15 +82,15 @@ export default function MembersFilterBar({
                                 'text-slate-400',
                         )}
                     >
-                        <SelectValue placeholder={statusAllLabel} />
+                        <SelectValue placeholder={resolvedStatusAllLabel} />
                     </SelectTrigger>
                     <SelectContent>
                         {statusIncludesAll && (
                             <SelectItem value="all">
-                                {statusAllLabel}
+                                {resolvedStatusAllLabel}
                             </SelectItem>
                         )}
-                        {statusOptions.map((option) => (
+                        {resolvedStatusOptions.map((option) => (
                             <SelectItem key={option.value} value={option.value}>
                                 {option.label}
                             </SelectItem>

@@ -1,5 +1,6 @@
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -29,6 +30,7 @@ export default function RemoveAllowedDomainDialog({
     allowedDomain,
     onSuccess,
 }: Props) {
+    const { t } = useTranslation();
     const [processing, setProcessing] = useState(false);
 
     function handleOpenChange(nextOpen: boolean) {
@@ -60,17 +62,17 @@ export default function RemoveAllowedDomainDialog({
             <AlertDialogContent>
                 <AlertDialogHeader>
                     <AlertDialogTitle>
-                        Remove @{allowedDomain.domain}?
+                        {t('members.dialogs.removeDomain.title', {
+                            domain: allowedDomain.domain,
+                        })}
                     </AlertDialogTitle>
                     <AlertDialogDescription>
-                        Nobody new will be able to join with a Google account on
-                        this domain. People who already joined through it keep
-                        their access and their role.
+                        {t('members.dialogs.removeDomain.description')}
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                     <AlertDialogCancel disabled={processing}>
-                        Cancel
+                        {t('common.cancel')}
                     </AlertDialogCancel>
                     <AlertDialogAction
                         variant="danger"
@@ -78,7 +80,7 @@ export default function RemoveAllowedDomainDialog({
                         onClick={confirmRemove}
                     >
                         {processing && <Spinner />}
-                        Remove domain
+                        {t('members.domains.removeConfirm')}
                     </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>

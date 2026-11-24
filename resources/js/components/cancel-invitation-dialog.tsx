@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -22,20 +23,25 @@ export default function CancelInvitationDialog({
     email,
     onConfirm,
 }: Props) {
+    const { t } = useTranslation();
+
     return (
         <AlertDialog open={open} onOpenChange={onOpenChange}>
             <AlertDialogContent>
                 <AlertDialogHeader>
-                    <AlertDialogTitle>Cancel invitation?</AlertDialogTitle>
+                    <AlertDialogTitle>
+                        {t('members.dialogs.cancelInvitation.title')}
+                    </AlertDialogTitle>
                     <AlertDialogDescription>
-                        This cancels the invitation sent to {email}. Their
-                        invite link will stop working.
+                        {t('members.dialogs.cancelInvitation.description', {
+                            email,
+                        })}
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                    <AlertDialogCancel>Close</AlertDialogCancel>
+                    <AlertDialogCancel>{t('common.close')}</AlertDialogCancel>
                     <AlertDialogAction variant="danger" onClick={onConfirm}>
-                        Cancel invitation
+                        {t('members.rowActions.cancelInvitation')}
                     </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>

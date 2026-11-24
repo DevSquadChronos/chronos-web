@@ -1,6 +1,7 @@
 import { Head, usePage } from '@inertiajs/react';
 import { UserRoundPlus } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import InviteMemberSheet from '@/components/invite-member-sheet';
 import ActiveMembersTable from '@/components/members/active-members-table';
 import AllowedDomainsTab from '@/components/members/allowed-domains-tab';
@@ -62,6 +63,7 @@ export default function Members({
     selfJoinRoles,
     canManageAllowedDomains,
 }: Props) {
+    const { t } = useTranslation();
     const [inviteOpen, setInviteOpen] = useState(false);
     const [tab, setTab] = useState<MembersTab>(membersFilters.status);
     const { organizations, currentOrganizationId } = usePage<PageProps>().props;
@@ -140,15 +142,15 @@ export default function Members({
 
     return (
         <>
-            <Head title="Members" />
+            <Head title={t('members.title')} />
 
             <PageHeader
-                title="Members"
-                description="People in your organization, and invitations waiting to be accepted."
+                title={t('members.title')}
+                description={t('members.description')}
                 actions={
                     <Button size="sm" onClick={() => setInviteOpen(true)}>
                         <UserRoundPlus />
-                        Invite Members
+                        {t('members.inviteButton')}
                     </Button>
                 }
             />
@@ -156,14 +158,20 @@ export default function Members({
             <Tabs value={tab} onValueChange={handleTabChange} className="gap-5">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <TabsList variant="segment">
-                        <TabsTrigger value="all">All</TabsTrigger>
-                        <TabsTrigger value="active">Active</TabsTrigger>
-                        <TabsTrigger value="pending">Pending</TabsTrigger>
+                        <TabsTrigger value="all">{t('common.all')}</TabsTrigger>
+                        <TabsTrigger value="active">
+                            {t('members.tabs.active')}
+                        </TabsTrigger>
+                        <TabsTrigger value="pending">
+                            {t('members.tabs.pending')}
+                        </TabsTrigger>
                         <TabsTrigger value="deactivated">
-                            Deactivated
+                            {t('members.tabs.deactivated')}
                         </TabsTrigger>
                         {canManageAllowedDomains && (
-                            <TabsTrigger value="domains">Self-join</TabsTrigger>
+                            <TabsTrigger value="domains">
+                                {t('members.tabs.selfJoin')}
+                            </TabsTrigger>
                         )}
                     </TabsList>
 
@@ -171,7 +179,7 @@ export default function Members({
                         <MembersFilterBar
                             searchValue={pendingSearch}
                             onSearchChange={setPendingSearch}
-                            searchPlaceholder="Search by email or invited by"
+                            searchPlaceholder={t('members.filters.searchPending')}
                             roleValue={pendingFilters.role}
                             onRoleChange={setPendingRole}
                             roles={roles}
@@ -183,7 +191,9 @@ export default function Members({
                             <MembersFilterBar
                                 searchValue={membersSearch}
                                 onSearchChange={setMembersSearch}
-                                searchPlaceholder="Search by name or email"
+                                searchPlaceholder={t(
+                                    'members.filters.searchMembers',
+                                )}
                                 roleValue={membersFilters.role}
                                 onRoleChange={setMembersRole}
                                 roles={roles}

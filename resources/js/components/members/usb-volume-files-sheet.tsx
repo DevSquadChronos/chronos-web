@@ -1,5 +1,6 @@
 import { InfiniteScroll, router } from '@inertiajs/react';
 import { File, Folder } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import {
@@ -11,6 +12,7 @@ import {
 } from '@/components/ui/sheet';
 import { Spinner } from '@/components/ui/spinner';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
+import { useFormat } from '@/lib/format';
 import {
     formatBytes,
     formatOccurredAt,
@@ -32,6 +34,8 @@ export default function UsbVolumeFilesSheet({
     filesSearch,
     onClose,
 }: Props) {
+    const { t } = useTranslation();
+    const { locale, number } = useFormat();
     const [search, setSearch] = useDebouncedValue(
         filesSearch ?? '',
         (value) => {
@@ -60,20 +64,26 @@ export default function UsbVolumeFilesSheet({
                     <SheetHeader className="p-6">
                         <SheetTitle>{event.label}</SheetTitle>
                         <SheetDescription>
-                            Files on the device when it was connected on{' '}
-                            {formatOccurredAt(event.occurredAt)}.
+                            {t('members.usbFiles.description', {
+                                date: formatOccurredAt(
+                                    event.occurredAt,
+                                    locale,
+                                ),
+                            })}
                         </SheetDescription>
                         <div className="flex flex-wrap items-center gap-2 pt-1 text-sm text-muted-foreground">
                             <span>
-                                {event.filesReceived.toLocaleString()} of{' '}
-                                {(
-                                    event.fileSnapshotTotal ?? 0
-                                ).toLocaleString()}{' '}
-                                items received
+                                {t('members.usbFiles.received', {
+                                    count: event.fileSnapshotTotal ?? 0,
+                                    received: number(event.filesReceived),
+                                    total: number(event.fileSnapshotTotal ?? 0),
+                                })}
                             </span>
                             {event.fileSnapshotTruncated && (
                                 <Badge variant="amber">
-                                    Truncated at 10,000 items
+                                    {t('members.usbFiles.truncated', {
+                                        limit: number(10000),
+                                    })}
                                 </Badge>
                             )}
                         </div>
@@ -82,7 +92,7 @@ export default function UsbVolumeFilesSheet({
 
                 <div className="flex min-h-0 flex-1 flex-col gap-4 p-6">
                     <Input
-                        placeholder="Search by file or folder name"
+                        placeholder={t('members.usbFiles.searchPlaceholder')}
                         value={search}
                         onChange={(changeEvent) =>
                             setSearch(changeEvent.target.value)
@@ -93,8 +103,8 @@ export default function UsbVolumeFilesSheet({
                         {!files || files.data.length === 0 ? (
                             <p className="py-4 text-center text-sm text-muted-foreground">
                                 {search
-                                    ? 'No files match this search.'
-                                    : 'No files were received for this device.'}
+                                    ? t('members.usbFiles.noMatches')
+                                    : t('members.usbFiles.noFiles')}
                             </p>
                         ) : (
                             <InfiniteScroll
@@ -128,7 +138,10 @@ export default function UsbVolumeFilesSheet({
                                         </span>
                                         {file.sizeBytes !== null && (
                                             <span className="shrink-0 text-xs text-muted-foreground">
-                                                {formatBytes(file.sizeBytes)}
+                                                {formatBytes(
+                                                    file.sizeBytes,
+                                                    locale,
+                                                )}
                                             </span>
                                         )}
                                     </li>

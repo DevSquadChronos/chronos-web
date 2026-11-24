@@ -6,7 +6,9 @@ import {
     UserRoundX,
 } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import DeactivateMemberDialog from '@/components/deactivate-member-dialog';
+import { localizePermissions } from '@/components/members/permission-copy';
 import PaginationFooter from '@/components/pagination-footer';
 import RolePermissionsDialog from '@/components/role-permissions-dialog';
 import SortableDateHeader from '@/components/sortable-date-header';
@@ -28,6 +30,7 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import UserAvatar from '@/components/user-avatar';
+import { useFormat } from '@/lib/format';
 import { nextSortDirection, updateQuery } from '@/lib/query-string';
 import { deactivate, reactivate, show } from '@/routes/members';
 import type { Member, MembersFilters, Permission } from '@/types/members';
@@ -46,6 +49,11 @@ export default function ActiveMembersTable({
     permissions,
     currentOrganization,
 }: Props) {
+    const { t } = useTranslation();
+    const { date } = useFormat();
+    const localizedPermissions = localizePermissions(permissions, (key) =>
+        t(key),
+    );
     const { submit } = useForm();
     const [deactivating, setDeactivating] = useState<Member | null>(null);
 
@@ -101,15 +109,17 @@ export default function ActiveMembersTable({
             >
                 <TableHeader>
                     <TableRow>
-                        <TableHead>Name</TableHead>
-                        <TableHead>Email</TableHead>
-                        <TableHead>Role</TableHead>
+                        <TableHead>{t('common.name')}</TableHead>
+                        <TableHead>{t('common.email')}</TableHead>
+                        <TableHead>{t('common.role')}</TableHead>
                         <SortableDateHeader
                             direction={membersFilters.sort}
                             onToggle={toggleSort}
                         />
                         {showingDeactivated && (
-                            <TableHead>Deactivated</TableHead>
+                            <TableHead>
+                                {t('members.status.deactivated')}
+                            </TableHead>
                         )}
                         <TableHead className="w-9" />
                     </TableRow>
@@ -118,10 +128,10 @@ export default function ActiveMembersTable({
                     {members.data.length === 0 ? (
                         <TableEmpty colSpan={columnCount}>
                             {showingAll
-                                ? 'No members match these filters.'
+                                ? t('members.table.emptyMembers')
                                 : showingDeactivated
-                                  ? 'No deactivated members match these filters.'
-                                  : 'No active members match these filters.'}
+                                  ? t('members.table.emptyDeactivatedMembers')
+                                  : t('members.table.emptyActiveMembers')}
                         </TableEmpty>
                     ) : (
                         members.data.map((member) => (
@@ -148,7 +158,7 @@ export default function ActiveMembersTable({
                                         )}
                                         {member.deactivatedAt && (
                                             <Badge variant="neutral">
-                                                Deactivated
+                                                {t('members.status.deactivated')}
                                             </Badge>
                                         )}
                                     </div>
@@ -160,15 +170,20 @@ export default function ActiveMembersTable({
                                     <RolePermissionsDialog
                                         role={member.role}
                                         permissionKeys={member.permissions}
-                                        permissions={permissions}
+                                        permissions={localizedPermissions}
                                     />
                                 </TableCell>
                                 <TableCell className="text-muted-foreground">
-                                    {member.joinedAt}
+                                    {date(member.joinedAt, {
+                                        dateStyle: 'medium',
+                                    })}
                                 </TableCell>
                                 {showingDeactivated && (
                                     <TableCell className="text-muted-foreground">
-                                        {member.deactivatedAt}
+                                        {member.deactivatedAt &&
+                                            date(member.deactivatedAt, {
+                                                dateStyle: 'medium',
+                                            })}
                                     </TableCell>
                                 )}
                                 <TableCell className="text-right">
@@ -186,7 +201,9 @@ export default function ActiveMembersTable({
                                             >
                                                 <MoreHorizontal />
                                                 <span className="sr-only">
-                                                    {`Open actions for ${member.name}`}
+                                                    {t('members.rowActions.openFor', {
+                                                        name: member.name,
+                                                    })}
                                                 </span>
                                             </Button>
                                         </DropdownMenuTrigger>
@@ -206,8 +223,9 @@ export default function ActiveMembersTable({
                                                                 })}
                                                             >
                                                                 <ShieldCheck />
-                                                                Manage role &
-                                                                permissions
+                                                                {t(
+                                                                    'members.rowActions.manageRolePermissions',
+                                                                )}
                                                             </Link>
                                                         </DropdownMenuItem>
                                                     )}
@@ -221,8 +239,9 @@ export default function ActiveMembersTable({
                                                                 }
                                                             >
                                                                 <UserRoundCheck />
-                                                                Reactivate
-                                                                member
+                                                                {t(
+                                                                    'members.rowActions.reactivate',
+                                                                )}
                                                             </DropdownMenuItem>
                                                         ) : (
                                                             <DropdownMenuItem
@@ -234,8 +253,9 @@ export default function ActiveMembersTable({
                                                                 }
                                                             >
                                                                 <UserRoundX />
-                                                                Deactivate
-                                                                member
+                                                                {t(
+                                                                    'members.rowActions.deactivate',
+                                                                )}
                                                             </DropdownMenuItem>
                                                         ))}
                                                 </DropdownMenuContent>

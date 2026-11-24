@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -22,20 +23,25 @@ export default function ResendInvitationDialog({
     email,
     onConfirm,
 }: Props) {
+    const { t } = useTranslation();
+
     return (
         <AlertDialog open={open} onOpenChange={onOpenChange}>
             <AlertDialogContent>
                 <AlertDialogHeader>
-                    <AlertDialogTitle>Resend invitation?</AlertDialogTitle>
+                    <AlertDialogTitle>
+                        {t('members.dialogs.resendInvitation.title')}
+                    </AlertDialogTitle>
                     <AlertDialogDescription>
-                        This sends a new invitation email to {email} and resets
-                        the link's expiration.
+                        {t('members.dialogs.resendInvitation.description', {
+                            email,
+                        })}
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                    <AlertDialogCancel>Close</AlertDialogCancel>
+                    <AlertDialogCancel>{t('common.close')}</AlertDialogCancel>
                     <AlertDialogAction onClick={onConfirm}>
-                        Resend invitation
+                        {t('members.rowActions.resendInvitation')}
                     </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>
