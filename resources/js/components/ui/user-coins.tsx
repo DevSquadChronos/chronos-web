@@ -1,5 +1,7 @@
+import { useTranslation } from 'react-i18next';
 import { AvatarGroup, AvatarGroupCount } from '@/components/ui/avatar';
 import UserAvatar from '@/components/user-avatar';
+import { useFormat } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 const COIN_COLORS = [
@@ -28,10 +30,13 @@ type Props = {
 };
 
 export function UserCoins({ members, total, max = 5 }: Props) {
+    const { t } = useTranslation();
+    const { number } = useFormat();
+
     if (total === 0) {
         return (
             <span className="text-sm text-muted-foreground">
-                No members yet
+                {t('ui.userCoins.empty')}
             </span>
         );
     }
@@ -52,7 +57,9 @@ export function UserCoins({ members, total, max = 5 }: Props) {
                 />
             ))}
 
-            {overflow > 0 && <AvatarGroupCount>+{overflow}</AvatarGroupCount>}
+            {overflow > 0 && (
+                <AvatarGroupCount>+{number(overflow)}</AvatarGroupCount>
+            )}
         </AvatarGroup>
     );
 }

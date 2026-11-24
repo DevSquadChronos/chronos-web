@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { cn } from '@/lib/utils';
 
@@ -14,10 +15,12 @@ function paginationLinkClassName(isActive?: boolean): string {
 }
 
 function Pagination({ className, ...props }: React.ComponentProps<'nav'>) {
+    const { t } = useTranslation();
+
     return (
         <nav
             role="navigation"
-            aria-label="pagination"
+            aria-label={t('pagination.label')}
             data-slot="pagination"
             className={cn('mx-auto flex w-full justify-center', className)}
             {...props}
@@ -66,14 +69,16 @@ function PaginationPrevious({
     className,
     ...props
 }: React.ComponentProps<'a'>) {
+    const { t } = useTranslation();
+
     return (
         <a
             data-slot="pagination-previous"
-            aria-label="Go to previous page"
+            aria-label={t('pagination.goToPrevious')}
             className={cn(PAGINATION_STEP_CLASSES, className)}
             {...props}
         >
-            Previous
+            {t('common.previous')}
         </a>
     );
 }
@@ -82,14 +87,16 @@ function PaginationNext({
     className,
     ...props
 }: React.ComponentProps<'a'>) {
+    const { t } = useTranslation();
+
     return (
         <a
             data-slot="pagination-next"
-            aria-label="Go to next page"
+            aria-label={t('pagination.goToNext')}
             className={cn(PAGINATION_STEP_CLASSES, className)}
             {...props}
         >
-            Next
+            {t('common.next')}
         </a>
     );
 }
@@ -98,9 +105,10 @@ function PaginationEllipsis({
     className,
     ...props
 }: React.ComponentProps<'span'>) {
+    const { t } = useTranslation();
+
     return (
         <span
-            aria-hidden
             data-slot="pagination-ellipsis"
             className={cn(
                 'flex size-9 shrink-0 items-center justify-center text-sm font-semibold text-body',
@@ -108,7 +116,8 @@ function PaginationEllipsis({
             )}
             {...props}
         >
-            …<span className="sr-only">More pages</span>
+            <span aria-hidden="true">…</span>
+            <span className="sr-only">{t('pagination.more')}</span>
         </span>
     );
 }

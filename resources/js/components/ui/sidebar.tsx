@@ -3,6 +3,7 @@
 import * as React from "react"
 import { cva, type VariantProps } from "class-variance-authority"
 import { PanelLeftIcon } from "lucide-react"
+import { useTranslation } from "react-i18next"
 import { Slot } from "radix-ui"
 
 import { useIsMobile } from "@/hooks/use-mobile"
@@ -164,6 +165,7 @@ function Sidebar({
   collapsible?: "offcanvas" | "icon" | "none"
 }) {
   const { isMobile, state, openMobile, setOpenMobile } = useSidebar()
+  const { t } = useTranslation()
 
   if (collapsible === "none") {
     return (
@@ -197,8 +199,8 @@ function Sidebar({
           onOpenAutoFocus={(event) => event.preventDefault()}
         >
           <SheetHeader className="sr-only">
-            <SheetTitle>Sidebar</SheetTitle>
-            <SheetDescription>Displays the mobile sidebar.</SheetDescription>
+            <SheetTitle>{t("ui.sidebar.title")}</SheetTitle>
+            <SheetDescription>{t("ui.sidebar.description")}</SheetDescription>
           </SheetHeader>
           <div className="relative flex h-full w-full flex-col">{children}</div>
         </SheetContent>
@@ -260,7 +262,9 @@ function SidebarTrigger({
   ...props
 }: React.ComponentProps<typeof Button>) {
   const { toggleSidebar, state } = useSidebar()
-  const tooltipLabel = state === "expanded" ? "Hide sidebar" : "Show sidebar"
+  const { t } = useTranslation()
+  const tooltipLabel =
+    state === "expanded" ? t("ui.sidebar.hide") : t("ui.sidebar.show")
 
   return (
     <Tooltip>
@@ -281,7 +285,7 @@ function SidebarTrigger({
           {...props}
         >
           <PanelLeftIcon strokeWidth={1.5} className="size-5" />
-          <span className="sr-only">Toggle Sidebar</span>
+          <span className="sr-only">{t("ui.sidebar.toggle")}</span>
         </Button>
       </TooltipTrigger>
       <TooltipContent side="bottom">{tooltipLabel}</TooltipContent>
@@ -291,15 +295,16 @@ function SidebarTrigger({
 
 function SidebarRail({ className, ...props }: React.ComponentProps<"button">) {
   const { toggleSidebar } = useSidebar()
+  const { t } = useTranslation()
 
   return (
     <button
       data-sidebar="rail"
       data-slot="sidebar-rail"
-      aria-label="Toggle Sidebar"
+      aria-label={t("ui.sidebar.toggle")}
       tabIndex={-1}
       onClick={toggleSidebar}
-      title="Toggle Sidebar"
+      title={t("ui.sidebar.toggle")}
       className={cn(
         "absolute inset-y-0 z-20 hidden w-4 -translate-x-1/2 transition-all ease-linear group-data-[side=left]:-right-4 group-data-[side=right]:left-0 after:absolute after:inset-y-0 after:left-1/2 after:w-[2px] hover:after:bg-sidebar-border sm:flex",
         "in-data-[side=left]:cursor-w-resize in-data-[side=right]:cursor-e-resize",

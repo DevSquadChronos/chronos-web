@@ -1,5 +1,6 @@
 import { Link, usePage } from '@inertiajs/react';
 import type { PropsWithChildren } from 'react';
+import { useTranslation } from 'react-i18next';
 import PageHeader from '@/components/page-header';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useCurrentUrl } from '@/hooks/use-current-url';
@@ -26,6 +27,7 @@ export default function OrganizationSettingsLayout({
     children,
 }: Readonly<PropsWithChildren>) {
     const { isCurrentOrParentUrl } = useCurrentUrl();
+    const { t } = useTranslation();
     const { organizations, currentOrganizationId, can } =
         usePage<PageProps>().props;
     const currentOrganization = organizations.find(
@@ -40,27 +42,27 @@ export default function OrganizationSettingsLayout({
 
     const tabs = [
         {
-            title: 'General',
+            title: t('layout.organizationSettings.tabs.general'),
             href: editGeneral(args),
             visible: can.organization.manageOrganization,
         },
         {
-            title: 'Monitoring',
+            title: t('layout.organizationSettings.tabs.monitoring'),
             href: editMonitoring(args),
             visible: can.organization.updateMonitoring,
         },
         {
-            title: 'Work hours',
+            title: t('layout.organizationSettings.tabs.workHours'),
             href: editWorkHours(args),
             visible: can.organization.viewCompanyInsights,
         },
         {
-            title: 'Integrations',
+            title: t('layout.organizationSettings.tabs.integrations'),
             href: integrationsIndex(args),
             visible: true,
         },
         {
-            title: 'Danger zone',
+            title: t('layout.organizationSettings.tabs.dangerZone'),
             href: dangerZone(args),
             visible: can.organization.deleteOrganization,
         },
@@ -72,13 +74,15 @@ export default function OrganizationSettingsLayout({
     return (
         <div className="flex flex-col gap-4">
             <PageHeader
-                title="Settings"
-                description={`How ${currentOrganization.name} behaves for everyone in it`}
+                title={t('layout.organizationSettings.title')}
+                description={t('layout.organizationSettings.description', {
+                    name: currentOrganization.name,
+                })}
             />
 
             <Tabs value={activeTab ?? ''}>
                 <TabsList
-                    aria-label="Organization settings"
+                    aria-label={t('layout.organizationSettings.tabsLabel')}
                     variant="segment"
                     className="max-w-full flex-wrap"
                 >

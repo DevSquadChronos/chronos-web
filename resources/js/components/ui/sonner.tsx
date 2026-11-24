@@ -8,15 +8,22 @@ import {
   TriangleAlertIcon,
 } from "lucide-react"
 import { useTheme } from "next-themes"
+import { useTranslation } from "react-i18next"
 import { Toaster as Sonner, type ToasterProps } from "sonner"
 
-const Toaster = ({ ...props }: ToasterProps) => {
+const Toaster = ({ toastOptions, ...props }: ToasterProps) => {
   const { theme = "system" } = useTheme()
+  const { t } = useTranslation()
 
   return (
     <Sonner
       theme={theme as ToasterProps["theme"]}
       className="toaster group"
+      containerAriaLabel={t("ui.toaster.notifications")}
+      toastOptions={{
+        ...toastOptions,
+        closeButtonAriaLabel: t("ui.toaster.close"),
+      }}
       richColors
       icons={{
         success: <CircleCheckIcon className="size-4" />,

@@ -1,5 +1,6 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import { ChevronsUpDownIcon, LogOutIcon, SettingsIcon } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 import {
     DropdownMenu,
@@ -22,6 +23,7 @@ import { edit } from '@/routes/profile';
 export function NavUser({ role }: Readonly<{ role?: string }>) {
     const { auth } = usePage().props;
     const { isMobile } = useSidebar();
+    const { t } = useTranslation();
 
     function handleLogout() {
         router.post(logout.url());
@@ -43,7 +45,7 @@ export function NavUser({ role }: Readonly<{ role?: string }>) {
                         <SidebarMenuButton
                             size="lg"
                             variant="card"
-                            aria-label="Account menu"
+                            aria-label={t('nav.accountMenu')}
                             className="h-auto items-start gap-2.5 p-1 group-data-[collapsible=icon]:p-1!"
                         >
                             <UserAvatar
@@ -90,13 +92,13 @@ export function NavUser({ role }: Readonly<{ role?: string }>) {
                         <DropdownMenuItem asChild>
                             <Link href={edit()}>
                                 <SettingsIcon />
-                                Account settings
+                                {t('nav.accountSettings')}
                             </Link>
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem onClick={handleLogout}>
                             <LogOutIcon />
-                            Log out
+                            {t('nav.logOut')}
                         </DropdownMenuItem>
                     </DropdownMenuContent>
                 </DropdownMenu>

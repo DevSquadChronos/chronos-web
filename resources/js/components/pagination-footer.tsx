@@ -1,5 +1,6 @@
 import { router } from '@inertiajs/react';
 import type { MouseEvent } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
     Pagination,
     PaginationContent,
@@ -9,6 +10,7 @@ import {
     PaginationNext,
     PaginationPrevious,
 } from '@/components/ui/pagination';
+import { useFormat } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import type { Paginator } from '@/types/pagination';
 
@@ -23,6 +25,9 @@ export default function PaginationFooter({
     readonly className?: string;
     readonly preserveUrl?: boolean;
 }) {
+    const { t } = useTranslation();
+    const { number } = useFormat();
+
     if (paginator.total === 0) {
         return null;
     }
@@ -42,16 +47,16 @@ export default function PaginationFooter({
         });
     }
 
-    const previousLink = paginator.links.find((link) =>
-        link.label.includes('Previous'),
-    );
-    const nextLink = paginator.links.find((link) =>
-        link.label.includes('Next'),
-    );
-    const numberLinks = paginator.links.filter(
-        (link) =>
-            !link.label.includes('Previous') && !link.label.includes('Next'),
-    );
+    // Laravel lists Previous first and Next last. Their labels are localized
+    // on the server, so the links are matched by position instead of text.
+    const hasStepLinks = paginator.links.length > 1;
+    const previousLink = hasStepLinks ? paginator.links[0] : undefined;
+    const nextLink = hasStepLinks
+        ? paginator.links[paginator.links.length - 1]
+        : undefined;
+    const numberLinks = hasStepLinks
+        ? paginator.links.slice(1, -1)
+        : paginator.links;
 
     return (
         <div
@@ -61,8 +66,12 @@ export default function PaginationFooter({
             )}
         >
             <p className="hidden text-[13px]/[18px] font-medium text-muted-foreground @min-[640px]:block">
-                {paginator.from ?? 0}–{paginator.to ?? 0} of {paginator.total}{' '}
-                entries
+                {t('pagination.range', {
+                    count: paginator.total,
+                    from: number(paginator.from ?? 0),
+                    to: number(paginator.to ?? 0),
+                    total: number(paginator.total),
+                })}
             </p>
             <Pagination className="mx-auto w-fit @min-[640px]:mx-0">
                 <PaginationContent className="gap-2">
@@ -80,8 +89,10 @@ export default function PaginationFooter({
 
                     <PaginationItem className="@min-[640px]:hidden">
                         <span className="px-1 text-sm whitespace-nowrap text-muted-foreground">
-                            Page {paginator.current_page} of{' '}
-                            {paginator.last_page}
+                            {t('pagination.pageOf', {
+                                current: number(paginator.current_page),
+                                last: number(paginator.last_page),
+                            })}
                         </span>
                     </PaginationItem>
 
@@ -107,7 +118,7 @@ export default function PaginationFooter({
                                                 goTo(event, link.url)
                                             }
                                         >
-                                            {link.label}
+                                            {number(Number(link.label))}
                                         </PaginationLink>
                                     </PaginationItem>
                                 );

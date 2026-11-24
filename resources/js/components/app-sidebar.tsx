@@ -67,7 +67,7 @@ type Permissions = PageProps['can']['organization'];
 type OrganizationRoute = (args: { organization: string }) => { url: string };
 
 type NavItem = {
-    title: string;
+    titleKey: string;
     url: string;
     activeUrl?: string;
     icon: LucideIcon;
@@ -83,32 +83,42 @@ function settingsRoute(permissions: Permissions): OrganizationRoute {
 
 function buildNavItems(slug: string, permissions: Permissions): NavItem[] {
     const item = (
-        title: string,
+        titleKey: string,
         route: OrganizationRoute,
         icon: LucideIcon,
-    ): NavItem => ({ title, url: route({ organization: slug }).url, icon });
+    ): NavItem => ({
+        titleKey,
+        url: route({ organization: slug }).url,
+        icon,
+    });
 
     const gatedItems: readonly (readonly [boolean, NavItem])[] = [
-        [permissions.viewReports, item('Reports', reportsIndex, ChartColumn)],
-        [permissions.manageRoles, item('Roles', rolesIndex, Lock)],
-        [permissions.manageMembers, item('Members', membersIndex, Users)],
-        [permissions.manageProjects, item('Projects', projectsIndex, Folder)],
+        [
+            permissions.viewReports,
+            item('nav.reports', reportsIndex, ChartColumn),
+        ],
+        [permissions.manageRoles, item('nav.roles', rolesIndex, Lock)],
+        [permissions.manageMembers, item('nav.members', membersIndex, Users)],
         [
             permissions.manageProjects,
-            item('Task Templates', taskTemplatesIndex, ClipboardList),
+            item('nav.projects', projectsIndex, Folder),
         ],
-        [permissions.manageAlerts, item('Alerts', alertsIndex, BellRing)],
+        [
+            permissions.manageProjects,
+            item('nav.taskTemplates', taskTemplatesIndex, ClipboardList),
+        ],
+        [permissions.manageAlerts, item('nav.alerts', alertsIndex, BellRing)],
     ];
 
     return [
-        item('Dashboard', dashboard.index, LayoutGrid),
-        item('Screencasts', screencastsIndex, MonitorPlay),
-        item('Edit time', editTime, Clock),
+        item('nav.dashboard', dashboard.index, LayoutGrid),
+        item('nav.screencasts', screencastsIndex, MonitorPlay),
+        item('nav.editTime', editTime, Clock),
         ...gatedItems
             .filter(([isAllowed]) => isAllowed)
             .map(([, navItem]) => navItem),
         {
-            ...item('Settings', settingsRoute(permissions), Settings),
+            ...item('nav.settings', settingsRoute(permissions), Settings),
             activeUrl: `/${slug}/settings`,
         },
     ];

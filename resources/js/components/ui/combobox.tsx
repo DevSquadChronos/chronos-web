@@ -1,6 +1,7 @@
 import { CheckIcon, ChevronDownIcon, ChevronsUpDownIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
     Command,
@@ -50,7 +51,7 @@ export function Combobox({
     label,
     allLabel,
     placeholder = allLabel,
-    emptyText = 'No results found.',
+    emptyText,
     value,
     groups,
     onChange,
@@ -60,6 +61,7 @@ export function Combobox({
     disabled,
     chevronDown = false,
 }: ComboboxProps) {
+    const { t } = useTranslation();
     const [open, setOpen] = useState(false);
     const portalContainer = usePortalContainer();
 
@@ -111,9 +113,15 @@ export function Combobox({
                 container={portalContainer}
             >
                 <Command>
-                    <CommandInput placeholder={`Search ${label.toLowerCase()}...`} />
+                    <CommandInput
+                        placeholder={t('ui.combobox.search', {
+                            label: label.toLowerCase(),
+                        })}
+                    />
                     <CommandList>
-                        <CommandEmpty>{emptyText}</CommandEmpty>
+                        <CommandEmpty>
+                            {emptyText ?? t('ui.combobox.noResults')}
+                        </CommandEmpty>
                         <CommandGroup>
                             <CommandItem
                                 className="flex items-center justify-between"
@@ -199,6 +207,7 @@ export function MultiCombobox({
     className,
     size = 'default',
 }: MultiComboboxProps) {
+    const { t } = useTranslation();
     const [open, setOpen] = useState(false);
     const portalContainer = usePortalContainer();
     const [localValue, setLocalValue] = useState(value);
@@ -242,7 +251,9 @@ export function MultiCombobox({
             ? placeholder
             : selectedOptions.length === 1
               ? selectedOptions[0].label
-              : `${selectedOptions.length} selected`;
+              : t('ui.multiCombobox.selected', {
+                    count: selectedOptions.length,
+                });
 
     return (
         <Popover open={open} onOpenChange={setOpen}>
@@ -272,9 +283,15 @@ export function MultiCombobox({
                 container={portalContainer}
             >
                 <Command>
-                    <CommandInput placeholder={`Search ${label.toLowerCase()}...`} />
+                    <CommandInput
+                        placeholder={t('ui.combobox.search', {
+                            label: label.toLowerCase(),
+                        })}
+                    />
                     <CommandList>
-                        <CommandEmpty>No results found.</CommandEmpty>
+                        <CommandEmpty>
+                            {t('ui.combobox.noResults')}
+                        </CommandEmpty>
                         <CommandGroup>
                             {options.map((option) => (
                                 <CommandItem

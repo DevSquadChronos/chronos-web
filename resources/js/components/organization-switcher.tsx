@@ -3,6 +3,7 @@
 import { Link } from '@inertiajs/react';
 import { Check, ChevronsUpDown, Plus } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import CreateOrganizationDialog from '@/components/create-organization-dialog';
 import {
@@ -41,6 +42,7 @@ export function OrganizationSwitcher({
     currentOrganizationId: number | null;
 }) {
     const { isMobile } = useSidebar();
+    const { t } = useTranslation();
     const [createOpen, setCreateOpen] = useState(false);
     const activeOrganization = organizations.find(
         (organization) => organization.id === currentOrganizationId,
@@ -58,7 +60,9 @@ export function OrganizationSwitcher({
                         <SidebarMenuButton
                             size="lg"
                             variant="card"
-                            aria-label={`Switch organization, current ${activeOrganization.name}`}
+                            aria-label={t('nav.switchOrganization', {
+                                name: activeOrganization.name,
+                            })}
                             className="h-11 gap-2.5 border-transparent bg-sidebar-selected py-0 pr-2.5 pl-[5px] text-sidebar-accent-foreground group-data-[collapsible=icon]:h-11! group-data-[collapsible=icon]:justify-start group-data-[collapsible=icon]:pl-[5px]! hover:bg-white/20 data-[state=open]:bg-white/20"
                         >
                             <span className="flex size-[30px] shrink-0 items-center justify-center rounded-[10px] bg-sidebar-primary text-xs font-bold text-sidebar-primary-foreground">
@@ -77,7 +81,7 @@ export function OrganizationSwitcher({
                         sideOffset={4}
                     >
                         <DropdownMenuLabel className="text-xs text-muted-foreground">
-                            Organizations
+                            {t('nav.organizations')}
                         </DropdownMenuLabel>
                         <div className="space-y-0.5">
                             {organizations.map((organization) => {
@@ -147,7 +151,7 @@ export function OrganizationSwitcher({
                                 <Plus className="size-4" />
                             </div>
                             <div className="font-medium text-muted-foreground">
-                                Add organization
+                                {t('nav.addOrganization')}
                             </div>
                         </DropdownMenuItem>
                     </DropdownMenuContent>

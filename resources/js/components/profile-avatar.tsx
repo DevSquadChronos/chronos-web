@@ -2,6 +2,7 @@ import { useForm } from '@inertiajs/react';
 import { ImageUp, Trash2 } from 'lucide-react';
 import { useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
+import { useTranslation } from 'react-i18next';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import {
@@ -79,6 +80,7 @@ async function cropToCenteredSquare(file: File): Promise<File> {
 }
 
 export default function ProfileAvatar({ user, hasUploadedAvatar }: Props) {
+    const { t } = useTranslation();
     const fileInput = useRef<HTMLInputElement>(null);
     const [pickError, setPickError] = useState<string | null>(null);
     const [cropping, setCropping] = useState(false);
@@ -98,13 +100,13 @@ export default function ProfileAvatar({ user, hasUploadedAvatar }: Props) {
         }
 
         if (!ACCEPTED_TYPES.includes(file.type)) {
-            setPickError('Choose a JPG, PNG or WEBP image.');
+            setPickError(t('layout.profileAvatar.invalidType'));
 
             return;
         }
 
         if (file.size > MAX_BYTES) {
-            setPickError('The image must be 5 MB or smaller.');
+            setPickError(t('layout.profileAvatar.tooLarge'));
 
             return;
         }
@@ -117,7 +119,7 @@ export default function ProfileAvatar({ user, hasUploadedAvatar }: Props) {
             upload.transform(() => ({ avatar: cropped }));
             upload.post(update.url(), { preserveScroll: true });
         } catch {
-            setPickError("This file isn't a readable image.");
+            setPickError(t('layout.profileAvatar.unreadable'));
         } finally {
             setCropping(false);
         }
@@ -142,8 +144,8 @@ export default function ProfileAvatar({ user, hasUploadedAvatar }: Props) {
                 <div className="space-y-6">
                     <Heading
                         variant="small"
-                        title="Profile icon"
-                        description="Shown next to your name across the app. JPG, PNG or WEBP, up to 5 MB."
+                        title={t('layout.profileAvatar.title')}
+                        description={t('layout.profileAvatar.description')}
                     />
 
                     <div className="flex flex-wrap items-center gap-4">
@@ -159,7 +161,7 @@ export default function ProfileAvatar({ user, hasUploadedAvatar }: Props) {
                             accept={ACCEPTED_TYPES.join(',')}
                             className="sr-only"
                             tabIndex={-1}
-                            aria-label="Choose a profile icon"
+                            aria-label={t('layout.profileAvatar.chooseIcon')}
                             data-test="profile-avatar-input"
                             onChange={handleFileChange}
                         />
@@ -172,7 +174,9 @@ export default function ProfileAvatar({ user, hasUploadedAvatar }: Props) {
                             onClick={() => fileInput.current?.click()}
                         >
                             {busy ? <Spinner /> : <ImageUp />}
-                            {hasUploadedAvatar ? 'Change icon' : 'Upload icon'}
+                            {hasUploadedAvatar
+                                ? t('layout.profileAvatar.changeIcon')
+                                : t('layout.profileAvatar.uploadIcon')}
                         </Button>
 
                         {hasUploadedAvatar && (
@@ -187,25 +191,25 @@ export default function ProfileAvatar({ user, hasUploadedAvatar }: Props) {
                                         data-test="profile-avatar-remove-button"
                                     >
                                         <Trash2 />
-                                        Remove
+                                        {t('layout.profileAvatar.remove')}
                                     </Button>
                                 </AlertDialogTrigger>
 
                                 <AlertDialogContent>
                                     <AlertDialogHeader>
                                         <AlertDialogTitle>
-                                            Remove your profile icon?
+                                            {t('layout.profileAvatar.removeTitle')}
                                         </AlertDialogTitle>
                                         <AlertDialogDescription>
-                                            Your icon is replaced by your Google
-                                            photo if you have one, otherwise by
-                                            your initials.
+                                            {t(
+                                                'layout.profileAvatar.removeDescription',
+                                            )}
                                         </AlertDialogDescription>
                                     </AlertDialogHeader>
 
                                     <AlertDialogFooter>
                                         <AlertDialogCancel>
-                                            Cancel
+                                            {t('common.cancel')}
                                         </AlertDialogCancel>
                                         <AlertDialogAction
                                             variant="danger"
@@ -217,7 +221,7 @@ export default function ProfileAvatar({ user, hasUploadedAvatar }: Props) {
                                             }}
                                         >
                                             {removal.processing && <Spinner />}
-                                            Remove icon
+                                            {t('layout.profileAvatar.removeConfirm')}
                                         </AlertDialogAction>
                                     </AlertDialogFooter>
                                 </AlertDialogContent>

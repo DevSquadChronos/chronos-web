@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 
 export default function Divider({
@@ -5,6 +6,8 @@ export default function Divider({
 }: {
     readonly className?: string;
 }) {
+    const { t } = useTranslation();
+
     return (
         <div
             className={cn(
@@ -13,7 +16,7 @@ export default function Divider({
             )}
         >
             <div className="h-px flex-1 bg-divider" />
-            <span>or</span>
+            <span>{t('ui.or')}</span>
             <div className="h-px flex-1 bg-divider" />
         </div>
     );
