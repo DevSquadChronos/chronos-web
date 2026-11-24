@@ -124,7 +124,7 @@ export function NavMain({
                             {item.badge ? (
                                 <SidebarMenuBadge
                                     aria-hidden="true"
-                                    className="top-2.5 right-2"
+                                    className="right-2.5 rounded-full bg-white/20 px-1.5 font-semibold text-white peer-data-[size=default]/menu-button:top-2.5"
                                 >
                                     {item.badge > 99 ? '99+' : item.badge}
                                 </SidebarMenuBadge>
