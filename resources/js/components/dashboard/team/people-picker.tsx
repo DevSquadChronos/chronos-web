@@ -2,6 +2,7 @@ import { Command as CommandPrimitive } from 'cmdk';
 import { ChevronDown, Search, X } from 'lucide-react';
 import type { KeyboardEvent } from 'react';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
     Command,
     CommandEmpty,
@@ -26,8 +27,6 @@ type Props = {
     readonly onChange: (people: string[]) => void;
 };
 
-const LABEL = 'People to compare';
-
 function matchesName(
     _value: string,
     search: string,
@@ -45,6 +44,7 @@ export default function PeoplePicker({
     personOptions,
     onChange,
 }: Props) {
+    const { t } = useTranslation();
     const [open, setOpen] = useState(false);
     const [search, setSearch] = useState('');
     const fieldRef = useRef<HTMLLabelElement>(null);
@@ -62,8 +62,14 @@ export default function PeoplePicker({
     );
 
     const groups = [
-        { heading: 'Active', options: personOptions.active },
-        { heading: 'Deactivated', options: personOptions.deactivated },
+        {
+            heading: t('dashboard.people.active'),
+            options: personOptions.active,
+        },
+        {
+            heading: t('dashboard.people.deactivated'),
+            options: personOptions.deactivated,
+        },
     ]
         .map((group) => ({
             ...group,
@@ -111,7 +117,7 @@ export default function PeoplePicker({
 
     return (
         <Command
-            label={LABEL}
+            label={t('dashboard.people.label')}
             filter={matchesName}
             className="h-auto w-[380px] max-w-full overflow-visible rounded-none bg-transparent text-foreground"
         >
@@ -141,7 +147,9 @@ export default function PeoplePicker({
                                         <span className="truncate">{name}</span>
                                         <button
                                             type="button"
-                                            aria-label={`Remove ${name}`}
+                                            aria-label={t('dashboard.people.remove', {
+                                                name,
+                                            })}
                                             onClick={() =>
                                                 onChange(
                                                     value.filter(
@@ -172,7 +180,10 @@ export default function PeoplePicker({
                                 placeholder={
                                     hasChips
                                         ? undefined
-                                        : `All people (${personOptions.active.length})`
+                                        : t('dashboard.people.allPeople', {
+                                              count:
+                                                  personOptions.active.length,
+                                          })
                                 }
                                 className="h-5 min-w-0 flex-[1_0_80px] bg-transparent text-sm/5 font-medium text-foreground outline-none placeholder:text-muted-foreground"
                             />
@@ -201,7 +212,7 @@ export default function PeoplePicker({
                 >
                     <CommandList className="max-h-[302px]">
                         <CommandEmpty className="px-3 py-2 text-[13px]/[18px] font-medium text-muted-foreground">
-                            No people match
+                            {t('dashboard.people.noMatch')}
                         </CommandEmpty>
                         {groups.map((group) => (
                             <CommandGroup

@@ -1,14 +1,15 @@
 import { Clock, MonitorCheck } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import MetricBar from '@/components/dashboard/metric-bar';
 import { TextSkeleton } from '@/components/dashboard/section-card';
 import {
     FEATURED_SURFACE_CLASSES,
     UNAVAILABLE_METRICS,
-    formatDashboardDuration,
     formatPercent,
 } from '@/lib/dashboard';
+import { useFormat } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 type Props = {
@@ -88,39 +89,40 @@ export default function SummaryMetrics({
     meetingSeconds,
     trackedCaption,
     isLoading = false,
-    productiveEmptyMeta = 'No activity yet',
+    productiveEmptyMeta,
     children,
 }: Props) {
+    const { t } = useTranslation();
+    const { duration } = useFormat();
     const productiveMeta =
         trackedSeconds === 0
-            ? productiveEmptyMeta
-            : `${formatPercent(UNAVAILABLE_METRICS.productiveSeconds, trackedSeconds)} of tracked time`;
+            ? (productiveEmptyMeta ?? t('dashboard.summary.noActivity'))
+            : t('dashboard.summary.percentOfTracked', {
+                  percent: formatPercent(
+                      UNAVAILABLE_METRICS.productiveSeconds,
+                      trackedSeconds,
+                  ),
+              });
 
     return (
         <div className="grid grid-cols-[repeat(auto-fit,minmax(min(540px,100%),1fr))] gap-4">
             <div className="grid grid-cols-[repeat(auto-fit,minmax(min(220px,100%),1fr))] gap-4">
                 <MetricCard
                     isFeatured
-                    label="Time tracked"
+                    label={t('dashboard.summary.timeTracked')}
                     icon={Clock}
-                    value={
-                        isLoading
-                            ? '—'
-                            : formatDashboardDuration(trackedSeconds)
-                    }
-                    meta={isLoading ? 'Loading…' : trackedCaption}
+                    value={isLoading ? '—' : duration(trackedSeconds)}
+                    meta={isLoading ? t('common.loading') : trackedCaption}
                 />
                 <MetricCard
-                    label="Productive usage"
+                    label={t('dashboard.summary.productiveUsage')}
                     icon={MonitorCheck}
                     value={
                         isLoading
                             ? '—'
-                            : formatDashboardDuration(
-                                  UNAVAILABLE_METRICS.productiveSeconds,
-                              )
+                            : duration(UNAVAILABLE_METRICS.productiveSeconds)
                     }
-                    meta={isLoading ? 'Loading…' : productiveMeta}
+                    meta={isLoading ? t('common.loading') : productiveMeta}
                 />
             </div>
 
@@ -130,29 +132,29 @@ export default function SummaryMetrics({
                 ) : (
                     <div className="grid grid-cols-[repeat(auto-fit,minmax(160px,1fr))] gap-4">
                         <MetricBar
-                            label="Meeting time"
+                            label={t('dashboard.summary.meetingTime')}
                             seconds={meetingSeconds}
                             totalSeconds={trackedSeconds}
                         />
                         <MetricBar
-                            label="Idle minutes"
+                            label={t('dashboard.summary.idleMinutes')}
                             seconds={idleSeconds}
                             totalSeconds={trackedSeconds}
                         />
                         <MetricBar
-                            label="Unproductive usage"
+                            label={t('dashboard.summary.unproductiveUsage')}
                             seconds={UNAVAILABLE_METRICS.unproductiveSeconds}
                             totalSeconds={trackedSeconds}
                             tone="danger"
                         />
                         <MetricBar
-                            label="Manual time"
+                            label={t('dashboard.summary.manualTime')}
                             seconds={manualSeconds}
                             totalSeconds={trackedSeconds}
                             tone="warning"
                         />
                         <MetricBar
-                            label="Mobile time"
+                            label={t('dashboard.summary.mobileTime')}
                             seconds={UNAVAILABLE_METRICS.mobileSeconds}
                             totalSeconds={trackedSeconds}
                         />

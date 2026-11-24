@@ -1,5 +1,6 @@
 import { Link, usePage } from '@inertiajs/react';
 import { Circle, CircleCheck } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import {
     Card,
     CardContent,
@@ -7,6 +8,7 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
+import { useFormat } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { index as membersIndex } from '@/routes/members';
 import { index as projectsIndex } from '@/routes/projects';
@@ -25,13 +27,15 @@ type PageProps = {
 };
 
 type Step = {
-    label: string;
+    labelKey: string;
     done: boolean;
-    action?: string;
+    actionKey?: string;
     href?: string;
 };
 
 export default function GetStartedCard() {
+    const { t } = useTranslation();
+    const { locale } = useFormat();
     const { organizations, currentOrganizationId, getStarted } =
         usePage<PageProps>().props;
     const currentOrganization = organizations.find(
@@ -47,23 +51,23 @@ export default function GetStartedCard() {
     const membersUrl = membersIndex({ organization: organizationSlug }).url;
 
     const steps: Step[] = [
-        { label: 'Name your organization', done: true },
+        { labelKey: 'dashboard.getStarted.organization', done: true },
         {
-            label: 'Add your first project',
+            labelKey: 'dashboard.getStarted.firstProject',
             done: getStarted.projectCreated,
-            action: 'Projects & tasks',
+            actionKey: 'dashboard.getStarted.actionProjects',
             href: projectsUrl,
         },
         {
-            label: 'Add a task to it',
+            labelKey: 'dashboard.getStarted.firstTask',
             done: getStarted.taskAdded,
-            action: 'Add task',
+            actionKey: 'dashboard.getStarted.actionTask',
             href: projectsUrl,
         },
         {
-            label: 'Invite your team',
+            labelKey: 'dashboard.getStarted.invite',
             done: getStarted.teamInvited,
-            action: 'People & roles',
+            actionKey: 'dashboard.getStarted.actionPeople',
             href: membersUrl,
         },
     ];
@@ -79,11 +83,14 @@ export default function GetStartedCard() {
         <Card className="gap-4 rounded-xl bg-card py-5">
             <CardHeader className="px-5">
                 <CardTitle className="text-xs font-semibold tracking-[0.3px] text-slate-400">
-                    Get started
+                    {t('dashboard.getStarted.title')}
                 </CardTitle>
                 <CardDescription className="text-sm font-medium text-foreground">
-                    {doneCount} of {steps.length} done — next up:{' '}
-                    {nextStep.label.toLowerCase()}.
+                    {t('dashboard.getStarted.progress', {
+                        done: doneCount,
+                        total: steps.length,
+                        next: t(nextStep.labelKey).toLocaleLowerCase(locale),
+                    })}
                 </CardDescription>
             </CardHeader>
 
@@ -91,7 +98,7 @@ export default function GetStartedCard() {
                 <div className="space-y-4">
                     {steps.map((step) => (
                         <div
-                            key={step.label}
+                            key={step.labelKey}
                             className="flex items-center justify-between gap-6"
                         >
                             <div className="flex items-center gap-3">
@@ -114,18 +121,20 @@ export default function GetStartedCard() {
                                             : 'text-foreground',
                                     )}
                                 >
-                                    {step.label}
+                                    {t(step.labelKey)}
                                 </p>
                             </div>
 
-                            {step.action && !step.done && step.href && (
-                                <Link
-                                    href={step.href}
-                                    className="shrink-0 rounded-md bg-indigo-50 px-2.5 py-1 text-xs font-medium tracking-[0.3px] text-indigo-700 transition-colors hover:bg-indigo-100 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-1 focus-visible:outline-ring dark:bg-indigo-950 dark:text-indigo-300 dark:hover:bg-indigo-900"
-                                >
-                                    {step.action}
-                                </Link>
-                            )}
+                            {step.actionKey &&
+                                !step.done &&
+                                step.href && (
+                                    <Link
+                                        href={step.href}
+                                        className="shrink-0 rounded-md bg-indigo-50 px-2.5 py-1 text-xs font-medium tracking-[0.3px] text-indigo-700 transition-colors hover:bg-indigo-100 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-1 focus-visible:outline-ring dark:bg-indigo-950 dark:text-indigo-300 dark:hover:bg-indigo-900"
+                                    >
+                                        {t(step.actionKey)}
+                                    </Link>
+                                )}
                         </div>
                     ))}
                 </div>

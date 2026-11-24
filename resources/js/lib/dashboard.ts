@@ -1,4 +1,8 @@
-import { DEFAULT_LOCALE_TAG, formatDuration } from '@/lib/format';
+import {
+    DEFAULT_LOCALE_TAG,
+    formatDuration,
+    formatNumber,
+} from '@/lib/format';
 import type {
     DashboardPeriod,
     DashboardUsageItem,
@@ -17,6 +21,22 @@ export function formatHoursMinutes(
     locale: string = DEFAULT_LOCALE_TAG,
 ): string {
     return formatDuration(seconds, locale, 'full');
+}
+
+/** Hours with one fixed decimal in the active language, e.g. "5.0h" or "3,5h". */
+export function formatHoursDecimal(
+    hours: number,
+    locale: string = DEFAULT_LOCALE_TAG,
+): string {
+    return `${formatNumber(hours, locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}h`;
+}
+
+/** Whole hours, or one decimal when needed, in the active language. */
+export function formatHoursShort(
+    hours: number,
+    locale: string = DEFAULT_LOCALE_TAG,
+): string {
+    return `${formatNumber(hours, locale, { maximumFractionDigits: 1 })}h`;
 }
 
 export function formatPercent(part: number, total: number): string {
@@ -87,6 +107,22 @@ export function formatPeriodLabel(
         utcDay(window.startDate),
         utcDay(window.endDate),
     );
+}
+
+/** Short "Jan 5 – 11" style span for local-midnight dates in the active language. */
+export function formatDateSpan(
+    start: Date,
+    end: Date,
+    locale: string = DEFAULT_LOCALE_TAG,
+): string {
+    const monthDay = new Intl.DateTimeFormat(locale, {
+        month: 'short',
+        day: 'numeric',
+    });
+
+    return start.getTime() === end.getTime()
+        ? monthDay.format(start)
+        : monthDay.formatRange(start, end);
 }
 
 export function screencastsPeriodQuery(

@@ -1,28 +1,28 @@
 import { usePage } from '@inertiajs/react';
+import { useTranslation } from 'react-i18next';
 import MetricBar from '@/components/dashboard/metric-bar';
 import SummaryMetrics from '@/components/dashboard/summary-metrics';
-import { formatDashboardDuration } from '@/lib/dashboard';
+import { useFormat } from '@/lib/format';
 import type { TeamDashboardSummary } from '@/types/dashboard';
 
 type PageProps = {
     summary: TeamDashboardSummary;
 };
 
-function trackedCaption({
-    trackedSeconds,
-    peopleCount,
-}: Readonly<TeamDashboardSummary>): string {
-    if (peopleCount === 0) {
-        return '0 people';
-    }
-
-    const people = peopleCount === 1 ? 'person' : 'people';
-
-    return `${peopleCount} ${people} · ${formatDashboardDuration(trackedSeconds / peopleCount)} per person`;
-}
-
 export default function TeamSummarySection() {
+    const { t } = useTranslation();
+    const { duration, number } = useFormat();
     const { summary } = usePage<PageProps>().props;
+
+    const trackedCaption =
+        summary.peopleCount === 0
+            ? t('dashboard.team.noPeople')
+            : t('dashboard.team.caption', {
+                  count: summary.peopleCount,
+                  duration: duration(
+                      summary.trackedSeconds / summary.peopleCount,
+                  ),
+              });
 
     return (
         <SummaryMetrics
@@ -30,14 +30,17 @@ export default function TeamSummarySection() {
             manualSeconds={summary.manualSeconds}
             idleSeconds={summary.idleSeconds}
             meetingSeconds={summary.meetingSeconds}
-            trackedCaption={trackedCaption(summary)}
-            productiveEmptyMeta="0% of tracked time"
+            trackedCaption={trackedCaption}
+            productiveEmptyMeta={t('dashboard.summary.zeroTracked')}
         >
             <MetricBar
-                label="Working now"
+                label={t('dashboard.team.workingNow')}
                 seconds={summary.workingNowCount}
                 totalSeconds={summary.peopleCount}
-                valueLabel={`${summary.workingNowCount} of ${summary.peopleCount}`}
+                valueLabel={t('dashboard.team.workingOf', {
+                    working: number(summary.workingNowCount),
+                    total: number(summary.peopleCount),
+                })}
                 tone="success"
             />
         </SummaryMetrics>

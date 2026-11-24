@@ -1,10 +1,13 @@
 import { usePage } from '@inertiajs/react';
+import { useTranslation } from 'react-i18next';
 import SectionCard, { TextSkeleton } from '@/components/dashboard/section-card';
-import { formatDashboardDuration } from '@/lib/dashboard';
+import { useFormat } from '@/lib/format';
 import type { CompanyDashboardPageProps } from '@/types/company-dashboard';
 import ChangeBadge from './change-badge';
 
 function Focus() {
+    const { t } = useTranslation();
+    const { duration } = useFormat();
     const { focus } = usePage<CompanyDashboardPageProps>().props;
 
     if (focus === undefined) {
@@ -14,7 +17,7 @@ function Focus() {
     if (focus.companyAverageSeconds === null) {
         return (
             <p className="py-8 text-center text-sm font-medium text-muted-foreground">
-                No activity recorded in this period.
+                {t('dashboard.focus.noActivity')}
             </p>
         );
     }
@@ -30,10 +33,10 @@ function Focus() {
         <div className="flex flex-col gap-5">
             <div className="flex flex-wrap items-center gap-2">
                 <p className="text-3xl/9 font-extrabold text-foreground tabular-nums">
-                    {formatDashboardDuration(focus.companyAverageSeconds)}
+                    {duration(focus.companyAverageSeconds)}
                 </p>
                 <span className="text-[13px]/[18px] font-medium text-muted-foreground">
-                    company average
+                    {t('dashboard.focus.companyAverage')}
                 </span>
                 <ChangeBadge change={focus.change} unit="m" />
             </div>
@@ -63,7 +66,7 @@ function Focus() {
                             />
                         </div>
                         <span className="w-16 text-right font-mono text-xs font-semibold tabular-nums">
-                            {formatDashboardDuration(team.averageSeconds)}
+                            {duration(team.averageSeconds)}
                         </span>
                     </div>
                 ))}
@@ -74,18 +77,21 @@ function Focus() {
                     className="w-4 border-t border-dashed border-foreground/60"
                     aria-hidden="true"
                 />
-                Company average{' '}
-                {formatDashboardDuration(focus.companyAverageSeconds)}
+                {t('dashboard.focus.companyAverageLabel', {
+                    duration: duration(focus.companyAverageSeconds),
+                })}
             </p>
         </div>
     );
 }
 
 export default function FocusCard() {
+    const { t } = useTranslation();
+
     return (
         <SectionCard
-            title="Focus time"
-            subtitle="Average longest uninterrupted work block per day"
+            title={t('dashboard.focus.title')}
+            subtitle={t('dashboard.focus.subtitle')}
             slot="focus"
             fallback={<TextSkeleton />}
         >

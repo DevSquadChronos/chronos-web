@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import PeoplePicker from '@/components/dashboard/team/people-picker';
 import { Button } from '@/components/ui/button';
 import { MultiCombobox } from '@/components/ui/multi-combobox';
@@ -31,6 +32,7 @@ export default function TeamFilters({
     onRolesChange,
     onClear,
 }: Props) {
+    const { t } = useTranslation();
     const hasFilters =
         filters.people.length > 0 ||
         filters.projects.length > 0 ||
@@ -44,26 +46,36 @@ export default function TeamFilters({
                 onChange={onPeopleChange}
             />
             <MultiCombobox
-                label="Project"
-                allLabel="All projects"
+                label={t('dashboard.filters.project')}
+                allLabel={t('dashboard.filters.allProjects')}
                 value={filters.projects}
-                groups={[{ heading: 'Projects', options: [...projectOptions] }]}
+                groups={[
+                    {
+                        heading: t('dashboard.filters.projects'),
+                        options: [...projectOptions],
+                    },
+                ]}
                 onChange={onProjectsChange}
                 size="sm"
                 className={PICKER_CLASSES}
             />
             <MultiCombobox
-                label="Role"
-                allLabel="All roles"
+                label={t('dashboard.filters.role')}
+                allLabel={t('dashboard.filters.allRoles')}
                 value={filters.roles}
-                groups={[{ heading: 'Roles', options: [...roleOptions] }]}
+                groups={[
+                    {
+                        heading: t('dashboard.filters.roles'),
+                        options: [...roleOptions],
+                    },
+                ]}
                 onChange={onRolesChange}
                 size="sm"
                 className={PICKER_CLASSES}
             />
             {hasFilters ? (
                 <Button variant="ghost" size="sm" onClick={onClear}>
-                    Clear filters
+                    {t('dashboard.filters.clear')}
                 </Button>
             ) : null}
         </>

@@ -1,6 +1,7 @@
 import { usePage } from '@inertiajs/react';
+import { useTranslation } from 'react-i18next';
 import SummaryMetrics from '@/components/dashboard/summary-metrics';
-import { formatDashboardDuration } from '@/lib/dashboard';
+import { useFormat } from '@/lib/format';
 import type { DashboardWindow } from '@/types/dashboard';
 import type { UserDashboardSummary } from '@/types/user-dashboard';
 
@@ -10,6 +11,8 @@ type PageProps = {
 };
 
 export default function SummarySection() {
+    const { t } = useTranslation();
+    const { duration } = useFormat();
     const { summary, window } = usePage<PageProps>().props;
 
     return (
@@ -20,8 +23,12 @@ export default function SummarySection() {
             meetingSeconds={summary.meetingSeconds}
             trackedCaption={
                 window.isSingleDay
-                    ? `${formatDashboardDuration(summary.weekSeconds)} this week`
-                    : `Daily average ${formatDashboardDuration(summary.dailyAverageSeconds)}`
+                    ? t('dashboard.user.weekTotal', {
+                          duration: duration(summary.weekSeconds),
+                      })
+                    : t('dashboard.user.dailyAverage', {
+                          duration: duration(summary.dailyAverageSeconds),
+                      })
             }
         />
     );

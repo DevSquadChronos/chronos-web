@@ -1,4 +1,5 @@
-import { formatDashboardDuration, formatPercent } from '@/lib/dashboard';
+import { formatPercent } from '@/lib/dashboard';
+import { useFormat } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 export type MetricTone =
@@ -31,6 +32,7 @@ export default function MetricBar({
     tone = 'series',
     valueLabel,
 }: Props) {
+    const { duration } = useFormat();
     const width =
         totalSeconds > 0 ? Math.min(100, (seconds / totalSeconds) * 100) : 0;
 
@@ -56,7 +58,7 @@ export default function MetricBar({
 
             <div className="flex shrink-0 flex-col items-end gap-0.5">
                 <p className="text-sm font-semibold text-foreground tabular-nums">
-                    {valueLabel ?? formatDashboardDuration(seconds)}
+                    {valueLabel ?? duration(seconds)}
                 </p>
                 <p className="text-[13px]/[18px] font-medium text-muted-foreground tabular-nums">
                     {formatPercent(seconds, totalSeconds)}

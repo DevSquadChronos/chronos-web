@@ -2,10 +2,12 @@ import { usePage } from '@inertiajs/react';
 import type { LucideIcon } from 'lucide-react';
 import { Activity, Clock, Coffee, User } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { SkeletonBlock } from '@/components/dashboard/section-card';
 import DashboardWidget from '@/components/dashboard-widget';
 import { Card } from '@/components/ui/card';
-import { formatDashboardDuration, SECTION_CARD_CLASSES } from '@/lib/dashboard';
+import { SECTION_CARD_CLASSES } from '@/lib/dashboard';
+import { useFormat } from '@/lib/format';
 import type {
     CompanyDashboardPageProps,
     CompanyKpis,
@@ -20,6 +22,7 @@ type KpiCardProps = {
 };
 
 function KpiCard({ label, icon: Icon, render }: KpiCardProps) {
+    const { t } = useTranslation();
     const { kpis } = usePage<CompanyDashboardPageProps>().props;
 
     return (
@@ -36,7 +39,7 @@ function KpiCard({ label, icon: Icon, render }: KpiCardProps) {
                     <div
                         className="flex flex-col gap-2"
                         role="status"
-                        aria-label="Loading"
+                        aria-label={t('dashboard.loading')}
                     >
                         <SkeletonBlock className="h-8 w-24" />
                         <SkeletonBlock className="h-3 w-32" />
@@ -66,53 +69,55 @@ function KpiValue({
 }
 
 export default function KpiCards() {
+    const { t } = useTranslation();
+    const { duration, locale, number } = useFormat();
+
     return (
         <div className="grid grid-cols-1 gap-4 @min-[640px]:grid-cols-2 @min-[1100px]:grid-cols-4">
             <KpiCard
-                label="Tracked hours"
+                label={t('dashboard.kpi.trackedHours')}
                 icon={Clock}
                 render={(kpis) => (
-                    <KpiValue value={formatHours(kpis.trackedSeconds)}>
+                    <KpiValue value={formatHours(kpis.trackedSeconds, locale)}>
                         <ChangeBadge change={kpis.trackedChange} unit="%" />
-                        vs previous period
+                        {t('dashboard.kpi.vsPrevious')}
                     </KpiValue>
                 )}
             />
             <KpiCard
-                label="Avg tracked per person"
+                label={t('dashboard.kpi.avgPerPerson')}
                 icon={User}
                 render={(kpis) => (
-                    <KpiValue
-                        value={formatDashboardDuration(
-                            kpis.avgPerPersonDaySeconds,
-                        )}
-                    >
+                    <KpiValue value={duration(kpis.avgPerPersonDaySeconds)}>
                         <ChangeBadge
                             change={kpis.avgPerPersonChange}
                             unit="m"
                         />
-                        per working day
+                        {t('dashboard.kpi.perWorkingDay')}
                     </KpiValue>
                 )}
             />
             <KpiCard
-                label="Idle time"
+                label={t('dashboard.kpi.idleTime')}
                 icon={Coffee}
                 render={(kpis) => (
                     <KpiValue value={formatPercentValue(kpis.idlePercent)}>
                         <ChangeBadge change={kpis.idleChange} unit="pt" />
-                        of tracked time
+                        {t('dashboard.kpi.ofTrackedTime')}
                     </KpiValue>
                 )}
             />
             <KpiCard
-                label="Tracking today"
+                label={t('dashboard.kpi.trackingToday')}
                 icon={Activity}
                 render={(kpis) => (
                     <KpiValue
-                        value={`${kpis.trackingNow} of ${kpis.activeMembers}`}
+                        value={t('dashboard.kpi.trackingOf', {
+                            tracking: number(kpis.trackingNow),
+                            total: number(kpis.activeMembers),
+                        })}
                     >
-                        People with the agent active
+                        {t('dashboard.kpi.agentActive')}
                     </KpiValue>
                 )}
             />

@@ -1,4 +1,5 @@
 import { Hourglass } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 
 type Props = {
@@ -7,6 +8,8 @@ type Props = {
 };
 
 export default function NotAvailableYet({ compact = false, className }: Props) {
+    const { t } = useTranslation();
+
     if (compact) {
         return (
             <span
@@ -16,7 +19,7 @@ export default function NotAvailableYet({ compact = false, className }: Props) {
                 )}
             >
                 <Hourglass className="size-3" aria-hidden="true" />
-                Not available yet
+                {t('dashboard.notAvailable.title')}
             </span>
         );
     }
@@ -33,10 +36,10 @@ export default function NotAvailableYet({ compact = false, className }: Props) {
                 aria-hidden="true"
             />
             <p className="text-sm font-semibold text-foreground">
-                Not available yet
+                {t('dashboard.notAvailable.title')}
             </p>
             <p className="text-[13px]/[18px] font-medium text-muted-foreground">
-                Needs data from the Chronos desktop app.
+                {t('dashboard.notAvailable.body')}
             </p>
         </div>
     );

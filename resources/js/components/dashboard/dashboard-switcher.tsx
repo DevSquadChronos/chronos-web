@@ -1,4 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
+import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import {
     admin as adminDashboard,
@@ -20,35 +21,36 @@ export default function DashboardSwitcher({
     organization,
     query = {},
 }: Props) {
+    const { t } = useTranslation();
     const { can } = usePage().props;
 
     const options: readonly {
         kind: DashboardKind;
-        label: string;
+        labelKey: string;
         allowed: boolean;
         href: string;
     }[] = [
         {
             kind: 'company',
-            label: 'Company',
+            labelKey: 'dashboard.switcher.company',
             allowed: can.organization.viewCompanyInsights,
             href: companyDashboard.url({ organization }),
         },
         {
             kind: 'admin',
-            label: 'Admin',
+            labelKey: 'dashboard.switcher.admin',
             allowed: can.organization.viewAdminDashboard,
             href: adminDashboard.url({ organization }),
         },
         {
             kind: 'user',
-            label: 'User',
+            labelKey: 'dashboard.switcher.user',
             allowed: can.organization.viewUserDashboard,
             href: userDashboard.url({ organization }, { query }),
         },
         {
             kind: 'team',
-            label: 'Team',
+            labelKey: 'dashboard.switcher.team',
             allowed: can.organization.viewTeamDashboard,
             href: teamDashboard.url({ organization }, { query }),
         },
@@ -62,7 +64,7 @@ export default function DashboardSwitcher({
 
     return (
         <nav
-            aria-label="Dashboard"
+            aria-label={t('dashboard.switcher.label')}
             className="flex h-7 w-fit shrink-0 items-center gap-0.5 rounded-lg border border-input bg-card p-0.5"
         >
             {allowed.map((option) => {
@@ -80,7 +82,7 @@ export default function DashboardSwitcher({
                                 : 'font-medium text-muted-foreground hover:text-foreground',
                         )}
                     >
-                        {option.label}
+                        {t(option.labelKey)}
                     </Link>
                 );
             })}

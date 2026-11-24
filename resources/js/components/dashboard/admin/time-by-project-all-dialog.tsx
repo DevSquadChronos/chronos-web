@@ -1,5 +1,6 @@
 import { router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import TimeByProjectAllBars from '@/components/dashboard/admin/time-by-project-all-bars';
 import { Button } from '@/components/ui/button';
 import {
@@ -18,6 +19,7 @@ type PageProps = {
 };
 
 export default function TimeByProjectAllDialog() {
+    const { t } = useTranslation();
     const [open, setOpen] = useState(false);
     const [loading, setLoading] = useState(false);
     const { timeByProjectAll } = usePage<PageProps>().props;
@@ -38,16 +40,17 @@ export default function TimeByProjectAllDialog() {
         <Dialog open={open} onOpenChange={handleOpenChange}>
             <DialogTrigger asChild>
                 <Button variant="link" size="sm">
-                    View all
+                    {t('dashboard.timeByProject.viewAll')}
                 </Button>
             </DialogTrigger>
 
             <DialogContent className="sm:max-w-2xl">
                 <DialogHeader>
-                    <DialogTitle>All projects</DialogTitle>
+                    <DialogTitle>
+                        {t('dashboard.timeByProject.allProjects')}
+                    </DialogTitle>
                     <DialogDescription>
-                        Time tracked by every project in this period, without
-                        grouping.
+                        {t('dashboard.admin.allProjectsDescription')}
                     </DialogDescription>
                 </DialogHeader>
 
@@ -59,7 +62,7 @@ export default function TimeByProjectAllDialog() {
                     </div>
                 ) : timeByProjectAll.length === 0 ? (
                     <p className="text-sm text-muted-foreground">
-                        No hours tracked yet.
+                        {t('dashboard.admin.noHours')}
                     </p>
                 ) : (
                     <div className="max-h-96 overflow-y-auto pr-4">

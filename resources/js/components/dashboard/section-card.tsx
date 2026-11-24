@@ -2,6 +2,7 @@ import { Link } from '@inertiajs/react';
 import type { InertiaLinkProps } from '@inertiajs/react';
 import { ArrowRight } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import DashboardWidget from '@/components/dashboard-widget';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { SECTION_CARD_CLASSES } from '@/lib/dashboard';
@@ -60,8 +61,14 @@ export function SkeletonBlock({ className }: { readonly className: string }) {
 }
 
 export function TextSkeleton() {
+    const { t } = useTranslation();
+
     return (
-        <div className="flex flex-col gap-2" role="status" aria-label="Loading">
+        <div
+            className="flex flex-col gap-2"
+            role="status"
+            aria-label={t('dashboard.loading')}
+        >
             <SkeletonBlock className="h-3 w-[72%]" />
             <SkeletonBlock className="h-3 w-[60%]" />
             <SkeletonBlock className="h-3 w-[56%]" />
@@ -72,8 +79,14 @@ export function TextSkeleton() {
 const TIMELINE_TICKS = ['a', 'b', 'c', 'd', 'e', 'f', 'g'];
 
 export function TimelineSkeleton() {
+    const { t } = useTranslation();
+
     return (
-        <div className="flex flex-col gap-2" role="status" aria-label="Loading">
+        <div
+            className="flex flex-col gap-2"
+            role="status"
+            aria-label={t('dashboard.loading')}
+        >
             <SkeletonBlock className="h-6 w-full rounded-lg" />
             <div className="flex justify-between">
                 {TIMELINE_TICKS.map((tick) => (
@@ -87,11 +100,13 @@ export function TimelineSkeleton() {
 const TILES = ['a', 'b', 'c', 'd', 'e', 'f'];
 
 export function TileGridSkeleton() {
+    const { t } = useTranslation();
+
     return (
         <div
             className="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-4"
             role="status"
-            aria-label="Loading"
+            aria-label={t('dashboard.loading')}
         >
             {TILES.map((tile) => (
                 <div
@@ -109,8 +124,14 @@ export function TileGridSkeleton() {
 }
 
 export function ChartSkeleton() {
+    const { t } = useTranslation();
+
     return (
-        <div className="flex flex-col gap-4" role="status" aria-label="Loading">
+        <div
+            className="flex flex-col gap-4"
+            role="status"
+            aria-label={t('dashboard.loading')}
+        >
             <SkeletonBlock className="h-3 w-[30%]" />
             <SkeletonBlock className="h-45 w-full" />
         </div>
@@ -120,8 +141,14 @@ export function ChartSkeleton() {
 const TABLE_ROWS = ['a', 'b', 'c', 'd'];
 
 export function TableSkeleton() {
+    const { t } = useTranslation();
+
     return (
-        <div className="flex flex-col gap-2" role="status" aria-label="Loading">
+        <div
+            className="flex flex-col gap-2"
+            role="status"
+            aria-label={t('dashboard.loading')}
+        >
             <SkeletonBlock className="h-11 w-full rounded-lg" />
             {TABLE_ROWS.map((row) => (
                 <SkeletonBlock key={row} className="h-8 w-full" />
@@ -144,8 +171,14 @@ const DATA_TABLE_SKELETON_WIDTHS = [
 ];
 
 export function DataTableSkeleton() {
+    const { t } = useTranslation();
+
     return (
-        <div className="flex flex-col" role="status" aria-label="Loading">
+        <div
+            className="flex flex-col"
+            role="status"
+            aria-label={t('dashboard.loading')}
+        >
             <div className="grid grid-cols-8 gap-4 border-b border-border bg-muted px-4 py-3">
                 {DATA_TABLE_SKELETON_COLUMNS.map((column) => (
                     <SkeletonBlock key={column} className="h-2.5 w-[40%]" />

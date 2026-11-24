@@ -1,19 +1,18 @@
 import { CloudDownload } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import DashboardSwitcher from '@/components/dashboard/dashboard-switcher';
 import type { DashboardKind } from '@/components/dashboard/dashboard-switcher';
 import PeriodTabs from '@/components/dashboard/period-tabs';
 import PageHeader from '@/components/page-header';
 import TimezoneSelect from '@/components/time/timezone-select';
+import type { PeriodOption } from '@/lib/dashboard';
 import { dashboardPeriodQuery } from '@/lib/dashboard';
 import type { DashboardPeriod, DashboardWindow } from '@/types/dashboard';
 
 type Props = {
     readonly current: DashboardKind;
-    readonly periodOptions?: readonly {
-        value: DashboardPeriod;
-        label: string;
-    }[];
+    readonly periodOptions?: readonly PeriodOption[];
     readonly organization: string;
     readonly title: string;
     readonly context: string;
@@ -40,6 +39,8 @@ export default function DashboardHeader({
     timezone,
     children,
 }: Props) {
+    const { t } = useTranslation();
+
     return (
         <div className="flex flex-col gap-5 font-sans">
             <PageHeader
@@ -63,7 +64,7 @@ export default function DashboardHeader({
                                 className="size-4"
                                 aria-hidden="true"
                             />
-                            Export
+                            {t('dashboard.header.export')}
                         </a>
                     )
                 }
@@ -71,7 +72,7 @@ export default function DashboardHeader({
 
             <div
                 role="toolbar"
-                aria-label="Dashboard filters"
+                aria-label={t('dashboard.header.filters')}
                 className="flex flex-wrap items-start gap-3"
             >
                 <div className="flex min-w-0 flex-wrap items-center gap-3">
