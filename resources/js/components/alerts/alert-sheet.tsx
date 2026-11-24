@@ -124,15 +124,31 @@ export default function AlertSheet({
             (option) => option.value === next,
         );
 
+        if (!nextType) {
+            update({ type: next });
+
+            return;
+        }
+
         update({
             type: next,
-            message: nextType
-                ? messageAfterTypeChange(
-                      draft.message,
-                      type.defaultMessage,
-                      nextType.defaultMessage,
-                  )
-                : draft.message,
+            message: messageAfterTypeChange(
+                draft.message,
+                type.defaultMessage,
+                nextType.defaultMessage,
+            ),
+            message_translations: {
+                pt: messageAfterTypeChange(
+                    draft.message_translations.pt,
+                    type.defaultMessages.pt,
+                    nextType.defaultMessages.pt,
+                ),
+                es: messageAfterTypeChange(
+                    draft.message_translations.es,
+                    type.defaultMessages.es,
+                    nextType.defaultMessages.es,
+                ),
+            },
         });
     };
 
