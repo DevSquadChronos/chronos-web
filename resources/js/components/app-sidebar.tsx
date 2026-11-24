@@ -14,6 +14,7 @@ import {
     ShieldAlert,
     Users,
 } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import * as React from 'react';
 
 import AppLogo from '@/components/app-logo';
@@ -65,6 +66,72 @@ type PageProps = {
     };
 };
 
+type Permissions = PageProps['can']['organization'];
+
+type OrganizationRoute = (args: { organization: string }) => { url: string };
+
+type NavItem = {
+    title: string;
+    url: string;
+    activeUrl?: string;
+    icon: LucideIcon;
+    badge?: number;
+    badgeLabel?: string;
+};
+
+function settingsRoute(permissions: Permissions): OrganizationRoute {
+    if (permissions.manageOrganization) {
+        return organizationSettings;
+    }
+
+    return permissions.deleteOrganization ? dangerZone : integrationsIndex;
+}
+
+function buildNavItems(
+    slug: string,
+    permissions: Permissions,
+    securityOpenEvents: number | null,
+): NavItem[] {
+    const item = (
+        title: string,
+        route: OrganizationRoute,
+        icon: LucideIcon,
+    ): NavItem => ({ title, url: route({ organization: slug }).url, icon });
+
+    const gatedItems: readonly (readonly [boolean, NavItem])[] = [
+        [permissions.viewReports, item('Reports', reportsIndex, ChartColumn)],
+        [
+            permissions.viewSecurityEvents,
+            {
+                ...item('Security', securityIndex, ShieldAlert),
+                badge: securityOpenEvents ?? 0,
+                badgeLabel: 'open security events',
+            },
+        ],
+        [permissions.manageRoles, item('Roles', rolesIndex, Lock)],
+        [permissions.manageMembers, item('Members', membersIndex, Users)],
+        [permissions.manageProjects, item('Projects', projectsIndex, Folder)],
+        [
+            permissions.manageProjects,
+            item('Task Templates', taskTemplatesIndex, ClipboardList),
+        ],
+        [permissions.manageAlerts, item('Alerts', alertsIndex, BellRing)],
+    ];
+
+    return [
+        item('Dashboard', dashboard.index, LayoutGrid),
+        item('Screencasts', screencastsIndex, MonitorPlay),
+        item('Edit time', editTime, Clock),
+        ...gatedItems
+            .filter(([isAllowed]) => isAllowed)
+            .map(([, navItem]) => navItem),
+        {
+            ...item('Settings', settingsRoute(permissions), Settings),
+            activeUrl: `/${slug}/settings`,
+        },
+    ];
+}
+
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     const { organizations, currentOrganizationId, securityOpenEvents, can } =
         usePage<PageProps>().props;
@@ -72,123 +139,12 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         (organization) => organization.id === currentOrganizationId,
     );
 
-    const settingsHome = can.organization.manageOrganization
-        ? organizationSettings
-        : can.organization.deleteOrganization
-          ? dangerZone
-          : integrationsIndex;
-
     const navMain = currentOrganization
-        ? [
-              {
-                  title: 'Dashboard',
-                  url: dashboard.index({
-                      organization: currentOrganization.slug,
-                  }).url,
-                  icon: LayoutGrid,
-              },
-              {
-                  title: 'Screencasts',
-                  url: screencastsIndex({
-                      organization: currentOrganization.slug,
-                  }).url,
-                  icon: MonitorPlay,
-              },
-              {
-                  title: 'Edit time',
-                  url: editTime({
-                      organization: currentOrganization.slug,
-                  }).url,
-                  icon: Clock,
-              },
-              ...(can.organization.viewReports
-                  ? [
-                        {
-                            title: 'Reports',
-                            url: reportsIndex({
-                                organization: currentOrganization.slug,
-                            }).url,
-                            icon: ChartColumn,
-                        },
-                    ]
-                  : []),
-              ...(can.organization.viewSecurityEvents
-                  ? [
-                        {
-                            title: 'Security',
-                            url: securityIndex({
-                                organization: currentOrganization.slug,
-                            }).url,
-                            icon: ShieldAlert,
-                            badge: securityOpenEvents ?? 0,
-                            badgeLabel: 'open security events',
-                        },
-                    ]
-                  : []),
-              ...(can.organization.manageRoles
-                  ? [
-                        {
-                            title: 'Roles',
-                            url: rolesIndex({
-                                organization: currentOrganization.slug,
-                            }).url,
-                            icon: Lock,
-                        },
-                    ]
-                  : []),
-              ...(can.organization.manageMembers
-                  ? [
-                        {
-                            title: 'Members',
-                            url: membersIndex({
-                                organization: currentOrganization.slug,
-                            }).url,
-                            icon: Users,
-                        },
-                    ]
-                  : []),
-              ...(can.organization.manageProjects
-                  ? [
-                        {
-                            title: 'Projects',
-                            url: projectsIndex({
-                                organization: currentOrganization.slug,
-                            }).url,
-                            icon: Folder,
-                        },
-                    ]
-                  : []),
-              ...(can.organization.manageProjects
-                  ? [
-                        {
-                            title: 'Task Templates',
-                            url: taskTemplatesIndex({
-                                organization: currentOrganization.slug,
-                            }).url,
-                            icon: ClipboardList,
-                        },
-                    ]
-                  : []),
-              ...(can.organization.manageAlerts
-                  ? [
-                        {
-                            title: 'Alerts',
-                            url: alertsIndex({
-                                organization: currentOrganization.slug,
-                            }).url,
-                            icon: BellRing,
-                        },
-                    ]
-                  : []),
-              {
-                  title: 'Settings',
-                  url: settingsHome({
-                      organization: currentOrganization.slug,
-                  }).url,
-                  activeUrl: `/${currentOrganization.slug}/settings`,
-                  icon: Settings,
-              },
-          ]
+        ? buildNavItems(
+              currentOrganization.slug,
+              can.organization,
+              securityOpenEvents,
+          )
         : [];
 
     return (
