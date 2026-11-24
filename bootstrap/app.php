@@ -2,6 +2,7 @@
 
 declare(strict_types = 1);
 
+use App\Exceptions\Handlers\RenderErrorPage;
 use App\Http\Middleware\EnsureOrganizationMembership;
 use App\Http\Middleware\EnsureTwoFactorEnabled;
 use App\Http\Middleware\HandleAppearance;
@@ -18,6 +19,7 @@ use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
 use Laravel\Passport\Exceptions\InvalidAuthTokenException;
 use Laravel\Sanctum\Http\Middleware\CheckAbilities;
 use League\OAuth2\Server\Exception\OAuthServerException;
@@ -96,6 +98,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->render(fn(AccessDeniedHttpException $exception, Request $request) => $exception->getPrevious() instanceof InvalidAuthTokenException
             ? OAuthConsentPage::error($request, 'expired', 403)
             : null);
+
+        Inertia::handleExceptionsUsing(new RenderErrorPage());
 
         $exceptions->shouldRenderJsonWhen(
             fn(Request $request) => $request->is('api/*', 'mcp/*', 'oauth/token', 'oauth/register', '.well-known/*'),
