@@ -170,3 +170,14 @@ test('an invitation sent to an email address without an account uses the inviter
         fn(OrganizationInvitationReceived $notification): bool => $notification->locale === 'pt',
     );
 });
+
+test('validation messages name the field in the active language', function (Language $language, string $fieldName): void {
+    $user = User::factory()->speaking($language)->create();
+
+    actingAs($user)->patch(route('language.update'), ['language' => 'fr'])->assertSessionHasErrors('language');
+
+    expect(session('errors')->first('language'))->toContain($fieldName)->not->toContain('language');
+})->with([
+    'portuguese' => [Language::Pt, 'idioma'],
+    'spanish'    => [Language::Es, 'idioma'],
+]);

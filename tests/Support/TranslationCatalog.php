@@ -129,8 +129,33 @@ class TranslationCatalog
                 $keys = [...$keys, ...$properties[2]];
             }
 
+            if (preg_match_all('/\bi18nKey\s*=\s*([\'"])([A-Za-z0-9_.\-]+)\1/', $source, $components)) {
+                $keys = [...$keys, ...$components[2]];
+            }
+
             if ($keys !== []) {
                 $used[str_replace(base_path() . '/', '', $file)] = array_values(array_unique($keys));
+            }
+        }
+
+        return $used;
+    }
+
+    /**
+     * String literals shaped like a translation key (`<namespace>.<path>`), wherever they appear, so keys held in
+     * maps or variables are checked too.
+     *
+     * @param  array<int, string>  $namespaces
+     * @return array<string, array<int, string>>
+     */
+    public static function keyShapedLiterals(array $namespaces): array
+    {
+        $pattern = '/([\'"])((?:' . implode('|', array_map('preg_quote', $namespaces)) . ')\.[A-Za-z0-9_.]+)\1/';
+        $used    = [];
+
+        foreach (self::scriptFiles() as $file) {
+            if (preg_match_all($pattern, (string) file_get_contents($file), $matches)) {
+                $used[str_replace(base_path() . '/', '', $file)] = array_values(array_unique($matches[2]));
             }
         }
 

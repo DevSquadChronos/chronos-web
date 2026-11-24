@@ -17,6 +17,20 @@ test('every literal translation key used in the front end exists in en.json', fu
     expect($unknown)->toBeEmpty(implode(PHP_EOL, $unknown));
 });
 
+test('every string that looks like a translation key exists in en.json', function (): void {
+    $english    = TranslationCatalog::frontend('en');
+    $namespaces = array_values(array_unique(array_map(fn(string $key): string => explode('.', $key)[0], array_keys($english))));
+
+    $unknown = collect(TranslationCatalog::keyShapedLiterals($namespaces))
+        ->map(fn(array $keys): array => array_values(array_filter($keys, fn(string $key): bool => !array_key_exists($key, $english) && !array_key_exists($key . '_one', $english) && !array_key_exists($key . '_other', $english) && !array_filter(array_keys($english), fn(string $known): bool => str_starts_with($known, $key . '.')))))
+        ->filter()
+        ->map(fn(array $keys, string $file): string => $file . ': ' . implode(', ', $keys))
+        ->values()
+        ->all();
+
+    expect($unknown)->toBeEmpty(implode(PHP_EOL, $unknown));
+});
+
 test('no front-end file builds a translation key from a template literal', function (): void {
     expect(TranslationCatalog::filesWithDynamicKeys())->toBe([]);
 });

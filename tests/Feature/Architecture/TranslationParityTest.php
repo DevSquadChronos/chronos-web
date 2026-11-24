@@ -76,3 +76,65 @@ test('the parity check reports a missing, an extra and an empty key', function (
         ->and($report)->toContain('has keys English lacks: common.extra')
         ->and($report)->toContain('has empty values: common.close');
 });
+
+/**
+ * @param  array<string, mixed>  $catalog
+ * @return array<string, array<int, string>> Placeholders (`{{name}}` or `:name`) per key, sorted.
+ */
+function translationPlaceholders(array $catalog, string $pattern): array
+{
+    $placeholders = [];
+
+    foreach ($catalog as $key => $value) {
+        preg_match_all($pattern, (string) $value, $matches);
+
+        $found = array_values(array_unique($matches[0]));
+
+        sort($found);
+
+        $placeholders[(string) $key] = $found;
+    }
+
+    return $placeholders;
+}
+
+/**
+ * @param  array<string, mixed>  $reference
+ * @param  array<string, mixed>  $other
+ */
+function placeholderProblems(string $catalog, string $language, array $reference, array $other, string $pattern): string
+{
+    $expected = translationPlaceholders($reference, $pattern);
+    $actual   = translationPlaceholders($other, $pattern);
+    $problems = [];
+
+    foreach ($expected as $key => $placeholders) {
+        if (array_key_exists($key, $actual) && $actual[$key] !== $placeholders) {
+            $problems[] = "{$catalog} [{$language}] {$key}: expected [" . implode(' ', $placeholders) . '] got [' . implode(' ', $actual[$key]) . ']';
+        }
+    }
+
+    return implode(PHP_EOL, $problems);
+}
+
+test('the front-end catalogs keep the same placeholders in every language', function (string $language): void {
+    $problems = placeholderProblems('resources/js/locales', $language, TranslationCatalog::frontend('en'), TranslationCatalog::frontend($language), '/\{\{\s*[A-Za-z0-9_]+\s*\}\}/');
+
+    expect($problems)->toBe('', $problems);
+})->with(['pt', 'es']);
+
+test('the server catalogs keep the same placeholders in every language', function (string $language): void {
+    $problems = placeholderProblems('lang/*.json', $language, TranslationCatalog::serverJson('en'), TranslationCatalog::serverJson($language), '/:[A-Za-z_]+/');
+
+    foreach (TranslationCatalog::serverPhp('en') as $file => $keys) {
+        $problems .= placeholderProblems("lang/{$language}/{$file}", $language, $keys, TranslationCatalog::serverPhp($language)[$file] ?? [], '/:[A-Za-z_]+/');
+    }
+
+    expect($problems)->toBe('', $problems);
+})->with(['pt', 'es']);
+
+test('the placeholder check reports a renamed placeholder', function (): void {
+    $report = placeholderProblems('fixture', 'pt', ['greeting' => 'Hello {{name}}'], ['greeting' => 'Olá {{nome}}'], '/\{\{\s*[A-Za-z0-9_]+\s*\}\}/');
+
+    expect($report)->toContain('greeting')->toContain('{{name}}');
+});
