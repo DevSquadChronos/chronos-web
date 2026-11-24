@@ -95,7 +95,15 @@ trait HandleOrganizationPermissions
             return true;
         }
 
-        return array_diff($role->permissionKeys(), $this->resolveOrganizationPermissions($organization)) === [];
+        $held = $this->resolveOrganizationPermissions($organization);
+
+        // Resolving drops the team and user dashboards for admin-dashboard viewers, yet that view already covers them.
+        if (in_array(OrganizationPermission::ViewAdminDashboard->value, $held, true)) {
+            $held[] = OrganizationPermission::ViewTeamDashboard->value;
+            $held[] = OrganizationPermission::ViewUserDashboard->value;
+        }
+
+        return array_diff($role->permissionKeys(), $held) === [];
     }
 
     /** @return array<int, string> */

@@ -189,3 +189,28 @@ test('a workspace admin can invite a product manager despite not holding the das
 
     expect(OrganizationInvitation::query()->sole()->role)->toBe(DefaultOrganizationRoles::MANAGER);
 });
+
+test('an inviter who sees the admin dashboard can invite roles that see the team or user dashboard', function (Closure $role): void {
+    Notification::fake();
+
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+
+    $inviterRole = customInviteRole($organization, OrganizationPermission::ManageMembers, OrganizationPermission::ViewAdminDashboard);
+    $inviter     = User::factory()->create(['current_organization_id' => $organization->id]);
+    $organization->users()->attach($inviter, ['role_id' => $organization->roleIdFor($inviterRole)]);
+
+    $slug = $role($organization);
+
+    actingAs($inviter)
+        ->post(route('invitations.store', ['organization' => $organization->slug]), [
+            'emails' => ['a@example.com'],
+            'role'   => $slug,
+        ])
+        ->assertSessionHasNoErrors();
+
+    expect(OrganizationInvitation::query()->sole()->role)->toBe($slug);
+})->with([
+    'developer'                             => fn(Organization $organization) => DefaultOrganizationRoles::MEMBER,
+    'custom role seeing the team dashboard' => fn(Organization $organization) => customInviteRole($organization, OrganizationPermission::ManageMembers, OrganizationPermission::ViewTeamDashboard),
+]);
