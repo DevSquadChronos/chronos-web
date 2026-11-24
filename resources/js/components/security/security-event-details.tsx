@@ -29,7 +29,10 @@ export default function SecurityEventDetails({ event, timezone }: Props) {
         ...(event.statusChangedBy !== null && event.statusChangedAt !== null
             ? [
                   {
-                      label: STATUS_BADGES[event.status].label,
+                      label:
+                          event.status === 'open'
+                              ? 'Reopened'
+                              : STATUS_BADGES[event.status].label,
                       value: `${event.statusChangedBy} · ${formatEventTime(event.statusChangedAt, timezone)}`,
                   },
               ]
