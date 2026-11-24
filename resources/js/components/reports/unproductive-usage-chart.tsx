@@ -7,10 +7,12 @@ import {
     Unplug,
 } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { METRIC_FILL_COLORS } from '@/components/dashboard/metric-bar';
 import SectionEmptyState from '@/components/dashboard/section-empty-state';
 import { Button } from '@/components/ui/button';
 import { formatDashboardDuration } from '@/lib/dashboard';
+import { useFormat } from '@/lib/format';
 import type { AppsMeetingsReport } from '@/types/reports';
 
 const COLLAPSED_COUNT = 5;
@@ -26,6 +28,8 @@ export default function UnproductiveUsageChart({
     peopleCount,
     rangeLabel,
 }: Props) {
+    const { t } = useTranslation();
+    const { locale } = useFormat();
     const [expanded, setExpanded] = useState(false);
     const topSeconds = usage.items[0]?.seconds ?? 0;
     const hasMore = usage.items.length > COLLAPSED_COUNT;
@@ -37,14 +41,20 @@ export default function UnproductiveUsageChart({
         <section className="flex flex-col gap-3">
             <div className="flex flex-col gap-0.5">
                 <h2 className="text-base/6 font-bold text-foreground">
-                    Unproductive apps & sites
+                    {t('reports.usage.title')}
                 </h2>
                 <p className="text-[13px]/[18px] font-medium text-muted-foreground">
-                    {expanded
-                        ? `All ${usage.items.length}`
-                        : `Top ${COLLAPSED_COUNT}`}{' '}
-                    across {peopleCount}{' '}
-                    {peopleCount === 1 ? 'person' : 'people'} · {rangeLabel}
+                    {t('reports.usage.summary', {
+                        scope: expanded
+                            ? t('reports.usage.all', {
+                                  count: usage.items.length,
+                              })
+                            : t('reports.usage.top', {
+                                  count: COLLAPSED_COUNT,
+                              }),
+                        count: peopleCount,
+                        range: rangeLabel,
+                    })}
                 </p>
             </div>
 
@@ -54,8 +64,8 @@ export default function UnproductiveUsageChart({
                         icon={Unplug}
                         tone="no-results"
                         framed={false}
-                        title="Not connected yet"
-                        body="App and site usage is not recorded yet. It will appear here once it is."
+                        title={t('reports.usage.notConnected.title')}
+                        body={t('reports.usage.notConnected.body')}
                     />
                 ) : null}
 
@@ -64,8 +74,8 @@ export default function UnproductiveUsageChart({
                         icon={MonitorSmartphone}
                         tone="no-results"
                         framed={false}
-                        title="No unproductive usage"
-                        body="Nothing classified as unproductive was used in this period."
+                        title={t('reports.usage.empty.title')}
+                        body={t('reports.usage.empty.body')}
                     />
                 ) : null}
 
@@ -99,7 +109,10 @@ export default function UnproductiveUsageChart({
                                         />
                                     </span>
                                     <span className="min-w-[7ch] text-right text-sm font-semibold text-foreground tabular-nums">
-                                        {formatDashboardDuration(item.seconds)}
+                                        {formatDashboardDuration(
+                                            item.seconds,
+                                            locale,
+                                        )}
                                     </span>
                                 </li>
                             );
@@ -117,8 +130,10 @@ export default function UnproductiveUsageChart({
                         onClick={() => setExpanded((current) => !current)}
                     >
                         {expanded
-                            ? 'View less'
-                            : `View more (${usage.items.length - COLLAPSED_COUNT})`}
+                            ? t('reports.usage.viewLess')
+                            : t('reports.usage.viewMore', {
+                                  count: usage.items.length - COLLAPSED_COUNT,
+                              })}
                         {expanded ? (
                             <ChevronUp aria-hidden="true" />
                         ) : (

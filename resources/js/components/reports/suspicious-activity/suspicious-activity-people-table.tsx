@@ -1,6 +1,11 @@
+import { useTranslation } from 'react-i18next';
 import ManualTimeHeading from '@/components/reports/manual-time/manual-time-heading';
-import { SUSPICIOUS_ACTIVITY_FRAME_CLASSES } from '@/components/reports/suspicious-activity/patterns';
+import {
+    PATTERN_LABEL_KEYS,
+    SUSPICIOUS_ACTIVITY_FRAME_CLASSES,
+} from '@/components/reports/suspicious-activity/patterns';
 import { TABLE_HEAD_BAND_CLASSES } from '@/lib/dashboard';
+import { useFormat } from '@/lib/format';
 import type { SuspiciousActivityReport } from '@/types/reports';
 
 type Props = {
@@ -10,11 +15,14 @@ type Props = {
 const NUMERIC = 'px-4 text-right whitespace-nowrap tabular-nums';
 
 export default function SuspiciousActivityPeopleTable({ report }: Props) {
+    const { t } = useTranslation();
+    const { number } = useFormat();
+
     return (
         <section className="flex flex-col gap-3">
             <ManualTimeHeading
-                title="Suspicious activity by person"
-                description="People with at least one event in the period, most events first."
+                title={t('reports.suspicious.byPerson.title')}
+                description={t('reports.suspicious.byPerson.description')}
             />
 
             <div
@@ -22,15 +30,15 @@ export default function SuspiciousActivityPeopleTable({ report }: Props) {
             >
                 <table className="w-full min-w-max text-[13px]/[18px] font-medium text-body">
                     <caption className="sr-only">
-                        Suspicious activity events by person and pattern
+                        {t('reports.suspicious.byPerson.caption')}
                     </caption>
                     <thead className={TABLE_HEAD_BAND_CLASSES}>
                         <tr className="h-11 text-xs font-bold tracking-[0.08em] text-white uppercase">
                             <th scope="col" className="px-6 text-left">
-                                Person
+                                {t('reports.columns.person')}
                             </th>
                             <th scope="col" className="px-4 text-right">
-                                Total
+                                {t('reports.columns.total')}
                             </th>
                             {report.patterns.map((total) => (
                                 <th
@@ -38,7 +46,7 @@ export default function SuspiciousActivityPeopleTable({ report }: Props) {
                                     scope="col"
                                     className="px-4 text-right"
                                 >
-                                    {total.label}
+                                    {t(PATTERN_LABEL_KEYS[total.pattern])}
                                 </th>
                             ))}
                         </tr>
@@ -58,11 +66,11 @@ export default function SuspiciousActivityPeopleTable({ report }: Props) {
                                 <td
                                     className={`${NUMERIC} font-semibold text-foreground`}
                                 >
-                                    {person.total}
+                                    {number(person.total)}
                                 </td>
                                 {report.patterns.map((total) => (
                                     <td key={total.pattern} className={NUMERIC}>
-                                        {person.counts[total.pattern]}
+                                        {number(person.counts[total.pattern])}
                                     </td>
                                 ))}
                             </tr>

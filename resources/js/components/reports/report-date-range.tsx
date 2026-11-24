@@ -1,6 +1,8 @@
 import { CalendarIcon, ChevronDownIcon } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import DateRangePicker from '@/components/screencasts/date-range-picker';
 import { formatDateRange, startOfMonth, startOfWeek } from '@/lib/calendar';
+import { useFormat } from '@/lib/format';
 import { shiftDate, todayIn } from '@/lib/time-entries';
 import type { DashboardWindow } from '@/types/dashboard';
 import type { ReportPreset } from '@/types/reports';
@@ -8,35 +10,38 @@ import type { ScreencastsShortcut } from '@/types/screencasts';
 
 const MAX_RANGE_DAYS_AFTER_START = 44;
 
-type PresetShortcut = ScreencastsShortcut & { period: ReportPreset };
+type PresetShortcut = Omit<ScreencastsShortcut, 'label'> & {
+    period: ReportPreset;
+    labelKey: string;
+};
 
 function presetShortcuts(today: string): readonly PresetShortcut[] {
     const thisWeek = startOfWeek(today);
 
     return [
         {
-            label: 'Yesterday',
+            labelKey: 'common.period.yesterday',
             period: 'yesterday',
             view: 'range',
             start: shiftDate(today, -1),
             end: shiftDate(today, -1),
         },
         {
-            label: 'This week',
+            labelKey: 'common.period.thisWeek',
             period: 'this-week',
             view: 'range',
             start: thisWeek,
             end: today,
         },
         {
-            label: 'Last week',
+            labelKey: 'reports.dateRange.presets.lastWeek',
             period: 'last-week',
             view: 'range',
             start: shiftDate(thisWeek, -7),
             end: shiftDate(thisWeek, -1),
         },
         {
-            label: 'This month',
+            labelKey: 'common.period.thisMonth',
             period: 'this-month',
             view: 'range',
             start: startOfMonth(today),
@@ -58,8 +63,13 @@ export default function ReportDateRange({
     onPreset,
     onRange,
 }: Props) {
-    const shortcuts = presetShortcuts(todayIn(timezone));
-    const label = formatDateRange(window.startDate, window.endDate);
+    const { t } = useTranslation();
+    const { locale } = useFormat();
+    const shortcuts = presetShortcuts(todayIn(timezone)).map((shortcut) => ({
+        ...shortcut,
+        label: t(shortcut.labelKey),
+    }));
+    const label = formatDateRange(window.startDate, window.endDate, true, locale);
 
     return (
         <DateRangePicker
@@ -84,7 +94,7 @@ export default function ReportDateRange({
             trigger={
                 <button
                     type="button"
-                    aria-label={`Date range, ${label}`}
+                    aria-label={t('reports.dateRange.ariaLabel', { range: label })}
                     className="select select-sm h-10 w-auto gap-2 rounded-xl px-3.5 text-[13px] font-semibold text-foreground"
                 >
                     <CalendarIcon className="size-4" aria-hidden="true" />

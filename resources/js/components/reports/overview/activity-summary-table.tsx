@@ -1,5 +1,6 @@
 import { ArrowDown, ArrowUp, ChevronsUpDown } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import ClientPaginationFooter from '@/components/client-pagination-footer';
 import { DataTableSkeleton } from '@/components/dashboard/section-card';
 import DashboardWidget from '@/components/dashboard-widget';
@@ -12,6 +13,8 @@ import {
     TABLE_HEAD_BAND_CLASSES,
     formatHoursMinutes,
 } from '@/lib/dashboard';
+import { useFormat } from '@/lib/format';
+import { formatPercentage } from '@/lib/reports';
 import { cn } from '@/lib/utils';
 import { exportMethod as reportsExport } from '@/routes/reports';
 import type {
@@ -34,20 +37,24 @@ type Sort = {
     direction: 'asc' | 'desc';
 };
 
-const COLUMNS: readonly { key: SortKey; label: string; alignEnd: boolean }[] = [
-    { key: 'person', label: 'Person', alignEnd: false },
-    { key: 'tracked', label: 'Tracked', alignEnd: true },
-    { key: 'idle', label: 'Idle', alignEnd: true },
-    { key: 'activity', label: 'Activity', alignEnd: false },
-    { key: 'manual', label: 'Manual', alignEnd: true },
-    { key: 'flags', label: 'Flags', alignEnd: false },
+const COLUMNS: readonly {
+    key: SortKey;
+    labelKey: string;
+    alignEnd: boolean;
+}[] = [
+    { key: 'person', labelKey: 'reports.columns.person', alignEnd: false },
+    { key: 'tracked', labelKey: 'reports.columns.tracked', alignEnd: true },
+    { key: 'idle', labelKey: 'reports.columns.idle', alignEnd: true },
+    { key: 'activity', labelKey: 'reports.columns.activity', alignEnd: false },
+    { key: 'manual', labelKey: 'reports.columns.manual', alignEnd: true },
+    { key: 'flags', labelKey: 'reports.columns.flags', alignEnd: false },
 ];
 
-const FLAG_LABELS: Record<ReportFlag, string> = {
-    'below-expected': 'Below expected',
-    'above-expected': 'Above expected',
-    'low-activity': 'Low activity',
-    'high-manual': 'High manual',
+const FLAG_LABEL_KEYS: Record<ReportFlag, string> = {
+    'below-expected': 'reports.overview.flags.belowExpected',
+    'above-expected': 'reports.overview.flags.aboveExpected',
+    'low-activity': 'reports.overview.flags.lowActivity',
+    'high-manual': 'reports.overview.flags.highManual',
 };
 
 const FLAG_TONES: Record<ReportFlag, keyof typeof STATUS_TONE_CLASSES> = {
@@ -106,6 +113,8 @@ function sorted(
 }
 
 function ActivityShare({ percent }: { readonly percent: number | null }) {
+    const { locale } = useFormat();
+
     if (percent === null) {
         return <span className="text-muted-foreground">—</span>;
     }
@@ -121,12 +130,16 @@ function ActivityShare({ percent }: { readonly percent: number | null }) {
                     style={{ width: `${Math.min(percent, 100)}%` }}
                 />
             </span>
-            <span className="min-w-[3ch] text-right">{percent}%</span>
+            <span className="min-w-[3ch] text-right">
+                {formatPercentage(percent, locale)}
+            </span>
         </span>
     );
 }
 
 function Flags({ flags }: { readonly flags: readonly ReportFlag[] }) {
+    const { t } = useTranslation();
+
     if (flags.length === 0) {
         return <span className="text-muted-foreground">—</span>;
     }
@@ -143,12 +156,14 @@ function Flags({ flags }: { readonly flags: readonly ReportFlag[] }) {
                         STATUS_TONE_CLASSES[FLAG_TONES[flag]],
                     )}
                 >
-                    {FLAG_LABELS[flag]}
+                    {t(FLAG_LABEL_KEYS[flag])}
                 </span>
             ))}
             {hidden.length > 0 ? (
                 <span
-                    title={hidden.map((flag) => FLAG_LABELS[flag]).join(', ')}
+                    title={hidden
+                        .map((flag) => t(FLAG_LABEL_KEYS[flag]))
+                        .join(', ')}
                     className="text-[13px]/[18px] font-medium text-muted-foreground"
                 >
                     +{hidden.length}
@@ -194,6 +209,8 @@ function Table({
     readonly page: number;
     readonly onPageChange: (page: number) => void;
 }) {
+    const { t } = useTranslation();
+    const { locale } = useFormat();
     const rows = useMemo(
         () => sorted(overview.people, sort),
         [overview.people, sort],
@@ -213,7 +230,7 @@ function Table({
             <div className="overflow-x-auto">
                 <div
                     role="table"
-                    aria-label="Activity summary"
+                    aria-label={t('reports.overview.activitySummary.title')}
                     className="min-w-[960px]"
                 >
                     <div role="rowgroup">
@@ -227,6 +244,7 @@ function Table({
                         >
                             {COLUMNS.map((column) => {
                                 const isActive = column.key === sort.key;
+                                const columnLabel = t(column.labelKey);
                                 const SortIcon = isActive
                                     ? sort.direction === 'asc'
                                         ? ArrowUp
@@ -259,7 +277,7 @@ function Table({
                                                     : 'text-[#e7e3f0] dark:text-[#f2f0f7]',
                                             )}
                                         >
-                                            {column.label}
+                                            {columnLabel}
                                             <SortIcon
                                                 aria-hidden="true"
                                                 className={cn(
@@ -290,10 +308,13 @@ function Table({
                                     role="cell"
                                     className="text-right font-bold text-foreground"
                                 >
-                                    {formatHoursMinutes(person.trackedSeconds)}
+                                    {formatHoursMinutes(
+                                        person.trackedSeconds,
+                                        locale,
+                                    )}
                                 </div>
                                 <div role="cell" className="text-right">
-                                    {person.idlePercent}%
+                                    {formatPercentage(person.idlePercent, locale)}
                                 </div>
                                 <div role="cell">
                                     <ActivityShare
@@ -301,7 +322,10 @@ function Table({
                                     />
                                 </div>
                                 <div role="cell" className="text-right">
-                                    {formatHoursMinutes(person.manualSeconds)}
+                                    {formatHoursMinutes(
+                                        person.manualSeconds,
+                                        locale,
+                                    )}
                                 </div>
                                 <div
                                     role="cell"
@@ -321,22 +345,37 @@ function Table({
                                 'min-h-11 border-t border-input bg-accent py-2 text-sm/5 font-extrabold text-foreground dark:bg-white/[0.06]',
                             )}
                         >
-                            <div role="cell">Total</div>
+                            <div role="cell">{t('reports.columns.total')}</div>
                             <div role="cell" className="text-right">
-                                {formatHoursMinutes(totals.trackedSeconds)}
+                                {formatHoursMinutes(
+                                    totals.trackedSeconds,
+                                    locale,
+                                )}
                             </div>
                             <div role="cell" className="text-right">
-                                {totals.idlePercent}%
+                                {formatPercentage(totals.idlePercent, locale)}
                             </div>
                             <div role="cell">
                                 {totals.activityPercent === null
                                     ? '—'
-                                    : `${totals.activityPercent}% avg`}
+                                    : t('reports.overview.activityAverage', {
+                                          percent: formatPercentage(
+                                              totals.activityPercent,
+                                              locale,
+                                          ),
+                                      })}
                             </div>
                             <div role="cell" className="text-right">
-                                {formatHoursMinutes(totals.manualSeconds)}
+                                {formatHoursMinutes(
+                                    totals.manualSeconds,
+                                    locale,
+                                )}
                             </div>
-                            <div role="cell">{totals.flaggedCount} flagged</div>
+                            <div role="cell">
+                                {t('reports.overview.flaggedCount', {
+                                    count: totals.flaggedCount,
+                                })}
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -358,6 +397,7 @@ export default function ActivitySummaryTable({
     overview,
     caption,
 }: Props) {
+    const { t } = useTranslation();
     const [sort, setSort] = useState<Sort>({
         key: 'tracked',
         direction: 'desc',
@@ -378,7 +418,7 @@ export default function ActivitySummaryTable({
 
     return (
         <OverviewSection
-            title="Activity summary"
+            title={t('reports.overview.activitySummary.title')}
             subtitle={caption}
             action={
                 <ExportCsvLink

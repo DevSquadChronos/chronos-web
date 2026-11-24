@@ -1,12 +1,14 @@
 import { ChartColumn, Table2 } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
     HeadRow,
     ROW_BASE_CLASSES,
 } from '@/components/reports/hours-by-project/hours-by-project-table';
 import { formatDashboardDuration } from '@/lib/dashboard';
+import { useFormat } from '@/lib/format';
 import { colorForProjectRank } from '@/lib/project-colors';
-import { formatWholeHours } from '@/lib/reports';
+import { formatPercentage, formatWholeHours } from '@/lib/reports';
 import { cn } from '@/lib/utils';
 import type { HoursByProjectSlice } from '@/types/reports';
 
@@ -20,6 +22,8 @@ type Props = {
 };
 
 function Bars({ slices }: { readonly slices: readonly HoursByProjectSlice[] }) {
+    const { t } = useTranslation();
+    const { locale } = useFormat();
     const longest = Math.max(...slices.map((slice) => slice.seconds), 1);
     const [active, setActive] = useState<string | null>(null);
 
@@ -37,7 +41,14 @@ function Bars({ slices }: { readonly slices: readonly HoursByProjectSlice[] }) {
                     <li
                         key={slice.key}
                         tabIndex={0}
-                        aria-label={`${slice.label}: ${formatDashboardDuration(slice.seconds)}, ${slice.percentage}%`}
+                        aria-label={t('reports.share.barLabel', {
+                            label: slice.label,
+                            duration: formatDashboardDuration(
+                                slice.seconds,
+                                locale,
+                            ),
+                            percent: formatPercentage(slice.percentage, locale),
+                        })}
                         onMouseEnter={() => setActive(slice.key)}
                         onFocus={() => setActive(slice.key)}
                         onBlur={() => setActive(null)}
@@ -58,8 +69,8 @@ function Bars({ slices }: { readonly slices: readonly HoursByProjectSlice[] }) {
                                     {slice.label}
                                 </span>
                                 <strong className="font-semibold tabular-nums">
-                                    {formatWholeHours(slice.seconds)} ·{' '}
-                                    {slice.percentage}%
+                                    {formatWholeHours(slice.seconds, locale)} ·{' '}
+                                    {formatPercentage(slice.percentage, locale)}
                                 </strong>
                             </div>
                         ) : null}
@@ -68,8 +79,8 @@ function Bars({ slices }: { readonly slices: readonly HoursByProjectSlice[] }) {
                                 {slice.label}
                             </span>
                             <span className="shrink-0 text-muted-foreground tabular-nums">
-                                {formatWholeHours(slice.seconds)} ·{' '}
-                                {slice.percentage}%
+                                {formatWholeHours(slice.seconds, locale)} ·{' '}
+                                {formatPercentage(slice.percentage, locale)}
                             </span>
                         </div>
                         <span
@@ -96,10 +107,13 @@ function AsTable({
 }: {
     readonly slices: readonly HoursByProjectSlice[];
 }) {
+    const { t } = useTranslation();
+    const { locale } = useFormat();
+
     return (
         <div
             role="table"
-            aria-label="Share of tracked time"
+            aria-label={t('reports.share.title')}
             className="overflow-hidden rounded-xl border border-divider"
         >
             <div role="rowgroup">
@@ -107,9 +121,9 @@ function AsTable({
                     columns={TABLE_COLUMNS}
                     hasToggle={false}
                     labels={[
-                        { label: 'Project' },
-                        { label: 'Tracked', end: true },
-                        { label: 'Share', end: true },
+                        { label: t('reports.columns.project') },
+                        { label: t('reports.columns.tracked'), end: true },
+                        { label: t('reports.columns.share'), end: true },
                     ]}
                 />
             </div>
@@ -131,13 +145,13 @@ function AsTable({
                             role="cell"
                             className="text-right whitespace-nowrap"
                         >
-                            {formatDashboardDuration(slice.seconds)}
+                            {formatDashboardDuration(slice.seconds, locale)}
                         </div>
                         <div
                             role="cell"
                             className="text-right whitespace-nowrap"
                         >
-                            {slice.percentage}%
+                            {formatPercentage(slice.percentage, locale)}
                         </div>
                     </div>
                 ))}
@@ -147,6 +161,7 @@ function AsTable({
 }
 
 export default function ProjectShareBars({ slices, meta }: Props) {
+    const { t } = useTranslation();
     const [asTable, setAsTable] = useState(false);
     const ToggleIcon = asTable ? ChartColumn : Table2;
 
@@ -161,7 +176,7 @@ export default function ProjectShareBars({ slices, meta }: Props) {
                         id="hours-by-project-chart"
                         className="text-base/6 font-bold text-foreground"
                     >
-                        Share of tracked time
+                        {t('reports.share.title')}
                     </h3>
                     <p className="text-[13px]/[18px] font-medium text-muted-foreground">
                         {meta}
@@ -170,7 +185,11 @@ export default function ProjectShareBars({ slices, meta }: Props) {
                 <button
                     type="button"
                     aria-pressed={asTable}
-                    aria-label={asTable ? 'Show as chart' : 'Show as table'}
+                    aria-label={
+                        asTable
+                            ? t('reports.actions.showAsChart')
+                            : t('reports.actions.showAsTable')
+                    }
                     onClick={() => setAsTable((current) => !current)}
                     className="ml-auto flex size-[30px] shrink-0 items-center justify-center rounded-full text-body transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 >

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/ui/badge';
 import {
     Table,
@@ -7,41 +8,66 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import { DEFAULT_LOCALE_TAG, formatDuration, useFormat } from '@/lib/format';
+import { formatPercentage } from '@/lib/reports';
 import type {
     EstimateGroup,
     EstimateRow,
     EstimatesTotal,
 } from '@/types/reports';
 
-export const GROUP_COLUMN_LABELS: Record<EstimateGroup, string> = {
-    sprint: 'Sprint',
-    epic: 'Epic',
-    task: 'Task',
+export const GROUP_LABEL_KEYS: Readonly<Record<EstimateGroup, string>> = {
+    sprint: 'reports.estimates.group.sprint',
+    epic: 'reports.estimates.group.epic',
+    task: 'reports.estimates.group.task',
 };
 
-export function formatHours(seconds: number): string {
-    const minutes = Math.round(Math.abs(seconds) / 60);
+/** Lowercase group names, used inside sentences such as "By sprint". */
+export const GROUP_NOUN_KEYS: Readonly<Record<EstimateGroup, string>> = {
+    sprint: 'reports.estimates.groupNoun.sprint',
+    epic: 'reports.estimates.groupNoun.epic',
+    task: 'reports.estimates.groupNoun.task',
+};
 
-    return `${Math.floor(minutes / 60)}h ${String(minutes % 60).padStart(2, '0')}m`;
+export function formatHours(
+    seconds: number,
+    locale: string = DEFAULT_LOCALE_TAG,
+): string {
+    return formatDuration(
+        Math.round(Math.abs(seconds) / 60) * 60,
+        locale,
+        'full',
+    );
 }
 
-function formatDifference(seconds: number): string {
+function formatDifference(seconds: number, locale: string): string {
     if (Math.round(seconds / 60) === 0) {
-        return '0h 00m';
+        return formatHours(0, locale);
     }
 
-    return `${seconds < 0 ? '−' : '+'}${formatHours(seconds)}`;
+    return `${seconds < 0 ? '−' : '+'}${formatHours(seconds, locale)}`;
 }
 
 function AccuracyBadge({ row }: { readonly row: EstimateRow }) {
+    const { t } = useTranslation();
+    const { locale } = useFormat();
+
     if (row.accuracy === 'on_plan') {
-        return <Badge variant="green">On plan</Badge>;
+        return <Badge variant="green">{t('reports.estimates.onPlan')}</Badge>;
     }
 
     return row.accuracy === 'over' ? (
-        <Badge variant="amber">{row.deviation}% over</Badge>
+        <Badge variant="amber">
+            {t('reports.estimates.overBadge', {
+                percent: formatPercentage(row.deviation, locale),
+            })}
+        </Badge>
     ) : (
-        <Badge variant="cyan">{-row.deviation}% under</Badge>
+        <Badge variant="cyan">
+            {t('reports.estimates.underBadge', {
+                percent: formatPercentage(-row.deviation, locale),
+            })}
+        </Badge>
     );
 }
 
@@ -52,6 +78,8 @@ type Props = {
 };
 
 export default function EstimatesTable({ group, rows, total }: Props) {
+    const { t } = useTranslation();
+    const { locale, number } = useFormat();
     const isTask = group === 'task';
     const numeric = 'text-right font-mono tabular-nums';
 
@@ -59,15 +87,25 @@ export default function EstimatesTable({ group, rows, total }: Props) {
         <Table className="min-w-[760px]">
             <TableHeader>
                 <TableRow>
-                    <TableHead>{GROUP_COLUMN_LABELS[group]}</TableHead>
+                    <TableHead>{t(GROUP_LABEL_KEYS[group])}</TableHead>
                     <TableHead className={isTask ? undefined : 'text-right'}>
-                        {isTask ? 'Project' : 'Tasks'}
+                        {isTask
+                            ? t('reports.columns.project')
+                            : t('reports.columns.tasks')}
                     </TableHead>
-                    <TableHead className="text-right">Points</TableHead>
-                    <TableHead className="text-right">Estimated</TableHead>
-                    <TableHead className="text-right">Tracked</TableHead>
-                    <TableHead className="text-right">Difference</TableHead>
-                    <TableHead>Accuracy</TableHead>
+                    <TableHead className="text-right">
+                        {t('reports.columns.points')}
+                    </TableHead>
+                    <TableHead className="text-right">
+                        {t('reports.columns.estimated')}
+                    </TableHead>
+                    <TableHead className="text-right">
+                        {t('reports.columns.tracked')}
+                    </TableHead>
+                    <TableHead className="text-right">
+                        {t('reports.columns.difference')}
+                    </TableHead>
+                    <TableHead>{t('reports.columns.accuracy')}</TableHead>
                 </TableRow>
             </TableHeader>
             <TableBody>
@@ -79,22 +117,32 @@ export default function EstimatesTable({ group, rows, total }: Props) {
                                     {row.taskKey}
                                 </span>
                             )}
-                            {row.label}
+                            {row.key === ''
+                                ? t(
+                                      group === 'sprint'
+                                          ? 'reports.estimates.none.sprint'
+                                          : 'reports.estimates.none.epic',
+                                  )
+                                : row.label}
                         </TableCell>
                         <TableCell className={isTask ? undefined : numeric}>
-                            {isTask ? row.project?.name : row.taskCount}
+                            {isTask
+                                ? row.project?.name
+                                : number(row.taskCount)}
                         </TableCell>
-                        <TableCell className={numeric}>{row.points}</TableCell>
                         <TableCell className={numeric}>
-                            {formatHours(row.estimatedSeconds)}
+                            {number(row.points)}
+                        </TableCell>
+                        <TableCell className={numeric}>
+                            {formatHours(row.estimatedSeconds, locale)}
                         </TableCell>
                         <TableCell
                             className={`${numeric} font-semibold text-foreground`}
                         >
-                            {formatHours(row.trackedSeconds)}
+                            {formatHours(row.trackedSeconds, locale)}
                         </TableCell>
                         <TableCell className={numeric}>
-                            {formatDifference(row.differenceSeconds)}
+                            {formatDifference(row.differenceSeconds, locale)}
                         </TableCell>
                         <TableCell>
                             <AccuracyBadge row={row} />
@@ -102,22 +150,29 @@ export default function EstimatesTable({ group, rows, total }: Props) {
                     </TableRow>
                 ))}
                 <TableRow className="font-semibold text-foreground">
-                    <TableCell>Total</TableCell>
+                    <TableCell>{t('reports.columns.total')}</TableCell>
                     <TableCell className={isTask ? undefined : numeric}>
-                        {isTask ? '' : total.taskCount}
-                    </TableCell>
-                    <TableCell className={numeric}>{total.points}</TableCell>
-                    <TableCell className={numeric}>
-                        {formatHours(total.estimatedSeconds)}
+                        {isTask ? '' : number(total.taskCount)}
                     </TableCell>
                     <TableCell className={numeric}>
-                        {formatHours(total.trackedSeconds)}
+                        {number(total.points)}
                     </TableCell>
                     <TableCell className={numeric}>
-                        {formatDifference(total.differenceSeconds)}
+                        {formatHours(total.estimatedSeconds, locale)}
+                    </TableCell>
+                    <TableCell className={numeric}>
+                        {formatHours(total.trackedSeconds, locale)}
+                    </TableCell>
+                    <TableCell className={numeric}>
+                        {formatDifference(total.differenceSeconds, locale)}
                     </TableCell>
                     <TableCell>
-                        {total.percentOfEstimate}% of estimate
+                        {t('reports.estimates.percentOfEstimate', {
+                            percent: formatPercentage(
+                                total.percentOfEstimate,
+                                locale,
+                            ),
+                        })}
                     </TableCell>
                 </TableRow>
             </TableBody>

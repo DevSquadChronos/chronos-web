@@ -1,13 +1,16 @@
 import { ChevronRight } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import UserAvatar from '@/components/user-avatar';
 import {
     AVATAR_INITIALS_CLASSES,
     TABLE_HEAD_BAND_CLASSES,
     formatDashboardDuration,
 } from '@/lib/dashboard';
+import { useFormat } from '@/lib/format';
 import { colorForProjectRank } from '@/lib/project-colors';
+import { formatPercentage } from '@/lib/reports';
 import { cn } from '@/lib/utils';
 import type {
     HoursByProject,
@@ -69,6 +72,8 @@ function ShareBar({
     readonly percent: number;
     readonly colorClass: string;
 }) {
+    const { locale } = useFormat();
+
     return (
         <span className="flex items-center gap-2">
             <span
@@ -84,7 +89,9 @@ function ShareBar({
                 />
             </span>
             <span className="min-w-[3ch] text-right text-body tabular-nums">
-                {percent === 0 ? '<1%' : `${percent}%`}
+                {percent === 0
+                    ? `<${formatPercentage(1, locale)}`
+                    : formatPercentage(percent, locale)}
             </span>
         </span>
     );
@@ -148,12 +155,19 @@ function ExpandButton({
     readonly label: string;
     readonly onToggle: () => void;
 }) {
+    const { t } = useTranslation();
+
     return (
         <button
             type="button"
             aria-expanded={expanded}
             aria-controls={panelId}
-            aria-label={`${expanded ? 'Collapse' : 'Expand'} ${label}`}
+            aria-label={t(
+                expanded
+                    ? 'reports.actions.collapseNamed'
+                    : 'reports.actions.expandNamed',
+                { name: label },
+            )}
             onClick={onToggle}
             className="flex size-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >
@@ -212,6 +226,8 @@ function NestedTable({
     readonly shareColumn: string;
     readonly children: ReactNode;
 }) {
+    const { t } = useTranslation();
+
     return (
         <div
             role="table"
@@ -224,7 +240,7 @@ function NestedTable({
                     hasToggle={false}
                     labels={[
                         { label: firstColumn },
-                        { label: 'Tracked', end: true },
+                        { label: t('reports.columns.tracked'), end: true },
                         { label: shareColumn },
                     ]}
                 />
@@ -272,12 +288,14 @@ function NestedRow({ children }: { readonly children: ReactNode }) {
 }
 
 function Tracked({ seconds }: { readonly seconds: number }) {
+    const { locale } = useFormat();
+
     return (
         <div
             role="cell"
             className="text-right font-bold whitespace-nowrap text-foreground"
         >
-            {formatDashboardDuration(seconds)}
+            {formatDashboardDuration(seconds, locale)}
         </div>
     );
 }
@@ -335,6 +353,7 @@ function ProjectGroupRows({
     readonly index: number;
     readonly onToggle: () => void;
 }) {
+    const { t } = useTranslation();
     const panelId = `hours-by-project-project-${project.id}`;
 
     return (
@@ -372,9 +391,11 @@ function ProjectGroupRows({
             {expanded ? (
                 <DetailRow panelId={panelId}>
                     <NestedTable
-                        caption={`People on ${project.name}`}
-                        firstColumn="Person"
-                        shareColumn="Share of project"
+                        caption={t('reports.hoursByProject.peopleOn', {
+                            name: project.name,
+                        })}
+                        firstColumn={t('reports.columns.person')}
+                        shareColumn={t('reports.hoursByProject.shareOfProject')}
                     >
                         {project.people.map((person) => (
                             <ProjectPersonRow
@@ -403,6 +424,7 @@ function PersonGroupRows({
     readonly index: number;
     readonly onToggle: () => void;
 }) {
+    const { t } = useTranslation();
     const panelId = `hours-by-project-person-${person.id}`;
 
     return (
@@ -443,9 +465,11 @@ function PersonGroupRows({
             {expanded ? (
                 <DetailRow panelId={panelId}>
                     <NestedTable
-                        caption={`Projects of ${person.name}`}
-                        firstColumn="Project"
-                        shareColumn="Share of person"
+                        caption={t('reports.hoursByProject.projectsOf', {
+                            name: person.name,
+                        })}
+                        firstColumn={t('reports.columns.project')}
+                        shareColumn={t('reports.hoursByProject.shareOfPerson')}
                     >
                         {person.projects.map((project) => (
                             <PersonProjectRow
@@ -471,6 +495,9 @@ function TotalRow({
     readonly data: Readonly<HoursByProject>;
     readonly byProject: boolean;
 }) {
+    const { t } = useTranslation();
+    const { locale } = useFormat();
+
     return (
         <div
             role="row"
@@ -481,19 +508,22 @@ function TotalRow({
             )}
         >
             <div role="presentation" />
-            <div role="cell">Total</div>
+            <div role="cell">{t('reports.columns.total')}</div>
             <div role="cell" className="text-right">
                 {byProject ? data.peopleCount : null}
             </div>
             <div role="cell" className="text-right whitespace-nowrap">
-                {formatDashboardDuration(data.totalSeconds)}
+                {formatDashboardDuration(data.totalSeconds, locale)}
             </div>
-            <div role="cell">{byProject ? '100%' : null}</div>
+            <div role="cell">
+                {byProject ? formatPercentage(100, locale) : null}
+            </div>
         </div>
     );
 }
 
 function TableContent({ data, groupBy }: Props) {
+    const { t } = useTranslation();
     const [expanded, setExpanded] = useState<ReadonlySet<number>>(new Set());
 
     const colorOf = useMemo<ColorOf>(() => {
@@ -525,7 +555,11 @@ function TableContent({ data, groupBy }: Props) {
         <div className="overflow-x-auto">
             <div
                 role="table"
-                aria-label={`Hours by ${byProject ? 'project' : 'person'}`}
+                aria-label={t(
+                    byProject
+                        ? 'reports.hoursByProject.byProject'
+                        : 'reports.hoursByProject.byPerson',
+                )}
                 className="min-w-170"
             >
                 <div role="rowgroup">
@@ -533,20 +567,20 @@ function TableContent({ data, groupBy }: Props) {
                         <HeadRow
                             columns={PROJECT_COLUMNS}
                             labels={[
-                                { label: 'Project' },
-                                { label: 'People', end: true },
-                                { label: 'Tracked', end: true },
-                                { label: 'Share' },
+                                { label: t('reports.columns.project') },
+                                { label: t('reports.columns.people'), end: true },
+                                { label: t('reports.columns.tracked'), end: true },
+                                { label: t('reports.columns.share') },
                             ]}
                         />
                     ) : (
                         <HeadRow
                             columns={PERSON_COLUMNS}
                             labels={[
-                                { label: 'Person' },
-                                { label: 'Projects', end: true },
-                                { label: 'Tracked', end: true },
-                                { label: 'Main project' },
+                                { label: t('reports.columns.person') },
+                                { label: t('reports.columns.projects'), end: true },
+                                { label: t('reports.columns.tracked'), end: true },
+                                { label: t('reports.columns.mainProject') },
                             ]}
                         />
                     )}

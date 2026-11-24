@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { REPORT_TAB_LABEL_KEYS } from '@/lib/reports';
 import { cn } from '@/lib/utils';
 import type { ReportTabOption } from '@/types/reports';
 
@@ -15,6 +17,7 @@ type Props = {
 };
 
 export default function ReportTabs({ tabs, value, onChange, children }: Props) {
+    const { t } = useTranslation();
     const listRef = useRef<HTMLDivElement>(null);
     const [hasMoreToScroll, setHasMoreToScroll] = useState(false);
 
@@ -52,22 +55,28 @@ export default function ReportTabs({ tabs, value, onChange, children }: Props) {
                     ref={listRef}
                     onScroll={updateScrollHint}
                     variant="line"
-                    aria-label="Report tabs"
+                    aria-label={t('reports.tabs.ariaLabel')}
                     className={cn(
                         '-mb-px h-9! w-full [scrollbar-width:none] gap-6 rounded-none p-0 [&::-webkit-scrollbar]:hidden',
                         hasMoreToScroll &&
                             '[mask-image:linear-gradient(to_right,black_calc(100%-2.5rem),transparent)]',
                     )}
                 >
-                    {tabs.map((tab) => (
-                        <TabsTrigger
-                            key={tab.value}
-                            value={tab.value}
-                            className={TRIGGER_CLASSES}
-                        >
-                            {tab.label}
-                        </TabsTrigger>
-                    ))}
+                    {tabs.map((tab) => {
+                        const labelKey = REPORT_TAB_LABEL_KEYS[tab.value];
+
+                        return (
+                            <TabsTrigger
+                                key={tab.value}
+                                value={tab.value}
+                                className={TRIGGER_CLASSES}
+                            >
+                                {labelKey === undefined
+                                    ? tab.label
+                                    : t(labelKey)}
+                            </TabsTrigger>
+                        );
+                    })}
                 </TabsList>
             </div>
 

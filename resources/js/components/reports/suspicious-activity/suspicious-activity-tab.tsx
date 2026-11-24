@@ -1,5 +1,6 @@
 import { usePage } from '@inertiajs/react';
 import { ShieldCheck } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import SectionEmptyState from '@/components/dashboard/section-empty-state';
 import DashboardWidget from '@/components/dashboard-widget';
 import SuspiciousActivityChart from '@/components/reports/suspicious-activity/suspicious-activity-chart';
@@ -9,6 +10,7 @@ import SuspiciousActivitySummary from '@/components/reports/suspicious-activity/
 import type { ReportsPageProps } from '@/types/reports';
 
 export default function SuspiciousActivityTab() {
+    const { t } = useTranslation();
     const { suspiciousActivity } = usePage<ReportsPageProps>().props;
 
     return (
@@ -20,8 +22,8 @@ export default function SuspiciousActivityTab() {
             undefined ? null : suspiciousActivity.totalEvents === 0 ? (
                 <SectionEmptyState
                     icon={ShieldCheck}
-                    title="No suspicious activity"
-                    body="Nothing suspicious was detected for these people in this period."
+                    title={t('reports.suspicious.empty.title')}
+                    body={t('reports.suspicious.empty.body')}
                 />
             ) : (
                 <div className="flex flex-col gap-8">

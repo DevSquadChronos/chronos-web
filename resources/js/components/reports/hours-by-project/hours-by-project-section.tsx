@@ -1,6 +1,7 @@
 import { usePage } from '@inertiajs/react';
 import { FolderOpen } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
     PERIOD_LIST_CLASSES,
     PERIOD_TRIGGER_CLASSES,
@@ -24,9 +25,12 @@ type PageProps = Pick<ReportsPageProps, 'hoursByProject'>;
 const FRAME_CLASSES =
     'overflow-hidden rounded-2xl border border-border bg-card';
 
-const GROUPINGS: readonly { value: HoursByProjectGrouping; label: string }[] = [
-    { value: 'project', label: 'Project' },
-    { value: 'person', label: 'Person' },
+const GROUPINGS: readonly {
+    value: HoursByProjectGrouping;
+    labelKey: string;
+}[] = [
+    { value: 'project', labelKey: 'reports.columns.project' },
+    { value: 'person', labelKey: 'reports.columns.person' },
 ];
 
 function isGrouping(value: string): value is HoursByProjectGrouping {
@@ -53,6 +57,7 @@ function HoursByProjectContent({
     readonly range: string;
     readonly groupBy: HoursByProjectGrouping;
 }) {
+    const { t } = useTranslation();
     const { hoursByProject } = usePage<PageProps>().props;
 
     if (hoursByProject === undefined || hoursByProject.projects.length === 0) {
@@ -60,8 +65,8 @@ function HoursByProjectContent({
             <SectionEmptyState
                 icon={FolderOpen}
                 tone="no-results"
-                title="No time tracked"
-                body="Nothing was tracked on any project in this period for the people shown."
+                title={t('reports.hoursByProject.empty.title')}
+                body={t('reports.hoursByProject.empty.body')}
             />
         );
     }
@@ -80,6 +85,7 @@ type Props = {
 };
 
 export default function HoursByProjectSection({ range, exportHref }: Props) {
+    const { t } = useTranslation();
     const { hoursByProject } = usePage<PageProps>().props;
     const [groupBy, setGroupBy] = useState<HoursByProjectGrouping>('project');
 
@@ -87,12 +93,12 @@ export default function HoursByProjectSection({ range, exportHref }: Props) {
     const summary =
         count === undefined
             ? range
-            : `${count} ${count === 1 ? 'project' : 'projects'} · ${range}`;
+            : `${t('reports.projects.count', { count })} · ${range}`;
 
     return (
         <OverviewSection
-            title="Hours by project"
-            subtitle={`${summary}. Open a row to see who worked on it.`}
+            title={t('reports.hoursByProject.title')}
+            subtitle={t('reports.hoursByProject.subtitle', { summary })}
             action={
                 <div className="flex flex-wrap items-center gap-3">
                     <Tabs
@@ -104,7 +110,7 @@ export default function HoursByProjectSection({ range, exportHref }: Props) {
                         }}
                     >
                         <TabsList
-                            aria-label="Group by"
+                            aria-label={t('reports.actions.groupBy')}
                             className={PERIOD_LIST_CLASSES}
                         >
                             {GROUPINGS.map((grouping) => (
@@ -113,7 +119,7 @@ export default function HoursByProjectSection({ range, exportHref }: Props) {
                                     value={grouping.value}
                                     className={PERIOD_TRIGGER_CLASSES}
                                 >
-                                    {grouping.label}
+                                    {t(grouping.labelKey)}
                                 </TabsTrigger>
                             ))}
                         </TabsList>

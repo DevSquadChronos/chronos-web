@@ -1,6 +1,7 @@
+import { useTranslation } from 'react-i18next';
 import TimelineBar from '@/components/dashboard/user/timeline-bar';
 import UserAvatar from '@/components/user-avatar';
-import { formatDashboardDuration } from '@/lib/dashboard';
+import { useFormat } from '@/lib/format';
 import { formatTime } from '@/lib/time-entries';
 import { cn } from '@/lib/utils';
 import type { TodayRow as TodayRowData } from '@/types/reports';
@@ -12,44 +13,43 @@ type Props = {
     readonly row: Readonly<TodayRowData>;
 };
 
-type TodayRowStatus = TodayRowData['status'];
-
-const STATUS_LABELS: Record<
-    TodayRowStatus,
-    (row: Readonly<TodayRowData>) => string
-> = {
-    working: () => 'Working now',
-    paused: (row) =>
-        `On a pause since ${formatTime(row.pausedSince, row.timezone, '24h')}`,
-    not_started: () => 'Not started',
-    time_off: () => 'Time off today',
+type SummaryItem = {
+    readonly labelKey: string;
+    readonly value: string;
 };
 
-const stateLabel = (row: Readonly<TodayRowData>): string =>
-    STATUS_LABELS[row.status](row);
-function summaryOf(row: Readonly<TodayRowData>) {
+function summaryOf(
+    row: Readonly<TodayRowData>,
+    duration: (seconds: number) => string,
+): SummaryItem[] {
     if (row.status === 'not_started' || row.status === 'time_off') {
         return [];
     }
 
     return [
-        { label: 'Worked', value: formatDashboardDuration(row.workedSeconds) },
         {
-            label: 'Started',
+            labelKey: 'reports.today.columns.worked',
+            value: duration(row.workedSeconds),
+        },
+        {
+            labelKey: 'reports.today.columns.started',
             value: formatTime(row.startedAt, row.timezone, '24h'),
         },
         {
-            label: 'Expected end',
+            labelKey: 'reports.today.columns.expectedEnd',
             value: formatTime(row.expectedEndAt, row.timezone, '24h'),
         },
         {
-            label: 'Left today',
-            value: formatDashboardDuration(row.leftSeconds),
+            labelKey: 'reports.today.columns.leftToday',
+            value: duration(row.leftSeconds),
         },
     ];
 }
 
-function dayOf(row: Readonly<TodayRowData>): UserDashboardTimelineDay {
+function dayOf(
+    row: Readonly<TodayRowData>,
+    ptoLabel: string,
+): UserDashboardTimelineDay {
     const bands = row.status === 'time_off' ? [] : row.bands;
 
     return {
@@ -61,14 +61,37 @@ function dayOf(row: Readonly<TodayRowData>): UserDashboardTimelineDay {
             id: index,
             startedAt: band.startedAt,
             endedAt: band.endedAt,
-            isManuallyAdjusted: band.label === 'PTO',
-            label: band.label,
+            isManuallyAdjusted: band.isPto,
+            label: band.isPto ? ptoLabel : band.label,
         })),
     };
 }
 
 export default function TodayRow({ row }: Props) {
+    const { t } = useTranslation();
+    const { duration } = useFormat();
     const isLive = row.status === 'working' || row.status === 'paused';
+
+    const stateLabel = (): string => {
+        switch (row.status) {
+            case 'working':
+                return t('reports.today.status.working');
+            case 'paused':
+                return t('reports.today.status.paused', {
+                    time: formatTime(row.pausedSince, row.timezone, '24h'),
+                });
+            case 'not_started':
+                return t('reports.today.status.notStarted');
+            case 'time_off':
+                return t('reports.today.status.timeOff');
+        }
+    };
+
+    const ptoLabel = t('reports.heatmap.ptoShort');
+    const summary = summaryOf(row, duration).map((item) => ({
+        label: t(item.labelKey),
+        value: item.value,
+    }));
 
     return (
         <li className="grid grid-cols-1 gap-3 border-t border-border py-4 first:border-t-0 @min-[640px]:grid-cols-[13.75rem_minmax(0,1fr)] @min-[640px]:items-center @min-[640px]:gap-6">
@@ -95,16 +118,16 @@ export default function TodayRow({ row }: Props) {
                         {row.name}
                     </span>
                     <span className="truncate text-xs text-muted-foreground">
-                        {stateLabel(row)}
+                        {stateLabel()}
                     </span>
                 </div>
             </div>
 
             <TimelineBar
-                day={dayOf(row)}
+                day={dayOf(row, ptoLabel)}
                 timezone={row.timezone}
                 range={WINDOW}
-                summary={summaryOf(row)}
+                summary={summary}
                 showLegend={false}
                 compact
             />

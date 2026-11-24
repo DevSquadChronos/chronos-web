@@ -1,6 +1,9 @@
+import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Bar, BarChart, CartesianGrid, Cell, XAxis, YAxis } from 'recharts';
 import {
-    GROUP_COLUMN_LABELS,
+    GROUP_LABEL_KEYS,
+    GROUP_NOUN_KEYS,
     formatHours,
 } from '@/components/reports/estimates-table';
 import {
@@ -10,13 +13,19 @@ import {
 } from '@/components/ui/chart';
 import type { ChartConfig } from '@/components/ui/chart';
 import { TABLE_HEAD_BAND_CLASSES } from '@/lib/dashboard';
+import { useFormat } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import type { EstimateGroup, EstimateRow } from '@/types/reports';
 
 const CHART_CONFIG = {
-    tracked: { label: 'Tracked', color: 'var(--series-1)' },
-    estimated: { label: 'Estimated', color: 'var(--text-primary)' },
+    tracked: { color: 'var(--series-1)' },
+    estimated: { color: 'var(--text-primary)' },
 } satisfies ChartConfig;
+
+const CHART_LABEL_KEYS = {
+    tracked: 'reports.columns.tracked',
+    estimated: 'reports.columns.estimated',
+} as const;
 
 const OVER_COLOR = 'var(--color-danger-400)';
 
@@ -49,15 +58,20 @@ function EstimateTick({ x = 0, y = 0, width = 0 }: TickShapeProps) {
     );
 }
 
-function shortLabel(group: EstimateGroup, row: EstimateRow): string {
+function shortLabel(
+    group: EstimateGroup,
+    row: EstimateRow,
+    noneLabel: string,
+    formatSprintShort: (number: string) => string,
+): string {
     if (row.key === '') {
-        return group === 'sprint' ? 'None' : 'No epic';
+        return noneLabel;
     }
 
     if (group === 'sprint') {
         const number = row.label.replace(/\D/g, '');
 
-        return number === '' ? row.label : `S${number}`;
+        return number === '' ? row.label : formatSprintShort(number);
     }
 
     if (group === 'task') {
@@ -78,6 +92,8 @@ function EstimatesChartTable({
     readonly data: Datum[];
     readonly visible: boolean;
 }) {
+    const { t } = useTranslation();
+    const { locale } = useFormat();
     const numeric = 'px-4 text-right whitespace-nowrap tabular-nums';
 
     return (
@@ -90,18 +106,20 @@ function EstimatesChartTable({
         >
             <table className="w-full text-[13px]/[18px] font-medium text-body">
                 <caption className="sr-only">
-                    Estimated vs. tracked by {group}
+                    {t('reports.estimates.chart.caption', {
+                        group: t(GROUP_NOUN_KEYS[group]),
+                    })}
                 </caption>
                 <thead className={TABLE_HEAD_BAND_CLASSES}>
                     <tr className="h-11 text-xs font-bold tracking-[0.08em] text-white uppercase">
                         <th scope="col" className="px-4 text-left">
-                            {GROUP_COLUMN_LABELS[group]}
+                            {t(GROUP_LABEL_KEYS[group])}
                         </th>
                         <th scope="col" className="px-4 text-right">
-                            Estimated
+                            {t(CHART_LABEL_KEYS.estimated)}
                         </th>
                         <th scope="col" className="px-4 text-right">
-                            Tracked
+                            {t(CHART_LABEL_KEYS.tracked)}
                         </th>
                     </tr>
                 </thead>
@@ -118,7 +136,7 @@ function EstimatesChartTable({
                                 {datum.label}
                             </th>
                             <td className={numeric}>
-                                {formatHours(datum.estimated * 3600)}
+                                {formatHours(datum.estimated * 3600, locale)}
                             </td>
                             <td
                                 className={cn(
@@ -126,7 +144,7 @@ function EstimatesChartTable({
                                     'font-semibold text-foreground',
                                 )}
                             >
-                                {formatHours(datum.tracked * 3600)}
+                                {formatHours(datum.tracked * 3600, locale)}
                             </td>
                         </tr>
                     ))}
@@ -143,13 +161,36 @@ type Props = {
 };
 
 export default function EstimatesChart({ group, rows, view }: Props) {
-    const data: Datum[] = rows.map((row) => ({
-        key: row.key || 'none',
-        short: shortLabel(group, row),
-        label: row.taskKey ? `${row.taskKey} ${row.label}` : row.label,
-        tracked: row.trackedSeconds / 3600,
-        estimated: row.estimatedSeconds / 3600,
-    }));
+    const { t } = useTranslation();
+    const { locale, number } = useFormat();
+    const noneLabel = t(
+        group === 'sprint'
+            ? 'reports.estimates.none.sprint'
+            : 'reports.estimates.none.epic',
+    );
+    const formatSprintShort = (number: string): string =>
+        t('reports.estimates.sprintShort', { number });
+    const chartConfig = useMemo<ChartConfig>(
+        () => ({
+            tracked: { ...CHART_CONFIG.tracked, label: t(CHART_LABEL_KEYS.tracked) },
+            estimated: {
+                ...CHART_CONFIG.estimated,
+                label: t(CHART_LABEL_KEYS.estimated),
+            },
+        }),
+        [t],
+    );
+    const data: Datum[] = rows.map((row) => {
+        const rowLabel = row.key === '' ? noneLabel : row.label;
+
+        return {
+            key: row.key || 'none',
+            short: shortLabel(group, row, noneLabel, formatSprintShort),
+            label: row.taskKey ? `${row.taskKey} ${rowLabel}` : rowLabel,
+            tracked: row.trackedSeconds / 3600,
+            estimated: row.estimatedSeconds / 3600,
+        };
+    });
 
     if (view === 'table') {
         return <EstimatesChartTable group={group} data={data} visible />;
@@ -158,7 +199,7 @@ export default function EstimatesChart({ group, rows, view }: Props) {
     return (
         <>
             <ChartContainer
-                config={CHART_CONFIG}
+                config={chartConfig}
                 className="aspect-auto h-60 w-full"
                 aria-hidden="true"
             >
@@ -175,7 +216,7 @@ export default function EstimatesChart({ group, rows, view }: Props) {
                         axisLine={false}
                         width={48}
                         allowDecimals={false}
-                        tickFormatter={(value: number) => `${value}h`}
+                        tickFormatter={(value: number) => `${number(value)}h`}
                     />
                     <ChartTooltip
                         cursor={false}
@@ -187,12 +228,13 @@ export default function EstimatesChart({ group, rows, view }: Props) {
                                 formatter={(value, name) => (
                                     <span className="flex w-full justify-between gap-4">
                                         <span className="text-muted-foreground">
-                                            {CHART_CONFIG[
-                                                name as keyof typeof CHART_CONFIG
-                                            ]?.label ?? name}
+                                            {chartConfig[String(name)]?.label ?? name}
                                         </span>
                                         <span className="font-mono tabular-nums">
-                                            {formatHours(Number(value) * 3600)}
+                                            {formatHours(
+                                                Number(value) * 3600,
+                                                locale,
+                                            )}
                                         </span>
                                     </span>
                                 )}

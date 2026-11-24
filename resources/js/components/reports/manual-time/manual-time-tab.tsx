@@ -1,4 +1,5 @@
 import { usePage } from '@inertiajs/react';
+import { useTranslation } from 'react-i18next';
 import DashboardWidget from '@/components/dashboard-widget';
 import EditLogTable from '@/components/reports/manual-time/edit-log-table';
 import ExportLink from '@/components/reports/manual-time/export-link';
@@ -13,6 +14,7 @@ type Props = {
 };
 
 export default function ManualTimeTab({ organization, query }: Props) {
+    const { t } = useTranslation();
     const { manualTimeSummary, manualEditLog, timezone } =
         usePage<ReportsPageProps>().props;
 
@@ -20,7 +22,11 @@ export default function ManualTimeTab({ organization, query }: Props) {
         <div className="flex flex-col gap-8">
             <DashboardWidget
                 slot="manualTimeSummary"
-                fallback={<ManualTimeSkeleton title="Manual hours by person" />}
+                fallback={
+                    <ManualTimeSkeleton
+                        title={t('reports.manualTime.hoursByPerson.title')}
+                    />
+                }
             >
                 {manualTimeSummary === undefined ? null : (
                     <ManualHoursTable
@@ -31,7 +37,7 @@ export default function ManualTimeTab({ organization, query }: Props) {
                                     { organization },
                                     { query },
                                 )}
-                                label="Export CSV of manual hours"
+                                label={t('reports.manualTime.exportHours')}
                             />
                         }
                     />
@@ -40,7 +46,11 @@ export default function ManualTimeTab({ organization, query }: Props) {
 
             <DashboardWidget
                 slot="manualEditLog"
-                fallback={<ManualTimeSkeleton title="Edit log" />}
+                fallback={
+                    <ManualTimeSkeleton
+                        title={t('reports.manualTime.editLog.title')}
+                    />
+                }
             >
                 {manualEditLog === undefined ? null : (
                     <EditLogTable
@@ -52,7 +62,7 @@ export default function ManualTimeTab({ organization, query }: Props) {
                                     { organization },
                                     { query },
                                 )}
-                                label="Export CSV of the edit log"
+                                label={t('reports.manualTime.exportLog')}
                             />
                         }
                     />

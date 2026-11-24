@@ -1,49 +1,70 @@
+import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts';
 import ManualTimeHeading from '@/components/reports/manual-time/manual-time-heading';
 import {
-    PATTERN_CHART_CONFIG,
+    PATTERN_COLORS,
+    PATTERN_DESCRIPTION_KEYS,
+    PATTERN_LABEL_KEYS,
     SUSPICIOUS_ACTIVITY_FRAME_CLASSES,
+    SUSPICIOUS_ACTIVITY_PATTERNS,
 } from '@/components/reports/suspicious-activity/patterns';
 import {
     ChartContainer,
     ChartTooltip,
     ChartTooltipContent,
 } from '@/components/ui/chart';
+import type { ChartConfig } from '@/components/ui/chart';
 import {
     Tooltip,
     TooltipContent,
     TooltipTrigger,
 } from '@/components/ui/tooltip';
+import { formatDate, useFormat } from '@/lib/format';
 import type { SuspiciousActivityReport } from '@/types/reports';
 
 type Props = {
     readonly report: Readonly<SuspiciousActivityReport>;
 };
 
-function dayLabel(date: string): string {
-    return new Date(`${date}T00:00:00`).toLocaleDateString(undefined, {
-        month: 'short',
-        day: 'numeric',
-    });
-}
-
 export default function SuspiciousActivityChart({ report }: Props) {
+    const { t } = useTranslation();
+    const { locale, number } = useFormat();
+
+    const config = useMemo<ChartConfig>(
+        () =>
+            Object.fromEntries(
+                SUSPICIOUS_ACTIVITY_PATTERNS.map((pattern) => [
+                    pattern,
+                    {
+                        label: t(PATTERN_LABEL_KEYS[pattern]),
+                        color: PATTERN_COLORS[pattern],
+                    },
+                ]),
+            ),
+        [t],
+    );
+
     const data = report.days.map((day) => ({
         date: day.date,
-        label: dayLabel(day.date),
+        label: formatDate(
+            `${day.date}T00:00:00`,
+            { month: 'short', day: 'numeric' },
+            locale,
+        ),
         ...day.counts,
     }));
 
     return (
         <section className="flex flex-col gap-3">
             <ManualTimeHeading
-                title="Suspicious activity by day"
-                description="Each bar stacks the events of every pattern detected that day."
+                title={t('reports.suspicious.byDay.title')}
+                description={t('reports.suspicious.byDay.description')}
             />
 
             <div className={`${SUSPICIOUS_ACTIVITY_FRAME_CLASSES} p-6`}>
                 <ChartContainer
-                    config={PATTERN_CHART_CONFIG}
+                    config={config}
                     className="aspect-auto h-60 w-full"
                 >
                     <BarChart data={data}>
@@ -93,19 +114,17 @@ export default function SuspiciousActivityChart({ report }: Props) {
                                         className="size-2.5 rounded-sm"
                                         style={{
                                             backgroundColor:
-                                                PATTERN_CHART_CONFIG[
-                                                    total.pattern
-                                                ].color,
+                                                PATTERN_COLORS[total.pattern],
                                         }}
                                     />
-                                    {total.label}
+                                    {t(PATTERN_LABEL_KEYS[total.pattern])}
                                     <span className="text-foreground tabular-nums">
-                                        {total.count}
+                                        {number(total.count)}
                                     </span>
                                 </button>
                             </TooltipTrigger>
                             <TooltipContent className="max-w-64">
-                                {total.description}
+                                {t(PATTERN_DESCRIPTION_KEYS[total.pattern])}
                             </TooltipContent>
                         </Tooltip>
                     ))}

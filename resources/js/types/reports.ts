@@ -283,6 +283,7 @@ export type TodayBand = {
     startedAt: string;
     endedAt: string;
     label: string;
+    isPto: boolean;
 };
 
 export type TodayRow = {

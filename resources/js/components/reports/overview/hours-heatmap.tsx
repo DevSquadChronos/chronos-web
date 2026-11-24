@@ -1,12 +1,18 @@
 import { useState } from 'react';
 import type { CSSProperties } from 'react';
+import { useTranslation } from 'react-i18next';
 import ClientPaginationFooter from '@/components/client-pagination-footer';
 import { DataTableSkeleton } from '@/components/dashboard/section-card';
 import DashboardWidget from '@/components/dashboard-widget';
 import ExportCsvLink from '@/components/reports/overview/export-csv-link';
 import OverviewSection from '@/components/reports/overview/overview-section';
 import UserAvatar from '@/components/user-avatar';
-import { AVATAR_INITIALS_CLASSES, STATUS_TONE_CLASSES } from '@/lib/dashboard';
+import {
+    AVATAR_INITIALS_CLASSES,
+    STATUS_TONE_CLASSES,
+    formatHoursShort,
+} from '@/lib/dashboard';
+import { formatDate, useFormat } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { exportMethod as reportsExport } from '@/routes/reports';
 import type {
@@ -37,27 +43,33 @@ const PTO_HATCH_SWATCH_CLASSES =
 const IN_PROGRESS_CLASSES =
     'border border-dashed border-muted-foreground/40 bg-transparent';
 
-const LEGEND: readonly { label: string; swatch: string }[] = [
+const LEGEND: readonly { labelKey: string; swatch: string }[] = [
     {
-        label: 'Expected day (6–8h)',
+        labelKey: 'reports.heatmap.legend.expected',
         swatch: 'bg-[color-mix(in_oklab,var(--color-series-1)_55%,var(--color-card))] dark:bg-[color-mix(in_oklab,var(--color-series-1)_32%,transparent)]',
     },
-    { label: 'Over 8h', swatch: 'bg-series-1' },
-    { label: 'Short day (under 6h)', swatch: STATUS_TONE_CLASSES.warning },
-    { label: 'Missing workday (0h)', swatch: 'bg-muted' },
-    { label: 'PTO (counts as 8h)', swatch: PTO_HATCH_SWATCH_CLASSES },
-    { label: 'Weekend, not worked', swatch: 'bg-card' },
-    { label: 'Today, in progress', swatch: IN_PROGRESS_CLASSES },
+    { labelKey: 'reports.heatmap.legend.over', swatch: 'bg-series-1' },
+    {
+        labelKey: 'reports.heatmap.legend.short',
+        swatch: STATUS_TONE_CLASSES.warning,
+    },
+    { labelKey: 'reports.heatmap.legend.missing', swatch: 'bg-muted' },
+    {
+        labelKey: 'reports.heatmap.legend.pto',
+        swatch: PTO_HATCH_SWATCH_CLASSES,
+    },
+    { labelKey: 'reports.heatmap.legend.weekend', swatch: 'bg-card' },
+    { labelKey: 'reports.heatmap.legend.inProgress', swatch: IN_PROGRESS_CLASSES },
 ];
 
-const STATE_MEANING: Record<OverviewDayState, string> = {
-    expected: 'expected day (6–8h)',
-    over: 'over 8h',
-    short: 'short day (under 6h)',
-    missing: 'missing workday',
-    'weekend-off': 'not worked',
-    pto: 'counts as 8h',
-    'in-progress': 'today, still in progress',
+const STATE_MEANING_KEYS: Record<OverviewDayState, string> = {
+    expected: 'reports.heatmap.meaning.expected',
+    over: 'reports.heatmap.meaning.over',
+    short: 'reports.heatmap.meaning.short',
+    missing: 'reports.heatmap.meaning.missing',
+    'weekend-off': 'reports.heatmap.meaning.notWorked',
+    pto: 'reports.heatmap.meaning.pto',
+    'in-progress': 'reports.heatmap.meaning.inProgress',
 };
 
 const STATE_CLASSES: Record<OverviewDayState, string> = {
@@ -75,27 +87,8 @@ function dateOf(day: string): Date {
     return new Date(`${day}T00:00:00Z`);
 }
 
-function weekday(day: string): string {
-    return dateOf(day).toLocaleDateString('en-US', {
-        weekday: 'short',
-        timeZone: 'UTC',
-    });
-}
-
-function hoursLabel(seconds: number): string {
-    return `${Math.round(seconds / 360) / 10}h`;
-}
-
-function cellText(cell: Readonly<OverviewPersonDay>): string {
-    if (cell.state === 'weekend-off') {
-        return '–';
-    }
-
-    if (cell.state === 'pto') {
-        return 'PTO';
-    }
-
-    return hoursLabel(cell.seconds);
+function hoursLabel(seconds: number, locale: string): string {
+    return formatHoursShort(Math.round(seconds / 360) / 10, locale);
 }
 
 function cellStyle(
@@ -113,29 +106,9 @@ function cellStyle(
     } as CSSProperties;
 }
 
-function cellDescription(
-    name: string,
-    day: Readonly<OverviewDay>,
-    cell: Readonly<OverviewPersonDay>,
-): string {
-    const month = dateOf(day.date).toLocaleDateString('en-US', {
-        month: 'short',
-        timeZone: 'UTC',
-    });
-    const date = `${weekday(day.date)} ${dateOf(day.date).getUTCDate()} ${month}`;
-    const weekend = day.isWeekend ? ' · weekend' : '';
-
-    if (cell.state === 'pto') {
-        const worked =
-            cell.seconds > 0 ? ` · ${hoursLabel(cell.seconds)} tracked` : '';
-
-        return `${name}, ${date}: PTO · ${STATE_MEANING.pto}${worked}${weekend}`;
-    }
-
-    return `${name}, ${date}: ${hoursLabel(cell.seconds)} · ${STATE_MEANING[cell.state]}${weekend}`;
-}
-
 function Grid({ overview }: { readonly overview: Readonly<OverviewReport> }) {
+    const { t } = useTranslation();
+    const { locale } = useFormat();
     const { days, people } = overview;
     const [page, setPage] = useState(1);
     const currentPage = Math.min(
@@ -151,17 +124,75 @@ function Grid({ overview }: { readonly overview: Readonly<OverviewReport> }) {
         gridTemplateColumns: `200px repeat(${days.length}, minmax(48px, 1fr))`,
     };
 
+    const weekdayAndDay = (day: string): string =>
+        `${formatDate(dateOf(day), { weekday: 'short', timeZone: 'UTC' }, locale)} ${dateOf(day).getUTCDate()}`;
+
+    const cellText = (cell: Readonly<OverviewPersonDay>): string => {
+        if (cell.state === 'weekend-off') {
+            return '–';
+        }
+
+        if (cell.state === 'pto') {
+            return t('reports.heatmap.ptoShort');
+        }
+
+        return hoursLabel(cell.seconds, locale);
+    };
+
+    const cellDescription = (
+        name: string,
+        day: Readonly<OverviewDay>,
+        cell: Readonly<OverviewPersonDay>,
+    ): string => {
+        const date = formatDate(
+            dateOf(day.date),
+            { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' },
+            locale,
+        );
+        const weekend = day.isWeekend
+            ? t('reports.heatmap.cell.weekendSuffix')
+            : '';
+
+        if (cell.state === 'pto') {
+            const tracked =
+                cell.seconds > 0
+                    ? t('reports.heatmap.cell.trackedSuffix', {
+                          hours: hoursLabel(cell.seconds, locale),
+                      })
+                    : '';
+
+            return t('reports.heatmap.cell.pto', {
+                name,
+                date,
+                pto: t('reports.heatmap.ptoShort'),
+                meaning: t(STATE_MEANING_KEYS.pto),
+                tracked,
+                weekend,
+            });
+        }
+
+        return t('reports.heatmap.cell.worked', {
+            name,
+            date,
+            hours: hoursLabel(cell.seconds, locale),
+            meaning: t(STATE_MEANING_KEYS[cell.state]),
+            weekend,
+        });
+    };
+
     return (
         <div className="flex flex-col gap-4">
             <div className="overflow-x-auto">
                 <div
                     role="table"
-                    aria-label="Hours by person and day"
+                    aria-label={t('reports.heatmap.title')}
                     className="flex min-w-min flex-col gap-1"
                 >
                     <div role="row" className="grid gap-1" style={columns}>
                         <div role="columnheader">
-                            <span className="sr-only">Person</span>
+                            <span className="sr-only">
+                                {t('reports.columns.person')}
+                            </span>
                         </div>
                         {days.map((day) => (
                             <div
@@ -175,7 +206,7 @@ function Grid({ overview }: { readonly overview: Readonly<OverviewReport> }) {
                                 )}
                             >
                                 {isShortPeriod
-                                    ? `${weekday(day.date)} ${dateOf(day.date).getUTCDate()}`
+                                    ? weekdayAndDay(day.date)
                                     : dateOf(day.date).getUTCDate()}
                             </div>
                         ))}
@@ -245,7 +276,10 @@ function Grid({ overview }: { readonly overview: Readonly<OverviewReport> }) {
 
             <ul className="flex flex-wrap items-center gap-4 text-[13px]/[18px] font-medium text-muted-foreground">
                 {LEGEND.map((item) => (
-                    <li key={item.label} className="flex items-center gap-1.5">
+                    <li
+                        key={item.labelKey}
+                        className="flex items-center gap-1.5"
+                    >
                         <span
                             aria-hidden="true"
                             className={cn(
@@ -253,7 +287,7 @@ function Grid({ overview }: { readonly overview: Readonly<OverviewReport> }) {
                                 item.swatch,
                             )}
                         />
-                        {item.label}
+                        {t(item.labelKey)}
                     </li>
                 ))}
             </ul>
@@ -276,10 +310,12 @@ export default function HoursHeatmap({
     overview,
     range,
 }: Props) {
+    const { t } = useTranslation();
+
     return (
         <OverviewSection
-            title="Hours by person and day"
-            subtitle={`Hours tracked per day · ${range}. PTO is hatched and counts as 8h toward expected hours.`}
+            title={t('reports.heatmap.title')}
+            subtitle={t('reports.heatmap.subtitle', { range })}
             action={
                 <ExportCsvLink
                     href={reportsExport.url(

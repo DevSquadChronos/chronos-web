@@ -1,7 +1,10 @@
 import { Activity, Clock, PenLine, TriangleAlert, Video } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { MetricCard } from '@/components/dashboard/summary-metrics';
 import DashboardWidget from '@/components/dashboard-widget';
 import { formatHoursMinutes } from '@/lib/dashboard';
+import { useFormat } from '@/lib/format';
+import { formatPercentage } from '@/lib/reports';
 import type { OverviewReport } from '@/types/reports';
 
 type Props = {
@@ -10,61 +13,91 @@ type Props = {
 };
 
 function Cards({ overview, caption }: Props) {
+    const { t } = useTranslation();
+    const { locale, number } = useFormat();
     const totals = overview?.totals;
-    const loading = 'Loading…';
+    const loading = t('common.loading');
 
     return (
         <div className="grid grid-cols-1 gap-4 @min-[640px]:grid-cols-2 @min-[1024px]:grid-cols-5">
             <MetricCard
                 isFeatured
-                label="Tracked"
+                label={t('reports.overview.cards.tracked')}
                 icon={Clock}
-                value={totals ? formatHoursMinutes(totals.trackedSeconds) : '—'}
+                value={
+                    totals ? formatHoursMinutes(totals.trackedSeconds, locale) : '—'
+                }
                 meta={totals ? caption : loading}
             />
             <MetricCard
-                label="Activity"
+                label={t('reports.overview.cards.activity')}
                 icon={Activity}
                 value={
                     totals?.activityPercent == null
                         ? '—'
-                        : `${totals.activityPercent}%`
+                        : formatPercentage(totals.activityPercent, locale)
                 }
                 meta={
                     totals
-                        ? `Idle ${totals.idlePercent}% of tracked time`
+                        ? t('reports.overview.cards.idleMeta', {
+                              percent: formatPercentage(
+                                  totals.idlePercent,
+                                  locale,
+                              ),
+                          })
                         : loading
                 }
             />
             <MetricCard
-                label="Meeting time"
+                label={t('reports.overview.cards.meetingTime')}
                 icon={Video}
-                value={totals ? formatHoursMinutes(totals.meetingSeconds) : '—'}
+                value={
+                    totals
+                        ? formatHoursMinutes(totals.meetingSeconds, locale)
+                        : '—'
+                }
                 meta={
                     totals
-                        ? `${totals.meetingPercent}% of tracked time`
+                        ? t('reports.overview.cards.meetingMeta', {
+                              percent: formatPercentage(
+                                  totals.meetingPercent,
+                                  locale,
+                              ),
+                          })
                         : loading
                 }
             />
             <MetricCard
-                label="Manual time"
+                label={t('reports.overview.cards.manualTime')}
                 icon={PenLine}
-                value={totals ? `${totals.manualPercent}%` : '—'}
+                value={
+                    totals ? formatPercentage(totals.manualPercent, locale) : '—'
+                }
                 meta={
                     totals
-                        ? `${formatHoursMinutes(totals.manualSeconds)} added by hand`
+                        ? t('reports.overview.cards.manualMeta', {
+                              time: formatHoursMinutes(
+                                  totals.manualSeconds,
+                                  locale,
+                              ),
+                          })
                         : loading
                 }
             />
             <MetricCard
-                label="Off expected hours"
+                label={t('reports.overview.cards.offExpected')}
                 icon={TriangleAlert}
                 value={
-                    totals ? String(totals.belowCount + totals.aboveCount) : '—'
+                    totals
+                        ? number(totals.belowCount + totals.aboveCount)
+                        : '—'
                 }
                 meta={
                     totals
-                        ? `${totals.belowCount} below · ${totals.aboveCount} above expected`
+                        ? t('reports.overview.cards.offExpectedMeta', {
+                              below: number(totals.belowCount),
+                              above: number(totals.aboveCount),
+                          })
                         : loading
                 }
             />

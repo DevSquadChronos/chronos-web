@@ -1,4 +1,5 @@
 import { Users } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import SectionEmptyState from '@/components/dashboard/section-empty-state';
 import ActivityBaselineTab from '@/components/reports/activity-baseline/activity-baseline-tab';
 import AppsMeetingsTab from '@/components/reports/apps-meetings-tab';
@@ -9,6 +10,7 @@ import SuspiciousActivityTab from '@/components/reports/suspicious-activity/susp
 import TodayTab from '@/components/reports/today/today-tab';
 import { Button } from '@/components/ui/button';
 import { formatDateRange } from '@/lib/calendar';
+import { useFormat } from '@/lib/format';
 import { TODAY_TAB } from '@/lib/reports';
 import { exportMethod as estimatesExport } from '@/routes/reports/estimates';
 import { queue as queueEstimatesExport } from '@/routes/reports/estimates/export';
@@ -54,6 +56,9 @@ export default function ReportTabContent({
     onEstimateGroupChange,
     onClearFilters,
 }: Props) {
+    const { t } = useTranslation();
+    const { locale } = useFormat();
+
     if (tab === TODAY_TAB) {
         return <TodayTab timezone={timezone} />;
     }
@@ -63,15 +68,15 @@ export default function ReportTabContent({
             <SectionEmptyState
                 icon={Users}
                 tone="no-results"
-                title="No one matches these filters"
-                body="Change the team, person or project to see data."
+                title={t('reports.empty.noOneMatches.title')}
+                body={t('reports.empty.noOneMatches.body')}
                 action={
                     <Button
                         variant="outline-neutral"
                         size="sm"
                         onClick={onClearFilters}
                     >
-                        Clear filters
+                        {t('reports.filters.clear')}
                     </Button>
                 }
             />
@@ -106,6 +111,8 @@ export default function ReportTabContent({
                     periodLabel={formatDateRange(
                         window.startDate,
                         window.endDate,
+                        true,
+                        locale,
                     )}
                     exportUrl={estimatesExport.url({ organization }, { query })}
                     queueExportUrl={queueEstimatesExport.url({ organization })}
@@ -127,7 +134,7 @@ export default function ReportTabContent({
         default:
             return (
                 <div className="rounded-2xl border border-dashed border-border px-6 py-12 text-center text-sm font-medium text-muted-foreground">
-                    {activeTabLabel} data will appear here.
+                    {t('reports.tabs.placeholder', { tab: activeTabLabel })}
                 </div>
             );
     }
