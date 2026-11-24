@@ -26,7 +26,7 @@ class ExistingAccountRegistrationAttempted extends Notification
     public function toMail(object $notifiable): MailMessage
     {
         return new MailMessage()
-            ->subject('Someone tried to register with your email')
+            ->subject(__('Someone tried to register with your email'))
             ->markdown('mail.existing-account', [
                 'firstName' => $notifiable instanceof User ? $notifiable->firstName() : '',
                 'loginUrl'  => route('login'),

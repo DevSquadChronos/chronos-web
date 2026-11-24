@@ -7,7 +7,7 @@
 @if ($reason)
 <p class="footer-reason">{{ $reason }}</p>
 @endif
-<p class="footer-links"><a href="{{ config('app.url') }}" class="footer-link">Open Chronos</a></p>
+<p class="footer-links"><a href="{{ config('app.url') }}" class="footer-link">{{ __('Open Chronos') }}</a></p>
 <p class="footer-copyright">© {{ date('Y') }} DevSquad Time Tracker · Chronos</p>
 </td>
 </tr>

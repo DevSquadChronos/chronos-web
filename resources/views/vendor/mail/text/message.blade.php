@@ -25,7 +25,7 @@ Chronos
 {{ $reason }}
 
 @endisset
-Open Chronos: {{ config('app.url') }}
+{{ __('Open Chronos') }}: {{ config('app.url') }}
 
 © {{ date('Y') }} DevSquad Time Tracker · Chronos
 </x-mail::footer>
