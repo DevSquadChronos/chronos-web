@@ -160,7 +160,7 @@ test('asking again returns the same task with what was pinned, tracked and timeb
     });
 });
 
-test('the event task reports pinned and tracked today on the organization local day', function (): void {
+test('the event task reports pinned and tracked today on the utc day, whatever the organization and member timezones', function (): void {
     $organization = Organization::factory()->create();
     $organization->forceFill(['timezone' => 'America/Sao_Paulo'])->save();
     $member = calendarConnectedMemberOf($organization);
@@ -191,7 +191,7 @@ test('the event task reports pinned and tracked today on the organization local 
     postJson(calendarEventTaskUrl($organization), [], $headers)
         ->assertOk()
         ->assertJsonPath('task.pinned_today', true)
-        ->assertJsonPath('task.tracked_seconds_today', 600)
+        ->assertJsonPath('task.tracked_seconds_today', 900)
         ->assertJsonPath('task.tracked_seconds_all_time', 900);
 
     expect(DB::table('task_pins')->pluck('pinned_on')->map(fn($day): string => (string) $day)->all())->toBe(['2026-11-06']);
