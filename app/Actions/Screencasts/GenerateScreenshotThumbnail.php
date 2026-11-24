@@ -5,12 +5,10 @@ declare(strict_types = 1);
 namespace App\Actions\Screencasts;
 
 use App\Models\Screenshot;
-use ErrorException;
 use GdImage;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
-use ValueError;
 
 class GenerateScreenshotThumbnail
 {
@@ -63,11 +61,7 @@ class GenerateScreenshotThumbnail
 
     private function decode(string $contents): ?GdImage
     {
-        try {
-            $image = imagecreatefromstring($contents);
-        } catch (ErrorException | ValueError) {
-            return null;
-        }
+        $image = rescue(fn(): GdImage | false => imagecreatefromstring($contents), false, false);
 
         return $image instanceof GdImage ? $image : null;
     }
@@ -79,14 +73,8 @@ class GenerateScreenshotThumbnail
     private function encode(GdImage $thumbnail): ?string
     {
         ob_start();
-
-        try {
-            $encoded = imagewebp($thumbnail, null, self::QUALITY);
-        } catch (ErrorException) {
-            $encoded = false;
-        } finally {
-            $contents = (string) ob_get_clean();
-        }
+        $encoded  = rescue(fn(): bool => imagewebp($thumbnail, null, self::QUALITY), false, false);
+        $contents = (string) ob_get_clean();
 
         if (!$encoded || $contents === '' || getimagesizefromstring($contents) === false) {
             return null;
