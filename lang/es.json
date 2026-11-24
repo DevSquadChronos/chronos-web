@@ -354,9 +354,7 @@
     "Forgot your password?": "¿Olvidaste tu contraseña?",
     "Reset it here": "Restablécela aquí",
     ":count screenshot(s) now fall outside this entry.": ":count captura(s) de pantalla ahora queda(n) fuera de esta entrada.",
-    "Every :hours h added to a task": "Cada :hours h añadidas a una tarea",
     "At :thresholds% of the estimate": "Al :thresholds% de la estimación",
-    "Idle above :percent% · after :hours h tracked": "Inactividad superior al :percent% · tras :hours h registradas",
     "No one": "Nadie",
     "All active projects": "Todos los proyectos activos",
     "No active projects": "Ningún proyecto activo",
@@ -368,5 +366,7 @@
     "Owner": "Propietario",
     "Workspace Admin": "Administrador del espacio de trabajo",
     "Product Manager": "Gerente de producto",
-    "Developer": "Desarrollador"
+    "Developer": "Desarrollador",
+    "Every :duration added to a task": "Cada :duration añadida a una tarea",
+    "Idle above :percent% · after :duration tracked": "Inactividad superior al :percent% · tras :duration registradas"
 }

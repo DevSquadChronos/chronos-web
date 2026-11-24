@@ -354,9 +354,7 @@
     "Forgot your password?": "Forgot your password?",
     "Reset it here": "Reset it here",
     ":count screenshot(s) now fall outside this entry.": ":count screenshot(s) now fall outside this entry.",
-    "Every :hours h added to a task": "Every :hours h added to a task",
     "At :thresholds% of the estimate": "At :thresholds% of the estimate",
-    "Idle above :percent% · after :hours h tracked": "Idle above :percent% · after :hours h tracked",
     "No one": "No one",
     "All active projects": "All active projects",
     "No active projects": "No active projects",
@@ -368,5 +366,7 @@
     "Owner": "Owner",
     "Workspace Admin": "Workspace Admin",
     "Product Manager": "Product Manager",
-    "Developer": "Developer"
+    "Developer": "Developer",
+    "Every :duration added to a task": "Every :duration added to a task",
+    "Idle above :percent% · after :duration tracked": "Idle above :percent% · after :duration tracked"
 }
