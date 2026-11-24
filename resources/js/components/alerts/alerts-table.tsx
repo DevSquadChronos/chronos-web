@@ -34,14 +34,14 @@ export default function AlertsTable({
 
     return (
         <Table
-            className="min-w-[950px] table-fixed"
+            className="min-w-[1000px] table-fixed"
             aria-busy={body === undefined ? undefined : true}
             footer={body === undefined ? footer : undefined}
         >
             <caption className="sr-only">{t('alerts.labels.alerts')}</caption>
             <colgroup>
                 <col className="w-[31%]" />
-                <col className="w-[190px]" />
+                <col className="w-[240px]" />
                 <col className="w-[28%]" />
                 <col className="w-[20%]" />
                 <col className="w-[88px]" />
