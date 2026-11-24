@@ -19,15 +19,6 @@ enum SecurityEventType: string
         };
     }
 
-    public function pluralLabel(): string
-    {
-        return match ($this) {
-            self::Command => 'Commands',
-            self::Device  => 'Devices',
-            self::Pattern => 'Patterns',
-        };
-    }
-
     /**
      * Git remote changes are listed with commands, since both come from the person's terminal.
      *

@@ -10,6 +10,7 @@ use App\Enums\SecurityEventSeverity;
 use App\Enums\SecurityEventStatus;
 use App\Enums\SecurityEventType;
 use App\Enums\SecuritySortColumn;
+use App\Enums\SortDirection;
 use App\Enums\SuspiciousActivityPattern;
 use App\Enums\SuspiciousCommandRule;
 use Carbon\CarbonImmutable;
@@ -22,7 +23,6 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use Stancl\Tenancy\Database\Concerns\BelongsToTenant;
@@ -72,12 +72,6 @@ class SuspiciousActivityEvent extends Model
         return $this->hasMany(SuspiciousActivityOccurrence::class);
     }
 
-    /** @return HasOne<SuspiciousActivityOccurrence, $this> */
-    public function firstTrigger(): HasOne
-    {
-        return $this->hasOne(SuspiciousActivityOccurrence::class)->oldestOfMany('occurred_at');
-    }
-
     /** @return BelongsTo<User, $this> */
     public function statusChangedBy(): BelongsTo
     {
@@ -121,17 +115,31 @@ class SuspiciousActivityEvent extends Model
             ->when($filters->type, fn(Builder $query, SecurityEventType $type) => $query->whereIn('pattern', $type->patterns()))
             ->when($filters->personId, fn(Builder $query, int $personId) => $query->where('user_id', $personId))
             ->when($filters->status, fn(Builder $query, SecurityEventStatus $status) => $query->where('status', $status))
-            ->when($filters->search, fn(Builder $query, string $search) => $this->matchingSearch($query, $search))
-            ->when($filters->sort !== SecuritySortColumn::Time, fn(Builder $query) => $query->orderBy(
-                match ($filters->sort) {
-                    SecuritySortColumn::Person => User::query()->select('name')->whereColumn('users.id', 'suspicious_activity_events.user_id'),
-                    SecuritySortColumn::Type   => 'pattern',
-                    default                    => $filters->sort->value,
-                },
-                $filters->direction->value,
-            ))
-            ->orderBy('started_at', $filters->sort === SecuritySortColumn::Time ? $filters->direction->value : 'desc')
-            ->orderBy('id', $filters->sort === SecuritySortColumn::Time ? $filters->direction->value : 'desc');
+            ->when($filters->search, fn(Builder $query, string $search) => $this->matchingSearch($query, $search));
+    }
+
+    /**
+     * Ties always break newest first, except when sorting by time, where the direction applies to the tie-breaker too.
+     *
+     * @param Builder<SuspiciousActivityEvent> $query
+     */
+    #[Scope]
+    protected function sortedBy(Builder $query, SecuritySortColumn $sort, SortDirection $direction): void
+    {
+        if ($sort === SecuritySortColumn::Time) {
+            $query->orderBy('started_at', $direction->value)->orderBy('id', $direction->value);
+
+            return;
+        }
+
+        $query->orderBy(
+            match ($sort) {
+                SecuritySortColumn::Person => User::query()->select('name')->whereColumn('users.id', 'suspicious_activity_events.user_id'),
+                SecuritySortColumn::Type   => 'pattern',
+                default                    => $sort->value,
+            },
+            $direction->value,
+        )->orderByDesc('started_at')->orderByDesc('id');
     }
 
     /**

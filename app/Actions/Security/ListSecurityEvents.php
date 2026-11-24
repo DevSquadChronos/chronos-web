@@ -36,7 +36,8 @@ class ListSecurityEvents
     {
         $query = SuspiciousActivityEvent::query()
             ->with(['user', 'statusChangedBy', 'triggers'])
-            ->forSecurityListing($filters);
+            ->forSecurityListing($filters)
+            ->sortedBy($filters->sort, $filters->direction);
 
         $events = $query->clone()->paginate(self::PER_PAGE);
 

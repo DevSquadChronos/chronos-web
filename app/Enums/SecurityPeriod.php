@@ -15,14 +15,4 @@ enum SecurityPeriod: string
     {
         return self::Last7Days;
     }
-
-    public function label(): string
-    {
-        return match ($this) {
-            self::Last7Days  => 'Last 7 days',
-            self::Last2Weeks => 'Last 2 weeks',
-            self::ThisMonth  => 'This month',
-            self::Range      => 'Date range',
-        };
-    }
 }

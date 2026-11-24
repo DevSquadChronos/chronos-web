@@ -184,10 +184,7 @@ export default function Security({
                     title="Security"
                     description={description}
                     actions={
-                        <SecurityExportLink
-                            organization={organization.slug}
-                            filters={filters}
-                        />
+                        <SecurityExportLink organization={organization.slug} />
                     }
                 />
 

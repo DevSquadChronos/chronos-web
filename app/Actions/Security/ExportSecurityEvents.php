@@ -7,8 +7,6 @@ namespace App\Actions\Security;
 use App\Actions\Reports\SanitizeCsvCell;
 use App\Actions\Reports\StreamCsvDownload;
 use App\DTO\Security\SecurityFiltersDTO;
-use App\Enums\SecuritySortColumn;
-use App\Enums\SortDirection;
 use App\Models\Organization;
 use App\Models\SuspiciousActivityEvent;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -35,24 +33,15 @@ class ExportSecurityEvents
         $organization = tenant();
         $timezone     = $filters->window->timezone;
 
-        $newestFirst = new SecurityFiltersDTO(
-            window: $filters->window,
-            period: $filters->period,
-            type: $filters->type,
-            personId: $filters->personId,
-            status: $filters->status,
-            search: $filters->search,
-            sort: SecuritySortColumn::Time,
-            direction: SortDirection::Desc,
-        );
-
         return $this->streamCsvDownload->handle(
             "chronos-security-events-{$filters->window->startDate}-{$filters->window->endDate}.csv",
             self::HEADER,
             SuspiciousActivityEvent::query()
                 ->where('suspicious_activity_events.organization_id', $organization->id)
                 ->with(['user', 'statusChangedBy'])
-                ->forSecurityListing($newestFirst)
+                ->forSecurityListing($filters)
+                ->orderByDesc('started_at')
+                ->orderByDesc('id')
                 ->lazy(self::CHUNK)
                 ->map(fn(SuspiciousActivityEvent $event) => $this->row($event, $timezone)),
         );
