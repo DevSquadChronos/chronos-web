@@ -96,7 +96,6 @@ export default function SecurityEventRow({
     };
 
     const hasActions = event.canChangeStatus || event.day !== null;
-    const firstName = event.person.name.split(' ')[0];
 
     return (
         <>
@@ -186,7 +185,7 @@ export default function SecurityEventRow({
                                 {event.day !== null && (
                                     <DropdownMenuItem onClick={openDay}>
                                         <CalendarDays aria-hidden="true" />
-                                        {`Open ${firstName}'s day`}
+                                        {`Open ${event.person.name}'s day`}
                                     </DropdownMenuItem>
                                 )}
                             </DropdownMenuContent>

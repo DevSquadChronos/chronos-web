@@ -12,11 +12,11 @@ use App\Enums\SecurityEventType;
 use App\Enums\SecurityPeriod;
 use App\Enums\SecuritySortColumn;
 use App\Enums\SortDirection;
+use App\Models\Organization;
 use App\Models\SuspiciousActivityEvent;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 class IndexRequest extends FormRequest
@@ -32,15 +32,15 @@ class IndexRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'period'    => ['nullable', Rule::enum(SecurityPeriod::class)],
+            'period'    => ['nullable', 'string', 'max:20'],
             'start'     => ['required_if:period,range', 'nullable', 'date_format:Y-m-d'],
             'end'       => ['required_if:period,range', 'nullable', 'date_format:Y-m-d', 'after_or_equal:start'],
             'type'      => ['nullable', 'string', 'max:20'],
-            'person'    => ['nullable', 'integer', 'min:1'],
+            'person'    => ['nullable', 'string', 'max:20'],
             'status'    => ['nullable', 'string', 'max:20'],
             'search'    => ['nullable', 'string', 'max:100'],
             'sort'      => ['nullable', 'string', 'max:20'],
-            'direction' => ['nullable', Rule::enum(SortDirection::class)],
+            'direction' => ['nullable', 'string', 'max:20'],
         ];
     }
 
@@ -65,7 +65,8 @@ class IndexRequest extends FormRequest
     }
 
     /**
-     * Unknown type, status or sort values fall back to the defaults instead of failing, like the alerts filters.
+     * Unknown period, type, person, status, sort or direction values fall back to the defaults instead of failing,
+     * like the alerts filters, so an old or edited link still opens the page.
      */
     public function filters(): SecurityFiltersDTO
     {
@@ -75,12 +76,25 @@ class IndexRequest extends FormRequest
             window: $this->window(),
             period: $this->period(),
             type: SecurityEventType::tryFrom($this->string('type')->toString()),
-            personId: $this->filled('person') ? $this->integer('person') : null,
+            personId: $this->integer('person') > 0 ? $this->integer('person') : null,
             status: SecurityEventStatus::tryFrom($this->string('status')->toString()),
             search: $search === '' ? null : $search,
             sort: SecuritySortColumn::tryFrom($this->string('sort')->toString()) ?? SecuritySortColumn::Time,
             direction: $this->enum('direction', SortDirection::class) ?? SortDirection::Desc,
         );
+    }
+
+    /**
+     * A custom range that fails validation opens the page with its defaults, not whatever page came before, which for
+     * a pasted link could be anywhere.
+     */
+    #[\Override]
+    protected function getRedirectUrl(): string
+    {
+        /** @var Organization $organization */
+        $organization = tenant();
+
+        return route('security.index', ['organization' => $organization->slug]);
     }
 
     private function period(): SecurityPeriod

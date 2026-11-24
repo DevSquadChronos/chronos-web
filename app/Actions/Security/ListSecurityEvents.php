@@ -109,7 +109,7 @@ class ListSecurityEvents
         $details = $trigger->details ?? [];
 
         return $this->withoutBlanks([
-            ['label' => 'Rule', 'value' => $event->command_rule?->label()],
+            ['label' => 'Rule', 'value' => $event->command_rule?->label() ?? $details['rule'] ?? null],
             ['label' => 'Command', 'value' => $details['command'] ?? null],
             ...$this->reportedDetails(array_diff_key($details, ['rule' => true, 'command' => true])),
         ]);

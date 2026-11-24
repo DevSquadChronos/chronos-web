@@ -161,14 +161,14 @@ export default function SecurityToolbar({
                         aria-label="Event type"
                         className={cn(
                             SEGMENTED_LIST_CLASSES,
-                            'w-full sm:w-fit',
+                            'w-full overflow-x-auto sm:w-fit',
                         )}
                     >
                         <TabsTrigger
                             value={ALL}
                             className={cn(
                                 SEGMENTED_TRIGGER_CLASSES,
-                                'flex-1 sm:flex-none',
+                                'flex-1 shrink-0 sm:flex-none',
                             )}
                         >
                             {`All (${typeCounts.all})`}
@@ -179,7 +179,7 @@ export default function SecurityToolbar({
                                 value={option}
                                 className={cn(
                                     SEGMENTED_TRIGGER_CLASSES,
-                                    'flex-1 sm:flex-none',
+                                    'flex-1 shrink-0 sm:flex-none',
                                 )}
                             >
                                 {`${TYPE_BADGES[option].label}s (${typeCounts[option]})`}

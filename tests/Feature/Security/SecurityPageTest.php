@@ -378,19 +378,22 @@ test('events are filtered by type, person and status while the type counts ignor
             ->where('filters.search', 'git'));
 });
 
-test('unknown type, status and sort values fall back to the defaults', function (): void {
+test('unknown filter, period, sort and direction values fall back to the defaults', function (): void {
     [$owner, $organization] = securityOwner();
 
     $organization->run(fn() => SuspiciousActivityEvent::factory()->count(2)->at(now()->subHour())->create());
 
     actingAs($owner)
-        ->get(securityUrl($organization, ['type' => 'virus', 'status' => 'resolved', 'sort' => 'password']))
+        ->get(securityUrl($organization, ['type' => 'virus', 'status' => 'resolved', 'sort' => 'password', 'period' => 'forever', 'direction' => 'sideways', 'person' => 'abc']))
         ->assertOk()
         ->assertInertia(fn(Assert $page) => $page
             ->has('events.data', 2)
             ->where('filters.type', null)
             ->where('filters.status', null)
-            ->where('filters.sort', 'time'));
+            ->where('filters.sort', 'time')
+            ->where('filters.period', 'last-7-days')
+            ->where('filters.direction', 'desc')
+            ->where('filters.person', null));
 });
 
 test('each preset period covers its days in the viewer timezone', function (string $period, string $start, string $end): void {
@@ -420,11 +423,13 @@ test('a custom range follows the viewer timezone', function (): void {
         ->and(securityListedIds($owner, $organization, ['period' => 'range', 'start' => '2026-11-19', 'end' => '2026-11-19']))->toBe([$lateOnThe19th->id]);
 });
 
-test('an invalid custom range is rejected', function (array $query, string $field): void {
+test('an invalid custom range is rejected and opens the security page with its defaults', function (array $query, string $field): void {
     [$owner, $organization] = securityOwner();
 
     actingAs($owner)
+        ->from(route('dashboard.index', ['organization' => $organization->slug]))
         ->get(securityUrl($organization, ['period' => 'range', ...$query]))
+        ->assertRedirect(securityUrl($organization))
         ->assertSessionHasErrors($field);
 })->with([
     'longer than 45 days'     => [['start' => '2026-09-01', 'end' => '2026-10-16'], 'end'],
@@ -548,4 +553,23 @@ test('the person\'s day is not offered to a role without team time access', func
     $event = $organization->run(fn() => SuspiciousActivityEvent::factory()->by($member)->at(now()->subHour())->create());
 
     expect(securityRow($reviewer, $organization, $event->id)['day'])->toBeNull();
+});
+
+test('a command with a rule Chronos does not know shows the rule the desktop app reported', function (): void {
+    [$owner, $organization] = securityOwner();
+
+    $event = $organization->run(function (): SuspiciousActivityEvent {
+        $event = SuspiciousActivityEvent::factory()->suspiciousCommand()->at(now()->subHour())->create();
+        SuspiciousActivityOccurrence::factory()->for($event, 'event')->create(['details' => ['rule' => 'brand_new_rule', 'command' => 'mystery --flag']]);
+
+        return $event;
+    });
+
+    $row = securityRow($owner, $organization, $event->id);
+
+    expect($row['title'])->toBe('Suspicious command')
+        ->and($row['details'])->toBe([
+            ['label' => 'Rule', 'value' => 'brand_new_rule'],
+            ['label' => 'Command', 'value' => 'mystery --flag'],
+        ]);
 });
