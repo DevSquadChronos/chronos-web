@@ -1,5 +1,6 @@
 import { Form, Head } from '@inertiajs/react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import Divider from '@/components/divider';
 import GoogleAuthButton from '@/components/google-auth-button';
 import InputError from '@/components/input-error';
@@ -29,12 +30,13 @@ export default function Register({
     status,
     email,
 }: Props) {
+    const { t } = useTranslation();
     const [password, setPassword] = useState('');
     const passwordValid = isPasswordPolicySatisfied(passwordPolicy, password);
 
     return (
         <>
-            <Head title="Register" />
+            <Head title={t('auth.register.headTitle')} />
             <Form
                 {...store.form()}
                 resetOnSuccess={['password', 'password_confirmation']}
@@ -45,7 +47,7 @@ export default function Register({
                     <>
                         <div className="grid gap-4">
                             <div className="grid gap-2">
-                                <Label htmlFor="name">Name</Label>
+                                <Label htmlFor="name">{t('common.name')}</Label>
                                 <Input
                                     id="name"
                                     maxLength={255}
@@ -54,7 +56,7 @@ export default function Register({
                                     autoFocus
                                     autoComplete="name"
                                     name="name"
-                                    placeholder="Full name"
+                                    placeholder={t('auth.fields.fullName')}
                                 />
                                 <InputError
                                     message={errors.name}
@@ -63,7 +65,9 @@ export default function Register({
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="email">Email address</Label>
+                                <Label htmlFor="email">
+                                    {t('auth.fields.emailAddress')}
+                                </Label>
                                 <Input
                                     id="email"
                                     type="email"
@@ -78,13 +82,15 @@ export default function Register({
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="password">Password</Label>
+                                <Label htmlFor="password">
+                                    {t('auth.fields.password')}
+                                </Label>
                                 <PasswordInput
                                     id="password"
                                     required
                                     autoComplete="new-password"
                                     name="password"
-                                    placeholder="Password"
+                                    placeholder={t('auth.fields.password')}
                                     passwordrules={passwordRules}
                                     onChange={(event) =>
                                         setPassword(event.target.value)
@@ -99,14 +105,14 @@ export default function Register({
 
                             <div className="grid gap-2">
                                 <Label htmlFor="password_confirmation">
-                                    Confirm password
+                                    {t('auth.fields.confirmPassword')}
                                 </Label>
                                 <PasswordInput
                                     id="password_confirmation"
                                     required
                                     autoComplete="new-password"
                                     name="password_confirmation"
-                                    placeholder="Confirm password"
+                                    placeholder={t('auth.fields.confirmPassword')}
                                     passwordrules={passwordRules}
                                 />
                                 <InputError
@@ -123,7 +129,7 @@ export default function Register({
                             disabled={!passwordValid}
                         >
                             {processing && <Spinner />}
-                            Create account
+                            {t('auth.register.createAccount')}
                         </Button>
 
                         <Divider />
@@ -131,8 +137,10 @@ export default function Register({
                         <GoogleAuthButton intent="register" />
 
                         <p className="text-center text-[13px] text-muted-foreground">
-                            Already have an account?{' '}
-                            <TextLink href={login()}>Log in</TextLink>
+                            {t('auth.register.haveAccount')}{' '}
+                            <TextLink href={login()}>
+                                {t('auth.register.logIn')}
+                            </TextLink>
                         </p>
                     </>
                 )}
@@ -148,6 +156,6 @@ export default function Register({
 }
 
 Register.layout = {
-    title: 'Create an account',
-    description: 'Enter your details below to create your account',
+    titleKey: 'auth.register.title',
+    descriptionKey: 'auth.register.description',
 };

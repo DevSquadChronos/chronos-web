@@ -1,4 +1,5 @@
 import { Form, Head } from '@inertiajs/react';
+import { Trans, useTranslation } from 'react-i18next';
 import InputError from '@/components/input-error';
 import TextLink from '@/components/text-link';
 import { Button } from '@/components/ui/button';
@@ -13,9 +14,11 @@ export default function ForgotPassword({
 }: {
     readonly status?: string;
 }) {
+    const { t } = useTranslation();
+
     return (
         <>
-            <Head title="Forgot password" />
+            <Head title={t('auth.forgotPassword.headTitle')} />
 
             {status && (
                 <div className="mb-4 text-center text-sm font-medium text-green-600 dark:text-green-400">
@@ -28,7 +31,9 @@ export default function ForgotPassword({
                     {({ processing, errors }) => (
                         <>
                             <div className="grid gap-2">
-                                <Label htmlFor="email">Email address</Label>
+                                <Label htmlFor="email">
+                                    {t('auth.fields.emailAddress')}
+                                </Label>
                                 <Input
                                     id="email"
                                     type="email"
@@ -49,14 +54,19 @@ export default function ForgotPassword({
                                 data-test="email-password-reset-link-button"
                             >
                                 {processing && <Spinner />}
-                                Email password reset link
+                                {t('auth.forgotPassword.submit')}
                             </Button>
                         </>
                     )}
                 </Form>
 
                 <p className="text-center text-[13px] text-muted-foreground">
-                    Or, return to <TextLink href={login()}>log in</TextLink>
+                    <Trans
+                        i18nKey="auth.forgotPassword.returnToLogin"
+                        components={{
+                            link: <TextLink href={login()} />,
+                        }}
+                    />
                 </p>
             </div>
         </>
@@ -64,6 +74,6 @@ export default function ForgotPassword({
 }
 
 ForgotPassword.layout = {
-    title: 'Forgot password',
-    description: 'Enter your email to receive a password reset link',
+    titleKey: 'auth.forgotPassword.title',
+    descriptionKey: 'auth.forgotPassword.description',
 };

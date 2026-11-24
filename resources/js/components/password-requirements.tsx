@@ -1,4 +1,5 @@
 import { Check, Circle } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 
 export type PasswordPolicy = {
@@ -10,7 +11,8 @@ export type PasswordPolicy = {
 };
 
 type Requirement = {
-    label: string;
+    labelKey: string;
+    labelValues?: { min: number };
     met: boolean;
 };
 
@@ -20,35 +22,36 @@ function buildRequirements(
 ): Requirement[] {
     const requirements: Requirement[] = [
         {
-            label: `At least ${policy.min} characters`,
+            labelKey: 'auth.requirements.minLength',
+            labelValues: { min: policy.min },
             met: password.length >= policy.min,
         },
     ];
 
     if (policy.letters) {
         requirements.push({
-            label: 'Contains a letter',
+            labelKey: 'auth.requirements.letter',
             met: /[a-zA-Z]/.test(password),
         });
     }
 
     if (policy.mixedCase) {
         requirements.push({
-            label: 'Contains upper and lowercase letters',
+            labelKey: 'auth.requirements.mixedCase',
             met: /[a-z]/.test(password) && /[A-Z]/.test(password),
         });
     }
 
     if (policy.numbers) {
         requirements.push({
-            label: 'Contains a number',
+            labelKey: 'auth.requirements.number',
             met: /[0-9]/.test(password),
         });
     }
 
     if (policy.symbols) {
         requirements.push({
-            label: 'Contains a symbol',
+            labelKey: 'auth.requirements.symbol',
             met: /[^a-zA-Z0-9]/.test(password),
         });
     }
@@ -71,13 +74,14 @@ type Props = {
 };
 
 export default function PasswordRequirements({ policy, password }: Props) {
+    const { t } = useTranslation();
     const requirements = buildRequirements(policy, password);
 
     return (
         <ul className="grid grid-cols-1 gap-1.5 text-xs tracking-[0.3px] sm:grid-cols-2">
             {requirements.map((requirement) => (
                 <li
-                    key={requirement.label}
+                    key={requirement.labelKey}
                     className={cn(
                         'flex items-center gap-1.5 transition-colors',
                         requirement.met
@@ -90,7 +94,7 @@ export default function PasswordRequirements({ policy, password }: Props) {
                     ) : (
                         <Circle className="size-3.5 shrink-0" />
                     )}
-                    {requirement.label}
+                    {t(requirement.labelKey, requirement.labelValues)}
                 </li>
             ))}
         </ul>

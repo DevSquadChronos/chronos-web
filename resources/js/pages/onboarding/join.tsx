@@ -1,6 +1,7 @@
 import { Head, useForm } from '@inertiajs/react';
 import { Building2 } from 'lucide-react';
 import { useState } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { store } from '@/routes/join';
@@ -17,6 +18,7 @@ type Props = {
 };
 
 export default function Join({ organizations, emailDomain }: Props) {
+    const { t } = useTranslation();
     const [selectedId, setSelectedId] = useState<number | null>(
         organizations.length === 1 ? organizations[0].id : null,
     );
@@ -34,7 +36,7 @@ export default function Join({ organizations, emailDomain }: Props) {
 
     return (
         <>
-            <Head title="Join an organization" />
+            <Head title={t('onboarding.join.headTitle')} />
 
             <div className="flex flex-col gap-6">
                 <div className="grid gap-2">
@@ -66,13 +68,17 @@ export default function Join({ organizations, emailDomain }: Props) {
                     onClick={join}
                 >
                     {form.processing && <Spinner />}
-                    Join organization
+                    {t('onboarding.join.submit')}
                 </Button>
 
                 <p className="text-center text-sm text-muted-foreground">
-                    You are seeing these because they allow anyone with an{' '}
-                    <span className="font-medium">@{emailDomain}</span> address
-                    to join.
+                    <Trans
+                        i18nKey="onboarding.join.domainNotice"
+                        values={{ emailDomain }}
+                        components={{
+                            b: <span className="font-medium" />,
+                        }}
+                    />
                 </p>
             </div>
         </>
@@ -80,7 +86,6 @@ export default function Join({ organizations, emailDomain }: Props) {
 }
 
 Join.layout = {
-    title: 'Join an organization',
-    description:
-        'These organizations recognise your email domain. Choose the one you came for.',
+    titleKey: 'onboarding.join.title',
+    descriptionKey: 'onboarding.join.description',
 };

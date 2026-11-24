@@ -1,18 +1,30 @@
 import { Monitor, Moon, Sun } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { useId } from 'react';
+import { useTranslation } from 'react-i18next';
 import { nextAppearance, useAppearance } from '@/hooks/use-appearance';
 import chronosMark from '@/images/chronos-mark.png';
-import type { AuthLayoutProps } from '@/types';
+
+type AuthSplitLayoutProps = {
+    readonly children?: ReactNode;
+    readonly titleKey?: string;
+    readonly descriptionKey?: string;
+    readonly eyebrowKey?: string;
+};
 
 export default function AuthSplitLayout({
     children,
-    title,
-    description,
-    eyebrow,
-}: Readonly<AuthLayoutProps>) {
+    titleKey,
+    descriptionKey,
+    eyebrowKey,
+}: Readonly<AuthSplitLayoutProps>) {
+    const { t } = useTranslation();
     const { appearance, updateAppearance } = useAppearance();
     const titleId = useId();
     const markMask = `url(${chronosMark}) center / contain no-repeat`;
+    const title = titleKey ? t(titleKey) : '';
+    const description = descriptionKey ? t(descriptionKey) : '';
+    const eyebrow = eyebrowKey ? t(eyebrowKey) : '';
 
     return (
         <main className="relative isolate grid min-h-screen place-items-center overflow-hidden bg-[linear-gradient(180deg,var(--color-background)_0%,#DCD0EE_100%)] px-4 pt-16 pb-8 font-sans text-sm leading-normal text-foreground tabular-nums antialiased min-[900px]:px-8 min-[900px]:py-[72px] dark:bg-[radial-gradient(70%_60%_at_100%_0%,rgba(95,32,135,.35),transparent_70%),linear-gradient(180deg,#120B2C,#0B0F22)]">
@@ -29,15 +41,15 @@ export default function AuthSplitLayout({
                 {/* Each span is shown from html[data-appearance], set before first paint, so SSR markup never shows the wrong one. The label is the mode the next click switches to. */}
                 <span className="hidden items-center gap-2 [html[data-appearance=light]_&]:flex">
                     <Moon className="size-4" />
-                    Dark mode
+                    {t('auth.layout.darkMode')}
                 </span>
                 <span className="hidden items-center gap-2 [html[data-appearance=dark]_&]:flex">
                     <Monitor className="size-4" />
-                    System mode
+                    {t('auth.layout.systemMode')}
                 </span>
                 <span className="hidden items-center gap-2 [html[data-appearance=system]_&]:flex">
                     <Sun className="size-4" />
-                    Light mode
+                    {t('auth.layout.lightMode')}
                 </span>
             </button>
 
@@ -64,20 +76,19 @@ export default function AuthSplitLayout({
 
                     <div className="flex flex-col gap-[18px] min-[900px]:my-auto">
                         <h2 className="text-[34px] leading-[1.08] font-extrabold tracking-[-.035em] text-balance text-white min-[900px]:text-[46px]">
-                            Every hour, accounted for.
+                            {t('auth.layout.headline')}
                         </h2>
                         <span
                             aria-hidden
                             className="h-0.5 w-14 bg-electric shadow-[0_0_12px_rgba(83,244,255,.7)]"
                         />
                         <p className="max-w-[34ch] text-[17px] leading-[1.6] text-pretty text-[#D9D4E6]">
-                            Chronos turns tracked time into clarity — for you
-                            and your whole team.
+                            {t('auth.layout.tagline')}
                         </p>
                     </div>
 
                     <div className="border-t border-[rgba(212,196,234,.14)] pt-6 text-[13px] text-[#B8BCCB]">
-                        Built for teams like DevSquad
+                        {t('auth.layout.builtFor')}
                     </div>
                 </aside>
 
