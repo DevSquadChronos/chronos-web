@@ -1,4 +1,5 @@
 import { Head, useForm, usePage } from '@inertiajs/react';
+import { useTranslation } from 'react-i18next';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import ClearMonitoringOverridesSheet from '@/components/organization-settings/clear-monitoring-overrides-sheet';
@@ -29,6 +30,7 @@ import { destroy as destroyMemberMonitoring } from '@/routes/monitoring/members'
 import { destroy as destroyRoleMonitoring } from '@/routes/monitoring/roles';
 import type { Organization } from '@/types';
 import type {
+    EffectiveMonitoring,
     MemberMonitoringRow,
     MonitoringOption,
     RoleMonitoring,
@@ -37,10 +39,10 @@ import type { Paginator } from '@/types/pagination';
 
 type MonitoringSection = 'organization' | 'role' | 'person';
 
-const SECTIONS: readonly { value: MonitoringSection; label: string }[] = [
-    { value: 'organization', label: 'Monitoring' },
-    { value: 'role', label: 'Monitoring by role' },
-    { value: 'person', label: 'Monitoring by person' },
+const SECTIONS: readonly { value: MonitoringSection; labelKey: string }[] = [
+    { value: 'organization', labelKey: 'orgSettings.monitoring.tabs.organization' },
+    { value: 'role', labelKey: 'orgSettings.monitoring.tabs.role' },
+    { value: 'person', labelKey: 'orgSettings.monitoring.tabs.person' },
 ];
 
 type Props = {
@@ -75,6 +77,7 @@ export default function Monitoring({
     screenshotIntervalOptions,
     idleReminderOptions,
 }: Props) {
+    const { t } = useTranslation();
     const { organizations, currentOrganizationId } = usePage<PageProps>().props;
     const currentOrganization = organizations.find(
         (organization) => organization.id === currentOrganizationId,
@@ -115,9 +118,32 @@ export default function Monitoring({
 
     const captureIsOff = !data.screenshot_capture;
 
+    function describeMonitoring(effective: EffectiveMonitoring): string {
+        return [
+            effective.screenshotCapture
+                ? t('orgSettings.monitoring.summary.captureOn')
+                : t('orgSettings.monitoring.summary.captureOff'),
+            effective.blurScreenshots
+                ? t('orgSettings.monitoring.summary.blurOn')
+                : t('orgSettings.monitoring.summary.blurOff'),
+            t('orgSettings.monitoring.summary.every', {
+                minutes: effective.screenshotInterval,
+            }),
+            t('orgSettings.monitoring.summary.idleAfter', {
+                minutes: effective.idleReminder,
+            }),
+            effective.usbMonitoring
+                ? t('orgSettings.monitoring.summary.usbOn')
+                : t('orgSettings.monitoring.summary.usbOff'),
+            effective.gitRemoteMonitoring
+                ? t('orgSettings.monitoring.summary.gitOn')
+                : t('orgSettings.monitoring.summary.gitOff'),
+        ].join(' · ');
+    }
+
     return (
         <>
-            <Head title="Monitoring settings" />
+            <Head title={t('orgSettings.monitoring.pageTitle')} />
 
             <Tabs
                 value={section}
@@ -126,13 +152,13 @@ export default function Monitoring({
                 className="flex-col items-stretch gap-6 md:flex-row md:items-start"
             >
                 <TabsList
-                    aria-label="Monitoring sections"
+                    aria-label={t('orgSettings.monitoring.sectionsLabel')}
                     variant="line"
                     className="w-full shrink-0 md:w-48"
                 >
                     {SECTIONS.map((entry) => (
                         <TabsTrigger key={entry.value} value={entry.value}>
-                            {entry.label}
+                            {t(entry.labelKey)}
                         </TabsTrigger>
                     ))}
                 </TabsList>
@@ -156,17 +182,15 @@ export default function Monitoring({
                                 <div className="space-y-6">
                                     <Heading
                                         variant="small"
-                                        title="Monitoring"
+                                        title={t('orgSettings.monitoring.tabs.organization')}
                                     />
 
                                     <div className="flex items-start justify-between gap-4">
                                         <div className="space-y-0.5">
                                             <Label htmlFor="screenshot_capture">
-                                                Screenshot capture
-                                            </Label>
+                                                {t('orgSettings.monitoring.fields.screenshotCapture')} </Label>
                                             <p className="text-sm text-muted-foreground">
-                                                Periodic screen captures while a
-                                                timer is running.
+                                                {t('orgSettings.monitoring.screenshotCaptureDescription')}
                                             </p>
                                         </div>
                                         <Switch
@@ -186,22 +210,16 @@ export default function Monitoring({
                                             className="rounded-md bg-muted p-3 text-sm text-muted-foreground"
                                             id="capture-off-explanation"
                                         >
-                                            Blur screenshots and the screenshot
-                                            interval do not apply while
-                                            screenshot capture is off. Their
-                                            values are kept and will be used
-                                            again when you turn capture back on.
+                                            {t('orgSettings.monitoring.captureOffNotice')}
                                         </p>
                                     )}
 
                                     <div className="flex items-start justify-between gap-4">
                                         <div className="space-y-0.5">
                                             <Label htmlFor="blur_screenshots">
-                                                Blur screenshots
-                                            </Label>
+                                                {t('orgSettings.monitoring.fields.blurScreenshots')} </Label>
                                             <p className="text-sm text-muted-foreground">
-                                                Store a blurred version to
-                                                protect sensitive content.
+                                                {t('orgSettings.monitoring.blurDescription')}
                                             </p>
                                         </div>
                                         <Switch
@@ -225,8 +243,7 @@ export default function Monitoring({
                                     <div className="grid gap-4 @min-[640px]:grid-cols-2">
                                         <div className="grid gap-2">
                                             <Label htmlFor="screenshot_interval_minutes">
-                                                Screenshot interval
-                                            </Label>
+                                                {t('orgSettings.monitoring.fields.screenshotInterval')} </Label>
                                             <Select
                                                 value={String(
                                                     data.screenshot_interval_minutes,
@@ -279,8 +296,7 @@ export default function Monitoring({
 
                                         <div className="grid gap-2">
                                             <Label htmlFor="idle_reminder_minutes">
-                                                Idle reminder after
-                                            </Label>
+                                                {t('orgSettings.monitoring.fields.idleReminder')} </Label>
                                             <Select
                                                 value={String(
                                                     data.idle_reminder_minutes,
@@ -331,13 +347,9 @@ export default function Monitoring({
                                     <div className="flex items-start justify-between gap-4">
                                         <div className="space-y-0.5">
                                             <Label htmlFor="usb_monitoring">
-                                                USB device monitoring
-                                            </Label>
+                                                {t('orgSettings.monitoring.fields.usbMonitoring')} </Label>
                                             <p className="text-sm text-muted-foreground">
-                                                Record when members connect or
-                                                remove external storage on their
-                                                Mac, including a list of the
-                                                files on it.
+                                                {t('orgSettings.monitoring.usbDescription')}
                                             </p>
                                         </div>
                                         <Switch
@@ -357,12 +369,9 @@ export default function Monitoring({
                                     <div className="flex items-start justify-between gap-4">
                                         <div className="space-y-0.5">
                                             <Label htmlFor="git_remote_monitoring">
-                                                Git remote monitoring
-                                            </Label>
+                                                {t('orgSettings.monitoring.fields.gitRemoteMonitoring')} </Label>
                                             <p className="text-sm text-muted-foreground">
-                                                Record when members add, change
-                                                or remove a git remote on their
-                                                Mac.
+                                                {t('orgSettings.monitoring.gitRemoteDescription')}
                                             </p>
                                         </div>
                                         <Switch
@@ -382,12 +391,9 @@ export default function Monitoring({
                                     <div className="flex items-start justify-between gap-4">
                                         <div className="space-y-0.5">
                                             <Label htmlFor="members_can_delete_screenshots">
-                                                Members can delete their own
-                                                screenshots
-                                            </Label>
+                                                {t('orgSettings.monitoring.membersCanDeleteLabel')} </Label>
                                             <p className="text-sm text-muted-foreground">
-                                                Let members remove screenshots
-                                                captured of their own activity
+                                                {t('orgSettings.monitoring.membersCanDeleteDescription')}
                                             </p>
                                         </div>
                                         <Switch
@@ -410,8 +416,7 @@ export default function Monitoring({
                         <div className="flex justify-end">
                             <Button type="submit" disabled={processing}>
                                 {processing && <Spinner />}
-                                Save
-                            </Button>
+                                {t('common.save')} </Button>
                         </div>
                     </form>
                 </TabsContent>
@@ -422,8 +427,8 @@ export default function Monitoring({
                             <div className="space-y-6">
                                 <Heading
                                     variant="small"
-                                    title="Monitoring by role"
-                                    description="Anything left unset falls back to the organization defaults above."
+                                    title={t('orgSettings.monitoring.tabs.role')}
+                                    description={t('orgSettings.monitoring.roleDescription')}
                                 />
 
                                 <ul className="space-y-3">
@@ -444,54 +449,16 @@ export default function Monitoring({
                                                         </span>
                                                         {isOverriding && (
                                                             <Badge variant="neutral">
-                                                                Overridden
-                                                            </Badge>
+                                                                {t('orgSettings.monitoring.overridden')} </Badge>
                                                         )}
                                                     </div>
                                                     {isOverriding ? (
                                                         <p className="text-sm text-muted-foreground">
-                                                            Capture{' '}
-                                                            {role.effective
-                                                                .screenshotCapture
-                                                                ? 'on'
-                                                                : 'off'}
-                                                            {' · '}
-                                                            Blur{' '}
-                                                            {role.effective
-                                                                .blurScreenshots
-                                                                ? 'on'
-                                                                : 'off'}
-                                                            {' · '}
-                                                            Every{' '}
-                                                            {
-                                                                role.effective
-                                                                    .screenshotInterval
-                                                            }{' '}
-                                                            min
-                                                            {' · '}
-                                                            Idle after{' '}
-                                                            {
-                                                                role.effective
-                                                                    .idleReminder
-                                                            }{' '}
-                                                            min
-                                                            {' · '}
-                                                            USB{' '}
-                                                            {role.effective
-                                                                .usbMonitoring
-                                                                ? 'on'
-                                                                : 'off'}
-                                                            {' · '}
-                                                            Git{' '}
-                                                            {role.effective
-                                                                .gitRemoteMonitoring
-                                                                ? 'on'
-                                                                : 'off'}
+                                                            {describeMonitoring(role.effective)}
                                                         </p>
                                                     ) : (
                                                         <p className="text-sm text-muted-foreground">
-                                                            Uses organization
-                                                            defaults
+                                                            {t('orgSettings.monitoring.usesDefaults')}
                                                         </p>
                                                     )}
                                                 </div>
@@ -514,7 +481,7 @@ export default function Monitoring({
                                                     />
 
                                                     <ClearMonitoringOverridesSheet
-                                                        title={`Clear monitoring overrides for ${role.name}?`}
+                                                        title={t('orgSettings.monitoring.clearOverridesTitle', { name: role.name })}
                                                         destroyUrl={destroyRoleMonitoring.url(
                                                             {
                                                                 organization:
@@ -555,8 +522,8 @@ export default function Monitoring({
                                 <div className="flex flex-wrap items-start justify-between gap-4">
                                     <Heading
                                         variant="small"
-                                        title="Monitoring by person"
-                                        description="A person's own rules win over their role's rules."
+                                        title={t('orgSettings.monitoring.tabs.person')}
+                                        description={t('orgSettings.monitoring.personDescription')}
                                     />
 
                                     <Input
@@ -564,15 +531,15 @@ export default function Monitoring({
                                         onChange={(event) =>
                                             setMemberSearch(event.target.value)
                                         }
-                                        placeholder="Search by name or email"
-                                        aria-label="Search members by name or email"
+                                        placeholder={t('orgSettings.monitoring.searchPlaceholder')}
+                                        aria-label={t('orgSettings.monitoring.searchLabel')}
                                         className="max-w-xs"
                                     />
                                 </div>
 
                                 {members.data.length === 0 ? (
                                     <p className="text-sm text-muted-foreground">
-                                        No members match this search.
+                                        {t('orgSettings.monitoring.noMembersMatch')}
                                     </p>
                                 ) : (
                                     <ul className="space-y-3">
@@ -606,61 +573,16 @@ export default function Monitoring({
                                                                 )}
                                                                 {isOverriding && (
                                                                     <Badge variant="neutral">
-                                                                        Overridden
-                                                                    </Badge>
+                                                                        {t('orgSettings.monitoring.overridden')} </Badge>
                                                                 )}
                                                             </div>
                                                             {isOverriding ? (
                                                                 <p className="text-sm text-muted-foreground">
-                                                                    Capture{' '}
-                                                                    {member
-                                                                        .effective
-                                                                        .screenshotCapture
-                                                                        ? 'on'
-                                                                        : 'off'}
-                                                                    {' · '}
-                                                                    Blur{' '}
-                                                                    {member
-                                                                        .effective
-                                                                        .blurScreenshots
-                                                                        ? 'on'
-                                                                        : 'off'}
-                                                                    {' · '}
-                                                                    Every{' '}
-                                                                    {
-                                                                        member
-                                                                            .effective
-                                                                            .screenshotInterval
-                                                                    }{' '}
-                                                                    min
-                                                                    {' · '}
-                                                                    Idle after{' '}
-                                                                    {
-                                                                        member
-                                                                            .effective
-                                                                            .idleReminder
-                                                                    }{' '}
-                                                                    min
-                                                                    {' · '}
-                                                                    USB{' '}
-                                                                    {member
-                                                                        .effective
-                                                                        .usbMonitoring
-                                                                        ? 'on'
-                                                                        : 'off'}
-                                                                    {' · '}
-                                                                    Git{' '}
-                                                                    {member
-                                                                        .effective
-                                                                        .gitRemoteMonitoring
-                                                                        ? 'on'
-                                                                        : 'off'}
+                                                                    {describeMonitoring(member.effective)}
                                                                 </p>
                                                             ) : (
                                                                 <p className="text-sm text-muted-foreground">
-                                                                    Uses
-                                                                    organization
-                                                                    defaults
+                                                                    {t('orgSettings.monitoring.usesDefaults')}
                                                                 </p>
                                                             )}
                                                         </div>
@@ -681,7 +603,7 @@ export default function Monitoring({
                                                         />
 
                                                         <ClearMonitoringOverridesSheet
-                                                            title={`Clear monitoring overrides for ${member.name}?`}
+                                                            title={t('orgSettings.monitoring.clearOverridesTitle', { name: member.name })}
                                                             destroyUrl={destroyMemberMonitoring.url(
                                                                 {
                                                                     organization:

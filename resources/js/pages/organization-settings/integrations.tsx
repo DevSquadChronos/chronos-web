@@ -1,4 +1,5 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
+import { useTranslation } from 'react-i18next';
 import { ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 import ConnectJiraSheet from '@/components/organization-settings/connect-jira-sheet';
@@ -9,6 +10,7 @@ import InvalidateExternalApiKeyDialog from '@/components/organization-settings/i
 import RegenerateExternalApiKeyDialog from '@/components/organization-settings/regenerate-external-api-key-dialog';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
+import { useFormat } from '@/lib/format';
 import { integrations } from '@/lib/integrations';
 import type { Integration } from '@/lib/integrations';
 import { store as storeExternalApiKey } from '@/routes/integrations/external-api';
@@ -38,17 +40,11 @@ type PageProps = {
     };
 };
 
-const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
-
-function formatLastUsed(lastUsedAt: string | null): string {
-    if (lastUsedAt === null) {
-        return 'never';
-    }
-
+function formatRelativeLastUsed(lastUsedAt: string, locale: string): string {
     const minutes = Math.round(
         (new Date(lastUsedAt).getTime() - Date.now()) / 60_000,
     );
-    const relative = new Intl.RelativeTimeFormat(undefined, {
+    const relative = new Intl.RelativeTimeFormat(locale, {
         numeric: 'auto',
     });
 
@@ -63,18 +59,13 @@ function formatLastUsed(lastUsedAt: string | null): string {
     return relative.format(Math.round(minutes / (60 * 24)), 'day');
 }
 
-function externalApiMeta(externalApi: OrganizationApiKey): string {
-    const connectedOn = dateFormat.format(new Date(externalApi.connectedAt));
-    const connectedBy = externalApi.connectedBy ?? 'a former member';
-
-    return `Connected by ${connectedBy} on ${connectedOn} · Last used ${formatLastUsed(externalApi.lastUsedAt)}`;
-}
-
 export default function Integrations({
     jiraConnected,
     googleCalendar,
     externalApi,
 }: Props) {
+    const { t } = useTranslation();
+    const { locale, date } = useFormat();
     const page = usePage<PageProps>();
     const { organizations, currentOrganizationId, can } = page.props;
     const [connectJiraOpen, setConnectJiraOpen] = useState(false);
@@ -112,7 +103,7 @@ export default function Integrations({
     const jiraAction = jiraConnected ? (
         <Button size="sm" variant="ghost" asChild>
             <Link href={jiraHref}>
-                Manage
+                {t('orgSettings.integrations.manage')}
                 <ChevronRight />
             </Link>
         </Button>
@@ -122,8 +113,7 @@ export default function Integrations({
             variant="outline-neutral"
             onClick={() => setConnectJiraOpen(true)}
         >
-            Connect
-        </Button>
+            {t('misc.connect')} </Button>
     );
 
     const googleCalendarAction = googleCalendar ? (
@@ -132,8 +122,7 @@ export default function Integrations({
             variant="ghost"
             onClick={() => setDisconnectGoogleCalendarOpen(true)}
         >
-            Disconnect
-        </Button>
+            {t('misc.disconnect')} </Button>
     ) : (
         <Button
             size="sm"
@@ -146,8 +135,7 @@ export default function Integrations({
                 )
             }
         >
-            Connect
-        </Button>
+            {t('misc.connect')} </Button>
     );
 
     const visibleIntegrations = can.organization.manageIntegrations
@@ -175,7 +163,7 @@ export default function Integrations({
                 onClick={generateExternalApiKey}
             >
                 {generatingExternalApiKey && <Spinner />}
-                Generate key
+                {t('orgSettings.integrations.generateKey')}
             </Button>
         ) : (
             <div className="flex gap-1">
@@ -184,17 +172,36 @@ export default function Integrations({
                     variant="ghost"
                     onClick={() => setRegenerateExternalApiKeyOpen(true)}
                 >
-                    Regenerate key
+                    {t('orgSettings.integrations.regenerateKey')}
                 </Button>
                 <Button
                     size="sm"
                     variant="ghost"
                     onClick={() => setInvalidateExternalApiKeyOpen(true)}
                 >
-                    Invalidate
+                    {t('orgSettings.integrations.invalidate')}
                 </Button>
             </div>
         );
+
+    function externalApiMeta(externalApi: OrganizationApiKey): string {
+        const connectedOn = date(externalApi.connectedAt, {
+            dateStyle: 'medium',
+        });
+        const connectedBy =
+            externalApi.connectedBy ??
+            t('orgSettings.integrations.formerMember');
+        const lastUsed =
+            externalApi.lastUsedAt === null
+                ? t('orgSettings.integrations.neverUsed')
+                : formatRelativeLastUsed(externalApi.lastUsedAt, locale);
+
+        return t('orgSettings.integrations.externalApiMeta', {
+            connectedBy,
+            connectedOn,
+            lastUsed,
+        });
+    }
 
     function cardState(integration: Integration) {
         switch (integration.id) {
@@ -222,13 +229,13 @@ export default function Integrations({
 
     return (
         <>
-            <Head title="Integrations" />
+            <Head title={t('orgSettings.integrations.title')} />
 
             <div className="flex flex-col gap-4">
                 <div className="space-y-0.5">
-                    <h2 className="text-base font-medium">Integrations</h2>
+                    <h2 className="text-base font-medium">{t('orgSettings.integrations.title')}</h2>
                     <p className="text-sm text-muted-foreground">
-                        Connect the tools your team works in.
+                        {t('orgSettings.integrations.description')}
                     </p>
                 </div>
 

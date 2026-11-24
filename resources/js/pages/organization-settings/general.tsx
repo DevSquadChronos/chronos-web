@@ -1,4 +1,5 @@
 import { Form, Head, useForm } from '@inertiajs/react';
+import { useTranslation } from 'react-i18next';
 import OrganizationController from '@/actions/App/Http/Controllers/Settings/OrganizationController';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
@@ -18,13 +19,14 @@ type Props = {
 };
 
 export default function General({ organization }: Props) {
+    const { t } = useTranslation();
     const twoFactorForm = useForm({
         require_two_factor: organization.requireTwoFactor,
     });
 
     return (
         <>
-            <Head title="Organization settings" />
+            <Head title={t('orgSettings.general.pageTitle')} />
 
             <Form
                 {...OrganizationController.update.form({
@@ -40,12 +42,12 @@ export default function General({ organization }: Props) {
                                 <div className="space-y-6">
                                     <Heading
                                         variant="small"
-                                        title="Organization"
-                                        description="Update your organization's name"
+                                        title={t('orgSettings.general.sectionTitle')}
+                                        description={t('orgSettings.general.sectionDescription')}
                                     />
 
                                     <div className="grid gap-2">
-                                        <Label htmlFor="name">Name</Label>
+                                        <Label htmlFor="name">{t('common.name')}</Label>
                                         <Input
                                             id="name"
                                             type="text"
@@ -62,7 +64,7 @@ export default function General({ organization }: Props) {
                         </Card>
 
                         <div className="flex justify-end">
-                            <Button disabled={processing}>Save</Button>
+                            <Button disabled={processing}>{t('common.save')}</Button>
                         </div>
                     </>
                 )}
@@ -86,22 +88,17 @@ export default function General({ organization }: Props) {
                         <div className="space-y-6">
                             <Heading
                                 variant="small"
-                                title="Security"
-                                description="Control how members sign in to this organization"
+                                title={t('orgSettings.general.securityTitle')}
+                                description={t('orgSettings.general.securityDescription')}
                             />
 
                             <div className="flex items-start justify-between gap-4">
                                 <div className="space-y-0.5">
                                     <Label htmlFor="require_two_factor">
-                                        Require two-factor authentication
+                                        {t('orgSettings.general.requireTwoFactor')}
                                     </Label>
                                     <p className="text-sm text-muted-foreground">
-                                        Members without two-factor
-                                        authentication are asked to set it up at
-                                        their next login before they can access
-                                        the organization. Turning this off does
-                                        not remove two-factor authentication
-                                        from accounts that already use it.
+                                        {t('orgSettings.general.requireTwoFactorHelp')}
                                     </p>
                                 </div>
                                 <Switch
@@ -132,8 +129,7 @@ export default function General({ organization }: Props) {
                         disabled={twoFactorForm.processing}
                         data-test="update-two-factor-requirement-button"
                     >
-                        Save
-                    </Button>
+                        {t('common.save')} </Button>
                 </div>
             </form>
         </>

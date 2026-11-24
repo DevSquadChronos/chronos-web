@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -16,6 +17,7 @@ import {
 import { Spinner } from '@/components/ui/spinner';
 import {
     getPermissionGroup,
+    PERMISSION_GROUP_LABEL_KEYS,
     PERMISSION_GROUP_ORDER,
 } from '@/lib/role-permission-groups';
 
@@ -48,6 +50,7 @@ export default function CustomRoleSheet({
     errors,
     processing = false,
 }: Props) {
+    const { t } = useTranslation();
     const isNamedRole = name !== undefined;
     const [draftName, setDraftName] = useState(name ?? '');
     const [draftPermissionKeys, setDraftPermissionKeys] =
@@ -102,14 +105,14 @@ export default function CustomRoleSheet({
                 <SheetHeader className="p-6">
                     <SheetTitle>
                         {isNamedRole
-                            ? 'Create custom role'
-                            : 'Custom permissions'}
+                            ? t('roles.customRole.createTitle')
+                            : t('roles.customRole.customTitle')}
                     </SheetTitle>
                     <SheetDescription>
                         {description ??
                             (isNamedRole
-                                ? "Give it a name and choose the permissions it grants. It'll be saved as a reusable role for this organization."
-                                : "Choose the permissions this person gets. They apply only to this invite and aren't saved as a reusable role.")}
+                                ? t('roles.customRole.namedDescription')
+                                : t('roles.customRole.unnamedDescription'))}
                     </SheetDescription>
                 </SheetHeader>
 
@@ -120,12 +123,12 @@ export default function CustomRoleSheet({
                                 htmlFor="custom_role_name"
                                 className="text-slate-700 dark:text-slate-200"
                             >
-                                Role name
+                                {t('roles.customRole.nameLabel')}
                             </Label>
                             <Input
                                 id="custom_role_name"
                                 maxLength={255}
-                                placeholder="e.g. Manager, Team lead"
+                                placeholder={t('roles.customRole.namePlaceholder')}
                                 value={draftName}
                                 onChange={(event) => {
                                     setDraftName(event.target.value);
@@ -136,7 +139,7 @@ export default function CustomRoleSheet({
                                 }}
                                 onBlur={() => {
                                     if (isNamedRole && !draftName.trim()) {
-                                        setNameError('Name is required.');
+                                        setNameError(t('roles.customRole.nameRequired'));
                                     }
                                 }}
                                 aria-invalid={Boolean(
@@ -177,8 +180,7 @@ export default function CustomRoleSheet({
                                                     : 'text-slate-400'
                                             }`}
                                         >
-                                            {group}
-                                        </p>
+                                            {t(PERMISSION_GROUP_LABEL_KEYS[group])} </p>
                                         {groupKeys.length > 1 && (
                                             <Button
                                                 type="button"
@@ -192,7 +194,7 @@ export default function CustomRoleSheet({
                                                     )
                                                 }
                                             >
-                                                Select all
+                                                {t('roles.customRole.selectAll')}
                                             </Button>
                                         )}
                                     </div>
@@ -238,8 +240,7 @@ export default function CustomRoleSheet({
 
                 <SheetFooter className="sm:justify-between">
                     <p className="hidden text-sm text-slate-500 sm:block dark:text-slate-400">
-                        {draftPermissionKeys.length} permission
-                        {draftPermissionKeys.length === 1 ? '' : 's'} selected
+                        {t('roles.customRole.selectedCount', { count: draftPermissionKeys.length })}
                     </p>
                     <div className="flex gap-3">
                         <Button
@@ -247,8 +248,7 @@ export default function CustomRoleSheet({
                             variant="outline-neutral"
                             onClick={() => onOpenChange(false)}
                         >
-                            Cancel
-                        </Button>
+                            {t('common.cancel')} </Button>
                         <Button
                             type="button"
                             onClick={handleSave}
@@ -257,7 +257,7 @@ export default function CustomRoleSheet({
                             }
                         >
                             {processing && <Spinner />}
-                            {isNamedRole ? 'Create role' : 'Save'}
+                            {isNamedRole ? t('roles.customRole.create') : t('common.save')}
                         </Button>
                     </div>
                 </SheetFooter>

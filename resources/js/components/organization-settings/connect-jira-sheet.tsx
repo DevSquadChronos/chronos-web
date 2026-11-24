@@ -1,6 +1,7 @@
 import { router } from '@inertiajs/react';
 import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
+import { useTranslation } from 'react-i18next';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -28,12 +29,12 @@ const JIRA_SITE = /^[a-z0-9-]+\.atlassian\.net$/i;
 
 function jiraSiteError(site: string): string | undefined {
     if (site.trim() === '') {
-        return 'Enter your Jira site.';
+        return 'orgSettings.connectJira.errors.required';
     }
 
     return JIRA_SITE.test(site.trim())
         ? undefined
-        : 'Use the full address, like yourcompany.atlassian.net.';
+        : 'orgSettings.connectJira.errors.invalidFormat';
 }
 
 export default function ConnectJiraSheet({
@@ -42,6 +43,7 @@ export default function ConnectJiraSheet({
     organization,
     onConnectingChange,
 }: Props) {
+    const { t } = useTranslation();
     const [site, setSite] = useState('');
     const [error, setError] = useState<string>();
     const [processing, setProcessing] = useState(false);
@@ -69,7 +71,7 @@ export default function ConnectJiraSheet({
         event.preventDefault();
 
         const message = jiraSiteError(site);
-        setError(message);
+        setError(message === undefined ? undefined : t(message));
 
         if (message !== undefined) {
             siteInput.current?.focus();
@@ -97,10 +99,9 @@ export default function ConnectJiraSheet({
         <Sheet open={open} onOpenChange={handleOpenChange}>
             <SheetContent className="flex w-full flex-col gap-0 p-0 sm:max-w-md">
                 <SheetHeader className="p-6">
-                    <SheetTitle>Connect Jira</SheetTitle>
+                    <SheetTitle>{t('orgSettings.jira.connect')}</SheetTitle>
                     <SheetDescription>
-                        Sign in with Atlassian to give Chronos read access to
-                        the projects on your Jira site.
+                        {t('orgSettings.connectJira.description')}
                     </SheetDescription>
                 </SheetHeader>
 
@@ -112,8 +113,7 @@ export default function ConnectJiraSheet({
                     <SheetBody>
                         <div className="grid gap-2">
                             <Label htmlFor="connect-jira-site">
-                                Jira site
-                                <span aria-hidden>*</span>
+                                {t('orgSettings.jira.site')} <span aria-hidden>*</span>
                             </Label>
                             <Input
                                 ref={siteInput}
@@ -121,7 +121,7 @@ export default function ConnectJiraSheet({
                                 type="text"
                                 required
                                 autoFocus
-                                placeholder="e.g. yourcompany.atlassian.net"
+                                placeholder={t('orgSettings.connectJira.sitePlaceholder')}
                                 value={site}
                                 onChange={(event) =>
                                     setSite(event.target.value)
@@ -139,7 +139,7 @@ export default function ConnectJiraSheet({
                                     id="connect-jira-site-hint"
                                     className="text-sm text-muted-foreground"
                                 >
-                                    The address your team uses to open Jira.
+                                    {t('orgSettings.connectJira.siteHint')}
                                 </p>
                             )}
                         </div>
@@ -152,13 +152,12 @@ export default function ConnectJiraSheet({
                             disabled={processing}
                             onClick={() => handleOpenChange(false)}
                         >
-                            Cancel
-                        </Button>
+                            {t('common.cancel')} </Button>
                         <Button type="submit" disabled={processing}>
                             {processing && <Spinner />}
                             {processing
-                                ? 'Connecting…'
-                                : 'Continue to Atlassian'}
+                                ? t('orgSettings.jira.connecting')
+                                : t('orgSettings.connectJira.continue')}
                         </Button>
                     </SheetFooter>
                 </form>

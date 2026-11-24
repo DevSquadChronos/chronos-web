@@ -16,26 +16,24 @@ export type IntegrationId =
 
 export type Integration = {
     id: IntegrationId;
-    name: string;
-    description: string;
+    nameKey: string;
+    descriptionKey: string;
     icon: LucideIcon;
     comingSoon: boolean;
 };
 
 export const jira: Integration = {
     id: 'jira',
-    name: 'Jira',
-    description:
-        'Bring in your Jira projects and link each one to the Chronos project it belongs to.',
+    nameKey: 'orgSettings.integrations.items.jira.name',
+    descriptionKey: 'orgSettings.integrations.items.jira.description',
     icon: SquareKanban,
     comingSoon: false,
 };
 
 export const externalApi: Integration = {
     id: 'external-api',
-    name: 'API access',
-    description:
-        'Generate an API key so external systems can read worked hours and idle time, and add PTOs.',
+    nameKey: 'orgSettings.integrations.items.externalApi.name',
+    descriptionKey: 'orgSettings.integrations.items.externalApi.description',
     icon: KeyRound,
     comingSoon: false,
 };
@@ -45,25 +43,23 @@ export const integrations: readonly Integration[] = [
     externalApi,
     {
         id: 'google-calendar',
-        name: 'Google Calendar',
-        description:
-            'Show meetings next to tracked time and turn events into entries.',
+        nameKey: 'orgSettings.integrations.items.googleCalendar.name',
+        descriptionKey:
+            'orgSettings.integrations.items.googleCalendar.description',
         icon: CalendarDays,
         comingSoon: false,
     },
     {
         id: 'slack',
-        name: 'Slack',
-        description:
-            'Send timesheet reminders and approval requests to your workspace.',
+        nameKey: 'orgSettings.integrations.items.slack.name',
+        descriptionKey: 'orgSettings.integrations.items.slack.description',
         icon: MessageSquare,
         comingSoon: true,
     },
     {
         id: 'github',
-        name: 'GitHub',
-        description:
-            'Suggest tasks from pull requests and issues assigned to you.',
+        nameKey: 'orgSettings.integrations.items.github.name',
+        descriptionKey: 'orgSettings.integrations.items.github.description',
         icon: GitBranch,
         comingSoon: true,
     },

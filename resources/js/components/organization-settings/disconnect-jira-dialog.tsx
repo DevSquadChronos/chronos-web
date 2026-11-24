@@ -1,4 +1,5 @@
 import { useForm } from '@inertiajs/react';
+import { useTranslation } from 'react-i18next';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -25,6 +26,7 @@ export default function DisconnectJiraDialog({
     organization,
     site,
 }: Props) {
+    const { t } = useTranslation();
     const { submit, processing } = useForm();
 
     function disconnect() {
@@ -38,14 +40,13 @@ export default function DisconnectJiraDialog({
         <AlertDialog open={open} onOpenChange={onOpenChange}>
             <AlertDialogContent>
                 <AlertDialogHeader>
-                    <AlertDialogTitle>Disconnect Jira?</AlertDialogTitle>
+                    <AlertDialogTitle>{t('orgSettings.jira.disconnectTitle')}</AlertDialogTitle>
                     <AlertDialogDescription>
-                        Chronos stops syncing projects from {site}. You can
-                        connect again at any time.
+                        {t('orgSettings.jira.disconnectDescription', { site })}
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
                     <AlertDialogAction
                         variant="danger"
                         disabled={processing}
@@ -55,8 +56,7 @@ export default function DisconnectJiraDialog({
                         }}
                     >
                         {processing && <Spinner />}
-                        Disconnect
-                    </AlertDialogAction>
+                        {t('misc.disconnect')} </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>
         </AlertDialog>

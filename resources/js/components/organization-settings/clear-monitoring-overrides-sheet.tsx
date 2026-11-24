@@ -1,5 +1,6 @@
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import {
     Sheet,
@@ -37,6 +38,7 @@ export default function ClearMonitoringOverridesSheet({
     screenshotIntervalOptions,
     idleReminderOptions,
 }: Props) {
+    const { t } = useTranslation();
     const [open, setOpen] = useState(false);
 
     const minutesLabel = (
@@ -53,16 +55,16 @@ export default function ClearMonitoringOverridesSheet({
             return minutesLabel(idleReminderOptions, value as number);
         }
 
-        return value ? 'On' : 'Off';
+        return value ? t('misc.on') : t('misc.off');
     };
 
     const labels: Record<FieldKey, string> = {
-        screenshotCapture: 'Screenshot capture',
-        blurScreenshots: 'Blur screenshots',
-        screenshotInterval: 'Screenshot interval',
-        idleReminder: 'Idle reminder after',
-        usbMonitoring: 'USB device monitoring',
-        gitRemoteMonitoring: 'Git remote monitoring',
+        screenshotCapture: t('orgSettings.monitoring.fields.screenshotCapture'),
+        blurScreenshots: t('orgSettings.monitoring.fields.blurScreenshots'),
+        screenshotInterval: t('orgSettings.monitoring.fields.screenshotInterval'),
+        idleReminder: t('orgSettings.monitoring.fields.idleReminder'),
+        usbMonitoring: t('orgSettings.monitoring.fields.usbMonitoring'),
+        gitRemoteMonitoring: t('orgSettings.monitoring.fields.gitRemoteMonitoring'),
     };
 
     const entries = (Object.keys(labels) as FieldKey[])
@@ -88,8 +90,7 @@ export default function ClearMonitoringOverridesSheet({
                 className="text-destructive"
                 onClick={() => setOpen(true)}
             >
-                Clear overrides
-            </Button>
+                {t('misc.clearOverrides')} </Button>
 
             <Sheet open={open} onOpenChange={setOpen}>
                 <SheetContent className="flex w-full flex-col gap-0 p-0 sm:max-w-md">
@@ -98,9 +99,7 @@ export default function ClearMonitoringOverridesSheet({
                             {title}
                         </SheetTitle>
                         <SheetDescription>
-                            Removing these overrides cannot be undone — the
-                            values below are not kept. Each setting will go back
-                            to being inherited.
+                            {t('orgSettings.monitoring.clearOverridesDescription')}
                         </SheetDescription>
                     </SheetHeader>
 
@@ -115,8 +114,7 @@ export default function ClearMonitoringOverridesSheet({
                                         </p>
                                     ) : (
                                         <p className="text-muted-foreground">
-                                            {entry.from} — unchanged, but no
-                                            longer pinned
+                                            {t('orgSettings.monitoring.unchangedNotPinned', { value: entry.from })}
                                         </p>
                                     )}
                                 </li>
@@ -130,8 +128,7 @@ export default function ClearMonitoringOverridesSheet({
                             variant="outline-neutral"
                             onClick={() => setOpen(false)}
                         >
-                            Cancel
-                        </Button>
+                            {t('common.cancel')} </Button>
 
                         <Button
                             type="button"
@@ -143,8 +140,7 @@ export default function ClearMonitoringOverridesSheet({
                                 })
                             }
                         >
-                            Clear overrides
-                        </Button>
+                            {t('misc.clearOverrides')} </Button>
                     </SheetFooter>
                 </SheetContent>
             </Sheet>

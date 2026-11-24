@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Card, CardContent } from '@/components/ui/card';
 import type { Integration } from '@/lib/integrations';
 
@@ -17,6 +18,7 @@ export default function IntegrationCard({
     action,
     meta,
 }: Props) {
+    const { t } = useTranslation();
     const Icon = integration.icon;
 
     return (
@@ -25,9 +27,9 @@ export default function IntegrationCard({
                 <Icon className="size-5 text-foreground" aria-hidden />
 
                 <div className="flex flex-1 flex-col gap-1.5">
-                    <h2 className="font-semibold">{integration.name}</h2>
+                    <h2 className="font-semibold">{t(integration.nameKey)}</h2>
                     <p className="text-sm text-pretty text-muted-foreground">
-                        {integration.description}
+                        {t(integration.descriptionKey)}
                     </p>
                     {meta && (
                         <p className="text-xs text-muted-foreground">{meta}</p>
@@ -38,7 +40,7 @@ export default function IntegrationCard({
                     {connected ? (
                         <span className="flex min-w-0 items-center gap-1.5">
                             <span className="size-1.5 shrink-0 rounded-full bg-emerald-400" />
-                            <span className="shrink-0">Connected</span>
+                            <span className="shrink-0">{t('misc.connected')}</span>
                             {account && (
                                 <span className="truncate text-muted-foreground">
                                     · {account}
@@ -46,7 +48,7 @@ export default function IntegrationCard({
                             )}
                         </span>
                     ) : (
-                        <span>{integration.comingSoon && 'Coming soon'}</span>
+                        <span>{integration.comingSoon && t('misc.comingSoon')}</span>
                     )}
                     {action}
                 </div>

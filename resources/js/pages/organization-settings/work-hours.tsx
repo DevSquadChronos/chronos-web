@@ -1,4 +1,5 @@
 import { Form, Head, router, usePage } from '@inertiajs/react';
+import { useTranslation } from 'react-i18next';
 import WorkHoursController from '@/actions/App/Http/Controllers/Settings/WorkHoursController';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
@@ -7,6 +8,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import UserAvatar from '@/components/user-avatar';
+import { useFormat } from '@/lib/format';
 import type { Organization } from '@/types';
 
 type Member = {
@@ -55,6 +57,8 @@ function MemberRow({
     organization: string;
     workspaceDefault: number;
 }>) {
+    const { t } = useTranslation();
+    const { number } = useFormat();
     const args = { organization, user: member.userId };
 
     return (
@@ -71,8 +75,8 @@ function MemberRow({
                     <p className="text-[13px]/[18px] text-muted-foreground">
                         {member.role} ·{' '}
                         {member.expectedWeeklyHours === null
-                            ? `Workspace default (${workspaceDefault}h)`
-                            : `${member.expectedWeeklyHours}h a week`}
+                            ? t('orgSettings.workHours.workspaceDefault', { hours: number(workspaceDefault) })
+                            : t('orgSettings.workHours.hoursPerWeek', { hours: number(member.expectedWeeklyHours) })}
                     </p>
                 </div>
             </div>
@@ -90,14 +94,14 @@ function MemberRow({
                                 htmlFor={`hours-${member.userId}`}
                                 className="sr-only"
                             >
-                                Expected hours a week for {member.name}
+                                {t('orgSettings.workHours.memberHoursLabel', { name: member.name })}
                             </Label>
                             <HoursInput
                                 id={`hours-${member.userId}`}
                                 defaultValue={
                                     member.expectedWeeklyHours ?? undefined
                                 }
-                                placeholder={String(workspaceDefault)}
+                                placeholder={number(workspaceDefault)}
                             />
                             <InputError
                                 message={errors.expected_weekly_hours}
@@ -108,8 +112,7 @@ function MemberRow({
                             variant="outline"
                             disabled={processing}
                         >
-                            Save
-                        </Button>
+                            {t('common.save')} </Button>
                         {member.expectedWeeklyHours === null ? null : (
                             <Button
                                 type="button"
@@ -124,7 +127,7 @@ function MemberRow({
                                     )
                                 }
                             >
-                                Use default
+                                {t('orgSettings.workHours.useDefault')}
                             </Button>
                         )}
                     </>
@@ -135,6 +138,7 @@ function MemberRow({
 }
 
 export default function WorkHours() {
+    const { t } = useTranslation();
     const {
         expectedWeeklyHours,
         members,
@@ -148,7 +152,7 @@ export default function WorkHours() {
 
     return (
         <>
-            <Head title="Work hours" />
+            <Head title={t('orgSettings.workHours.title')} />
 
             <div className="flex max-w-3xl flex-col gap-4">
                 <Form
@@ -160,20 +164,20 @@ export default function WorkHours() {
                             <CardContent className="space-y-6">
                                 <Heading
                                     variant="small"
-                                    title="Expected hours"
-                                    description="Hours each member is expected to work a week, Monday to Friday. Used for utilization on the Company dashboard."
+                                    title={t('orgSettings.workHours.expectedHours')}
+                                    description={t('orgSettings.workHours.expectedHoursDescription')}
                                 />
                                 <div className="flex flex-wrap items-end gap-3">
                                     <div className="grid gap-2">
                                         <Label htmlFor="expected_weekly_hours">
-                                            Workspace default (hours a week)
+                                            {t('orgSettings.workHours.workspaceDefaultLabel')}
                                         </Label>
                                         <HoursInput
                                             id="expected_weekly_hours"
                                             defaultValue={expectedWeeklyHours}
                                         />
                                     </div>
-                                    <Button disabled={processing}>Save</Button>
+                                    <Button disabled={processing}>{t('common.save')}</Button>
                                 </div>
                                 <InputError
                                     message={errors.expected_weekly_hours}
@@ -187,8 +191,8 @@ export default function WorkHours() {
                     <CardContent className="space-y-4">
                         <Heading
                             variant="small"
-                            title="Per member"
-                            description="Override the default for part-time or reduced-hours members."
+                            title={t('orgSettings.workHours.perMember')}
+                            description={t('orgSettings.workHours.perMemberDescription')}
                         />
                         <ul className="divide-y divide-divider">
                             {members.map((member) => (
