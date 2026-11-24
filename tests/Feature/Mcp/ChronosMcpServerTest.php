@@ -3,6 +3,7 @@
 declare(strict_types = 1);
 
 use App\Models\User;
+use Laravel\Fortify\Fortify;
 
 use function Pest\Laravel\getJson;
 
@@ -56,6 +57,25 @@ test('a deactivated member gets a 404 even with a valid token', function (): voi
     $organization->users()->updateExistingPivot($member->id, ['deactivated_at' => now()]);
 
     mcpRequest($organization, $token, 'tools/list')->assertNotFound();
+});
+
+test('an mcp token stops working when the organization starts requiring two-factor, until the person turns it on', function (): void {
+    $owner        = User::factory()->withOrganization()->create();
+    $organization = $owner->currentOrganization;
+    $token        = mcpTokenFor($owner, $organization);
+
+    $organization->forceFill(['two_factor_required_at' => now()])->save();
+
+    mcpRequest($organization, $token, 'tools/list')
+        ->assertForbidden()
+        ->assertJsonPath('message', 'This token cannot access this Chronos organization through MCP.');
+
+    $owner->forceFill([
+        'two_factor_secret'       => Fortify::currentEncrypter()->encrypt('JBSWY3DPEHPK3PXP'),
+        'two_factor_confirmed_at' => now(),
+    ])->save();
+
+    mcpRequest($organization, $token, 'tools/list')->assertOk();
 });
 
 test('an mcp token cannot call the desktop api', function (): void {

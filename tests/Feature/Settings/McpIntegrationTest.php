@@ -146,6 +146,8 @@ test('an expired token is shown as no token and the card shows when it expires',
 });
 
 test('the card hides a token as soon as the sanctum guard would refuse it', function (): void {
+    $this->freezeSecond();
+
     $owner        = User::factory()->withOrganization()->create();
     $organization = $owner->currentOrganization;
 

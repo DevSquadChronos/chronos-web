@@ -47,20 +47,21 @@ class EnsureMcpOrganizationToken
     }
 
     /**
-     * An OAuth connection is approved outside any organization, so it has to
-     * respect the organization's two-factor requirement here, as the MCP
-     * token does when it is created. The first organization it reaches is the
-     * only one it works in.
+     * Both tokens follow the organization's two-factor requirement, even one
+     * turned on after the token was created. An OAuth connection works only in
+     * the first organization it reaches.
      */
     private function tokenCanAccess(User $user, Organization $organization): bool
     {
+        if ($organization->requiresTwoFactor() && !$user->hasEnabledTwoFactorAuthentication()) {
+            return false;
+        }
+
         /** @var AccessToken<mixed>|PersonalAccessToken $token */
         $token = $user->currentAccessToken();
 
         if ($token instanceof AccessToken) {
-            return $token->can(Registrar::OAUTH_SCOPE)
-                && (!$organization->requiresTwoFactor() || $user->hasEnabledTwoFactorAuthentication())
-                && $this->connectionWorksIn($user, $token, $organization);
+            return $token->can(Registrar::OAUTH_SCOPE) && $this->connectionWorksIn($user, $token, $organization);
         }
 
         return $token->cant('*') && $token->can(McpToken::abilityFor($organization));
