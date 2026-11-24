@@ -11,6 +11,7 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import { cn } from '@/lib/utils';
 import type {
     SecurityEventRow as SecurityEvent,
     SecurityFilters,
@@ -65,12 +66,20 @@ function SortableHead({
             <button
                 type="button"
                 onClick={() => onSort(column)}
-                className="-mx-1 inline-flex items-center gap-1 rounded-sm px-1 py-0.5 whitespace-nowrap uppercase transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                className={cn(
+                    '-mx-1 inline-flex items-center gap-1 rounded-[2px] px-1 py-0.5 whitespace-nowrap uppercase transition-colors hover:text-white focus-visible:ring-2 focus-visible:ring-electric focus-visible:outline-none dark:hover:text-white',
+                    isActive
+                        ? 'text-white dark:text-[#f2f0f7]'
+                        : 'text-[#e7e3f0] dark:text-[#f2f0f7]',
+                )}
             >
                 {label}
                 <SortIcon
                     aria-hidden="true"
-                    className={isActive ? 'size-3' : 'size-3 opacity-60'}
+                    className={cn(
+                        'size-3',
+                        !isActive && 'text-[#9ea4ba] dark:text-thistle',
+                    )}
                 />
             </button>
         </TableHead>
