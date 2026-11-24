@@ -1,4 +1,5 @@
 import { Trash2 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import UserAvatar from '@/components/user-avatar';
 import type { ProjectMember } from '@/types/projects';
@@ -14,8 +15,14 @@ export default function ProjectMembersList({
     canRemove,
     onRemove,
 }: Props) {
+    const { t } = useTranslation();
+
     if (members.length === 0) {
-        return <p className="text-sm text-muted-foreground">No members yet.</p>;
+        return (
+            <p className="text-sm text-muted-foreground">
+                {t('projects.members.empty')}
+            </p>
+        );
     }
 
     return (
@@ -47,7 +54,9 @@ export default function ProjectMembersList({
                                 >
                                     <Trash2 className="text-slate-400" />
                                     <span className="sr-only">
-                                        {`Remove ${member.name}`}
+                                        {t('projects.members.removeLabel', {
+                                            name: member.name,
+                                        })}
                                     </span>
                                 </Button>
                             )}

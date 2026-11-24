@@ -1,4 +1,5 @@
 import { Form } from '@inertiajs/react';
+import { useTranslation } from 'react-i18next';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -27,14 +28,15 @@ export default function CreateProjectSheet({
     onOpenChange,
     organization,
 }: Props) {
+    const { t } = useTranslation();
+
     return (
         <Sheet open={open} onOpenChange={onOpenChange}>
             <SheetContent className="flex w-full flex-col gap-0 p-0 sm:max-w-md">
                 <SheetHeader className="p-6">
-                    <SheetTitle>New project</SheetTitle>
+                    <SheetTitle>{t('projects.newProject')}</SheetTitle>
                     <SheetDescription>
-                        Name it something your team will recognize. You can add
-                        members and tasks after.
+                        {t('projects.create.description')}
                     </SheetDescription>
                 </SheetHeader>
 
@@ -50,7 +52,7 @@ export default function CreateProjectSheet({
                             <SheetBody>
                                 <div className="grid gap-2">
                                     <Label htmlFor="create-project-name">
-                                        Project name
+                                        {t('projects.form.name')}
                                     </Label>
                                     <Input
                                         id="create-project-name"
@@ -59,7 +61,9 @@ export default function CreateProjectSheet({
                                         required
                                         autoFocus
                                         name="name"
-                                        placeholder="Project..."
+                                        placeholder={t(
+                                            'projects.form.namePlaceholder',
+                                        )}
                                         aria-invalid={Boolean(errors.name)}
                                     />
                                     <InputError message={errors.name} />
@@ -67,9 +71,9 @@ export default function CreateProjectSheet({
 
                                 <div className="grid gap-2">
                                     <Label htmlFor="create-project-description">
-                                        Description
+                                        {t('projects.form.description')}
                                         <span className="font-normal text-muted-foreground">
-                                            Optional
+                                            {t('projects.form.optional')}
                                         </span>
                                     </Label>
                                     <Textarea
@@ -78,7 +82,9 @@ export default function CreateProjectSheet({
                                         name="description"
                                         rows={5}
                                         className="field-sizing-fixed h-32 resize-none"
-                                        placeholder="What is this project for?"
+                                        placeholder={t(
+                                            'projects.form.descriptionPlaceholder',
+                                        )}
                                         aria-invalid={Boolean(
                                             errors.description,
                                         )}
@@ -93,11 +99,11 @@ export default function CreateProjectSheet({
                                     variant="outline-neutral"
                                     onClick={() => onOpenChange(false)}
                                 >
-                                    Cancel
+                                    {t('common.cancel')}
                                 </Button>
                                 <Button type="submit">
                                     {processing && <Spinner />}
-                                    Create project
+                                    {t('projects.create.submit')}
                                 </Button>
                             </SheetFooter>
                         </>

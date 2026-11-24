@@ -1,4 +1,5 @@
 import { Form } from '@inertiajs/react';
+import { useTranslation } from 'react-i18next';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -30,14 +31,15 @@ export default function EditProjectSheet({
     organization,
     project,
 }: Props) {
+    const { t } = useTranslation();
+
     return (
         <Sheet open={open} onOpenChange={onOpenChange}>
             <SheetContent className="flex w-full flex-col gap-0 p-0 sm:max-w-md">
                 <SheetHeader className="p-6">
-                    <SheetTitle>Edit project</SheetTitle>
+                    <SheetTitle>{t('projects.actions.edit')}</SheetTitle>
                     <SheetDescription>
-                        Update the name and description. Everyone in the
-                        organization sees these changes.
+                        {t('projects.edit.description')}
                     </SheetDescription>
                 </SheetHeader>
 
@@ -56,7 +58,7 @@ export default function EditProjectSheet({
                             <SheetBody>
                                 <div className="grid gap-2">
                                     <Label htmlFor="edit-project-name">
-                                        Project name
+                                        {t('projects.form.name')}
                                     </Label>
                                     <Input
                                         id="edit-project-name"
@@ -73,9 +75,9 @@ export default function EditProjectSheet({
 
                                 <div className="grid gap-2">
                                     <Label htmlFor="edit-project-description">
-                                        Description
+                                        {t('projects.form.description')}
                                         <span className="font-normal text-muted-foreground">
-                                            Optional
+                                            {t('projects.form.optional')}
                                         </span>
                                     </Label>
                                     <Textarea
@@ -84,7 +86,9 @@ export default function EditProjectSheet({
                                         name="description"
                                         rows={5}
                                         className="field-sizing-fixed h-32 resize-none"
-                                        placeholder="What is this project for?"
+                                        placeholder={t(
+                                            'projects.form.descriptionPlaceholder',
+                                        )}
                                         defaultValue={project.description ?? ''}
                                         aria-invalid={Boolean(
                                             errors.description,
@@ -100,11 +104,11 @@ export default function EditProjectSheet({
                                     variant="outline-neutral"
                                     onClick={() => onOpenChange(false)}
                                 >
-                                    Cancel
+                                    {t('common.cancel')}
                                 </Button>
                                 <Button type="submit">
                                     {processing && <Spinner />}
-                                    Save changes
+                                    {t('projects.form.saveChanges')}
                                 </Button>
                             </SheetFooter>
                         </>

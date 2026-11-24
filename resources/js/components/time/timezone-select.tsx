@@ -1,6 +1,7 @@
 import { router } from '@inertiajs/react';
 import { CheckIcon, ChevronsUpDownIcon, GlobeIcon } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
     Command,
     CommandEmpty,
@@ -39,6 +40,7 @@ export default function TimezoneSelect({
     readOnly = false,
     className,
 }: Props) {
+    const { t } = useTranslation();
     const [open, setOpen] = useState(false);
     const portalContainer = usePortalContainer();
 
@@ -62,7 +64,7 @@ export default function TimezoneSelect({
     if (readOnly) {
         return (
             <span
-                aria-label="Time zone of the member being viewed"
+                aria-label={t('time.timezone.viewedMember')}
                 className="select select-sm max-w-64 cursor-not-allowed border-slate-200 bg-slate-50 text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400"
             >
                 <GlobeIcon className="size-4 shrink-0 text-slate-400" />
@@ -80,7 +82,7 @@ export default function TimezoneSelect({
                     data-size="sm"
                     role="combobox"
                     aria-expanded={open}
-                    aria-label="Time zone"
+                    aria-label={t('time.timezone.label')}
                     className={cn(
                         'select select-sm max-w-64 justify-between font-normal',
                         className,
@@ -102,9 +104,9 @@ export default function TimezoneSelect({
                 className="w-80 p-0"
             >
                 <Command filter={matchesSearch}>
-                    <CommandInput placeholder="Search by city or time zone" />
+                    <CommandInput placeholder={t('time.timezone.search')} />
                     <CommandList>
-                        <CommandEmpty>No time zone found.</CommandEmpty>
+                        <CommandEmpty>{t('time.timezone.empty')}</CommandEmpty>
                         <CommandGroup>
                             {options.map((option) => (
                                 <CommandItem
@@ -118,7 +120,7 @@ export default function TimezoneSelect({
                                         {option.value === browserTimezone && (
                                             <span className="text-slate-400 dark:text-slate-500">
                                                 {' '}
-                                                (yours)
+                                                {t('time.timezone.yours')}
                                             </span>
                                         )}
                                     </span>

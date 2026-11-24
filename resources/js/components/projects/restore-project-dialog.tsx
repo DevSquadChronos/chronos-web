@@ -1,4 +1,5 @@
 import { useForm } from '@inertiajs/react';
+import { useTranslation } from 'react-i18next';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -26,6 +27,7 @@ export default function RestoreProjectDialog({
     organization,
     project,
 }: Props) {
+    const { t } = useTranslation();
     const { submit, processing } = useForm();
 
     function restore() {
@@ -46,15 +48,17 @@ export default function RestoreProjectDialog({
         <AlertDialog open={open} onOpenChange={onOpenChange}>
             <AlertDialogContent>
                 <AlertDialogHeader>
-                    <AlertDialogTitle>Restore this project?</AlertDialogTitle>
+                    <AlertDialogTitle>
+                        {t('projects.restore.title')}
+                    </AlertDialogTitle>
                     <AlertDialogDescription>
-                        {project.name} moves back to the active tab and shows up
-                        again where people pick a project. Everyone who was on
-                        it keeps their access.
+                        {t('projects.restore.description', {
+                            name: project.name,
+                        })}
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
                     <AlertDialogAction
                         disabled={processing}
                         onClick={(event) => {
@@ -63,7 +67,7 @@ export default function RestoreProjectDialog({
                         }}
                     >
                         {processing && <Spinner />}
-                        Restore project
+                        {t('projects.actions.restore')}
                     </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>

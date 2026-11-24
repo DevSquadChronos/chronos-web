@@ -1,4 +1,5 @@
 import { useForm } from '@inertiajs/react';
+import { useTranslation } from 'react-i18next';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -26,6 +27,7 @@ export default function ArchiveProjectDialog({
     organization,
     project,
 }: Props) {
+    const { t } = useTranslation();
     const { submit, processing } = useForm();
 
     function archive() {
@@ -46,15 +48,17 @@ export default function ArchiveProjectDialog({
         <AlertDialog open={open} onOpenChange={onOpenChange}>
             <AlertDialogContent>
                 <AlertDialogHeader>
-                    <AlertDialogTitle>Archive this project?</AlertDialogTitle>
+                    <AlertDialogTitle>
+                        {t('projects.archive.title')}
+                    </AlertDialogTitle>
                     <AlertDialogDescription>
-                        {project.name} moves to the archived tab and stops
-                        showing up where people pick a project. Its tasks and
-                        time entries are kept.
+                        {t('projects.archive.description', {
+                            name: project.name,
+                        })}
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
                     <AlertDialogAction
                         disabled={processing}
                         onClick={(event) => {
@@ -63,7 +67,7 @@ export default function ArchiveProjectDialog({
                         }}
                     >
                         {processing && <Spinner />}
-                        Archive project
+                        {t('projects.actions.archive')}
                     </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>

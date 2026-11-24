@@ -1,4 +1,5 @@
 import { FolderKanban } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 
@@ -7,6 +8,8 @@ type Props = {
 };
 
 export default function ProjectsEmptyState({ onCreate }: Props) {
+    const { t } = useTranslation();
+
     return (
         <Card>
             <CardContent>
@@ -14,10 +17,11 @@ export default function ProjectsEmptyState({ onCreate }: Props) {
                     <div className="mb-1.5 flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
                         <FolderKanban className="size-5" />
                     </div>
-                    <p className="font-semibold">No projects yet</p>
+                    <p className="font-semibold">
+                        {t('projects.empty.noProjects')}
+                    </p>
                     <p className="max-w-sm text-sm text-muted-foreground">
-                        Create your first project to give the team something to
-                        track time against.
+                        {t('projects.empty.createFirst')}
                     </p>
                     <Button
                         variant="outline"
@@ -25,7 +29,7 @@ export default function ProjectsEmptyState({ onCreate }: Props) {
                         className="mt-3"
                         onClick={onCreate}
                     >
-                        New project
+                        {t('projects.newProject')}
                     </Button>
                 </div>
             </CardContent>

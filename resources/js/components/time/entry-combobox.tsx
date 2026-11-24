@@ -1,5 +1,6 @@
 import { CheckIcon, ChevronDownIcon, PlusIcon } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import TruncatedText from '@/components/truncated-text';
 import {
     Command,
@@ -47,6 +48,7 @@ export default function EntryCombobox({
     invalid = false,
     ariaLabel,
 }: Props) {
+    const { t } = useTranslation();
     const [open, setOpen] = useState(false);
     const [search, setSearch] = useState('');
     const portalContainer = usePortalContainer();
@@ -138,7 +140,9 @@ export default function EntryCombobox({
                                     <PlusIcon className="size-4" />
                                     <span className="truncate">
                                         {createLabel?.(trimmed) ??
-                                            `Create "${trimmed}"`}
+                                            t('time.entryCombobox.create', {
+                                                value: trimmed,
+                                            })}
                                     </span>
                                 </CommandItem>
                             </CommandGroup>

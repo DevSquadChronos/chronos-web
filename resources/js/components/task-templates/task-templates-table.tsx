@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { Eye, MoreHorizontal, Pencil, Search, Trash2 } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import PaginationFooter from '@/components/pagination-footer';
 import SortableDateHeader from '@/components/sortable-date-header';
@@ -27,6 +28,7 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
+import { useFormat } from '@/lib/format';
 import { nextSortDirection, updateQuery } from '@/lib/query-string';
 import { edit, show } from '@/routes/task-templates';
 import type { Paginator } from '@/types/pagination';
@@ -54,6 +56,8 @@ export default function TaskTemplatesTable({
     filters,
     organization,
 }: Props) {
+    const { t } = useTranslation();
+    const { date } = useFormat();
     const [search, setSearch] = useDebouncedValue(
         filters.search ?? '',
         (value) =>
@@ -90,7 +94,7 @@ export default function TaskTemplatesTable({
             setEditing(data);
         } catch (error) {
             console.error(error);
-            toast.error('Could not open the template for editing.');
+            toast.error(t('taskTemplates.table.openEditError'));
         } finally {
             setLoadingEditId(null);
         }
@@ -109,7 +113,7 @@ export default function TaskTemplatesTable({
                 <Input
                     size="sm"
                     icon={<Search />}
-                    placeholder="Search task templates…"
+                    placeholder={t('taskTemplates.table.searchPlaceholder')}
                     value={search}
                     onChange={(event) => setSearch(event.target.value)}
                     className="w-full @min-[640px]:w-64 @min-[640px]:shrink-0"
@@ -126,11 +130,11 @@ export default function TaskTemplatesTable({
             >
                 <TableHeader>
                     <TableRow>
-                        <TableHead>Name</TableHead>
-                        <TableHead>Description</TableHead>
-                        <TableHead>Tasks</TableHead>
+                        <TableHead>{t('common.name')}</TableHead>
+                        <TableHead>{t('taskTemplates.table.description')}</TableHead>
+                        <TableHead>{t('taskTemplates.sections.tasks')}</TableHead>
                         <SortableDateHeader
-                            label="Created"
+                            label={t('taskTemplates.table.created')}
                             direction={filters.sort}
                             onToggle={toggleSort}
                         />
@@ -141,8 +145,8 @@ export default function TaskTemplatesTable({
                     {taskTemplates.data.length === 0 ? (
                         <TableEmpty colSpan={COLUMN_COUNT}>
                             {filters.search
-                                ? 'No task templates match this search.'
-                                : 'No task templates yet.'}
+                                ? t('taskTemplates.table.noMatches')
+                                : t('taskTemplates.table.empty')}
                         </TableEmpty>
                     ) : (
                         taskTemplates.data.map((taskTemplate) => (
@@ -160,11 +164,16 @@ export default function TaskTemplatesTable({
                                     />
                                 </TableCell>
                                 <TableCell className="text-muted-foreground">
-                                    {taskTemplate.taskCount} task
-                                    {taskTemplate.taskCount === 1 ? '' : 's'}
+                                    {t('taskTemplates.taskCount', {
+                                        count: taskTemplate.taskCount,
+                                    })}
                                 </TableCell>
                                 <TableCell className="text-muted-foreground">
-                                    {taskTemplate.createdAt}
+                                    {taskTemplate.createdAt === null
+                                        ? null
+                                        : date(taskTemplate.createdAt, {
+                                              dateStyle: 'medium',
+                                          })}
                                 </TableCell>
                                 <TableCell className="text-right">
                                     <DropdownMenu>
@@ -176,7 +185,9 @@ export default function TaskTemplatesTable({
                                             >
                                                 <MoreHorizontal />
                                                 <span className="sr-only">
-                                                    {`Open actions for ${taskTemplate.name}`}
+                                                    {t('taskTemplates.table.openActions', {
+                                                        name: taskTemplate.name,
+                                                    })}
                                                 </span>
                                             </Button>
                                         </DropdownMenuTrigger>
@@ -191,7 +202,7 @@ export default function TaskTemplatesTable({
                                             >
                                                 <DropdownMenuItem>
                                                     <Eye />
-                                                    View template
+                                                    {t('taskTemplates.actions.view')}
                                                 </DropdownMenuItem>
                                             </Link>
                                             <DropdownMenuItem
@@ -209,7 +220,7 @@ export default function TaskTemplatesTable({
                                                 ) : (
                                                     <Pencil />
                                                 )}
-                                                Edit template
+                                                {t('taskTemplates.actions.edit')}
                                             </DropdownMenuItem>
                                             <DropdownMenuSeparator />
                                             <DropdownMenuItem
@@ -219,7 +230,7 @@ export default function TaskTemplatesTable({
                                                 }
                                             >
                                                 <Trash2 />
-                                                Delete template
+                                                {t('taskTemplates.actions.delete')}
                                             </DropdownMenuItem>
                                         </DropdownMenuContent>
                                     </DropdownMenu>

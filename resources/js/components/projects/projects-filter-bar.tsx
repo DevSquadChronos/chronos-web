@@ -1,5 +1,6 @@
 import { Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Combobox, MultiCombobox } from '@/components/ui/combobox';
 import type { ComboboxOption } from '@/components/ui/combobox';
 import { Input } from '@/components/ui/input';
@@ -41,6 +42,7 @@ export default function ProjectsFilterBar({
     managerOptions,
     onFilterChange,
 }: Props) {
+    const { t } = useTranslation();
     const [search, setSearch] = useDebouncedValue(
         filters.search ?? '',
         (value) => {
@@ -72,12 +74,15 @@ export default function ProjectsFilterBar({
     return (
         <div className="flex w-full flex-col gap-3 @min-[640px]:w-auto @min-[640px]:flex-row @min-[640px]:flex-wrap @min-[640px]:items-center">
             <Combobox
-                label="Manager"
-                allLabel="Any manager"
-                placeholder="Manager"
+                label={t('projects.filters.manager')}
+                allLabel={t('projects.filters.anyManager')}
+                placeholder={t('projects.filters.manager')}
                 value={filters.manager}
                 groups={[
-                    { heading: 'Managers', options: managerComboboxOptions },
+                    {
+                        heading: t('projects.filters.managers'),
+                        options: managerComboboxOptions,
+                    },
                 ]}
                 onChange={(value) => onFilterChange('manager', value)}
                 size="sm"
@@ -88,8 +93,8 @@ export default function ProjectsFilterBar({
             />
 
             <MultiCombobox
-                label="Members"
-                placeholder="Members"
+                label={t('projects.filters.members')}
+                placeholder={t('projects.filters.members')}
                 value={filters.members}
                 options={memberComboboxOptions}
                 onChange={(value) => onFilterChange('members', value)}
@@ -103,8 +108,8 @@ export default function ProjectsFilterBar({
             <Input
                 size="sm"
                 icon={<Search />}
-                placeholder="Search projects"
-                aria-label="Search projects"
+                placeholder={t('projects.filters.search')}
+                aria-label={t('projects.filters.search')}
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 className="w-full font-medium @min-[640px]:w-[260px] @min-[640px]:shrink-0"

@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { ComboboxGroup, ComboboxOption } from '@/components/ui/combobox';
 import { Combobox } from '@/components/ui/combobox';
 import UserAvatar from '@/components/user-avatar';
@@ -38,25 +39,26 @@ export default function MemberSelect({
     className,
     triggerIcon,
 }: Props) {
+    const { t } = useTranslation();
     const groups: ComboboxGroup[] = useMemo(
         () =>
             [
                 {
-                    heading: 'Active',
+                    heading: t('time.members.active'),
                     options: members.active.map(toComboboxOption),
                 },
                 {
-                    heading: 'Deactivated',
+                    heading: t('time.members.deactivated'),
                     options: members.deactivated.map(toComboboxOption),
                 },
             ].filter((group) => group.options.length > 0),
-        [members],
+        [members, t],
     );
 
     return (
         <Combobox
-            label="Member"
-            allLabel="My own time"
+            label={t('time.members.label')}
+            allLabel={t('time.members.mine')}
             size="sm"
             className={className}
             triggerIcon={triggerIcon}

@@ -1,6 +1,6 @@
 import { DEFAULT_LOCALE_TAG } from '@/lib/format';
 
-/** Two-letter weekday labels, Sunday first, in the given locale tag. */
+/** Three-letter weekday labels, Sunday first, in the given locale tag. */
 export const weekdayLabels = (
     locale: string = DEFAULT_LOCALE_TAG,
 ): { day: number; label: string }[] =>
@@ -14,7 +14,7 @@ export const weekdayLabels = (
 
         return {
             day,
-            label: name.charAt(0).toUpperCase() + name.charAt(1),
+            label: name.charAt(0).toUpperCase() + name.slice(1, 3),
         };
     });
 

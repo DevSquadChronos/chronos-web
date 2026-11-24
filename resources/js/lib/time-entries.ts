@@ -9,6 +9,10 @@ export function formatDuration(
     return formatLocaleDuration(seconds, locale, 'compact');
 }
 
+/**
+ * Locale-independent 24h `HH:mm` machine clock, used for comparisons and
+ * drafts. It is not user-facing text; use `formatTime` for display.
+ */
 export function formatClock(instant: string | null, timezone: string): string {
     if (instant === null) {
         return '—';
@@ -24,7 +28,16 @@ export function formatClock(instant: string | null, timezone: string): string {
 
 export type TimeFormat = '12h' | '24h';
 
-export const EDIT_TIME_FORMAT: TimeFormat = '12h';
+/**
+ * Display format for a locale: 12h for English, 24h for every other app
+ * locale (pt and es). The 12h markers stay English so `parseClock` keeps
+ * reading the typed period.
+ */
+export function timeFormatFor(
+    locale: string = DEFAULT_LOCALE_TAG,
+): TimeFormat {
+    return locale.toLowerCase().startsWith('en') ? '12h' : '24h';
+}
 
 const LAST_CLOCK_MINUTES = 23 * 60 + 45;
 

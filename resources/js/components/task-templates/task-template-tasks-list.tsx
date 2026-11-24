@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import TruncatedText from '@/components/truncated-text';
 import type { TaskTemplateTask } from '@/types/task-templates';
 
@@ -6,8 +7,14 @@ type Props = {
 };
 
 export default function TaskTemplateTasksList({ tasks }: Props) {
+    const { t } = useTranslation();
+
     if (tasks.length === 0) {
-        return <p className="text-sm text-muted-foreground">No tasks yet.</p>;
+        return (
+            <p className="text-sm text-muted-foreground">
+                {t('taskTemplates.tasks.empty')}
+            </p>
+        );
     }
 
     return (
@@ -23,7 +30,10 @@ export default function TaskTemplateTasksList({ tasks }: Props) {
                             className="truncate text-sm font-medium"
                         />
                         <TruncatedText
-                            text={task.description ?? 'No description.'}
+                            text={
+                                task.description ??
+                                t('taskTemplates.noDescription')
+                            }
                             className="truncate text-sm text-muted-foreground"
                         />
                     </div>

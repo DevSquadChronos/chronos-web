@@ -1,6 +1,7 @@
 import { ChevronUpIcon, ClockIcon } from 'lucide-react';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Input } from '@/components/ui/input';
 import {
     Popover,
@@ -8,6 +9,7 @@ import {
     PopoverContent,
 } from '@/components/ui/popover';
 import { usePortalContainer } from '@/hooks/use-portal-container';
+import { useFormat } from '@/lib/format';
 import {
     clockMinutes,
     formatClock,
@@ -45,17 +47,6 @@ type Props = Readonly<{
     earliest?: string;
     latest?: string;
 }>;
-
-function durationHint(minutes: number): string {
-    const hours = Math.floor(minutes / 60);
-    const rest = String(minutes % 60).padStart(2, '0');
-
-    if (hours === 0) {
-        return `${minutes}m`;
-    }
-
-    return minutes % 60 === 0 ? `${hours}h` : `${hours}h ${rest}m`;
-}
 
 function optionsBetween(
     earliest: string | null,
@@ -116,6 +107,8 @@ export default function ClockInput({
     earliest,
     latest: latestAllowed,
 }: Props) {
+    const { t } = useTranslation();
+    const { duration } = useFormat();
     const [open, setOpen] = useState(false);
     const [highlighted, setHighlighted] = useState(DEFAULT_CLOCK);
     const [text, setText] = useState(() => displayOf(value, format));
@@ -260,9 +253,16 @@ export default function ClockInput({
             return null;
         }
 
-        return minutes > anchorMinutes
-            ? durationHint(minutes - anchorMinutes)
-            : null;
+        if (minutes <= anchorMinutes) {
+            return null;
+        }
+
+        const elapsed = minutes - anchorMinutes;
+
+        return duration(
+            elapsed * 60,
+            elapsed % 60 === 0 ? 'compact' : 'dashboard',
+        );
     };
 
     return (
@@ -372,8 +372,8 @@ export default function ClockInput({
                     aria-hidden="true"
                     className="flex justify-between gap-2 border-t border-divider px-3 py-2 text-xs text-muted-foreground"
                 >
-                    <span>↑ ↓ move · Enter pick</span>
-                    <span>Esc close</span>
+                    <span>{t('time.clock.navigationHint')}</span>
+                    <span>{t('time.clock.closeHint')}</span>
                 </div>
             </PopoverContent>
         </Popover>
