@@ -1,4 +1,5 @@
 import { Head, usePage } from '@inertiajs/react';
+import { useTranslation } from 'react-i18next';
 import { ShieldCheck } from 'lucide-react';
 import DashboardHeader from '@/components/dashboard/dashboard-header';
 import SectionCard, {
@@ -25,6 +26,7 @@ import {
     formatPeriodLabel,
     screencastsPeriodQuery,
 } from '@/lib/dashboard';
+import { useFormat } from '@/lib/format';
 import { team as teamDashboard } from '@/routes/dashboard';
 import { exportMethod as teamExport } from '@/routes/dashboard/team';
 import { index as projectsIndex } from '@/routes/projects';
@@ -38,6 +40,8 @@ type PageProps = TeamDashboardPageProps & {
 };
 
 export default function TeamDashboard() {
+    const { t } = useTranslation();
+    const { locale } = useFormat();
     const {
         organizations,
         currentOrganizationId,
@@ -56,7 +60,12 @@ export default function TeamDashboard() {
         organizations.find(
             (candidate) => candidate.id === currentOrganizationId,
         )?.slug ?? '';
-    const periodLabel = formatPeriodLabel(period, window);
+    const periodLabel = formatPeriodLabel(
+        period,
+        window,
+        { today: t('common.today'), yesterday: t('common.yesterday') },
+        locale,
+    );
     const peoplePart =
         filters.people.length === 0
             ? 'All people'

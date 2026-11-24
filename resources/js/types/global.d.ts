@@ -34,6 +34,8 @@ declare module '@inertiajs/core' {
             impersonating: boolean;
             notificationsCount: number;
             sidebarOpen: boolean;
+            locale: 'en' | 'pt' | 'es';
+            availableLocales: { value: 'en' | 'pt' | 'es'; label: string }[];
             [key: string]: unknown;
         };
     }

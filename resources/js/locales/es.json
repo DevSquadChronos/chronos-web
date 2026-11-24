@@ -1,0 +1,58 @@
+{
+    "common": {
+        "loading": "Cargando…",
+        "save": "Guardar",
+        "cancel": "Cancelar",
+        "close": "Cerrar",
+        "delete": "Eliminar",
+        "edit": "Editar",
+        "create": "Crear",
+        "add": "Añadir",
+        "remove": "Quitar",
+        "search": "Buscar",
+        "back": "Volver",
+        "next": "Siguiente",
+        "previous": "Anterior",
+        "confirm": "Confirmar",
+        "apply": "Aplicar",
+        "clear": "Borrar",
+        "reset": "Restablecer",
+        "yes": "Sí",
+        "no": "No",
+        "none": "Ninguno",
+        "all": "Todos",
+        "noResults": "Sin resultados",
+        "error": "Error",
+        "retry": "Reintentar",
+        "copy": "Copiar",
+        "copied": "Copiado",
+        "download": "Descargar",
+        "upload": "Subir",
+        "actions": "Acciones",
+        "name": "Nombre",
+        "email": "Correo electrónico",
+        "status": "Estado",
+        "role": "Rol",
+        "today": "Hoy",
+        "yesterday": "Ayer",
+        "somethingWentWrong": "Algo salió mal. Recarga la página.",
+        "period": {
+            "today": "Hoy",
+            "yesterday": "Ayer",
+            "past7Days": "Últimos 7 días",
+            "past30Days": "Últimos 30 días",
+            "dateRange": "Rango de fechas",
+            "thisWeek": "Esta semana",
+            "thisMonth": "Este mes",
+            "last30Days": "Últimos 30 días",
+            "customRange": "Rango personalizado"
+        }
+    },
+    "settings": {
+        "language": {
+            "tab": "Idioma",
+            "title": "Configuración de idioma",
+            "description": "Elige el idioma que se usa en todo el portal. La app de escritorio usa la misma configuración."
+        }
+    }
+}

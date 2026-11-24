@@ -1,4 +1,22 @@
-export const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+import { DEFAULT_LOCALE_TAG } from '@/lib/format';
+
+/** Two-letter weekday labels, Sunday first, in the given locale tag. */
+export const weekdayLabels = (
+    locale: string = DEFAULT_LOCALE_TAG,
+): { day: number; label: string }[] =>
+    Array.from({ length: 7 }, (_, day) => {
+        const name = new Intl.DateTimeFormat(locale, {
+            weekday: 'short',
+            timeZone: 'UTC',
+        })
+            .format(new Date(Date.UTC(2023, 0, 1 + day)))
+            .replace('.', '');
+
+        return {
+            day,
+            label: name.charAt(0).toUpperCase() + name.charAt(1),
+        };
+    });
 
 const pad = (value: number): string => value.toString().padStart(2, '0');
 
@@ -11,10 +29,13 @@ export const shiftMonth = (month: string, months: number): string => {
     return `${shifted.getUTCFullYear()}-${pad(shifted.getUTCMonth() + 1)}`;
 };
 
-export const monthLabel = (month: string): string => {
+export const monthLabel = (
+    month: string,
+    locale: string = DEFAULT_LOCALE_TAG,
+): string => {
     const [year, index] = month.split('-').map(Number);
 
-    return new Intl.DateTimeFormat('en-US', {
+    return new Intl.DateTimeFormat(locale, {
         month: 'long',
         year: 'numeric',
         timeZone: 'UTC',
@@ -53,27 +74,18 @@ export const formatDateRange = (
     rangeStart: string,
     rangeEnd: string,
     withYear = true,
+    locale: string = DEFAULT_LOCALE_TAG,
 ): string => {
+    const format = new Intl.DateTimeFormat(locale, {
+        month: 'short',
+        day: 'numeric',
+        year: withYear ? 'numeric' : undefined,
+        timeZone: 'UTC',
+    });
     const start = new Date(`${rangeStart}T00:00:00Z`);
     const end = new Date(`${rangeEnd}T00:00:00Z`);
-    const sameMonth =
-        start.getUTCMonth() === end.getUTCMonth() &&
-        start.getUTCFullYear() === end.getUTCFullYear();
-    const year = withYear ? `, ${end.getUTCFullYear()}` : '';
 
-    const dayMonth = (date: Date, includeYear: boolean) =>
-        date.toLocaleDateString('en-US', {
-            month: 'short',
-            day: 'numeric',
-            year: includeYear ? 'numeric' : undefined,
-            timeZone: 'UTC',
-        });
-
-    if (rangeStart === rangeEnd) {
-        return dayMonth(start, withYear);
-    }
-
-    return sameMonth
-        ? `${start.toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' })} ${start.getUTCDate()} – ${end.getUTCDate()}${year}`
-        : `${dayMonth(start, false)} – ${dayMonth(end, withYear)}`;
+    return rangeStart === rangeEnd
+        ? format.format(start)
+        : format.formatRange(start, end);
 };

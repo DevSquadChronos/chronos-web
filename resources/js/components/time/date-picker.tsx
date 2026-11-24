@@ -11,8 +11,9 @@ import {
     monthLabel,
     monthOf,
     shiftMonth,
-    WEEKDAYS,
+    weekdayLabels,
 } from '@/lib/calendar';
+import { useFormat } from '@/lib/format';
 import { formatDayLabel, todayIn } from '@/lib/time-entries';
 import { cn } from '@/lib/utils';
 
@@ -26,6 +27,7 @@ export default function DatePicker({ date, timezone, onSelect }: Props) {
     const [open, setOpen] = useState(false);
     const [month, setMonth] = useState(monthOf(date));
     const portalContainer = usePortalContainer();
+    const { locale } = useFormat();
 
     const today = todayIn(timezone);
 
@@ -55,7 +57,7 @@ export default function DatePicker({ date, timezone, onSelect }: Props) {
                 >
                     <CalendarIcon className="size-4 shrink-0 text-muted-foreground" />
                     <span className="min-w-32 text-center">
-                        {formatDayLabel(date, timezone)}
+                        {formatDayLabel(date, timezone, locale)}
                     </span>
                 </button>
             </PopoverTrigger>
@@ -76,7 +78,7 @@ export default function DatePicker({ date, timezone, onSelect }: Props) {
                     </button>
 
                     <span className="text-sm font-semibold text-foreground">
-                        {monthLabel(month)}
+                        {monthLabel(month, locale)}
                     </span>
 
                     <button
@@ -91,8 +93,8 @@ export default function DatePicker({ date, timezone, onSelect }: Props) {
                 </div>
 
                 <div className="grid grid-cols-7 gap-1 text-center text-xs text-muted-foreground">
-                    {WEEKDAYS.map((weekday) => (
-                        <span key={weekday}>{weekday}</span>
+                    {weekdayLabels(locale).map(({ day, label }) => (
+                        <span key={day}>{label}</span>
                     ))}
                 </div>
 

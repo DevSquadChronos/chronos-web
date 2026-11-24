@@ -1,9 +1,11 @@
 import { Link } from '@inertiajs/react';
 import type { PropsWithChildren } from 'react';
+import { useTranslation } from 'react-i18next';
 import PageHeader from '@/components/page-header';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { edit as editAppearance } from '@/routes/appearance';
+import { edit as editLanguage } from '@/routes/language';
 import { dangerZone, edit } from '@/routes/profile';
 import { edit as editSecurity } from '@/routes/security';
 
@@ -11,6 +13,7 @@ export default function SettingsLayout({
     children,
 }: Readonly<PropsWithChildren>) {
     const { isCurrentOrParentUrl } = useCurrentUrl();
+    const { t } = useTranslation();
 
     const tabs = [
         {
@@ -24,6 +27,10 @@ export default function SettingsLayout({
         {
             title: 'Appearance',
             href: editAppearance(),
+        },
+        {
+            title: t('settings.language.tab'),
+            href: editLanguage(),
         },
         {
             title: 'Danger zone',

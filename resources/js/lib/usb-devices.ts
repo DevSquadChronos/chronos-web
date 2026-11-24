@@ -1,3 +1,5 @@
+import { DEFAULT_LOCALE_TAG } from '@/lib/format';
+
 const BYTE_UNITS = ['B', 'KB', 'MB', 'GB', 'TB'];
 
 export function formatBytes(bytes: number): string {
@@ -20,8 +22,11 @@ export function formatUsbId(vendorId: number, productId: number): string {
     return `${toHex(vendorId)}:${toHex(productId)}`;
 }
 
-export function formatOccurredAt(occurredAt: string): string {
-    return new Intl.DateTimeFormat(undefined, {
+export function formatOccurredAt(
+    occurredAt: string,
+    locale: string = DEFAULT_LOCALE_TAG,
+): string {
+    return new Intl.DateTimeFormat(locale, {
         dateStyle: 'medium',
         timeStyle: 'short',
     }).format(new Date(occurredAt));

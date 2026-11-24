@@ -15,8 +15,9 @@ import {
     shiftMonth,
     startOfMonth,
     startOfWeek,
-    WEEKDAYS,
+    weekdayLabels,
 } from '@/lib/calendar';
+import { useFormat } from '@/lib/format';
 import { shiftDate, todayIn } from '@/lib/time-entries';
 import { cn } from '@/lib/utils';
 import type { ScreencastsShortcut, ScreencastsView } from '@/types/screencasts';
@@ -110,6 +111,7 @@ export default function DateRangePicker({
     const [anchor, setAnchor] = useState<string | null>(null);
     const [hovered, setHovered] = useState<string | null>(null);
     const portalContainer = usePortalContainer();
+    const { locale } = useFormat();
 
     const shortcutsOnTop = shortcutsPlacement === 'top';
     const today = todayIn(timezone);
@@ -228,7 +230,7 @@ export default function DateRangePicker({
                         </button>
 
                         <span className="text-sm font-medium text-slate-900 dark:text-slate-100">
-                            {monthLabel(month)}
+                            {monthLabel(month, locale)}
                         </span>
 
                         <button
@@ -243,8 +245,8 @@ export default function DateRangePicker({
                     </div>
 
                     <div className="grid grid-cols-7 gap-1 text-center text-xs text-slate-400 dark:text-slate-500">
-                        {WEEKDAYS.map((weekday) => (
-                            <span key={weekday}>{weekday}</span>
+                        {weekdayLabels(locale).map(({ day, label }) => (
+                            <span key={day}>{label}</span>
                         ))}
                     </div>
 

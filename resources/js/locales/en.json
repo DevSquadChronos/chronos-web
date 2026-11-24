@@ -1,0 +1,58 @@
+{
+    "common": {
+        "loading": "Loading…",
+        "save": "Save",
+        "cancel": "Cancel",
+        "close": "Close",
+        "delete": "Delete",
+        "edit": "Edit",
+        "create": "Create",
+        "add": "Add",
+        "remove": "Remove",
+        "search": "Search",
+        "back": "Back",
+        "next": "Next",
+        "previous": "Previous",
+        "confirm": "Confirm",
+        "apply": "Apply",
+        "clear": "Clear",
+        "reset": "Reset",
+        "yes": "Yes",
+        "no": "No",
+        "none": "None",
+        "all": "All",
+        "noResults": "No results",
+        "error": "Error",
+        "retry": "Try again",
+        "copy": "Copy",
+        "copied": "Copied",
+        "download": "Download",
+        "upload": "Upload",
+        "actions": "Actions",
+        "name": "Name",
+        "email": "Email",
+        "status": "Status",
+        "role": "Role",
+        "today": "Today",
+        "yesterday": "Yesterday",
+        "somethingWentWrong": "Something went wrong. Please reload the page.",
+        "period": {
+            "today": "Today",
+            "yesterday": "Yesterday",
+            "past7Days": "Past 7 days",
+            "past30Days": "Past 30 days",
+            "dateRange": "Date range",
+            "thisWeek": "This week",
+            "thisMonth": "This month",
+            "last30Days": "Last 30 days",
+            "customRange": "Custom range"
+        }
+    },
+    "settings": {
+        "language": {
+            "tab": "Language",
+            "title": "Language settings",
+            "description": "Choose the language used across the portal. The Desktop App uses the same setting."
+        }
+    }
+}

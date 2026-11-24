@@ -1,32 +1,22 @@
+import { DEFAULT_LOCALE_TAG, formatDuration } from '@/lib/format';
 import type {
     DashboardPeriod,
     DashboardUsageItem,
     DashboardWindow,
 } from '@/types/dashboard';
 
-export function formatDashboardDuration(seconds: number): string {
-    const safe = Math.max(0, Math.round(seconds));
-
-    if (safe === 0) {
-        return '0m';
-    }
-
-    if (safe < 60) {
-        return '<1m';
-    }
-
-    const hours = Math.floor(safe / 3600);
-    const minutes = Math.floor((safe % 3600) / 60);
-
-    return hours === 0
-        ? `${minutes}m`
-        : `${hours}h ${String(minutes).padStart(2, '0')}m`;
+export function formatDashboardDuration(
+    seconds: number,
+    locale: string = DEFAULT_LOCALE_TAG,
+): string {
+    return formatDuration(seconds, locale, 'dashboard');
 }
 
-export function formatHoursMinutes(seconds: number): string {
-    const safe = Math.max(0, Math.round(seconds));
-
-    return `${Math.floor(safe / 3600)}h ${String(Math.floor((safe % 3600) / 60)).padStart(2, '0')}m`;
+export function formatHoursMinutes(
+    seconds: number,
+    locale: string = DEFAULT_LOCALE_TAG,
+): string {
+    return formatDuration(seconds, locale, 'full');
 }
 
 export function formatPercent(part: number, total: number): string {
@@ -39,26 +29,25 @@ export function formatPercent(part: number, total: number): string {
     return percent < 1 ? '<1%' : `${Math.round(percent)}%`;
 }
 
-export const PERIOD_OPTIONS: readonly {
-    value: DashboardPeriod;
-    label: string;
-}[] = [
-    { value: 'today', label: 'Today' },
-    { value: 'yesterday', label: 'Yesterday' },
-    { value: '7d', label: 'Past 7 days' },
-    { value: '30d', label: 'Past 30 days' },
-    { value: 'range', label: 'Date range' },
+export type PeriodOption = {
+    readonly value: DashboardPeriod;
+    readonly labelKey: string;
+};
+
+export const PERIOD_OPTIONS: readonly PeriodOption[] = [
+    { value: 'today', labelKey: 'common.period.today' },
+    { value: 'yesterday', labelKey: 'common.period.yesterday' },
+    { value: '7d', labelKey: 'common.period.past7Days' },
+    { value: '30d', labelKey: 'common.period.past30Days' },
+    { value: 'range', labelKey: 'common.period.dateRange' },
 ];
 
-export const COMPANY_PERIOD_OPTIONS: readonly {
-    value: DashboardPeriod;
-    label: string;
-}[] = [
-    { value: 'today', label: 'Today' },
-    { value: 'week', label: 'This week' },
-    { value: 'month', label: 'This month' },
-    { value: '30d', label: 'Last 30 days' },
-    { value: 'range', label: 'Custom range' },
+export const COMPANY_PERIOD_OPTIONS: readonly PeriodOption[] = [
+    { value: 'today', labelKey: 'common.period.today' },
+    { value: 'week', labelKey: 'common.period.thisWeek' },
+    { value: 'month', labelKey: 'common.period.thisMonth' },
+    { value: '30d', labelKey: 'common.period.last30Days' },
+    { value: 'range', labelKey: 'common.period.customRange' },
 ];
 
 export function dashboardPeriodQuery(
@@ -70,39 +59,34 @@ export function dashboardPeriodQuery(
         : { period };
 }
 
-const MONTH_DAY = new Intl.DateTimeFormat('en-US', {
-    month: 'short',
-    day: 'numeric',
-    timeZone: 'UTC',
-});
-
-function monthDayParts(date: string): { month: string; day: string } {
-    const parts = MONTH_DAY.formatToParts(new Date(`${date}T00:00:00Z`));
-
-    return {
-        month: parts.find((part) => part.type === 'month')?.value ?? '',
-        day: parts.find((part) => part.type === 'day')?.value ?? '',
-    };
+function utcDay(date: string): Date {
+    return new Date(`${date}T00:00:00Z`);
 }
 
 export function formatPeriodLabel(
     period: DashboardPeriod,
     window: Readonly<DashboardWindow>,
+    labels: Readonly<{ today: string; yesterday: string }>,
+    locale: string = DEFAULT_LOCALE_TAG,
 ): string {
-    const start = monthDayParts(window.startDate);
-    const end = monthDayParts(window.endDate);
+    const monthDay = new Intl.DateTimeFormat(locale, {
+        month: 'short',
+        day: 'numeric',
+        timeZone: 'UTC',
+    });
 
     if (period === 'today' || period === 'yesterday') {
-        return `${period === 'today' ? 'Today' : 'Yesterday'} · ${end.month} ${end.day}`;
+        return `${period === 'today' ? labels.today : labels.yesterday} · ${monthDay.format(utcDay(window.endDate))}`;
     }
 
     if (window.isSingleDay) {
-        return `${end.month} ${end.day}`;
+        return monthDay.format(utcDay(window.endDate));
     }
 
-    return start.month === end.month
-        ? `${start.month} ${start.day} – ${end.day}`
-        : `${start.month} ${start.day} – ${end.month} ${end.day}`;
+    return monthDay.formatRange(
+        utcDay(window.startDate),
+        utcDay(window.endDate),
+    );
 }
 
 export function screencastsPeriodQuery(

@@ -1,0 +1,58 @@
+{
+    "common": {
+        "loading": "Carregando…",
+        "save": "Salvar",
+        "cancel": "Cancelar",
+        "close": "Fechar",
+        "delete": "Excluir",
+        "edit": "Editar",
+        "create": "Criar",
+        "add": "Adicionar",
+        "remove": "Remover",
+        "search": "Buscar",
+        "back": "Voltar",
+        "next": "Próximo",
+        "previous": "Anterior",
+        "confirm": "Confirmar",
+        "apply": "Aplicar",
+        "clear": "Limpar",
+        "reset": "Redefinir",
+        "yes": "Sim",
+        "no": "Não",
+        "none": "Nenhum",
+        "all": "Todos",
+        "noResults": "Nenhum resultado",
+        "error": "Erro",
+        "retry": "Tentar novamente",
+        "copy": "Copiar",
+        "copied": "Copiado",
+        "download": "Baixar",
+        "upload": "Enviar",
+        "actions": "Ações",
+        "name": "Nome",
+        "email": "E-mail",
+        "status": "Status",
+        "role": "Função",
+        "today": "Hoje",
+        "yesterday": "Ontem",
+        "somethingWentWrong": "Algo deu errado. Recarregue a página.",
+        "period": {
+            "today": "Hoje",
+            "yesterday": "Ontem",
+            "past7Days": "Últimos 7 dias",
+            "past30Days": "Últimos 30 dias",
+            "dateRange": "Intervalo de datas",
+            "thisWeek": "Esta semana",
+            "thisMonth": "Este mês",
+            "last30Days": "Últimos 30 dias",
+            "customRange": "Intervalo personalizado"
+        }
+    },
+    "settings": {
+        "language": {
+            "tab": "Idioma",
+            "title": "Configurações de idioma",
+            "description": "Escolha o idioma usado em todo o portal. O app desktop usa a mesma configuração."
+        }
+    }
+}

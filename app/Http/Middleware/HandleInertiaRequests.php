@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace App\Http\Middleware;
 
 use App\Enums\Can;
+use App\Enums\Language;
 use App\Enums\OrganizationPermission;
 use App\Models\Organization;
 use App\Models\User;
@@ -54,6 +55,11 @@ class HandleInertiaRequests extends Middleware
             'sidebarOpen'           => !$request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             'organizations'         => fn(): array => $this->organizationsPayload($user),
             'currentOrganizationId' => fn(): ?int => $user?->current_organization_id,
+            'locale'                => $user instanceof User ? $user->preferredLocale() : Language::default()->value,
+            'availableLocales'      => array_map(
+                fn(Language $language): array => ['value' => $language->value, 'label' => $language->label()],
+                Language::cases(),
+            ),
         ];
     }
 

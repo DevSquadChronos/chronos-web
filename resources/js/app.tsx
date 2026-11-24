@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { initializeTheme } from '@/hooks/use-appearance';
+import i18n, { applyLocale } from '@/lib/i18n';
 import AppLayout from '@/layouts/app-layout';
 import AuthLayout from '@/layouts/auth-layout';
 import OrganizationSettingsLayout from '@/layouts/organization-settings/layout';
@@ -24,6 +25,14 @@ router.on('flash', (event) => {
     }
 
     toast[data.type](data.message);
+});
+
+router.on('navigate', (event) => {
+    const locale = event.detail.page.props.locale;
+
+    if (typeof locale === 'string') {
+        applyLocale(locale);
+    }
 });
 
 void createInertiaApp({
@@ -45,14 +54,16 @@ void createInertiaApp({
         }
     },
     strictMode: true,
-    withApp(app) {
+    withApp(app, { page }) {
+        applyLocale(page.props.locale);
+
         return (
             <Sentry.ErrorBoundary
-                fallback={
+                fallback={() => (
                     <div className="flex min-h-screen items-center justify-center p-6 text-center text-sm text-muted-foreground">
-                        Something went wrong. Please reload the page.
+                        {i18n.t('common.somethingWentWrong')}
                     </div>
-                }
+                )}
             >
                 <TooltipProvider delayDuration={0}>
                     {app}

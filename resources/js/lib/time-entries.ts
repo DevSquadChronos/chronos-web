@@ -1,24 +1,12 @@
+import { DEFAULT_LOCALE_TAG, formatDuration as formatLocaleDuration } from '@/lib/format';
+
 const SECONDS_IN_DAY = 86400;
 
-export function formatDuration(seconds: number): string {
-    const safe = Math.max(0, Math.round(seconds));
-
-    if (safe === 0) {
-        return '0m';
-    }
-
-    if (safe < 60) {
-        return '<1m';
-    }
-
-    const hours = Math.floor(safe / 3600);
-    const minutes = Math.floor((safe % 3600) / 60);
-
-    if (hours === 0) {
-        return `${minutes}m`;
-    }
-
-    return minutes === 0 ? `${hours}h` : `${hours}h ${minutes}m`;
+export function formatDuration(
+    seconds: number,
+    locale: string = DEFAULT_LOCALE_TAG,
+): string {
+    return formatLocaleDuration(seconds, locale, 'compact');
 }
 
 export function formatClock(instant: string | null, timezone: string): string {
@@ -126,16 +114,24 @@ function minutesToClock(minutes: number): string {
     return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
 }
 
-export function formatTimeOfDay(instant: string, timezone: string): string {
-    return new Intl.DateTimeFormat('en-US', {
+export function formatTimeOfDay(
+    instant: string,
+    timezone: string,
+    locale: string = DEFAULT_LOCALE_TAG,
+): string {
+    return new Intl.DateTimeFormat(locale, {
         hour: 'numeric',
         minute: '2-digit',
         timeZone: timezone,
     }).format(new Date(instant));
 }
 
-export function formatDayLabel(date: string, timezone: string): string {
-    return new Intl.DateTimeFormat('en-US', {
+export function formatDayLabel(
+    date: string,
+    timezone: string,
+    locale: string = DEFAULT_LOCALE_TAG,
+): string {
+    return new Intl.DateTimeFormat(locale, {
         month: 'short',
         day: 'numeric',
         year: 'numeric',

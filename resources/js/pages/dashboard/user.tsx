@@ -1,4 +1,5 @@
 import { Head, Link, usePage } from '@inertiajs/react';
+import { useTranslation } from 'react-i18next';
 import { CalendarDays, ShieldCheck } from 'lucide-react';
 import DashboardHeader from '@/components/dashboard/dashboard-header';
 import SectionCard, {
@@ -27,6 +28,7 @@ import {
     formatPeriodLabel,
     screencastsPeriodQuery,
 } from '@/lib/dashboard';
+import { useFormat } from '@/lib/format';
 import {
     exportMethod as dashboardExport,
     index as dashboardIndex,
@@ -43,6 +45,8 @@ type PageProps = UserDashboardPageProps & {
 };
 
 export default function UserDashboard() {
+    const { t } = useTranslation();
+    const { locale } = useFormat();
     const {
         organizations,
         currentOrganizationId,
@@ -58,7 +62,12 @@ export default function UserDashboard() {
         organizations.find(
             (candidate) => candidate.id === currentOrganizationId,
         )?.slug ?? '';
-    const periodLabel = formatPeriodLabel(period, window);
+    const periodLabel = formatPeriodLabel(
+        period,
+        window,
+        { today: t('common.today'), yesterday: t('common.yesterday') },
+        locale,
+    );
 
     const screencastsHref = screencastsIndex.url(
         { organization },
