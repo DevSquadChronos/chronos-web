@@ -29,12 +29,12 @@ export default function ChangeBadge({ change, unit }: Props) {
         unit === 'm'
             ? Math.round(change.value)
             : Math.round(change.value * 10) / 10;
-    const formatted =
-        unit === 'pt'
-            ? t('dashboard.change.points', { value: number(value) })
-            : unit === 'm'
-              ? t('dashboard.change.minutes', { value: number(value) })
-              : `${number(value)}%`;
+    const formattedByUnit = {
+        pt: t('dashboard.change.points', { value: number(value) }),
+        m: t('dashboard.change.minutes', { value: number(value) }),
+        '%': `${number(value)}%`,
+    };
+    const formatted = formattedByUnit[unit];
 
     return (
         <span className="inline-flex items-center gap-0.5 rounded-full bg-muted px-1.5 py-0.5 text-[11px]/4 font-semibold text-muted-foreground tabular-nums">

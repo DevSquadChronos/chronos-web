@@ -139,24 +139,22 @@ export default function DeleteCapturesDialog({
         runningSeconds,
     } = deletionImpactFor(groups);
     const after = Math.max(0, trackedSeconds - removedSeconds);
+    const removesKey = single
+        ? 'screencasts.delete.removesOne'
+        : 'screencasts.delete.removesMany';
     const sentences = [
         intervalSeconds !== null &&
             t('screencasts.delete.interval', {
                 duration: duration(intervalSeconds),
             }),
         removedSeconds > 0 || (earlierDaySeconds === 0 && runningSeconds === 0)
-            ? t(
-                  single
-                      ? 'screencasts.delete.removesOne'
-                      : 'screencasts.delete.removesMany',
-                  {
-                      removed: duration(removedSeconds),
-                      member: memberName,
-                      period: periodLabel,
-                      tracked: duration(trackedSeconds),
-                      after: duration(after),
-                  },
-              )
+            ? t(removesKey, {
+                  removed: duration(removedSeconds),
+                  member: memberName,
+                  period: periodLabel,
+                  tracked: duration(trackedSeconds),
+                  after: duration(after),
+              })
             : t('screencasts.delete.totalStays', {
                   member: memberName,
                   period: periodLabel,

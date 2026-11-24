@@ -22,6 +22,18 @@ type Props = {
     }[];
 };
 
+function twoFactorBannerKey(enabled: boolean, many: boolean): string {
+    if (enabled) {
+        return many
+            ? 'settings.security.twoFactorOnMultiple'
+            : 'settings.security.twoFactorOnSingle';
+    }
+
+    return many
+        ? 'settings.security.twoFactorRequiredMultiple'
+        : 'settings.security.twoFactorRequiredSingle';
+}
+
 export default function Security({
     passwordRules,
     hasPassword,
@@ -45,13 +57,12 @@ export default function Security({
                     data-test="two-factor-required-banner"
                 >
                     <p>
-                        {twoFactorEnabled
-                            ? requiredByMany
-                                ? t('settings.security.twoFactorOnMultiple')
-                                : t('settings.security.twoFactorOnSingle')
-                            : requiredByMany
-                              ? t('settings.security.twoFactorRequiredMultiple')
-                              : t('settings.security.twoFactorRequiredSingle')}
+                        {t(
+                            twoFactorBannerKey(
+                                twoFactorEnabled,
+                                requiredByMany,
+                            ),
+                        )}
                     </p>
                     <ul className="mt-2 list-disc pl-5">
                         {requiredByOrganizations.map((organization) => (

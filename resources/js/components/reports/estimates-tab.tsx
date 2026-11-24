@@ -38,7 +38,7 @@ const GROUP_TRIGGER_CLASSES =
     'h-8 flex-none rounded-lg px-3.5 py-0 text-[13px]/[18px] font-medium text-muted-foreground hover:bg-transparent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none data-[state=active]:bg-segment data-[state=active]:font-semibold data-[state=active]:text-white data-[state=active]:hover:text-white dark:data-[state=active]:bg-segment dark:data-[state=active]:text-white';
 
 function isEstimateGroup(value: string): value is EstimateGroup {
-    return GROUP_OPTIONS.some((option) => option === value);
+    return (GROUP_OPTIONS as readonly string[]).includes(value);
 }
 
 type Props = {

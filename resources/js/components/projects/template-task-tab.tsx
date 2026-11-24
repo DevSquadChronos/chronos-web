@@ -159,12 +159,14 @@ export default function TemplateTaskTab({
         );
     }
 
+    const loadErrorKeys = {
+        templates: 'projects.template.loadTemplatesError',
+        tasks: 'projects.template.loadTasksError',
+    } as const;
     const loadErrorMessage =
-        loadError === 'templates'
-            ? t('projects.template.loadTemplatesError')
-            : loadError === 'tasks'
-              ? t('projects.template.loadTasksError')
-              : undefined;
+        loadError === 'templates' || loadError === 'tasks'
+            ? t(loadErrorKeys[loadError])
+            : undefined;
 
     return (
         <div className="flex h-full flex-col">

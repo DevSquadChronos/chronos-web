@@ -27,12 +27,15 @@ export default function UnusualActivitySection({ period }: Props) {
     const { duration, number, locale } = useFormat();
     const { unusualActivity, summary } = usePage<PageProps>().props;
 
-    const when =
-        period === 'today'
-            ? t('dashboard.when.today')
-            : period === 'yesterday'
-              ? t('dashboard.when.yesterday')
-              : t('dashboard.when.inPeriod');
+    const whenKeys = {
+        today: 'dashboard.when.today',
+        yesterday: 'dashboard.when.yesterday',
+    } as const;
+    const when = t(
+        period === 'today' || period === 'yesterday'
+            ? whenKeys[period]
+            : 'dashboard.when.inPeriod',
+    );
 
     const describe = (alert: Readonly<TeamDashboardAlert>) => {
         if (alert.type === 'idle') {

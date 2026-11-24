@@ -82,6 +82,10 @@ export default function EstimatesTable({ group, rows, total }: Props) {
     const { locale, number } = useFormat();
     const isTask = group === 'task';
     const numeric = 'text-right font-mono tabular-nums';
+    const noneLabelKey =
+        group === 'sprint'
+            ? 'reports.estimates.none.sprint'
+            : 'reports.estimates.none.epic';
 
     return (
         <Table className="min-w-[760px]">
@@ -117,13 +121,7 @@ export default function EstimatesTable({ group, rows, total }: Props) {
                                     {row.taskKey}
                                 </span>
                             )}
-                            {row.key === ''
-                                ? t(
-                                      group === 'sprint'
-                                          ? 'reports.estimates.none.sprint'
-                                          : 'reports.estimates.none.epic',
-                                  )
-                                : row.label}
+                            {row.key === '' ? t(noneLabelKey) : row.label}
                         </TableCell>
                         <TableCell className={isTask ? undefined : numeric}>
                             {isTask ? row.project?.name : number(row.taskCount)}

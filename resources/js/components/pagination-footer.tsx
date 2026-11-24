@@ -51,9 +51,7 @@ export default function PaginationFooter({
     // on the server, so the links are matched by position instead of text.
     const hasStepLinks = paginator.links.length > 1;
     const previousLink = hasStepLinks ? paginator.links[0] : undefined;
-    const nextLink = hasStepLinks
-        ? paginator.links[paginator.links.length - 1]
-        : undefined;
+    const nextLink = hasStepLinks ? paginator.links.at(-1) : undefined;
     const numberLinks = hasStepLinks
         ? paginator.links.slice(1, -1)
         : paginator.links;

@@ -44,11 +44,9 @@ export default function Reports() {
     const activeTab = tabs.find((option) => option.value === tab);
     const activeTabKey = REPORT_TAB_LABEL_KEYS[tab];
     const activeTabLabel =
-        activeTab === undefined
-            ? ''
-            : activeTabKey === undefined
-              ? activeTab.label
-              : t(activeTabKey);
+        activeTab !== undefined && activeTabKey !== undefined
+            ? t(activeTabKey)
+            : (activeTab?.label ?? '');
     const showsDateRange = tab !== TODAY_TAB;
 
     useAutoSaveTimezone(organization, hasStoredTimezone);
