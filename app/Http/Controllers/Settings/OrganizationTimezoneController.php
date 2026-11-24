@@ -16,7 +16,7 @@ class OrganizationTimezoneController
         /** @var Organization $organization */
         $organization = tenant();
 
-        $organization->update(['timezone' => $request->timezone()]);
+        $organization->update(['timezone' => $request->validated('timezone')]);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Time zone updated.')]);
 
