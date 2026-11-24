@@ -17,12 +17,11 @@ use Stancl\Tenancy\Database\TenantScope;
 /**
  * The AI assistants a person connected with OAuth that work in the
  * organization: the ones that reached it, and the ones that have not reached
- * any organization yet. A connection stays alive
- * while its access token or its refresh token still works. Each assistant
- * registers its own client right before the person connects it, so the
- * client's creation is the connection date. The assistant gets a new access
- * token each time it refreshes, so the newest one tells when it was last
- * active.
+ * any organization yet. A connection stays alive while its access token or
+ * its refresh token still works. Each assistant registers its own client
+ * right before the person connects it, so the client's creation is the
+ * connection date. The assistant gets a new access token each time it
+ * refreshes, so the newest one tells when it was last active.
  */
 class ListMcpOAuthConnections
 {
