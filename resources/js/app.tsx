@@ -27,13 +27,20 @@ router.on('flash', (event) => {
     toast[data.type](data.message);
 });
 
-router.on('navigate', (event) => {
+// `navigate` is skipped when a visit replaces the current history entry (a redirect back to
+// the same URL, which is what saving the language does), so `success` covers those visits.
+const syncLocale = (
+    event: CustomEvent<{ page: { props: { locale?: unknown } } }>,
+) => {
     const locale = event.detail.page.props.locale;
 
     if (typeof locale === 'string') {
         applyLocale(locale);
     }
-});
+};
+
+router.on('navigate', syncLocale);
+router.on('success', syncLocale);
 
 void createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),
