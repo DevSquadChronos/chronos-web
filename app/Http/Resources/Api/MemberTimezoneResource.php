@@ -9,22 +9,20 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * The caller's timezone choice next to the organization default, so the desktop
- * app can offer "organization default" and "custom" and show which one applies.
+ * The caller's custom timezone, or null when they have none. The desktop app
+ * falls back to the computer's own timezone in that case.
  *
  * @mixin User
  */
 class MemberTimezoneResource extends JsonResource
 {
     /**
-     * @return array{custom: string|null, organization: string, effective: string}
+     * @return array{custom: string|null}
      */
     public function toArray(Request $request): array
     {
         return [
-            'custom'       => in_array($this->timezone, timezone_identifiers_list(), true) ? $this->timezone : null,
-            'organization' => tenant()->resolvedTimezone(),
-            'effective'    => $this->resolvedTimezone(),
+            'custom' => in_array($this->timezone, timezone_identifiers_list(), true) ? $this->timezone : null,
         ];
     }
 }
