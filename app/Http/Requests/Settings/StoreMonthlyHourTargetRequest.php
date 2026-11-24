@@ -6,6 +6,7 @@ namespace App\Http\Requests\Settings;
 
 use App\Enums\TargetHourMode;
 use App\Models\MonthlyHourTarget;
+use App\Models\OrganizationUser;
 use App\Support\TargetHours\WorkdaysInMonth;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
@@ -28,7 +29,7 @@ class StoreMonthlyHourTargetRequest extends FormRequest
         return [
             'month'               => ['required', 'date_format:Y-m', Rule::in($months)],
             'mode'                => ['required', Rule::enum(TargetHourMode::class)],
-            'per_workday_minutes' => ['required_if:mode,per_workday', 'prohibited_unless:mode,per_workday', 'integer', 'between:60,720', 'multiple_of:30'],
+            'per_workday_minutes' => ['required_if:mode,per_workday', 'prohibited_unless:mode,per_workday', 'integer', 'between:' . OrganizationUser::MIN_TARGET_MINUTES . ',' . OrganizationUser::MAX_TARGET_MINUTES, 'multiple_of:30'],
             'month_total_hours'   => ['required_if:mode,month_total', 'prohibited_unless:mode,month_total', 'integer', 'min:1', ...($workdays > 0 ? ['max:' . ($workdays * 24)] : [])],
             'note'                => ['nullable', 'string', 'max:80'],
         ];

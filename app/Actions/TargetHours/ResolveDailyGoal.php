@@ -28,11 +28,11 @@ class ResolveDailyGoal
             ->whereDate('month', $today->startOfMonth()->toDateString())
             ->first();
 
-        $numerator   = ($membership->default_target_minutes ?? 480) * 60;
+        $numerator   = ($membership->default_target_minutes ?? OrganizationUser::DEFAULT_TARGET_MINUTES) * CarbonImmutable::SECONDS_PER_MINUTE;
         $denominator = 1;
 
         if ($target !== null) {
-            $numerator   = $target->target_minutes * 60;
+            $numerator   = $target->target_minutes * CarbonImmutable::SECONDS_PER_MINUTE;
             $denominator = $target->mode === TargetHourMode::MonthTotal
                 ? WorkdaysInMonth::count($target->month)
                 : 1;
@@ -43,7 +43,7 @@ class ResolveDailyGoal
             'timezone'               => $timezone,
             'goalSecondsNumerator'   => $numerator,
             'goalSecondsDenominator' => $denominator,
-            'displayMinutes'         => (int) round($numerator / $denominator / 60),
+            'displayMinutes'         => (int) round($numerator / $denominator / CarbonImmutable::SECONDS_PER_MINUTE),
         ];
     }
 }

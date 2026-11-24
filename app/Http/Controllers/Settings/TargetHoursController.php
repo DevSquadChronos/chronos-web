@@ -44,7 +44,7 @@ class TargetHoursController
         $currentMonth = CarbonImmutable::now($user->resolvedTimezone())->startOfMonth();
 
         return Inertia::render('organization-settings/target-hours', [
-            'defaultTargetMinutes' => $membership->default_target_minutes ?? 480,
+            'defaultTargetMinutes' => $membership->default_target_minutes ?? OrganizationUser::DEFAULT_TARGET_MINUTES,
             'accountTimezone'      => $user->resolvedTimezone(),
             'currentMonth'         => $currentMonth->format('Y-m'),
             'availableMonths'      => $this->monthOptions($currentMonth),
@@ -63,7 +63,7 @@ class TargetHoursController
             ->forMember($organization, $request->user())
             ->active()
             ->firstOrFail()
-            ->update(['default_target_minutes' => $minutes === 480 ? null : $minutes]);
+            ->update(['default_target_minutes' => $minutes === OrganizationUser::DEFAULT_TARGET_MINUTES ? null : $minutes]);
 
         return back();
     }
@@ -223,7 +223,7 @@ class TargetHoursController
         $target->mode           = TargetHourMode::from($data['mode']);
         $target->target_minutes = $target->mode === TargetHourMode::PerWorkday
             ? (int) $data['per_workday_minutes']
-            : (int) $data['month_total_hours'] * 60;
+            : (int) $data['month_total_hours'] * CarbonImmutable::MINUTES_PER_HOUR;
         $target->note = $data['note'] ?? null;
     }
 }
