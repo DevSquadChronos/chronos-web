@@ -53,6 +53,1994 @@
             "tab": "Idioma",
             "title": "Configurações de idioma",
             "description": "Escolha o idioma usado em todo o portal. O app desktop usa a mesma configuração."
+        },
+        "appearance": {
+            "title": "Configurações de aparência",
+            "description": "Atualize as configurações de aparência da sua conta"
+        },
+        "dangerZone": {
+            "title": "Zona de perigo"
+        },
+        "profile": {
+            "title": "Configurações do perfil",
+            "heading": "Perfil",
+            "headingDescription": "Atualize seu nome e endereço de e-mail",
+            "fullName": "Nome completo",
+            "emailAddress": "Endereço de e-mail",
+            "unverifiedEmail": "Seu endereço de e-mail não foi verificado.",
+            "resendVerification": "Clique aqui para reenviar o e-mail de verificação.",
+            "verificationSent": "Um novo link de verificação foi enviado para o seu endereço de e-mail."
+        },
+        "security": {
+            "title": "Configurações de segurança",
+            "twoFactorOnSingle": "A autenticação em dois fatores está ativada, então você atende à exigência desta organização:",
+            "twoFactorOnMultiple": "A autenticação em dois fatores está ativada, então você atende à exigência destas organizações:",
+            "twoFactorRequiredSingle": "Esta organização exige autenticação em dois fatores. Configure-a abaixo para manter o acesso:",
+            "twoFactorRequiredMultiple": "Estas organizações exigem autenticação em dois fatores. Configure-a abaixo para manter o acesso:",
+            "continue": "Continuar",
+            "updatePassword": "Atualizar senha",
+            "setPassword": "Definir uma senha",
+            "updatePasswordDescription": "Garanta que sua conta use uma senha longa e aleatória para se manter segura",
+            "setPasswordDescription": "Sua conta foi criada com o Google e ainda não tem senha. Defina uma abaixo para também poder entrar com senha.",
+            "currentPassword": "Senha atual",
+            "newPassword": "Nova senha",
+            "confirmPassword": "Confirmar senha"
+        },
+        "deleteAccount": {
+            "title": "Excluir sua conta",
+            "description": "Exclui permanentemente sua conta, as informações do perfil e o acesso a todas as organizações das quais você faz parte. Isso não pode ser desfeito.",
+            "button": "Excluir conta",
+            "confirmTitle": "Tem certeza de que deseja excluir sua conta?",
+            "confirmWithPassword": "Depois que sua conta for excluída, todos os seus recursos e dados também serão excluídos permanentemente. Digite sua senha para confirmar que deseja excluir sua conta permanentemente.",
+            "confirmWithoutPassword": "Depois que sua conta for excluída, todos os seus recursos e dados também serão excluídos permanentemente.",
+            "password": "Senha"
+        }
+    },
+    "orgSettings": {
+        "general": {
+            "pageTitle": "Configurações da organização",
+            "sectionTitle": "Organização",
+            "sectionDescription": "Atualize o nome da sua organização",
+            "securityTitle": "Segurança",
+            "securityDescription": "Controle como os membros entram nesta organização",
+            "requireTwoFactor": "Exigir autenticação em dois fatores",
+            "requireTwoFactorHelp": "Membros sem autenticação em dois fatores são solicitados a configurá-la no próximo login, antes de acessar a organização. Desativar esta opção não remove a autenticação em dois fatores das contas que já a utilizam."
+        },
+        "integrations": {
+            "title": "Integrações",
+            "description": "Conecte as ferramentas em que sua equipe trabalha.",
+            "manage": "Gerenciar",
+            "generateKey": "Gerar chave",
+            "regenerateKey": "Gerar nova chave",
+            "invalidate": "Invalidar",
+            "apiKey": "Chave de API",
+            "apiKeyDescription": "Copie esta chave agora. Você não poderá vê-la novamente.",
+            "done": "Concluído",
+            "invalidateTitle": "Invalidar a chave de API?",
+            "invalidateDescription": "Todos os sistemas que usam esta chave perdem o acesso imediatamente e a chave deixa de funcionar. Você pode gerar uma nova chave a qualquer momento.",
+            "regenerateTitle": "Gerar uma nova chave de API?",
+            "regenerateDescription": "A chave atual deixa de funcionar imediatamente. Cole a nova chave em todos os sistemas que a utilizam.",
+            "externalApiMeta": "Conectada por {{connectedBy}} em {{connectedOn}} · Último uso {{lastUsed}}",
+            "formerMember": "um ex-membro",
+            "neverUsed": "nunca",
+            "items": {
+                "jira": {
+                    "name": "Jira",
+                    "description": "Traga seus projetos do Jira e vincule cada um ao projeto do Chronos a que ele pertence."
+                },
+                "externalApi": {
+                    "name": "Acesso à API",
+                    "description": "Gere uma chave de API para que sistemas externos leiam as horas trabalhadas e o tempo ocioso, e adicionem PTOs."
+                },
+                "googleCalendar": {
+                    "name": "Google Calendar",
+                    "description": "Mostre reuniões ao lado do tempo registrado e transforme eventos em lançamentos."
+                },
+                "slack": {
+                    "name": "Slack",
+                    "description": "Envie lembretes de folha de ponto e solicitações de aprovação para o seu workspace."
+                },
+                "github": {
+                    "name": "GitHub",
+                    "description": "Sugira tarefas a partir de pull requests e issues atribuídos a você."
+                }
+            }
+        },
+        "googleCalendar": {
+            "disconnectTitle": "Desconectar o Google Calendar?",
+            "disconnectDescription": "Os eventos da sua agenda não aparecerão mais no controle de tempo. O tempo que você já registrou será mantido."
+        },
+        "jira": {
+            "breadcrumbLabel": "Trilha de navegação",
+            "actionsLabel": "Ações do Jira",
+            "connect": "Conectar Jira",
+            "connecting": "Conectando…",
+            "site": "Site do Jira",
+            "connectedByLabel": "Conectado por",
+            "lastSync": "Última sincronização",
+            "todayAt": "Hoje às {{time}}",
+            "disconnectTitle": "Desconectar o Jira?",
+            "disconnectDescription": "O Chronos deixa de sincronizar projetos de {{site}}. Você pode conectar novamente a qualquer momento.",
+            "toast": {
+                "connected_zero": "Jira conectado · 0 projetos sincronizados",
+                "connected_one": "Jira conectado · {{count}} projeto sincronizado",
+                "connected_other": "Jira conectado · {{count}} projetos sincronizados",
+                "syncNoNewProjects": "Sincronização concluída · nenhum projeto novo",
+                "syncNewProjects_one": "Sincronização concluída · {{count}} projeto novo, sem vínculo",
+                "syncNewProjects_other": "Sincronização concluída · {{count}} projetos novos, sem vínculo",
+                "syncFailed": "Falha na sincronização. Tente novamente."
+            }
+        },
+        "connectJira": {
+            "description": "Entre com a Atlassian para dar ao Chronos acesso de leitura aos projetos do seu site do Jira.",
+            "sitePlaceholder": "ex.: suaempresa.atlassian.net",
+            "siteHint": "O endereço que sua equipe usa para abrir o Jira.",
+            "errors": {
+                "required": "Informe o site do seu Jira.",
+                "invalidFormat": "Use o endereço completo, como suaempresa.atlassian.net."
+            },
+            "continue": "Continuar para a Atlassian"
+        },
+        "deleteOrganization": {
+            "title": "Excluir esta organização",
+            "description": "Remove permanentemente membros, projetos, tarefas, horas registradas e capturas de tela. Isso não pode ser desfeito.",
+            "button": "Excluir organização",
+            "dialogTitle": "Excluir {{name}}?",
+            "dialogDescription": "Esta ação é permanente e não pode ser desfeita. Serão removidos:",
+            "items": {
+                "members": "Membros",
+                "projects": "Projetos",
+                "tasks": "Tarefas",
+                "trackedTime": "Tempo registrado",
+                "screenshots": "Capturas de tela"
+            },
+            "confirmName": "Digite <strong>{{name}}</strong> para confirmar.",
+            "nameLabel": "Nome da organização"
+        },
+        "jiraProjects": {
+            "title": "Projetos do Jira",
+            "summary_zero": "0 projetos · 0 com vínculo · 0 sem vínculo",
+            "summary_one": "{{count}} projeto · {{linked}} com vínculo · {{unlinked}} sem vínculo",
+            "summary_other": "{{count}} projetos · {{linked}} com vínculo · {{unlinked}} sem vínculo",
+            "emptyTitle": "Nenhum projeto do Jira ainda",
+            "emptyDescription": "A última sincronização não encontrou projetos em {{site}}. Verifique se a conta conectada consegue vê-los e sincronize novamente.",
+            "unlinkedTitle_one": "{{count}} projeto do Jira sem vínculo",
+            "unlinkedTitle_other": "{{count}} projetos do Jira sem vínculo",
+            "unlinkedDescription": "Escolha um projeto do Chronos para cada um. Projetos que chegam em uma nova sincronização sempre começam sem vínculo.",
+            "showUnlinked": "Mostrar sem vínculo",
+            "filtersLabel": "Filtrar projetos do Jira por status",
+            "filterAll": "Todos",
+            "filterUnlinked": "Sem vínculo · {{total}}",
+            "filterLinked": "Vinculados",
+            "showingOf": "{{shown}} de {{total}}",
+            "searchPlaceholder": "Buscar projetos do Jira",
+            "allLinkedTitle": "Todos os projetos do Jira estão vinculados",
+            "allLinkedDescription": "Novos projetos da próxima sincronização aparecerão aqui.",
+            "showAll": "Mostrar todos",
+            "noMatchTitle": "Nenhum projeto do Jira corresponde",
+            "noMatchDescription": "Tente outro status ou busca.",
+            "clearFilters": "Limpar filtros",
+            "columns": {
+                "project": "Projeto do Jira",
+                "chronosProject": "Projeto do Chronos",
+                "hoursPerPoint": "Horas / ponto"
+            },
+            "statuses": {
+                "unlinked": "Sem vínculo",
+                "linked": "Vinculado",
+                "new": "Novo"
+            },
+            "defaultRate": "Padrão",
+            "hoursPerPointLabel": "Horas por story point para {{name}}",
+            "chronosProjectLabel": "Projeto do Chronos para {{name}}",
+            "pickProject": "Escolha um projeto",
+            "noChronosMatch": "Nenhum projeto do Chronos corresponde",
+            "groups": {
+                "projects": "Projetos",
+                "archived": "Arquivados"
+            },
+            "hint": "Cada projeto do Jira se vincula a um projeto do Chronos. Horas por ponto converte os story points de uma issue vinculada em uma estimativa de tarefa; deixe em branco para usar o padrão."
+        },
+        "monitoring": {
+            "pageTitle": "Configurações de monitoramento",
+            "sectionsLabel": "Seções de monitoramento",
+            "tabs": {
+                "organization": "Monitoramento",
+                "role": "Monitoramento por função",
+                "person": "Monitoramento por pessoa"
+            },
+            "screenshotCaptureDescription": "Capturas periódicas da tela enquanto um cronômetro estiver em execução.",
+            "captureOffNotice": "O desfoque das capturas de tela e o intervalo entre elas não se aplicam enquanto a captura de tela estiver desativada. Os valores são mantidos e voltarão a ser usados quando você reativar a captura.",
+            "blurDescription": "Armazena uma versão desfocada para proteger conteúdo sensível.",
+            "usbDescription": "Registra quando membros conectam ou removem armazenamento externo no Mac deles, incluindo a lista dos arquivos nele.",
+            "gitRemoteDescription": "Registra quando membros adicionam, alteram ou removem um remote do git no Mac deles.",
+            "membersCanDeleteLabel": "Membros podem excluir as próprias capturas de tela",
+            "membersCanDeleteDescription": "Permite que os membros removam capturas de tela feitas da própria atividade",
+            "roleDescription": "O que não for definido usa os padrões da organização acima.",
+            "personDescription": "As regras próprias de uma pessoa prevalecem sobre as regras da função dela.",
+            "searchPlaceholder": "Buscar por nome ou e-mail",
+            "searchLabel": "Buscar membros por nome ou e-mail",
+            "noMembersMatch": "Nenhum membro corresponde a esta busca.",
+            "overridden": "Com exceções",
+            "usesDefaults": "Usa os padrões da organização",
+            "clearOverridesTitle": "Limpar exceções de monitoramento de {{name}}?",
+            "clearOverridesDescription": "Remover estas exceções não pode ser desfeito — os valores abaixo não são mantidos. Cada configuração voltará a ser herdada.",
+            "unchangedNotPinned": "{{value}} — sem alteração, mas não está mais fixado",
+            "sheetTitle": "Monitoramento de {{name}}",
+            "roleSheetDescription": "Cada configuração recebe um valor para esta função ou herda o padrão da organização. As configurações herdadas acompanham a organização quando ela muda.",
+            "memberSheetDescription": "Cada configuração recebe um valor só para este membro ou o herda. As configurações herdadas seguem primeiro a função dele e depois a organização.",
+            "inheritFromOrganization": "Herdar da organização ({{value}})",
+            "inheritFromRole": "Herdar de {{role}} ({{value}})",
+            "fields": {
+                "screenshotCapture": "Captura de tela",
+                "blurScreenshots": "Desfocar capturas de tela",
+                "screenshotInterval": "Intervalo de captura de tela",
+                "idleReminder": "Lembrete de ociosidade após",
+                "usbMonitoring": "Monitoramento de dispositivos USB",
+                "gitRemoteMonitoring": "Monitoramento de remotes do git"
+            },
+            "summary": {
+                "captureOn": "Captura ativada",
+                "captureOff": "Captura desativada",
+                "blurOn": "Desfoque ativado",
+                "blurOff": "Desfoque desativado",
+                "every": "A cada {{minutes}} min",
+                "idleAfter": "Ociosidade após {{minutes}} min",
+                "usbOn": "USB ativado",
+                "usbOff": "USB desativado",
+                "gitOn": "Git ativado",
+                "gitOff": "Git desativado"
+            }
+        },
+        "workHours": {
+            "title": "Horas de trabalho",
+            "expectedHours": "Horas esperadas",
+            "expectedHoursDescription": "Horas que cada membro deve trabalhar por semana, de segunda a sexta. Usadas para a utilização no painel da empresa.",
+            "workspaceDefaultLabel": "Padrão do workspace (horas por semana)",
+            "perMember": "Por membro",
+            "perMemberDescription": "Substitui o padrão para membros em meio período ou com carga horária reduzida.",
+            "workspaceDefault": "Padrão do workspace ({{hours}}h)",
+            "hoursPerWeek": "{{hours}}h por semana",
+            "memberHoursLabel": "Horas esperadas por semana para {{name}}",
+            "useDefault": "Usar o padrão"
+        }
+    },
+    "roles": {
+        "pageTitle": "Permissões das funções",
+        "title": "Funções",
+        "description": "Veja o que cada função pode fazer na sua organização",
+        "create": "Criar função",
+        "permission": "Permissão",
+        "deleteRoleLabel": "Excluir {{name}}",
+        "ownerNote": "As permissões do proprietário são fixas. Proprietários e administradores do workspace sempre veem o painel de administração, nunca o painel do usuário ou da equipe.",
+        "updateFailed": "Não foi possível atualizar a função.",
+        "deleteDialog": {
+            "title": "Excluir esta função?",
+            "description": "A função {{name}} será removida. Os membros atribuídos a ela passam para a função padrão Developer.",
+            "confirm": "Excluir função"
+        },
+        "permissionsDialog": {
+            "description": "Permissões concedidas por esta função.",
+            "empty": "Esta função não concede nenhuma permissão."
+        },
+        "customRole": {
+            "createTitle": "Criar função personalizada",
+            "customTitle": "Permissões personalizadas",
+            "namedDescription": "Dê um nome e escolha as permissões que ela concede. Ela será salva como uma função reutilizável para esta organização.",
+            "unnamedDescription": "Escolha as permissões que esta pessoa terá. Elas se aplicam apenas a este convite e não são salvas como uma função reutilizável.",
+            "nameLabel": "Nome da função",
+            "namePlaceholder": "ex.: Gerente, Líder de equipe",
+            "nameRequired": "O nome é obrigatório.",
+            "selectAll": "Selecionar todas",
+            "selectedCount_zero": "Nenhuma permissão selecionada",
+            "selectedCount_one": "{{count}} permissão selecionada",
+            "selectedCount_other": "{{count}} permissões selecionadas",
+            "create": "Criar função"
+        },
+        "groups": {
+            "organization": "Organização",
+            "projectsAndTime": "Projetos e tempo",
+            "dashboards": "Painéis",
+            "destructive": "Perigosas"
+        }
+    },
+    "misc": {
+        "on": "Ativado",
+        "off": "Desativado",
+        "connect": "Conectar",
+        "connected": "Conectado",
+        "notConnected": "Não conectado",
+        "disconnect": "Desconectar",
+        "syncing": "Sincronizando…",
+        "syncNow": "Sincronizar agora",
+        "comingSoon": "Em breve",
+        "customize": "Personalizar",
+        "clearOverrides": "Limpar exceções"
+    },
+    "auth": {
+        "fields": {
+            "emailAddress": "Endereço de e-mail",
+            "password": "Senha",
+            "confirmPassword": "Confirmar senha",
+            "fullName": "Nome completo"
+        },
+        "google": {
+            "continue": "Continuar com o Google"
+        },
+        "passwordToggle": {
+            "show": "Mostrar senha",
+            "hide": "Ocultar senha"
+        },
+        "requirements": {
+            "minLength": "Pelo menos {{min}} caracteres",
+            "letter": "Contém uma letra",
+            "mixedCase": "Contém letras maiúsculas e minúsculas",
+            "number": "Contém um número",
+            "symbol": "Contém um símbolo"
+        },
+        "layout": {
+            "darkMode": "Modo escuro",
+            "systemMode": "Modo do sistema",
+            "lightMode": "Modo claro",
+            "headline": "Cada hora, contabilizada.",
+            "tagline": "O Chronos transforma o tempo registrado em clareza, para você e toda a sua equipe.",
+            "builtFor": "Feito para equipes como DevSquad"
+        },
+        "login": {
+            "headTitle": "Entrar",
+            "eyebrow": "Entrar",
+            "title": "Bem-vindo de volta",
+            "description": "Entre no seu espaço de trabalho do Chronos.",
+            "emailInvalid": "Informe um endereço de e-mail válido",
+            "passwordRequired": "Informe sua senha",
+            "forgotPassword": "Esqueceu a senha?",
+            "signIn": "Entrar",
+            "signingIn": "Entrando…",
+            "noAccount": "Não tem uma conta?",
+            "signUp": "Cadastre-se"
+        },
+        "register": {
+            "headTitle": "Cadastro",
+            "title": "Criar uma conta",
+            "description": "Preencha seus dados abaixo para criar sua conta",
+            "createAccount": "Criar conta",
+            "haveAccount": "Já tem uma conta?",
+            "logIn": "Entrar"
+        },
+        "forgotPassword": {
+            "headTitle": "Esqueci a senha",
+            "title": "Esqueci a senha",
+            "description": "Digite seu e-mail para receber um link de redefinição de senha",
+            "submit": "Enviar link de redefinição de senha",
+            "returnToLogin": "Ou volte para <link>entrar</link>"
+        },
+        "resetPassword": {
+            "headTitle": "Redefinir senha",
+            "title": "Redefinir senha",
+            "description": "Digite sua nova senha abaixo",
+            "submit": "Redefinir senha"
+        },
+        "confirmPassword": {
+            "headTitle": "Confirmar senha",
+            "title": "Confirmar senha",
+            "description": "Esta é uma área segura do aplicativo. Confirme sua senha antes de continuar.",
+            "submit": "Confirmar senha"
+        },
+        "verifyEmail": {
+            "headTitle": "Verificação de e-mail",
+            "title": "Verificação de e-mail",
+            "description": "Verifique seu endereço de e-mail clicando no link que acabamos de enviar para você.",
+            "sentNotice": "Um novo link de verificação foi enviado para o endereço de e-mail informado no cadastro.",
+            "resend": "Reenviar e-mail de verificação",
+            "logOut": "Sair"
+        },
+        "desktop": {
+            "headTitle": "Login no aplicativo de desktop",
+            "title": "Login no aplicativo de desktop",
+            "description": "Conclua a conexão do aplicativo de desktop do Chronos.",
+            "signedInAs": "Você entrou como <b>{{email}}</b>. Levando você de volta ao aplicativo Chronos agora.",
+            "openApp": "Abrir aplicativo Chronos",
+            "notYou": "Não é você? Sair",
+            "backToChronos": "Voltar ao Chronos",
+            "error": {
+                "invalidRequest": "Este link de login está incompleto ou não é mais válido. Inicie o login novamente pelo aplicativo de desktop do Chronos.",
+                "impersonating": "O login no aplicativo de desktop não está disponível enquanto você estiver personificando outro membro. Primeiro encerre a personificação e depois entre no aplicativo de desktop como você mesmo.",
+                "fallback": "Não foi possível concluir este login no aplicativo de desktop. Inicie-o novamente pelo aplicativo de desktop do Chronos."
+            }
+        },
+        "twoFactor": {
+            "title": "Autenticação em duas etapas",
+            "challengeTitle": "Confirme que é você",
+            "challengeDescription": "Digite o código do seu aplicativo autenticador ou um dos seus códigos de recuperação.",
+            "code": "Código de autenticação",
+            "recoveryCode": "Código de recuperação",
+            "verifying": "Verificando…",
+            "continue": "Continuar",
+            "useAuthenticationCode": "Usar um código de autenticação",
+            "useRecoveryCode": "Usar um código de recuperação",
+            "lostAccess": "Se você não tiver mais acesso ao seu aplicativo autenticador nem aos seus códigos de recuperação, entre em contato com nossa equipe de suporte, que vai ajudar você.",
+            "description": "Adicione uma segunda etapa no login com um código de um aplicativo autenticador",
+            "requiredByOrganization": "Uma organização da qual você faz parte exige a autenticação em duas etapas. Configure-a para continuar usando o Chronos.",
+            "optional": "Quando ativada, você será solicitado a informar um código do seu aplicativo autenticador sempre que fizer login.",
+            "enable": "Ativar autenticação em duas etapas",
+            "scanQr": "Escaneie este QR code com seu aplicativo autenticador ou digite a chave de configuração manualmente. Depois, informe o código de 6 dígitos exibido no aplicativo para concluir.",
+            "qrCodeAlt": "QR code da autenticação em duas etapas",
+            "setupKey": "Chave de configuração:",
+            "enabledNotice": "A autenticação em duas etapas está ativada. Guarde seus códigos de recuperação em local seguro: cada um pode ser usado uma vez para entrar caso você perca o acesso ao aplicativo autenticador.",
+            "copyCodes": "Copiar códigos",
+            "downloadCodes": "Baixar códigos",
+            "showRecoveryCodes": "Mostrar códigos de recuperação",
+            "regenerateRecoveryCodes": "Gerar novos códigos de recuperação",
+            "disable": "Desativar",
+            "disableTitle": "Desativar a autenticação em duas etapas?",
+            "disableRequiredByOrganization": "Uma organização da qual você faz parte exige a autenticação em duas etapas, então você precisará configurá-la novamente antes de poder usá-la.",
+            "disableOptional": "Você não será mais solicitado a informar um código ao fazer login.",
+            "loadFailed": "Algo deu errado. Recarregue a página e tente novamente.",
+            "recoveryFileTitle": "Códigos de recuperação da autenticação em duas etapas do Chronos",
+            "recoveryFileNote": "Cada código pode ser usado uma vez para entrar caso você perca o acesso ao aplicativo autenticador. Guarde este arquivo em local seguro."
+        }
+    },
+    "onboarding": {
+        "join": {
+            "headTitle": "Entrar em uma organização",
+            "title": "Entrar em uma organização",
+            "description": "Estas organizações reconhecem o domínio do seu e-mail. Escolha a que você procurava.",
+            "submit": "Entrar na organização",
+            "domainNotice": "Você está vendo estas opções porque elas permitem que qualquer pessoa com um endereço <b>@{{emailDomain}}</b> entre."
+        },
+        "organization": {
+            "headTitle": "Dê um nome à sua organização",
+            "title": "Dê um nome à sua organização",
+            "description": "Dê um nome à sua organização antes de começar. Você pode alterá-lo depois.",
+            "nameLabel": "Nome da organização",
+            "namePlaceholder": "Minha Empresa",
+            "continue": "Continuar"
+        }
+    },
+    "invitations": {
+        "invalid": {
+            "headTitle": "Convite não é mais válido",
+            "title": "Este link de convite não é mais válido",
+            "description": "Ele pode ter expirado ou já ter sido usado. Peça a quem convidou você para enviar um novo convite.",
+            "goToLogin": "Ir para o login"
+        },
+        "mismatch": {
+            "headTitle": "O convite é para outra conta",
+            "title": "Este convite é para outro endereço de e-mail",
+            "description": "Você está conectado no momento, mas este convite foi enviado para {{email}}. Saia e abra o link do convite novamente para aceitá-lo com essa conta."
+        }
+    },
+    "errors": {
+        "forbidden": {
+            "title": "Acesso negado",
+            "description": "Você não tem permissão para ver esta página."
+        },
+        "notFound": {
+            "title": "Página não encontrada",
+            "description": "A página que você procura não existe ou foi movida."
+        },
+        "sessionExpired": {
+            "title": "Sessão expirada",
+            "description": "Sua sessão expirou. Recarregue a página e tente novamente."
+        },
+        "tooManyRequests": {
+            "title": "Muitas requisições",
+            "description": "Diminua o ritmo e tente novamente em instantes."
+        },
+        "serverError": {
+            "title": "Algo deu errado",
+            "description": "Ocorreu um erro inesperado do nosso lado. Tente novamente em instantes."
+        },
+        "maintenance": {
+            "title": "Voltamos em breve",
+            "description": "O Chronos está em manutenção. Tente novamente em alguns minutos."
+        },
+        "goBack": "Voltar",
+        "goHome": "Ir para o início"
+    },
+    "layout": {
+        "accountSettings": {
+            "title": "Configurações da conta",
+            "description": "Gerencie seu perfil e as configurações da sua conta",
+            "tabsLabel": "Configurações",
+            "tabs": {
+                "profile": "Perfil",
+                "security": "Segurança",
+                "appearance": "Aparência",
+                "dangerZone": "Zona de perigo"
+            }
+        },
+        "organizationSettings": {
+            "title": "Configurações",
+            "description": "Como {{name}} funciona para todos que fazem parte dela",
+            "tabsLabel": "Configurações da organização",
+            "tabs": {
+                "general": "Geral",
+                "monitoring": "Monitoramento",
+                "workHours": "Horas de trabalho",
+                "integrations": "Integrações",
+                "dangerZone": "Zona de perigo"
+            }
+        },
+        "appearance": {
+            "light": "Claro",
+            "dark": "Escuro",
+            "system": "Sistema"
+        },
+        "profileAvatar": {
+            "title": "Ícone do perfil",
+            "description": "Exibido ao lado do seu nome em todo o aplicativo. JPG, PNG ou WEBP, de até 5 MB.",
+            "chooseIcon": "Escolha um ícone de perfil",
+            "changeIcon": "Trocar ícone",
+            "uploadIcon": "Enviar ícone",
+            "remove": "Remover",
+            "removeTitle": "Remover seu ícone de perfil?",
+            "removeDescription": "Seu ícone será substituído pela sua foto do Google, se você tiver uma, ou pelas suas iniciais.",
+            "removeConfirm": "Remover ícone",
+            "invalidType": "Escolha uma imagem JPG, PNG ou WEBP.",
+            "tooLarge": "A imagem deve ter 5 MB ou menos.",
+            "unreadable": "Este arquivo não é uma imagem legível."
+        },
+        "impersonation": {
+            "message": "Você está se passando por outro usuário.",
+            "stop": "Encerrar personificação"
+        }
+    },
+    "nav": {
+        "dashboard": "Painel",
+        "screencasts": "Capturas de tela",
+        "editTime": "Editar tempo",
+        "reports": "Relatórios",
+        "roles": "Funções",
+        "members": "Membros",
+        "projects": "Projetos",
+        "taskTemplates": "Modelos de tarefas",
+        "alerts": "Alertas",
+        "settings": "Configurações",
+        "accountMenu": "Menu da conta",
+        "accountSettings": "Configurações da conta",
+        "logOut": "Sair",
+        "openMenu": "Abrir menu",
+        "openAccountMenu": "Abrir menu da conta",
+        "switchOrganization": "Trocar de organização, atual: {{name}}",
+        "organizations": "Organizações",
+        "addOrganization": "Adicionar organização",
+        "createOrganization": {
+            "title": "Criar organização",
+            "description": "Dê um nome à sua nova organização. Você poderá alterá-lo depois nas configurações.",
+            "name": "Nome da organização",
+            "placeholder": "Acme Ltda.",
+            "submit": "Criar organização"
+        },
+        "theme": {
+            "label": "Tema",
+            "tooltip": "Tema: {{label}}",
+            "changeTo": "{{current}}. Alterar para {{next}}",
+            "systemResolved": "{{label}} ({{resolved}})"
+        }
+    },
+    "ui": {
+        "or": "ou",
+        "date": "Data",
+        "userCoins": {
+            "empty": "Nenhum membro ainda"
+        },
+        "sidebar": {
+            "title": "Barra lateral",
+            "description": "Exibe a barra lateral móvel.",
+            "toggle": "Alternar barra lateral",
+            "hide": "Ocultar barra lateral",
+            "show": "Mostrar barra lateral"
+        },
+        "command": {
+            "title": "Paleta de comandos",
+            "description": "Pesquise um comando para executar..."
+        },
+        "combobox": {
+            "noResults": "Nenhum resultado encontrado.",
+            "search": "Pesquisar {{label}}..."
+        },
+        "multiCombobox": {
+            "selected_one": "{{count}} selecionado",
+            "selected_other": "{{count}} selecionados"
+        },
+        "toaster": {
+            "notifications": "Notificações",
+            "close": "Fechar notificação"
+        }
+    },
+    "pagination": {
+        "label": "Paginação",
+        "goToPrevious": "Ir para a página anterior",
+        "goToNext": "Ir para a próxima página",
+        "more": "Mais páginas",
+        "range_one": "{{from}}–{{to}} de {{total}} registro",
+        "range_other": "{{from}}–{{to}} de {{total}} registros",
+        "pageOf": "Página {{current}} de {{last}}"
+    },
+    "dashboard": {
+        "loading": "Carregando",
+        "header": {
+            "export": "Exportar",
+            "filters": "Filtros do painel"
+        },
+        "switcher": {
+            "label": "Painel",
+            "company": "Empresa",
+            "admin": "Administração",
+            "user": "Usuário",
+            "team": "Equipe"
+        },
+        "widget": {
+            "failed": "Não foi possível carregar.",
+            "retry": "Tentar novamente",
+            "retrying": "Tentando novamente…"
+        },
+        "getStarted": {
+            "title": "Primeiros passos",
+            "progress": "{{done}} de {{total}} concluídos — próximo: {{next}}.",
+            "organization": "Dê um nome à sua organização",
+            "firstProject": "Adicione seu primeiro projeto",
+            "firstTask": "Adicione uma tarefa a ele",
+            "invite": "Convide sua equipe",
+            "actionProjects": "Projetos e tarefas",
+            "actionTask": "Adicionar tarefa",
+            "actionPeople": "Pessoas e funções"
+        },
+        "empty": {
+            "nothingYet": "Nada para mostrar ainda",
+            "defaultBody": "Isto será preenchido quando houver tempo registrado no período.",
+            "teamBody": "Isto será preenchido quando as pessoas selecionadas registrarem tempo no período."
+        },
+        "when": {
+            "today": "hoje",
+            "yesterday": "ontem",
+            "inPeriod": "neste período"
+        },
+        "page": {
+            "dashboard": "Painel",
+            "admin": "Painel do administrador",
+            "team": "Painel da equipe",
+            "company": "Visão geral da empresa"
+        },
+        "summary": {
+            "timeTracked": "Tempo registrado",
+            "productiveUsage": "Uso produtivo",
+            "meetingTime": "Tempo em reuniões",
+            "idleMinutes": "Minutos ociosos",
+            "unproductiveUsage": "Uso improdutivo",
+            "manualTime": "Tempo manual",
+            "mobileTime": "Tempo no celular",
+            "noActivity": "Nenhuma atividade ainda",
+            "zeroTracked": "0% do tempo registrado",
+            "percentOfTracked": "{{percent}} do tempo registrado"
+        },
+        "people": {
+            "active": "Ativas",
+            "deactivated": "Desativadas",
+            "label": "Pessoas para comparar",
+            "allPeople": "Todas as pessoas ({{count}})",
+            "allPeopleLabel": "Todas as pessoas",
+            "remove": "Remover {{name}}",
+            "noMatch": "Nenhuma pessoa encontrada"
+        },
+        "filters": {
+            "project": "Projeto",
+            "projects": "Projetos",
+            "allProjects": "Todos os projetos",
+            "role": "Função",
+            "roles": "Funções",
+            "allRoles": "Todas as funções",
+            "member": "Membro",
+            "allMembers": "Todos os membros",
+            "clear": "Limpar filtros"
+        },
+        "table": {
+            "project": "Projeto",
+            "time": "Tempo",
+            "hours": "Horas",
+            "share": "Participação",
+            "change": "Variação",
+            "people": "Pessoas"
+        },
+        "teamSelect": {
+            "label": "Equipe",
+            "all": "Todas as equipes",
+            "heading": "Equipes"
+        },
+        "kpi": {
+            "trackedHours": "Horas registradas",
+            "vsPrevious": "em relação ao período anterior",
+            "avgPerPerson": "Média registrada por pessoa",
+            "perWorkingDay": "por dia útil",
+            "idleTime": "Tempo ocioso",
+            "ofTrackedTime": "do tempo registrado",
+            "trackingToday": "Registrando hoje",
+            "agentActive": "Pessoas com o agente ativo",
+            "trackingOf": "{{tracking}} de {{total}}"
+        },
+        "change": {
+            "up": "Aumento",
+            "down": "Queda",
+            "flat": "Sem variação",
+            "points": "{{value}} p.p.",
+            "minutes": "{{value}} min"
+        },
+        "company": {
+            "context": "{{company}} · {{range}} · comparado com {{previous}}",
+            "sections": {
+                "whereTimeWent": "Para onde foi o tempo",
+                "teamHealth": "Saúde e efetividade das equipes",
+                "riskSecurity": "Riscos e segurança"
+            },
+            "productiveTrend": {
+                "title": "Tendência de tempo produtivo",
+                "subtitle": "Participação do tempo registrado em apps e sites produtivos · últimas 8 semanas"
+            },
+            "noTimeInPeriod": "Nenhum tempo registrado neste período.",
+            "viewAllProjects": "Ver todos os {{count}} projetos",
+            "allProjectsDescription": "Todos os projetos com tempo registrado neste período e equipe, ordenados por horas."
+        },
+        "timeByProject": {
+            "title": "Tempo por projeto",
+            "allProjects": "Todos os projetos",
+            "viewAll": "Ver todos",
+            "topSorted": "Principais projetos, ordenados por horas",
+            "topOf_one": "Top {{shown}} de {{total}} projeto, ordenado por horas",
+            "topOf_other": "Top {{shown}} de {{total}} projetos, ordenados por horas"
+        },
+        "focus": {
+            "title": "Tempo de foco",
+            "subtitle": "Bloco médio mais longo de trabalho ininterrupto por dia",
+            "noActivity": "Nenhuma atividade registrada neste período.",
+            "companyAverage": "média da empresa",
+            "companyAverageLabel": "Média da empresa {{duration}}"
+        },
+        "overwork": {
+            "title": "Sinais de sobrecarga",
+            "subtitle": "Verificado semana a semana no período selecionado",
+            "over45h_one": "pessoa com mais de 45h em uma semana",
+            "over45h_other": "pessoas com mais de 45h em uma semana",
+            "weekends": "tempo registrado nos fins de semana",
+            "lateNights": "trabalham com frequência depois das 21h",
+            "concentrates": "Onde se concentra · pessoas com algum sinal",
+            "none": "Nenhum sinal de sobrecarga neste período."
+        },
+        "notAvailable": {
+            "title": "Ainda indisponível",
+            "body": "Depende de dados do aplicativo de desktop do Chronos."
+        },
+        "risk": {
+            "externalDevices": "Dispositivos externos conectados",
+            "suspiciousCommands": "Comandos suspeitos",
+            "agentCoverage": "Cobertura do agente",
+            "suspiciousPatterns": "Padrões de atividade suspeita",
+            "needsAttention": "Requer atenção",
+            "openSecurity": "Itens de segurança em aberto"
+        },
+        "allocation": {
+            "title": "Alocação de tempo",
+            "shareOfTracked": "Participação do tempo registrado",
+            "shareOf": "Participação de {{hours}} registradas",
+            "projectWork": "Trabalho em projetos",
+            "idle": "Ocioso",
+            "meetings": "Reuniões",
+            "insight": "{{percent}} do tempo registrado está ocioso, a maior parte em {{team}}."
+        },
+        "utilization": {
+            "title": "Utilização por equipe",
+            "subtitle": "Horas registradas vs. horas esperadas",
+            "noMembers": "Nenhum membro ativo nesta equipe.",
+            "trackedOf": "{{tracked}} de {{expected}}",
+            "overCapacity": "Acima da capacidade",
+            "underCapacity": "Abaixo da capacidade",
+            "target": "Meta de {{percent}}% das horas esperadas"
+        },
+        "admin": {
+            "scope": {
+                "organization": "Tempo registrado de todos nos últimos {{count}} dias.",
+                "projects": "Tempo registrado dos seus projetos nos últimos {{count}} dias.",
+                "self": "Seu tempo registrado nos últimos {{count}} dias."
+            },
+            "stats": {
+                "totalTracked": "Total registrado",
+                "dailyAverage": "Média diária",
+                "activeProjects": "Projetos ativos",
+                "screenshots": "Capturas de tela",
+                "idleTime": "Tempo ocioso",
+                "teamMembers": "Membros da equipe"
+            },
+            "charts": {
+                "hoursPerDay": "Horas por dia",
+                "byProject": "Por projeto",
+                "teamActivity": "Atividade da equipe"
+            },
+            "rangeDays": "{{count}} dias",
+            "contributors_one": "{{count}} colaborador",
+            "contributors_other": "{{count}} colaboradores",
+            "capturedThisPeriod": "Capturadas neste período",
+            "acrossActiveDays": "Em dias ativos",
+            "totalInOrg": "{{total}} no total da organização",
+            "onlineNow": "{{online}} online agora",
+            "idleCaption": "{{percent}}% do tempo registrado",
+            "noHours": "Nenhuma hora registrada ainda",
+            "noTimeYet": "Nenhum tempo registrado neste período ainda.",
+            "allProjectsDescription": "Tempo registrado por todos os projetos neste período, sem agrupamento."
+        },
+        "tracker": {
+            "open": "Abrir o Tracker",
+            "emptyBody": "O tempo aparece aqui assim que alguém executar o rastreador.",
+            "dontHave": "Não tem o rastreador?",
+            "download": "Baixe aqui",
+            "askOwner": "Peça o instalador ao proprietário da organização."
+        },
+        "timeline": {
+            "title": "Linha do tempo",
+            "report": "Relatório da linha do tempo",
+            "oneDayTitle": "A linha do tempo mostra um dia",
+            "oneDayBody": "Escolha Hoje ou Ontem para ver o dia como uma barra.",
+            "backToToday": "Voltar para hoje",
+            "noTime": "Nenhum tempo registrado",
+            "startTracker": "Inicie o rastreador e sua atividade aparecerá aqui.",
+            "worked": "Trabalhado",
+            "manualTime": "Tempo manual",
+            "manualSuffix": "tempo manual",
+            "started": "Início",
+            "finished": "Fim",
+            "dayLabel": "Linha do tempo do dia",
+            "carriedAria": "{{label}} · continua do dia anterior até {{time}}",
+            "segmentManualAria": "{{label}} · {{clock}} · {{duration}} · tempo manual"
+        },
+        "screencasts": {
+            "recent": "Capturas de tela recentes",
+            "all": "Todas as capturas",
+            "none": "Nenhuma captura neste período",
+            "altAt": "Captura de tela às {{time}}"
+        },
+        "user": {
+            "capturedEvery_one": "Captura a cada minuto durante o registro",
+            "capturedEvery_other": "Captura a cada {{count}} minutos durante o registro",
+            "weekTotal": "{{duration}} nesta semana",
+            "dailyAverage": "Média diária {{duration}}"
+        },
+        "team": {
+            "caption_one": "{{count}} pessoa · {{duration}} por pessoa",
+            "caption_other": "{{count}} pessoas · {{duration}} por pessoa",
+            "noPeople": "0 pessoas",
+            "workingNow": "Trabalhando agora",
+            "workingOf": "{{working}} de {{total}}",
+            "centerLabel": "Equipe",
+            "latestCapture": "Última captura por pessoa",
+            "peopleOf_one": "{{selected}} de {{count}} pessoa",
+            "peopleOf_other": "{{selected}} de {{count}} pessoas"
+        },
+        "compare": {
+            "title": "Comparar pessoas",
+            "description": "Selecione uma coluna para ordenar por ela. As porcentagens são do tempo registrado de cada pessoa.",
+            "tracked": "Registrado",
+            "productive": "Produtivo",
+            "idle": "Ocioso",
+            "meetings": "Reuniões",
+            "manualMobile": "Manual e celular",
+            "unproductive": "Improdutivo",
+            "daysAbsentColumn": "Dias ausentes",
+            "working": "Trabalhando",
+            "offline": "Desconectado",
+            "liveNow": "{{working}} de {{total}} trabalhando agora",
+            "daysAbsent_one": "{{count}} dia",
+            "daysAbsent_other": "{{count}} dias",
+            "total_one": "Total · {{count}} pessoa",
+            "total_other": "Total · {{count}} pessoas",
+            "noMatchTitle": "Nada corresponde a estes filtros",
+            "noMatchBody": "Tente um período maior ou limpe os filtros.",
+            "noTrackedTitle": "Nenhum tempo registrado",
+            "noTrackedBody": "As linhas aparecem quando as pessoas selecionadas registrarem tempo no período."
+        },
+        "unusual": {
+            "title": "Atividade incomum",
+            "nothingTitle": "Nada incomum",
+            "nothingBody": "Nenhum valor atípico entre as pessoas selecionadas {{when}}",
+            "idleTitle": "{{name}}: {{percent}}% ocioso",
+            "idleBody": "{{duration}} sem atividade de teclado ou mouse, o maior valor entre as pessoas selecionadas {{when}}.",
+            "absentTitle_one": "{{count}} dia ausente",
+            "absentTitle_other": "{{count}} dias ausentes",
+            "absentBody_one": "{{names}} não registrou tempo em pelo menos um dia útil {{when}}.",
+            "absentBody_other": "{{names}} não registraram tempo em pelo menos um dia útil {{when}}."
+        },
+        "usage": {
+            "websites": "Sites e aplicativos mais usados",
+            "unproductive": "Sites e aplicativos improdutivos mais usados",
+            "unrated": "Sites e aplicativos sem avaliação mais usados",
+            "noUsage": "Nenhum uso registrado",
+            "noUsageBody": "Nada registrado em sites ou aplicativos neste período",
+            "noUnproductive": "Nenhum uso improdutivo",
+            "noUnproductiveBody": "Nada sinalizado como improdutivo neste período.",
+            "noUnrated": "Nenhum uso sem avaliação",
+            "noUnratedBody": "Nada aguardando avaliação neste período"
+        },
+        "topProjects": {
+            "title": "Principais projetos",
+            "report": "Relatório de projetos",
+            "showChart": "Mostrar como gráfico",
+            "showTable": "Mostrar como tabela"
+        },
+        "topTasks": {
+            "title": "Principais tarefas",
+            "noTask": "Nenhuma tarefa"
+        }
+    },
+    "members": {
+        "title": "Membros",
+        "description": "Pessoas da sua organização e convites aguardando aceitação.",
+        "inviteButton": "Convidar membros",
+        "tabs": {
+            "active": "Ativos",
+            "pending": "Pendentes",
+            "deactivated": "Desativados",
+            "selfJoin": "Entrada automática"
+        },
+        "filters": {
+            "allRoles": "Todas as funções",
+            "allStatuses": "Todos os status",
+            "searchMembers": "Buscar por nome ou e-mail",
+            "searchPending": "Buscar por e-mail ou convidado por"
+        },
+        "status": {
+            "pending": "Pendente",
+            "expired": "Expirado",
+            "deactivated": "Desativado"
+        },
+        "table": {
+            "invitedBy": "Convidado por",
+            "expiresOn": "Expira em {{date}}",
+            "device": "Dispositivo",
+            "details": "Detalhes",
+            "action": "Ação",
+            "when": "Quando",
+            "repository": "Repositório",
+            "remote": "Remoto",
+            "url": "URL",
+            "emptyMembers": "Nenhum membro corresponde a estes filtros.",
+            "emptyActiveMembers": "Nenhum membro ativo corresponde a estes filtros.",
+            "emptyDeactivatedMembers": "Nenhum membro desativado corresponde a estes filtros.",
+            "emptyPendingInvitations": "Nenhum convite pendente corresponde a estes filtros.",
+            "emptyGitRemotes": "Nenhuma alteração de remoto Git foi detectada para este membro ainda.",
+            "emptyUsbDevices": "Nenhum dispositivo USB foi detectado para este membro ainda."
+        },
+        "rowActions": {
+            "openFor": "Abrir ações para {{name}}",
+            "manageRolePermissions": "Gerenciar função e permissões",
+            "reactivate": "Reativar membro",
+            "deactivate": "Desativar membro",
+            "resendInvitation": "Reenviar convite",
+            "cancelInvitation": "Cancelar convite",
+            "viewFiles": "Ver arquivos"
+        },
+        "dialogs": {
+            "cancelInvitation": {
+                "title": "Cancelar convite?",
+                "description": "Isso cancela o convite enviado para {{email}}. O link de convite deixará de funcionar."
+            },
+            "resendInvitation": {
+                "title": "Reenviar convite?",
+                "description": "Isso envia um novo e-mail de convite para {{email}} e redefine a validade do link."
+            },
+            "deactivate": {
+                "title": "Desativar {{name}}?",
+                "description": "{{name}} perde o acesso a {{organization}} imediatamente e deixa de aparecer quando as pessoas escolhem membros. A conta e tudo em que a pessoa trabalhou permanecem intactos, e você pode reativá-la depois."
+            },
+            "removeDomain": {
+                "title": "Remover @{{domain}}?",
+                "description": "Ninguém novo poderá entrar com uma conta Google neste domínio. As pessoas que já entraram por ele mantêm o acesso e a função."
+            }
+        },
+        "invite": {
+            "title": "Convidar membros",
+            "description": "Convide uma ou mais pessoas por e-mail. Todas terão o acesso que você escolher abaixo.",
+            "emailAddresses": "Endereços de e-mail",
+            "removeEmail": "Remover {{email}}",
+            "emailsAdded_one": "{{count}} e-mail adicionado",
+            "emailsAdded_other": "{{count}} e-mails adicionados",
+            "invalidEmail": "\"{{email}}\" não é um endereço de e-mail válido.",
+            "alreadyAdded": "{{email}} já foi adicionado.",
+            "atLeastOne": "Adicione pelo menos um endereço de e-mail.",
+            "sendInvitation": "Enviar convite",
+            "emailError": "{{email}}: {{message}}"
+        },
+        "roles": {
+            "selectPlaceholder": "Selecione uma função…",
+            "custom": "Papel personalizado…"
+        },
+        "domains": {
+            "title": "Acesso à organização pelo Google",
+            "description": "Aprove um domínio do Google Workspace e todas as pessoas que entrarem com uma conta Google desse domínio poderão participar desta organização, sem precisar de convite.",
+            "emptyTitle": "Nenhum domínio ainda",
+            "emptyDescription": "Enquanto você não aprovar um domínio, as pessoas só poderão entrar por convite.",
+            "columns": {
+                "domain": "Domínio",
+                "joinsAs": "Ingressa como",
+                "approvedBy": "Aprovado por",
+                "approvedOn": "Aprovado em"
+            },
+            "removeAction": "Remover @{{domain}}",
+            "removeConfirm": "Remover domínio",
+            "domainLabel": "Domínio do Google Workspace",
+            "defaultRole": "Papel padrão",
+            "approve": "Aprovar domínio",
+            "roleDescription": "Crie uma função para todas as pessoas que entrarem por este domínio. Ele fica salvo na página de Papéis e pode ser reutilizado.",
+            "publicTitle": "Este é um domínio de e-mail público",
+            "publicDescription": "{{domain}} é um domínio de e-mail público. Permitir isso faria com que qualquer pessoa com um endereço desse tipo pudesse entrar nesta organização.",
+            "allowAnyway": "Permitir mesmo assim"
+        },
+        "usbFiles": {
+            "description": "Arquivos no dispositivo quando ele foi conectado em {{date}}.",
+            "received_one": "{{received}} de {{total}} item recebido",
+            "received_other": "{{received}} de {{total}} itens recebidos",
+            "truncated": "Limitado a {{limit}} itens",
+            "searchPlaceholder": "Buscar por nome de arquivo ou pasta",
+            "noMatches": "Nenhum arquivo corresponde a esta busca.",
+            "noFiles": "Nenhum arquivo foi recebido deste dispositivo."
+        },
+        "show": {
+            "back": "Voltar para membros",
+            "deactivated": "Desativado em {{date}}",
+            "tabs": {
+                "rolesPermissions": "Funções e permissões",
+                "usbDevices": "Dispositivos USB",
+                "gitRemotes": "Remotos Git"
+            },
+            "assignRole": "Atribuir função",
+            "roleHint": "Altera o que {{name}} pode fazer em toda a organização.",
+            "lockedOwner": "A função e as permissões de um proprietário não podem ser alterados.",
+            "lockedSelf": "Você não pode alterar o sua própria função ou as suas permissões.",
+            "permissions": "Permissões",
+            "permissionsCount": "{{granted}} de {{total}} concedidas",
+            "granted": "Concedida",
+            "notGranted": "Não concedida"
+        },
+        "permissions": {
+            "manageOrganization": {
+                "label": "Gerenciar configurações",
+                "description": "Alterar as configurações da organização"
+            },
+            "manageMembers": {
+                "label": "Gerenciar membros",
+                "description": "Convidar e remover membros"
+            },
+            "manageRoles": {
+                "label": "Gerenciar funções",
+                "description": "Alterar a função de um membro"
+            },
+            "manageProjects": {
+                "label": "Gerenciar projetos",
+                "description": "Criar e gerenciar projetos"
+            },
+            "manageAlerts": {
+                "label": "Gerenciar alertas",
+                "description": "Criar e gerenciar alertas"
+            },
+            "manageTeamTime": {
+                "label": "Gerenciar tempo da equipe",
+                "description": "Ver e corrigir o tempo de outros membros"
+            },
+            "viewTeamScreencasts": {
+                "label": "Ver capturas de tela da equipe",
+                "description": "Ver capturas de tela de outros membros"
+            },
+            "viewAdminDashboard": {
+                "label": "Ver painel de administração",
+                "description": "Ver tempo e atividade de toda a organização"
+            },
+            "viewTeamDashboard": {
+                "label": "Ver painel da equipe",
+                "description": "Ver e comparar o tempo e a atividade da equipe"
+            },
+            "viewUserDashboard": {
+                "label": "Ver painel do usuário",
+                "description": "Ver o próprio tempo e atividade"
+            }
+        },
+        "usbActions": {
+            "connected": "Conectado",
+            "removed": "Desconectado"
+        },
+        "gitActions": {
+            "added": "Adicionado",
+            "changed": "Alterado",
+            "removed": "Removido"
+        }
+    },
+    "projects": {
+        "filters": {
+            "manager": "Responsável",
+            "anyManager": "Qualquer responsável",
+            "managers": "Responsáveis",
+            "members": "Membros",
+            "search": "Buscar projetos"
+        },
+        "empty": {
+            "noProjects": "Nenhum projeto ainda",
+            "createFirst": "Crie seu primeiro projeto para que a equipe tenha em que registrar o tempo.",
+            "noMatch": "Nenhum projeto corresponde",
+            "nothingHere": "Nada por aqui",
+            "filtered": "Tente outro status, responsável ou busca.",
+            "archived": "Nada arquivado ainda. Projetos arquivados mantêm suas tarefas e registros de tempo.",
+            "active": "Nenhum projeto ativo ainda."
+        },
+        "archive": {
+            "title": "Arquivar este projeto?",
+            "description": "{{name}} vai para a aba de arquivados e deixa de aparecer nas opções de seleção de projeto. Suas tarefas e registros de tempo são mantidos."
+        },
+        "restore": {
+            "title": "Restaurar este projeto?",
+            "description": "{{name}} volta para a aba de ativos e reaparece nas opções de seleção de projeto. Todos que faziam parte dele mantêm o acesso."
+        },
+        "create": {
+            "description": "Dê um nome que sua equipe reconheça. Você pode adicionar membros e tarefas depois.",
+            "submit": "Criar projeto"
+        },
+        "form": {
+            "name": "Nome do projeto",
+            "namePlaceholder": "Projeto...",
+            "description": "Descrição",
+            "optional": "Opcional",
+            "descriptionPlaceholder": "Para que serve este projeto?",
+            "saveChanges": "Salvar alterações",
+            "title": "Título",
+            "taskTitlePlaceholder": "Título da tarefa",
+            "taskDescriptionPlaceholder": "Descrição da tarefa (opcional)",
+            "removeTask": "Remover tarefa"
+        },
+        "edit": {
+            "description": "Atualize o nome e a descrição. Todos na organização veem essas alterações."
+        },
+        "deleteTask": {
+            "title": "Excluir esta tarefa?",
+            "description": "“{{title}}” será excluída permanentemente. Esta ação não pode ser desfeita.",
+            "confirm": "Excluir tarefa"
+        },
+        "removeMember": {
+            "title": "Remover este membro?",
+            "description": "{{name}} perde o acesso para registrar tempo e trabalhar neste projeto. Os registros de tempo anteriores são mantidos, e a pessoa pode ser adicionada novamente a qualquer momento.",
+            "confirm": "Remover membro"
+        },
+        "members": {
+            "sheetDescription": "Só é possível adicionar membros que já fazem parte da organização. Para convidar alguém novo, adicione essa pessoa à organização primeiro.",
+            "searchPlaceholder": "Buscar por nome ou e-mail",
+            "noMatches": "Nenhum membro da organização corresponde à busca.",
+            "addCount_one": "Adicionar {{count}} membro",
+            "addCount_other": "Adicionar {{count}} membros",
+            "empty": "Nenhum membro ainda.",
+            "removeLabel": "Remover {{name}}"
+        },
+        "taskSource": {
+            "manual": "Manual",
+            "template": "A partir de modelo"
+        },
+        "editTask": {
+            "title": "Editar tarefa"
+        },
+        "manualTask": {
+            "intro": "Descreva o trabalho para o qual sua equipe vai registrar tempo.",
+            "titlePlaceholder": "Criar a página inicial",
+            "descriptionPlaceholder": "O que precisa ser feito?"
+        },
+        "template": {
+            "intro": "Escolha um modelo para preencher previamente as tarefas deste projeto. Edite ou remova qualquer uma antes de criá-las.",
+            "label": "Modelo",
+            "loading": "Carregando modelos…",
+            "select": "Selecione um modelo",
+            "option_one": "{{name}} ({{count}} tarefa)",
+            "option_other": "{{name}} ({{count}} tarefas)",
+            "noTasks": "Este modelo não tem tarefas.",
+            "loadTemplatesError": "Não foi possível carregar os modelos de tarefas. Tente novamente.",
+            "loadTasksError": "Não foi possível carregar as tarefas deste modelo. Tente novamente.",
+            "submit": "Criar tarefas"
+        },
+        "tasks": {
+            "empty": "Nenhuma tarefa ainda.",
+            "jiraKey": "Jira {{key}}",
+            "storyPointsTitle": "Story points (do Jira)",
+            "storyPoints": "{{points}} pts"
+        },
+        "title": "Projetos",
+        "summary": "{{active}} · {{archived}}",
+        "activeCount_one": "{{formatted}} ativo",
+        "activeCount_other": "{{formatted}} ativos",
+        "archivedCount_one": "{{formatted}} arquivado",
+        "archivedCount_other": "{{formatted}} arquivados",
+        "newProject": "Novo projeto",
+        "tabs": {
+            "active": "Ativos",
+            "archived": "Arquivados"
+        },
+        "status": {
+            "active": "Ativo",
+            "archived": "Arquivado"
+        },
+        "backToProjects": "Voltar para projetos",
+        "noDescription": "Sem descrição.",
+        "sections": {
+            "tasks": "Tarefas",
+            "members": "Membros"
+        },
+        "addTask": "Adicionar tarefa",
+        "addMembers": "Adicionar membros",
+        "clearFilters": "Limpar filtros",
+        "actions": {
+            "view": "Ver projeto",
+            "restore": "Restaurar projeto",
+            "edit": "Editar projeto",
+            "archive": "Arquivar projeto"
+        },
+        "table": {
+            "project": "Projeto",
+            "manager": "Responsável",
+            "progress": "Progresso",
+            "members": "Membros",
+            "noMembers": "Nenhum membro ainda",
+            "membersCount_one": "{{count}} membro",
+            "membersCount_other": "{{count}} membros",
+            "moreMembers_one": "{{count}} membro a mais: {{names}}",
+            "moreMembers_other": "{{count}} membros a mais: {{names}}",
+            "unassigned": "Sem responsável",
+            "moreManagers_one": "responsável a mais: {{names}}",
+            "moreManagers_other": "responsáveis a mais: {{names}}",
+            "progressLabel": "Progresso de {{name}}",
+            "noDescription": "Sem descrição",
+            "noTasks": "Sem tarefas",
+            "tasksDone": "{{done}}/{{total}} concluídas",
+            "openActions": "Abrir ações para {{name}}"
+        }
+    },
+    "taskTemplates": {
+        "title": "Modelos de tarefass",
+        "description": "Conjuntos de tarefas reutilizáveis que você pode aplicar a qualquer projeto.",
+        "newTemplate": "Novo modelo",
+        "backToTemplates": "Voltar para modelos de tarefas",
+        "noDescription": "Sem descrição.",
+        "sections": {
+            "tasks": "Tarefas"
+        },
+        "tasks": {
+            "empty": "Nenhuma tarefa ainda."
+        },
+        "taskCount_one": "{{count}} tarefa",
+        "taskCount_other": "{{count}} tarefas",
+        "table": {
+            "searchPlaceholder": "Buscar modelos de tarefas…",
+            "openEditError": "Não foi possível abrir o modelo para edição.",
+            "description": "Descrição",
+            "created": "Criado em",
+            "noMatches": "Nenhum modelo de tarefas corresponde à busca.",
+            "empty": "Nenhum modelo de tarefas ainda.",
+            "openActions": "Abrir ações para {{name}}"
+        },
+        "actions": {
+            "view": "Ver modelo",
+            "edit": "Editar modelo",
+            "delete": "Excluir modelo"
+        },
+        "create": {
+            "title": "Criar modelo de tarefas",
+            "description": "Um conjunto de tarefas reutilizável que você pode usar em qualquer projeto.",
+            "submit": "Criar modelo"
+        },
+        "edit": {
+            "title": "Editar modelo de tarefas",
+            "description": "As alterações valem apenas para os próximos usos deste modelo."
+        },
+        "form": {
+            "name": "Nome do modelo",
+            "namePlaceholder": "Triagem de bugs",
+            "nameRequired": "O nome é obrigatório.",
+            "description": "Descrição",
+            "optional": "Opcional",
+            "descriptionPlaceholder": "Para que serve este modelo?",
+            "taskTitlePlaceholder": "Título da tarefa",
+            "taskDescriptionPlaceholder": "Descrição da tarefa (opcional)",
+            "removeTask": "Remover tarefa",
+            "addTask": "Adicionar tarefa",
+            "saveChanges": "Salvar alterações"
+        },
+        "delete": {
+            "title": "Excluir modelo de tarefas?",
+            "description": "Isso exclui “{{name}}” permanentemente. Excluir um modelo de tarefas não afeta nenhuma tarefa real.",
+            "confirm": "Excluir modelo de tarefas"
+        }
+    },
+    "time": {
+        "datePicker": {
+            "changeDay": "Alterar o dia",
+            "previousMonth": "Mês anterior",
+            "nextMonth": "Próximo mês"
+        },
+        "delete": {
+            "title": "Remover este registro?",
+            "bodySelf": "O registro de {{start}}–{{end}} em {{project}} deixa de contar para o seu tempo registrado. As capturas de tela são mantidas.",
+            "bodyMember": "O registro de {{start}}–{{end}} em {{project}} deixa de contar para o tempo registrado deste membro. As capturas de tela são mantidas.",
+            "reasonLabel": "Motivo (obrigatório)",
+            "reasonPlaceholder": "Por que este registro está errado?",
+            "keep": "Manter",
+            "confirm": "Remover registro"
+        },
+        "overwrite": {
+            "title": "Substituir o tempo existente?",
+            "description": "Este intervalo se sobrepõe ao tempo abaixo. Ao salvar, a parte sobreposta é substituída e isso não pode ser desfeito.",
+            "keepEditing": "Continuar editando",
+            "confirm": "Substituir"
+        },
+        "members": {
+            "active": "Ativos",
+            "deactivated": "Desativados",
+            "label": "Membro",
+            "mine": "Meu próprio tempo"
+        },
+        "entryCombobox": {
+            "create": "Criar \"{{value}}\""
+        },
+        "timezone": {
+            "viewedMember": "Fuso horário do membro visualizado",
+            "label": "Fuso horário",
+            "search": "Buscar por cidade ou fuso horário",
+            "empty": "Nenhum fuso horário encontrado.",
+            "yours": "(o seu)"
+        },
+        "edit": {
+            "title": "Editar tempo",
+            "description": "Revise o dia e depois corrija ou adicione intervalos. Linhas editadas são marcadas como ajustadas.",
+            "viewingMember": "Visualizando o dia de {{name}}. Linhas editadas são marcadas como ajustadas.",
+            "dayControls": "Controles do dia",
+            "previousDay": "Dia anterior",
+            "nextDay": "Próximo dia",
+            "intervals": "Intervalos",
+            "intervalsCount_one": "{{count}} intervalo",
+            "intervalsCount_other": "{{count}} intervalos",
+            "adjustedCount_one": "{{count}} ajustado",
+            "adjustedCount_other": "{{count}} ajustados",
+            "times24h": "horários em 24h",
+            "readOnlyDeactivated": "Este membro foi desativado. O tempo dele só pode ser consultado."
+        },
+        "shortcuts": {
+            "move": "Mover entre registros",
+            "edit": "Editar o registro em foco",
+            "save": "Salvar o registro em edição",
+            "discard": "Descartar a edição",
+            "keyboard": "Teclado"
+        },
+        "clock": {
+            "navigationHint": "↑ ↓ mover · Enter escolher",
+            "closeHint": "Esc fechar"
+        },
+        "intervals": {
+            "fixBeforeSaving": "Corrija este intervalo antes de salvar",
+            "invalidTime": "Informe um horário válido.",
+            "removeFailed": "Não foi possível remover o registro."
+        },
+        "table": {
+            "started": "Início",
+            "ended": "Fim",
+            "total": "Total",
+            "project": "Projeto",
+            "task": "Tarefa",
+            "reason": "Motivo",
+            "empty": "Nenhum tempo foi registrado neste dia."
+        },
+        "rows": {
+            "running": "Em andamento",
+            "changedBy": "Alterado por {{name}}",
+            "editInterval": "Editar o intervalo que começa às {{time}}",
+            "removeInterval": "Remover o intervalo que começa às {{time}}",
+            "notWorking": "Sem atividade",
+            "addGap": "Adicionar tempo no intervalo sem atividade que começa às {{time}}",
+            "pto": "PTO",
+            "continuesFrom": "Continua de {{date}}",
+            "openPrevious": "Abrir {{date}}, onde este intervalo começou",
+            "openPreviousShort": "Abrir {{date}}",
+            "oneOffTask": "{{title}} (avulsa)",
+            "createOneOff": "Criar tarefa avulsa \"{{title}}\"",
+            "timeStarted": "Horário de início",
+            "timeEnded": "Horário de término",
+            "project": "Projeto",
+            "searchProjects": "Buscar projetos",
+            "noProjects": "Nenhum projeto encontrado",
+            "task": "Tarefa",
+            "searchTasks": "Buscar tarefas",
+            "noTasks": "Nenhuma tarefa encontrada",
+            "reasonPlaceholder": "Motivo (obrigatório)",
+            "reason": "Motivo",
+            "copyAboveLabel": "Copiar projeto e tarefa do intervalo acima",
+            "copyAbove": "Copiar projeto e tarefa de cima",
+            "copyBelowLabel": "Copiar projeto e tarefa do intervalo abaixo",
+            "copyBelow": "Copiar projeto e tarefa de baixo",
+            "cancelEdit": "Cancelar edição",
+            "addInterval": "Adicionar intervalo",
+            "saveChanges": "Salvar alterações"
+        }
+    },
+    "reports": {
+        "title": "Relatórios",
+        "description": "Horas, atividade e correções das pessoas que você gerencia",
+        "actions": {
+            "collapseNamed": "Recolher {{name}}",
+            "expandNamed": "Expandir {{name}}",
+            "exportCsv": "Exportar CSV",
+            "groupBy": "Agrupar por",
+            "showAsChart": "Mostrar como gráfico",
+            "showAsTable": "Mostrar como tabela"
+        },
+        "people": {
+            "count_one": "{{count}} pessoa",
+            "count_other": "{{count}} pessoas"
+        },
+        "projects": {
+            "count_one": "{{count}} projeto",
+            "count_other": "{{count}} projetos"
+        },
+        "columns": {
+            "person": "Pessoa",
+            "tracked": "Registrado",
+            "estimated": "Estimado",
+            "difference": "Diferença",
+            "accuracy": "Precisão",
+            "points": "Pontos",
+            "total": "Total",
+            "share": "Participação",
+            "project": "Projeto",
+            "projects": "Projetos",
+            "tasks": "Tarefas",
+            "people": "Pessoas",
+            "mainProject": "Projeto principal",
+            "idle": "Ociosidade",
+            "activity": "Atividade",
+            "manual": "Manual",
+            "flags": "Alertas",
+            "normal": "Normal",
+            "vsUsual": "Vs. habitual",
+            "day": "Dia",
+            "evidence": "Evidências",
+            "meetings": "Reuniões",
+            "manualTime": "Tempo manual",
+            "trackedTime": "Tempo registrado",
+            "manualShare": "Parcela manual",
+            "edits": "Edições"
+        },
+        "filters": {
+            "toolbar": "Filtros do relatório",
+            "team": "Equipe",
+            "person": "Pessoa",
+            "project": "Projeto",
+            "allTeams": "Todas as equipes",
+            "allPeople": "Todas as pessoas",
+            "allProjects": "Todos os projetos",
+            "clear": "Limpar filtros",
+            "teamSize_one": "{{count}} pessoa",
+            "teamSize_other": "{{count}} pessoas",
+            "groups": {
+                "teams": "Equipes",
+                "people": "Pessoas",
+                "deactivated": "Desativadas",
+                "projects": "Projetos"
+            }
+        },
+        "dateRange": {
+            "ariaLabel": "Período, {{range}}",
+            "presets": {
+                "lastWeek": "Semana passada"
+            }
+        },
+        "tabs": {
+            "ariaLabel": "Abas do relatório",
+            "overview": "Visão geral",
+            "activityBaseline": "Linha de base de atividade",
+            "appsMeetings": "Apps e reuniões",
+            "manualTime": "Tempo manual",
+            "estimates": "Estimativas",
+            "suspiciousActivity": "Atividade suspeita",
+            "placeholder": "Os dados de {{tab}} aparecerão aqui."
+        },
+        "empty": {
+            "noOneMatches": {
+                "title": "Ninguém corresponde a estes filtros",
+                "body": "Altere a equipe, a pessoa ou o projeto para ver os dados."
+            }
+        },
+        "overview": {
+            "cards": {
+                "tracked": "Registrado",
+                "activity": "Atividade",
+                "idleMeta": "Ociosidade de {{percent}} do tempo registrado",
+                "meetingTime": "Tempo em reuniões",
+                "meetingMeta": "{{percent}} do tempo registrado",
+                "manualTime": "Tempo manual",
+                "manualMeta": "{{time}} lançados manualmente",
+                "offExpected": "Fora das horas previstas",
+                "offExpectedMeta": "{{below}} abaixo · {{above}} acima do previsto"
+            },
+            "activitySummary": {
+                "title": "Resumo de atividade"
+            },
+            "activityAverage": "{{percent}} em média",
+            "flaggedCount_one": "{{count}} sinalizado",
+            "flaggedCount_other": "{{count}} sinalizados",
+            "flags": {
+                "belowExpected": "Abaixo do previsto",
+                "aboveExpected": "Acima do previsto",
+                "lowActivity": "Atividade baixa",
+                "highManual": "Manual em excesso"
+            }
+        },
+        "heatmap": {
+            "title": "Horas por pessoa e dia",
+            "subtitle": "Horas registradas por dia · {{range}}. Folgas aparecem hachuradas e contam como 8h nas horas previstas.",
+            "ptoShort": "Folga",
+            "legend": {
+                "expected": "Dia previsto (6–8h)",
+                "over": "Mais de 8h",
+                "short": "Dia curto (menos de 6h)",
+                "missing": "Dia útil sem registro (0h)",
+                "pto": "Folga (conta como 8h)",
+                "weekend": "Fim de semana, sem trabalho",
+                "inProgress": "Hoje, em andamento"
+            },
+            "meaning": {
+                "expected": "dia previsto (6–8h)",
+                "over": "mais de 8h",
+                "short": "dia curto (menos de 6h)",
+                "missing": "dia útil sem registro",
+                "notWorked": "sem trabalho",
+                "pto": "conta como 8h",
+                "inProgress": "hoje, ainda em andamento"
+            },
+            "cell": {
+                "worked": "{{name}}, {{date}}: {{hours}} · {{meaning}}{{weekend}}",
+                "pto": "{{name}}, {{date}}: {{pto}} · {{meaning}}{{tracked}}{{weekend}}",
+                "trackedSuffix": " · {{hours}} registradas",
+                "weekendSuffix": " · fim de semana"
+            }
+        },
+        "hoursByProject": {
+            "title": "Horas por projeto",
+            "subtitle": "{{summary}}. Abra uma linha para ver quem trabalhou nele.",
+            "byProject": "Horas por projeto",
+            "byPerson": "Horas por pessoa",
+            "peopleOn": "Pessoas em {{name}}",
+            "projectsOf": "Projetos de {{name}}",
+            "shareOfProject": "Participação no projeto",
+            "shareOfPerson": "Participação da pessoa",
+            "empty": {
+                "title": "Nenhum tempo registrado",
+                "body": "Nada foi registrado em nenhum projeto neste período para as pessoas exibidas."
+            }
+        },
+        "share": {
+            "title": "Participação no tempo registrado",
+            "barLabel": "{{label}}: {{duration}}, {{percent}}"
+        },
+        "today": {
+            "title": "Linha do tempo de hoje",
+            "expectedEndNote": "O fim previsto considera uma jornada de 8h mais as pausas feitas até agora.",
+            "expectedEndHelp": "Como o fim previsto é calculado",
+            "empty": "Ninguém para mostrar. Altere a equipe, a pessoa ou o projeto.",
+            "status": {
+                "working": "Trabalhando agora",
+                "paused": "Em pausa desde {{time}}",
+                "notStarted": "Não iniciou",
+                "timeOff": "De folga hoje"
+            },
+            "columns": {
+                "worked": "Trabalhado",
+                "started": "Início",
+                "expectedEnd": "Fim previsto",
+                "leftToday": "Restante hoje"
+            }
+        },
+        "manualTime": {
+            "exportHours": "Exportar CSV das horas manuais",
+            "exportLog": "Exportar CSV do histórico de edições",
+            "highManual": "Manual em excesso",
+            "totalPeople_one": "Total · {{count}} pessoa",
+            "totalPeople_other": "Total · {{count}} pessoas",
+            "hoursByPerson": {
+                "title": "Horas manuais por pessoa",
+                "description": "Tempo adicionado ou estendido manualmente, como parcela do tempo registrado. Acima de 10% é sinalizado."
+            },
+            "empty": {
+                "title": "Sem tempo manual",
+                "body": "Ninguém nestes filtros adicionou tempo manualmente neste período."
+            },
+            "editLog": {
+                "title": "Histórico de edições",
+                "description": "Cada lançamento de tempo adicionado, editado ou excluído manualmente, do mais recente para o mais antigo.",
+                "changedTo": "alterado para",
+                "columns": {
+                    "changedAt": "Alterado em",
+                    "change": "Alteração",
+                    "interval": "Intervalo",
+                    "changedBy": "Alterado por",
+                    "reason": "Motivo"
+                },
+                "types": {
+                    "added": "Adicionado",
+                    "edited": "Editado",
+                    "deleted": "Excluído"
+                },
+                "empty": {
+                    "title": "Nenhuma alteração manual",
+                    "body": "Ninguém adicionou, editou ou excluiu tempo manualmente neste período."
+                }
+            }
+        },
+        "meetings": {
+            "title": "Tempo em reuniões",
+            "description": "Tempo em chamadas detectadas no computador de cada pessoa · {{range}}",
+            "noTrackedTime": "Sem tempo registrado",
+            "shareOfTracked": "Parcela do registrado",
+            "empty": {
+                "title": "Nenhuma pessoa para mostrar",
+                "body": "Tente um período mais amplo ou limpe os filtros."
+            }
+        },
+        "usage": {
+            "title": "Apps e sites improdutivos",
+            "summary_one": "{{scope}} em {{count}} pessoa · {{range}}",
+            "summary_other": "{{scope}} em {{count}} pessoas · {{range}}",
+            "all": "Todos os {{count}}",
+            "top": "Os {{count}} principais",
+            "viewLess": "Ver menos",
+            "viewMore": "Ver mais ({{count}})",
+            "notConnected": {
+                "title": "Ainda não conectado",
+                "body": "O uso de apps e sites ainda não é registrado. Ele aparecerá aqui assim que for."
+            },
+            "empty": {
+                "title": "Nenhum uso improdutivo",
+                "body": "Nada classificado como improdutivo foi usado neste período."
+            }
+        },
+        "baseline": {
+            "title": "Atividade vs. linha de base pessoal",
+            "description": "A atividade média de cada pessoa neste período comparada com o nível habitual dela (as 8 semanas anteriores ao período). Vs. habitual é a diferença: 62% contra um habitual de 70% aparece como 8% abaixo do habitual. Selecione uma pessoa para ver os dias dela.",
+            "empty": "Nenhuma atividade para estes filtros.",
+            "inRange": "Dentro do esperado",
+            "belowUsual": "{{percent}} abaixo do habitual",
+            "aboveUsual": "{{percent}} acima do habitual",
+            "noBaseline": "Sem linha de base"
+        },
+        "dailyActivity": {
+            "title": "Atividade diária",
+            "cardTitle": "Atividade diária · {{name}}",
+            "meta": "Faixa normal {{range}} · {{period}}",
+            "tooltipNormal": "{{date}} · normal {{range}}",
+            "empty": "Nenhuma atividade neste período.",
+            "legend": {
+                "within": "Dentro da faixa normal",
+                "outside": "Fora da faixa"
+            }
+        },
+        "flagged": {
+            "title": "Períodos sinalizados",
+            "subtitle_one": "{{name}} · {{count}} período fora de {{normal}} · {{period}}",
+            "subtitle_other": "{{name}} · {{count}} períodos fora de {{normal}} · {{period}}",
+            "subtitleNoBaseline": "{{name}} · {{period}}",
+            "noBaseline": {
+                "title": "Sem linha de base ainda",
+                "body": "{{name}} precisa de 10 dias com tempo registrado nas 8 semanas anteriores a este período antes que algo possa ser sinalizado."
+            },
+            "none": {
+                "title": "Nenhum período fora da faixa normal",
+                "body": "{{name}} ficou dentro de {{range}} neste período."
+            },
+            "columns": {
+                "window": "Janela"
+            },
+            "screencasts": "Capturas de tela",
+            "inputData": "Dados de entrada"
+        },
+        "suspicious": {
+            "byDay": {
+                "title": "Atividade suspeita por dia",
+                "description": "Cada barra soma os eventos de todos os padrões detectados naquele dia."
+            },
+            "byPerson": {
+                "title": "Atividade suspeita por pessoa",
+                "description": "Pessoas com pelo menos um evento no período, com mais eventos primeiro.",
+                "caption": "Eventos de atividade suspeita por pessoa e padrão"
+            },
+            "summary": {
+                "events": "Eventos suspeitos",
+                "peopleInvolved_one": "{{count}} pessoa envolvida",
+                "peopleInvolved_other": "{{count}} pessoas envolvidas",
+                "eventsPerUser": "Eventos por usuário",
+                "acrossUsers_one": "De {{count}} usuário rastreado",
+                "acrossUsers_other": "De {{count}} usuários rastreados"
+            },
+            "empty": {
+                "title": "Nenhuma atividade suspeita",
+                "body": "Nada suspeito foi detectado para estas pessoas neste período."
+            },
+            "patterns": {
+                "externalDevice": {
+                    "label": "Dispositivo externo conectado",
+                    "description": "Um dispositivo de armazenamento externo, como um pendrive USB, foi conectado."
+                },
+                "suspiciousCommand": {
+                    "label": "Comando suspeito executado",
+                    "description": "A pessoa executou um comando marcado como suspeito."
+                },
+                "artificialActivity": {
+                    "label": "Atividade artificial",
+                    "description": "Entrada repetitiva, semelhante à de uma máquina, que mantém alguém com aparência de ativo sem trabalho real, como um simulador de movimento do mouse ou um autoclicker."
+                },
+                "gitRemoteChanged": {
+                    "label": "Remoto do Git alterado",
+                    "description": "O remoto de um repositório foi adicionado, alterado ou removido."
+                }
+            }
+        },
+        "estimates": {
+            "title": "Estimado vs. registrado",
+            "description": "Pontos de história do Jira com 1 ponto = 2h, comparados ao tempo registrado nessas tarefas. No plano = dentro de 15% da estimativa. Geral: {{percent}} da estimativa.",
+            "group": {
+                "sprint": "Sprint",
+                "epic": "Épico",
+                "task": "Tarefa"
+            },
+            "groupNoun": {
+                "sprint": "sprint",
+                "epic": "épico",
+                "task": "tarefa"
+            },
+            "groupPlural": {
+                "sprint": "sprints",
+                "epic": "épicos",
+                "task": "tarefas"
+            },
+            "groupCount": {
+                "sprint_one": "{{count}} sprint",
+                "sprint_other": "{{count}} sprints",
+                "epic_one": "{{count}} épico",
+                "epic_other": "{{count}} épicos",
+                "task_one": "{{count}} tarefa",
+                "task_other": "{{count}} tarefas"
+            },
+            "tasksClosed_one": "{{count}} tarefa concluída",
+            "tasksClosed_other": "{{count}} tarefas concluídas",
+            "unpointed_one": "{{count}} tarefa sem pontos",
+            "unpointed_other": "{{count}} tarefas sem pontos",
+            "byGroup": "Por {{group}}",
+            "chartHelp": "Barra = registrado · traço = estimativa · barras acima da estimativa ficam rosa",
+            "chart": {
+                "caption": "Estimado vs. registrado por {{group}}"
+            },
+            "sprintShort": "S{{number}}",
+            "none": {
+                "sprint": "Sem sprint",
+                "epic": "Sem épico"
+            },
+            "onPlan": "No plano",
+            "overBadge": "{{percent}} acima",
+            "underBadge": "{{percent}} abaixo",
+            "percentOfEstimate": "{{percent}} da estimativa",
+            "empty": {
+                "title": "Nenhuma tarefa estimada concluída neste período",
+                "body": "As tarefas aparecem aqui assim que forem concluídas no Jira com pontos de história e sincronizadas."
+            }
+        }
+    },
+    "alerts": {
+        "page": {
+            "title": "Alertas",
+            "new": "Novo alerta",
+            "activeCount_one": "{{count}} ativo",
+            "activeCount_other": "{{count}} ativos",
+            "pausedCount_one": "{{count}} pausado",
+            "pausedCount_other": "{{count}} pausados",
+            "desktopNotice": "Os alertas chegam como notificações do aplicativo de desktop. Quem não estiver com o aplicativo de desktop em execução não os recebe."
+        },
+        "labels": {
+            "alert": "Alerta",
+            "alerts": "Alertas",
+            "type": "Tipo",
+            "appliesTo": "Aplica-se a",
+            "notifies": "Notifica",
+            "active": "Ativo"
+        },
+        "toolbar": {
+            "filters": "Filtros de alertas",
+            "status": "Status do alerta",
+            "typeLabel": "Tipo de alerta",
+            "search": "Pesquisar alertas",
+            "anyType": "Qualquer tipo",
+            "active": "Ativos",
+            "paused": "Pausados",
+            "hoursOnTask": "Horas em uma tarefa",
+            "taskEstimate": "Estimativa da tarefa",
+            "idleTime": "Tempo ocioso"
+        },
+        "empty": {
+            "noAlertsTitle": "Nenhum alerta ainda",
+            "noAlertsBody": "Crie um alerta para lembrar as pessoas quando uma tarefa demorar demais, se aproximar da estimativa ou quando o tempo ocioso aumentar.",
+            "noMatchTitle": "Nenhum alerta corresponde",
+            "noMatchBody": "Tente outro status, tipo ou pesquisa.",
+            "clearFilters": "Limpar filtros"
+        },
+        "row": {
+            "reaches_one": "{{people}} · alcança {{count}} pessoa",
+            "reaches_other": "{{people}} · alcança {{count}} pessoas",
+            "pauseNamed": "Pausar {{name}}",
+            "resumeNamed": "Retomar {{name}}",
+            "actionsFor": "Ações para {{name}}",
+            "duplicate": "Duplicar",
+            "pause": "Pausar",
+            "resume": "Retomar"
+        },
+        "errors": {
+            "updateFailed": "Não foi possível atualizar {{name}}. Tente novamente."
+        },
+        "appliesTo": {
+            "everyone": "Todos",
+            "teams": "Equipes",
+            "people": "Pessoas",
+            "projects": "Projetos",
+            "allActiveProjects": "Todos os projetos ativos",
+            "chooseTeams": "Escolha as equipes",
+            "chooseMembers": "Escolha os membros",
+            "members": "Membros",
+            "activeProjects": "Projetos ativos",
+            "archivedProjects": "Projetos arquivados",
+            "archivedProject": "{{name}} (arquivado)"
+        },
+        "content": {
+            "english": "English",
+            "required": "(obrigatório)",
+            "optional": "(opcional)",
+            "hasErrors": "Com erros",
+            "nameEnglish": "Nome do alerta (inglês)",
+            "namePlaceholder": "ex.: Check-in de hora em hora"
+        },
+        "message": {
+            "label": "Mensagem",
+            "insert": "Inserir",
+            "resetToDefault": "Redefinir para o padrão"
+        },
+        "translation": {
+            "optionalHint": "Opcional. Deixe em branco para enviar o texto em inglês aos membros que usam {{language}}.",
+            "nameLabel": "Nome do alerta ({{language}})",
+            "messageLabel": "Mensagem ({{language}})"
+        },
+        "trigger": {
+            "repeatEvery": "Repetir a cada",
+            "repeatEveryHint": "Horas somadas à mesma tarefa, contadas ao longo dos dias.",
+            "qaOnly": "{{label}} (só QA)",
+            "notifyAt": "Notificar em",
+            "estimateHint": "Porcentagem da estimativa da tarefa. Tarefas sem estimativa são ignoradas.",
+            "idleTimePasses": "Tempo ocioso ultrapassa",
+            "idleTimePassesHint": "Do tempo registrado hoje.",
+            "startCheckingAfter": "Começar a verificar após",
+            "startCheckingAfterHint": "Evita alertas no início do dia.",
+            "hoursTracked": "{{hours}} de tempo registrado"
+        },
+        "preview": {
+            "label": "Prévia da notificação",
+            "now": "agora",
+            "sentWhen": "Enviado quando",
+            "appliesTo": "Aplica-se a",
+            "notifies": "Notifica",
+            "people_one": "pessoa",
+            "people_other": "pessoas",
+            "example": {
+                "task": "Auditoria do design system",
+                "project": "Redesign Chronos"
+            }
+        },
+        "sheet": {
+            "editTitle": "Editar alerta",
+            "newTitle": "Novo alerta",
+            "editDescription": "As alterações valem para a próxima notificação enviada.",
+            "newDescription": "Lembre as pessoas com uma mensagem sua quando algo no tempo delas precisar de atenção.",
+            "alert": "Alerta",
+            "trigger": "Gatilho",
+            "appliesTo": "Aplica-se a",
+            "message": "Mensagem",
+            "messageDescription": "Começa com um padrão para o tipo. As variáveis são preenchidas no envio. Português e Español são opcionais: quem usar um idioma deixado em branco recebe o texto em inglês.",
+            "notify": "Notificar",
+            "reaches_one": "Alcança {{count}} pessoa",
+            "reaches_other": "Alcança {{count}} pessoas",
+            "saveChanges": "Salvar alterações",
+            "createAlert": "Criar alerta"
+        },
+        "delete": {
+            "title": "Excluir {{name}}?",
+            "description": "As pessoas deixam de recebê-lo imediatamente. Isso não pode ser desfeito.",
+            "confirm": "Excluir alerta"
+        }
+    },
+    "screencasts": {
+        "page": {
+            "title": "Capturas de tela",
+            "summary": "{{member}} · {{period}} · {{tracked}} registrado",
+            "wholeDay": "Dia inteiro",
+            "activityFilter": "Filtro de atividade",
+            "lowActivity": "Baixa atividade"
+        },
+        "empty": {
+            "loading": "Carregando capturas de tela",
+            "noneTitle": "Nenhuma captura de tela",
+            "noneBody": "As capturas de tela são feitas em intervalos regulares enquanto o rastreador está em execução.",
+            "nothingFlaggedTitle": "Nada sinalizado",
+            "nothingFlaggedBody": "Nenhuma captura de tela neste período corresponde a este filtro.",
+            "showAll": "Mostrar todas"
+        },
+        "group": {
+            "count_one": "{{count}} captura de tela",
+            "count_other": "{{count}} capturas de tela",
+            "deleteCount": "Excluir {{count}}",
+            "selectAllAt": "Selecionar todas as capturas de tela às {{hour}}",
+            "dateAndHour": "{{date}} · {{hour}}"
+        },
+        "card": {
+            "selectFrom": "Selecionar captura de tela de {{time}}",
+            "previewScreen": "Visualizar tela {{position}} da captura de {{time}}",
+            "previewCapture": "Visualizar captura de {{time}}"
+        },
+        "activity": {
+            "noData": "Sem dados de atividade",
+            "keystrokesPerMinute_one": "{{value}} tecla / min",
+            "keystrokesPerMinute_other": "{{value}} teclas / min",
+            "mouseMovementsPerMinute_one": "{{value}} movimento do mouse / min",
+            "mouseMovementsPerMinute_other": "{{value}} movimentos do mouse / min"
+        },
+        "delete": {
+            "title_one": "Excluir esta captura de tela?",
+            "title_other": "Excluir {{count}} capturas de tela?",
+            "action_one": "Excluir captura de tela",
+            "action_other": "Excluir {{count}} capturas de tela",
+            "interval": "Cada captura de tela representa {{duration}} de tempo registrado.",
+            "removesOne": "Excluí-la também subtrai {{removed}} do total de {{member}} em {{period}}: {{tracked}} passa a ser {{after}}.",
+            "removesMany": "Excluí-las também subtrai {{removed}} do total de {{member}} em {{period}}: {{tracked}} passa a ser {{after}}.",
+            "totalStays": "O total de {{member}} em {{period}} continua {{tracked}}.",
+            "earlierDayOne": "{{duration}} sai do dia anterior em que o registro de tempo começou.",
+            "earlierDayMany": "{{duration}} sai do dia anterior em que os registros de tempo começaram.",
+            "running": "{{duration}} sai do cronômetro em execução quando ele parar."
+        },
+        "toast": {
+            "deleted_one": "Captura de tela excluída",
+            "deleted_other": "{{count}} capturas de tela excluídas",
+            "removedDescription": "{{removed}} removidos de {{period}}. O total agora é {{total}}.",
+            "undo": "Desfazer"
+        },
+        "selection": {
+            "selectAll": "Selecionar tudo",
+            "selected_one": "{{count}} selecionada",
+            "selected_other": "{{count}} selecionadas"
+        },
+        "range": {
+            "day": "Dia",
+            "week": "Semana",
+            "month": "Mês",
+            "previousWeek": "Semana anterior",
+            "previousMonth": "Mês anterior",
+            "last7Days": "Últimos 7 dias",
+            "changeRange": "Alterar o intervalo de datas",
+            "previousMonthAria": "Mês anterior",
+            "nextMonthAria": "Próximo mês",
+            "previousPeriod": "Ir para o período anterior",
+            "nextPeriod": "Ir para o próximo período",
+            "periodAria": "Período",
+            "changeDate": "Alterar a data, {{period}}"
+        },
+        "viewer": {
+            "position": "{{hour}} · {{date}} · {{current}} de {{total}}",
+            "previous": "Captura de tela anterior",
+            "next": "Próxima captura de tela",
+            "imageUnavailable": "Imagem da captura de tela indisponível",
+            "screenAlt": "Tela {{position}} da captura de tela de {{time}}",
+            "screencastAlt": "Captura de tela de {{time}}"
+        },
+        "zoom": {
+            "smaller": "Miniaturas menores",
+            "larger": "Miniaturas maiores"
         }
     }
 }
