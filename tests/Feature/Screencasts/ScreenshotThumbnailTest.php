@@ -83,7 +83,9 @@ test('the backfill command queues a thumbnail for every organization\'s stored s
 
     $otherOrganization = storedScreenshot(Organization::factory()->create());
 
-    $this->artisan('screencasts:generate-thumbnails')->assertSuccessful();
+    $this->artisan('screencasts:generate-thumbnails')
+        ->expectsOutput('Queued 3 screencast thumbnail(s).')
+        ->assertSuccessful();
 
     Queue::assertPushed(GenerateScreenshotThumbnailJob::class, 3);
     Queue::assertPushed(GenerateScreenshotThumbnailJob::class, fn(GenerateScreenshotThumbnailJob $job) => $job->screenshot->is($otherOrganization));

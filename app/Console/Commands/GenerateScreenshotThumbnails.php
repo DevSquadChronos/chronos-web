@@ -20,20 +20,30 @@ class GenerateScreenshotThumbnails extends Command
     {
         $queued = 0;
 
-        Organization::query()->each(fn(Organization $organization) => $organization->run(
-            fn() => Screenshot::query()
-                ->withTrashed()
-                ->whereNull('thumbnail_path')
-                ->whereNotNull('path')
-                ->chunkById(500, function (Collection $screenshots) use (&$queued): void {
-                    $screenshots->each(fn(Screenshot $screenshot) => GenerateScreenshotThumbnailJob::dispatch($screenshot));
-
-                    $queued += $screenshots->count();
-                }),
-        ));
+        Organization::query()->each(function (Organization $organization) use (&$queued): void {
+            $queued += $organization->run(fn(): int => $this->queueMissingThumbnails());
+        });
 
         $this->info("Queued $queued screencast thumbnail(s).");
 
         return self::SUCCESS;
+    }
+
+    /** Runs inside the organization's tenancy, so the jobs carry it to the queue. */
+    private function queueMissingThumbnails(): int
+    {
+        $queued = 0;
+
+        Screenshot::query()
+            ->withTrashed()
+            ->whereNull('thumbnail_path')
+            ->whereNotNull('path')
+            ->chunkById(500, function (Collection $screenshots) use (&$queued): void {
+                $screenshots->each(fn(Screenshot $screenshot) => GenerateScreenshotThumbnailJob::dispatch($screenshot));
+
+                $queued += $screenshots->count();
+            });
+
+        return $queued;
     }
 }
