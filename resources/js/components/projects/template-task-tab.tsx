@@ -15,6 +15,7 @@ import {
 import { SheetBody, SheetFooter } from '@/components/ui/sheet';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
+import { nextRowId } from '@/lib/row-id';
 import { storeFromTemplate } from '@/routes/projects/tasks';
 import {
     edit as editTaskTemplate,
@@ -29,6 +30,7 @@ type Props = {
 };
 
 type TaskRow = {
+    id: string;
     title: string;
     description: string;
 };
@@ -102,6 +104,7 @@ export default function TemplateTaskTab({
             .then((data) =>
                 setTaskRows(
                     data.tasks.map((task) => ({
+                        id: nextRowId(),
                         title: task.title,
                         description: task.description ?? '',
                     })),
@@ -218,7 +221,7 @@ export default function TemplateTaskTab({
                     <div className="grid max-h-80 gap-3 overflow-y-auto">
                         {taskRows.map((task, index) => (
                             <div
-                                key={index}
+                                key={task.id}
                                 className="grid gap-2 rounded-lg border p-3"
                             >
                                 <div className="flex items-center gap-2">
